@@ -11,7 +11,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 function pill(page) {
   return page.evaluate(() => {
@@ -48,6 +48,9 @@ test('the kind of task shows in the header, is changed by keyboard and survives 
 
   model.setTitle('Flaky sandbox test\ncoding');
   model.queueAnswer({ match: 'KIND-1', text: 'The test waits on a timer; poll instead.' });
+  // On a fresh Windows profile the turn's save waits for the encryption key
+  // (#1060), and with it the title request the pill is waiting for (#1412).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'KIND-1 Why does the sandbox test fail now and then?', { explain, t });
   await poll(async () => (await pill(page)).text === 'Coding', { what: 'the kind the model named', explain });
   assert.equal((await pill(page)).name, 'Kind of task: Coding. Suggested by the model. Change kind');
