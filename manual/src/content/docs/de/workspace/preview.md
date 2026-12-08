@@ -147,7 +147,7 @@ Ein Link auf eine HTML-Datei in einer Chat-Antwort öffnet sie ebenfalls hier.
 
 ## Wenn es nicht klappt
 
-- ***Zu groß für die Vorschau.*** Die Vorschau zeigt Bilder bis 10 MB, PDFs bis 50 MB und HTML-Dateien bis 1 MB. *Im Browser öffnen* geht bei einer HTML-Datei trotzdem; jede Datei öffnet sich über das Kontextmenü des Baums in ihrer eigenen App.
+- ***Zu groß für die Vorschau.*** Die Vorschau zeigt Bilder bis 10 MB, PDFs bis 50 MB und HTML-Dateien bis 5 MB. *Im Browser öffnen* geht bei einer HTML-Datei trotzdem; jede Datei öffnet sich über das Kontextmenü des Baums in ihrer eigenen App.
 - **Die Datei zeigt über einen Link aus dem geöffneten Ordner hinaus** und wird deshalb nicht gezeigt. Die Vorschau zeigt nichts von außerhalb des Ordners.
 - ***Kein lesbares Bild* oder *Keine PDF*.** Der Inhalt passt nicht zum Dateinamen. Die Ansicht prüft, was drinsteht, nicht die Endung.
 - **Eine Markierung in einer PDF öffnet nichts.** Sie trägt keinen Kommentar — gespeichert wurde nur die Markierung —, oder der Kommentar steht in einem Textfeld, das seinen Text ohnehin auf der Seite zeigt.

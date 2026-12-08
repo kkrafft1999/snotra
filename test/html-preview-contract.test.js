@@ -18,8 +18,8 @@ test('html and htm, in any case; nothing that only contains the word', () => {
   for (const name of ['html', '.html', 'page.xhtml', 'notes.md', 'index.html.bak', '']) assert.equal(isHtmlFileName(name), false, name);
 });
 
-test('the limits are the ones of the text preview and of a workspace image', () => {
-  assert.equal(MAX_HTML_PREVIEW_BYTES, 1024 * 1024);
+test('a page may be 5 MB, anything it loads as large as a workspace image', () => {
+  assert.equal(MAX_HTML_PREVIEW_BYTES, 5 * 1024 * 1024);
   assert.equal(MAX_HTML_ASSET_BYTES, MAX_WORKSPACE_IMAGE_BYTES);
 });
 

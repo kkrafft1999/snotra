@@ -194,7 +194,7 @@ test('a page that hangs or ends says so, with a way to reload', async (t) => {
 });
 
 test('a page that cannot be shown says why, and Reload tries again', async (t) => {
-  let answer = { ok: false, reason: 'too-large', size: 3 * 1024 * 1024 };
+  let answer = { ok: false, reason: 'too-large', size: 6 * 1024 * 1024 };
   const preview = fakePreview({ open: async () => answer });
   const pane = await mountPane(t, { preview });
   await pane.host.open(item('big.html'));
@@ -203,9 +203,9 @@ test('a page that cannot be shown says why, and Reload tries again', async (t) =
   assert.equal(pane.$('.html-view__message-title').textContent, 'Too large to preview');
   assert.equal(
     pane.$('.html-view__message-detail').textContent,
-    'HTML files up to 1.0\u00a0MB are shown; this file has 3.0\u00a0MB. Open in browser still works.',
+    'HTML files up to 5.0\u00a0MB are shown; this file has 6.0\u00a0MB. Open in browser still works.',
   );
-  assert.equal(pane.$('#preview-meta').textContent, '3.0 MB');
+  assert.equal(pane.$('#preview-meta').textContent, '6.0 MB');
   // No page, so no bounds.
   assert.deepEqual(preview.calls.bounds, []);
 
