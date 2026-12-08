@@ -180,6 +180,7 @@ function createModelPriceService({
     if (traits.runsLocally || isLoopbackUrl(baseUrl)) {
       return { price: null, priceSource: PRICE_SOURCES.LOCAL };
     }
+    if (traits.billedByPlan) return { price: null, priceSource: PRICE_SOURCES.PLAN };
     const found = findModelPrice(activeTable().models, { keyPrefixes: traits.priceTable.keyPrefixes, model });
     if (found) return { price: found.price, priceSource: PRICE_SOURCES.TABLE };
     return { price: null, priceSource: null };

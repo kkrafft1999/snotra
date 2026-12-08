@@ -107,6 +107,7 @@ export function initModelPricesSettings({ root, api, getModels } = {}) {
       case PRICE_SOURCES.OVERRIDE: return t('settings.prices.source.override');
       case PRICE_SOURCES.TABLE: return t('settings.prices.source.table');
       case PRICE_SOURCES.LOCAL: return t('settings.prices.source.local');
+      case PRICE_SOURCES.PLAN: return t('settings.prices.source.plan');
       default: return t('settings.prices.source.none');
     }
   }

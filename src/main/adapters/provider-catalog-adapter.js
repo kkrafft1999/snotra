@@ -30,7 +30,8 @@ function toCatalogEntry(provider) {
 }
 
 /**
- * @param {Pick<typeof import('../providers'), 'getProvider' | 'listProviderMeta' | 'disposeAll'>} providersModule
+ * @param {Pick<typeof import('../providers'), 'getProvider' | 'listProviderMeta' | 'disposeAll'>
+ *   & Partial<Pick<typeof import('../providers'), 'configureHost'>>} providersModule
  * @returns {import('../ports/provider-runtime-port').ProviderRuntimePort}
  */
 function createProviderRuntimeAdapter(providersModule) {
@@ -43,6 +44,9 @@ function createProviderRuntimeAdapter(providersModule) {
     },
     disposeAll() {
       return providersModule.disposeAll();
+    },
+    configureHost(host) {
+      providersModule.configureHost?.(host);
     },
   };
 }

@@ -106,6 +106,8 @@ const PRICE_SOURCES = Object.freeze({
   OVERRIDE: 'override',
   // A model running on the user's own machine: no API bill, priced at 0.
   LOCAL: 'local',
+  // Usage covered by a plan the user already pays for (#428): no API bill, priced at 0.
+  PLAN: 'plan',
 });
 
 /**
@@ -334,7 +336,7 @@ function addTokens(a, b) {
  */
 function createCostEntry({ providerId, model, usage, price = null, priceSource = null } = {}) {
   const tokens = usageToCostTokens(usage);
-  const usd = priceSource === PRICE_SOURCES.LOCAL
+  const usd = priceSource === PRICE_SOURCES.LOCAL || priceSource === PRICE_SOURCES.PLAN
     ? { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }
     : priceTokens(tokens, price);
   return {

@@ -90,6 +90,8 @@ export function initCostPanel({ trigger, valueEl, panel, getCost, onOpenPriceSet
 
     if (entry.priceSource === PRICE_SOURCES.LOCAL && entry.unpricedRounds === 0) {
       item.appendChild(el('p', 'chat-cost__model-note', t('cost.model.local')));
+    } else if (entry.priceSource === PRICE_SOURCES.PLAN && entry.unpricedRounds === 0) {
+      item.appendChild(el('p', 'chat-cost__model-note', t('cost.model.plan')));
     } else if (entry.priceSource === PRICE_SOURCES.OVERRIDE) {
       item.appendChild(el('p', 'chat-cost__model-note', t('cost.model.override')));
     }

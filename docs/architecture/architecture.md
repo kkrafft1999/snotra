@@ -1789,8 +1789,9 @@ what is in which menu without starting Electron (`test/application-menu.test.js`
 `presentation`, `capabilities`, `traits`, `reasoning`). Its typedef lives in
 `ports/provider-runtime-port.js`, the port the provider modules are reached
 through; until [#1004](https://github.com/kkrafft1999/snotra/issues/1004) it
-sat in `providers/index.js`, unchecked. Five are registered: `openai`, `anthropic`,
-`google`, `ollama` and `openai-compatible`. MLX-LM had a module of its own
+sat in `providers/index.js`, unchecked. Six are registered: `openai`, `anthropic`,
+`google`, `ollama`, `openai-compatible` and, since
+[#428](https://github.com/kkrafft1999/snotra/issues/428), `claude-code`. MLX-LM had a module of its own
 until issue #194; it is now a template of `openai-compatible`, and the
 `llm-config.json` migration to version 5 moves existing entries over.
 
@@ -1807,6 +1808,45 @@ finished headers, a base URL and the messages. Everything provider-specific —
 which headers, whether images, whether tools, which style — is decided by the
 provider module. `ollama` stays out of it: it speaks the native API (`/api/tags`,
 `/api/chat` with NDJSON) and not the OpenAI layer under `/v1`.
+
+### A provider that runs an agent: `claude-code`
+
+`claude-code` (#428, experimental) speaks no HTTP API. It starts the `claude`
+binary the user installed and signed in to, as `claude -p` with stream-json in
+and out, and the chat runs on the user's own Claude plan. The provider is split
+into five modules:
+
+| Module | Job |
+| ----- | --------- |
+| `claude-code.js` | the adapter: one process per chat (`cacheKey`), reuse, idle timeout, errors |
+| `claude-code-session.js` | one running process: its stream-json output, held tool calls, round ends |
+| `claude-code-mcp-endpoint.js` | a Streamable-HTTP MCP server on `127.0.0.1` with a bearer token per process |
+| `claude-code-cli.js` | finding the binary (login-shell PATH, install folders, `SNOTRA_CLAUDE_CLI`), `--version`, `auth status`, start and stop |
+| `claude-code-history.js` | pure helpers: history key, transcript, tool-name aliases |
+
+Claude Code runs its own agent loop, the chat engine runs rounds. The provider
+joins the two without changing the engine: Claude Code starts with its built-in
+tools off (`--tools ""`) and Snotra's tools as its only MCP server. When it
+calls one, the endpoint holds the call open and the session ends the current
+round with that call as an ordinary `tool_calls` entry — Claude Code's
+`_meta["claudecode/toolUseId"]` is the call id. The engine runs it like any
+other call, approvals and sandbox included, and opens the next round with the
+result; the provider sees the result for a call it holds and answers the
+waiting CLI with it. To the engine, Claude Code is a provider like the others.
+
+A process lives as long as its chat goes on: the next question goes to the same
+process when the setup (model, effort, system prompt, tool names) and the
+history it has seen are unchanged. Anything else — an edited history, a new
+system prompt, an app restart — starts a new process that gets the earlier turns
+as a transcript in its first message (decision of 2026-12-08). Claude Code keeps
+no sessions of its own (`--no-session-persistence`). The system prompt and the
+MCP configuration go in through files in a private temporary folder, which is
+also the process's working directory, so nothing of a workspace's Claude Code
+setup is picked up. A finished chat keeps its process for 15 minutes; a stop, an
+error or quitting the app ends it.
+
+The provider declares the trait `billedByPlan`: its rounds are priced through
+the price source `plan`, at zero, instead of the LiteLLM table.
 
 ### What a provider says about its fields
 

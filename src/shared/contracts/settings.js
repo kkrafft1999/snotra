@@ -62,7 +62,8 @@ const { isRecord } = require('../runtime/is-record');
  *   offeredModels?: string, offeredModelsHint?: ProviderText,
  *   apiStyleOptions?: ReadonlyArray<{ value: string, label?: ProviderText }>,
  *   templates?: ReadonlyArray<{ id: string, label?: ProviderText, baseUrl?: string, apiStyle?: string, hint?: ProviderText }>,
- *   presetFields?: ReadonlyArray<PresetFieldDefinition> }} [presentation]
+ *   presetFields?: ReadonlyArray<PresetFieldDefinition>,
+ *   experimental?: boolean, notice?: ProviderText }} [presentation]
  *
  * The renderer's view of a provider (`settings-presentation-service`), the
  * part the format helpers below read.
@@ -1439,6 +1440,10 @@ function buildProviderFormView(provider, say = plainText) {
     // Zeile, nicht den Anbieter.
     connectionPerPreset: provider?.connectionPerPreset === true,
     templates: buildProviderTemplateViews(provider, say),
+    // A provider still being tried out (#428): marked in the list, and the
+    // dialog says what using it means before anything runs.
+    experimental: presentation.experimental === true,
+    notice: sayText(say, presentation.notice, ''),
   };
 }
 

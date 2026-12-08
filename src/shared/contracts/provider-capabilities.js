@@ -62,6 +62,8 @@ const TOKENIZER_PROFILES = Object.freeze({
 
 const DEFAULT_TRAITS = Object.freeze({
   runsLocally: false,
+  // Usage is part of a plan the user pays for anyway, not billed per token (#428).
+  billedByPlan: false,
   // The more conservative profile, for every tokenizer nobody measured.
   tokenizerProfile: TOKENIZER_PROFILES.LOCAL,
   outputLimitSetting: false,
@@ -78,6 +80,7 @@ const DEFAULT_TRAITS = Object.freeze({
  *
  * @typedef {Object} DeclaredTraits
  * @property {boolean} [runsLocally]
+ * @property {boolean} [billedByPlan]
  * @property {string} [tokenizerProfile]
  * @property {{ litellmProviders?: readonly string[], keyPrefixes?: readonly string[] }} [priceTable]
  *
@@ -233,6 +236,7 @@ function declaredProviderTraits(provider) {
     : DEFAULT_TRAITS.tokenizerProfile;
   return {
     runsLocally: raw.runsLocally === true,
+    billedByPlan: raw.billedByPlan === true,
     tokenizerProfile: profile,
     // An entry that sets its own output limit (#931) is told so when an
     // answer is cut off; the field in the form is the declaration.

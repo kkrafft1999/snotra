@@ -429,6 +429,7 @@ function createCore({
     // A program allowance's credentials (#1262), decrypted for the run.
     readAllowanceCredentials: (programPath, options) => toolPolicyStore.readAllowanceCredentials(programPath, options),
   });
+  providerRuntime.configureHost?.({ readShellPath: async () => (await shellRunnerService.detect()).path || '' });
   // Shell execution (#102): the same two conditions as for Python, with a
   // wider reach — a command can do whatever the signed-in user can.
   const { runner: shellRunner, settings: shellSettings } = createExecutionToolSettings({

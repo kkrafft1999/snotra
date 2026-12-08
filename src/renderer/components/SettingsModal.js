@@ -191,6 +191,7 @@ export function initSettingsModal(deps) {
   const addModelOverlay = document.getElementById('add-model-overlay');
   const selectProvider = document.getElementById('select-provider');
   const providerStatus = document.getElementById('provider-status');
+  const providerNotice = document.getElementById('provider-notice');
   const providerKeyRow = document.getElementById('provider-key-row');
   const providerBaseUrlRow = document.getElementById('provider-baseurl-row');
   const inputApiKey = document.getElementById('input-api-key');
@@ -821,6 +822,7 @@ export function initSettingsModal(deps) {
       if (p.isActiveChatProvider) tags.push(t('settings.models.provider.tag.active'));
       if (p.configured) tags.push(t('settings.models.provider.tag.configured'));
       if (p.keyUnreadable) tags.push(t('settings.models.provider.tag.keyUnreadable'));
+      if (p.form?.experimental) tags.push(t('settings.models.provider.tag.experimental'));
       opt.textContent = tags.length ? `${p.name} – ${tags.join(', ')}` : p.name;
       selectProvider.appendChild(opt);
     }
@@ -1002,6 +1004,9 @@ export function initSettingsModal(deps) {
     const draft = activeDraft(providerId) || credentialDraftFor(pv);
 
     renderProviderTemplates(pv);
+    // What using this provider means, said before anything runs (#428).
+    providerNotice.textContent = form.notice || '';
+    providerNotice.classList.toggle('hidden', !form.notice);
 
     if (form.showDisplayName) {
       providerDisplayNameRow.classList.remove('hidden');

@@ -34,6 +34,7 @@ Jede Zeile ist ein Eintrag: ein Anbieter mit einem Modell. Jede Zeile hat
 | *Google (Gemini)* | API-Schlüssel | Ja, PNG, JPEG und WebP — kein GIF [seit 1.27] | Ein Schlüssel für alle Google-Einträge. Reasoning-Stufen ab Gemini 2.5. |
 | *Ollama (lokal)* | Server-URL | Ja, mit einem Modell, das Bilder versteht [seit 1.27] | Die eigene Schnittstelle von Ollama, standardmäßig `http://localhost:11434`. Reasoning-Stufen für gpt-oss, aus und an für andere nachdenkende Modelle. |
 | *OpenAI-kompatibel* | Server-URL, Schlüssel optional | Wenn für den Eintrag *Bild-Anhänge erlauben* eingeschaltet ist | Alles andere mit einer Schnittstelle nach OpenAI-Muster. Jeder Eintrag hat seine eigene Adresse, seinen eigenen Schlüssel und Namen. Reasoning-Stufen, wenn für den Eintrag *Reasoning-Level anbieten* eingeschaltet ist. |
+| *Claude Code (deine Installation)* | Deine Anmeldung bei Claude Code | Ja | [seit 1.34] Experimentell. Nutzt das Claude Code, das du installiert hast, über dein eigenes Claude-Abo — ohne Schlüssel. Siehe [Claude Code über dein Claude-Abo nutzen](#claude-code-über-dein-claude-abo-nutzen). |
 
 ## Einen Server mit OpenAI-kompatibler Schnittstelle anbinden
 
@@ -61,6 +62,38 @@ LM Studio, MLX-LM, llama.cpp, vLLM, ein Gateway deiner Organisation oder ein Rou
 | *Max. Ausgabe-Tokens* | [seit 1.21.1] Standardmäßig leer: Der Server entscheidet, wie lang eine Antwort werden darf. Trag eine Zahl ein, wenn Antworten zu früh abbrechen oder ein Modell gar nicht aufhört. Snotra schickt sie mit jeder Anfrage mit, als `max_tokens` (Chat Completions) oder `max_output_tokens` (Responses). |
 
 Schlüssel und zusätzliche Header gehen nur an die Adresse, mit der sie gespeichert wurden. Änderst du die Adresse, gib den Schlüssel neu ein.
+
+## Claude Code über dein Claude-Abo nutzen
+
+[seit 1.34] Hast du Claude Code installiert und mit einem Claude-Abo angemeldet, kann Snotra darüber chatten statt über einen API-Schlüssel. Dieser Anbieter ist **experimentell**.
+
+### Was du brauchst
+
+- Claude Code auf diesem Rechner, angemeldet: Starte `claude` einmal im Terminal und melde dich dort an. Snotra meldet dich nie selbst an.
+- Ein Claude-Abo, das Claude Code enthält.
+
+### Schritte
+
+1. Klick auf *Modell hinzufügen* und wähle unter *Anbieter* *Claude Code (deine Installation)*. Der Dialog sagt, was die Nutzung bedeutet.
+2. Klick auf *Modelle laden*. Snotra prüft, ob Claude Code da und angemeldet ist, und bietet dann `fable`, `opus`, `sonnet` und `haiku` an — Claude Code wählt jeweils das aktuelle Modell der Familie.
+3. Klick auf *Übernehmen*, dann unten in den Einstellungen auf *Übernehmen*.
+
+### Was dann passiert
+
+- Snotra startet für jeden Chat dein eigenes, unverändertes Claude Code im Hintergrund. Es liest keine Anmeldedaten von Claude Code; die Anmeldung bleibt bei Claude Code.
+- Die eigenen Tools von Claude Code bleiben ausgeschaltet. Es arbeitet nur mit Snotras Tools, also gelten dein [Berechtigungsmodus](../../safety/tools-and-security/), deine Freigaben und die [Sandbox](../../safety/sandbox/) genau wie bei jedem anderen Anbieter.
+- Deine Einstellungen, Hooks, Skills und `CLAUDE.md`-Dateien von Claude Code werden nicht verwendet, und Claude Code legt für diese Chats keine eigenen Sitzungen an.
+- Die Nutzung zählt auf dein Claude-Abo, und es gelten Anthropics Bedingungen für dieses Abo. Die Kostenansicht des Chats zeigt *Über dein Abo abgedeckt – keine API-Rechnung.*
+- Die Reasoning-Stufen `low` bis `max` gehen als Effort-Stufe an Claude Code.
+
+### Wenn es nicht klappt
+
+| Meldung | Was du tun kannst |
+| --- | --- |
+| *Claude Code wurde auf diesem Rechner nicht gefunden* | Installiere Claude Code, starte `claude` einmal im Terminal und klick dann noch einmal auf *Modelle laden*. |
+| *Claude Code ist nicht angemeldet* | Starte `claude` im Terminal und melde dich an. |
+| *Das Nutzungslimit deines Claude-Abos ist erreicht* | Warte bis zur genannten Uhrzeit oder stell den Chat auf ein anderes Modell um. |
+| *Claude Code meldet einen Fehler* oder *wurde unerwartet beendet* | Die Meldung enthält die Worte von Claude Code. Bei einer veralteten Version hilft ein Update (`claude update`). |
 
 ## Was dann passiert
 

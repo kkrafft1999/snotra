@@ -61,6 +61,8 @@ test('resolve: table, local, unknown', async (t) => {
   });
   assert.equal((await prices.resolve({ providerId: 'google', model: 'gemini-y' })).priceSource, PRICE_SOURCES.TABLE);
   assert.equal((await prices.resolve({ providerId: 'ollama', model: 'llama' })).priceSource, PRICE_SOURCES.LOCAL);
+  // A plan the user pays for anyway (#428): no API bill.
+  assert.deepEqual(await prices.resolve({ providerId: 'claude-code', model: 'sonnet' }), { price: null, priceSource: PRICE_SOURCES.PLAN });
   assert.equal(
     (await prices.resolve({ providerId: 'openai-compatible', model: 'gpt-x', baseUrl: 'http://localhost:1234/v1' })).priceSource,
     PRICE_SOURCES.LOCAL
