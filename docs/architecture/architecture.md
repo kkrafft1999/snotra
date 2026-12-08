@@ -2552,7 +2552,7 @@ in the window's `webPreferences`. Both stay as they are, pinned by
 `test/html-preview-isolation.test.js`.
 
 ```
-html view ─ htmlPreview:open(path) ─▶ main: lexical + realpath check, 1 MB
+html view ─ htmlPreview:open(path) ─▶ main: lexical + realpath check, 5 MB
     │                                   │ new WebContentsView, laid over the window
     │ the stage's rect, CSS px          │   own process · in-memory session
     ├─ htmlPreview:setBounds ─────────▶ │   no preload · sandbox · contextIsolation
@@ -2562,7 +2562,7 @@ html view ─ htmlPreview:open(path) ─▶ main: lexical + realpath check, 1 MB
     │                                   │ every request
     │                                   ▼
     │       snotra-html:  ─▶ protocol handler: readWorkspaceFile (the checks of
-    │                        images and PDFs), 1 MB HTML / 10 MB other, nosniff
+    │                        images and PDFs), 5 MB HTML / 10 MB other, nosniff
     │       data: blob: about: ─▶ pass
     │       anything else ─▶ webRequest cancels and lists it
     │

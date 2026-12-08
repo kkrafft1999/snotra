@@ -78,7 +78,7 @@ await writeFile(path.join(workspace, 'reports', 'quarterly-report.html'), REPORT
 await writeFile(path.join(workspace, 'reports', 'report.css'), REPORT_CSS);
 await writeFile(path.join(workspace, 'reports', 'report.js'), REPORT_JS);
 await writeFile(path.join(workspace, 'reports', 'empty.html'), '');
-await writeFile(path.join(workspace, 'reports', 'huge-export.html'), `<!doctype html><pre>${'x'.repeat(2 * 1024 * 1024)}</pre>`);
+await writeFile(path.join(workspace, 'reports', 'huge-export.html'), `<!doctype html><pre>${'x'.repeat(6 * 1024 * 1024)}</pre>`);
 
 await prepareUserData(userDataDir, { workspace, modelBaseUrl: model.baseUrl });
 // English UI for the pictures; the German texts are checked by the tests.

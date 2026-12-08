@@ -22,8 +22,13 @@ const HTML_PREVIEW_PARTITION = 'snotra-html-preview';
 
 const HTML_FILE_EXTENSIONS = Object.freeze(['html', 'htm']);
 
-/** The page itself, and any other HTML file it loads: the preview limit of `fs:readFile`. */
-const MAX_HTML_PREVIEW_BYTES = 1024 * 1024;
+/**
+ * The page itself, and any other HTML file it loads (#1447). Reports with
+ * inline images or data pass 1 MB easily, and the page runs in a process of
+ * its own. The *Source* switch reads through `fs:readFile` and keeps that
+ * call's 1 MB: several MB of plain text would weigh on the app's renderer.
+ */
+const MAX_HTML_PREVIEW_BYTES = 5 * 1024 * 1024;
 
 /** Any other file the page loads: the limit of a workspace image (#244). */
 const MAX_HTML_ASSET_BYTES = 10 * 1024 * 1024;

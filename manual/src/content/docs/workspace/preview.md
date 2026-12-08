@@ -147,7 +147,7 @@ A link to an HTML file in a chat answer opens it here as well.
 
 ## If it doesn't work
 
-- ***Too large to preview.*** The preview shows images up to 10 MB, PDFs up to 50 MB and HTML files up to 1 MB. *Open in browser* still works for an HTML file; any file opens in its own app from the tree's context menu.
+- ***Too large to preview.*** The preview shows images up to 10 MB, PDFs up to 50 MB and HTML files up to 5 MB. *Open in browser* still works for an HTML file; any file opens in its own app from the tree's context menu.
 - **The file points out of the open folder through a link,** so it is not shown. The preview shows nothing from outside the folder.
 - ***Not a readable image* or *Not a PDF*.** The content does not match the file name. The view checks what is inside, not the extension.
 - **A highlight in a PDF opens nothing.** It carries no comment — the marking alone was saved — or the comment sits in a text box, which shows its text on the page anyway.
