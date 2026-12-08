@@ -17,7 +17,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const FACT = 'The garden planner measures beds in centimetres.';
 const RULE = 'When you tag a release, check the manual marker first.';
@@ -60,7 +60,10 @@ test('distilling a chat proposes the fact and the rule, one card each, and not t
     { state: 'empty', disabled: 'true', reason: 'Nothing to distil yet: this chat has no messages.' });
 
   // The chat to distil: a fact, a rule, an episode. Unqueued, the fake model
-  // answers each with a short default.
+  // answers each with a short default. On a fresh Windows profile the first
+  // turn's save waits for the encryption key (#1060), and the next line's
+  // send would time out behind it (#1451).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   for (const line of [FACT, RULE, EPISODE]) await sendChat(page, line, { explain: evidence, t });
   // The answers below would otherwise be taken by the last of these turns.
   await poll(async () => model.requests.filter((r) => !r.isTitleRequest && r.finished).length === 3
