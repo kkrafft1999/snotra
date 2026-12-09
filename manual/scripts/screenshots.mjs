@@ -1600,7 +1600,7 @@ const MOTIFS = {
       // closes an open comment; the click waits for the second layout.
       await pause(800);
       await poll(() => page.evaluate(() => document.querySelectorAll('.pdf-comment-target').length === 2), { what: 'settled comments' });
-      await page.locator('.pdf-comment-target').first().click();
+      await page.locator('.pdf-comment-target').first().click({ force: true });
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.pdf-comment'))), { what: 'opened comment' });
       await page.mouse.move(0, 0);
       await pause(300);

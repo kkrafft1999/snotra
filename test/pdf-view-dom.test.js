@@ -654,9 +654,99 @@ test('a marking with a comment gets a button; links, popups, hidden and empty on
   assert.equal(targets[0].getAttribute('aria-expanded'), 'false');
   // No `<a>`, no element for the link at all.
   assert.equal(page.querySelector('a'), null);
-  // A sticky note is a small icon; its button is the touch target at least.
-  assert.ok(Number.parseFloat(targets[1].style.width) >= 32);
-  assert.ok(Number.parseFloat(targets[1].style.height) >= 32);
+  // The button lies exactly on the marking and lets the pointer through to
+  // the text (#1389); the keyboard still reaches it.
+  assert.ok(Number.parseFloat(targets[1].style.width) < 24, 'no enlarged area over the text');
+  assert.equal(targets[1].tabIndex, 0);
+});
+
+/**
+ * The comment layers at the top left of the view, so a pointer position in
+ * page pixels is also one in the window, and the pointer events that a
+ * press, a release and a click on the page would send.
+ */
+function pointerOnPages(t) {
+  const proto = document.defaultView.HTMLElement.prototype;
+  const original = proto.getBoundingClientRect;
+  proto.getBoundingClientRect = function rectOf() {
+    if (this.classList?.contains('pdf-comments')) return { left: 0, top: 0, width: 800, height: 1120, right: 800, bottom: 1120, x: 0, y: 0 };
+    return original.call(this);
+  };
+  t.after(() => {
+    proto.getBoundingClientRect = original;
+  });
+  const { PointerEvent, MouseEvent } = document.defaultView;
+  const on = () => $('.pdf-page[data-page="1"] .pdf-page__canvas') ?? $('.pdf-page[data-page="1"]');
+  const centre = (button) => ({
+    x: Number.parseFloat(button.style.left) + Number.parseFloat(button.style.width) / 2,
+    y: Number.parseFloat(button.style.top) + Number.parseFloat(button.style.height) / 2,
+  });
+  return {
+    centre,
+    /** Press at `from`, let go at `to`: a click when both are the same spot. */
+    press(from, to = from, { detail = 1 } = {}) {
+      on().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: from.x, clientY: from.y }));
+      on().dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail, clientX: to.x, clientY: to.y }));
+    },
+    move(at, buttons = 0) {
+      on().dispatchEvent(new PointerEvent('pointermove', { bubbles: true, buttons, clientX: at.x, clientY: at.y }));
+    },
+  };
+}
+
+test('a click on a marking opens its comment, a drag from it selects instead (#1389)', async (t) => {
+  const { host } = await mountPane(t, {
+    pdfs: { '/ws/spec.pdf': pdfBytes() },
+    open: () => Promise.resolve(fakeDocument({ annotations: commentAnnotations() })),
+  });
+  await host.open(item('spec.pdf'));
+  await settle();
+  const pointer = pointerOnPages(t);
+  const [highlight, note] = $$('.pdf-comment-target');
+  const at = pointer.centre(highlight);
+
+  // A drag that starts on the marking selects; the comment stays shut.
+  pointer.press(at, { x: at.x + 30, y: at.y });
+  assert.equal($('.pdf-comment'), null);
+  // So does a double click, which selects a word.
+  pointer.press(at, at, { detail: 2 });
+  assert.equal($('.pdf-comment'), null);
+
+  // A click without moving opens it, and a second one closes it again.
+  pointer.press(at);
+  assert.equal($('.pdf-comment')?.getAttribute('aria-label'), 'Comment by Ada');
+  assert.equal(highlight.getAttribute('aria-expanded'), 'true');
+  pointer.press(at);
+  assert.equal($('.pdf-comment'), null);
+  assert.equal(highlight.getAttribute('aria-expanded'), 'false');
+
+  // A small sticky note is hit a few pixels beside it, too.
+  const noteAt = pointer.centre(note);
+  pointer.press({ x: noteAt.x + 10, y: noteAt.y });
+  assert.equal($('.pdf-comment')?.getAttribute('aria-label'), 'Comment by Unknown author');
+  // A click far from any marking closes it and opens nothing.
+  pointer.press({ x: 5, y: 5 });
+  assert.equal($('.pdf-comment'), null);
+});
+
+test('the marking under the pointer shows itself, but not while a selection is dragged (#1389)', async (t) => {
+  const { host } = await mountPane(t, {
+    pdfs: { '/ws/spec.pdf': pdfBytes() },
+    open: () => Promise.resolve(fakeDocument({ annotations: commentAnnotations() })),
+  });
+  await host.open(item('spec.pdf'));
+  await settle();
+  const pointer = pointerOnPages(t);
+  const [highlight] = $$('.pdf-comment-target');
+  const page = $('.pdf-page[data-page="1"]');
+  pointer.move(pointer.centre(highlight));
+  assert.ok(highlight.classList.contains('pdf-comment-target--hover'));
+  assert.ok(page.classList.contains('pdf-page--on-comment'), 'the pointer says a click opens something');
+  pointer.move({ x: 5, y: 5 });
+  assert.ok(!highlight.classList.contains('pdf-comment-target--hover'));
+  assert.ok(!page.classList.contains('pdf-page--on-comment'));
+  pointer.move(pointer.centre(highlight), 1);
+  assert.ok(!highlight.classList.contains('pdf-comment-target--hover'), 'no hover during a drag');
 });
 
 test('clicking a marking opens its comment with author, date and replies, as text only (#1299)', async (t) => {

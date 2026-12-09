@@ -114,7 +114,7 @@ try {
   console.log('saved', await state());
   await shoot('saved');
 
-  await page.locator('.pdf-comment-target').first().click();
+  await page.locator('.pdf-comment-target').first().click({ force: true });
   await settle();
   await shoot('reopened');
 
