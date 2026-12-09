@@ -159,7 +159,7 @@ test('createApplication wires the pairing, and nothing reaches the relay before 
     app: { getPath: () => dir, getVersion: () => '9.9.9' },
     ipcMain,
     dialog: {},
-    safeStorage: { isEncryptionAvailable: () => false },
+    secretStore: { isEncryptionAvailable: () => false },
     fs,
     path,
     fetchImpl: async () => assert.fail('no request at start-up'),

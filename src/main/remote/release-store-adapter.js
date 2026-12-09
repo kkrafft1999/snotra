@@ -58,8 +58,8 @@ function parse(raw, normalizeRoot) {
 
 /**
  * @param {{
- *   safeStorage: { isEncryptionAvailable: () => boolean, encryptString: (text: string) => Buffer,
- *     decryptString: (data: Buffer) => string } | null,
+ *   safeStorage: { isEncryptionAvailable: () => boolean, encryptString: (text: string) => Promise<Buffer>,
+ *     decryptString: (data: Buffer) => Promise<string> } | null,
  *   safeStorageKey?: { whenDurable: () => Promise<unknown> },
  *   receipts?: { redeem: (receipt: unknown, action: string, subject?: string) => boolean },
  *   normalizeRoot: (root: unknown) => string|null,
@@ -116,7 +116,7 @@ function createRemoteReleaseStore({
       const outer = JSON.parse(text);
       if (outer?.version !== FILE_VERSION || typeof outer.data !== 'string') throw new TypeError('format');
       if (!safeStorage || !isAvailable()) throw new TypeError('encryption unavailable');
-      return parse(JSON.parse(safeStorage.decryptString(Buffer.from(outer.data, 'base64'))), normalizeRoot);
+      return parse(JSON.parse(await safeStorage.decryptString(Buffer.from(outer.data, 'base64'))), normalizeRoot);
     } catch (error) {
       log.warn(`[remote] ${FILE_NAME} could not be opened (${error?.name || 'error'}); no workspace is open to the phone.`);
       return empty();
@@ -138,7 +138,7 @@ function createRemoteReleaseStore({
     // Ciphertext reaches the disk only once its key does (#1060).
     await safeStorageKey.whenDurable();
     const plain = JSON.stringify({ ids: Object.fromEntries(next.ids), released: next.released });
-    const data = safeStorage.encryptString(plain).toString('base64');
+    const data = (await safeStorage.encryptString(plain)).toString('base64');
     await fs.mkdir(dir, { recursive: true });
     await writeFileAtomic(fs, file, `${JSON.stringify({ version: FILE_VERSION, data })}\n`, { mode: 0o600 });
     cache = next;

@@ -89,15 +89,15 @@ function setup({ config = TWO_ENTRIES, uiPrefs = memoryUiPrefsStore() } = {}) {
   return { service, presets, llmConfigStore, remembered };
 }
 
-test('an entry is usable with a readable key or, for a local server, a URL', () => {
-  assert.equal(isProviderConfigured({ secretStore }, PROVIDERS.openai, { apiKeyEnc: enc('k') }), true);
-  assert.equal(isProviderConfigured({ secretStore }, PROVIDERS.openai, { apiKeyEnc: 'not-ours' }), false);
-  assert.equal(isProviderConfigured({ secretStore }, PROVIDERS.openai, {}), false);
-  assert.equal(isProviderConfigured({ secretStore }, PROVIDERS.ollama, {}), true, 'the default URL counts');
+test('an entry is usable with a readable key or, for a local server, a URL', async () => {
+  assert.equal(await isProviderConfigured({ secretStore }, PROVIDERS.openai, { apiKeyEnc: enc('k') }), true);
+  assert.equal(await isProviderConfigured({ secretStore }, PROVIDERS.openai, { apiKeyEnc: 'not-ours' }), false);
+  assert.equal(await isProviderConfigured({ secretStore }, PROVIDERS.openai, {}), false);
+  assert.equal(await isProviderConfigured({ secretStore }, PROVIDERS.ollama, {}), true, 'the default URL counts');
 });
 
-test('key readability is reported per provider and, separately, per entry', () => {
-  const readable = describeKeyReadability(secretStore, {
+test('key readability is reported per provider and, separately, per entry', async () => {
+  const readable = await describeKeyReadability(secretStore, {
     providers: { openai: { apiKeyEnc: enc('k') }, other: { apiKeyEnc: 'garbage' } },
     presets: [{ id: 'openai', providerId: 'x', connection: { apiKeyEnc: 'garbage' } }],
   });

@@ -1,7 +1,8 @@
 /**
  * The platform capability register resolved for the running app (#1149):
  * once at start, after `app` is ready — on Linux `safeStorage` knows its
- * backend only then.
+ * backend only then — and after the secret store has asked whether
+ * encryption is available (#1406).
  */
 'use strict';
 
@@ -19,7 +20,7 @@ const VARIANT_BY_INSTALL_KIND = Object.freeze({
 /**
  * @param {Object} deps
  * @param {Partial<Pick<import('electron').App, 'getPath' | 'isPackaged'>>} [deps.app]
- * @param {Partial<Pick<import('electron').SafeStorage, 'isEncryptionAvailable'>>} [deps.safeStorage]
+ * @param {Partial<Pick<import('../../application/ports/secret-store-port').SecretStorePort, 'isEncryptionAvailable'>>} [deps.secretStore]
  * @param {string} [deps.platform]
  * @param {NodeJS.ProcessEnv} [deps.env]
  * @param {string} [deps.execPath]
@@ -27,7 +28,7 @@ const VARIANT_BY_INSTALL_KIND = Object.freeze({
  */
 function resolveRunningPlatform({
   app,
-  safeStorage,
+  secretStore,
   platform = process.platform,
   env = process.env,
   execPath = process.execPath,
@@ -41,7 +42,7 @@ function resolveRunningPlatform({
   const variants = VARIANT_BY_INSTALL_KIND;
   let encryptionAvailable = false;
   try {
-    encryptionAvailable = safeStorage?.isEncryptionAvailable?.() === true;
+    encryptionAvailable = secretStore?.isEncryptionAvailable?.() === true;
   } catch { /* no encrypted storage */ }
   return resolvePlatform({
     platform,

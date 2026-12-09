@@ -9,7 +9,7 @@
  * `os_crypt.encrypted_key` in the profile's `Local State` file. On a fresh
  * profile Chromium makes the key at start-up, before the app is ready, but
  * writes `Local State` only on a timer about ten seconds later, or on an
- * orderly quit. `encryptString` works with the key in memory at once, so
+ * orderly quit. Encrypting works with the key in memory at once, so
  * ciphertext written in that window outlives its key if the process dies: the
  * next start makes a new key, and what the old one encrypted can never be read
  * again — the history is set aside, the policy key replaced, stored provider

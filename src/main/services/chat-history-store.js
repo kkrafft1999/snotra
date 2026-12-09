@@ -233,7 +233,7 @@ function newestFirst(a, b) {
  * @param {() => string} deps.userDataPath
  * @param {(file: string, data: object) => Promise<void>} deps.writeJsonAtomic the storage's queued atomic write
  * @param {(plain: string) => Promise<string|null>} deps.encryptForDisk
- * @param {(b64: string) => string|null} deps.decryptIfPossible
+ * @param {(b64: string) => Promise<string|null>} deps.decryptIfPossible
  * @param {(type: 'set-aside' | 'not-saved' | 'saved-again', file: string, keptAs: string|null, store: string) => void} [deps.reportStoreFile]
  * @param {(raw: unknown) => string|null} deps.normalizeWorkspaceRoot
  * @param {string} deps.noWorkspaceKey the folder pointer's key for chats without a folder
@@ -399,7 +399,7 @@ function createChatHistoryStore({
     // Without encrypted storage the key is out of reach for this run, not
     // wrong (#658) — a refusing keychain, a broken signature as in #657.
     if (!secretStore.isEncryptionAvailable()) return { status: READ.UNAVAILABLE, raw, encrypted: true };
-    const plain = decryptIfPossible(data.payload);
+    const plain = await decryptIfPossible(data.payload);
     if (!plain) return { status: READ.UNDECRYPTABLE, raw, encrypted: true };
     data = parseJson(plain);
     if (!isJsonObject(data)) return { status: READ.NOT_UNDERSTOOD, raw, encrypted: true };

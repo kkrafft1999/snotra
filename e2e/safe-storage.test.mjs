@@ -13,6 +13,10 @@
 // and Linux has its own backend; there only the restart is checked, and only
 // when the platform offers encryption at all.
 //
+// Since #1406 the test uses safeStorage's asynchronous API, as the app does:
+// Electron 45 deprecated the synchronous one and Electron 46 removes it. The
+// deprecation warning must not show up in main's output either.
+//
 // On Windows the restart failed once to decrypt (#1394). There the key behind
 // safeStorage is Chromium's os_crypt key, kept in the profile's `Local State`
 // (see src/main/services/safe-storage-key-durability.js, #1060). This test
@@ -83,15 +87,15 @@ async function startOnce(userDataDir, previous) {
   const snotra = await launchApp({ userDataDir });
   let result;
   try {
-    result = await snotra.app.evaluate(({ app, safeStorage }, prior) => {
+    result = await snotra.app.evaluate(async ({ app, safeStorage }, prior) => {
       const sessionData = app.getPath('sessionData');
-      const available = safeStorage.isEncryptionAvailable();
+      const available = await safeStorage.isAsyncEncryptionAvailable();
       if (!available) return { available, sessionData };
       let decryptedPrevious = null;
       let decryptError = null;
       if (prior.previous) {
         try {
-          decryptedPrevious = safeStorage.decryptString(Buffer.from(prior.previous, 'base64'));
+          decryptedPrevious = (await safeStorage.decryptStringAsync(Buffer.from(prior.previous, 'base64'))).result;
         } catch (error) {
           decryptError = error instanceof Error ? error.message : String(error);
         }
@@ -99,7 +103,7 @@ async function startOnce(userDataDir, previous) {
       return {
         available,
         sessionData,
-        encrypted: safeStorage.encryptString(prior.secret).toString('base64'),
+        encrypted: (await safeStorage.encryptStringAsync(prior.secret)).toString('base64'),
         decryptedPrevious,
         decryptError,
       };
@@ -110,6 +114,7 @@ async function startOnce(userDataDir, previous) {
   }
   result.localStateAfterQuit = await readLocalStateKey(result.sessionData);
   result.mainOutputTail = snotra.mainOutput().slice(-MAIN_OUTPUT_TAIL);
+  result.syncApiWarning = snotra.mainOutput().match(/^.*safeStorage\.\w+' is deprecated.*$/m)?.[0] ?? null;
   return result;
 }
 
@@ -150,6 +155,7 @@ test('safeStorage works without the login keychain, and survives a restart (#885
       'it encrypted with the fixed mock key, not with the key of a keychain item'
     );
   }
+  assert.equal(first.syncApiWarning, null, 'no synchronous safeStorage call at start-up (#1406)');
   if (!first.available) return; // This platform offers no encryption to a test run.
 
   const second = await startOnce(userDataDir, first.encrypted);

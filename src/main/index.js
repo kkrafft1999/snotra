@@ -30,7 +30,7 @@ const { createDiagnostics } = require('./electron/diagnostics');
 const { createRendererCrashHandler } = require('./electron/renderer-crash');
 const { registerDiagnosticsHandlers } = require('./ipc/diagnostics-handlers');
 const { createSafeStorageKeyDurability, LOCAL_STATE_FILENAME } = require('./services/safe-storage-key-durability');
-const { requireRealEncryption } = require('./electron/safe-storage-backend');
+const { requireRealEncryption, createSafeStorageSecretStore } = require('./electron/safe-storage-backend');
 
 // The storage identity first (#795): userData and the safeStorage key are
 // derived from the name the app has at this point, and stay with it. The app
@@ -197,14 +197,19 @@ function start() {
       bundleDir: path.join(__dirname, '..', 'manual'),
     });
 
+    // Linux's basic_text backend is no encryption and counts as none (#1012).
+    // Whether encryption is available is asked once before the stores exist,
+    // through safeStorage's asynchronous API (#1406).
+    const secretStore = createSafeStorageSecretStore(requireRealEncryption(safeStorage));
+    await secretStore.whenReady();
+
     const created = createApplication({
       app,
       manual,
       // Every handler checks who is calling (#509).
       ipcMain: guardIpcMain(ipcMain),
       dialog,
-      // Linux's basic_text backend is no encryption and counts as none (#1012).
-      safeStorage: requireRealEncryption(safeStorage),
+      secretStore,
       safeStorageKey,
       fs,
       path,

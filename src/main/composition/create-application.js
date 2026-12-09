@@ -10,7 +10,6 @@ const { createNativeConfirmationAdapter } = require('../electron/native-confirma
 const { createConfirmationReceipts } = require('../../application/permissions/user-confirmation');
 const { createSystemNotificationAdapter } = require('../electron/system-notification-adapter');
 const { createPowerSaveAdapter } = require('../electron/power-save-adapter');
-const { createSafeStorageSecretStore } = require('../electron/safe-storage-backend');
 const { resolveRunningPlatform } = require('../platforms/running-platform');
 const { createUpdateAdapter, createUpdateCheck } = require('../adapters/update-adapter');
 const { registerDialogHandlers } = require('../ipc/dialog-handlers');
@@ -47,7 +46,7 @@ const { createCore } = require('./create-core');
 
 /**
  * The desktop's composition (#983): Electron's objects become the core's
- * ports — `safeStorage` the secret store, `Notification` the notifications,
+ * ports — the secret store (built from `safeStorage` in index.js), `Notification` the notifications,
  * the window the event push, the native message box the user confirmation —
  * then `createCore()` builds the application, and this registers the IPC
  * handlers on it. Only the desktop's own pieces are built here: the update
@@ -59,7 +58,7 @@ function createApplication({
   app,
   ipcMain,
   dialog,
-  safeStorage,
+  secretStore,
   safeStorageKey = KEY_ALWAYS_DURABLE,
   fs,
   path,
@@ -129,7 +128,7 @@ function createApplication({
     userDataPath: app.getPath('userData'),
     getAppVersion: () => app.getVersion?.() || '0.0.0',
     getSystemLocale: () => app.getLocale?.() || '',
-    secretStore: createSafeStorageSecretStore(safeStorage),
+    secretStore,
     safeStorageKey,
     confirmationReceipts,
     confirmations,
@@ -138,7 +137,7 @@ function createApplication({
     eventPush,
     trashItem: moveToTrash,
     // What this platform can do, resolved once at start (#1149).
-    platformCapabilities: resolveRunningPlatform({ app, safeStorage, env }),
+    platformCapabilities: resolveRunningPlatform({ app, secretStore, env }),
     defaultProviderId,
     speechProviderId,
     systemSkillsDir,

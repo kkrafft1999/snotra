@@ -59,7 +59,7 @@ const AT_START = 'at-start';
 
 /** The facts an `AT_START` entry can follow. */
 const PLATFORM_FACTS = Object.freeze({
-  /** `safeStorage.isEncryptionAvailable()` once the app is ready (#1012). */
+  /** Whether the secret store can encrypt, once the app is ready (#1012, #1406). */
   ENCRYPTION_AVAILABLE: 'encryptionAvailable',
 });
 

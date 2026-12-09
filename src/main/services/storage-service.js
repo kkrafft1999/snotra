@@ -854,13 +854,13 @@ function createStorageService({
 
   /**
    * @param {unknown} b64
-   * @returns {string|null}
+   * @returns {Promise<string|null>}
    */
-  function decryptIfPossible(b64) {
+  async function decryptIfPossible(b64) {
     if (!b64 || typeof b64 !== 'string') return null;
     if (!secretStore.isEncryptionAvailable()) return null;
     try {
-      return secretStore.decryptString(Buffer.from(b64, 'base64'));
+      return await secretStore.decryptString(Buffer.from(b64, 'base64'));
     } catch {
       return null;
     }
@@ -878,7 +878,7 @@ function createStorageService({
     if (!plaintext || !secretStore.isEncryptionAvailable()) return null;
     await safeStorageKey.whenDurable();
     try {
-      return secretStore.encryptString(plaintext).toString('base64');
+      return (await secretStore.encryptString(plaintext)).toString('base64');
     } catch {
       return null;
     }
@@ -890,9 +890,9 @@ function createStorageService({
    *
    * @param {import('../ports/provider-catalog-port').ProviderCatalogEntry} provider
    * @param {JsonObject|null} preset
-   * @returns {EffectiveProviderConfig}
+   * @returns {Promise<EffectiveProviderConfig>}
    */
-  function connectionConfigFromPreset(provider, preset) {
+  async function connectionConfigFromPreset(provider, preset) {
     const conn = (preset && typeof preset.connection === 'object' && preset.connection) || {};
     /** @type {EffectiveProviderConfig} */
     const out = { model: preset?.model || provider.defaultModel };
@@ -914,9 +914,9 @@ function createStorageService({
     if (provider.fields?.maxOutputTokens && isMaxOutputTokens(conn.maxOutputTokens)) {
       out.maxOutputTokens = conn.maxOutputTokens;
     }
-    const apiKey = decryptIfPossible(conn.apiKeyEnc);
+    const apiKey = await decryptIfPossible(conn.apiKeyEnc);
     if (apiKey) out.apiKey = apiKey;
-    const extraHeaders = decryptIfPossible(conn.extraHeadersEnc);
+    const extraHeaders = await decryptIfPossible(conn.extraHeadersEnc);
     if (extraHeaders) out.extraHeaders = extraHeaders;
     return out;
   }
@@ -941,7 +941,7 @@ function createStorageService({
     /** @type {EffectiveProviderConfig} */
     const out = { model: entry.model || provider.defaultModel };
     if (provider.fields?.apiKey && entry.apiKeyEnc) {
-      const k = decryptIfPossible(entry.apiKeyEnc);
+      const k = await decryptIfPossible(entry.apiKeyEnc);
       if (k) out.apiKey = k;
     }
     if (provider.fields?.baseUrl) {
@@ -968,7 +968,7 @@ function createStorageService({
     if (provider.fields?.extraHeaders && entry.extraHeadersEnc) {
       // Wie der API-Key ein Geheimnis: verschluesselt auf der Platte, und wenn
       // der Schluessel nicht mehr passt, lieber gar nichts als Datenmuell.
-      const headers = decryptIfPossible(entry.extraHeadersEnc);
+      const headers = await decryptIfPossible(entry.extraHeadersEnc);
       if (headers) out.extraHeaders = headers;
     }
     if (provider.fields?.supportsImages) {
@@ -1015,7 +1015,7 @@ function createStorageService({
 
   async function getWebSearchApiKey() {
     const config = await readWebSearchConfig();
-    return decryptIfPossible(config.apiKeyEnc) || null;
+    return (await decryptIfPossible(config.apiKeyEnc)) || null;
   }
 
   /**
@@ -1148,15 +1148,15 @@ function createStorageService({
    * A stored map in flat runtime form; a value that cannot be decrypted is left out.
    *
    * @param {Record<string, import('../../shared/contracts/mcp').McpStoredSecret>|undefined} stored
-   * @returns {Record<string, string>}
+   * @returns {Promise<Record<string, string>>}
    */
-  function decryptStoredMap(stored) {
+  async function decryptStoredMap(stored) {
     /** @type {Record<string, string>} */
     const out = {};
     for (const [key, entry] of Object.entries(stored || {})) {
       if ('value' in entry && typeof entry.value === 'string') out[key] = entry.value;
       else {
-        const plain = decryptIfPossible('enc' in entry ? entry.enc : undefined);
+        const plain = await decryptIfPossible('enc' in entry ? entry.enc : undefined);
         if (plain !== null) out[key] = plain;
       }
     }
@@ -1172,11 +1172,11 @@ function createStorageService({
    * @returns {Promise<import('../../shared/contracts/mcp').McpServerConfig[]>}
    */
   async function getMcpServersForRuntime() {
-    return (await readMcpStoredServers()).map(({ env, headers, ...rest }) => ({
+    return Promise.all((await readMcpStoredServers()).map(async ({ env, headers, ...rest }) => ({
       ...rest,
-      env: decryptStoredMap(env),
-      ...(isRemoteMcpServer(rest) ? { headers: decryptStoredMap(headers) } : {}),
-    }));
+      env: await decryptStoredMap(env),
+      ...(isRemoteMcpServer(rest) ? { headers: await decryptStoredMap(headers) } : {}),
+    })));
   }
 
   /**
@@ -1190,7 +1190,7 @@ function createStorageService({
     for (const server of await readMcpStoredServers()) {
       for (const entry of [...Object.values(server.env), ...Object.values(server.headers || {})]) {
         if (!('enc' in entry) || typeof entry.enc !== 'string') continue;
-        const plain = decryptIfPossible(entry.enc);
+        const plain = await decryptIfPossible(entry.enc);
         if (plain) out.push(plain);
       }
     }

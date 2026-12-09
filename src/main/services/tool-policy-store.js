@@ -253,7 +253,7 @@ function createToolPolicyStore({
     await safeStorageKey.whenDurable();
     const key = crypto.randomBytes(HMAC_KEY_BYTES);
     try {
-      const encrypted = secretStore.encryptString(key.toString('hex')).toString('base64');
+      const encrypted = (await secretStore.encryptString(key.toString('hex'))).toString('base64');
       await fs.mkdir(path.dirname(keyPath()), { recursive: true });
       // Temp + rename (#1013): a key cut off halfway would leave a policy
       // that can never be verified again.
@@ -278,13 +278,37 @@ function createToolPolicyStore({
       return null;
     }
     try {
-      const decrypted = secretStore.decryptString(Buffer.from(raw.trim(), 'base64'));
-      const key = Buffer.from(decrypted, 'hex');
-      if (key.length === HMAC_KEY_BYTES) return key;
+      const cipherText = Buffer.from(raw.trim(), 'base64');
+      const { plainText, shouldReEncrypt } = typeof secretStore.decryptWithStatus === 'function'
+        ? await secretStore.decryptWithStatus(cipherText)
+        : { plainText: await secretStore.decryptString(cipherText), shouldReEncrypt: false };
+      const key = Buffer.from(plainText, 'hex');
+      if (key.length === HMAC_KEY_BYTES) {
+        if (shouldReEncrypt) void reEncryptKey(plainText);
+        return key;
+      }
     } catch {
       /* unusable: the caller makes a new one */
     }
     return null;
+  }
+
+  /**
+   * Writes the key again under the current key of the keychain, when Electron
+   * says the stored ciphertext should be (#1406): a rotated key, or one of
+   * another security level. The key itself stays the same, and so does every
+   * signature made with it. A failure leaves the old file, which still reads.
+   *
+   * @param {string} hexKey
+   */
+  async function reEncryptKey(hexKey) {
+    try {
+      await safeStorageKey.whenDurable();
+      const encrypted = (await secretStore.encryptString(hexKey)).toString('base64');
+      await writeFileAtomic(fs, keyPath(), encrypted, { mode: 0o600 });
+    } catch (error) {
+      log?.warn?.(`[tool-policy] The key could not be encrypted again: ${error?.message || error}`);
+    }
   }
 
   /**
@@ -778,7 +802,7 @@ function createToolPolicyStore({
     const newSecrets = isRecord(secrets) ? /** @type {Record<string, string>} */ (secrets) : {};
     // Ciphertext reaches the disk only once the key behind it is there (#1060).
     if (Object.keys(newSecrets).length > 0 && encryptionAvailable()) await safeStorageKey.whenDurable();
-    return update((draft, { encryptionAvailable: enc }) => {
+    return update(async (draft, { encryptionAvailable: enc }) => {
       const entry = normalizeProgramAllowance(rawEntry);
       if (!entry) return { error: createMessage('permissions.allowance.error.invalid') };
       if (root !== null && (typeof root !== 'string' || !root)) return { error: createMessage('permissions.error.noWorkspace') };
@@ -821,7 +845,7 @@ function createToolPolicyStore({
           const value = typeof newSecrets[credential.id] === 'string' ? newSecrets[credential.id].trim() : '';
           if (credentialValueProblem(value) !== null) return { error: createMessage('permissions.allowance.error.invalid') };
           try {
-            draft.allowanceSecrets[credential.id] = secretStore.encryptString(value).toString('base64');
+            draft.allowanceSecrets[credential.id] = (await secretStore.encryptString(value)).toString('base64');
           } catch {
             // The keychain refused: said as missing encryption, and nothing is written.
             return { error: createMessage('permissions.allowance.error.needsEncryption') };
@@ -877,9 +901,9 @@ function createToolPolicyStore({
   }
 
   /** @param {string} cipher */
-  function decrypt(cipher) {
+  async function decrypt(cipher) {
     try {
-      return secretStore.decryptString(Buffer.from(cipher, 'base64'));
+      return await secretStore.decryptString(Buffer.from(cipher, 'base64'));
     } catch {
       // Another keychain's ciphertext: the caller names the variable as unavailable.
       return null;
@@ -911,7 +935,7 @@ function createToolPolicyStore({
     const entry = combineProgramAllowances(payload.programAllowances, own).find((other) => other.path === programPath);
     for (const credential of entry?.credentials || []) {
       if (!approved.some((other) => other?.id === credential.id && other?.name === credential.name)) continue;
-      const value = Object.hasOwn(payload.allowanceSecrets, credential.id) ? decrypt(payload.allowanceSecrets[credential.id]) : null;
+      const value = Object.hasOwn(payload.allowanceSecrets, credential.id) ? await decrypt(payload.allowanceSecrets[credential.id]) : null;
       if (value) env[credential.name] = value;
       else unavailable.push(credential.name);
     }
@@ -930,7 +954,7 @@ function createToolPolicyStore({
     /** @type {string[]} */
     const out = [];
     for (const cipher of Object.values(payload.allowanceSecrets)) {
-      const value = decrypt(cipher);
+      const value = await decrypt(cipher);
       if (value) out.push(value);
     }
     return out;
