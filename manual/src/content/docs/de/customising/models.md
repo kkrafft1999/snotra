@@ -82,9 +82,24 @@ Schlüssel und zusätzliche Header gehen nur an die Adresse, mit der sie gespeic
 
 - Snotra startet für jeden Chat dein eigenes, unverändertes Claude Code im Hintergrund. Es liest keine Anmeldedaten von Claude Code; die Anmeldung bleibt bei Claude Code.
 - Die eigenen Tools von Claude Code bleiben ausgeschaltet. Es arbeitet nur mit Snotras Tools, also gelten dein [Berechtigungsmodus](../../safety/tools-and-security/), deine Freigaben und die [Sandbox](../../safety/sandbox/) genau wie bei jedem anderen Anbieter.
-- Deine Einstellungen, Hooks, Skills und `CLAUDE.md`-Dateien von Claude Code werden nicht verwendet, und Claude Code legt für diese Chats keine eigenen Sitzungen an.
+- Claude Code legt für diese Chats keine eigenen Sitzungen an.
 - Die Nutzung zählt auf dein Claude-Abo, und es gelten Anthropics Bedingungen für dieses Abo. Die Kostenansicht des Chats zeigt *Über dein Abo abgedeckt – keine API-Rechnung.*
 - Die Reasoning-Stufen `low` bis `max` gehen als Effort-Stufe an Claude Code.
+
+### Was beim Modell ankommt
+
+Claude Code ist nur der Zugang: Das Modell ist Claude, und die Anweisungen kommen von Snotra.
+
+- **Snotras Anweisungen ersetzen die von Claude Code.** Das Modell bekommt denselben System-Prompt, den Snotra jedem anderen Anbieter gibt; der eigene System-Prompt von Claude Code wird nicht mitgeschickt. Deine Einstellungen, Hooks, Skills, Subagenten und `CLAUDE.md`-Dateien von Claude Code werden ebenfalls nicht geladen.
+- **Nur Snotras Tools,** mit unveränderten Beschreibungen. Ihre Namen tragen das Präfix `mcp__snotra__`, zum Beispiel `mcp__snotra__read_file_text`.
+- **Ein kurzer Block, den Claude Code immer ergänzt.** Claude Code setzt in jede Unterhaltung ein paar Zeilen eigenen Kontext, und Snotra kann sie nicht abschalten:
+  - das heutige Datum sowie Name und Wissensstand des Modells;
+  - das Betriebssystem, die Shell und den temporären Ordner, in dem Snotra Claude Code startet — nicht deinen Arbeitsordner —, samt der Angabe, ob er ein Git-Repository ist;
+  - die E-Mail-Adresse deines Claude-Kontos, mit dem Hinweis, sie vertraulich zu behandeln;
+  - zwei allgemeine Sicherheitshinweise: zum Umgang mit heruntergeladenen Dateien und zum Senden von Werten mit `curl`;
+  - wenn Snotra Tools anbietet, ein paar allgemeine Hinweise zu ihrer Nutzung, etwa unabhängige Tools gleichzeitig aufzurufen.
+
+  Zusammen sind das etwa 600 Token, mit Tools etwa 1.000. Der Block geht mit jeder Anfrage mit und zählt wie der Rest des Chats auf dein Abo. Geprüft mit Claude Code 2.1; eine spätere Version kann den Block ändern.
 
 ### Wenn es nicht klappt
 
