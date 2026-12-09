@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Three changes to @anthropic-ai/sandbox-runtime, made after every install.
+ * Four changes to @anthropic-ai/sandbox-runtime, made after every install.
  *
  * **The ask callback (#792).** The runtime's network proxy asks the host
  * application about a connection that matches no rule — and passes host and
@@ -40,9 +40,19 @@
  * it); the inner script still runs in the run's own network namespace with
  * `socat`; and the whole route on the Linux runner still signs in.
  *
+ * **The shell lookup (#1427).** Snotra hands the runtime an absolute shell,
+ * `/bin/sh`, and the runtime looks it up with `which` all the same, on every
+ * command — a child process with a one-second timeout. On a loaded machine
+ * spawning `which` takes longer than that, the lookup returns nothing, and
+ * the run fails with "Shell '/bin/sh' not found in PATH" before it starts.
+ * This lets `whichSync` take an absolute path to an executable file as it is
+ * and spawn `which` only for a bare name. Without it a busy machine can fail
+ * a sandboxed command at random.
+ *
  * Nothing breaks when a line to patch is not there; the install only warns.
- * `test/sandbox-live-network.test.js`, `test/sandbox-log-monitor.test.js` and
- * `test/sandbox-ssh-relay.test.js` fail in that case, so that a runtime update that moved a line is noticed
+ * `test/sandbox-live-network.test.js`, `test/sandbox-log-monitor.test.js`,
+ * `test/sandbox-ssh-relay.test.js` and `test/sandbox-which.test.js` fail in
+ * that case, so that a runtime update that moved a line is noticed
  * instead of quietly losing what it was for.
  */
 
@@ -58,6 +68,12 @@ const MONITOR_PATCHED = "snotraOnLogEntry(logProcess.stdout, (data) => {";
 const RELAY_ANCHOR = '        ...RELAYS_LISTEN,\n    ];';
 const RELAY_PATCHED = '        ...RELAYS_LISTEN,\n        ...snotraSshRelay(socat),\n    ];';
 const RELAY_MARKER = '// Added by Snotra, scripts/patch-sandbox-runtime.js (#1155).';
+
+const WHICH_IMPORT_ANCHOR = "import { spawnSync } from 'node:child_process';";
+const WHICH_IMPORT_PATCHED = `${WHICH_IMPORT_ANCHOR}\nimport { accessSync as snotraAccessSync, statSync as snotraStatSync, constants as snotraFsConstants } from 'node:fs';`;
+const WHICH_ANCHOR = 'export function whichSync(bin) {';
+const WHICH_PATCHED = `${WHICH_ANCHOR}\n    const snotraPath = snotraAbsoluteExecutable(bin);\n    if (snotraPath) return snotraPath;`;
+const WHICH_MARKER = '// Added by Snotra, scripts/patch-sandbox-runtime.js (#1427).';
 
 function runtimeFile(name) {
   const entry = require.resolve('@anthropic-ai/sandbox-runtime');
@@ -140,6 +156,26 @@ function snotraSshRelay(socat) {
 }
 
 /**
+ * An absolute path to an executable file, as it is — what `which` would
+ * answer for it, without spawning `which` (#1427). Anything else, a bare
+ * name included, is left to the runtime's lookup. Copied into the runtime as
+ * it stands; the three `snotra…` names are the imports the patch adds there.
+ *
+ * @param {unknown} bin
+ * @returns {string|null}
+ */
+function snotraAbsoluteExecutable(bin) {
+  if (typeof bin !== 'string' || !bin.startsWith('/')) return null;
+  try {
+    if (!snotraStatSync(bin).isFile()) return null;
+    snotraAccessSync(bin, snotraFsConstants.X_OK);
+    return bin;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Appends a helper's source ahead of the source map comment, which stays the
  * file's last line.
  *
@@ -200,6 +236,27 @@ function patchSshRelay(file = linuxPath()) {
   return 'patched';
 }
 
+function whichPath() {
+  const entry = require.resolve('@anthropic-ai/sandbox-runtime');
+  return path.join(path.dirname(entry), 'utils', 'which.js');
+}
+
+/**
+ * @param {string} [file]  the runtime's utils/which.js
+ * @returns {'patched'|'already'|'missing'}
+ */
+function patchWhich(file = whichPath()) {
+  const source = fs.readFileSync(file, 'utf8');
+  if (source.includes(WHICH_PATCHED)) return 'already';
+  if (source.split(WHICH_ANCHOR).length !== 2 || source.split(WHICH_IMPORT_ANCHOR).length !== 2) return 'missing';
+  const helper = `\n${WHICH_MARKER}\n${snotraAbsoluteExecutable.toString()}\n`;
+  const patched = source
+    .replace(WHICH_IMPORT_ANCHOR, WHICH_IMPORT_PATCHED)
+    .replace(WHICH_ANCHOR, WHICH_PATCHED);
+  fs.writeFileSync(file, withHelper(patched, helper));
+  return 'patched';
+}
+
 const PATCHES = [
   {
     name: 'ask callback',
@@ -215,6 +272,11 @@ const PATCHES = [
     name: 'ssh relay',
     apply: () => patchSshRelay(),
     without: 'Git over SSH cannot sign in inside the Linux sandbox (#1155)',
+  },
+  {
+    name: 'shell lookup',
+    apply: () => patchWhich(),
+    without: 'a slow `which` on a busy machine can fail a sandboxed command (#1427)',
   },
 ];
 
@@ -240,4 +302,5 @@ module.exports = {
   patchSandboxRuntime, managerPath, ANCHOR, PATCHED,
   patchLogMonitor, monitorPath, MONITOR_ANCHOR, MONITOR_PATCHED, snotraOnLogEntry,
   patchSshRelay, linuxPath, RELAY_ANCHOR, RELAY_PATCHED, snotraSshRelay,
+  patchWhich, whichPath, WHICH_ANCHOR, WHICH_PATCHED, WHICH_IMPORT_PATCHED, snotraAbsoluteExecutable,
 };
