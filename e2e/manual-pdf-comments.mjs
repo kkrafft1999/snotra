@@ -96,11 +96,11 @@ try {
   console.log('rest', await state());
   await shoot('rest');
 
-  await page.locator('.pdf-comment-target').first().hover();
+  await page.locator('.pdf-comment-target').first().hover({ force: true });
   await settle(200);
   await shoot('hover');
 
-  await page.locator('.pdf-comment-target').first().click();
+  await page.locator('.pdf-comment-target').first().click({ force: true });
   await settle();
   console.log('open', await state());
   console.log('open outline', await page.evaluate(() => {
@@ -118,7 +118,7 @@ try {
   await shoot('keyboard');
 
   await page.keyboard.press('Escape');
-  await page.locator('.pdf-comment-target').nth(2).click();
+  await page.locator('.pdf-comment-target').nth(2).click({ force: true });
   await settle();
   console.log('note', await state());
   await shoot('note');
@@ -126,7 +126,7 @@ try {
   await page.keyboard.press('Escape');
   for (let i = 0; i < 4; i += 1) await page.locator('#preview-tools .pdf-tools__zoom-in').click();
   await settle(800);
-  await page.locator('.pdf-comment-target').nth(1).click();
+  await page.locator('.pdf-comment-target').nth(1).click({ force: true });
   await settle();
   console.log('zoomed', await state());
   await shoot('zoomed');

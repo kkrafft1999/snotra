@@ -57,7 +57,7 @@ PNG, JPEG, GIF, WebP and SVG open as images, fitted to the column.
 
 A PDF opens page after page, fitted to the column width. The header shows the page you are on — type a number to jump there — and zooms with `−`, `+` and *Width*. A password-protected PDF asks for its password right there; it is not stored. Scripts inside a PDF never run, and its links do nothing.
 
-[since 1.28.1] **Comments.** Highlights and notes that someone left in a PDF carry their comment along: click the marking — or reach it with `Tab` and press `Enter` — and the comment opens next to it, with its author, its date and any replies underneath. `Esc` or `×` closes it. Comments are shown as plain text, without their formatting.
+[since 1.28.1] **Comments.** Highlights and notes that someone left in a PDF carry their comment along: click the marking — or reach it with `Tab` and press `Enter` — and the comment opens next to it, with its author, its date and any replies underneath. `Esc` or `×` closes it. Comments are shown as plain text, without their formatting. [since 1.34] A drag that starts on a marking or right next to it selects text instead, so a passage that already has a comment can still be copied or commented on again.
 
 ![The middle column with review.pdf: a yellow highlight on the line "Bed 1 gets the tomatoes again", and below it the opened comment by Ada Lovelace with two replies, by Grace Hopper and by Ada Lovelace.](screenshots/pdf-comments.webp)
 

@@ -24,9 +24,13 @@ const { MAX_PDF_COMMENT_CHARS } = contracts;
 const SKIPPED = new Set(['Link', 'Widget', 'Popup', 'FreeText']);
 // /F bits: Invisible, Hidden, NoView.
 const HIDDEN_FLAGS = 1 | 2 | 32;
-// A sticky note is a small icon; the button is never smaller than the
-// touch target of ui-design-tokens.md.
-const MIN_TARGET_PX = 32;
+// A click opens a comment within this area around its marking (WCAG 2.5.8),
+// so a thin line or a small sticky note is still easy to hit. Only a click:
+// a drag that starts there selects text (#1389).
+const MIN_HIT_PX = 24;
+// How far the pointer may move between press and release and still count
+// as a click rather than the start of a selection.
+const CLICK_SLOP_PX = 4;
 const POPOVER_GAP_PX = 6;
 
 const TRASH_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.1a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.1M6.8 7v4M9.2 7v4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -140,26 +144,68 @@ function threadRefs(annotations, rootId, linked) {
 }
 
 /**
- * Where a comment's button sits on the page, in CSS pixels from the page's
- * top left. `viewport` is pdf.js's viewport at CSS scale.
+ * Where a comment's marking sits on the page, in CSS pixels from the page's
+ * top left. `viewport` is pdf.js's viewport at CSS scale. The button lies
+ * exactly over the marking and takes no pointer events, so the text under it
+ * and around it stays selectable (#1389).
  */
 export function placeOf(rect, viewport) {
   // Two corners: pdf.js 6 has no rectangle conversion any more.
   const [x1, y1] = viewport.convertToViewportPoint(rect[0], rect[1]);
   const [x2, y2] = viewport.convertToViewportPoint(rect[2], rect[3]);
-  let left = Math.min(x1, x2);
-  let top = Math.min(y1, y2);
-  let width = Math.abs(x2 - x1);
-  let height = Math.abs(y2 - y1);
-  if (width < MIN_TARGET_PX) {
-    left -= (MIN_TARGET_PX - width) / 2;
-    width = MIN_TARGET_PX;
+  return {
+    left: Math.min(x1, x2),
+    top: Math.min(y1, y2),
+    width: Math.abs(x2 - x1),
+    height: Math.abs(y2 - y1),
+  };
+}
+
+/** The area a click opens the comment in: the marking, at least MIN_HIT_PX square. */
+export function hitAreaOf(place) {
+  let { left, top, width, height } = place;
+  if (width < MIN_HIT_PX) {
+    left -= (MIN_HIT_PX - width) / 2;
+    width = MIN_HIT_PX;
   }
-  if (height < MIN_TARGET_PX) {
-    top -= (MIN_TARGET_PX - height) / 2;
-    height = MIN_TARGET_PX;
+  if (height < MIN_HIT_PX) {
+    top -= (MIN_HIT_PX - height) / 2;
+    height = MIN_HIT_PX;
   }
   return { left, top, width, height };
+}
+
+const inside = (box, x, y) => x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height;
+
+/**
+ * Which of `places` ({ id, place }) a click at x, y (page CSS pixels) opens:
+ * a marking under the pointer first — the smallest, when markings overlap —
+ * and otherwise the nearest one whose hit area reaches the pointer.
+ */
+export function commentAt(places, x, y) {
+  let best = null;
+  let bestArea = Infinity;
+  for (const entry of places) {
+    if (!inside(entry.place, x, y)) continue;
+    const area = entry.place.width * entry.place.height;
+    if (area < bestArea) {
+      best = entry;
+      bestArea = area;
+    }
+  }
+  if (best) return best.id;
+  let bestDistance = Infinity;
+  for (const entry of places) {
+    const hit = hitAreaOf(entry.place);
+    if (!inside(hit, x, y)) continue;
+    const { left, top, width, height } = entry.place;
+    const distance = Math.hypot(Math.max(left - x, 0, x - left - width), Math.max(top - y, 0, y - top - height));
+    if (distance < bestDistance) {
+      best = entry;
+      bestDistance = distance;
+    }
+  }
+  return best ? best.id : null;
 }
 
 function formatDate(date) {
@@ -244,8 +290,10 @@ export function createCommentLayer({
     const layerEl = document.createElement('div');
     layerEl.className = 'pdf-comments';
     const buttons = new Map();
+    const places = [];
     for (const comment of comments) {
       const place = placeOf(comment.rect, viewport);
+      places.push({ id: comment.id, place });
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'pdf-comment-target';
@@ -263,15 +311,13 @@ export function createCommentLayer({
           close({ focus: false });
         }
       });
-      button.addEventListener('click', () => {
-        if (open?.page === n && open.id === comment.id) close({ focus: false });
-        else show(n, comment, button);
-      });
+      // Enter and Space; the mouse reaches the comment through onClick below.
+      button.addEventListener('click', () => toggle(n, comment.id));
       buttons.set(comment.id, button);
       layerEl.append(button);
     }
     pageEl.append(layerEl);
-    pages.set(n, { layerEl, comments, buttons });
+    pages.set(n, { layerEl, comments, buttons, places });
     if (pendingOpen?.page === n) {
       const { id, notice, draft, panel, focus = true } = pendingOpen;
       pendingOpen = null;
@@ -285,6 +331,7 @@ export function createCommentLayer({
     if (!entry) return;
     // A page drawn again keeps what waits for it; any other close drops it.
     if (open?.page === n) close({ focus: false, keepPending: true });
+    if (hovered && entry.layerEl.contains(hovered)) setHovered(null);
     entry.layerEl.remove();
     pages.delete(n);
   }
@@ -638,10 +685,71 @@ export function createCommentLayer({
     if ((focus || hadFocus) && button.isConnected) button.focus({ preventScroll: true });
   }
 
+  function toggle(n, id) {
+    if (open?.page === n && open.id === id) {
+      close({ focus: false });
+      return;
+    }
+    const entry = pages.get(n);
+    const comment = entry?.comments.find((c) => c.id === id);
+    if (comment) show(n, comment, entry.buttons.get(id));
+  }
+
+  // The buttons let the pointer through to the text (#1389), so the layer
+  // works out itself which marking the pointer is on: a click there opens its
+  // comment, a drag selects text like anywhere else on the page.
+  const INERT = '.pdf-comment, .pdf-compose, button, a, input, textarea, select';
+  function markingAt(event) {
+    if (!(event.target instanceof Element) || event.target.closest(INERT)) return null;
+    for (const [n, entry] of pages) {
+      if (!entry.layerEl.isConnected) continue;
+      const box = entry.layerEl.getBoundingClientRect();
+      const x = event.clientX - box.left;
+      const y = event.clientY - box.top;
+      if (x < 0 || y < 0 || x > box.width || y > box.height) continue;
+      const id = commentAt(entry.places, x, y);
+      return id === null ? null : { page: n, id, button: entry.buttons.get(id) };
+    }
+    return null;
+  }
+
+  let press = null; // { x, y } of the last primary press on a marking
+  let hovered = null; // the button whose marking the pointer rests on
+
   function onPointerDown(event) {
+    const marking = event.button === 0 ? markingAt(event) : null;
+    press = marking ? { x: event.clientX, y: event.clientY } : null;
     if (!open) return;
     if (open.popover.contains(event.target) || open.button.contains(event.target)) return;
+    // A press on the open comment's own marking leaves it to the click,
+    // which closes it — or to the drag, which keeps it.
+    if (marking && marking.page === open.page && marking.id === open.id) return;
     close({ focus: false });
+  }
+  function onClick(event) {
+    const start = press;
+    press = null;
+    // A double click selects a word; a drag has moved; either selects.
+    if (!start || event.button !== 0 || event.detail > 1) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLOP_PX) return;
+    if (document.getSelection?.()?.isCollapsed === false) return;
+    const marking = markingAt(event);
+    if (marking) toggle(marking.page, marking.id);
+  }
+  function setHovered(button) {
+    if (hovered === button) return;
+    hovered?.classList.remove('pdf-comment-target--hover');
+    hovered?.closest('.pdf-page')?.classList.remove('pdf-page--on-comment');
+    hovered = button;
+    hovered?.classList.add('pdf-comment-target--hover');
+    hovered?.closest('.pdf-page')?.classList.add('pdf-page--on-comment');
+  }
+  function onPointerMove(event) {
+    // No hover while a selection is dragged over the markings.
+    setHovered(event.buttons ? null : markingAt(event)?.button ?? null);
+  }
+  function onPointerLeave() {
+    setHovered(null);
   }
   function onFocusIn(event) {
     if (!open) return;
@@ -649,7 +757,10 @@ export function createCommentLayer({
     close({ focus: false });
   }
   document.addEventListener('pointerdown', onPointerDown, true);
+  document.addEventListener('click', onClick);
   document.addEventListener('focusin', onFocusIn);
+  viewEl.addEventListener('pointermove', onPointerMove);
+  viewEl.addEventListener('pointerleave', onPointerLeave);
 
   function relabel() {
     for (const { comments, buttons } of pages.values()) {
@@ -691,8 +802,12 @@ export function createCommentLayer({
     dispose() {
       pendingOpen = null;
       this.clear();
+      setHovered(null);
       document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('click', onClick);
       document.removeEventListener('focusin', onFocusIn);
+      viewEl.removeEventListener('pointermove', onPointerMove);
+      viewEl.removeEventListener('pointerleave', onPointerLeave);
     },
     /** For tests. */
     get openComment() {

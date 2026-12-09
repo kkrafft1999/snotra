@@ -803,7 +803,9 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   await page.mouse.click(pageBox.x + pageBox.width * 0.3, pageBox.y + pageBox.height * 0.22);
   await page.mouse.click(pageBox.x + pageBox.width * 0.5, pageBox.y + pageBox.height * 0.45);
   // The comment behind the highlight opens by a click on it (#1299), as text.
-  await page.locator('.pdf-comment-target').first().click();
+  // The button lets the pointer through (#1389), so the click goes to its
+  // spot on the page rather than waiting for the button to be hit.
+  await page.locator('.pdf-comment-target').first().click({ force: true });
   const comment = await poll(() => page.evaluate(() => {
     const popover = document.querySelector('.pdf-comment');
     if (!popover) return null;
@@ -836,12 +838,13 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   // text layer (macOS and Windows CI, first run of #1387). So the line is
   // scrolled into view, and the mouse only goes down once the very same span
   // has stood at the same spot for longer than that pause and is what the
-  // pointer would hit. The line is the first one, two lines clear of Ada's
-  // comment: a comment's target is at least 32 px tall, and at the 54 % zoom
-  // of a 1024 × 768 runner it reaches over the neighbouring lines.
+  // pointer would hit. The line is the one right above Ada's comment: a
+  // comment's marking lets the pointer through to the text, so a drag that
+  // starts next to it selects — at the 54 % zoom of a 1024 × 768 runner its
+  // click area reaches over this line (#1389).
   const lineBox = await poll(() => page.evaluate(() => {
     const span = [...document.querySelectorAll('.pdf-page[data-page="1"] .pdf-text-layer span')]
-      .find((s) => s.textContent.startsWith('This page is drawn'));
+      .find((s) => s.textContent.startsWith('Helvetica is not'));
     if (!span) return null;
     span.scrollIntoView({ block: 'center', inline: 'nearest' });
     const r = span.getBoundingClientRect();
@@ -861,7 +864,7 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
     explain: () => page.evaluate(() => {
       const view = document.querySelector('.pdf-view');
       const span = [...document.querySelectorAll('.pdf-page[data-page="1"] .pdf-text-layer span')]
-        .find((s) => s.textContent.startsWith('This page is drawn'));
+        .find((s) => s.textContent.startsWith('Helvetica is not'));
       const r = span?.getBoundingClientRect();
       const hit = r ? document.elementFromPoint(r.left + 2, r.top + r.height / 2) : null;
       return {
@@ -878,7 +881,7 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   await page.mouse.down();
   await page.mouse.move(lineBox.left + lineBox.width * 0.5, lineY, { steps: 8 });
   await page.mouse.up();
-  assert.match(await page.evaluate(() => String(document.getSelection())), /^This page is/);
+  assert.match(await page.evaluate(() => String(document.getSelection())), /^Helvetica is/);
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Alt+KeyM' : 'Control+Alt+KeyM');
   await poll(() => page.evaluate(() => document.activeElement?.classList.contains('pdf-compose__field')),
     { what: 'Kommentarfeld' });
@@ -918,7 +921,7 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   // two more appended updates, and the comment opens again with it.
   const ownTarget = '.pdf-comment-target:not([aria-label^="Kommentar von Ada"])';
   await untilResting(ownTarget, 'ruhende Markierung des neuen Kommentars');
-  await page.locator(ownTarget).click();
+  await page.locator(ownTarget).click({ force: true });
   await page.locator('.pdf-comment__reply').click();
   await poll(() => page.evaluate(() => document.activeElement?.classList.contains('pdf-comment__field')), { what: 'Antwortfeld' });
   await page.keyboard.type('Smoke test reply');
@@ -939,7 +942,7 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   // the question in the popover's footer, as one more appended update; the
   // new comment stays.
   await untilResting('.pdf-comment-target[aria-label^="Kommentar von Ada"]', 'ruhende Kommentarmarkierung von Ada');
-  await page.locator('.pdf-comment-target[aria-label^="Kommentar von Ada"]').click();
+  await page.locator('.pdf-comment-target[aria-label^="Kommentar von Ada"]').click({ force: true });
   await page.locator('.pdf-comment__delete').click();
   const question = await poll(() => page.evaluate(() => {
     const text = document.querySelector('.pdf-comment__question')?.textContent;

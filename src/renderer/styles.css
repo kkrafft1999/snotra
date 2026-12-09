@@ -9405,6 +9405,9 @@ select.modal-input {
 /* Comments behind highlights and notes (#1299): a transparent button over
  * each marking, and one popover. The markings are pdf.js's drawing; the
  * button only shows itself on hover, on focus and while its comment is open.
+ * It lets the pointer through to the text layer (#1389): pdf-comments.js
+ * tells a click on the marking, which opens the comment, from a drag, which
+ * selects; the button itself is there for the keyboard.
  * The popover is app interface on the paper, so it takes the surface of an
  * overlay, light or dark. */
 .pdf-comments {
@@ -9419,18 +9422,23 @@ select.modal-input {
   border: 0;
   border-radius: var(--ds-radius-sm);
   background: transparent;
-  cursor: pointer;
-  pointer-events: auto;
+  pointer-events: none;
   transition: background var(--ds-motion-fast), outline-color var(--ds-motion-fast);
 }
 
-.pdf-comment-target:hover,
+/* The text under a marking says that a click opens something. */
+.pdf-page--on-comment,
+.pdf-page--on-comment .pdf-text-layer :is(span, br) {
+  cursor: pointer;
+}
+
+.pdf-comment-target--hover,
 .pdf-comment-target--open {
   background: var(--ds-blue-soft);
   outline: 1px solid var(--ds-blue-border);
 }
 
-/* Above :hover, which outweighs a single class. */
+/* Above the hover, which comes first with the same weight. */
 .pdf-comment-target.pdf-comment-target--open {
   outline: 2px solid var(--ds-blue);
 }
