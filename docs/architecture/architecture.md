@@ -1845,6 +1845,18 @@ also the process's working directory, so nothing of a workspace's Claude Code
 setup is picked up. A finished chat keeps its process for 15 minutes; a stop, an
 error or quitting the app ends it.
 
+What reaches the model was measured on 2026-12-09 with Claude Code 2.1.334
+(#1454), in a clean environment, by token counts and plain questions to the
+model. Snotra's system prompt replaces Claude Code's (`--system-prompt-file`);
+`CLAUDE.md`, auto memory, skills and subagents stay out, and switching them off
+explicitly (`CLAUDE_CODE_DISABLE_CLAUDE_MDS`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY`)
+does not change the count. Claude Code still adds a context block of about 600
+tokens that no flag removes — date, model and knowledge cutoff, OS, shell,
+working directory and whether it is a Git repository, the account's email
+address, two general safety notes — plus about 400 tokens of tool-use notes when
+tools are offered. Tool descriptions arrive unchanged. The manual tells users
+the same; repeat the measurement when Claude Code changes.
+
 The provider declares the trait `billedByPlan`: its rounds are priced through
 the price source `plan`, at zero, instead of the LiteLLM table.
 

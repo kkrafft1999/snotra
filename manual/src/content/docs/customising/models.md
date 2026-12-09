@@ -82,9 +82,24 @@ A key and extra headers go only to the address they were stored with. If you cha
 
 - Snotra starts your own, unchanged Claude Code in the background for each chat. It reads none of Claude Code's login data; signing in stays with Claude Code.
 - Claude Code's own tools stay switched off. It works only through Snotra's tools, so your [permission mode](../../safety/tools-and-security/), approvals and the [sandbox](../../safety/sandbox/) apply exactly as with every other provider.
-- Your Claude Code settings, hooks, skills and `CLAUDE.md` files are not used, and Claude Code keeps no sessions of its own for these chats.
+- Claude Code keeps no sessions of its own for these chats.
 - Usage counts against your Claude plan, and Anthropic's terms for that plan apply. The chat's cost view shows *Covered by your plan — no API bill.*
 - Reasoning levels `low` to `max` are passed on as Claude Code's effort level.
+
+### What the model gets
+
+Claude Code is only the way in: the model is Claude, and the instructions come from Snotra.
+
+- **Snotra's instructions replace Claude Code's.** The model gets the same system prompt Snotra gives every other provider; Claude Code's own system prompt is not sent. Your Claude Code settings, hooks, skills, subagents and `CLAUDE.md` files are not loaded either.
+- **Only Snotra's tools,** with their descriptions unchanged. Their names carry the prefix `mcp__snotra__`, for example `mcp__snotra__read_file_text`.
+- **A short block that Claude Code always adds.** Claude Code puts a few lines of context of its own into every conversation, and Snotra cannot switch them off:
+  - today's date, and the model's name and knowledge cutoff;
+  - the operating system, the shell, and the temporary folder Snotra starts Claude Code in — not your workspace — with whether it is a Git repository;
+  - the email address of your Claude account, with a note to keep it private;
+  - two general safety notes: on handling downloaded files, and on sending values with `curl`;
+  - when Snotra offers tools, a few general notes on using them, such as calling independent tools at the same time.
+
+  Together that is about 600 tokens, about 1,000 when tools are offered. It goes with every request and counts against your plan like the rest of the chat. This was checked with Claude Code 2.1; a later version can change the block.
 
 ### If it doesn't work
 
