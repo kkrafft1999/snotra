@@ -178,7 +178,7 @@ function createSettingsService({
     return {
       config: { ...config, presets: presetsWire },
       chatTarget,
-      apiKeyDecryptable: describeKeyReadability(secretStore, config),
+      apiKeyDecryptable: await describeKeyReadability(secretStore, config),
       locale: prefs.appLocale,
       reasoning: await chatReasoningState(chatTarget, config),
     };
@@ -449,7 +449,7 @@ function createSettingsService({
         const draft = cloneLlmConfig(config);
 
         for (const providerId of Object.keys(patches)) {
-          const res = mergeProviderPatchIntoConfig({ secretStore, providerCatalog }, draft, providerId, patches[providerId]);
+          const res = await mergeProviderPatchIntoConfig({ secretStore, providerCatalog }, draft, providerId, patches[providerId]);
           if (!res.ok) {
             validationError = res;
             return config;
@@ -467,7 +467,7 @@ function createSettingsService({
         for (const pr of entries) {
           const meta = providerCatalog.getProvider(pr.providerId);
           if (!meta || !hasPresetConnection(meta)) continue;
-          const merged = mergePresetConnection({ secretStore }, {
+          const merged = await mergePresetConnection({ secretStore }, {
             previous: storedById.get(pr.id)?.connection,
             patch: connectionPatches.get(pr.id),
             provider: meta,
@@ -484,13 +484,13 @@ function createSettingsService({
         // a key, and adding a first working model next to it has to be
         // possible (#670). What is new, or was complete before, still has to
         // be complete.
-        const wasStoredIncomplete = (/** @type {PresetWire} */ pr) => {
+        const wasStoredIncomplete = async (/** @type {PresetWire} */ pr) => {
           const stored = storedById.get(pr.id);
           if (!stored || stored.providerId !== pr.providerId) return false;
           const meta = providerCatalog.getProvider(stored.providerId);
           if (!meta) return false;
           const entry = (config.providers && config.providers[stored.providerId]) || {};
-          return !isProviderConfigured({ secretStore }, meta, entry, stored);
+          return !(await isProviderConfigured({ secretStore }, meta, entry, stored));
         };
         const usableIds = new Set();
         for (const pr of entries) {
@@ -500,11 +500,11 @@ function createSettingsService({
             return config;
           }
           const entry = (draft.providers && draft.providers[pr.providerId]) || {};
-          if (isProviderConfigured({ secretStore }, meta, entry, pr)) {
+          if (await isProviderConfigured({ secretStore }, meta, entry, pr)) {
             usableIds.add(pr.id);
             continue;
           }
-          if (wasStoredIncomplete(pr)) continue;
+          if (await wasStoredIncomplete(pr)) continue;
           validationError = createSettingsError(
             createMessage('settings.error.accessIncomplete', { label: presetAccessLabel(meta, pr) })
           );

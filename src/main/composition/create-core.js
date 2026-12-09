@@ -133,7 +133,7 @@ function createCore({
   notifications = null,
   eventPush = { push: () => false },
   trashItem = null,
-  platformCapabilities = resolveRunningPlatform({ safeStorage: secretStore }),
+  platformCapabilities = resolveRunningPlatform({ secretStore }),
   defaultProviderId = 'openai',
   speechProviderId = 'openai',
   systemSkillsDir = null,

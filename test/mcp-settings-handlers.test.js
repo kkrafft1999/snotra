@@ -68,7 +68,7 @@ function makeHandlers(mcpSettings, { confirmations, describeMcpContextCosts } = 
     ...(confirmations ? { confirmations } : {}),
     ...(describeMcpContextCosts ? { describeMcpContextCosts } : {}),
     ipcMain,
-    safeStorage: { isEncryptionAvailable: () => true },
+    secretStore: { isEncryptionAvailable: () => true },
     llmConfigStore: {},
     uiPrefsStore: { readUIPrefs: async () => ({}) },
     workspaceFolderStore: {},
@@ -266,7 +266,7 @@ async function makeApp(t) {
     ipcMain,
     // The person at the machine allows the program (#1104).
     dialog: CONFIRMING_DIALOG,
-    safeStorage: fakeSafeStorage(),
+    secretStore: fakeSafeStorage(),
     fs,
     path,
     childProcess,
@@ -396,7 +396,7 @@ test('die gespeicherte Konfiguration übersteht einen Neustart der Anwendung', a
       ipcMain,
       // The person at the machine allows the program (#1104).
     dialog: CONFIRMING_DIALOG,
-      safeStorage: fakeSafeStorage(),
+      secretStore: fakeSafeStorage(),
       fs,
       path,
       childProcess,

@@ -82,7 +82,7 @@ function makeDeps(encryptionAvailable = true) {
   };
 }
 
-test('mergeProviderPatchIntoConfigImpl removes apiKeyEnc when removeApiKey is true', () => {
+test('mergeProviderPatchIntoConfigImpl removes apiKeyEnc when removeApiKey is true', async () => {
   const config = {
     providers: {
       openai: {
@@ -92,7 +92,7 @@ test('mergeProviderPatchIntoConfigImpl removes apiKeyEnc when removeApiKey is tr
     },
   };
 
-  const res = mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai', {
+  const res = await mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai', {
     removeApiKey: true,
   });
 
@@ -101,7 +101,7 @@ test('mergeProviderPatchIntoConfigImpl removes apiKeyEnc when removeApiKey is tr
   assert.equal(config.providers.openai.model, 'gpt-4o');
 });
 
-test('mergeProviderPatchIntoConfigImpl replaces key after removal when new apiKey is set', () => {
+test('mergeProviderPatchIntoConfigImpl replaces key after removal when new apiKey is set', async () => {
   const config = {
     providers: {
       openai: {
@@ -110,7 +110,7 @@ test('mergeProviderPatchIntoConfigImpl replaces key after removal when new apiKe
     },
   };
 
-  const res = mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai', {
+  const res = await mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai', {
     removeApiKey: true,
     apiKey: 'new-secret',
   });
@@ -119,7 +119,7 @@ test('mergeProviderPatchIntoConfigImpl replaces key after removal when new apiKe
   assert.equal(config.providers.openai.apiKeyEnc, Buffer.from('enc:new-secret', 'utf8').toString('base64'));
 });
 
-test('mergeProviderPatchIntoConfigImpl does not require encryption for removal only', () => {
+test('mergeProviderPatchIntoConfigImpl does not require encryption for removal only', async () => {
   const config = {
     providers: {
       openai: {
@@ -128,7 +128,7 @@ test('mergeProviderPatchIntoConfigImpl does not require encryption for removal o
     },
   };
 
-  const res = mergeProviderPatchIntoConfigImpl(makeDeps(false), config, 'openai', {
+  const res = await mergeProviderPatchIntoConfigImpl(makeDeps(false), config, 'openai', {
     removeApiKey: true,
   });
 
@@ -1011,9 +1011,9 @@ test('cancelModelListing forwards cancellation through IPC and adapter to the pr
 
 // --- Provider „OpenAI-kompatibel" (Issue #193) ----------------------------
 
-test('mergeProviderPatchIntoConfigImpl speichert die neuen Felder', () => {
+test('mergeProviderPatchIntoConfigImpl speichert die neuen Felder', async () => {
   const config = { providers: {} };
-  const res = mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai-compatible', {
+  const res = await mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai-compatible', {
     baseUrl: 'http://localhost:1234/v1',
     displayName: '  LM Studio  ',
     apiStyle: 'full',
@@ -1036,39 +1036,39 @@ test('mergeProviderPatchIntoConfigImpl speichert die neuen Felder', () => {
   });
 });
 
-test('ein leerer Anzeigename loescht ihn wieder', () => {
+test('ein leerer Anzeigename loescht ihn wieder', async () => {
   const config = { providers: { 'openai-compatible': { displayName: 'Alt', baseUrl: 'x' } } };
-  mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai-compatible', { displayName: '   ' });
+  await mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai-compatible', { displayName: '   ' });
   assert.equal('displayName' in config.providers['openai-compatible'], false);
   assert.equal(config.providers['openai-compatible'].baseUrl, 'x');
 });
 
-test('removeExtraHeaders loescht die gespeicherten Header', () => {
+test('removeExtraHeaders loescht die gespeicherten Header', async () => {
   const config = { providers: { 'openai-compatible': { extraHeadersEnc: 'abc', baseUrl: 'x' } } };
-  mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai-compatible', {
+  await mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai-compatible', {
     removeExtraHeaders: true,
   });
   assert.equal(config.providers['openai-compatible'].extraHeadersEnc, undefined);
 });
 
-test('ohne verschluesselten Speicher werden keine Zusatz-Header abgelegt', () => {
+test('ohne verschluesselten Speicher werden keine Zusatz-Header abgelegt', async () => {
   const config = { providers: {} };
-  const res = mergeProviderPatchIntoConfigImpl(makeDeps(false), config, 'openai-compatible', {
+  const res = await mergeProviderPatchIntoConfigImpl(makeDeps(false), config, 'openai-compatible', {
     extraHeaders: 'X-Tenant: acme',
   });
   assert.equal(res.ok, false);
   assert.match(say(res.error), /Verschlüsselter Speicher/);
 });
 
-test('ein unbekannter API-Stil wird nicht uebernommen', () => {
+test('ein unbekannter API-Stil wird nicht uebernommen', async () => {
   const config = { providers: { 'openai-compatible': { apiStyle: 'chat' } } };
-  mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai-compatible', { apiStyle: 'azure' });
+  await mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'openai-compatible', { apiStyle: 'azure' });
   assert.equal(config.providers['openai-compatible'].apiStyle, 'chat');
 });
 
-test('die neuen Felder gehen an einem Anbieter vorbei, der sie nicht kennt', () => {
+test('die neuen Felder gehen an einem Anbieter vorbei, der sie nicht kennt', async () => {
   const config = { providers: {} };
-  mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'ollama', {
+  await mergeProviderPatchIntoConfigImpl(makeDeps(), config, 'ollama', {
     baseUrl: 'http://127.0.0.1:11434',
     displayName: 'Nicht speichern',
     apiStyle: 'full',

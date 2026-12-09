@@ -1639,10 +1639,11 @@ Two layers since [#983](https://github.com/kkrafft1999/snotra/issues/983):
   that has no keyring and runs a chat turn with a tool call through it.
 - **`src/main/composition/create-application.js`** — `createApplication()` is
   the desktop's composition. It turns Electron's objects into those ports —
-  `safeStorage` into the secret store (`electron/safe-storage-backend.js`),
   `Notification` into notifications, the window into the event push, the
   native message box into the user confirmation, `shell.trashItem` into the
-  trash —, calls `createCore()`, builds the few pieces that are the desktop's
+  trash —, takes the secret store that `src/main/index.js` built from
+  `safeStorage` (`electron/safe-storage-backend.js`) and asked once whether it
+  can encrypt (#1406), calls `createCore()`, builds the few pieces that are the desktop's
   alone (the update service, the file context menu, the HTML preview) and
   registers every IPC handler. Its options, the ones `src/main/index.js` hands
   in, are typed in `application-options.js`.
@@ -1751,6 +1752,25 @@ no chat is lost. The single file of releases before #985 keeps its old names
 (`chat-history.json.undecryptable-<stamp>`, `.unreadable-<stamp>`). While any
 of these copies lies there, the images of their chats are not swept (#565).
 
+**Only the asynchronous `safeStorage` API**
+([#1406](https://github.com/kkrafft1999/snotra/issues/1406)). Electron 45
+deprecated `isEncryptionAvailable`, `encryptString` and `decryptString`, and
+Electron 46 removes them with Chromium's synchronous OSCrypt backend. The secret
+store (`electron/safe-storage-backend.js`) uses `isAsyncEncryptionAvailable`,
+`encryptStringAsync` and `decryptStringAsync` only; they use the same key
+stores, so what the synchronous API wrote still decrypts. Encrypting and
+decrypting are promises on the port. Whether encryption is available is asked
+in places that cannot wait — the platform register, the guards before a save —
+so the store holds the answer: `src/main/index.js` awaits `whenReady()` once
+before it builds the stores, and every later `isEncryptionAvailable()` answers
+from what is held and asks again behind it. When `decryptStringAsync` says a
+ciphertext should be encrypted again (a rotated key, or one of another security
+level), `decryptWithStatus` passes that on: `tool-policy.key` is then written
+again, the same key under the new encryption. The chat history is encrypted
+afresh on every save anyway; provider keys, MCP secrets and the remote stores
+are on their next change. `e2e/safe-storage.test.mjs` fails when main prints
+the deprecation warning.
+
 **Ciphertext waits for its key**
 ([#1060](https://github.com/kkrafft1999/snotra/issues/1060)). On macOS the key
 behind `safeStorage` is in the Keychain and on Linux in libsecret or kwallet as
@@ -1758,7 +1778,7 @@ soon as it exists. On Windows no keystore of the operating system holds it:
 Chromium wraps it with DPAPI and keeps it as `os_crypt.encrypted_key` in the
 `Local State` file of the profile folder. A fresh profile — the first start, or
 the first after `Local State` was deleted — gets that file on disk only about
-ten seconds after the start, or on an orderly quit, while `encryptString`
+ten seconds after the start, or on an orderly quit, while encrypting
 works at once. Ciphertext written in between could never be read again after a
 crash. `services/safe-storage-key-durability.js` watches for the key, and
 every encrypted write waits for it: the chat history, the web search key and
@@ -2046,7 +2066,7 @@ fact. `reason` is a message key the UI can show.
 | `selfUpdate` — the app replaces itself (#353) | yes | yes | yes | no, permanent: the package manager owns it |
 | `secureStorage` — keys, Auto and allow rules (#1012) | at start | at start | at start | at start |
 
-`secureStorage` follows `safeStorage.isEncryptionAvailable()`; its gap is
+`secureStorage` follows the secret store's `isEncryptionAvailable()`; its gap is
 permanent on every platform, since keys and permanent permissions never fall
 back to plain text — Linux without a keyring and a *Deny* on macOS both end
 there.
@@ -2064,8 +2084,8 @@ the folder watcher, the default program of a file, the macOS-only `trustd`
 and SSH tunnel of the sandbox.
 
 **Resolved once.** `main/platforms/running-platform.js` resolves the register
-at start, after `app` is ready: the install path picks the variant, `safeStorage`
-gives the fact. The result, `{ executionSandbox, sandboxGitSsh, selfUpdate,
+at start, after `app` is ready: the install path picks the variant, the
+secret store gives the fact. The result, `{ executionSandbox, sandboxGitSsh, selfUpdate,
 secureStorage, gaps? }` with `gaps[name] = { reason, issue? | permanent }`,
 travels to the renderer next to the provider capabilities — as
 `platformCapabilities` on the LLM state DTO and on the Security page's
@@ -2088,8 +2108,8 @@ that, next to the LLM state and the sandbox overview; none of the DTOs has an
 says more than the gap's generic reason key (`settings.error.encryptionUnavailable`,
 the text main's refusals use). What main *allows* is decided elsewhere: the
 policy store, the chat engine's offers, the key and header writes, the web
-search key, the history and the remote identity all call
-`safeStorage.isEncryptionAvailable()` themselves, each time, and fail closed.
+search key, the history and the remote identity all call the secret store's
+`isEncryptionAvailable()` themselves, each time, and fail closed.
 
 Whether the fact can change while the app runs depends on the platform. On
 Windows it cannot: DPAPI is there once the app is ready. On Linux the backend
@@ -3118,7 +3138,7 @@ divide the work, and what runs when, is in [`test-concept.md`](../development/te
   ([#689](https://github.com/kkrafft1999/snotra/issues/689)) and the warm-up
   script of that fix are gone, and the test home no longer links
   `Library/Keychains`. The path without encryption stays covered where it was:
-  `isEncryptionAvailable` replaced in main before the app's code runs
+  `isAsyncEncryptionAvailable` replaced in main before the app's code runs
   (`e2e/helpers/no-encryption-preload.cjs`, #1156), or injected in the unit tests.
   `e2e/safe-storage.test.mjs` guards it: safeStorage is available in an empty
   home, what it encrypts decrypts with the mock key in plain Node (so it is not

@@ -33,9 +33,9 @@ const { createMessage } = require('../../shared/contracts/message');
  * @param {LlmConfigDocument} config
  * @param {string} providerId
  * @param {ProviderPatch|null|undefined} patch
- * @returns {{ ok: true } | SettingsFailure}
+ * @returns {Promise<{ ok: true } | SettingsFailure>}
  */
-function mergeProviderPatchIntoConfig(deps, config, providerId, patch) {
+async function mergeProviderPatchIntoConfig(deps, config, providerId, patch) {
   const { secretStore, providerCatalog } = deps;
   const provider = providerCatalog.getProvider(providerId);
   if (!provider) return createSettingsError(createMessage('settings.error.provider.unknown'));
@@ -56,7 +56,7 @@ function mergeProviderPatchIntoConfig(deps, config, providerId, patch) {
       if (!secretStore.isEncryptionAvailable()) {
         return createSettingsError(createMessage('settings.error.encryptionUnavailable'));
       }
-      next.apiKeyEnc = secretStore.encryptString(incomingKey).toString('base64');
+      next.apiKeyEnc = (await secretStore.encryptString(incomingKey)).toString('base64');
     }
   }
 
@@ -90,7 +90,7 @@ function mergeProviderPatchIntoConfig(deps, config, providerId, patch) {
       if (!secretStore.isEncryptionAvailable()) {
         return createSettingsError(createMessage('settings.error.encryptionUnavailable'));
       }
-      next.extraHeadersEnc = secretStore.encryptString(incomingHeaders).toString('base64');
+      next.extraHeadersEnc = (await secretStore.encryptString(incomingHeaders)).toString('base64');
     }
   }
 
@@ -141,13 +141,13 @@ function cloneLlmConfig(config) {
  *
  * @param {Pick<SecretStoreLike, 'isEncryptionAvailable' | 'decryptString'>|null|undefined} secretStore
  * @param {string|null|undefined} apiKeyEnc
- * @returns {boolean}
+ * @returns {Promise<boolean>}
  */
-function canDecryptApiKeyEnc(secretStore, apiKeyEnc) {
+async function canDecryptApiKeyEnc(secretStore, apiKeyEnc) {
   if (!apiKeyEnc || typeof secretStore?.decryptString !== 'function') return false;
   if (!secretStore.isEncryptionAvailable()) return false;
   try {
-    const plain = secretStore.decryptString(Buffer.from(apiKeyEnc, 'base64'));
+    const plain = await secretStore.decryptString(Buffer.from(apiKeyEnc, 'base64'));
     return typeof plain === 'string' && plain.length > 0;
   } catch {
     // A key that does not decrypt is the answer here, not an error.
@@ -162,9 +162,9 @@ function canDecryptApiKeyEnc(secretStore, apiKeyEnc) {
  *
  * @param {{ secretStore: SecretStoreLike }} deps
  * @param {{ previous?: PresetConnection, patch?: PresetConnectionPatch, provider?: ProviderMeta|null }} input
- * @returns {SettingsFailure | { ok: true, connection: PresetConnection|undefined }}
+ * @returns {Promise<SettingsFailure | { ok: true, connection: PresetConnection|undefined }>}
  */
-function mergePresetConnection({ secretStore }, { previous, patch, provider }) {
+async function mergePresetConnection({ secretStore }, { previous, patch, provider }) {
   /** @type {PresetConnection & Record<string, unknown>} */
   const next = { ...(previous && typeof previous === 'object' ? previous : {}) };
   /** @type {PresetConnectionPatch & Record<string, unknown>} */
@@ -191,7 +191,7 @@ function mergePresetConnection({ secretStore }, { previous, patch, provider }) {
     if (!secretStore.isEncryptionAvailable()) {
       return createSettingsError(createMessage('settings.error.encryptionUnavailable'));
     }
-    next.apiKeyEnc = secretStore.encryptString(draft.apiKey.trim()).toString('base64');
+    next.apiKeyEnc = (await secretStore.encryptString(draft.apiKey.trim())).toString('base64');
   }
 
   if (draft.removeExtraHeaders === true) delete next.extraHeadersEnc;
@@ -199,7 +199,7 @@ function mergePresetConnection({ secretStore }, { previous, patch, provider }) {
     if (!secretStore.isEncryptionAvailable()) {
       return createSettingsError(createMessage('settings.error.encryptionUnavailable'));
     }
-    next.extraHeadersEnc = secretStore.encryptString(draft.extraHeaders.trim()).toString('base64');
+    next.extraHeadersEnc = (await secretStore.encryptString(draft.extraHeaders.trim())).toString('base64');
   }
 
   return { ok: true, connection: normalizeStoredPresetConnection(next, provider) };
@@ -222,15 +222,15 @@ function presetAccessLabel(meta, preset) {
  * @param {StoredEntry} entry
  * @param {PresetWire} [preset] With `connectionPerPreset` the entry's connection
  *   decides, not the provider's (#202).
- * @returns {boolean}
+ * @returns {Promise<boolean>}
  */
-function isProviderConfigured({ secretStore }, meta, entry, preset) {
+async function isProviderConfigured({ secretStore }, meta, entry, preset) {
   if (hasPresetConnection(meta)) {
     const conn = preset?.connection || {};
     if (!String(conn.baseUrl || meta.defaultBaseUrl || '').trim()) return false;
     // A stored key that no longer decrypts is worse than none: the request
     // would go out without authentication.
-    if (conn.apiKeyEnc && !canDecryptApiKeyEnc(secretStore, conn.apiKeyEnc)) return false;
+    if (conn.apiKeyEnc && !(await canDecryptApiKeyEnc(secretStore, conn.apiKeyEnc))) return false;
     return true;
   }
   const baseUrlEff = meta.fields?.baseUrl
@@ -240,7 +240,7 @@ function isProviderConfigured({ secretStore }, meta, entry, preset) {
   // URL — a local server without a key is not half a connection.
   const needsKey = meta.fields?.apiKey && meta.optionalApiKey !== true;
   return needsKey
-    ? canDecryptApiKeyEnc(secretStore, entry.apiKeyEnc)
+    ? await canDecryptApiKeyEnc(secretStore, entry.apiKeyEnc)
     : meta.fields?.baseUrl
       ? !!String(baseUrlEff).trim()
       : true;
@@ -253,7 +253,7 @@ function isProviderConfigured({ secretStore }, meta, entry, preset) {
  * @param {SecretStoreLike} secretStore
  * @param {LlmConfigDocument} config
  */
-function describeKeyReadability(secretStore, config) {
+async function describeKeyReadability(secretStore, config) {
   // Stored does not mean readable: after a change of the app's name (the
   // secretStore key hangs on it) or of the user account the key no longer
   // fits. The presentation shows that as keyUnreadable.
@@ -261,7 +261,7 @@ function describeKeyReadability(secretStore, config) {
   const apiKeyDecryptable = {};
   for (const [providerId, entry] of Object.entries(config.providers || {})) {
     if (entry && entry.apiKeyEnc) {
-      apiKeyDecryptable[providerId] = canDecryptApiKeyEnc(secretStore, entry.apiKeyEnc);
+      apiKeyDecryptable[providerId] = await canDecryptApiKeyEnc(secretStore, entry.apiKeyEnc);
     }
   }
   // Connection per entry (#202): the key belongs to the row, and so does the
@@ -270,7 +270,7 @@ function describeKeyReadability(secretStore, config) {
   for (const preset of Array.isArray(config.presets) ? config.presets : []) {
     const enc = preset?.connection?.apiKeyEnc;
     if (preset?.id && enc) {
-      apiKeyDecryptable[`preset:${preset.id}`] = canDecryptApiKeyEnc(secretStore, enc);
+      apiKeyDecryptable[`preset:${preset.id}`] = await canDecryptApiKeyEnc(secretStore, enc);
     }
   }
   return apiKeyDecryptable;
@@ -310,7 +310,7 @@ function createLlmPresets({ llmConfigStore, providerCatalog, secretStore }) {
         return config;
       }
       const entry = (config.providers && config.providers[preset.providerId]) || {};
-      if (!isProviderConfigured({ secretStore }, meta, entry, preset)) {
+      if (!(await isProviderConfigured({ secretStore }, meta, entry, preset))) {
         validationError = createSettingsError(createMessage('settings.error.preset.notConfigured'));
         return config;
       }

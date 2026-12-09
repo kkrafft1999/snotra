@@ -155,16 +155,16 @@ test('only the OpenAI-compatible form shows the field', () => {
 
 // --- Saving ------------------------------------------------------------------
 
-test('saving sets, keeps and clears the stored limit', () => {
+test('saving sets, keeps and clears the stored limit', async () => {
   const safeStorage = { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from(s) };
-  const merge = (previous, raw) => mergePresetConnection({ secretStore: safeStorage }, {
+  const merge = async (previous, raw) => (await mergePresetConnection({ secretStore: safeStorage }, {
     previous,
     patch: normalizePresetConnectionPatch(raw, COMPAT),
     provider: COMPAT,
-  }).connection;
+  })).connection;
 
-  const set = merge({ baseUrl: BASE }, { maxOutputTokens: 4096 });
+  const set = await merge({ baseUrl: BASE }, { maxOutputTokens: 4096 });
   assert.equal(set.maxOutputTokens, 4096);
-  assert.equal(merge(set, { displayName: 'x' }).maxOutputTokens, 4096, 'untouched is kept');
-  assert.equal('maxOutputTokens' in merge(set, { maxOutputTokens: null }), false);
+  assert.equal((await merge(set, { displayName: 'x' })).maxOutputTokens, 4096, 'untouched is kept');
+  assert.equal('maxOutputTokens' in (await merge(set, { maxOutputTokens: null })), false);
 });

@@ -156,7 +156,7 @@ test('the running platform: the install path picks the variant, safeStorage the 
   const app = (exe) => ({ getPath: () => exe, isPackaged: true });
   const packaged = resolveRunningPlatform({
     app: app('/usr/lib/snotra-agent/snotra-agent'),
-    safeStorage: { isEncryptionAvailable: () => false },
+    secretStore: { isEncryptionAvailable: () => false },
     platform: 'linux',
     env: {},
   });
@@ -165,7 +165,7 @@ test('the running platform: the install path picks the variant, safeStorage the 
 
   const appImage = resolveRunningPlatform({
     app: app('/tmp/.mount_snotra/snotra-agent'),
-    safeStorage: { isEncryptionAvailable: () => true },
+    secretStore: { isEncryptionAvailable: () => true },
     platform: 'linux',
     env: { APPIMAGE: '/home/me/Snotra.AppImage' },
   });
@@ -174,7 +174,7 @@ test('the running platform: the install path picks the variant, safeStorage the 
 
   const throwing = resolveRunningPlatform({
     app: { getPath: () => { throw new Error('not ready'); } },
-    safeStorage: { isEncryptionAvailable: () => { throw new Error('not ready'); } },
+    secretStore: { isEncryptionAvailable: () => { throw new Error('not ready'); } },
     platform: 'darwin',
     execPath: '/Applications/Snotra Agent.app/Contents/MacOS/Snotra Agent',
   });

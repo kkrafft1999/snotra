@@ -9,7 +9,9 @@
  * @property {import('electron').App} app
  * @property {import('../ipc/trusted-sender').GuardedIpcMain} ipcMain
  * @property {import('electron').Dialog} dialog
- * @property {import('electron').SafeStorage} safeStorage
+ * @property {import('../../application/ports/secret-store-port').SecretStorePort} secretStore
+ *   Electron's safeStorage behind the port (#983), already asked whether
+ *   encryption is available (#1406).
  * @property {import('../../shared/contracts/safe-storage-key').SafeStorageKeyDurability} [safeStorageKey]
  *   When ciphertext may reach the disk (#1060): on a fresh Windows profile,
  *   once the key behind `safeStorage` is in `Local State`. index.js hands in

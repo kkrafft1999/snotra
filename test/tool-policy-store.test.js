@@ -621,3 +621,45 @@ test('a key that is read but cannot be decrypted is lost and replaced (concept Â
   assert.equal(state.mode, 'ask-all', 'ask-all only tightens and stays (#419)');
   assert.deepEqual(state.rules.map((rule) => rule.effect), ['deny']);
 });
+
+// #1406: Electron's async decrypt says when a ciphertext should be encrypted
+// again (a rotated key, or one of another security level). The policy key is
+// then written again under the new key â€” the same key, so every signature
+// made with it still holds.
+test('a policy key the keychain wants re-encrypted is written again, unchanged (#1406)', async (t) => {
+  const { dir, store } = await makeStore(t);
+  await store.read();
+  const keyFile = path.join(dir, POLICY_KEY_FILENAME);
+  const before = Buffer.from(await fs.readFile(keyFile, 'utf8'), 'base64').toString('utf8');
+  assert.match(before, /^enc:/);
+
+  const rotated = {
+    isEncryptionAvailable: () => true,
+    encryptString: async (plain) => Buffer.from(`enc2:${plain}`, 'utf8'),
+    decryptString: async (buf) => (await rotated.decryptWithStatus(buf)).plainText,
+    decryptWithStatus: async (buf) => {
+      const s = buf.toString('utf8');
+      if (s.startsWith('enc2:')) return { plainText: s.slice(5), shouldReEncrypt: false };
+      if (s.startsWith('enc:')) return { plainText: s.slice(4), shouldReEncrypt: true };
+      throw new Error('bad cipher');
+    },
+  };
+  const restarted = createToolPolicyStore({ confirmationReceipts: CONFIRM_ALL,
+    userDataPath: dir,
+    secretStore: rotated,
+    fs,
+    path,
+    crypto,
+    uiPrefsPath: path.join(dir, 'ui-preferences.json'),
+    log: { warn() {} },
+    now: () => 1000,
+  });
+  assert.equal((await restarted.read()).integrity, 'ok');
+
+  let after = before;
+  for (let i = 0; i < 100 && after === before; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    after = Buffer.from(await fs.readFile(keyFile, 'utf8'), 'base64').toString('utf8');
+  }
+  assert.equal(after, `enc2:${before.slice(4)}`, 'the same key, under the new encryption');
+});

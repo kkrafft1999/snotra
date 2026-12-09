@@ -110,8 +110,8 @@ function identityHandle(identity) {
 
 /**
  * @param {{
- *   safeStorage: { isEncryptionAvailable: () => boolean, encryptString: (text: string) => Buffer,
- *     decryptString: (data: Buffer) => string } | null,
+ *   safeStorage: { isEncryptionAvailable: () => boolean, encryptString: (text: string) => Promise<Buffer>,
+ *     decryptString: (data: Buffer) => Promise<string> } | null,
  *   safeStorageKey?: { whenDurable: () => Promise<unknown> },
  *   fs: typeof import('fs/promises'),
  *   path: typeof import('path'),
@@ -170,7 +170,7 @@ function createRemoteIdentityStore({
       const outer = JSON.parse(text);
       if (outer?.version !== FILE_VERSION || typeof outer.data !== 'string') throw new TypeError('format');
       if (!safeStorage || !isAvailable()) throw new TypeError('encryption unavailable');
-      const inner = JSON.parse(safeStorage.decryptString(Buffer.from(outer.data, 'base64')));
+      const inner = JSON.parse(await safeStorage.decryptString(Buffer.from(outer.data, 'base64')));
       const sign = keyOf(inner?.identity?.sign);
       const agree = keyOf(inner?.identity?.agree);
       const identity = sign && agree ? { sign, agree } : null;
@@ -196,7 +196,7 @@ function createRemoteIdentityStore({
     if (!safeStorage || !isAvailable()) throw new Error('remote pairing: encryption is not available');
     // Ciphertext reaches the disk only once its key does (#1060).
     await safeStorageKey.whenDurable();
-    const data = safeStorage.encryptString(serialized(next)).toString('base64');
+    const data = (await safeStorage.encryptString(serialized(next))).toString('base64');
     await fs.mkdir(dir, { recursive: true });
     await writeFileAtomic(fs, file, `${JSON.stringify({ version: FILE_VERSION, data })}\n`, { mode: 0o600 });
     cache = next;

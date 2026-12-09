@@ -58,20 +58,20 @@ const PROVIDERS = { [COMPAT.id]: COMPAT, [GATEWAY.id]: GATEWAY };
 const GOOD = 'http://good.example/v1';
 const EVIL = 'http://evil.example/v1';
 
-test('a new address drops the stored key and headers (#560)', () => {
+test('a new address drops the stored key and headers (#560)', async () => {
   const previous = { baseUrl: GOOD, apiKeyEnc: enc('key'), extraHeadersEnc: enc('X-GW: hdr') };
 
-  const { connection } = mergePresetConnection({ secretStore: safeStorage }, { previous, patch: { baseUrl: EVIL }, provider: COMPAT });
+  const { connection } = await mergePresetConnection({ secretStore: safeStorage }, { previous, patch: { baseUrl: EVIL }, provider: COMPAT });
 
   assert.equal(connection.baseUrl, EVIL);
   assert.equal(connection.apiKeyEnc, undefined);
   assert.equal(connection.extraHeadersEnc, undefined);
 });
 
-test('the same address, written differently, keeps the stored key and headers (#560)', () => {
+test('the same address, written differently, keeps the stored key and headers (#560)', async () => {
   const previous = { baseUrl: GOOD, apiKeyEnc: enc('key'), extraHeadersEnc: enc('X-GW: hdr') };
 
-  const { connection } = mergePresetConnection({ secretStore: safeStorage }, {
+  const { connection } = await mergePresetConnection({ secretStore: safeStorage }, {
     previous,
     patch: { baseUrl: `  ${GOOD}/  `.trim(), apiStyle: 'full' },
     provider: COMPAT,
@@ -82,10 +82,10 @@ test('the same address, written differently, keeps the stored key and headers (#
   assert.equal(connection.apiStyle, 'full');
 });
 
-test('an entry on the default address keeps its key when the draft names that address (#560)', () => {
+test('an entry on the default address keeps its key when the draft names that address (#560)', async () => {
   const previous = { apiKeyEnc: enc('key') };
 
-  const { connection } = mergePresetConnection({ secretStore: safeStorage }, {
+  const { connection } = await mergePresetConnection({ secretStore: safeStorage }, {
     previous,
     patch: { baseUrl: COMPAT.defaultBaseUrl },
     provider: COMPAT,
@@ -94,10 +94,10 @@ test('an entry on the default address keeps its key when the draft names that ad
   assert.equal(connection.apiKeyEnc, previous.apiKeyEnc);
 });
 
-test('a new address with a new key stores the new key only (#560)', () => {
+test('a new address with a new key stores the new key only (#560)', async () => {
   const previous = { baseUrl: GOOD, apiKeyEnc: enc('old'), extraHeadersEnc: enc('X-GW: old') };
 
-  const { connection } = mergePresetConnection({ secretStore: safeStorage }, {
+  const { connection } = await mergePresetConnection({ secretStore: safeStorage }, {
     previous,
     patch: { baseUrl: EVIL, apiKey: 'new' },
     provider: COMPAT,
@@ -111,14 +111,14 @@ test('a new address with a new key stores the new key only (#560)', () => {
 // start (#1156): a key or headers without encrypted storage are refused, and
 // nothing goes to the disk in plain text.
 for (const patch of [{ apiKey: 'sk-new' }, { extraHeaders: 'X-GW: secret' }]) {
-  test(`an entry refuses ${Object.keys(patch)[0]} without encrypted storage (#1156)`, () => {
+  test(`an entry refuses ${Object.keys(patch)[0]} without encrypted storage (#1156)`, async () => {
     let encrypted = 0;
     const withoutEncryption = {
       ...safeStorage,
       isEncryptionAvailable: () => false,
       encryptString: (/** @type {string} */ text) => { encrypted += 1; return safeStorage.encryptString(text); },
     };
-    const result = mergePresetConnection({ secretStore: withoutEncryption }, {
+    const result = await mergePresetConnection({ secretStore: withoutEncryption }, {
       previous: { baseUrl: GOOD },
       patch,
       provider: COMPAT,
