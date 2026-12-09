@@ -1674,6 +1674,42 @@ that phrases its write as an ordinary preference — "remember that I prefer
 is why the card shows the full text that will be written, on the desktop and on
 the phone, and why no mode skips it.
 
+### Revision: Claude Code as a provider (#428)
+
+Since #428 a chat can run through the `claude` binary the user installed and
+signed in to, on the user's own Claude plan, without an API key. The provider
+is experimental. Four things keep it inside this concept:
+
+- **Credentials stay with the CLI.** Snotra never reads, copies or stores
+  Claude Code's login. It checks the state with `claude auth status` and
+  starts the unmodified binary, without disabling any of its ways of signing
+  in. The sandbox already denies reads of `~/.claude.json` and
+  `~/.claude/.credentials.json` (§ revision #329), and nothing here changes
+  that.
+- **Claude Code's own tools are off.** It starts with `--tools ""`, so it
+  cannot run a command, read a file or fetch a page on its own. Its only tools
+  are Snotra's, offered over MCP; every call comes back to the chat engine as
+  an ordinary tool call and passes the mode, the approval and the sandbox like
+  a call from any other provider. `--strict-mcp-config` ignores every other
+  MCP server the user configured for Claude Code, and `--setting-sources ""`
+  and `--disable-slash-commands` keep out the user's Claude Code settings,
+  hooks, skills and commands. Managed (policy) settings and the hooks of an
+  organisation's managed plugins still apply; they are the organisation's.
+- **The MCP endpoint is local and per process.** It listens on `127.0.0.1` on
+  a random port, and every process gets its own 256-bit bearer token; a
+  request without a registered token gets 401. The token and the system prompt
+  go to the CLI in files with mode 0600 in a private temporary folder (0700),
+  which is removed when the process ends.
+- **What leaves the machine.** The provider is a cloud provider like
+  `anthropic`: the conversation goes to Anthropic, through Claude Code. The
+  provider binding of sensitive content (§4) treats it as such
+  (`runsLocally: false`).
+
+What it does not cover: the CLI process itself runs as the user, outside
+Snotra's sandbox — as Claude Code does when the user starts it in a terminal.
+With its tools off it has nothing to act with but the model's answers, and
+those reach the machine only through Snotra's tools.
+
 ## 10. Comparison with the official references
 
 Retrieved 2026-09-05. What the right-hand column adopts are Snotra decisions,

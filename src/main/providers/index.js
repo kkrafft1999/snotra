@@ -11,6 +11,7 @@ const anthropic = require('./anthropic');
 const google = require('./google');
 const ollama = require('./ollama');
 const openaiCompatible = require('./openai-compatible');
+const claudeCode = require('./claude-code');
 
 /** @type {Record<string, ProviderAdapter>} */
 const PROVIDERS = {
@@ -19,8 +20,9 @@ const PROVIDERS = {
   google,
   ollama,
   'openai-compatible': openaiCompatible,
+  'claude-code': claudeCode,
 };
-const PROVIDER_ORDER = ['openai', 'anthropic', 'google', 'ollama', 'openai-compatible'];
+const PROVIDER_ORDER = ['openai', 'anthropic', 'google', 'ollama', 'openai-compatible', 'claude-code'];
 
 /**
  * @param {unknown} id
@@ -73,6 +75,16 @@ function litellmPriceProviders() {
   return [...new Set(listCapabilityRegister().flatMap((entry) => entry.traits.priceTable.litellmProviders))];
 }
 
+/**
+ * Hands the providers what only the composition root knows (#428): the
+ * user's login-shell PATH, for a provider that starts a program.
+ *
+ * @param {{ readShellPath?: () => Promise<string> }} host
+ */
+function configureHost(host) {
+  for (const id of PROVIDER_ORDER) PROVIDERS[id].configureHost?.(host);
+}
+
 /** Gibt Provider-Ressourcen (z. B. undici-Dispatcher) beim App-Ende frei. */
 function disposeAll() {
   for (const id of PROVIDER_ORDER) {
@@ -93,5 +105,6 @@ module.exports = {
   listProviderMeta,
   listCapabilityRegister,
   litellmPriceProviders,
+  configureHost,
   disposeAll,
 };

@@ -34,6 +34,7 @@ Changes take effect when you click *Apply* at the bottom of the settings.
 | *Google (Gemini)* | API key | Yes, PNG, JPEG and WebP — no GIF [since 1.27] | One key for all Google entries. Reasoning levels from Gemini 2.5 on. |
 | *Ollama (local)* | Server URL | Yes, with a model that understands images [since 1.27] | Ollama's own interface, `http://localhost:11434` by default. Reasoning levels for gpt-oss, off and on for other thinking models. |
 | *OpenAI-compatible* | Server URL, key optional | When *Allow image attachments* is on for the entry | Everything else with an OpenAI-shaped interface. Each entry has its own address, key and name. Reasoning levels when *Offer reasoning levels* is on for the entry. |
+| *Claude Code (your installation)* | Your Claude Code login | Yes | [since 1.34] Experimental. Runs the Claude Code you installed, on your own Claude plan — no key. See [Use Claude Code on your Claude plan](#use-claude-code-on-your-claude-plan). |
 
 ## Connect a server with an OpenAI-compatible interface
 
@@ -61,6 +62,38 @@ LM Studio, MLX-LM, llama.cpp, vLLM, a gateway of your organisation, or a router 
 | *Max output tokens* | [since 1.21.1] Empty by default: the server decides how long an answer may get. Enter a number if answers stop early or a model does not stop at all. Snotra sends it with every request, as `max_tokens` (Chat Completions) or `max_output_tokens` (Responses). |
 
 A key and extra headers go only to the address they were stored with. If you change the address, enter the key again.
+
+## Use Claude Code on your Claude plan
+
+[since 1.34] If you have Claude Code installed and signed in with a Claude plan, Snotra can chat through it instead of through an API key. This provider is **experimental**.
+
+### What you need
+
+- Claude Code on this computer, signed in: run `claude` once in a terminal and sign in there. Snotra never signs in for you.
+- A Claude plan that includes Claude Code.
+
+### Steps
+
+1. Click *Add model* and choose *Claude Code (your installation)* under *Provider*. The dialog says what using it means.
+2. Click *Load models*. Snotra checks that Claude Code is there and signed in, then offers `fable`, `opus`, `sonnet` and `haiku` — Claude Code picks the current model of each family.
+3. Click *Apply*, then *Apply* at the bottom of the settings.
+
+### What happens
+
+- Snotra starts your own, unchanged Claude Code in the background for each chat. It reads none of Claude Code's login data; signing in stays with Claude Code.
+- Claude Code's own tools stay switched off. It works only through Snotra's tools, so your [permission mode](../../safety/tools-and-security/), approvals and the [sandbox](../../safety/sandbox/) apply exactly as with every other provider.
+- Your Claude Code settings, hooks, skills and `CLAUDE.md` files are not used, and Claude Code keeps no sessions of its own for these chats.
+- Usage counts against your Claude plan, and Anthropic's terms for that plan apply. The chat's cost view shows *Covered by your plan — no API bill.*
+- Reasoning levels `low` to `max` are passed on as Claude Code's effort level.
+
+### If it doesn't work
+
+| Message | What to do |
+| --- | --- |
+| *Claude Code was not found on this computer* | Install Claude Code, run `claude` once in a terminal, then click *Load models* again. |
+| *Claude Code is not signed in* | Run `claude` in a terminal and sign in. |
+| *The usage limit of your Claude plan is reached* | Wait until the time it names, or switch the chat to another model. |
+| *Claude Code reported an error* or *stopped unexpectedly* | The message carries Claude Code's own words. Updating Claude Code (`claude update`) helps with an outdated version. |
 
 ## What happens
 

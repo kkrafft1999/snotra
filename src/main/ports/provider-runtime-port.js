@@ -5,6 +5,7 @@
  * @property {(id: string) => ProviderAdapter|null} getProvider
  * @property {() => ProviderMeta[]} listProviderMeta  every provider's catalogue entry, in menu order
  * @property {() => void} disposeAll
+ * @property {(host: { readShellPath?: () => Promise<string> }) => void} [configureHost]  see providers/index.js (#428)
  */
 
 /**
@@ -59,6 +60,8 @@
  * @property {ProviderOption[]} [apiStyleOptions]
  * @property {ProviderTemplate[]} [templates]
  * @property {ProviderPresetField[]} [presetFields]
+ * @property {boolean} [experimental]  the settings mark the provider as experimental (#428)
+ * @property {ProviderText} [notice]  what the dialog says about the provider before it is used (#428)
  *
  * @typedef {Object} ProviderConfig
  * @property {string} [apiKey]        Entschlüsselter API-Key (falls fields.apiKey).
@@ -149,7 +152,7 @@
  *   the capability register (#996): every capability of PROVIDER_CAPABILITIES
  *   (`shared/contracts/provider-capabilities.js`), each gap with a reason key
  *   and an issue
- * @property {{ runsLocally?: boolean, tokenizerProfile?: string,
+ * @property {{ runsLocally?: boolean, tokenizerProfile?: string, billedByPlan?: boolean,
  *   priceTable?: { litellmProviders?: string[], keyPrefixes?: string[] } }} [traits]
  *   facts that steer behaviour without being a feature (#996)
  * @property {import('../../shared/contracts/reasoning').ReasoningDeclaration} [reasoning]
@@ -159,6 +162,8 @@
  * @property {(config: ProviderConfig) => Promise<{models?: Array<{id: string, label?: string}>, error?: string|Message}>} listModels
  * @property {(params: {config: ProviderConfig, model: string, messages: LlmMessage[], tools?: LlmToolDefinition[], callbacks: StreamCallbacks, abortSignal?: AbortSignal, cacheKey?: string}) => Promise<ChatRoundResult>} streamChatRound
  * @property {() => void} [dispose]        Ressourcen freigeben (App-Ende).
+ * @property {(host: { readShellPath?: () => Promise<string> }) => void} [configureHost]
+ *   what the composition root hands a provider that starts a program (#428)
  */
 
 module.exports = {};

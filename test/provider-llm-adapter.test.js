@@ -511,6 +511,7 @@ test('prepareSendBundle hands the engine the traits instead of the provider ID (
     .prepareSendBundle({ providerId: 'openai-compatible', model: 'qwen2.5' });
   assert.deepEqual(local.traits, {
     runsLocally: true,
+    billedByPlan: false,
     tokenizerProfile: 'local',
     outputLimitSetting: true,
     priceTable: { litellmProviders: [], keyPrefixes: [] },
