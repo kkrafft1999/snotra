@@ -1838,8 +1838,8 @@ function createWorkspaceToolRegistry({
         + 'No pip install. On macOS and Linux the program usually runs isolated: it can write only '
         + 'inside the project folder and a temporary directory, cannot read credential stores, and '
         + 'has no network unless you list the domains it needs in network_domains. What the sandbox '
-        + 'refused is listed in stderr under <sandbox_blocked>, and the user sees the same list; a '
-        + 'refused write or read is put to the user, and if they allow it the program runs a second time '
+        + 'refused is listed in stderr under <sandbox_blocked>, and the user sees the same list; when '
+        + 'the run failed, a refused write or read is put to the user, and if they allow it the program runs a second time '
         + '(sandbox_decision in the result). Tell the user instead of working around a refusal. The result '
         + 'says whether the run was isolated.',
       shortDescriptionKey: 'tools.short.run_python',
@@ -1952,7 +1952,7 @@ function createWorkspaceToolRegistry({
         + 'of the line into a file of the project folder (> out.json, 2> out.err, 2>&1), which keeps a '
         + 'large output out of the conversation; read or process the file afterwards. What the sandbox refused — a write, a read of a protected '
         + 'location, a connection — is listed in stderr under <sandbox_blocked>, and the user sees the same list. '
-        + 'For a refused write or read the user is asked right away; if they allow it, the command runs a second '
+        + 'For a refused write or read in a run that failed the user is asked right away; if they allow it, the command runs a second '
         + 'time and sandbox_decision in the result says so. Do not work around a refusal with another location, '
         + 'tool, environment variable or setting: tell the user what was blocked. A host the task needs may go '
         + 'into network_domains of a new call. The result says whether the '

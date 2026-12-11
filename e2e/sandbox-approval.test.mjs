@@ -235,6 +235,22 @@ test('the sandbox asks after the run and while the command waits, also in Auto',
     /^The user denied the connection to www\.example\.org:443 while the command ran, .+ Do not work around it/);
   assert.equal(refused.sandbox_decision, undefined, 'nothing is asked after a denial');
 
+  // 4. A refused write in a command that still exits 0: no card, nothing runs
+  //    twice, but the model is told what was refused (#1460).
+  const stray = path.join(cache, 'stray-engine');
+  const quiet = 'Generate it, the cache is optional.';
+  model.queueAnswer({ match: quiet, toolCalls: [{ name: 'shell_execute', arguments: { command: `echo engine > "${stray}"; echo generated` } }] });
+  commands += 1;
+  await sendChat(page, quiet);
+  await started();
+  const after = await nextCard('no card after a run that exited 0');
+  assert.equal(after.ended, true, `expected no card after exit code 0: ${after.text}`);
+  const succeeded = toolResult();
+  assert.equal(succeeded.exit_code, 0, JSON.stringify(succeeded));
+  assert.equal(succeeded.stdout?.trim(), 'generated', JSON.stringify(succeeded));
+  assert.match(succeeded.stderr, /<sandbox_blocked>[\s\S]*stray-engine/, 'the model still hears what was refused');
+  assert.equal(succeeded.sandbox_decision, undefined, 'no card, so no decision');
+
   // In "Auto" nothing was asked about but the sandbox's; in "Smart" each command was.
   assert.equal(accessAnswered, auto ? 0 : commands,
     auto ? 'no access card in "Auto"' : 'one access card per command in "Smart"');

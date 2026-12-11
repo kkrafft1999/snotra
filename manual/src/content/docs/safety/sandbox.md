@@ -69,7 +69,7 @@ What it does not do: it does not stop a run from *reading* your other files, and
 
 **What you see.** Right under the tool steps of the answer, a box lists what was blocked — a write, a read of a protected location or a connection — with the path or host and why. The raw lines of the sandbox are folded away underneath. The box stays with the chat when you open it again later. [since 1.26] Its link *Sandbox settings for this workspace* opens *Settings › Tools › Security*.
 
-**Allow a write or a read.** For a write outside the project folder or a read of a protected location, a card appears right after the run — in every mode, *Auto* included:
+**Allow a write or a read.** For a write outside the project folder or a read of a protected location, a card appears right after a run that failed or timed out — in every mode, *Auto* included:
 
 1. Check what was blocked, how the run went and what the command reported.
 2. Under *Allow writing in*, choose exactly what was blocked or the folder one level up — the program's cache rather than the subfolder of one version.
@@ -77,6 +77,8 @@ What it does not do: it does not stop a run from *reading* your other files, and
 4. Click *Allow and run again*, or *Deny*. *Esc* denies as well.
 
 **What happens.** Allowed, the command runs a second time, from the start, with exactly that path opened; the sandbox stays on for everything else. Whatever the command already did the first time happens again. The box then says how the second run went. Allowed *for this session*, later commands and Python runs in the same chat get the path without asking; it is listed among the session allowances — under *Settings › Tools › Autonomy*, and with the folder under *Settings › Tools › Security*, *This session* — where you can revoke it, and it ends with the chat, a change of mode or a restart. Denied or not answered, the command does not run again, and the model is told to tell you what was blocked instead of working around it.
+
+**After a run that succeeded.** [since 1.35] A command that finished with exit code 0 did its job, so no card asks to run it again — even if the sandbox refused something on the way, as when `git` reads the login keychain it does not need. The box still lists what was refused, and the model is told as well.
 
 **Allow a connection.** [since 1.18] When a command connects to a host outside the network domains of its call, the connection waits, and a card *Sandbox · connection waiting* appears while the command is still running — in every mode, *Auto* included:
 
@@ -219,7 +221,7 @@ Pick the folder in the system's folder dialog and confirm in the system dialog t
 ## If it doesn't work
 
 - **A command fails, and its output does not say why.** Look under the tool log of the answer: the box *The sandbox blocked …* lists what the run tried to reach and was refused — see [Follow what Snotra does](../../chatting/follow-the-work/). A write, a protected read or a connection through the proxy can be allowed on a card; for anything else, a program allowance or, for this one folder, switching the sandbox off gives it the room.
-- **There is a box, but no card.** What was blocked cannot be allowed on a card: a direct connection, Snotra's storage or a file the sandbox always keeps closed — or you denied a connection of the same command while it ran. When a program needs it regularly, give it a program allowance, or switch the sandbox off for the folder.
+- **There is a box, but no card.** [since 1.35] The command succeeded (exit code 0) — some programs touch a protected place they do not need, such as `git` reading the login keychain. Or what was blocked cannot be allowed on a card: a direct connection, Snotra's storage or a file the sandbox always keeps closed — or you denied a connection of the same command while it ran. When a program needs it regularly, give it a program allowance, or switch the sandbox off for the folder.
 - **The second run is blocked again.** The box shows what the second run ran into; a program often needs a second place, such as a config file next to its cache. Allow that one on the next run.
 - **Linux: the card says the sandbox needs packages.** Install `bubblewrap`, `socat` and `ripgrep` and restart Snotra.
 - **Linux: *the sandbox does not start on this system*.** Ubuntu 24.04 and later restrict unprivileged user namespaces, which the sandbox needs. Lifting that is a system-wide decision and yours to make:
