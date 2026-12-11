@@ -402,13 +402,9 @@ function createCore({
     spawn: childProcess.spawn,
     userDataPath,
     protectedWritePaths: [...globalSkillRoots, ...globalKnowledge],
-    // Helper scripts with an allowance (#1418): no run rewrites them or what lies beside them.
-    readScriptPaths: async (workspaceRoot) => (await toolPolicyStore.readProgramAllowances(workspaceRoot || null))
-      .filter((entry) => entry?.script)
-      .map((entry) => entry.path),
+    readScriptPaths: (workspaceRoot) => programAllowances.scriptPaths(workspaceRoot), // #1418: kept unwritable
     readShellPath: async () => (await shellRunnerService.detect()).path || '',
-    // The interpreter run_python would use decides whether pip needs its
-    // certifi fallback inside the sandbox (decision 2b on #329).
+    // run_python's interpreter decides whether pip needs its certifi fallback (decision 2b on #329).
     readPythonCommand: async () => pythonCommandForSandbox(pythonRunnerService),
   });
   // Program allowances (#408): a program found through the user's PATH, and
@@ -691,9 +687,8 @@ function createCore({
       readOwnSecrets: ownSecrets.readOwnSecrets,
       // Die Freigabekarte nennt die Shell, mit der ein Befehl laufen wuerde (#102).
       describeShell: () => shellRunnerService.describe(),
-      // …and whether it would run isolated, with which domains (#329). The
-      // planner reads the shell right after this; waiting for its detection
-      // here keeps a card shown early after startup from lacking it.
+      // …and whether it would run isolated, with which domains (#329). Waiting for the shell's
+      // detection here keeps a card shown early after startup from lacking it.
       describeSandbox: async () => {
         await shellRunnerService.detect();
         return sandboxService.detect();

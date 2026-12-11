@@ -184,7 +184,7 @@ function createProgramAllowanceMatcher({
         return { skipped: { program: name, reason: PROGRAM_ALLOWANCE_SKIP_REASONS.OTHER_INTERPRETER } };
       }
     }
-    const current = await fingerprint(entry.path).catch(() => null);
+    const current = await fingerprint(entry.path).catch(() => /* an unreadable script matches no fingerprint */ null);
     if (!current || current !== script.sha256) {
       return { skipped: { program: name, reason: PROGRAM_ALLOWANCE_SKIP_REASONS.SCRIPT_CHANGED } };
     }

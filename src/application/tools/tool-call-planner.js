@@ -934,7 +934,7 @@ function createToolCallPlanner({
     // changed after the card is new code the user did not confirm.
     if (entry.script) {
       if (typeof fingerprintScript !== 'function') return false;
-      const now = await fingerprintScript(entry.path).catch(() => null);
+      const now = await fingerprintScript(entry.path).catch(() => /* unreadable now: not what was approved */ null);
       return now === entry.script.sha256;
     }
     return true;

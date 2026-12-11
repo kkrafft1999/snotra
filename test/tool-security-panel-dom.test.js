@@ -530,6 +530,7 @@ test('adding: This workspace is preselected; the program is looked up, bad hosts
     writePaths: [CACHE],
     trustd: true,
     credentials: [],
+    script: false,
     scope: 'workspace',
     root: OPEN,
     previousPath: null,

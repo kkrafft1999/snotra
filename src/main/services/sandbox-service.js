@@ -1125,7 +1125,8 @@ function createSandboxService({
     const release = await gate.acquire(key, abortSignal);
     const manager = runtime.SandboxManager;
     await makeGrantedFolders(grants);
-    const scriptPaths = await readScriptPaths(workspaceRoot).catch(() => []);
+    // Unreadable allowances grant nothing, so there is no script to guard either.
+    const scriptPaths = await readScriptPaths(workspaceRoot).catch(() => /* see above */ []);
     const config = buildConfig({ workspaceRoot, runTmp, allowedDomains: domains, extraWritePaths, weakerNetworkIsolation, grants, scriptPaths });
     const trustd = config.enableWeakerNetworkIsolation === true;
     // The runtime sets TMPDIR to its own /tmp/claude, a directory every run

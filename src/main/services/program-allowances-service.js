@@ -183,6 +183,7 @@ function createProgramAllowances({
     try {
       return (await fs.stat(absolute)).isFile() ? absolute : null;
     } catch {
+      // No such file: the word names no script.
       return null;
     }
   }
@@ -202,6 +203,7 @@ function createProgramAllowances({
       if (content.length > PROGRAM_ALLOWANCE_LIMITS.MAX_SCRIPT_BYTES) return null;
       return crypto.createHash('sha256').update(content).digest('hex');
     } catch {
+      // Unreadable: no fingerprint, so no allowance applies.
       return null;
     }
   }
@@ -228,6 +230,7 @@ function createProgramAllowances({
         await handle.close();
       }
     } catch {
+      // Unreadable: not a script Snotra could run anyway.
       return null;
     }
     if (head.length >= 2 && head[0] === 0x23 && head[1] === 0x21) {
@@ -491,7 +494,23 @@ function createProgramAllowances({
     trustdApplies: platform === 'darwin',
   });
 
-  return { resolveProgram, validateWritePath, prepareEntry, match, locate, fingerprint };
+  /**
+   * The helper scripts with an allowance in a workspace (#1418), for the
+   * sandbox to keep unwritable in every run there. Unreadable allowances name
+   * none: they grant nothing either.
+   *
+   * @param {string|null|undefined} workspaceRoot
+   * @returns {Promise<string[]>}
+   */
+  async function scriptPaths(workspaceRoot) {
+    const entries = await readAllowances(workspaceRoot || null);
+    return (Array.isArray(entries) ? entries : [])
+      .map(normalizeProgramAllowance)
+      .filter((entry) => entry?.script)
+      .map((entry) => /** @type {ProgramAllowance} */ (entry).path);
+  }
+
+  return { resolveProgram, validateWritePath, prepareEntry, match, locate, fingerprint, scriptPaths };
 }
 
 module.exports = { createProgramAllowances };
