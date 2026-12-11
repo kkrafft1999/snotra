@@ -17,7 +17,7 @@ import { deflateSync } from 'node:zlib';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { launchApp, prepareUserData, poll as pollState, makeTempDir, rendererToolEvents, composerState, sendChat } from './helpers/app.mjs';
-import { HOSTILE_HOST, lineRect, makeEncryptedPdf, makeTextPdf } from './helpers/pdf-fixtures.mjs';
+import { A4, HOSTILE_HOST, lineRect, makeEncryptedPdf, makeTextPdf } from './helpers/pdf-fixtures.mjs';
 
 // This test waits some fifty times, and the helper's default looks every 150 ms:
 // a state that arrives right after a look costs nearly the whole interval, which
@@ -802,9 +802,64 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   const pageBox = await page.locator('.pdf-page').first().boundingBox();
   await page.mouse.click(pageBox.x + pageBox.width * 0.3, pageBox.y + pageBox.height * 0.22);
   await page.mouse.click(pageBox.x + pageBox.width * 0.5, pageBox.y + pageBox.height * 0.45);
+  // What "at rest" means for a click or a drag on the page. Fit width draws
+  // every page again 120 ms after the column changed width — a scroll bar
+  // coming or going is enough — and the old text layer and markings stay in
+  // place, unmoved, until the new drawing replaces them. On a slow runner
+  // that takes longer than any pause the test could wait for, so standing
+  // still is not enough: the page must also be drawn for the size it is
+  // placed at. Until then the drawing under way swaps the layer out from
+  // under the pointer — a drag ends early (#1428), a click opens nothing,
+  // or a comment just closed comes back over the next marking (#1411).
+  // Installed once; each poll below asks it about one element.
+  await page.evaluate((pageWidthPt) => {
+    globalThis.__smokeAtRest = (el, { scroll = false, uncovered = false } = {}) => {
+      if (!el?.isConnected) return null;
+      if (scroll) el.scrollIntoView({ block: 'center', inline: 'nearest' });
+      const pageEl = el.closest('.pdf-page');
+      const layer = pageEl?.querySelector(':scope > .pdf-text-layer');
+      const scale = Number.parseFloat(layer?.style.getPropertyValue('--total-scale-factor') ?? '');
+      const drawnForItsSize = Number.isFinite(scale)
+        && Math.abs(pageEl.offsetWidth - Math.round(pageWidthPt * scale)) <= 1;
+      const r = el.getBoundingClientRect();
+      const spot = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
+      const now = performance.now();
+      const steady = drawnForItsSize && el.dataset.smokeSpot === spot && now - Number(el.dataset.smokeSince) > 300;
+      if (!drawnForItsSize || el.dataset.smokeSpot !== spot) {
+        el.dataset.smokeSpot = spot;
+        el.dataset.smokeSince = String(now);
+      }
+      if (!steady || r.width === 0) return null;
+      // Nothing of the comments lies over its middle: a click there reaches
+      // the page, not an open popover.
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (uncovered && hit?.closest('.pdf-comment, .pdf-compose')) return null;
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    };
+  }, A4[0]);
+  const untilResting = (selector, what, options = {}) => poll(() => page.evaluate(({ sel, opts }) => {
+    const rest = globalThis.__smokeAtRest(document.querySelector(sel), opts);
+    return rest && { left: rest.left, top: rest.top, width: rest.width, height: rest.height };
+  }, { sel: selector, opts: options }), {
+    what,
+    intervalMs: 100,
+    explain: () => page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      const pageEl = el?.closest('.pdf-page');
+      return {
+        found: Boolean(el),
+        spot: el?.dataset.smokeSpot ?? null,
+        page: pageEl ? pageEl.offsetWidth : null,
+        scale: pageEl?.querySelector(':scope > .pdf-text-layer')?.style.getPropertyValue('--total-scale-factor') ?? null,
+        open: document.querySelector('.pdf-comment')?.getAttribute('aria-label') ?? null,
+      };
+    }, selector),
+  });
+  const marker = { scroll: true, uncovered: true };
   // The comment behind the highlight opens by a click on it (#1299), as text.
   // The button lets the pointer through (#1389), so the click goes to its
   // spot on the page rather than waiting for the button to be hit.
+  await untilResting('.pdf-comment-target', 'ruhende Kommentarmarkierung', marker);
   await page.locator('.pdf-comment-target').first().click({ force: true });
   const comment = await poll(() => page.evaluate(() => {
     const popover = document.querySelector('.pdf-comment');
@@ -845,19 +900,11 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   const lineBox = await poll(() => page.evaluate(() => {
     const span = [...document.querySelectorAll('.pdf-page[data-page="1"] .pdf-text-layer span')]
       .find((s) => s.textContent.startsWith('Helvetica is not'));
-    if (!span) return null;
-    span.scrollIntoView({ block: 'center', inline: 'nearest' });
-    const r = span.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.left + 2, r.top + r.height / 2);
-    const spot = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
-    const now = performance.now();
-    const steady = span.dataset.smokeSpot === spot && now - Number(span.dataset.smokeSince) > 300;
-    if (span.dataset.smokeSpot !== spot) {
-      span.dataset.smokeSpot = spot;
-      span.dataset.smokeSince = String(now);
-    }
-    if (!steady || r.width === 0 || (hit !== span && !span.contains(hit))) return null;
-    return { left: r.left, top: r.top, width: r.width, height: r.height };
+    const rest = globalThis.__smokeAtRest(span, { scroll: true });
+    if (!rest) return null;
+    const hit = document.elementFromPoint(rest.left + 2, rest.top + rest.height / 2);
+    if (hit !== span && !span.contains(hit)) return null;
+    return { left: rest.left, top: rest.top, width: rest.width, height: rest.height };
   }), {
     what: 'ruhende Textebene der PDF-Seite',
     intervalMs: 100,
@@ -881,7 +928,12 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   await page.mouse.down();
   await page.mouse.move(lineBox.left + lineBox.width * 0.5, lineY, { steps: 8 });
   await page.mouse.up();
-  assert.match(await page.evaluate(() => String(document.getSelection())), /^Helvetica is/);
+  const dragged = await page.evaluate(() => {
+    const span = [...document.querySelectorAll('.pdf-page[data-page="1"] .pdf-text-layer span')]
+      .find((s) => s.textContent.startsWith('Helvetica is not'));
+    return { selected: String(document.getSelection()), spot: span?.dataset.smokeSpot ?? 'replaced' };
+  });
+  assert.match(dragged.selected, /^Helvetica is/, `selection after the drag; the line then: ${dragged.spot}`);
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Alt+KeyM' : 'Control+Alt+KeyM');
   await poll(() => page.evaluate(() => document.activeElement?.classList.contains('pdf-compose__field')),
     { what: 'Kommentarfeld' });
@@ -902,25 +954,11 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   assert.ok(pdfAfter.includes(Buffer.from('/Highlight')));
   // A save reloads the view, and fit width draws it again a moment later,
   // which closes an open comment (macOS CI, first run of #1400): a click on
-  // a marking waits until it has stood still for longer than that pause, as
-  // the drag above does.
-  const untilResting = (selector, what) => poll(() => page.evaluate((sel) => {
-    const target = document.querySelector(sel);
-    if (!target) return null;
-    const r = target.getBoundingClientRect();
-    const spot = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
-    const now = performance.now();
-    const steady = target.dataset.smokeSpot === spot && now - Number(target.dataset.smokeSince) > 300;
-    if (target.dataset.smokeSpot !== spot) {
-      target.dataset.smokeSpot = spot;
-      target.dataset.smokeSince = String(now);
-    }
-    return steady || null;
-  }, selector), { what, intervalMs: 100 });
+  // a marking waits until the page is at rest, as the drag above does.
   // A reply (#1399) to the new comment: written from the popover's footer,
   // two more appended updates, and the comment opens again with it.
   const ownTarget = '.pdf-comment-target:not([aria-label^="Kommentar von Ada"])';
-  await untilResting(ownTarget, 'ruhende Markierung des neuen Kommentars');
+  await untilResting(ownTarget, 'ruhende Markierung des neuen Kommentars', marker);
   await page.locator(ownTarget).click({ force: true });
   await page.locator('.pdf-comment__reply').click();
   await poll(() => page.evaluate(() => document.activeElement?.classList.contains('pdf-comment__field')), { what: 'Antwortfeld' });
@@ -937,11 +975,21 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   const pdfReplied = await readFile(pdfPath);
   assert.ok(pdfReplied.subarray(0, pdfAfter.length).equals(pdfAfter), 'the reply is appended, not rewritten');
   assert.ok(pdfReplied.includes(Buffer.from('/IRT')));
+  // The save reloads the view and opens the comment again; the redraw that
+  // follows the column width closes it and opens it once more. An Escape
+  // that falls between the two finds nothing open, and the comment comes back
+  // over Ada's marking (#1411). So Escape waits for the comment at rest, with
+  // the focus in it, and the comment is gone right after.
+  await poll(() => page.evaluate(() => {
+    const popover = document.querySelector('.pdf-comment');
+    return Boolean(globalThis.__smokeAtRest(popover)) && popover.contains(document.activeElement);
+  }), { what: 'ruhender Kommentar mit Antwort', intervalMs: 100 });
   await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.querySelector('.pdf-comment')), null);
   // Deleting a comment (#1397): Ada's comment goes with Grace's reply, after
   // the question in the popover's footer, as one more appended update; the
   // new comment stays.
-  await untilResting('.pdf-comment-target[aria-label^="Kommentar von Ada"]', 'ruhende Kommentarmarkierung von Ada');
+  await untilResting('.pdf-comment-target[aria-label^="Kommentar von Ada"]', 'ruhende Kommentarmarkierung von Ada', marker);
   await page.locator('.pdf-comment-target[aria-label^="Kommentar von Ada"]').click({ force: true });
   await page.locator('.pdf-comment__delete').click();
   const question = await poll(() => page.evaluate(() => {

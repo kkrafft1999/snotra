@@ -20,7 +20,8 @@ import { createHash } from 'node:crypto';
 
 export const HOSTILE_HOST = 'snotra-smoke.invalid';
 
-const A4 = [595, 842];
+/** The page size of the text PDFs, in points: A4. */
+export const A4 = [595, 842];
 
 function escapePdfString(text) {
   return text.replace(/[\\()]/g, (c) => `\\${c}`);
