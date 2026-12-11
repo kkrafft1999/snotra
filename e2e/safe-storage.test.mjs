@@ -25,6 +25,19 @@
 // time, the test reads the key from `Local State` before and after each quit
 // and puts the readings into the failure message; on Windows it also prints
 // them on a green run, so the log shows whether the first quit wrote the key.
+//
+// It always did on a green run, and on none of them was the key on disk
+// while the first start ran: the test quit about two seconds in, Chromium
+// writes `Local State` ten seconds after the start, and so every restart
+// hung on the quit flushing a key that existed only in memory. A ciphertext
+// whose key was never written can never be decrypted again — the one failure
+// of #1394. The app itself never relies on that flush: it holds its first
+// ciphertext until the key is on disk (safe-storage-key-durability.js). The
+// first start now waits for the same thing before it quits, as the other
+// tests on a fresh Windows profile do (waitForEncryptionKey, #1452); the
+// restart then reads the key from disk, not from the quit's last write.
+// (The ciphertext itself crosses the restart as base64, so no text encoding
+// can bend its bytes.)
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,7 +46,7 @@ import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-import { launchApp, makeTempDir } from './helpers/app.mjs';
+import { launchApp, makeTempDir, waitForEncryptionKey } from './helpers/app.mjs';
 
 const require = createRequire(import.meta.url);
 const { LOCAL_STATE_FILENAME } = require('../src/main/services/safe-storage-key-durability.js');
@@ -83,7 +96,7 @@ function cipherPrefix(base64) {
  * makes of `previous`. `localState` reads `Local State` while the app runs and
  * after it quit.
  */
-async function startOnce(userDataDir, previous) {
+async function startOnce(userDataDir, previous, { keyOnDisk = false } = {}) {
   const snotra = await launchApp({ userDataDir });
   let result;
   try {
@@ -108,6 +121,11 @@ async function startOnce(userDataDir, previous) {
         decryptError,
       };
     }, { secret: SECRET, previous });
+    // Only where Chromium keeps the key in `Local State` (Windows); elsewhere
+    // this returns at once.
+    if (keyOnDisk && result.available) {
+      await waitForEncryptionKey({ userDataDir: result.sessionData, mainOutput: snotra.mainOutput });
+    }
     result.localStateWhileRunning = await readLocalStateKey(result.sessionData);
   } finally {
     await snotra.stop();
@@ -146,7 +164,7 @@ function verdictOf(first, second) {
 test('safeStorage works without the login keychain, and survives a restart (#885)', { timeout: 180000 }, async (t) => {
   const userDataDir = await makeTempDir('snotra-safe-storage-userdata-');
 
-  const first = await startOnce(userDataDir, null);
+  const first = await startOnce(userDataDir, null, { keyOnDisk: true });
   if (process.platform === 'darwin') {
     assert.equal(first.available, true, 'safeStorage is available from the mock keychain alone');
     assert.equal(

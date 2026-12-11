@@ -309,10 +309,25 @@ test('the Windows script keeps the backup until the new version confirms its sta
   assert.ok(launch < cleanup, 'the backup goes after the start');
   const wait = script.slice(launch, script.indexOf("if ($reason -ne '')"));
   assert.match(wait, /while \(Test-Path -LiteralPath \$pending\)/);
-  assert.match(wait, /'the new version ended before it had started \(exit code ' \+ \$new\.ExitCode/);
+  assert.match(wait, /'the new version ended before it had started \(exit code ' \+ \$code/);
+  assert.match(wait, /\$code = if \(\$byId\) \{ 'unknown' \} else \{ \$new\.ExitCode \}/);
   assert.match(wait, /'the new version did not start within 7 seconds'/);
   // What the user kept in the folder moves only once the new version runs.
   assert.ok(script.indexOf('foreach ($name in $carry)') > script.indexOf("if ($reason -ne '')"));
+});
+
+// #1426: Windows refused the handle of a process that ran, and the catch
+// around the whole wait rolled back a version that had started.
+test('the Windows script rolls back only when Start-Process fails, not when the handle is refused', () => {
+  const script = buildWindowsSwapScript(WINDOWS_SCRIPT_ARGS);
+  const launch = script.indexOf('$new = Start-Process -FilePath $exe -PassThru');
+  const start = script.slice(script.lastIndexOf('try {', launch), script.indexOf('if ($new) {', launch));
+  assert.match(start, /^try \{\n {2}\$new = Start-Process -FilePath \$exe -PassThru\n\} catch \{\n {2}\$reason = 'the new version could not be started: '/);
+  const wait = script.slice(script.indexOf('if ($new) {', launch), script.indexOf("if ($reason -ne '')"));
+  assert.match(wait, /try \{ \$null = \$new\.Handle \} catch \{\n {4}\$byId = \$true/);
+  assert.match(wait, /try \{ \$ended = \$new\.HasExited \} catch \{\n {8}\$byId = \$true/);
+  assert.match(wait, /if \(\$byId\) \{ \$ended = -not \(Get-Process -Id \$new\.Id -ErrorAction SilentlyContinue\) \}/);
+  assert.doesNotMatch(wait, /could not be started/, 'nothing after the start reads as a failed start');
 });
 
 test('a Windows version that does not start is stopped, swapped back and reported as stage start', () => {
