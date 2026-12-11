@@ -1578,7 +1578,14 @@
             <div class="modal-field-group">
               <label for="allowance-field-program" class="modal-field-label" data-i18n="allowanceDialog.program.label">Program</label>
               <input type="text" id="allowance-field-program" class="modal-input modal-input--mono" placeholder="gh" autocomplete="off" spellcheck="false" aria-describedby="allowance-program-status">
-              <p id="allowance-program-status" class="modal-hint" aria-live="polite" data-i18n="allowanceDialog.program.hint">The name you type in the terminal, or a full path.</p>
+              <p id="allowance-program-status" class="modal-hint" aria-live="polite" data-i18n="allowanceDialog.program.hint">The name you type in the terminal, or a full path — also of a helper script.</p>
+              <!-- A helper script (#1418): offered for a script that could also run as a program. -->
+              <div class="settings-switch-row hidden" id="allowance-script-row">
+                <label for="allowance-field-script" class="settings-switch-row__label" data-i18n="allowanceDialog.script.label">Allow it as a helper script</label>
+                <input type="checkbox" role="switch" class="ds-switch" id="allowance-field-script" aria-describedby="allowance-script-warning">
+              </div>
+              <p id="allowance-script-changed" class="modal-hint hidden" role="status" data-i18n="allowanceDialog.script.changed">The script has changed since you confirmed it. Saving confirms its new content.</p>
+              <p id="allowance-script-warning" class="allowance-warning hidden" data-i18n-html="allowanceDialog.script.warning"><strong>Everything the script starts gets these rights.</strong> Snotra keeps a fingerprint of its content: once the file changes, runs get nothing until you save the allowance here again. While the allowance exists, no command can write into the script’s folder.</p>
             </div>
             <!-- Where the allowance applies (#1119): this workspace, or every one. -->
             <div class="modal-field-group" id="allowance-scope-group">

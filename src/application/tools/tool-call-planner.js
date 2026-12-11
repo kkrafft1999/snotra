@@ -29,7 +29,7 @@ const { resolveRunDomains, normalizeDomains } = require('../../shared/runtime/sa
 const { SANDBOX_REASONS } = require('../../shared/contracts/sandbox-reasons');
 const { KNOWLEDGE_FILE_KINDS, workspaceKnowledgeKind, writtenRuleIsAlways } = require('../../shared/contracts/knowledge-files');
 const { knowledgeHints } = require('../../shared/contracts/knowledge-hints');
-const { normalizeProgramAllowances } = require('../../shared/contracts/program-allowances');
+const { normalizeProgramAllowances, programName } = require('../../shared/contracts/program-allowances');
 const { APP_LOCALES, createTranslator } = require('../../shared/i18n');
 const { isPathInside } = require('../../shared/runtime/path-inside');
 const { TOOL_EXECUTION_KINDS, normalizeToolPresentation } = require('../../shared/contracts/tool-presentation');
@@ -342,6 +342,8 @@ function knowledgeCardOf(args, described) {
  *   the program allowance a shell command gets, or why it does not (#408)
  * @param {((workspaceRoot: string | null) => Promise<object[]>) | null} [deps.readProgramAllowances]
  *   the allowances that apply in a workspace (#1119), to notice a change
+ * @param {((filePath: string) => Promise<string | null>) | null} [deps.fingerprintScript]
+ *   the SHA-256 of an allowed helper script as it is now (#1418)
  *   between plan and run (#408)
  * @param {OutsideAccess} [deps.outsideAccess]  what a card may open outside the open folder (#792)
  */
@@ -356,6 +358,7 @@ function createToolCallPlanner({
   isSandboxDisabled = null,
   matchProgramAllowance = null,
   readProgramAllowances = null,
+  fingerprintScript = null,
   outsideAccess,
 }) {
   const protectedReal = new Set();
@@ -820,6 +823,8 @@ function createToolCallPlanner({
           trustd: granted.trustd === true,
           // The variables the run gets (#1262) — their names, for the card.
           credentials: (Array.isArray(granted.credentials) ? granted.credentials : []).map((credential) => credential.name),
+          // A helper script (#1418): the card names it and its interpreter.
+          ...(granted.script ? { script: true, interpreter: programName(granted.script.interpreter) } : {}),
         };
       } else if (allowance?.skipped) {
         isolation.allowanceSkipped = allowance.skipped;
@@ -924,7 +929,15 @@ function createToolCallPlanner({
       return false;
     }
     const entry = entries.find((candidate) => candidate.path === granted.path);
-    return !!entry && stableStringify(entry) === granted.entryKey;
+    if (!entry || stableStringify(entry) !== granted.entryKey) return false;
+    // A helper script is read once more right before it runs (#1418): content
+    // changed after the card is new code the user did not confirm.
+    if (entry.script) {
+      if (typeof fingerprintScript !== 'function') return false;
+      const now = await fingerprintScript(entry.path).catch(() => /* unreadable now: not what was approved */ null);
+      return now === entry.script.sha256;
+    }
+    return true;
   }
 
   return { plan, verifyTargets, validateArguments, buildPreview, outsideRoots: usableOutsideRoots };

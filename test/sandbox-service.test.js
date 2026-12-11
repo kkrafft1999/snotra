@@ -313,7 +313,7 @@ test('a run may write to the workspace and its temp dir and reach only its domai
 
   assert.equal(prepared.command, '/bin/sh');
   // TMPDIR is set inside: the runtime would point it at its shared /tmp/claude.
-  assert.deepEqual(prepared.args, ['-c', 'export TMPDIR=/tmp/snotra-sh-1; git status']);
+  assert.deepEqual(prepared.args, ['-c', 'export TMPDIR=/tmp/snotra-sh-1; export TMPPREFIX=/tmp/snotra-sh-1/zsh; git status']);
   assert.deepEqual(prepared.domains, ['pypi.org']);
   assert.equal('TMPDIR' in prepared.env, false);
   assert.equal(prepared.env.PIP_CACHE_DIR, path.join('/tmp/snotra-sh-1', 'cache', 'pip'));
@@ -510,7 +510,7 @@ test('on Linux git\'s SSH goes through the relay outside the seccomp filter, nev
   assert.equal('allowUnixSockets' in config.network, false);
   assert.deepEqual(config.filesystem.allowRead, sshReadPaths(os.homedir()));
   assert.ok(config.filesystem.denyRead.includes('~/.ssh'), 'the folder itself stays closed');
-  assert.equal(prepared.args[1], `export TMPDIR=/tmp/r; ${sshRelayExports(`${unpacked}/ssh-relay-client.sh`)}; git fetch`);
+  assert.equal(prepared.args[1], `export TMPDIR=/tmp/r; export TMPPREFIX=/tmp/r/zsh; ${sshRelayExports(`${unpacked}/ssh-relay-client.sh`)}; git fetch`);
   assert.equal(prepared.env.SNOTRA_SSH_RELAY, `${unpacked}/ssh-relay.sh`, 'the patched runtime starts the relay');
   prepared.release();
 
@@ -518,7 +518,7 @@ test('on Linux git\'s SSH goes through the relay outside the seccomp filter, nev
   const noAgent = makeService({ deps: { ...deps, env: {} } });
   await noAgent.service.detect();
   const plain = await noAgent.service.prepare({ command: 'git fetch', runTmp: '/tmp/r' });
-  assert.equal(plain.args[1], 'export TMPDIR=/tmp/r; git fetch');
+  assert.equal(plain.args[1], 'export TMPDIR=/tmp/r; export TMPPREFIX=/tmp/r/zsh; git fetch');
   assert.equal('SNOTRA_SSH_RELAY' in plain.env, false);
   // known_hosts stays readable, so the failure is the missing agent's.
   assert.deepEqual(noAgent.calls.updateConfig.at(-1).filesystem.allowRead, sshReadPaths(os.homedir()));
@@ -579,12 +579,12 @@ test('on macOS git\'s SSH goes through the tunnel helper — unless Perl is miss
   const { service } = makeService({ deps: { platform: 'darwin', sshProxyScript: script, existsSync: (p) => present.has(p), readPythonCommand: noPython } });
   await service.detect();
   const prepared = await service.prepare({ command: 'git fetch', runTmp: '/tmp/r' });
-  assert.equal(prepared.args[1], `export TMPDIR=/tmp/r; ${sshEnvExports(unpacked)}; git fetch`);
+  assert.equal(prepared.args[1], `export TMPDIR=/tmp/r; export TMPPREFIX=/tmp/r/zsh; ${sshEnvExports(unpacked)}; git fetch`);
   prepared.release();
 
   present.delete('/usr/bin/perl');
   const without = await service.prepare({ command: 'git fetch', runTmp: '/tmp/r' });
-  assert.equal(without.args[1], 'export TMPDIR=/tmp/r; git fetch');
+  assert.equal(without.args[1], 'export TMPDIR=/tmp/r; export TMPPREFIX=/tmp/r/zsh; git fetch');
   assert.match(without.annotate('This proxy requires authentication'), /<sandbox_ssh>[^]*\/usr\/bin\/perl/);
   without.release();
 });
@@ -651,6 +651,27 @@ test('a program allowance that names a skill folder keeps it writable', posixOnl
   const denied = calls.updateConfig.at(-1).filesystem.denyWrite;
   assert.equal(denied.includes('/home/u/.agents/skills'), false);
   assert.equal(denied.includes('/home/u/.snotra/skills'), true);
+});
+
+// ── Helper scripts with an allowance (#1418) ────────────────────────────────
+
+test('a helper script\'s folder is closed for writing; a script in the open folder itself alone', posixOnly, async () => {
+  const scripts = ['/home/u/project/.agents/skills/morgenblick/lauf.py', '/home/u/project/tool.py', '/elsewhere/x.py'];
+  const { service, calls } = makeService({ deps: { readScriptPaths: async (root) => (root === '/home/u/project' ? scripts : []) } });
+  await service.prepare({ command: 'ls', workspaceRoot: '/home/u/project', runTmp: '/tmp/snotra-sh-9', commandId: 'h', commandText: 'ls' });
+  const denied = calls.updateConfig.at(-1).filesystem.denyWrite;
+  assert.equal(denied.includes('/home/u/project/.agents/skills/morgenblick'), true);
+  // Its folder is the open folder: closing that would close everything.
+  assert.equal(denied.includes('/home/u/project'), false);
+  assert.equal(denied.includes('/home/u/project/tool.py'), true);
+  // Not writable anyway: nothing for the runtime to mount over.
+  assert.equal(denied.some((entry) => entry.startsWith('/elsewhere')), false);
+});
+
+test('an unreadable list of helper scripts closes nothing extra and does not stop the run', posixOnly, async () => {
+  const { service, calls } = makeService({ deps: { readScriptPaths: async () => { throw new Error('boom'); } } });
+  assert.ok(await service.prepare({ command: 'ls', workspaceRoot: '/home/u/project', runTmp: '/tmp/snotra-sh-10', commandId: 'i', commandText: 'ls' }));
+  assert.ok(calls.updateConfig.at(-1).filesystem.denyWrite.length > 0);
 });
 
 // ── What the sandbox refused (#792) ─────────────────────────────────────────

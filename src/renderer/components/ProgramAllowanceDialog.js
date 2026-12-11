@@ -52,6 +52,11 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   const formError = document.getElementById('allowance-form-error');
   const fieldProgram = document.getElementById('allowance-field-program');
   const programStatus = document.getElementById('allowance-program-status');
+  // A helper script (#1418): the switch, what it means, and a changed file.
+  const scriptRow = document.getElementById('allowance-script-row');
+  const fieldScript = /** @type {HTMLInputElement|null} */ (document.getElementById('allowance-field-script'));
+  const scriptWarning = document.getElementById('allowance-script-warning');
+  const scriptChanged = document.getElementById('allowance-script-changed');
   const scopeWorkspace = document.getElementById('allowance-scope-workspace');
   const scopeGlobal = document.getElementById('allowance-scope-global');
   const scopeRoot = document.getElementById('allowance-scope-root');
@@ -95,6 +100,8 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   let onSaved = null;
   /** Last answer for the program field: {state: 'hint'|'checking'|'found'|'error', text}. */
   let programState = { state: 'hint', text: '' };
+  /** What main said the program field is (#1418): a script with interpreter and fingerprint, or one that could be. */
+  let programInfo = null;
 
   const state = () => toolPermissions.get() || {};
   const homeDir = () => (typeof state().homeDir === 'string' ? state().homeDir : '');
@@ -118,6 +125,34 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     const { state: kind, text } = programState;
     programStatus.textContent = kind === 'hint' ? t('allowanceDialog.program.hint') : text;
     programStatus.classList.toggle('error', kind === 'error');
+    renderScript();
+  }
+
+  /** The program field's text for what main found: a program, or a helper script and its interpreter. */
+  function foundText(info) {
+    return info?.script
+      ? t('allowanceDialog.program.script', {
+        interpreter: programLabel(info.script.interpreter),
+        path: tildePath(info.path, homeDir()),
+      })
+      : t('allowanceDialog.program.found', { path: tildePath(info?.path || '', homeDir()) });
+  }
+
+  /**
+   * The helper-script switch (#1418): offered for a script that could also run
+   * as a program; a file that cannot be executed is a script without asking.
+   * The warning stands whenever the entry is a script.
+   */
+  function renderScript() {
+    const found = programState.state === 'found' && programInfo;
+    const offered = !!found && programInfo.scriptCapable === true && (fieldScript?.checked === true || !programInfo.script);
+    // The class, not the attribute: the switch row's own display would win over `hidden`.
+    scriptRow?.classList.toggle('hidden', !offered);
+    scriptWarning?.classList.toggle('hidden', !(found && programInfo.script));
+    const before = editing?.entry?.script?.sha256;
+    const changed = !!found && !!before && !!programInfo.script && programInfo.path === editing.entry.path
+      && programInfo.script.sha256 !== before;
+    setText(scriptChanged, changed ? t('allowanceDialog.script.changed') : '');
   }
 
   function renderFolders() {
@@ -385,6 +420,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     const text = fieldProgram.value.trim();
     if (!text) {
       programState = { state: 'hint', text: '' };
+      programInfo = null;
       renderProgramStatus();
       return;
     }
@@ -397,15 +433,18 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     const seq = ++resolveSeq;
     let result = null;
     try {
-      result = typeof api?.resolveAllowanceProgram === 'function' ? await api.resolveAllowanceProgram(text) : null;
+      result = typeof api?.resolveAllowanceProgram === 'function'
+        ? await api.resolveAllowanceProgram(text, fieldScript?.checked === true)
+        : null;
     } catch {
       // No answer is drawn like a refusal below: the field says it is unavailable.
       result = null;
     }
     // An answer to an older spelling must not overwrite the current one.
     if (seq !== resolveSeq || overlay.classList.contains('hidden')) return;
+    programInfo = result?.ok ? { path: result.path, scriptCapable: result.scriptCapable === true, script: result.script || null } : null;
     programState = result?.ok
-      ? { state: 'found', text: t('allowanceDialog.program.found', { path: tildePath(result.path, homeDir()) }) }
+      ? { state: 'found', text: foundText(programInfo) }
       : { state: 'error', text: tMessage(result?.error) || t('permissions.allowance.error.unavailable') };
     renderProgramStatus();
   }
@@ -444,10 +483,14 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
       scopeWorkspace.checked = preselect === 'workspace';
       scopeGlobal.checked = preselect !== 'workspace';
     }
+    if (fieldScript) fieldScript.checked = !!entry?.script;
+    programInfo = entry ? { path: entry.path, scriptCapable: !!entry.script, script: entry.script || null } : null;
     programState = entry
-      ? { state: 'found', text: t('allowanceDialog.program.found', { path: tildePath(entry.path, homeDir()) }) }
+      ? { state: 'found', text: foundText(programInfo) }
       : { state: 'hint', text: '' };
     renderDialogTexts();
+    // A script is read again at once: a changed file is said before saving (#1418).
+    if (entry?.script) resolveNow(entry.path).catch(() => { /* the stored state stays shown */ });
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
     queueMicrotask(() => (entry ? fieldDomains : fieldProgram).focus());
@@ -530,6 +573,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
       writePaths: folders,
       trustd: isMac() && fieldTrustd.checked,
       credentials: collected.credentials,
+      script: fieldScript?.checked === true,
       scope: target.scope,
       root: target.root,
       previousPath: editing?.entry.path || null,
@@ -556,6 +600,14 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     btnSave.focus();
   }
 
+  // Switching it asks main again: as a script the file gets an interpreter and a fingerprint.
+  fieldScript?.addEventListener('change', () => {
+    const text = fieldProgram.value.trim();
+    if (!text) return;
+    programState = { state: 'checking', text: t('allowanceDialog.program.checking') };
+    renderProgramStatus();
+    resolveNow(text).catch(showFailure);
+  });
   btnClose?.addEventListener('click', () => close());
   btnCancel?.addEventListener('click', () => close());
   btnSave?.addEventListener('click', () => save().catch(showFailure));

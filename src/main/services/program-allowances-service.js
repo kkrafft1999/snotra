@@ -11,6 +11,11 @@
  * absolute path instead of the typed name, so neither a PATH entry of the
  * shell nor a file of the same name in the project folder can put another
  * program in its place between the check and the run.
+ *
+ * A helper script (#1418) is allowed the same way, with two additions: the
+ * interpreter that runs it, read from its first line or its file ending and
+ * resolved like a program, and the SHA-256 of its content. A changed script
+ * is new code and gets nothing until the user confirms it again.
  */
 
 const {
@@ -35,6 +40,23 @@ const { platformSupports } = require('../platforms');
  * @typedef {import('../../shared/contracts/program-allowances').ProgramAllowance} ProgramAllowance
  * @typedef {import('../../shared/contracts/message').Message} Message
  */
+
+/**
+ * The interpreter a script without a first line `#!…` is meant for (#1418).
+ *
+ * @type {Readonly<Record<string, string>>}
+ */
+const SCRIPT_ENDINGS = Object.freeze({
+  '.py': 'python3',
+  '.sh': 'sh',
+  '.bash': 'bash',
+  '.zsh': 'zsh',
+  '.js': 'node',
+  '.mjs': 'node',
+  '.cjs': 'node',
+  '.rb': 'ruby',
+  '.pl': 'perl',
+});
 
 /**
  * @param {Object} deps
@@ -63,6 +85,7 @@ function createProgramAllowances({
 }) {
   const X_OK = fs?.constants?.X_OK ?? 1;
   const home = os.homedir();
+  const crypto = require('crypto');
 
   /** @param {string} value */
   function expandHome(value) {
@@ -146,13 +169,102 @@ function createProgramAllowances({
   }
 
   /**
+   * The file an interpreter opens for its first argument (#1418): relative to
+   * `cwd`, never through the PATH.
+   *
+   * @param {unknown} word
+   * @param {string|null|undefined} cwd
+   * @returns {Promise<string|null>}
+   */
+  async function resolveFile(word, cwd) {
+    if (typeof word !== 'string' || !word || word.includes('\0') || word.startsWith('-')) return null;
+    const expanded = expandHome(word);
+    const absolute = path.isAbsolute(expanded) ? expanded : path.resolve(cwd || home, expanded);
+    try {
+      return (await fs.stat(absolute)).isFile() ? absolute : null;
+    } catch {
+      // No such file: the word names no script.
+      return null;
+    }
+  }
+
+  /**
+   * The SHA-256 of a file's content, lower-case hex (#1418). Null for what is
+   * not a regular file or larger than a script may be.
+   *
+   * @param {string} filePath
+   * @returns {Promise<string|null>}
+   */
+  async function fingerprint(filePath) {
+    try {
+      const stat = await fs.stat(filePath);
+      if (!stat.isFile() || stat.size > PROGRAM_ALLOWANCE_LIMITS.MAX_SCRIPT_BYTES) return null;
+      const content = await fs.readFile(filePath);
+      if (content.length > PROGRAM_ALLOWANCE_LIMITS.MAX_SCRIPT_BYTES) return null;
+      return crypto.createHash('sha256').update(content).digest('hex');
+    } catch {
+      // Unreadable: no fingerprint, so no allowance applies.
+      return null;
+    }
+  }
+
+  /**
+   * How a file would be run as a script (#1418): the interpreter its first
+   * line names — through `env` as well — or, without one, the one its file
+   * ending stands for. Null for a compiled program or a file no interpreter
+   * is known for.
+   *
+   * @param {string} filePath
+   * @returns {Promise<{ interpreterWord: string } | null>}
+   */
+  async function scriptInterpreter(filePath) {
+    /** @type {Buffer} */
+    let head;
+    try {
+      const handle = await fs.open(filePath, 'r');
+      try {
+        const buffer = Buffer.alloc(512);
+        const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+        head = buffer.subarray(0, bytesRead);
+      } finally {
+        await handle.close();
+      }
+    } catch {
+      // Unreadable: not a script Snotra could run anyway.
+      return null;
+    }
+    if (head.length >= 2 && head[0] === 0x23 && head[1] === 0x21) {
+      const line = head.toString('utf8', 2).split(/\r?\n/)[0].trim();
+      const words = line.split(/\s+/).filter(Boolean);
+      if (words.length === 0) return null;
+      if (programName(words[0]) === 'env') {
+        // `#!/usr/bin/env python3`, also with options in front (`-S`).
+        const word = words.slice(1).find((entry) => !entry.startsWith('-') && !entry.includes('='));
+        return word ? { interpreterWord: word } : null;
+      }
+      return { interpreterWord: words[0] };
+    }
+    if (head.includes(0)) return null;
+    const ending = path.extname(filePath).toLowerCase();
+    return Object.hasOwn(SCRIPT_ENDINGS, ending) ? { interpreterWord: SCRIPT_ENDINGS[ending] } : null;
+  }
+
+  /**
    * What the settings dialog typed as "program": a bare name, `~/…` or an
    * absolute path. A relative path has no folder to be relative to here.
    *
+   * A file given by its path can be a helper script (#1418): one that cannot
+   * be executed can only be that, one that can is a program unless the
+   * dialog asks for it as a script (`asScript`) — a command-line tool written
+   * in a script language keeps being allowed as the program it is.
+   * `scriptCapable` tells the dialog whether to offer that choice.
+   *
    * @param {unknown} text
-   * @returns {Promise<{ok: true, path: string, name: string}|{ok: false, error: Message}>}
+   * @param {{ asScript?: boolean }} [options]
+   * @returns {Promise<{ok: true, path: string, name: string, scriptCapable?: boolean,
+   *   script?: {interpreter: string, sha256: string}}|{ok: false, error: Message}>}
    */
-  async function resolveProgram(text) {
+  async function resolveProgram(text, { asScript = false } = {}) {
     const value = typeof text === 'string' ? text.trim() : '';
     if (!value) return { ok: false, error: createMessage('permissions.allowance.error.noProgram') };
     if (value.length > PROGRAM_ALLOWANCE_LIMITS.MAX_PATH_CHARS) {
@@ -161,12 +273,39 @@ function createProgramAllowances({
     if (value.includes('/') && !value.startsWith('/') && !value.startsWith('~/')) {
       return { ok: false, error: createMessage('permissions.allowance.error.relativeProgram') };
     }
+    const byPath = value.includes('/') || value === '~';
+    const file = byPath ? await resolveFile(value, home) : null;
+    const interpreter = file ? await scriptInterpreter(file) : null;
     const found = await locate(value, home);
+    if (file && interpreter && (asScript || !found)) return resolveScript(file, interpreter.interpreterWord);
     const normalized = found ? normalizeAllowancePath(found) : null;
     if (!normalized) {
       return { ok: false, error: createMessage('permissions.allowance.error.programNotFound', { program: value }) };
     }
-    return { ok: true, path: normalized, name: programName(normalized) };
+    return { ok: true, path: normalized, name: programName(normalized), ...(interpreter ? { scriptCapable: true } : {}) };
+  }
+
+  /**
+   * A helper script with its interpreter and fingerprint (#1418).
+   *
+   * @param {string} file
+   * @param {string} interpreterWord
+   * @returns {Promise<{ok: true, path: string, name: string, scriptCapable: true,
+   *   script: {interpreter: string, sha256: string}}|{ok: false, error: Message}>}
+   */
+  async function resolveScript(file, interpreterWord) {
+    const scriptPath = normalizeAllowancePath(file);
+    if (!scriptPath) return { ok: false, error: createMessage('permissions.allowance.error.programNotFound', { program: file }) };
+    const located = await locate(interpreterWord, home);
+    const interpreter = located ? normalizeAllowancePath(located) : null;
+    if (!interpreter) {
+      return { ok: false, error: createMessage('permissions.allowance.error.scriptInterpreter', { program: programName(scriptPath), interpreter: interpreterWord.slice(0, 80) }) };
+    }
+    const sha256 = await fingerprint(scriptPath);
+    if (!sha256) {
+      return { ok: false, error: createMessage('permissions.allowance.error.scriptUnreadable', { program: programName(scriptPath), maxKiB: PROGRAM_ALLOWANCE_LIMITS.MAX_SCRIPT_BYTES / 1024 }) };
+    }
+    return { ok: true, path: scriptPath, name: programName(scriptPath), scriptCapable: true, script: { interpreter, sha256 } };
   }
 
   /**
@@ -301,7 +440,7 @@ function createProgramAllowances({
   async function prepareEntry(raw) {
     /** @type {Record<string, unknown>} */
     const data = isRecord(raw) ? raw : {};
-    const program = await resolveProgram(data.program);
+    const program = await resolveProgram(data.program, { asScript: data.script === true });
     if (!program.ok) return program;
     const domainText = Array.isArray(data.domains) ? data.domains.filter((d) => typeof d === 'string').join('\n') : '';
     const parsed = parseDomainInput(domainText);
@@ -330,6 +469,7 @@ function createProgramAllowances({
       writePaths,
       trustd: platform === 'darwin' && data.trustd === true,
       credentials: credentials.credentials,
+      ...(program.script ? { script: program.script } : {}),
     });
     if (!entry) return { ok: false, error: createMessage('permissions.allowance.error.programNotFound', { program: program.path }) };
     // An id the contract does not take would drop a credential quietly.
@@ -347,12 +487,30 @@ function createProgramAllowances({
     locate,
     realPath: realpathOrNull,
     isFileInFolder,
+    resolveFile,
+    fingerprint,
     // An allowance widens the sandbox; without one there is nothing to widen.
     sandboxSupported: platformSupports(platform, PLATFORM_CAPABILITIES.EXECUTION_SANDBOX),
     trustdApplies: platform === 'darwin',
   });
 
-  return { resolveProgram, validateWritePath, prepareEntry, match, locate };
+  /**
+   * The helper scripts with an allowance in a workspace (#1418), for the
+   * sandbox to keep unwritable in every run there. Unreadable allowances name
+   * none: they grant nothing either.
+   *
+   * @param {string|null|undefined} workspaceRoot
+   * @returns {Promise<string[]>}
+   */
+  async function scriptPaths(workspaceRoot) {
+    const entries = await readAllowances(workspaceRoot || null);
+    return (Array.isArray(entries) ? entries : [])
+      .map(normalizeProgramAllowance)
+      .filter((entry) => entry?.script)
+      .map((entry) => /** @type {ProgramAllowance} */ (entry).path);
+  }
+
+  return { resolveProgram, validateWritePath, prepareEntry, match, locate, fingerprint, scriptPaths };
 }
 
 module.exports = { createProgramAllowances };

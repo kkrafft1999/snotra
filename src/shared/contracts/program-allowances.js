@@ -18,6 +18,12 @@
  *                name and the id its value is stored under — never the
  *                value, which main keeps encrypted next to the allowances
  *                and decrypts only for a run that matches.
+ * - `script`     set when the allowed file is a helper script rather than a
+ *                program (#1418): the interpreter that runs it and the
+ *                SHA-256 of the file as the user confirmed it. A run of the
+ *                script — `python3 helper.py`, or the script itself — gets the
+ *                allowance only while the file still has that fingerprint,
+ *                and everything it starts gets the same rights.
  *
  * Shared by main (store, IPC, planner) and the renderer (settings dialog), so
  * both read an entry the same way. A broken entry normalizes to null and is
@@ -32,12 +38,17 @@ const { isRecord } = require('../runtime/is-record');
  * @property {string} name  the environment variable, e.g. `GH_TOKEN`
  * @property {string} id    where its value is stored; a new value gets a new id
  *
+ * @typedef {Object} AllowanceScript
+ * @property {string} interpreter  absolute path of the program that runs the script
+ * @property {string} sha256       the file's fingerprint as confirmed, lower-case hex
+ *
  * @typedef {Object} ProgramAllowance
  * @property {string} path
  * @property {string[]} domains
  * @property {string[]} writePaths
  * @property {boolean} trustd
  * @property {AllowanceCredential[]} credentials
+ * @property {AllowanceScript} [script]  only for a helper script (#1418)
  */
 
 const PROGRAM_ALLOWANCE_LIMITS = Object.freeze({
@@ -52,6 +63,8 @@ const PROGRAM_ALLOWANCE_LIMITS = Object.freeze({
   // value turns up in any output by chance and could not be masked.
   MIN_SECRET_CHARS: 8,
   MAX_SECRET_CHARS: 4096,
+  // A helper script is read whole for its fingerprint on every run (#1418).
+  MAX_SCRIPT_BYTES: 1024 * 1024,
 });
 
 /** Why a credential's variable name is refused (#1262). */
@@ -120,6 +133,10 @@ const PROGRAM_ALLOWANCE_SKIP_REASONS = Object.freeze({
   REDIRECT_OUTSIDE: 'redirectOutside',
   /** Output redirected into a file while the allowance hands over credentials: the file would keep what the masking hides (#1379). */
   REDIRECT_SECRETS: 'redirectSecrets',
+  /** A helper script whose content is no longer what the user confirmed (#1418). */
+  SCRIPT_CHANGED: 'scriptChanged',
+  /** A helper script started through another interpreter than the one confirmed (#1418). */
+  OTHER_INTERPRETER: 'otherInterpreter',
 });
 
 /**
@@ -157,6 +174,22 @@ const LOCKED_CONFIG_DIR_VARIABLES = Object.freeze({
 function lockedConfigDirVariable(programPath) {
   const name = programName(programPath);
   return Object.hasOwn(LOCKED_CONFIG_DIR_VARIABLES, name) ? LOCKED_CONFIG_DIR_VARIABLES[name] : '';
+}
+
+/**
+ * The programs whose locked configuration a run with credentials gets an
+ * empty stand-in for, with the variable that points there: the allowed
+ * program's own, or — for a helper script, which may start any of them
+ * (#1418) — every one Snotra knows.
+ *
+ * @param {unknown} programPath
+ * @param {boolean} [script]
+ * @returns {Array<[program: string, variable: string]>}
+ */
+function lockedConfigDirs(programPath, script = false) {
+  if (script) return Object.entries(LOCKED_CONFIG_DIR_VARIABLES);
+  const variable = lockedConfigDirVariable(programPath);
+  return variable ? [[programName(programPath), variable]] : [];
 }
 
 /**
@@ -273,6 +306,24 @@ function normalizeWritePaths(value) {
   return out.sort();
 }
 
+const SHA256 = /^[0-9a-f]{64}$/;
+
+/**
+ * A helper script's interpreter and fingerprint (#1418), or null. Anything
+ * half-filled is null: an entry must never lose its fingerprint and turn into
+ * an allowance for whatever the file holds later.
+ *
+ * @param {unknown} raw
+ * @returns {AllowanceScript|null}
+ */
+function normalizeAllowanceScript(raw) {
+  if (!isRecord(raw)) return null;
+  const interpreter = normalizeAllowancePath(raw.interpreter);
+  const sha256 = typeof raw.sha256 === 'string' ? raw.sha256.trim().toLowerCase() : '';
+  if (!interpreter || interpreter === '/' || !programName(interpreter) || !SHA256.test(sha256)) return null;
+  return { interpreter, sha256 };
+}
+
 /**
  * @param {unknown} raw
  * @returns {ProgramAllowance|null}
@@ -281,13 +332,34 @@ function normalizeProgramAllowance(raw) {
   if (!isRecord(raw)) return null;
   const path = normalizeAllowancePath(raw.path);
   if (!path || path === '/' || !programName(path)) return null;
-  return {
+  /** @type {ProgramAllowance} */
+  const entry = {
     path,
     domains: normalizeAllowanceDomains(raw.domains),
     writePaths: normalizeWritePaths(raw.writePaths),
     trustd: raw.trustd === true,
     credentials: normalizeCredentials(raw.credentials),
   };
+  // A script entry without a usable fingerprint is dropped, never widened (#1418).
+  if (raw.script !== undefined && raw.script !== null) {
+    const script = normalizeAllowanceScript(raw.script);
+    if (!script) return null;
+    entry.script = script;
+  }
+  return entry;
+}
+
+/**
+ * Whether two entries describe the same helper script — or are both programs.
+ *
+ * @param {ProgramAllowance|null|undefined} a
+ * @param {ProgramAllowance|null|undefined} b
+ */
+function sameScript(a, b) {
+  const x = a?.script;
+  const y = b?.script;
+  if (!x || !y) return !x && !y;
+  return x.interpreter === y.interpreter && x.sha256 === y.sha256;
 }
 
 /**
@@ -332,7 +404,7 @@ function normalizeProgramAllowances(list) {
  * @returns {boolean}
  */
 function combinationTooLarge(a, b) {
-  if (!a || !b || a.path !== b.path) return false;
+  if (!a || !b || a.path !== b.path || !sameScript(a, b)) return false;
   const domains = new Set([...a.domains, ...b.domains]);
   const folders = new Set([...a.writePaths, ...b.writePaths]);
   return domains.size > PROGRAM_ALLOWANCE_LIMITS.MAX_DOMAINS
@@ -360,6 +432,12 @@ function combineProgramAllowances(globalList, workspaceList) {
       continue;
     }
     const base = out[index];
+    // Two confirmations of one script add up only for the same content
+    // (#1418); otherwise the workspace's own entry stands alone.
+    if (!sameScript(base, own)) {
+      out[index] = own;
+      continue;
+    }
     // Both inputs are normalized, so the sum is too; `base` only satisfies the type.
     out[index] = normalizeProgramAllowance({
       path: base.path,
@@ -367,6 +445,7 @@ function combineProgramAllowances(globalList, workspaceList) {
       writePaths: [...base.writePaths, ...own.writePaths],
       trustd: base.trustd || own.trustd,
       credentials: combineCredentials(base.credentials, own.credentials),
+      ...(own.script ? { script: own.script } : {}),
     }) ?? base;
   }
   return out;
@@ -421,6 +500,8 @@ function parseDomainInput(text) {
  */
 function isNarrowing(previous, next) {
   if (!previous || !next || previous.path !== next.path) return false;
+  // Other content of a helper script is new code with these rights (#1418).
+  if (!sameScript(previous, next)) return false;
   if (next.trustd && !previous.trustd) return false;
   if (next.domains.some((domain) => !previous.domains.includes(domain))) return false;
   // An entry written before #1262 has no credentials.
@@ -441,10 +522,13 @@ module.exports = {
   credentialValueProblem,
   suggestedCredentialName,
   lockedConfigDirVariable,
+  lockedConfigDirs,
   normalizeCredentials,
   normalizeAllowancePath,
+  normalizeAllowanceScript,
   normalizeProgramAllowance,
   normalizeProgramAllowances,
+  sameScript,
   combineProgramAllowances,
   combinationTooLarge,
   grantsSomething,

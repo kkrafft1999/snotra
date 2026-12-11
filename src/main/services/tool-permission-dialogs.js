@@ -392,15 +392,28 @@ function programAllowanceDialog(entry, t, homeDir = '', root = null) {
   if (credentials.length > 0) {
     lines.push(t('permissionDialog.allowance.credentials', { names: credentials.map((credential) => credential.name).join(', ') }));
   }
+  // A helper script (#1418): what it starts shares the rights, and its content is what was confirmed.
+  if (entry.script) lines.push(t('permissionDialog.allowance.script'));
   const program = entry.path.split('/').pop();
+  const scriptParams = entry.script
+    ? {
+      path: tildePath(entry.path, homeDir),
+      interpreter: tildePath(entry.script.interpreter, homeDir),
+      fingerprint: entry.script.sha256.slice(0, 12),
+      root: root ? tildePath(root, homeDir) : '',
+    }
+    : null;
+  const intro = scriptParams
+    ? t(root ? 'permissionDialog.allowance.intro.scriptWorkspace' : 'permissionDialog.allowance.intro.script', scriptParams)
+    : root
+      ? t('permissionDialog.allowance.intro.workspace', { path: tildePath(entry.path, homeDir), root: tildePath(root, homeDir) })
+      : t('permissionDialog.allowance.intro', { path: tildePath(entry.path, homeDir) });
   return {
     type: 'warning',
     title: t('permissionDialog.allowance.title', { program }),
     message: t('permissionDialog.allowance.title', { program }),
     detail: [
-      root
-        ? t('permissionDialog.allowance.intro.workspace', { path: tildePath(entry.path, homeDir), root: tildePath(root, homeDir) })
-        : t('permissionDialog.allowance.intro', { path: tildePath(entry.path, homeDir) }),
+      intro,
       lines.map((line) => `• ${line}`).join('\n'),
       t('permissionDialog.allowance.footer', { place: menuPath(t.locale, SANDBOX_SETTING_PAGE) }),
     ].join('\n\n'),

@@ -42,7 +42,7 @@
  * @property {string} [workspaceRoot]
  * @property {string[]} [networkDomains]
  * @property {{writePaths?: string[], trustd?: boolean, path?: string, root?: string|null,
- *   credentials?: Array<{name: string, id: string}>}|null} [programAllowance]  a program
+ *   credentials?: Array<{name: string, id: string}>, script?: boolean}|null} [programAllowance]  a program
  *   allowance's folders and trustd (#408); its domains are part of `networkDomains`. Its
  *   credentials (#1262) come as names and ids — the runner reads the values itself, for
  *   the allowance of `path` in workspace `root`, and masks them in what it returns.

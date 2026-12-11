@@ -158,6 +158,37 @@ The allowance applies only when a command runs that program on its own — witho
 
 Program allowances made before 1.26 apply in all workspaces, as they did; move one to a single workspace with *Edit* under *All workspaces* and *Applies to*.
 
+## Give a helper script more room
+
+[since 1.35] A skill often comes with a small script of its own — a `lauf.py` that starts several command-line tools at once, writes their output into files and measures how long each took. A program allowance does not reach the tools a script starts: the sandbox cannot tell the processes of one run apart. Give the script itself an allowance instead; everything it starts then gets the same room.
+
+### What you need
+
+- The script as a file, with a first line such as `#!/usr/bin/env python3`, or a file ending Snotra knows: `.py`, `.sh`, `.js`, `.rb`, `.pl`. Its interpreter — `python3`, `node` — must be one your shell finds.
+- The rights of every tool the script starts, added up: their domains, the folders they keep their logins in, *Check certificates through macOS* when one of them is written in Go, and their tokens.
+
+### Steps
+
+1. In *Settings › Tools › Security*, click *Add program* under *Programs with more room*.
+2. Under *Program*, enter the script's full path. Snotra shows *Helper script, run by python3* and what the allowance means. A script that can also run as a program on its own — an installed tool written in Python, say — stays a program unless you switch on *Allow it as a helper script*.
+3. Fill in the domains, folders, certificate check and credentials as for a program — see [Give one program more room](#give-one-program-more-room).
+4. Click *Save* and confirm in the system dialog. It names the script, its interpreter and the start of its fingerprint.
+
+### What happens
+
+- **Run the script through its interpreter, or on its own.** The allowance applies to `python3 lauf.py --day today` and to `./lauf.py`, from any folder, with the same rules as for a program: no chaining or pipes, output only into a file of the open folder. Snotra runs the script with the interpreter you confirmed, by its full path.
+- **Everything the script starts shares the allowance.** All its tools reach the allowed domains, write in the allowed folders and can read the tokens.
+- **Its content is what you confirmed.** Snotra keeps a fingerprint of the file and checks it right before every run. Once the script changes, runs get nothing, and the card says *the script has changed since you confirmed it*. Open the allowance with *Edit*: the dialog says it changed, and *Save* confirms the new content.
+- **No command can rewrite it.** While the allowance exists, no run may write into the script's folder — neither the script nor a module beside it. A script that lies directly in the open folder is protected on its own, not the whole folder.
+- The settings list shows the script with *Helper script — run by python3 · fingerprint …*.
+
+### If it doesn't work
+
+- **The card says the script has changed.** You or the model edited it, or a skill update replaced it. Look at what changed, then save the allowance again.
+- **The card says the command starts it with another program.** The command used `python` instead of `python3`, or another `python3` than the one you confirmed. Run it as `<interpreter> <script>`.
+- **The dialog says your shell does not find the interpreter.** The script's first line names a program that is not on your `PATH`. Install it, or change the first line.
+- **The script cannot write its output beside itself.** Its folder is closed to every run while the allowance exists. Let it write into a folder of the project instead.
+
 ## Give a program a token
 
 [since 1.28] Command-line tools for a code forge — `gh` for GitHub, `glab` for GitLab — cannot sign in inside the sandbox: it keeps their login closed, the folders under `~/.config` as well as the keychain, and that stays so. Give the program a token of its own through its allowance instead. Snotra keeps it encrypted and hands it only to runs of that program.

@@ -230,8 +230,9 @@ test('a program is found by name through the PATH, or by ~ or absolute path', po
   try {
     const service = makeService(fx);
     assert.deepEqual(await service.resolveProgram('ms-todo-cli'), { ok: true, path: fx.tool, name: 'ms-todo-cli' });
-    assert.deepEqual(await service.resolveProgram('~/.ai-workplace/bin/ms-todo-cli'), { ok: true, path: fx.tool, name: 'ms-todo-cli' });
-    assert.deepEqual(await service.resolveProgram(fx.tool), { ok: true, path: fx.tool, name: 'ms-todo-cli' });
+    // Given by its path, an executable script stays a program, and may be offered as a helper script (#1418).
+    assert.deepEqual(await service.resolveProgram('~/.ai-workplace/bin/ms-todo-cli'), { ok: true, path: fx.tool, name: 'ms-todo-cli', scriptCapable: true });
+    assert.deepEqual(await service.resolveProgram(fx.tool), { ok: true, path: fx.tool, name: 'ms-todo-cli', scriptCapable: true });
     assert.equal((await service.resolveProgram('')).error.key, 'permissions.allowance.error.noProgram');
     assert.equal((await service.resolveProgram('./ms-todo-cli')).error.key, 'permissions.allowance.error.relativeProgram');
     assert.equal((await service.resolveProgram('no-such-tool')).error.key, 'permissions.allowance.error.programNotFound');
