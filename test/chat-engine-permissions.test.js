@@ -23,6 +23,8 @@ const errorText = (result, locale = 'de') => translateMessage(locale, result.err
 
 const WRITE_TOOLS = new Set(['write_file_text', 'edit_file', 'apply_patch']);
 const ROOT = '/tmp/snotra-project';
+// The root as the engine holds it: on Windows `/tmp/…` resolves to a drive (#1461 tests).
+const RUN_ROOT = path.resolve(ROOT);
 
 function defaultPlan(toolName, args, extra = {}) {
   const riskClasses = extra.riskClasses || [WRITE_TOOLS.has(toolName) ? 'write' : 'read'];
@@ -1342,7 +1344,7 @@ test('outside: reading offers "always for this workspace"; writing and credentia
 test('outside: "always for this workspace" runs the call and records it as kept for the workspace (#1461)', async () => {
   const approvals = makeApprovals((request) => {
     assert.equal(request.workspaceAllowed, true);
-    assert.equal(request.workspaceRoot, ROOT);
+    assert.equal(request.workspaceRoot, RUN_ROOT);
     return { response: 'allow-workspace', workspaceStored: true, sandboxPaths: [OUTSIDE_FOLDER] };
   });
   const tools = makeToolPort({ plan: outsidePlan() });
@@ -1365,7 +1367,7 @@ test('outside: read folders kept in the policy need no card, for the file tools 
   const approvals = makeApprovals(() => assert.fail('no card'));
   const tools = makeToolPort({ plan: outsidePlan() });
   const kept = policy({
-    workspaceReadFolders: { [ROOT]: [{ path: OUTSIDE_FOLDER }], '/elsewhere': [{ path: '/srv/other' }] },
+    workspaceReadFolders: { [RUN_ROOT]: [{ path: OUTSIDE_FOLDER }], '/elsewhere': [{ path: '/srv/other' }] },
     globalReadFolders: [{ path: '/srv/shared/spec.md', file: true }],
   });
   const { engine } = makeEngine([assistantToolCall('c1', 'read_file_text', { relative_path: OUTSIDE }), assistantText('ok')],
@@ -1386,7 +1388,7 @@ test('read folders kept in the policy are readable in the sandbox of shell and P
   const llm = makeLlmPort([assistantToolCall('c1', 'shell_execute', { command: 'cat /srv/docs/a.md' }), assistantText('ok')]);
   const { engine } = makeEngine(null, {
     tools, llm,
-    toolPolicy: policy({ mode: 'auto', workspaceReadFolders: { [ROOT]: [{ path: '/srv/docs' }] }, globalReadFolders: [{ path: '/srv/ref' }] }),
+    toolPolicy: policy({ mode: 'auto', workspaceReadFolders: { [RUN_ROOT]: [{ path: '/srv/docs' }] }, globalReadFolders: [{ path: '/srv/ref' }] }),
   });
   await send(engine);
   assert.deepEqual(tools.calls[0].context.sandboxGrants, { writePaths: [], readPaths: ['/srv/ref', '/srv/docs'], hosts: [] });
