@@ -19,8 +19,10 @@ const { createTestConfirmations } = require('./helpers/confirmations');
 const { CONFIRMATION_ACTIONS, programAllowanceSubject } = require('../src/application/permissions/user-confirmation');
 const { removeTempDir } = require('./helpers/temp-dir');
 const { resolvePlatform } = require('../src/main/platforms');
+const { createOutsideAccess } = require('../src/main/services/outside-access');
 
 const OPEN = '/Users/u/garden-planner';
+const posixOnlyHandlers = { skip: process.platform === 'win32' ? 'POSIX paths' : false };
 const OTHER = '/Users/u/invoice-tool';
 const GONE = '/Users/u/old-project';
 const GH_PATH = '/opt/homebrew/bin/gh';
@@ -52,7 +54,7 @@ const fakeAllowances = {
   },
 };
 
-async function setup(t, { dialogResponse = 0, workspaceRoot = OPEN, locale = 'en', platform = 'darwin', knownWorkspaces = [], recentWorkspaces = [], platformCapabilities, safeStorageAvailable = true } = {}) {
+async function setup(t, { pickedFolder = null, dialogResponse = 0, workspaceRoot = OPEN, locale = 'en', platform = 'darwin', knownWorkspaces = [], recentWorkspaces = [], platformCapabilities, safeStorageAvailable = true } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-toolsec-ipc-'));
   t.after(() => removeTempDir(dir));
   const approvals = createToolApprovalAdapter({ randomUUID: () => crypto.randomUUID(), PUSH, log: { warn() {} } });
@@ -62,6 +64,10 @@ async function setup(t, { dialogResponse = 0, workspaceRoot = OPEN, locale = 'en
     async showMessageBox(_win, options) {
       dialogCalls.push(options || _win);
       return { response: typeof dialogResponse === 'function' ? dialogResponse(options) : dialogResponse };
+    },
+    // The folder picker of read folders (#1461).
+    async showOpenDialog() {
+      return pickedFolder ? { canceled: false, filePaths: [pickedFolder] } : { canceled: true, filePaths: [] };
     },
   };
   const getMainWindow = () => ({ isDestroyed: () => false });
@@ -93,9 +99,10 @@ async function setup(t, { dialogResponse = 0, workspaceRoot = OPEN, locale = 'en
     platform,
     ...(platformCapabilities ? { platformCapabilities } : {}),
     homeDir: '/Users/u',
+    outsideAccess: createOutsideAccess({ path: path.posix, homeDir: '/Users/u', platform: 'darwin', userDataPath: dir }),
   });
   const call = (channel, sender, ...args) => ipcMain.handlers.get(channel)({ sender }, ...args);
-  return { toolPolicyStore, sessionGrants, dialogCalls, call, confirmed, setActive: (root) => { active = root; } };
+  return { toolPolicyStore, approvals, sessionGrants, dialogCalls, call, confirmed, setActive: (root) => { active = root; } };
 }
 
 // ── The overview ────────────────────────────────────────────────────────────
@@ -116,7 +123,7 @@ test('the overview lists the open workspace first, then every one with a sandbox
   assert.equal(invoice.sandboxOff, true);
   assert.equal(old.missing, true, 'a folder that is gone says so');
   assert.deepEqual(old.hosts, ['huggingface.co:443']);
-  assert.deepEqual(overview.global, { programs: [], hosts: ['gitlab.example.com:22'] });
+  assert.deepEqual(overview.global, { programs: [], hosts: ['gitlab.example.com:22'], readFolders: [] });
   assert.equal(overview.newWorkspaceSandbox, true);
   assert.equal(overview.activeRoot, OPEN);
 });
@@ -326,4 +333,74 @@ test('reset sandbox for a workspace asks nothing; reset everywhere asks first', 
   answer = 0;
   assert.equal((await call(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE, sender)).ok, true);
   assert.deepEqual((await toolPolicyStore.read()).globalHosts, []);
+});
+
+// ── Read folders outside the open folder (#1461) ────────────────────────────
+
+test('a read folder: picked natively, confirmed for exactly that scope, listed in the overview; removing asks nothing', posixOnlyHandlers, async (t) => {
+  const { call, toolPolicyStore, dialogCalls } = await setup(t, { pickedFolder: '/Users/u/Projects/reference' });
+  const sender = makeSender();
+  const added = await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, sender, { scope: 'workspace', root: OPEN });
+  assert.equal(added.ok, true);
+  assert.equal(dialogCalls.at(-1).message, 'Keep this readable for this workspace?');
+  assert.match(dialogCalls.at(-1).detail, /in workspace \/Users\/u\/garden-planner may read[^]*\/Users\/u\/Projects\/reference/);
+  assert.match(dialogCalls.at(-1).detail, /Writing there still needs a card each time/);
+  assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, { [OPEN]: [{ path: '/Users/u/Projects/reference' }] });
+  const overview = await call(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW, sender);
+  assert.deepEqual(overview.workspaces.find((ws) => ws.root === OPEN).readFolders, [{ path: '/Users/u/Projects/reference' }]);
+  assert.equal(sender.sent.at(-1).channel, PUSH.TOOL_PERMISSIONS_CHANGED);
+
+  const asked = dialogCalls.length;
+  const removed = await call(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, sender, '/Users/u/Projects/reference', { scope: 'workspace', root: OPEN });
+  assert.equal(removed.ok, true);
+  assert.equal(dialogCalls.length, asked, 'taking it away asks nothing');
+  assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, {});
+});
+
+test('a read folder for every workspace has its own dialog; a cancelled one keeps nothing', posixOnlyHandlers, async (t) => {
+  const { call, toolPolicyStore, dialogCalls } = await setup(t, { pickedFolder: '/opt/shared-docs', dialogResponse: 1 });
+  const result = await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, makeSender(), { scope: 'global' });
+  assert.equal(result.code, 'cancelled');
+  assert.equal(dialogCalls[0].message, 'Keep this readable in every workspace?');
+  assert.deepEqual((await toolPolicyStore.read()).globalReadFolders, []);
+});
+
+test('the home folder, a shared folder or a place with credentials cannot be kept readable — nothing is asked', posixOnlyHandlers, async (t) => {
+  for (const picked of ['/Users/u', '/Users/u/Documents', '/Users/u/.ssh', '/']) {
+    const { call, toolPolicyStore, dialogCalls } = await setup(t, { pickedFolder: picked });
+    const result = await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, makeSender(), { scope: 'workspace', root: OPEN });
+    assert.equal(result.ok, false, picked);
+    assert.equal(result.error.key, 'permissions.readFolders.error.notAllowed', picked);
+    assert.equal(dialogCalls.length, 0, picked);
+    assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, {}, picked);
+  }
+});
+
+test('"always for this workspace" on the card before reading outside stores the chosen folder after the native dialog', posixOnlyHandlers, async (t) => {
+  const { call, toolPolicyStore, approvals, dialogCalls } = await setup(t);
+  const sender = makeSender(7);
+  await call(REQ.TOOL_APPROVAL_SUBSCRIBE, sender);
+  const target = '/Users/u/Projects/reference/docs/api.md';
+  const pending = approvals.requestApproval({ sessionId: 7, request: {
+    chatId: 'chat-1', tool: 'read_file_text', riskClasses: ['read'], checkpoint: 'sandbox',
+    sessionAllowed: true, workspaceAllowed: true, workspaceRoot: OPEN,
+    sandbox: {
+      before: true, command: '', run: { exitCode: null, durationMs: null, timedOut: false }, output: '', others: [], raw: [],
+      entries: [{ kind: 'read', target, count: 1, folder: false,
+        allow: [target, '/Users/u/Projects/reference/docs', '/Users/u/Projects/reference'] }],
+    },
+  } });
+  const dto = sender.sent.find((m) => m.channel === PUSH.TOOL_APPROVAL_REQUEST).payload;
+  assert.equal(dto.workspaceAllowed, true);
+  const requestId = dto.requestId;
+  const answered = await call(REQ.TOOL_APPROVAL_RESPOND, sender, {
+    requestId, response: 'allow-workspace', sandboxPaths: ['/Users/u/Projects/reference'],
+  });
+  assert.equal(answered.ok, true);
+  assert.equal(answered.response, 'allow-workspace');
+  assert.equal(dialogCalls.at(-1).message, 'Keep this readable for this workspace?');
+  assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, { [OPEN]: [{ path: '/Users/u/Projects/reference' }] });
+  const settled = await pending;
+  assert.equal(settled.response, 'allow-workspace');
+  assert.deepEqual(settled.sandboxPaths, ['/Users/u/Projects/reference']);
 });

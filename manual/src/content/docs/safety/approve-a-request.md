@@ -40,11 +40,13 @@ The tool line in the chat shows how it ended, for example *denied* or *blocked*,
 [since 1.18] When a file tool wants to read or write a file or folder outside the open folder — a note in `~/notes`, a data set in `/opt/data` — a card *Outside the project · approval needed* appears before the call, in every mode, *Auto* included. It stands in for the card above: one card, with the preview when something would be written.
 
 1. Check the tool, the target and, for a change, the preview.
-2. Under *Allow for*, choose exactly this file or folder, or the folder around it. A folder many programs share, such as `~/Documents`, is offered as the exact file only.
-3. Under *How long*, choose *Only this call* or *For this session*.
+2. Under *Allow for*, choose exactly this file or folder, or the folder around it. [since 1.35] For reading, the card also offers the folders further up, one level at a time — a folder always with everything below it. It stops below your home folder and before a folder many programs share, such as `~/Documents`; such a folder is never offered as a whole.
+3. Under *How long*, choose *Only this call* or *For this session*. [since 1.35] For reading, *Always for this workspace* is offered as well — see below.
 4. Click *Allow* — *Allow and write* for a change — or *Deny*. *Esc* denies as well.
 
 Allowed, the call runs with exactly that opened; everything else outside stays closed. Allowed *for this session*, later calls in the same chat reach it without this card, and the mode decides about them as inside the open folder; the allowance is listed under *Settings › Tools › Autonomy* with the session allowances. Denied, the call does not run, and the model is told not to work around it; the same call again ends the run.
+
+[since 1.35] ***Always for this workspace*** keeps what you chose readable for the open folder. The operating system asks you to confirm it first, naming the path and the folder. From then on the file tools and every command and Python run in this folder may read there — in every chat and every mode, also after a restart — and no card asks again. Writing there still needs a card each time: the choice is offered for reading only, never for a place with credentials, not in *Always ask*, and only where Snotra can store it encrypted. The folder is listed under *Settings › Tools › Security*, see [Keep a folder readable](../sandbox/#keep-a-folder-readable).
 
 [since 1.21] Once the call is through, the card gives way to a single line under the tool steps, for example *Asked about 1 path outside the project folder · allowed · File ~/notes/todo.md read*. Click it to read everything the card said: which tool wanted what, the path and what you opened, what your decision means and why Snotra asked. The line stays with the chat, also when you open it again later.
 

@@ -124,6 +124,34 @@ function registerToolPermissionHandlers({
     return permissions.checkAllowanceFolder(result.filePaths[0]);
   });
 
+  // A read folder outside the open folder (#1461): picked natively here, so
+  // the renderer only names the scope, never the path.
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, async (event, rawScope) => {
+    if (!permissions.canChooseReadFolders() || !dialog || typeof dialog.showOpenDialog !== 'function') {
+      return createSettingsError(createMessage('permissions.readFolders.error.unavailable'));
+    }
+    const scope = rawScope && typeof rawScope === 'object' ? rawScope : {};
+    const t = createTranslator(getLocale());
+    /** @type {import('electron').OpenDialogOptions} */
+    const options = {
+      title: t('permissionDialog.readFolders.pickTitle'),
+      message: t('permissionDialog.readFolders.pickTitle'),
+      buttonLabel: t('permissionDialog.readFolders.pickButton'),
+      properties: ['openDirectory'],
+      ...(homeDir ? { defaultPath: homeDir } : {}),
+    };
+    const win = getMainWindow();
+    const result = win && !win.isDestroyed?.()
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options);
+    if (result?.canceled || !Array.isArray(result?.filePaths) || result.filePaths.length === 0) {
+      return createSettingsError(createMessage('permissions.readFolders.error.noFolder'), 'cancelled');
+    }
+    return permissions.addReadFolder(notifier(event.sender), { scope: scope.scope, root: scope.root, folderPath: result.filePaths[0] });
+  });
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, async (event, rawPath, rawScope) =>
+    permissions.removeReadFolder(notifier(event.sender), rawPath, rawScope));
+
   // Approval cards: subscribing, answering, the open requests.
   ipcMain.handle(REQ.TOOL_APPROVAL_SUBSCRIBE, async (event) => {
     approvals.subscribe(event.sender.id, event.sender);

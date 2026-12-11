@@ -250,7 +250,7 @@ function sanitizeChatTitle(raw) {
  * @property {'read'|'write'} kind
  * @property {string} target
  * @property {'allowed'|'denied'} outcome
- * @property {'session'|'call'} [duration]  allowed only
+ * @property {'session'|'call'|'workspace'} [duration]  allowed only
  * @property {string} [pattern]  allowed only
  * @property {true} [folder]
  * @property {true} [sensitive]
@@ -551,7 +551,8 @@ function normalizeSandboxLive(value) {
  * What the user decided on a card before a file tool reached outside the
  * open folder (#792, step 4), as the tool row keeps it: read or write, the
  * path (a folder, or a file that may hold credentials, when it was), allowed —
- * for the call or the session, and as which file or folder — or denied. Null
+ * for the call, the session or (reading, #1461) the workspace, and as which
+ * file or folder — or denied. Null
  * when nothing usable is left.
  *
  * @param {unknown} value
@@ -580,7 +581,8 @@ function normalizeSandboxOutside(value) {
       kind,
       target,
       outcome: 'allowed',
-      duration: raw.duration === 'session' ? 'session' : 'call',
+      // "workspace": kept readable for the workspace from the card (#1461).
+      duration: raw.duration === 'session' || raw.duration === 'workspace' ? raw.duration : 'call',
       pattern: text(raw.pattern) || target,
       ...about,
     });

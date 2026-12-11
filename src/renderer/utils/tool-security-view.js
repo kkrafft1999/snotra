@@ -32,10 +32,12 @@ export function hasNoSandbox(overview) {
 }
 
 /** "2 programs · 1 host", or '' when there is nothing. */
-export function countsText(programs, hosts) {
+export function countsText(programs, hosts, readFolders = 0) {
   const parts = [];
   if (programs > 0) parts.push(tPlural('toolSecurity.meta.programs', programs, { count: programs }));
   if (hosts > 0) parts.push(tPlural('toolSecurity.meta.hosts', hosts, { count: hosts }));
+  // Read folders outside the open folder (#1461).
+  if (readFolders > 0) parts.push(tPlural('toolSecurity.meta.readFolders', readFolders, { count: readFolders }));
   return parts.join(' · ');
 }
 
@@ -47,6 +49,7 @@ function globalOf(overview) {
   return {
     programs: Array.isArray(overview?.global?.programs) ? overview.global.programs : [],
     hosts: Array.isArray(overview?.global?.hosts) ? overview.global.hosts : [],
+    readFolders: Array.isArray(overview?.global?.readFolders) ? overview.global.readFolders : [],
   };
 }
 
@@ -98,15 +101,16 @@ export function describeWorkspaceList(overview, selected, { released = new Set()
     tone: 'global',
     name: t('toolSecurity.all'),
     open: false,
-    meta: countsText(global.programs.length, global.hosts.length) || t('toolSecurity.meta.nothing'),
+    meta: countsText(global.programs.length, global.hosts.length, global.readFolders.length) || t('toolSecurity.meta.nothing'),
     title: t('toolSecurity.all.sub'),
     selected: selected === ALL_WORKSPACES,
   }];
   for (const ws of workspaces) {
     const programs = Array.isArray(ws.programs) ? ws.programs.length : 0;
     const hosts = Array.isArray(ws.hosts) ? ws.hosts.length : 0;
+    const readFolders = Array.isArray(ws.readFolders) ? ws.readFolders.length : 0;
     let tone = 'on';
-    let meta = countsText(programs, hosts) || t('toolSecurity.meta.onNothing');
+    let meta = countsText(programs, hosts, readFolders) || t('toolSecurity.meta.onNothing');
     if (ws.missing) {
       tone = 'missing';
       meta = t('toolSecurity.meta.missing');
@@ -213,6 +217,9 @@ export function describeWorkspaceDetail(overview, root, { autoLabel = '' } = {})
     inheritedPrograms: global.programs,
     hosts,
     inheritedHosts: global.hosts,
+    // Read folders outside the open folder (#1461).
+    readFolders: Array.isArray(ws.readFolders) ? ws.readFolders : [],
+    inheritedReadFolders: global.readFolders,
     // Only for the open workspace: the chats that hold them run there.
     sessionGrants: ws.open && Array.isArray(overview?.sessionGrants) ? overview.sessionGrants : null,
   };
@@ -244,6 +251,7 @@ export function describeGlobalDetail(overview) {
     newWorkspaceOffBlocked: overview?.platformCapabilities?.secureStorage === false && overview?.newWorkspaceSandbox !== false,
     programs: global.programs,
     hosts: global.hosts,
+    readFolders: global.readFolders,
     system: describeSystemLine(overview),
   };
 }

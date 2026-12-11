@@ -2,7 +2,7 @@
 // and photographs Settings › Tools › Security in every state the decision
 // names — the open workspace with programs and hosts, one with the sandbox
 // off, a folder that is gone, All workspaces, the program dialog with
-// "Applies to", the host form with a refusal, the line on Tools › Autonomy,
+// "Applies to", the host form with a refusal, the read folders (#1461), the line on Tools › Autonomy,
 // the page reached from the folder shield, Windows (main's answer replaced,
 // since this runs on a Mac), and with `none` the page without an open folder.
 // Light and dark each. The native dialogs are answered "yes" by a stub in
@@ -95,6 +95,12 @@ try {
       globalThis.__dialogs.push(options || win);
       return { response: 0 };
     };
+    // The folder picker of read folders (#1461): the next folder of the queue.
+    globalThis.__picks = [];
+    dialog.showOpenDialog = async () => {
+      const next = globalThis.__picks.shift();
+      return next ? { canceled: false, filePaths: [next] } : { canceled: true, filePaths: [] };
+    };
   });
   if (!withoutFolder) {
     await poll(async () => (await page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length)) > 0, { what: 'drawn tree' });
@@ -118,6 +124,12 @@ try {
     console.log('program everywhere:', JSON.stringify(await api('setProgramAllowance', { program: 'curl', domains: ['registry.npmjs.org'], writePaths: [], trustd: true, scope: 'global' })));
     console.log('hosts here:', JSON.stringify(await api('addSandboxHosts', { hosts: ['huggingface.co:443', '*.pytorch.org'], scope: 'workspace' })));
     console.log('host everywhere:', JSON.stringify(await api('addSandboxHosts', { hosts: ['gitlab.example.com:22'], scope: 'global' })));
+    // Read folders outside the open folder (#1461): one for this workspace, one everywhere.
+    const reference = await makeTempDir('snotra-reference-docs-');
+    const shared = await makeTempDir('snotra-shared-specs-');
+    await app.evaluate((_e, picks) => { globalThis.__picks.push(...picks); }, [reference, shared]);
+    console.log('read here:', JSON.stringify(await api('addReadFolder', { scope: 'workspace' })));
+    console.log('read everywhere:', JSON.stringify(await api('addReadFolder', { scope: 'global' })));
     const dialogs = await app.evaluate(() => globalThis.__dialogs.map((d) => ({ message: d.message, detail: d.detail })));
     for (const d of dialogs) console.log('dialog:', JSON.stringify(d));
   }

@@ -31,6 +31,10 @@ const { grantedHosts } = require('../../shared/runtime/granted-hosts');
 const MAX_WORKSPACE_HOSTS = 10;
 /** Hosts kept open in every workspace (#1119). */
 const MAX_GLOBAL_HOSTS = 10;
+/** Read folders outside the open folder one workspace may keep (#1461). */
+const MAX_WORKSPACE_READ_FOLDERS = 20;
+/** Read folders kept for every workspace (#1461). */
+const MAX_GLOBAL_READ_FOLDERS = 20;
 /**
  * Folders remembered as already there while new workspaces start without the
  * sandbox (#1119), the most recent last.
@@ -46,6 +50,10 @@ const MAX_AUTO_CHATS = 500;
  * @typedef {import('../../shared/contracts/tool-permissions').ToolPermissionMode} ToolPermissionMode
  * @typedef {import('../../shared/contracts/program-allowances').ProgramAllowance} ProgramAllowance
  * @typedef {(typeof import('../../shared/contracts/tool-permissions').TOOL_POLICY_INTEGRITY)[keyof typeof import('../../shared/contracts/tool-permissions').TOOL_POLICY_INTEGRITY]} PolicyIntegrity
+ * A file or folder outside the open folder the file tools and the sandbox
+ * may read without a card (#1461): a folder with everything below it, or
+ * exactly one file.
+ * @typedef {{ path: string, file?: true }} ReadFolder
  * @typedef {object} PolicyPayload
  * @property {number} revision
  * @property {ToolPermissionMode} mode
@@ -60,6 +68,8 @@ const MAX_AUTO_CHATS = 500;
  * @property {Record<string, ToolPermissionMode>} workspaceModes
  * @property {Record<string, string[]>} workspaceHosts
  * @property {string[]} globalHosts
+ * @property {Record<string, ReadFolder[]>} workspaceReadFolders
+ * @property {ReadFolder[]} globalReadFolders
  * @property {boolean} newWorkspaceSandboxOff
  * @property {string[]} knownWorkspaces
  * @property {string[]} autoChats
@@ -85,6 +95,10 @@ function defaultPayload() {
     workspaceModes: {},
     workspaceHosts: {},
     globalHosts: [],
+    // What may be read outside the open folder without a card (#1461): per
+    // workspace (root → entries) and in every workspace.
+    workspaceReadFolders: {},
+    globalReadFolders: [],
     // New workspaces start with the sandbox off (#1119); `knownWorkspaces` are
     // the folders that were there before, which keep their setting.
     newWorkspaceSandboxOff: false,
@@ -145,6 +159,56 @@ function normalizeWorkspaceHosts(value) {
     if (typeof root !== 'string' || !root) continue;
     const hosts = grantedHosts(raw).slice(0, MAX_WORKSPACE_HOSTS);
     if (hosts.length > 0) out[root] = hosts;
+  }
+  return out;
+}
+
+/**
+ * Read folders (#1461): absolute paths, each once, a file marked as one.
+ * Whether a path may be read at all is checked where it is used — against
+ * the same lines the cards keep — so a list edited by hand opens nothing a
+ * card could not.
+ *
+ * @param {unknown} value
+ * @param {number} [max]
+ * @returns {ReadFolder[]}
+ */
+function normalizeReadFolders(value, max = MAX_GLOBAL_READ_FOLDERS) {
+  if (!Array.isArray(value)) return [];
+  /** @type {ReadFolder[]} */
+  const out = [];
+  for (const raw of value) {
+    const entry = isRecord(raw) ? raw : null;
+    const p = typeof entry?.path === 'string' ? entry.path : '';
+    if (!p || p.length > 4096 || !isAbsolutePath(p)) continue;
+    if (out.some((other) => other.path === p)) continue;
+    out.push(entry?.file === true ? { path: p, file: true } : { path: p });
+  }
+  return out.slice(0, max);
+}
+
+/**
+ * An absolute path on any of the platforms: `/…`, `C:\…` or `\\server\…`.
+ * @param {string} p
+ */
+function isAbsolutePath(p) {
+  return p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p) || p.startsWith('\\\\');
+}
+
+/**
+ * Root → the read folders of that workspace (#1461); a root without any is dropped.
+ *
+ * @param {unknown} value
+ * @returns {Record<string, ReadFolder[]>}
+ */
+function normalizeWorkspaceReadFolders(value) {
+  /** @type {Record<string, ReadFolder[]>} */
+  const out = {};
+  if (!isRecord(value)) return out;
+  for (const [root, raw] of Object.entries(value)) {
+    if (typeof root !== 'string' || !root) continue;
+    const folders = normalizeReadFolders(raw, MAX_WORKSPACE_READ_FOLDERS);
+    if (folders.length > 0) out[root] = folders;
   }
   return out;
 }
@@ -286,6 +350,8 @@ function normalizePolicyPayload(raw) {
   out.workspaceModes = normalizeWorkspaceModes(data.workspaceModes);
   out.workspaceHosts = normalizeWorkspaceHosts(data.workspaceHosts);
   out.globalHosts = grantedHosts(data.globalHosts).slice(0, MAX_GLOBAL_HOSTS);
+  out.workspaceReadFolders = normalizeWorkspaceReadFolders(data.workspaceReadFolders);
+  out.globalReadFolders = normalizeReadFolders(data.globalReadFolders, MAX_GLOBAL_READ_FOLDERS);
   out.newWorkspaceSandboxOff = data.newWorkspaceSandboxOff === true;
   out.knownWorkspaces = normalizeWorkspaceRoots(data.knownWorkspaces).slice(-MAX_KNOWN_WORKSPACES);
   out.autoChats = normalizeAutoChats(data.autoChats);
@@ -323,6 +389,9 @@ function failSafePayload(payload) {
   // (#980).
   out.workspaceHosts = {};
   out.globalHosts = [];
+  // A read folder outside the open folder loosens like a host does (#1461).
+  out.workspaceReadFolders = {};
+  out.globalReadFolders = [];
   out.newWorkspaceSandboxOff = false;
   out.knownWorkspaces = [];
   out.autoChats = [];
@@ -352,6 +421,10 @@ function allRules(payload) {
 module.exports = {
   MAX_WORKSPACE_HOSTS,
   MAX_GLOBAL_HOSTS,
+  MAX_WORKSPACE_READ_FOLDERS,
+  MAX_GLOBAL_READ_FOLDERS,
+  normalizeReadFolders,
+  normalizeWorkspaceReadFolders,
   MAX_KNOWN_WORKSPACES,
   MAX_AUTO_CHATS,
   defaultPayload,

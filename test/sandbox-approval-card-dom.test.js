@@ -417,6 +417,40 @@ test('the card before a call outside the open folder: the tool, its target, a wr
   assert.deepEqual(page.calls.at(-1), { requestId: 'o1', response: 'allow-session', extra: { sandboxPaths: [`${HOME}/notes`] } });
 }));
 
+test('reading outside: the folders further up, and "Always for this workspace" where main offers it (#1461)', withDom(async () => {
+  const page = await mount();
+  const target = `${HOME}/Projects/acme/docs/api.md`;
+  const request = outsideDto('r1', { write: false, target });
+  request.sandbox.entries[0].allow = [target, `${HOME}/Projects/acme/docs`, `${HOME}/Projects/acme`, `${HOME}/Projects`];
+  request.workspaceAllowed = true;
+  page.request(request);
+  const el = card('r1');
+  const [scope, duration] = el.querySelectorAll('.chat-approval-card__choice');
+  assert.deepEqual([...scope.querySelectorAll('.chat-approval-card__option')].map((o) => o.textContent), [
+    '~/Projects/acme/docs/api.mdexactly this file',
+    '~/Projects/acme/docsthe folder around it',
+    '~/Projects/acme2 levels up, with all subfolders',
+    '~/Projects3 levels up, with all subfolders',
+  ]);
+  assert.deepEqual([...duration.querySelectorAll('.chat-approval-card__option')].map((o) => o.textContent),
+    ['Only this call', 'For this session', 'Always for this workspace']);
+  scope.querySelectorAll('input')[2].click();
+  el.querySelector('input[value="workspace"]').click();
+  el.querySelector('.chat-approval-card__actions button[data-response="allow-once"]').click();
+  assert.deepEqual(page.calls.at(-1), { requestId: 'r1', response: 'allow-workspace', extra: { sandboxPaths: [`${HOME}/Projects/acme`] } });
+  page.resolve({ requestId: 'r1', response: 'allow-workspace' });
+  assert.match(card('r1').querySelector('.chat-approval-card__result').textContent,
+    /^Allowed for this workspace Every chat in this workspace can read it from now on/);
+}));
+
+test('without main offering it, the card before reading outside has no workspace choice (#1461)', withDom(async () => {
+  const page = await mount();
+  page.request(outsideDto('r2', { write: false }));
+  const duration = card('r2').querySelectorAll('.chat-approval-card__choice')[1];
+  assert.deepEqual([...duration.querySelectorAll('.chat-approval-card__option')].map((o) => o.textContent),
+    ['Only this call', 'For this session']);
+}));
+
 test('a read of a place with credentials says where its content goes', withDom(async () => {
   const page = await mount();
   page.request(outsideDto('o1', { write: false, sensitive: true, target: `${HOME}/.ssh/config` }));

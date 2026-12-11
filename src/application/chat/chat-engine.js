@@ -935,6 +935,8 @@ function findUnsupportedAttachment(messages, sendBundle) {
  * @property {boolean} [encryptionAvailable]
  * @property {Record<string, string[]>} [workspaceHosts]
  * @property {string[]} [globalHosts]
+ * @property {Record<string, Array<{ path: string, file?: true }>>} [workspaceReadFolders]
+ * @property {Array<{ path: string, file?: true }>} [globalReadFolders]
  * @property {true} [unreadable]  the snapshot could not be read: every tool stays blocked
  */
 
@@ -1396,6 +1398,11 @@ function createChatEngine({
           : {},
         // Hosts kept open in every workspace (#1119).
         globalHosts: Array.isArray(snapshot?.globalHosts) ? snapshot.globalHosts : [],
+        // What may be read outside the open folder without a card (#1461).
+        workspaceReadFolders: snapshot?.workspaceReadFolders && typeof snapshot.workspaceReadFolders === 'object'
+          ? snapshot.workspaceReadFolders
+          : {},
+        globalReadFolders: Array.isArray(snapshot?.globalReadFolders) ? snapshot.globalReadFolders : [],
       };
     } catch {
       // Fehlerhafte Sicherheitsregeln blockieren Tools, statt Sperren zu
@@ -2267,12 +2274,18 @@ function createChatEngine({
           request.sessionAllowed = policy.mode !== TOOL_PERMISSION_MODES.ASK_ALL;
           // "For this workspace" (#946): only for connections, only where the
           // session is offered too, and only when it can be stored signed.
+          // Since #1461 also on the card before reading outside the open
+          // folder — reading only, and nothing that may hold credentials:
+          // writing there stays an exception for the call or the session.
+          const entries = Array.isArray(sandbox.entries) ? sandbox.entries : [];
+          const keepable = sandbox.before === true
+            ? entries.every((e) => e.kind === 'read' && e.sensitive !== true)
+            : entries.every((e) => e.kind === 'network');
           request.workspaceAllowed = request.sessionAllowed
             && !!workspaceRoot
             && policy.encryptionAvailable === true
-            && sandbox.before !== true
-            && Array.isArray(sandbox.entries) && sandbox.entries.length > 0
-            && sandbox.entries.every((e) => e.kind === 'network');
+            && entries.length > 0
+            && keepable;
           if (request.workspaceAllowed && workspaceRoot) request.workspaceRoot = workspaceRoot;
         }
         entry.permission = createPermissionAuditEntry({
@@ -2685,19 +2698,40 @@ function createChatEngine({
             : []),
         ];
         const writePaths = granted?.writePaths || [];
-        const readPaths = granted?.readPaths || [];
+        // Read folders kept for the workspace or every one (#1461) are
+        // readable inside the sandbox too; the sandbox checks each again.
+        const readPaths = [...new Set([...(granted?.readPaths || []), ...keptReadFolders(policy).map((f) => f.path)])];
         const hosts = [...new Set([...kept, ...(granted?.hosts || [])])];
         if (!(writePaths.length || readPaths.length || hosts.length)) return null;
         return { writePaths, readPaths, hosts };
       }
 
       /**
-       * What cards opened outside the open folder for this chat's file tools (#792, step 4).
-       * @param {string} scopeKey
+       * The files and folders kept readable outside the open folder (#1461):
+       * those of every workspace and those of this one.
+       * @param {PolicyState} policy
+       * @returns {Array<{ path: string, file: boolean, access: 'read' }>}
        */
-      function sessionOutsideGrants(scopeKey) {
+      function keptReadFolders(policy) {
+        const own = workspaceRoot && Array.isArray(policy?.workspaceReadFolders?.[workspaceRoot])
+          ? policy.workspaceReadFolders[workspaceRoot]
+          : [];
+        const all = [...(Array.isArray(policy?.globalReadFolders) ? policy.globalReadFolders : []), ...own];
+        return all
+          .filter((f) => f && typeof f.path === 'string' && f.path)
+          .map((f) => ({ path: f.path, file: f.file === true, access: /** @type {'read'} */ ('read') }));
+      }
+
+      /**
+       * What cards opened outside the open folder for this chat's file tools
+       * (#792, step 4), and what is kept readable there (#1461). The planner
+       * checks every one again before it uses it.
+       * @param {string} scopeKey
+       * @param {PolicyState} policy
+       */
+      function sessionOutsideGrants(scopeKey, policy) {
         const granted = sessionGrants.sandboxPaths?.(scopeKey);
-        return Array.isArray(granted?.outside) ? granted.outside : [];
+        return [...keptReadFolders(policy), ...(Array.isArray(granted?.outside) ? granted.outside : [])];
       }
 
       /**
@@ -2781,7 +2815,11 @@ function createChatEngine({
           const pick = answer.sandboxPaths?.[i];
           return t.outside.offers.find((o) => o.path === pick) || t.outside.offers[0];
         });
-        const session = answer.response === APPROVAL_RESPONSES.ALLOW_SESSION;
+        // "Always for this workspace" (#1461): main has stored the read folders
+        // by now; the next call reads them from the policy, this one and the
+        // rest of the chat get them as a session grant as well.
+        const kept = answer.response === APPROVAL_RESPONSES.ALLOW_WORKSPACE;
+        const session = kept || answer.response === APPROVAL_RESPONSES.ALLOW_SESSION;
         if (session) {
           for (const grant of chosen) {
             grantSandboxForSession({
@@ -2791,7 +2829,7 @@ function createChatEngine({
             });
           }
         }
-        record('allowed', (t, i) => ({ duration: session ? 'session' : 'call', pattern: chosen[i].path }));
+        record('allowed', (t, i) => ({ duration: kept ? 'workspace' : session ? 'session' : 'call', pattern: chosen[i].path }));
         return {
           grants: chosen,
           source: session ? PERMISSION_DECISION_SOURCES.ALLOW_SESSION : PERMISSION_DECISION_SOURCES.ALLOW_ONCE,
@@ -2964,7 +3002,7 @@ function createChatEngine({
         /** The arguments a `remember` card re-sorted and so approved (#1276). */
         /** @type {string | null} */
         let knowledgeApproved = null;
-        const outsideGrants = () => [...sessionOutsideGrants(scopeKey), ...callOutsideGrants];
+        const outsideGrants = () => [...sessionOutsideGrants(scopeKey, policy), ...callOutsideGrants];
 
         for (let attempt = 0; attempt < MAX_PLAN_ATTEMPTS; attempt += 1) {
           if (abortSignal.aborted) throw createChatAbortError();

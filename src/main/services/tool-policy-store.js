@@ -68,6 +68,7 @@ const {
   removedPatternsSubject,
   programAllowanceSubject,
   globalHostsSubject,
+  readFoldersSubject,
 } = require('../../application/permissions/user-confirmation');
 const {
   normalizeProgramAllowance,
@@ -84,6 +85,9 @@ const { grantedHosts } = require('../../shared/runtime/granted-hosts');
 const {
   MAX_WORKSPACE_HOSTS,
   MAX_GLOBAL_HOSTS,
+  MAX_WORKSPACE_READ_FOLDERS,
+  MAX_GLOBAL_READ_FOLDERS,
+  normalizeReadFolders,
   MAX_KNOWN_WORKSPACES,
   MAX_AUTO_CHATS,
   defaultPayload,
@@ -129,6 +133,7 @@ class PolicyKeyUnreadableError extends Error {
  * @typedef {import('../../shared/contracts/message').Message} Message
  * @typedef {(typeof TOOL_POLICY_INTEGRITY)[keyof typeof TOOL_POLICY_INTEGRITY]} PolicyIntegrity
  * @typedef {import('../../application/permissions/tool-policy-rules').PolicyPayload} PolicyPayload
+ * @typedef {import('../../application/permissions/tool-policy-rules').ReadFolder} ReadFolder
  *
  * What a read of the file makes of it: the payload (the fail-safe one on a
  * check that failed) and what the check found. `missing` has no payload yet.
@@ -152,6 +157,8 @@ class PolicyKeyUnreadableError extends Error {
  * @property {Record<string, ToolPermissionMode>} workspaceModes
  * @property {Record<string, string[]>} workspaceHosts
  * @property {string[]} globalHosts
+ * @property {Record<string, ReadFolder[]>} workspaceReadFolders
+ * @property {ReadFolder[]} globalReadFolders
  * @property {boolean} newWorkspaceSandboxOff
  * @property {string} policyVersion
  * @property {PolicyIntegrity} integrity
@@ -439,6 +446,8 @@ function createToolPolicyStore({
       workspaceModes: payload.workspaceModes,
       workspaceHosts: payload.workspaceHosts,
       globalHosts: payload.globalHosts,
+      workspaceReadFolders: payload.workspaceReadFolders,
+      globalReadFolders: payload.globalReadFolders,
       newWorkspaceSandboxOff: payload.newWorkspaceSandboxOff,
       policyVersion: policyVersionOf(payload, integrity),
       integrity,
@@ -1040,6 +1049,56 @@ function createToolPolicyStore({
   }
 
   /**
+   * Keeps files or folders outside the open folder readable without a card
+   * (#1461), for one workspace (`root`) or for every one (`root` null). A
+   * loosening: `safeStorage` and a receipt for exactly these paths and that
+   * scope. Whether a path may be granted at all is the caller's check
+   * (outside-access); this only stores. Paths already kept are no error.
+   *
+   * @param {unknown} rawFolders  `{ path, file? }` entries
+   * @param {{ root?: string|null, confirmation?: Receipt }} [options]
+   */
+  async function addReadFolders(rawFolders, { root = null, confirmation = null } = {}) {
+    return update((draft, { encryptionAvailable: enc }) => {
+      if (root !== null && (typeof root !== 'string' || !root)) return { error: createMessage('permissions.error.noWorkspace') };
+      const folders = normalizeReadFolders(rawFolders, Number.MAX_SAFE_INTEGER);
+      if (folders.length === 0 || !Array.isArray(rawFolders) || folders.length !== rawFolders.length) {
+        return { error: createMessage('permissions.readFolders.error.invalid') };
+      }
+      if (!enc) return { error: createMessage('permissions.readFolders.error.needsEncryption') };
+      const subject = readFoldersSubject(folders.map((f) => f.path), root);
+      if (!confirmedBy(confirmation, CONFIRMATION_ACTIONS.READ_FOLDERS, subject)) return notConfirmed();
+      const kept = root ? draft.workspaceReadFolders[root] || [] : draft.globalReadFolders;
+      const next = [...kept, ...folders.filter((f) => !kept.some((other) => other.path === f.path))];
+      const max = root ? MAX_WORKSPACE_READ_FOLDERS : MAX_GLOBAL_READ_FOLDERS;
+      if (next.length > max) return { error: createMessage('permissions.readFolders.error.tooMany', { max }) };
+      if (root) draft.workspaceReadFolders[root] = next;
+      else draft.globalReadFolders = next;
+      return null;
+    });
+  }
+
+  /**
+   * Takes one read folder away again (#1461) — a tightening, never refused.
+   *
+   * @param {string} folderPath
+   * @param {{ root?: string|null }} [options]
+   */
+  async function removeReadFolder(folderPath, { root = null } = {}) {
+    return update((draft) => {
+      if (root !== null && (typeof root !== 'string' || !root)) return { error: createMessage('permissions.error.noWorkspace') };
+      if (!root) {
+        draft.globalReadFolders = draft.globalReadFolders.filter((f) => f.path !== folderPath);
+        return null;
+      }
+      const next = (draft.workspaceReadFolders[root] || []).filter((f) => f.path !== folderPath);
+      if (next.length > 0) draft.workspaceReadFolders[root] = next;
+      else delete draft.workspaceReadFolders[root];
+      return null;
+    });
+  }
+
+  /**
    * Every root the policy holds anything for.
    *
    * @param {PolicyPayload} draft
@@ -1051,6 +1110,7 @@ function createToolPolicyStore({
       ...Object.keys(draft.workspaceModes),
       ...Object.keys(draft.workspaceHosts),
       ...Object.keys(draft.workspaceProgramAllowances),
+      ...Object.keys(draft.workspaceReadFolders),
     ];
   }
 
@@ -1144,6 +1204,7 @@ function createToolPolicyStore({
       draft.unsandboxedWorkspaces = draft.unsandboxedWorkspaces.filter((entry) => entry !== root);
       delete draft.workspaceProgramAllowances[root];
       delete draft.workspaceHosts[root];
+      delete draft.workspaceReadFolders[root];
       rememberWorkspace(draft, root);
       return null;
     });
@@ -1162,6 +1223,8 @@ function createToolPolicyStore({
       draft.workspaceProgramAllowances = {};
       draft.workspaceHosts = {};
       draft.globalHosts = [];
+      draft.workspaceReadFolders = {};
+      draft.globalReadFolders = [];
       draft.newWorkspaceSandboxOff = false;
       draft.knownWorkspaces = [];
       return null;
@@ -1187,6 +1250,7 @@ function createToolPolicyStore({
         delete draft.workspaceModes[root];
         delete draft.workspaceHosts[root];
         delete draft.workspaceProgramAllowances[root];
+        delete draft.workspaceReadFolders[root];
         rememberWorkspace(draft, root);
       }
       return null;
@@ -1212,6 +1276,8 @@ function createToolPolicyStore({
       draft.workspaceModes = {};
       draft.workspaceHosts = {};
       draft.globalHosts = [];
+      draft.workspaceReadFolders = {};
+      draft.globalReadFolders = [];
       draft.newWorkspaceSandboxOff = false;
       draft.knownWorkspaces = [];
       draft.autoChats = [];
@@ -1251,6 +1317,8 @@ function createToolPolicyStore({
     removeWorkspaceHost,
     addGlobalHosts,
     removeGlobalHost,
+    addReadFolders,
+    removeReadFolder,
     setNewWorkspaceSandbox,
     noteWorkspaceOpened,
     resetWorkspaceSandbox,

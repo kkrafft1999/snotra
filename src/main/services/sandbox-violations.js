@@ -384,4 +384,5 @@ module.exports = {
   describeForModel,
   groupWrites,
   widerFolder,
+  broadFolders,
 };

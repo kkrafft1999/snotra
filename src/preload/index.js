@@ -560,6 +560,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getSandboxOverview: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW),
   addSandboxHosts: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ADD_HOSTS, payload),
   removeGlobalToolHost: (host) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST, host),
+  // Read folders outside the open folder (#1461): main picks the folder natively.
+  addReadFolder: (scope) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, scope),
+  removeReadFolder: (folderPath, scope) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, folderPath, scope),
   setNewWorkspaceSandbox: (enabled) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, enabled),
   resetWorkspaceSandbox: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX, root ?? null),
   resetSandboxEverywhere: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE),

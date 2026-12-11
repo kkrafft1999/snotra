@@ -663,3 +663,73 @@ test('a policy key the keychain wants re-encrypted is written again, unchanged (
   }
   assert.equal(after, `enc2:${before.slice(4)}`, 'the same key, under the new encryption');
 });
+
+// ── Read folders outside the open folder (#1461) ────────────────────────────
+
+test('read folders: none by default; kept per workspace or for every one, each once', async (t) => {
+  const { store } = await makeStore(t);
+  const fresh = await store.read();
+  assert.deepEqual(fresh.workspaceReadFolders, {});
+  assert.deepEqual(fresh.globalReadFolders, []);
+  await store.addReadFolders([{ path: '/srv/docs' }], { root: '/a' });
+  const state = await store.addReadFolders([{ path: '/srv/docs' }, { path: '/srv/spec.md', file: true }], { root: '/a' });
+  assert.equal(state.ok, true);
+  assert.deepEqual(state.workspaceReadFolders, { '/a': [{ path: '/srv/docs' }, { path: '/srv/spec.md', file: true }] });
+  const global = await store.addReadFolders([{ path: '/srv/ref' }]);
+  assert.deepEqual(global.globalReadFolders, [{ path: '/srv/ref' }]);
+  assert.equal(global.workspaceReadFolders['/b'], undefined);
+});
+
+test('read folders: a loosening — a receipt for exactly these paths and that scope, and safeStorage', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-policy-'));
+  t.after(() => removeTempDir(dir));
+  const { readFoldersSubject } = require('../src/application/permissions/user-confirmation');
+  const seen = [];
+  const store = createToolPolicyStore({
+    confirmationReceipts: { redeem: (receipt, action, subject) => { seen.push([action, subject]); return receipt === 'ok'; } },
+    userDataPath: dir, secretStore: makeSafeStorage(true), fs, path, crypto, log: { warn() {} }, now: () => 1000,
+  });
+  const refused = await store.addReadFolders([{ path: '/srv/docs' }], { root: '/a' });
+  assert.equal(refused.ok, false);
+  assert.equal((await store.addReadFolders([{ path: '/srv/docs' }], { root: '/a', confirmation: 'ok' })).ok, true);
+  assert.deepEqual(seen.at(-1), ['read-folders', readFoldersSubject(['/srv/docs'], '/a')]);
+  assert.notEqual(readFoldersSubject(['/srv/docs'], '/a'), readFoldersSubject(['/srv/docs'], null),
+    'one workspace\'s confirmation is not good for every workspace');
+
+  const locked = createToolPolicyStore({ confirmationReceipts: CONFIRM_ALL,
+    userDataPath: dir, secretStore: makeSafeStorage(false), fs, path, crypto, log: { warn() {} }, now: () => 1000,
+  });
+  assert.deepEqual((await locked.read()).workspaceReadFolders, {}, 'unsigned, kept folders do not count');
+  const added = await locked.addReadFolders([{ path: '/srv/other' }], { root: '/a' });
+  assert.equal(added.error.key, 'permissions.readFolders.error.needsEncryption');
+});
+
+test('read folders: only absolute paths, at most a fixed number, removed without a receipt', async (t) => {
+  const { store } = await makeStore(t);
+  for (const bad of [[], [{ path: 'relative/x' }], [{ path: '' }], ['/srv/docs'], [{ path: 42 }]]) {
+    const result = await store.addReadFolders(bad, { root: '/a' });
+    assert.equal(result.ok, false, JSON.stringify(bad));
+    assert.equal(result.error.key, 'permissions.readFolders.error.invalid');
+  }
+  const many = Array.from({ length: 20 }, (_, i) => ({ path: `/srv/f${i}` }));
+  assert.equal((await store.addReadFolders(many, { root: '/a' })).ok, true);
+  const over = await store.addReadFolders([{ path: '/srv/one-more' }], { root: '/a' });
+  assert.equal(over.error.key, 'permissions.readFolders.error.tooMany');
+  const removed = await store.removeReadFolder('/srv/f0', { root: '/a' });
+  assert.equal(removed.workspaceReadFolders['/a'].length, 19);
+  await store.addReadFolders([{ path: '/srv/ref' }]);
+  assert.deepEqual((await store.removeReadFolder('/srv/ref')).globalReadFolders, []);
+});
+
+test('read folders go with the sandbox resets and with "reset everything"', async (t) => {
+  const { store } = await makeStore(t);
+  await store.addReadFolders([{ path: '/srv/docs' }], { root: '/a' });
+  await store.addReadFolders([{ path: '/srv/docs' }], { root: '/b' });
+  await store.addReadFolders([{ path: '/srv/ref' }]);
+  const one = await store.resetWorkspaceSandbox('/a');
+  assert.deepEqual(Object.keys(one.workspaceReadFolders), ['/b']);
+  assert.deepEqual(one.globalReadFolders, [{ path: '/srv/ref' }], 'what holds everywhere stays');
+  const all = await store.resetSandboxEverywhere();
+  assert.deepEqual(all.workspaceReadFolders, {});
+  assert.deepEqual(all.globalReadFolders, []);
+});
