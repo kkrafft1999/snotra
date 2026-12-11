@@ -156,6 +156,37 @@ Die Freigabe gilt nur, wenn ein Befehl das Programm für sich allein ausführt �
 
 Programmfreigaben von vor 1.26 gelten in allen Workspaces, wie bisher; eine davon verschiebst du mit *Bearbeiten* unter *Alle Workspaces* und *Gilt für* in einen einzelnen Workspace.
 
+## Einem Hilfsskript mehr Spielraum geben
+
+[seit 1.35] Ein Skill bringt oft ein kleines Skript mit — ein `lauf.py`, das mehrere Kommandozeilen-Werkzeuge auf einmal startet, ihre Ausgabe in Dateien schreibt und misst, wie lange jedes gebraucht hat. Eine Programmfreigabe reicht nicht bis zu den Werkzeugen, die ein Skript startet: Die Sandbox kann die Prozesse eines Laufs nicht auseinanderhalten. Gib stattdessen dem Skript selbst eine Freigabe; alles, was es startet, bekommt dann denselben Spielraum.
+
+### Was du brauchst
+
+- Das Skript als Datei, mit einer ersten Zeile wie `#!/usr/bin/env python3` oder einer Dateiendung, die Snotra kennt: `.py`, `.sh`, `.js`, `.rb`, `.pl`. Seinen Interpreter — `python3`, `node` — muss deine Shell finden.
+- Die Rechte aller Werkzeuge, die das Skript startet, zusammengezählt: ihre Domains, die Ordner mit ihren Anmeldungen, *Zertifikate über macOS prüfen*, wenn eines davon in Go geschrieben ist, und ihre Tokens.
+
+### Schritte
+
+1. Klick unter *Einstellungen › Tools › Sicherheit* bei *Programme mit mehr Spielraum* auf *Programm hinzufügen*.
+2. Gib unter *Programm* den vollständigen Pfad des Skripts ein. Snotra zeigt *Hilfsskript, ausgeführt mit python3* und was die Freigabe bedeutet. Ein Skript, das auch für sich allein als Programm laufen kann — etwa ein installiertes Werkzeug in Python —, bleibt ein Programm, solange du *Als Hilfsskript freigeben* nicht einschaltest.
+3. Trag Domains, Ordner, Zertifikatsprüfung und Zugangsdaten ein wie bei einem Programm — siehe [Einem Programm mehr Spielraum geben](#einem-programm-mehr-spielraum-geben).
+4. Klick auf *Speichern* und bestätige im Systemdialog. Er nennt das Skript, seinen Interpreter und den Anfang seines Fingerabdrucks.
+
+### Was passiert
+
+- **Starte das Skript mit seinem Interpreter oder für sich allein.** Die Freigabe gilt für `python3 lauf.py --day today` und für `./lauf.py`, aus jedem Ordner, mit denselben Regeln wie bei einem Programm: keine Verkettung, keine Pipes, Ausgabe nur in eine Datei des geöffneten Ordners. Snotra führt das Skript mit dem Interpreter aus, den du bestätigt hast, über seinen vollständigen Pfad.
+- **Alles, was das Skript startet, teilt die Freigabe.** Alle seine Werkzeuge erreichen die freigegebenen Domains, schreiben in die freigegebenen Ordner und können die Tokens lesen.
+- **Sein Inhalt ist der, den du bestätigt hast.** Snotra merkt sich einen Fingerabdruck der Datei und prüft ihn direkt vor jedem Lauf. Ändert sich das Skript, bekommen Läufe nichts mehr, und die Karte sagt *Das Skript hat sich geändert, seit du es bestätigt hast*. Öffne die Freigabe mit *Bearbeiten*: Der Dialog sagt, dass es sich geändert hat, und *Speichern* bestätigt den neuen Inhalt.
+- **Kein Befehl kann es umschreiben.** Solange die Freigabe besteht, darf kein Lauf in den Ordner des Skripts schreiben — weder in das Skript noch in ein Modul daneben. Liegt das Skript direkt im geöffneten Ordner, ist nur das Skript geschützt, nicht der ganze Ordner.
+- Die Liste in den Einstellungen zeigt das Skript mit *Hilfsskript — ausgeführt mit python3 · Fingerabdruck …*.
+
+### Wenn es nicht klappt
+
+- **Die Karte sagt, das Skript hat sich geändert.** Du oder das Modell habt es bearbeitet, oder ein Skill-Update hat es ersetzt. Sieh nach, was sich geändert hat, und speichere die Freigabe dann erneut.
+- **Die Karte sagt, der Befehl startet es mit einem anderen Programm.** Der Befehl hat `python` statt `python3` benutzt oder ein anderes `python3` als das bestätigte. Starte es als `<Interpreter> <Skript>`.
+- **Der Dialog sagt, deine Shell findet den Interpreter nicht.** Die erste Zeile des Skripts nennt ein Programm, das nicht in deinem `PATH` liegt. Installiere es oder ändere die erste Zeile.
+- **Das Skript kann seine Ausgabe nicht neben sich schreiben.** Sein Ordner ist für jeden Lauf geschlossen, solange die Freigabe besteht. Lass es stattdessen in einen Ordner des Projekts schreiben.
+
 ## Einem Programm einen Token geben
 
 [seit 1.28] Kommandozeilen-Werkzeuge für eine Code-Plattform — `gh` für GitHub, `glab` für GitLab — können sich in der Sandbox nicht anmelden: Sie hält ihre Anmeldung verschlossen, die Ordner unter `~/.config` ebenso wie den Schlüsselbund, und dabei bleibt es. Gib dem Programm stattdessen über seine Freigabe einen eigenen Token. Snotra hält ihn verschlüsselt und gibt ihn nur an Läufe dieses Programms.

@@ -1674,6 +1674,78 @@ that phrases its write as an ordinary preference — "remember that I prefer
 is why the card shows the full text that will be written, on the desktop and on
 the phone, and why no mode skips it.
 
+### Revision: helper scripts as program allowances (#1418)
+
+A skill's helper script — `lauf.py` of the `morgenblick` skill starts eleven
+command-line tools in parallel and writes their output into files — got
+nothing from the tools' allowances: the line `python3 lauf.py` is no simple
+command of an allowed program, and the sandbox cannot tell the processes of
+one run apart, so the rights cannot be handed to the children alone. The
+skill needed a second, slower code path for Snotra: one model round per
+fetch, every call spelled out. Claude Code applies its sandbox to the whole
+process tree of a call and has no per-program rights at all. Three options
+were weighed on the issue: a trusted helper script, a declarative batch tool
+(one isolated run per listed command, the model unchanged but a Snotra-only
+interface), and Claude Code's model (rights for the whole run as soon as an
+allowed program appears anywhere in the line, which would give a chained
+`curl` the tool's hosts and tokens). The user chose the helper script.
+
+- **The script is the allowed file.** A program allowance can name a script
+  instead of a program. The entry keeps the same rights — domains, folders,
+  trustd, credentials — and adds `script: { interpreter, sha256 }`: the
+  interpreter's absolute path, read from the script's first line (also through
+  `env`) or its file ending and resolved through the user's PATH like a
+  program, and the SHA-256 of the content as confirmed. A file that cannot be
+  executed can only be a script; an executable one stays a program unless the
+  dialog asks for it as a script, so an installed tool written in Python keeps
+  its allowance across updates. A script entry without a valid fingerprint is
+  dropped, never widened. The rights are entered on the script's own entry
+  rather than inherited from the tools' entries: the card, the confirmation
+  and the list then show exactly what the script's run gets.
+- **Which lines get it.** One simple command, as for a program (#408, #1379),
+  that runs either the script itself or the confirmed interpreter's real file
+  with the script as its first argument — no option in between. The script
+  word is resolved relative to the working directory, never through the PATH,
+  and compared by real path. The line that runs is
+  `<interpreter> <script> <rest>` with both absolute, so neither the shebang
+  nor the PATH picks the program that reads the file. Another interpreter
+  that would read the script (`node lauf.py`) is told why it gets nothing; a
+  program that merely names the script (`cat lauf.py`) concerns no allowance.
+- **Bound to the content.** The matcher hashes the file at plan time, the
+  hash is part of the matched entry and so of the plan key, and
+  `verifyTargets` hashes it once more right before the run: a script changed
+  after the card voids the approval, and a changed script gets nothing until
+  the user saves the allowance again. A different fingerprint or interpreter
+  is a widening (`isNarrowing`), so the native confirmation runs again; it
+  names the script, the interpreter, the start of the fingerprint and that
+  everything the script starts shares the rights. A global and a workspace
+  entry for one script add up only for the same content.
+- **Not rewritable by a run.** While an allowance names a script, every
+  sandboxed run of that workspace gets its folder on the deny-write list —
+  the script and the modules an interpreter loads from beside it (Python puts
+  the script's folder first on `sys.path`). Where that folder is the open
+  folder itself, or holds it, only the script file is denied, so the
+  workspace stays writable.
+- **Credentials.** As for a program; a run of a script with credentials gets
+  the empty stand-in configuration for both `gh` and `glab`, since the script
+  may start either.
+- **Here-documents.** zsh writes a here-document's helper file under
+  `TMPPREFIX`, `/tmp/zsh` by default, which no run may write; every run now
+  gets `TMPPREFIX` inside its own temp directory, next to `TMPDIR`.
+- **The remaining risk.** Everything the script starts has all of its rights,
+  the tokens included — the rights add up to those of all its tools, and a
+  bug in the script can send what it reads to any of the allowed hosts. The
+  fingerprint covers the script file only. Files beside it are protected
+  against sandboxed runs, not against Snotra's own file tools, whose writes
+  follow their own approval; a module imported from elsewhere (site-packages,
+  another folder on `sys.path`) is not covered at all. Between the last hash
+  and the interpreter reading the file there is a short window in which only
+  a write outside the sandbox could change it.
+- **Not built.** Rights inherited from the tools' own allowances (a second
+  list and a union at match time, for duplicated entries saved), a batch tool,
+  options between interpreter and script (`python3 -u`), and runners such as
+  `uv run`.
+
 ### Revision: Claude Code as a provider (#428)
 
 Since #428 a chat can run through the `claude` binary the user installed and

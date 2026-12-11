@@ -75,6 +75,7 @@ const { readRegularFile } = require('../services/read-regular-file');
  * @param {((workspaceRoot: string) => Promise<boolean>) | null} [deps.isSandboxDisabled]  per-workspace opt-out (#357)
  * @param {import('../../application/tools/tool-call-planner').ProgramAllowanceMatcher | null} [deps.matchProgramAllowance]  (#408)
  * @param {((workspaceRoot: string | null) => Promise<object[]>) | null} [deps.readProgramAllowances]  (#408)
+ * @param {((filePath: string) => Promise<string | null>) | null} [deps.fingerprintScript]  (#1418)
  * @param {number} [deps.maxScanBytes]
  * @param {{ record(written: object): { relativePath: string } }} [deps.fileChangeRecorder]  keeps before/after of every write (#348)
  * @param {(options?: object) => Promise<void>} [deps.refreshDynamicTools]  the tools only known at run time (#107)
@@ -96,6 +97,7 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
     isSandboxDisabled = null,
     matchProgramAllowance = null,
     readProgramAllowances = null,
+    fingerprintScript = null,
     refreshDynamicTools = null,
     fileChangeRecorder = null,
     // What a card may open outside the open folder (#792, step 4).
@@ -117,6 +119,7 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
           isSandboxDisabled,
           matchProgramAllowance,
           readProgramAllowances,
+          fingerprintScript,
           outsideAccess,
         })
       : null;

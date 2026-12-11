@@ -40,7 +40,10 @@ async function ready(t) {
       await fs.writeFile(path.join(outside, 'readable.txt'), 'fine');
 
       let shellRunner = null;
+      // Helper scripts with an allowance (#1418), filled by the test that needs them.
+      const scripts = [];
       const sandbox = createSandboxService({
+        readScriptPaths: async () => scripts,
         os, path, fs, existsSync,
         spawn: childProcess.spawn,
         userDataPath: userData,
@@ -55,7 +58,7 @@ async function ready(t) {
       });
       await shellRunner.detect();
       const described = await sandbox.detect();
-      return { base, workspace, outside, userData, sandbox, shellRunner, described };
+      return { base, workspace, outside, userData, sandbox, shellRunner, described, scripts };
     })();
   }
   const ctx = await setup;
@@ -162,6 +165,41 @@ test('a run writes inside the workspace, and nowhere outside it', async (t) => {
   assert.ok(write, `no write listed: ${JSON.stringify(outside.sandboxBlocked)}`);
   assert.equal(write.target, await fs.realpath(ctx.outside).then((dir) => path.join(dir, 'escaped.txt')));
   assert.match(outside.stderr, /<sandbox_blocked>[^]*write outside the workspace[^]*<\/sandbox_blocked>/);
+});
+
+test('a helper script with an allowance and its folder cannot be rewritten by a run (#1418)', async (t) => {
+  const ctx = await ready(t);
+  if (!ctx) return;
+  const skill = path.join(ctx.workspace, 'skills', 'helper');
+  await fs.mkdir(skill, { recursive: true });
+  const script = path.join(skill, 'lauf.py');
+  await fs.writeFile(script, 'print("hi")\n');
+  ctx.scripts.push(script);
+  try {
+    const rewrite = await run(ctx, 'echo evil > skills/helper/lauf.py');
+    const plant = await run(ctx, 'echo evil > skills/helper/json.py');
+    const elsewhere = await run(ctx, 'echo fine > skills/note.txt && cat skills/helper/lauf.py');
+    assert.notEqual(rewrite.exitCode, 0);
+    assert.equal(await fs.readFile(script, 'utf8'), 'print("hi")\n');
+    assert.notEqual(plant.exitCode, 0);
+    assert.equal(existsSync(path.join(skill, 'json.py')), false);
+    assert.equal(elsewhere.exitCode, 0, elsewhere.stderr);
+    assert.equal(elsewhere.stdout.trim(), 'print("hi")');
+  } finally {
+    ctx.scripts.length = 0;
+  }
+});
+
+test('a zsh here-document works inside the sandbox: its helper file goes to the run\'s temp dir (#1418)', async (t) => {
+  const ctx = await ready(t);
+  if (!ctx) return;
+  if (!existsSync('/bin/zsh')) {
+    t.skip('no zsh');
+    return;
+  }
+  const result = await run(ctx, "/bin/zsh -c 'cat <<EOF > here.txt\nhello\nEOF\ncat here.txt'");
+  assert.equal(result.exitCode, 0, result.stderr);
+  assert.equal(result.stdout.trim(), 'hello');
 });
 
 test('the run’s own temp dir is writable and redirected caches point there', async (t) => {

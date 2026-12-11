@@ -333,6 +333,16 @@ test('runner: an isolated run of the allowed program gets the token, an empty gh
   assert.deepEqual(result.credentials, { set: ['GH_TOKEN'], unavailable: [] });
 });
 
+test('runner: a helper script with a token gets an empty config for gh and for glab (#1418)', async (t) => {
+  const { service, runs, reads } = await makeRunner(t);
+  const script = { writePaths: [], trustd: true, path: '/ws/skills/lauf.py', root: WS, credentials: [{ name: 'GH_TOKEN', id: ID_A }], script: true };
+  await service.run({ command: '/usr/bin/python3 /ws/skills/lauf.py', workspaceRoot: WS, programAllowance: script });
+  assert.equal(reads[0].programPath, '/ws/skills/lauf.py');
+  assert.equal(runs[0].GH_TOKEN, TOKEN);
+  assert.match(runs[0].GH_CONFIG_DIR, /config[/\\]gh$/);
+  assert.match(runs[0].GLAB_CONFIG_DIR, /config[/\\]glab$/);
+});
+
 test('runner: what the run prints carries the token masked — verbatim and encoded', async (t) => {
   const { service } = await makeRunner(t, {
     print: (env) => ({

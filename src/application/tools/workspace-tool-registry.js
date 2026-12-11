@@ -825,6 +825,10 @@ const ALLOWANCE_SKIP_TEXT = Object.freeze({
   redirectOutside: 'the output is redirected into a file outside the project folder; redirect it into the project folder or /dev/null',
   redirectSecrets: 'the allowance hands over credentials, and a file would keep what the output masking hides; '
     + 'drop the redirection into a file',
+  scriptChanged: 'the helper script has changed since the user confirmed it; only the user can confirm the new content, '
+    + 'by saving the allowance again in Settings — do not try to work around it',
+  otherInterpreter: 'the command starts the helper script with another program than the interpreter the user confirmed; '
+    + 'start it as `<interpreter> <script> [arguments]` with the confirmed interpreter',
 });
 
 /**
@@ -848,6 +852,8 @@ function describeIsolationForModel(isolation, sandboxPlan = null, credentials = 
       /** @type {Record<string, unknown>} */
       const allowance = {
         program: granted.program,
+        // A helper script (#1418): what it starts shares these rights.
+        ...(granted.script ? { helper_script: true } : {}),
         write_paths: Array.isArray(isolation.writePaths) ? isolation.writePaths : [],
         macos_certificate_check: isolation.trustd === true,
       };
@@ -1950,7 +1956,9 @@ function createWorkspaceToolRegistry({
         + '(Program allowances) get its domains, folders and token (such as GH_TOKEN for gh) by themselves, but only when the command '
         + 'runs the program on its own: no chaining, pipes or $. Its output may be redirected at the end '
         + 'of the line into a file of the project folder (> out.json, 2> out.err, 2>&1), which keeps a '
-        + 'large output out of the conversation; read or process the file afterwards. What the sandbox refused — a write, a read of a protected '
+        + 'large output out of the conversation; read or process the file afterwards. A helper script with an allowance '
+        + '(such as a skill script that starts several of those programs) gets it the same way, run as '
+        + '<interpreter> <script> [arguments] or on its own, and everything it starts shares it. What the sandbox refused — a write, a read of a protected '
         + 'location, a connection — is listed in stderr under <sandbox_blocked>, and the user sees the same list. '
         + 'For a refused write or read the user is asked right away; if they allow it, the command runs a second '
         + 'time and sandbox_decision in the result says so. Do not work around a refusal with another location, '
@@ -2018,6 +2026,8 @@ function createWorkspaceToolRegistry({
               path: allowance.path,
               root: plan?.sandbox?.root || null,
               credentials: Array.isArray(allowance.credentials) ? allowance.credentials : [],
+              // A helper script (#1418): what it starts may be gh or glab.
+              ...(allowance.script ? { script: true } : {}),
             }
             : null,
           sandboxDisabled: sandboxDisabledByPlan(plan),

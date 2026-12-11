@@ -96,7 +96,7 @@ function registerToolPermissionHandlers({
     permissions.resetWorkspaceSandbox(notifier(event.sender), rawRoot));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE, async (event) =>
     permissions.resetSandboxEverywhere(notifier(event.sender)));
-  ipcMain.handle(REQ.TOOL_PERMISSIONS_RESOLVE_PROGRAM, async (_event, text) => permissions.resolveProgram(text));
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_RESOLVE_PROGRAM, async (_event, text, asScript) => permissions.resolveProgram(text, asScript === true));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_RESET_ALL, async (event) => permissions.resetAll(notifier(event.sender)));
 
   // A folder for the allowance, picked natively and checked at once.

@@ -402,6 +402,10 @@ function createCore({
     spawn: childProcess.spawn,
     userDataPath,
     protectedWritePaths: [...globalSkillRoots, ...globalKnowledge],
+    // Helper scripts with an allowance (#1418): no run rewrites them or what lies beside them.
+    readScriptPaths: async (workspaceRoot) => (await toolPolicyStore.readProgramAllowances(workspaceRoot || null))
+      .filter((entry) => entry?.script)
+      .map((entry) => entry.path),
     readShellPath: async () => (await shellRunnerService.detect()).path || '',
     // The interpreter run_python would use decides whether pip needs its
     // certifi fallback inside the sandbox (decision 2b on #329).
@@ -699,6 +703,7 @@ function createCore({
       // Program allowances (#408), from the same file.
       matchProgramAllowance: (request) => programAllowances.match(request),
       readProgramAllowances: (workspaceRoot) => toolPolicyStore.readProgramAllowances(workspaceRoot),
+      fingerprintScript: (filePath) => programAllowances.fingerprint(filePath),
       maxScanBytes: LIMITS.MAX_READ_FILE_BYTES,
       // Einmal je Lauf: Tool-Katalog der MCP-Server neu einlesen (Issue #107).
       refreshDynamicTools: async () => {

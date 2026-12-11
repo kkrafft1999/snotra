@@ -949,14 +949,22 @@ function createToolPermissionService({
   }
 
   // What the dialog's program field means, as the user's shell would find it.
+  // A helper script (#1418) comes back with its interpreter and fingerprint.
   /**
    * @param {unknown} text
+   * @param {boolean} [asScript]
    */
-  async function resolveProgram(text) {
+  async function resolveProgram(text, asScript = false) {
     if (!programAllowances) return createSettingsError(createMessage('permissions.allowance.error.unavailable'));
-    const resolved = await programAllowances.resolveProgram(typeof text === 'string' ? text : '');
+    const resolved = await programAllowances.resolveProgram(typeof text === 'string' ? text : '', { asScript: asScript === true });
     if (!resolved.ok) return createSettingsError(resolved.error);
-    return { ...createSettingsOk(), path: resolved.path, name: resolved.name };
+    return {
+      ...createSettingsOk(),
+      path: resolved.path,
+      name: resolved.name,
+      ...(resolved.scriptCapable === true ? { scriptCapable: true } : {}),
+      ...(resolved.script ? { script: resolved.script } : {}),
+    };
   }
 
   // A folder for the allowance, picked natively and checked at once.

@@ -553,6 +553,8 @@ function createLiveRun({ key, domains = [], onNetworkAsk = null, readOutput = nu
  * @param {NodeJS.ProcessEnv} [deps.env]
  * @param {number} [deps.violationSettleMs]  how long a finished run waits for late violations
  * @param {string[]} [deps.protectedWritePaths]  folders a run may never write (#548, #650)
+ * @param {(workspaceRoot: string) => Promise<string[]>} [deps.readScriptPaths]
+ *   the helper scripts with an allowance in a workspace (#1418), kept unwritable for every run
  * @param {string} [deps.sshProxyScript]  the SSH tunnel helper (#932)
  * @param {string} [deps.sshRelayScript]  the SSH relay's launcher, Linux (#1155)
  * @param {string} [deps.sshRelayClientScript]  git's SSH command for the relay, Linux (#1155)
@@ -579,6 +581,7 @@ function createSandboxService({
    * otherwise make them writable for every command.
    */
   protectedWritePaths = [],
+  readScriptPaths = async () => [],
   /** The SSH tunnel helper (#932); unpacked next to app.asar in a build, see package.json. */
   sshProxyScript = path.join(__dirname, SSH_PROXY_SCRIPT),
   /** The SSH relay (#1155); unpacked next to app.asar in a build, like the tunnel helper. */
@@ -796,12 +799,36 @@ function createSandboxService({
   }
 
   /**
+   * What no run may write because a helper script with an allowance lives
+   * there (#1418): the script's folder, so that neither the script nor a
+   * module it loads from beside it can be swapped by a run — or the script
+   * alone where its folder is the open folder itself or holds it. Only what a
+   * writable folder contains needs the rule; the rest is closed anyway.
+   *
+   * @param {unknown} scriptPaths
+   * @param {string[]} allowWrite
+   * @returns {string[]}
+   */
+  function guardedScriptPaths(scriptPaths, allowWrite) {
+    /** @type {string[]} */
+    const out = [];
+    for (const script of Array.isArray(scriptPaths) ? scriptPaths : []) {
+      if (typeof script !== 'string' || !path.isAbsolute(script)) continue;
+      const folder = path.dirname(script);
+      const guard = allowWrite.some((dir) => isPathInside(path, folder, dir)) ? script : folder;
+      if (allowWrite.some((dir) => isPathInside(path, dir, guard)) && !out.includes(guard)) out.push(guard);
+    }
+    return out;
+  }
+
+  /**
    * The complete runtime configuration for one run. A program allowance
    * (#408) adds its folders to the writable ones and, on macOS only, opens
    * the trust service for certificate checks.
    *
    * @param {{ workspaceRoot?: string, runTmp?: string, allowedDomains?: string[], extraWritePaths?: string[],
-   *   weakerNetworkIsolation?: boolean, grants?: { writePaths?: string[], readPaths?: string[], hosts?: string[] } | null }} [request]
+   *   weakerNetworkIsolation?: boolean, grants?: { writePaths?: string[], readPaths?: string[], hosts?: string[] } | null,
+   *   scriptPaths?: string[] }} [request]
    */
   function buildConfig({
     workspaceRoot = '',
@@ -810,6 +837,7 @@ function createSandboxService({
     extraWritePaths = [],
     weakerNetworkIsolation = false,
     grants = null,
+    scriptPaths = [],
   } = {}) {
     // What the user allowed on a sandbox card (#792), checked again here: the
     // card offered only grantable paths, and nothing else gets through.
@@ -828,6 +856,7 @@ function createSandboxService({
       .filter((p) => typeof p === 'string' && p)
       .filter((p) => allowWrite.some((dir) => isPathInside(path, dir, p)))
       .filter((p) => !extras.some((extra) => isPathInside(path, p, extra)));
+    const scriptGuards = guardedScriptPaths(scriptPaths, allowWrite);
     // Git over SSH (#932): the agent signs, ssh reads only what is no secret.
     // macOS opens the agent's socket to the run; on Linux only the relay
     // outside the seccomp filter can use it (#1155), and it needs the socket
@@ -857,7 +886,7 @@ function createSandboxService({
         denyRead: sensitiveReadPaths({ platform, userDataPath }),
         ...(allowRead.length ? { allowRead: [...new Set(allowRead)] } : {}),
         allowWrite,
-        denyWrite: [...DENY_WRITE_DEFAULTS, ...protectedPaths],
+        denyWrite: [...DENY_WRITE_DEFAULTS, ...protectedPaths, ...scriptGuards],
       },
       ...(trustServices ? { enableWeakerNetworkIsolation: true } : {}),
       ...vendorPaths(),
@@ -1096,7 +1125,8 @@ function createSandboxService({
     const release = await gate.acquire(key, abortSignal);
     const manager = runtime.SandboxManager;
     await makeGrantedFolders(grants);
-    const config = buildConfig({ workspaceRoot, runTmp, allowedDomains: domains, extraWritePaths, weakerNetworkIsolation, grants });
+    const scriptPaths = await readScriptPaths(workspaceRoot).catch(() => []);
+    const config = buildConfig({ workspaceRoot, runTmp, allowedDomains: domains, extraWritePaths, weakerNetworkIsolation, grants, scriptPaths });
     const trustd = config.enableWeakerNetworkIsolation === true;
     // The runtime sets TMPDIR to its own /tmp/claude, a directory every run
     // (and Claude Code) shares and Snotra keeps closed. The run's temp dir
@@ -1111,7 +1141,9 @@ function createSandboxService({
       ? candidate
       : null;
     const inner = [
-      ...(runTmp ? [`export TMPDIR=${quoteArgv([runTmp])}`] : []),
+      // zsh writes a here-document's helper file under TMPPREFIX, /tmp/zsh by
+      // default, outside anything the run may write (#1418).
+      ...(runTmp ? [`export TMPDIR=${quoteArgv([runTmp])}`, `export TMPPREFIX=${quoteArgv([path.join(runTmp, 'zsh')])}`] : []),
       ...(ssh ? [sshEnvExports(ssh)] : []),
       ...(relay ? [sshRelayExports(relay.client)] : []),
       command,

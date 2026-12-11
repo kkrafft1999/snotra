@@ -36,6 +36,17 @@ export function programLabel(programPath) {
  */
 export function describeAllowanceRow(entry, { homeDir = '' } = {}) {
   const facts = [];
+  // A helper script (#1418): its interpreter and the start of its fingerprint.
+  if (entry?.script && typeof entry.script.interpreter === 'string') {
+    facts.push({
+      label: t('settings.allowances.fact.script'),
+      values: [t('settings.allowances.script.value', {
+        interpreter: programLabel(entry.script.interpreter),
+        fingerprint: String(entry.script.sha256 || '').slice(0, 12),
+      })],
+      mono: false,
+    });
+  }
   if (Array.isArray(entry?.domains) && entry.domains.length > 0) {
     facts.push({ label: t('settings.allowances.fact.network'), values: entry.domains, mono: true });
   }
@@ -77,6 +88,8 @@ const SKIP_KEYS = Object.freeze({
   otherFile: 'approval.allowance.skipped.otherFile',
   redirectOutside: 'approval.allowance.skipped.redirectOutside',
   redirectSecrets: 'approval.allowance.skipped.redirectSecrets',
+  scriptChanged: 'approval.allowance.skipped.scriptChanged',
+  otherInterpreter: 'approval.allowance.skipped.otherInterpreter',
 });
 
 /**
@@ -103,7 +116,9 @@ export function describeAllowanceOnCard(isolation, { homeDir = '' } = {}) {
       : t(key, params);
     return {
       kind: 'applied',
-      prefix: t('approval.allowance.prefix', { program: granted.program }),
+      prefix: granted.script === true
+        ? t('approval.allowance.prefixScript', { program: granted.program, interpreter: granted.interpreter || '' })
+        : t('approval.allowance.prefix', { program: granted.program }),
       text,
       settingsLabel,
     };

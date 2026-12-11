@@ -43,7 +43,7 @@ const { checkShellCommand } = require('../../shared/runtime/shell-command-guard'
 const { planSpawn } = require('./sandboxed-spawn');
 const { createMessage } = require('../../shared/contracts/message');
 const { expandSecrets } = require('./own-secrets');
-const { lockedConfigDirVariable, programName } = require('../../shared/contracts/program-allowances');
+const { lockedConfigDirs } = require('../../shared/contracts/program-allowances');
 const { redactOwnSecrets } = require('../../shared/runtime/sensitive-content');
 
 /** @typedef {import('./sandboxed-spawn').SandboxForSpawn} SandboxForSpawn */
@@ -477,9 +477,13 @@ function createShellRunnerService({
     // `gh` and `glab` give up when their locked configuration cannot be read;
     // with the token from the allowance they get an empty one in the run's
     // temp directory, and the lock stays where it is.
-    const configVariable = lockedConfigDirVariable(programAllowance?.path);
-    if (configVariable && runTmp && fs && path && Object.keys(credentials.env).length > 0 && !Object.hasOwn(credentialEnv, configVariable)) {
-      const configDir = path.join(runTmp, 'config', programName(programAllowance?.path));
+    // A helper script (#1418) may start either of them.
+    const lockedDirs = Object.keys(credentials.env).length > 0 && runTmp && fs && path
+      ? lockedConfigDirs(programAllowance?.path, programAllowance?.script === true)
+      : [];
+    for (const [program, configVariable] of lockedDirs) {
+      if (!fs || !path || Object.hasOwn(credentialEnv, configVariable)) continue;
+      const configDir = path.join(runTmp, 'config', program);
       try {
         await fs.mkdir(configDir, { recursive: true });
         credentialEnv[configVariable] = configDir;
