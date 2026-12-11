@@ -2858,17 +2858,25 @@ function createChatEngine({
         const blocked = execution?.sandboxBlocked;
         if (!blocked || execution.invalidated || execution.hardLimit || execution.reclassify?.length) return { execution };
         if (live?.decisions.some((d) => d.outcome === 'denied')) return { execution };
+        const first = parseToolOutput(execution.output);
+        // A run that ended with exit code 0 did without what it could not
+        // read: git touches the login keychain through the Security framework
+        // and succeeds without it (#1460). Asking to open it and run the
+        // command again would only repeat work that is done. The refusal stays
+        // in the tool row and in <sandbox_blocked>; writes and connections
+        // still ask, since a run can succeed and still have lost those.
+        const succeeded = integerOrNull(first?.exit_code) === 0 && first?.timed_out !== true;
         // As many as the card shows: a resource it did not show is not opened.
         const refused = Array.isArray(blocked.entries) ? blocked.entries : [];
         const offered = refused
           .filter(
             /** @returns {e is RefusedEntry & { kind: SandboxKind, allow: string[] }} */
             (e) => isSandboxKind(e.kind) && Array.isArray(e.allow) && e.allow.length > 0
+              && !(succeeded && e.kind === 'read')
           )
           .slice(0, SANDBOX_CARD_ENTRIES);
         if (offered.length === 0) return { execution };
 
-        const first = parseToolOutput(execution.output);
         const classes = normalizeRiskClasses(offered.map((e) => SANDBOX_KIND_CLASSES[e.kind]));
         // The kinds are filtered to known ones above, so the list is valid; the check is for the type.
         if (!classes) return { execution };

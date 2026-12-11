@@ -879,6 +879,46 @@ test('sandbox card: a protected read is opened as a read, not as a folder', asyn
   assert.deepEqual(tools.calls[1].context.sandboxGrants, { writePaths: [], readPaths: ['/home/u/.ssh/known_hosts'], hosts: [] });
 });
 
+// #1460: git touches the login keychain on its own and succeeds without it.
+const KEYCHAIN = '/home/u/Library/Keychains/login.keychain-db';
+
+test('sandbox card: a protected read after exit code 0 asks nothing; the row and the model still see it (#1460)', async () => {
+  const approvals = makeApprovals('allow-once');
+  const tools = makeToolPort({ execute: () => blockedRun({ exitCode: 0, kind: 'read', target: KEYCHAIN, allow: [KEYCHAIN] }) });
+  const llm = makeLlmPort([assistantToolCall('c1', 'shell_execute', { command: 'git pull --rebase' }), assistantText('ok')]);
+  const { engine } = makeEngine(null, { tools, approvals, llm, toolPolicy: policy({ mode: 'auto' }) });
+
+  const result = await send(engine);
+
+  assert.equal(sandboxRequests(approvals).length, 0);
+  assert.equal(tools.calls.length, 1, 'a run that succeeded is not run again');
+  assert.equal(result.toolTrace[0].sandboxBlocked.entries[0].target, KEYCHAIN, 'the row keeps what was refused');
+  assert.equal(result.toolTrace[0].sandboxDecision, undefined);
+  assert.match(JSON.parse(toolMessageOf(llm).content).stderr, /<sandbox_blocked>/, 'the model is still told');
+});
+
+test('sandbox card: a protected read after a failed run still asks (#1460)', async () => {
+  const approvals = makeApprovals('deny');
+  const tools = makeToolPort({ execute: () => blockedRun({ exitCode: 128, kind: 'read', target: KEYCHAIN, allow: [KEYCHAIN] }) });
+  const { engine } = makeEngine([assistantToolCall('c1', 'shell_execute', { command: 'git pull' }), assistantText('ok')],
+    { tools, approvals });
+  await send(engine);
+  assert.equal(sandboxRequests(approvals).length, 1);
+});
+
+test('sandbox card: a write after exit code 0 still asks, a read next to it is only listed (#1460)', async () => {
+  const approvals = makeApprovals('deny');
+  const run = blockedRun({ exitCode: 0 });
+  run.sandboxBlocked.entries.push({ kind: 'read', target: KEYCHAIN, count: 1, operations: ['file-read-data'], allow: [KEYCHAIN] });
+  const tools = makeToolPort({ execute: () => run });
+  const { engine } = makeEngine([assistantToolCall('c1', 'shell_execute', { command: 'npx prisma generate' }), assistantText('ok')],
+    { tools, approvals });
+  await send(engine);
+  const [request] = sandboxRequests(approvals);
+  assert.deepEqual(request.sandbox.entries.map((e) => e.kind), ['write']);
+  assert.deepEqual(request.sandbox.others, [{ kind: 'read', target: KEYCHAIN }]);
+});
+
 test('sandbox card: denied, the command does not run again and the model is told not to work around it', async () => {
   const approvals = makeApprovals('deny');
   const tools = makeToolPort({ execute: () => blockedRun() });

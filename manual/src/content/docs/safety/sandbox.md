@@ -78,6 +78,8 @@ What it does not do: it does not stop a run from *reading* your other files, and
 
 **What happens.** Allowed, the command runs a second time, from the start, with exactly that path opened; the sandbox stays on for everything else. Whatever the command already did the first time happens again. The box then says how the second run went. Allowed *for this session*, later commands and Python runs in the same chat get the path without asking; it is listed among the session allowances — under *Settings › Tools › Autonomy*, and with the folder under *Settings › Tools › Security*, *This session* — where you can revoke it, and it ends with the chat, a change of mode or a restart. Denied or not answered, the command does not run again, and the model is told to tell you what was blocked instead of working around it.
 
+**No card after a run that succeeded.** [since 1.35] When the command ends with exit code 0, a refused read asks nothing: the command managed without it, and running it again would only repeat what is done. git, for example, touches the macOS keychain on its own and succeeds without it. The box under the tool steps still lists the read, and the model is told. A refused write still asks, since a command can succeed and still have lost what it wanted to write.
+
 **Allow a connection.** [since 1.18] When a command connects to a host outside the network domains of its call, the connection waits, and a card *Sandbox · connection waiting* appears while the command is still running — in every mode, *Auto* included:
 
 1. Check the host, how long the connection has been waiting, which hosts are open already and what the command has printed so far.
