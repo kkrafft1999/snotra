@@ -110,7 +110,7 @@ function buildOutsideCardView(dto, sandbox, { homeDir }) {
       options: entry.allow.map((value, i) => ({
         value,
         label: sandboxPath(value, homeDir),
-        hint: t(i > 0 ? 'approval.sandbox.scope.around' : entry.folder ? 'approval.sandbox.scope.exactFolder' : 'approval.sandbox.scope.exactFile'),
+        hint: outsideScopeHint(entry, i),
       })),
     })),
     domains: [],
@@ -129,10 +129,15 @@ function buildOutsideCardView(dto, sandbox, { homeDir }) {
     outputEmpty: '',
     output: '',
     raw: '',
+    // "Always for this workspace" only where main offers it: reading, and
+    // nothing that may hold credentials (#1461).
     durations: dto.sessionAllowed === true
       ? [
           { value: 'run', label: t('approval.sandbox.duration.call') },
           { value: 'session', label: t('approval.sandbox.duration.session') },
+          ...(dto.workspaceAllowed === true
+            ? [{ value: 'workspace', label: t('approval.sandbox.duration.workspaceAlways') }]
+            : []),
         ]
       : [],
     warning: '',
@@ -146,6 +151,17 @@ function buildOutsideCardView(dto, sandbox, { homeDir }) {
     },
     actionOrder: ['once', 'deny'],
   };
+}
+
+/**
+ * What one choice on the card before reaching outside the open folder opens
+ * (#1461): exactly the target, the folder around it, or a folder further up —
+ * a folder always with everything below it.
+ */
+function outsideScopeHint(entry, i) {
+  if (i === 0) return t(entry.folder ? 'approval.sandbox.scope.exactFolder' : 'approval.sandbox.scope.exactFile');
+  if (i === 1) return t('approval.sandbox.scope.around');
+  return tPlural('approval.sandbox.scope.levelsUp', i, { count: i });
 }
 
 /**
@@ -248,6 +264,9 @@ export function describeSandboxOutcome({ response, invalidated, reason, aborted 
     if (invalidated === true) return null;
     if (response === APPROVAL_RESPONSES.DENY) {
       return { status: 'denied', label: t('approval.outcome.denied.label'), detail: t('approval.outcome.outsideDenied.detail') };
+    }
+    if (response === APPROVAL_RESPONSES.ALLOW_WORKSPACE) {
+      return { status: 'allowed', label: t('approval.outcome.sandboxWorkspace.label'), detail: t('approval.outcome.outsideWorkspace.detail') };
     }
     if (response === APPROVAL_RESPONSES.ALLOW_SESSION) {
       return { status: 'allowed', label: t('approval.outcome.sandboxSession.label'), detail: t('approval.outcome.outsideSession.detail') };

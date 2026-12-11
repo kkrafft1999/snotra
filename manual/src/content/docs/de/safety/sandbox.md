@@ -201,10 +201,19 @@ Einen Host, den jeder Lauf in einem Ordner braucht — deinen Git-Server, einen 
 
 Gib den Host mit Port ein, etwa `api.example.com:443`, oder als `*.example.com` für jeden Host eine Ebene darunter. Eine Domain, die sich viele fremde Seiten teilen, etwa `github.io`, geht nur Host für Host. Klick auf *Offen halten* und bestätige im Systemdialog. Der Papierkorb neben einem Host schließt ihn wieder, ohne Dialog.
 
+## Einen Ordner lesbar halten
+
+[seit 1.35] Einen Ordner außerhalb des Projekts, aus dem du ständig liest — einen gemeinsamen Referenzordner, die Doku eines anderen Repositorys —, kannst du lesbar halten, damit keine Karte nach ihm fragt. Die Datei-Tools und jeder Befehl und Python-Lauf dürfen dort dann lesen, mit allem unterhalb des Ordners; Schreiben dort braucht weiter jedes Mal eine Karte.
+
+- **Für einen Workspace**: Wähle auf der Karte vor dem Lesen außerhalb des Projekts *Immer für diesen Workspace*, siehe [Eine Datei außerhalb des geöffneten Ordners](../approve-a-request/#eine-datei-außerhalb-des-geöffneten-ordners). Oder wähle unter *Einstellungen › Tools › Sicherheit* den Ordner und klick unter *Lesbar außerhalb des Projekts* auf *Ordner hinzufügen …*.
+- **Für alle Workspaces**: Wähle *Alle Workspaces* und klick unter *Überall lesbar* auf *Ordner hinzufügen …*. Das bietet nur diese Seite an, nie eine Karte.
+
+Wähle den Ordner im Ordnerdialog des Systems und bestätige im Systemdialog danach. Nie angenommen: dein Home-Ordner oder alles darüber, das Wurzelverzeichnis eines Laufwerks, ein Ordner, den sich viele Programme teilen, etwa `~/Documents` oder `/tmp`, Snotras eigener Speicher und jeder Ordner, der einen Ort mit Zugangsdaten wie `~/.ssh` enthält oder darin liegt — dieselben Grenzen wie auf der Karte. Der Papierkorb neben einem Ordner nimmt ihn wieder weg, ohne Dialog.
+
 ## Aufräumen
 
-- ***Sandbox dieses Workspace zurücksetzen*** schaltet die Sandbox des gewählten Ordners wieder ein und entfernt seine eigenen Programme und Hosts. Was in allen Workspaces gilt, bleibt. Es fragt nichts, weil es nur Rechte wegnimmt.
-- ***Sandbox überall zurücksetzen*** unter *Alle Workspaces* schaltet die Sandbox in jedem Workspace und für neue wieder ein und entfernt alle Programm- und Host-Freigaben, auch die für alle Workspaces. Es fragt vorher im Systemdialog.
+- ***Sandbox dieses Workspace zurücksetzen*** schaltet die Sandbox des gewählten Ordners wieder ein und entfernt seine eigenen Programme, Hosts und Lese-Ordner. Was in allen Workspaces gilt, bleibt. Es fragt nichts, weil es nur Rechte wegnimmt.
+- ***Sandbox überall zurücksetzen*** unter *Alle Workspaces* schaltet die Sandbox in jedem Workspace und für neue wieder ein und entfernt alle Programm- und Host-Freigaben und alle Lese-Ordner, auch die für alle Workspaces. Es fragt vorher im Systemdialog.
 - **Ein Ordner, den es nicht mehr gibt**, bleibt als *Ordner fehlt* in der Liste, solange Einstellungen für ihn gespeichert sind. Wähle ihn und klick auf *Einstellungen entfernen*.
 
 ## Wenn es nicht klappt

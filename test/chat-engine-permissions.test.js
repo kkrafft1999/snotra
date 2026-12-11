@@ -1310,6 +1310,88 @@ test('outside: for the session, the next call into the folder needs no card, and
   assert.deepEqual(listed[0].scope.params, { path: OUTSIDE_FOLDER });
 });
 
+test('outside: reading offers "always for this workspace"; writing and credentials do not (#1461)', async () => {
+  for (const [opts, expected] of [
+    [{ access: 'read' }, true],
+    [{ access: 'write' }, false],
+    [{ access: 'read', sensitive: true }, false],
+  ]) {
+    const seen = [];
+    const approvals = makeApprovals((request) => {
+      seen.push(request.workspaceAllowed === true);
+      return { response: 'allow-once', sandboxPaths: [OUTSIDE] };
+    });
+    const tools = makeToolPort({ plan: outsidePlan(opts) });
+    const { engine } = makeEngine([assistantToolCall('c1', 'read_file_text', { relative_path: OUTSIDE }), assistantText('ok')],
+      { tools, approvals, toolPolicy: policy({ encryptionAvailable: true }) });
+    await send(engine);
+    assert.deepEqual(seen, [expected], JSON.stringify(opts));
+  }
+  // Without encrypted storage nothing can be kept, so it is not offered.
+  const seen = [];
+  const approvals = makeApprovals((request) => {
+    seen.push(request.workspaceAllowed === true);
+    return { response: 'allow-once', sandboxPaths: [OUTSIDE] };
+  });
+  const { engine } = makeEngine([assistantToolCall('c1', 'read_file_text', { relative_path: OUTSIDE }), assistantText('ok')],
+    { tools: makeToolPort({ plan: outsidePlan() }), approvals, toolPolicy: policy({ encryptionAvailable: false }) });
+  await send(engine);
+  assert.deepEqual(seen, [false]);
+});
+
+test('outside: "always for this workspace" runs the call and records it as kept for the workspace (#1461)', async () => {
+  const approvals = makeApprovals((request) => {
+    assert.equal(request.workspaceAllowed, true);
+    assert.equal(request.workspaceRoot, ROOT);
+    return { response: 'allow-workspace', workspaceStored: true, sandboxPaths: [OUTSIDE_FOLDER] };
+  });
+  const tools = makeToolPort({ plan: outsidePlan() });
+  const { engine } = makeEngine([
+    assistantToolCall('c1', 'read_file_text', { relative_path: OUTSIDE }),
+    assistantToolCall('c2', 'read_file_lines', { relative_path: OUTSIDE }),
+    assistantText('ok'),
+  ], { tools, approvals, toolPolicy: policy({ encryptionAvailable: true }) });
+
+  const result = await send(engine);
+
+  assert.equal(approvals.requests.length, 1);
+  assert.equal(tools.calls.length, 2);
+  assert.deepEqual(result.toolTrace[0].sandboxOutside, [
+    { kind: 'read', target: OUTSIDE, outcome: 'allowed', duration: 'workspace', pattern: OUTSIDE_FOLDER },
+  ]);
+});
+
+test('outside: read folders kept in the policy need no card, for the file tools and inside the sandbox (#1461)', async () => {
+  const approvals = makeApprovals(() => assert.fail('no card'));
+  const tools = makeToolPort({ plan: outsidePlan() });
+  const kept = policy({
+    workspaceReadFolders: { [ROOT]: [{ path: OUTSIDE_FOLDER }], '/elsewhere': [{ path: '/srv/other' }] },
+    globalReadFolders: [{ path: '/srv/shared/spec.md', file: true }],
+  });
+  const { engine } = makeEngine([assistantToolCall('c1', 'read_file_text', { relative_path: OUTSIDE }), assistantText('ok')],
+    { tools, approvals, toolPolicy: kept });
+
+  await send(engine);
+
+  assert.equal(approvals.requests.length, 0);
+  assert.equal(tools.calls.length, 1);
+  assert.deepEqual(tools.calls[0].context.outsideGrants, [
+    { path: '/srv/shared/spec.md', file: true, access: 'read' },
+    { path: OUTSIDE_FOLDER, file: false, access: 'read' },
+  ], 'every workspace\'s, then this one\'s — never another workspace\'s');
+});
+
+test('read folders kept in the policy are readable in the sandbox of shell and Python runs too (#1461)', async () => {
+  const tools = makeToolPort({ execute: () => okRun() });
+  const llm = makeLlmPort([assistantToolCall('c1', 'shell_execute', { command: 'cat /srv/docs/a.md' }), assistantText('ok')]);
+  const { engine } = makeEngine(null, {
+    tools, llm,
+    toolPolicy: policy({ mode: 'auto', workspaceReadFolders: { [ROOT]: [{ path: '/srv/docs' }] }, globalReadFolders: [{ path: '/srv/ref' }] }),
+  });
+  await send(engine);
+  assert.deepEqual(tools.calls[0].context.sandboxGrants, { writePaths: [], readPaths: ['/srv/ref', '/srv/docs'], hosts: [] });
+});
+
 test('outside: denied, the call does not run and the model is told not to work around it; the same call again ends the run', async () => {
   const approvals = makeApprovals('deny');
   const tools = makeToolPort({ plan: outsidePlan() });

@@ -32,6 +32,8 @@ const CONFIRMATION_ACTIONS = Object.freeze({
   WORKSPACE_HOSTS: 'workspace-hosts',
   /** Hosts open in every workspace (#1119) — subject: the hosts, sorted, one per line. */
   GLOBAL_HOSTS: 'global-hosts',
+  /** Files or folders outside the open folder kept readable (#1461) — subject: `readFoldersSubject`. */
+  READ_FOLDERS: 'read-folders',
   /** New workspaces start with the sandbox off (#1119) — subject: ''. */
   NEW_WORKSPACE_SANDBOX_OFF: 'new-workspace-sandbox-off',
   /** The sandbox reset in every workspace (#1119) — subject: ''. Only takes rights away; asked because it is broad. */
@@ -103,6 +105,20 @@ function globalHostsSubject(hosts) {
 }
 
 /**
+ * What a confirmation of read folders is good for (#1461): exactly these
+ * paths, sorted, and — for one workspace — its root on the first line, so
+ * a confirmation for one folder cannot be spent on another or on every
+ * workspace.
+ *
+ * @param {string[]} paths
+ * @param {string|null} [root]  null: every workspace
+ */
+function readFoldersSubject(paths, root = null) {
+  const list = [...paths].sort().join('\n');
+  return root ? `${root}\n${list}` : `*\n${list}`;
+}
+
+/**
  * @param {{ now?: () => number, ttlMs?: number }} [options]
  * @returns {{
  *   issue: (binding: { action: string, subject?: string }) => object,
@@ -164,6 +180,7 @@ module.exports = {
   removedPatternsSubject,
   programAllowanceSubject,
   globalHostsSubject,
+  readFoldersSubject,
   createConfirmationReceipts,
   createRefusingConfirmation,
 };

@@ -20,7 +20,9 @@
  * - writing nowhere in or around those locations, the global skill folders,
  *   or the files no one should write for a tool (`.bashrc`, `.git/hooks` …);
  * - "the folder around it" never a folder many programs share
- *   (`~/Documents`, `~/Library/Caches`, `/tmp` …), see `widerFolder`.
+ *   (`~/Documents`, `~/Library/Caches`, `/tmp` …), see `widerFolder`. Since
+ *   #1461 the card offers the folders above, one level at a time, up to
+ *   that line.
  *
  * A grant is `{ path, file, access }`: `file` opens exactly that one file
  * (its folder is the root the file tools check against, the name the only
@@ -32,8 +34,14 @@ const { isPathInside } = require('../../shared/runtime/path-inside');
 // The roots a grant opens, and the refusal code a card may answer, are the
 // planner's rules (#982); they live next to it in the application layer.
 const { outsideRootsFrom, OUTSIDE_WORKSPACE } = require('../../application/tools/outside-roots');
-const { widerFolder } = require('./sandbox-violations');
+const { widerFolder, broadFolders } = require('./sandbox-violations');
 const { sensitiveReadPaths, isAlwaysUnwritable } = require('./sandbox-service');
+
+/**
+ * How many folders above the target a card offers (#1461): the exact target
+ * plus these fit the card's option limit (`SANDBOX_CARD_LIMITS.OPTIONS`).
+ */
+const MAX_WIDER_LEVELS = 6;
 
 /**
  * What a card may offer, and what is checked again wherever it is used: a
@@ -130,7 +138,7 @@ function createOutsideAccess({
 
   /**
    * What a card may offer for one target outside the open folder: exactly it,
-   * and the folder around it. Empty when nothing may be offered — the call is
+   * the folder around it and the folders above that (#1461). Empty when nothing may be offered — the call is
    * then refused as before.
    *
    * @param {{ absPath: string, isDirectory: boolean, access: 'read'|'write' }} target
@@ -144,16 +152,42 @@ function createOutsideAccess({
     const out = [];
     const exact = { path: p, file: !isDirectory, access: mode };
     if (await isAllowed(exact, { exact: true })) out.push(exact);
-    // The folder a file lies in, or the one above a folder.
-    const wider = widerFolder(p, home);
-    if (wider) {
+    // The folder a file lies in, or the one above a folder — and further up,
+    // one level at a time (#1461), until a folder many programs share, the
+    // home folder or a forbidden one; a folder grant covers all below it.
+    let from = p;
+    // Writing keeps the one step it had: it stays an exception (#1461).
+    const levels = mode === 'write' ? 1 : MAX_WIDER_LEVELS;
+    for (let level = 0; level < levels; level += 1) {
+      const wider = widerFolder(from, home);
+      if (!wider || wider === from) break;
       const grant = { path: wider, file: false, access: mode };
-      if (await isAllowed(grant, { exact: false })) out.push(grant);
+      if (!(await isAllowed(grant, { exact: false }))) break;
+      out.push(grant);
+      from = wider;
     }
     return out;
   }
 
-  return { offer, isAllowed, expandHome: expand };
+  /**
+   * Whether a file or folder may be kept readable for good (#1461): what a
+   * card could offer as a wider level — so never a folder many programs
+   * share (`~/Documents`, `/tmp` …) — and nothing that holds or lies in a
+   * location with credentials.
+   *
+   * @param {string} p
+   */
+  async function isKeepable(p) {
+    if (typeof p !== 'string' || !path.isAbsolute(p)) return false;
+    const resolved = path.resolve(p);
+    const shared = broadFolders(home);
+    for (const spelling of await spellings(resolved)) {
+      if (shared.has(spelling.length > 1 ? spelling.replace(/[\\/]+$/, '') : spelling)) return false;
+    }
+    return isAllowed({ path: resolved, access: 'read' }, { exact: false });
+  }
+
+  return { offer, isAllowed, isKeepable, expandHome: expand };
 }
 
 module.exports = { createOutsideAccess, outsideRootsFrom, OUTSIDE_WORKSPACE };

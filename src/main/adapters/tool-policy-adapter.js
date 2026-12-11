@@ -46,6 +46,9 @@ function createToolPolicyAdapter({ toolPolicyStore, resolveChatMode = () => null
         // no chat its approvals.
         workspaceHosts: state.workspaceHosts,
         globalHosts: state.globalHosts,
+        // Read folders outside the open folder (#1461), likewise outside the rules version.
+        workspaceReadFolders: state.workspaceReadFolders,
+        globalReadFolders: state.globalReadFolders,
       };
     },
   };

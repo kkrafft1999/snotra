@@ -201,10 +201,19 @@ A host every run in a folder needs — your Git server, a package mirror — can
 
 Enter the host with its port, such as `api.example.com:443`, or as `*.example.com` for every host one level below. A domain that many unrelated sites share, such as `github.io`, is accepted host by host only. Click *Keep open* and confirm in the system dialog. The trash button next to a host closes it again, without a dialog.
 
+## Keep a folder readable
+
+[since 1.35] A folder outside the project you read from all the time — a shared reference folder, the docs of another repository — can be kept readable, so that no card asks about it. The file tools and every command and Python run may then read there, with everything below the folder; writing there still needs a card each time.
+
+- **For one workspace**: choose *Always for this workspace* on the card before reading outside the project, see [A file outside the open folder](../approve-a-request/#a-file-outside-the-open-folder). Or, in *Settings › Tools › Security*, choose the folder and click *Add folder…* under *Readable outside the project*.
+- **For all workspaces**: choose *All workspaces* and click *Add folder…* under *Readable everywhere*. Only this page offers it, never a card.
+
+Pick the folder in the system's folder dialog and confirm in the system dialog that follows. Never accepted: your home folder or anything above it, a disk's root, a folder many programs share such as `~/Documents` or `/tmp`, Snotra's own storage, and any folder that holds or lies in a place with credentials such as `~/.ssh` — the same lines as on the card. The trash button next to a folder takes it away again, without a dialog.
+
 ## Clean up
 
-- ***Reset sandbox for this workspace*** switches the sandbox of the chosen folder back on and removes its own programs and hosts. What applies in all workspaces stays. It asks nothing, since it only takes rights away.
-- ***Reset the sandbox everywhere***, under *All workspaces*, switches the sandbox back on in every workspace and for new ones, and removes every program and host allowance, those for all workspaces included. It asks in a system dialog first.
+- ***Reset sandbox for this workspace*** switches the sandbox of the chosen folder back on and removes its own programs, hosts and read folders. What applies in all workspaces stays. It asks nothing, since it only takes rights away.
+- ***Reset the sandbox everywhere***, under *All workspaces*, switches the sandbox back on in every workspace and for new ones, and removes every program and host allowance and every read folder, those for all workspaces included. It asks in a system dialog first.
 - **A folder that is gone** stays in the list as *Folder missing* while settings for it are stored. Choose it and click *Remove settings*.
 
 ## If it doesn't work

@@ -208,6 +208,8 @@ const REQUEST_CHANNELS = Object.freeze({
   TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW: 'toolPermissions:getSandboxOverview',
   TOOL_PERMISSIONS_ADD_HOSTS: 'toolPermissions:addHosts',
   TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST: 'toolPermissions:removeGlobalHost',
+  TOOL_PERMISSIONS_ADD_READ_FOLDER: 'toolPermissions:addReadFolder',
+  TOOL_PERMISSIONS_REMOVE_READ_FOLDER: 'toolPermissions:removeReadFolder',
   TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX: 'toolPermissions:setNewWorkspaceSandbox',
   TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX: 'toolPermissions:resetWorkspaceSandbox',
   TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE: 'toolPermissions:resetSandboxEverywhere',

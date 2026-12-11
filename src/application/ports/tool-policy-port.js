@@ -22,6 +22,9 @@
  * @property {Object<string, string[]>} [workspaceHosts]  root → hosts a connection card kept open for
  *   that workspace (#946)
  * @property {string[]} [globalHosts]  hosts kept open in every workspace (#1119)
+ * @property {Object<string, Array<{ path: string, file?: true }>>} [workspaceReadFolders]  root → files and
+ *   folders outside it the file tools and the sandbox may read without a card (#1461)
+ * @property {Array<{ path: string, file?: true }>} [globalReadFolders]  the same, for every workspace (#1461)
  */
 
 /**

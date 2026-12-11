@@ -1,6 +1,6 @@
 import { t, tMessage, onLocaleChange, getLocale } from '../i18n.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
-import { describeAllowanceRow } from '../utils/program-allowance-view.js';
+import { describeAllowanceRow, tildePath } from '../utils/program-allowance-view.js';
 import { integrityWarning, modeLabel, sessionGrantGroups } from '../utils/tool-approval-view.js';
 import {
   ALL_WORKSPACES,
@@ -373,6 +373,57 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     return block({ title: t(titleKey), count: own.length, hint: t(hintKey), resting: resting && own.length + inherited.length > 0, body, foot });
   }
 
+  /** A file or folder kept readable outside the open folder (#1461). */
+  function readFolderLine(folder, { root, inherited }) {
+    const line = el('li', 'settings-sandbox-line');
+    const code = el('code', 'settings-sandbox-line__host', tildePath(folder.path, overview?.homeDir || ''));
+    code.title = folder.path;
+    line.append(code);
+    if (folder.file === true) line.append(el('span', 'allowance-tag', t('toolSecurity.readFolders.file')));
+    if (inherited) {
+      line.append(inheritedChip(folder.path, `inherited-read:${folder.path}`));
+    } else {
+      const scopeKey = root || ALL_WORKSPACES;
+      const remove = button('settings-icon-trash', null, `read-remove:${scopeKey}:${folder.path}`);
+      remove.innerHTML = ICONS.trash;
+      remove.dataset.action = 'remove-read-folder';
+      remove.dataset.path = folder.path;
+      const label = t('toolSecurity.readFolders.remove', { path: folder.path });
+      remove.setAttribute('aria-label', label);
+      remove.title = label;
+      if (busy.has(remove.dataset.focus)) remove.setAttribute('aria-disabled', 'true');
+      line.append(remove);
+    }
+    return line;
+  }
+
+  /**
+   * Read folders (#1461): what the file tools and the runs may read outside
+   * the open folder without a card. They hold with the sandbox off too — the
+   * file tools use them either way — so they never rest.
+   */
+  function readFoldersBlock({ own, inherited = [], root }) {
+    const scopeKey = root || ALL_WORKSPACES;
+    let body;
+    if (own.length + inherited.length > 0) {
+      body = el('ul', 'settings-sandbox-lines');
+      for (const folder of own) body.append(readFolderLine(folder, { root, inherited: false }));
+      for (const folder of inherited) body.append(readFolderLine(folder, { root, inherited: true }));
+    } else {
+      body = el('p', 'settings-sandbox-empty', t(root ? 'toolSecurity.readFolders.empty' : 'toolSecurity.readFolders.emptyAll'));
+    }
+    const add = button('btn-secondary', t('toolSecurity.readFolders.add'), `read-add:${scopeKey}`);
+    add.dataset.action = 'add-read-folder';
+    if (busy.has(add.dataset.focus)) add.setAttribute('aria-disabled', 'true');
+    return block({
+      title: t(root ? 'toolSecurity.readFolders' : 'toolSecurity.readFolders.all'),
+      count: own.length,
+      hint: t(root ? 'toolSecurity.readFolders.hint' : 'toolSecurity.readFolders.allHint'),
+      body,
+      foot: [add, statusSlot(`read:${scopeKey}`)],
+    });
+  }
+
   function resetRow({ titleText, descText, buttonText, action, focusKey, statusKey }) {
     const row = el('div', 'settings-reset-row');
     const text = el('div', 'settings-reset-row__text');
@@ -546,8 +597,9 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     const phoneCards = phone && (phone.shown || phone.released.has(detail.root)) ? [phoneCard(detail.root)] : [];
     card.append(el('p', 'settings-sandbox-sub', detail.sub));
     card.append(sandboxTile(detail));
+    const readFolders = readFoldersBlock({ own: detail.readFolders, inherited: detail.inheritedReadFolders, root: detail.root });
     if (detail.noSandbox) {
-      card.append(notice(t('toolSecurity.windows.title'), t('toolSecurity.windows.body')));
+      card.append(notice(t('toolSecurity.windows.title'), t('toolSecurity.windows.body')), readFolders);
       return [card, ...phoneCards];
     }
     card.append(programsBlock({
@@ -566,6 +618,7 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
       hintKey: 'toolSecurity.hosts.hint',
       emptyKey: 'toolSecurity.hosts.empty',
     }));
+    card.append(readFolders);
     card.append(resetRow({
       titleText: t('toolSecurity.reset.ws'),
       descText: t('toolSecurity.reset.wsDesc'),
@@ -598,8 +651,9 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     }
     facts.append(el('dt', null, t('toolSecurity.base.system')), el('dd', null, detail.system));
     const base = block({ title: t('toolSecurity.base'), hint: t('toolSecurity.base.hint'), body: facts });
+    const readFolders = readFoldersBlock({ own: detail.readFolders, root: null });
     if (detail.noSandbox) {
-      card.append(notice(t('toolSecurity.windows.title'), t('toolSecurity.windows.body')), base);
+      card.append(notice(t('toolSecurity.windows.title'), t('toolSecurity.windows.body')), readFolders, base);
       out.push(card);
       return out;
     }
@@ -632,6 +686,7 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
       hintKey: 'toolSecurity.hosts.allHint',
       emptyKey: 'toolSecurity.hosts.emptyAll',
     }));
+    card.append(readFolders);
     card.append(base);
     card.append(resetRow({
       titleText: t('toolSecurity.reset.all'),
@@ -911,6 +966,41 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     await refresh();
   }
 
+  async function addReadFolder() {
+    const root = scopeRoot();
+    const scopeKey = root || ALL_WORKSPACES;
+    const result = await run(`read-add:${scopeKey}`,
+      () => toolPermissions.addReadFolder({ scope: root ? 'workspace' : 'global', root }), `read:${scopeKey}`);
+    pendingFocus = `read-add:${scopeKey}`;
+    if (!result?.ok) {
+      render();
+      return;
+    }
+    drawnKey = '';
+    await refresh();
+  }
+
+  async function removeReadFolder(folderPath) {
+    const root = scopeRoot();
+    const scopeKey = root || ALL_WORKSPACES;
+    const folders = (root
+      ? overview.workspaces.find((ws) => ws.root === root)?.readFolders
+      : overview.global?.readFolders) || [];
+    const index = folders.findIndex((f) => f.path === folderPath);
+    const result = await run(`read-remove:${scopeKey}:${folderPath}`,
+      () => toolPermissions.removeReadFolder(folderPath, { scope: root ? 'workspace' : 'global', root }), `read:${scopeKey}`);
+    if (!result?.ok) {
+      pendingFocus = `read-remove:${scopeKey}:${folderPath}`;
+      render();
+      return;
+    }
+    const rest = folders.filter((f) => f.path !== folderPath);
+    const next = rest[Math.min(index, rest.length - 1)];
+    pendingFocus = next ? `read-remove:${scopeKey}:${next.path}` : `read-add:${scopeKey}`;
+    drawnKey = '';
+    await refresh();
+  }
+
   async function addHost(form) {
     const scopeKey = form.dataset.scope;
     const root = scopeKey === ALL_WORKSPACES ? null : scopeKey;
@@ -1038,6 +1128,12 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
         break;
       case 'close-host':
         closeHost(node.dataset.host).catch(failed);
+        break;
+      case 'add-read-folder':
+        addReadFolder().catch(failed);
+        break;
+      case 'remove-read-folder':
+        removeReadFolder(node.dataset.path).catch(failed);
         break;
       case 'add-host':
         hostForm = { scope: scopeRoot() || ALL_WORKSPACES, value: '', error: '' };

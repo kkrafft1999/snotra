@@ -1057,7 +1057,7 @@ function sanitizeConfigProposal(raw) {
   return out;
 }
 const SANDBOX_CARD_LIMITS = Object.freeze({
-  ENTRIES: 10, OPTIONS: 2, OTHERS: 10, RAW: 20, PATH: 1024, COMMAND: 4000, OUTPUT: 4000, DOMAINS: 40, DOMAIN: 253,
+  ENTRIES: 10, OPTIONS: 8, OTHERS: 10, RAW: 20, PATH: 1024, COMMAND: 4000, OUTPUT: 4000, DOMAINS: 40, DOMAIN: 253,
 });
 /** What a sandbox card may open: a folder to write in, a path to read, a host to connect to (#792). */
 const SANDBOX_CARD_KINDS = Object.freeze(['write', 'read', 'network']);

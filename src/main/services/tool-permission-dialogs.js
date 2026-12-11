@@ -249,6 +249,33 @@ function globalHostsDialog(hosts, t) {
 }
 
 /**
+ * Files or folders outside the open folder kept readable (#1461): for one
+ * workspace — from a card or the settings — or, from the settings only, for
+ * every workspace.
+ *
+ * @param {string[]} paths
+ * @param {string|null} root  null: every workspace
+ * @param {Translator} t
+ * @returns {ConfirmationPrompt}
+ */
+function readFoldersDialog(paths, root, t) {
+  const key = root ? 'workspace' : 'global';
+  return {
+    type: 'warning',
+    title: t(`permissionDialog.readFolders.${key}.title`),
+    message: t(`permissionDialog.readFolders.${key}.title`),
+    detail: t(`permissionDialog.readFolders.${key}.detail`, {
+      paths: paths.join('\n'),
+      root: root || '',
+      place: menuPath(t.locale, SANDBOX_SETTING_PAGE),
+    }),
+    buttons: [t(`permissionDialog.readFolders.${key}.confirm`), t('permissionDialog.cancel')],
+    defaultId: 1,
+    cancelId: 1,
+  };
+}
+
+/**
  * New workspaces without the sandbox (#1119).
  *
  * @param {Translator} t
@@ -392,6 +419,7 @@ module.exports = {
   commandRuleDialog,
   workspaceHostsDialog,
   globalHostsDialog,
+  readFoldersDialog,
   newWorkspaceSandboxOffDialog,
   resetSandboxDialog,
   programAllowanceDialog,

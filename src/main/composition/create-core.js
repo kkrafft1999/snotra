@@ -814,6 +814,7 @@ function createCore({
     platform: process.platform,
     platformCapabilities,
     homeDir: os.homedir(),
+    outsideAccess,
   });
 
   // Pairing a phone as the mobile remote (#1114), and the channel to it (#1192).

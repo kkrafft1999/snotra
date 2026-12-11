@@ -48,6 +48,38 @@ test('a file is offered as itself and as its folder — never a folder many prog
     [`file ${HOME}/notes/todo.md`, `folder ${HOME}/notes`]);
 });
 
+test('reading widens level by level up to the line; writing keeps its one step (#1461)', posixOnly, async () => {
+  const a = access();
+  assert.deepEqual(await offered(a, `${HOME}/Projects/acme/docs/specs/api.md`, false, 'read'), [
+    `file ${HOME}/Projects/acme/docs/specs/api.md`,
+    `folder ${HOME}/Projects/acme/docs/specs`,
+    `folder ${HOME}/Projects/acme/docs`,
+    `folder ${HOME}/Projects/acme`,
+    `folder ${HOME}/Projects`,
+  ], 'up to the folder below the home folder, never the home folder itself');
+  assert.deepEqual(await offered(a, `${HOME}/Projects/acme/docs/specs/api.md`, false, 'write'), [
+    `file ${HOME}/Projects/acme/docs/specs/api.md`,
+    `folder ${HOME}/Projects/acme/docs/specs`,
+  ]);
+  // A folder many programs share stops it: no ~/Documents as a whole.
+  assert.deepEqual(await offered(a, `${HOME}/Documents/move/2026/plan.md`, false, 'read'), [
+    `file ${HOME}/Documents/move/2026/plan.md`,
+    `folder ${HOME}/Documents/move/2026`,
+    `folder ${HOME}/Documents/move`,
+  ]);
+  // Six levels at most, so the card's options stay readable.
+  const deep = `${HOME}/a/b/c/d/e/f/g/h/i.txt`;
+  assert.equal((await offered(a, deep, false, 'read')).length, 7);
+});
+
+test('a folder that holds credentials or Snotra\'s storage is never offered as a wider level (#1461)', posixOnly, async () => {
+  const a = access();
+  assert.deepEqual(await offered(a, `${HOME}/.ssh/config`, false, 'read'), [`file ${HOME}/.ssh/config`]);
+  // A link that resolves into a credential location is not offered wider either.
+  const linked = access({ [`${HOME}/keys`]: `${HOME}/.ssh` });
+  assert.equal(await linked.isAllowed({ path: `${HOME}/keys`, access: 'read' }, { exact: false }), false);
+});
+
 test('never the home folder, a disk\'s root or Snotra\'s storage — for reading or writing', posixOnly, async () => {
   const a = access();
   for (const mode of ['read', 'write']) {

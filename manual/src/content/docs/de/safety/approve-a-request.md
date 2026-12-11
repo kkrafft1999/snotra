@@ -40,11 +40,13 @@ Die Tool-Zeile im Chat zeigt, wie es ausgegangen ist, zum Beispiel *abgelehnt* o
 [seit 1.18] Will ein Datei-Tool eine Datei oder einen Ordner außerhalb des geöffneten Ordners lesen oder schreiben — eine Notiz in `~/notizen`, einen Datensatz in `/opt/daten` —, erscheint vor dem Aufruf eine Karte *Außerhalb des Projekts · Freigabe nötig*, in jedem Modus, auch in *Auto*. Sie steht für die Karte oben: eine Karte, mit der Vorschau, wenn etwas geschrieben würde.
 
 1. Sieh nach, welches Tool es ist, welches Ziel und bei einer Änderung die Vorschau.
-2. Wähle unter *Freigeben für* genau diese Datei oder diesen Ordner oder den Ordner darum. Ein Ordner, den sich viele Programme teilen, etwa `~/Documents`, wird nur als genau diese Datei angeboten.
-3. Wähle unter *Wie lange* *Nur dieser Aufruf* oder *Für diese Sitzung*.
+2. Wähle unter *Freigeben für* genau diese Datei oder diesen Ordner oder den Ordner darum. [seit 1.35] Beim Lesen bietet die Karte auch die Ordner weiter oben an, Ebene für Ebene — ein Ordner immer mit allem darunter. Sie hält unterhalb deines Home-Ordners an und vor einem Ordner, den sich viele Programme teilen, etwa `~/Documents`; so ein Ordner wird nie als Ganzes angeboten.
+3. Wähle unter *Wie lange* *Nur dieser Aufruf* oder *Für diese Sitzung*. [seit 1.35] Beim Lesen gibt es außerdem *Immer für diesen Workspace* — siehe unten.
 4. Klick auf *Freigeben* — bei einer Änderung *Freigeben und schreiben* — oder auf *Ablehnen*. *Esc* lehnt ebenfalls ab.
 
 Freigegeben läuft der Aufruf mit genau dieser Freigabe; alles andere außerhalb bleibt zu. Für *diese Sitzung* freigegeben erreichen spätere Aufrufe im selben Chat das Ziel ohne diese Karte, und der Modus entscheidet über sie wie im geöffneten Ordner; die Freigabe steht unter *Einstellungen › Tools › Autonomie* bei den Sitzungsfreigaben. Abgelehnt läuft der Aufruf nicht, und das Modell hat die Ansage, nicht auszuweichen; derselbe Aufruf noch einmal beendet den Lauf.
+
+[seit 1.35] ***Immer für diesen Workspace*** hält das Gewählte für den geöffneten Ordner lesbar. Das Betriebssystem fragt vorher nach und nennt Pfad und Ordner. Ab dann dürfen die Datei-Tools und jeder Befehl und Python-Lauf in diesem Ordner dort lesen — in jedem Chat und jedem Modus, auch nach einem Neustart —, und keine Karte fragt mehr. Schreiben dort braucht weiter jedes Mal eine Karte: Die Wahl gibt es nur zum Lesen, nie für einen Ort mit Zugangsdaten, nicht in *Immer fragen* und nur, wo Snotra sie verschlüsselt speichern kann. Der Ordner steht unter *Einstellungen › Tools › Sicherheit*, siehe [Einen Ordner lesbar halten](../sandbox/#einen-ordner-lesbar-halten).
 
 [seit 1.21] Ist der Aufruf durch, weicht die Karte einer einzigen Zeile unter den Tool-Schritten, zum Beispiel *Bei 1 Pfad außerhalb des Projektordners nachgefragt · freigegeben · Datei ~/notizen/todo.md gelesen*. Ein Klick darauf zeigt alles, was die Karte gesagt hat: welches Tool was wollte, den Pfad und was du freigegeben hast, was deine Entscheidung bedeutet und warum Snotra gefragt hat. Die Zeile bleibt beim Chat, auch wenn du ihn später wieder öffnest.
 

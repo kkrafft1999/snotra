@@ -61,6 +61,7 @@ const {
   removedPatternsSubject,
   programAllowanceSubject,
   globalHostsSubject,
+  readFoldersSubject,
   createRefusingConfirmation,
 } = require('../../application/permissions/user-confirmation');
 
@@ -76,7 +77,7 @@ const {
  * @typedef {ReturnType<typeof import('../../application/permissions/security-page-data').createSecurityPageData>} SecurityPageData
  * @typedef {NonNullable<ReturnType<typeof normalizeToolApprovalResponse>> & { ruleId?: string|null, workspaceStored?: boolean }} ApprovalAnswer
  *   an answer of the renderer, with what main adds before it reaches the waiting call
- * @typedef {{ entries?: Array<{ allow: string[] }> }} SandboxCardView  what is read of a sandbox card's `sandbox`
+ * @typedef {{ before?: boolean, entries?: Array<{ kind?: string, target?: string, folder?: boolean, sensitive?: true, allow: string[] }> }} SandboxCardView  what is read of a sandbox card's `sandbox`
  */
 const {
   autoModeDialog,
@@ -87,6 +88,7 @@ const {
   commandRuleDialog,
   workspaceHostsDialog,
   globalHostsDialog,
+  readFoldersDialog,
   newWorkspaceSandboxOffDialog,
   resetSandboxDialog,
   programAllowanceDialog,
@@ -120,6 +122,7 @@ const {
  * @param {string} [deps.platform]
  * @param {import('../../shared/contracts/platform-capabilities').PlatformCapabilities} [deps.platformCapabilities]
  * @param {string} [deps.homeDir]
+ * @param {Pick<ReturnType<typeof import('./outside-access').createOutsideAccess>, 'isKeepable'>|null} [deps.outsideAccess]
  */
 function createToolPermissionService({
   // The user-confirmation port (#980). Without one nothing loosens.
@@ -159,6 +162,9 @@ function createToolPermissionService({
   // there is a sandbox at all is read from it, not from the platform's name.
   platformCapabilities = resolvePlatform({ platform }),
   homeDir = '',
+  // What may be opened outside the open folder (#792, step 4): read folders
+  // kept from a card or the settings are held to the same lines (#1461).
+  outsideAccess = null,
 }) {
   if (!toolPolicyStore || !approvals || !sessionGrants) {
     throw new Error('createToolPermissionService requires toolPolicyStore, approvals and sessionGrants.');
@@ -292,6 +298,7 @@ function createToolPermissionService({
       ...(Array.isArray(state.unsandboxedWorkspaces) ? state.unsandboxedWorkspaces : []),
       ...Object.keys(state.workspaceProgramAllowances || {}),
       ...Object.keys(state.workspaceHosts || {}),
+      ...Object.keys(state.workspaceReadFolders || {}),
     ])];
   }
 
@@ -378,6 +385,7 @@ function createToolPermissionService({
       sandboxOff: state.unsandboxedWorkspaces.includes(root),
       programs: state.workspaceProgramAllowances?.[root] || [],
       hosts: state.workspaceHosts?.[root] || [],
+      readFolders: state.workspaceReadFolders?.[root] || [],
     })));
     const sandbox = platformCapabilities.executionSandbox === false
       ? { isolated: false, status: 'unavailable', reason: 'platform', platform }
@@ -393,6 +401,7 @@ function createToolPermissionService({
       global: {
         programs: Array.isArray(state.programAllowances) ? state.programAllowances : [],
         hosts: Array.isArray(state.globalHosts) ? state.globalHosts : [],
+        readFolders: Array.isArray(state.globalReadFolders) ? state.globalReadFolders : [],
       },
       workspaces,
       sessionGrants: grants.filter((grant) => grant.sandbox && (grant.current || chatIds.has(grant.chatId))),
@@ -1051,6 +1060,116 @@ function createToolPermissionService({
   }
 
   /**
+   * Whether a file or folder may be kept readable (#1461): an absolute path
+   * the cards could offer as a wider level — never a folder many programs
+   * share, anything that holds or lies in a location with credentials, the
+   * home folder or above, Snotra's own storage — by the path as given and
+   * by realpath.
+   *
+   * @param {{ path: string, file?: boolean }} folder
+   */
+  async function readFolderAllowed(folder) {
+    if (!outsideAccess || !folder || typeof folder.path !== 'string') return false;
+    return outsideAccess.isKeepable(folder.path);
+  }
+
+  /**
+   * "Always for this workspace" on the card before reading outside the open
+   * folder (#1461): confirm natively, store what the card offered — the
+   * chosen file or folder of each entry, checked against the open request
+   * and the lines above — then answer the card. Like the hosts (#946), the
+   * workspace is the one the run asked in; cancelling leaves the card open.
+   *
+   * @param {number} sessionId  the window's id
+   * @param {Notify} notify
+   * @param {{ requestId: string, sandboxPaths?: string[] }} response
+   */
+  async function keepReadFoldersForWorkspace(sessionId, notify, { requestId, sandboxPaths }) {
+    const request = approvals.getPendingRequest?.(sessionId, requestId);
+    if (!request) return { error: createMessage('approval.error.noPending') };
+    /** @type {SandboxCardView|undefined} */
+    const sandbox = request.sandbox;
+    const entries = sandbox?.entries;
+    const root = typeof request.workspaceRoot === 'string' ? request.workspaceRoot : '';
+    if (request.workspaceAllowed !== true || !root || !Array.isArray(entries) || entries.length === 0
+      || entries.some((entry) => entry.kind !== 'read' || entry.sensitive === true)) {
+      return { stored: false };
+    }
+    /** @type {Array<{ path: string, file?: true }>} */
+    const folders = [];
+    for (const [i, entry] of entries.entries()) {
+      const pick = Array.isArray(sandboxPaths) ? sandboxPaths[i] : undefined;
+      const chosen = pick !== undefined && entry.allow.includes(pick) ? pick : entry.allow[0];
+      // Only the target itself can be a file; every wider choice is a folder.
+      const file = chosen === entry.target && entry.folder !== true;
+      if (!(await readFolderAllowed({ path: chosen }))) return { error: createMessage('permissions.readFolders.error.notAllowed', { path: chosen }) };
+      if (!folders.some((f) => f.path === chosen)) folders.push(file ? { path: chosen, file: true } : { path: chosen });
+    }
+    const paths = folders.map((f) => f.path);
+    const confirmation = await confirmLoosening(
+      CONFIRMATION_ACTIONS.READ_FOLDERS,
+      readFoldersSubject(paths, root),
+      readFoldersDialog(paths, root, createTranslator(getLocale())),
+    );
+    if (!confirmation) return { error: createMessage('approval.error.workspaceNotConfirmed'), code: 'cancelled' };
+    if (!approvals.getPendingRequest?.(sessionId, requestId)) {
+      return { error: createMessage('approval.error.noPending') };
+    }
+    const stored = await toolPolicyStore.addReadFolders(folders, { root, confirmation });
+    if (!stored.ok) return { error: stored.error };
+    notify();
+    return { stored: true };
+  }
+
+  /**
+   * A read folder from the settings (#1461), for one workspace or every one.
+   * The folder comes from the native picker in main, never from the
+   * renderer; it is held to the same lines as a card and confirmed natively.
+   *
+   * @param {Notify} notify
+   * @param {{ scope?: unknown, root?: unknown, folderPath: string }} raw
+   */
+  async function addReadFolder(notify, { scope, root: rawRoot, folderPath }) {
+    const target = await allowanceScopeFor(scope, rawRoot);
+    if (!target) return createSettingsError(createMessage('permissions.error.noWorkspace'));
+    const folder = { path: folderPath };
+    if (!(await readFolderAllowed(folder))) {
+      return createSettingsError(createMessage('permissions.readFolders.error.notAllowed', { path: folderPath }));
+    }
+    if (!(await canStoreLoosening())) return createSettingsError(createMessage('permissions.readFolders.error.needsEncryption'));
+    const confirmation = await confirmLoosening(
+      CONFIRMATION_ACTIONS.READ_FOLDERS,
+      readFoldersSubject([folderPath], target.root),
+      readFoldersDialog([folderPath], target.root, createTranslator(getLocale())),
+    );
+    if (!confirmation) return createSettingsError(createMessage('permissions.readFolders.error.notAdded'), 'cancelled');
+    const result = await toolPolicyStore.addReadFolders([folder], { root: target.root, confirmation });
+    if (!result.ok) return createSettingsError(result.error);
+    notify();
+    return { ...createSettingsOk(), path: folderPath };
+  }
+
+  /**
+   * A read folder taken away (#1461) — a tightening, no dialog.
+   *
+   * @param {Notify} notify
+   * @param {unknown} rawPath
+   * @param {any} rawScope  straight from the renderer
+   */
+  async function removeReadFolder(notify, rawPath, rawScope) {
+    const folderPath = typeof rawPath === 'string' && rawPath.length <= 4096 ? rawPath : '';
+    if (!folderPath) return createSettingsError(createMessage('permissions.readFolders.error.invalid'));
+    const scope = rawScope && typeof rawScope === 'object' ? rawScope : {};
+    const target = await allowanceScopeFor(scope.scope, scope.root);
+    if (!target) return createSettingsError(createMessage('permissions.error.noWorkspace'));
+    const result = await toolPolicyStore.removeReadFolder(folderPath, { root: target.root });
+    if (!result.ok) return createSettingsError(result.error);
+    // Cards and session grants built on it are void now.
+    afterPolicyChange(notify);
+    return createSettingsOk();
+  }
+
+  /**
    * @param {number} sessionId  the window's id
    * @param {Notify} notify
    * @param {any} payload  straight from the renderer
@@ -1065,7 +1184,14 @@ function createToolPermissionService({
       response.ruleId = remembered.ruleId;
     }
     if (response.response === APPROVAL_RESPONSES.ALLOW_WORKSPACE) {
-      const kept = await keepHostsForWorkspace(sessionId, notify, response);
+      // The card before reading outside the open folder keeps read folders
+      // (#1461); every other card that offers it keeps hosts (#946).
+      /** @type {SandboxCardView|undefined} */
+      const card = approvals.getPendingRequest?.(sessionId, response.requestId)?.sandbox;
+      const before = card?.before === true;
+      const kept = before
+        ? await keepReadFoldersForWorkspace(sessionId, notify, response)
+        : await keepHostsForWorkspace(sessionId, notify, response);
       if (kept.error) return createSettingsError(kept.error, kept.code);
       response.workspaceStored = kept.stored === true;
     }
@@ -1111,6 +1237,9 @@ function createToolPermissionService({
     removeProgramAllowance,
     addHosts,
     removeGlobalHost,
+    addReadFolder,
+    removeReadFolder,
+    canChooseReadFolders: () => !!outsideAccess,
     setNewWorkspaceSandbox,
     resetWorkspaceSandbox,
     resetSandboxEverywhere,
