@@ -2869,6 +2869,12 @@ function createChatEngine({
         if (offered.length === 0) return { execution };
 
         const first = parseToolOutput(execution.output);
+        // A run that exited 0 did its job (#1460): Apple's git, say, touches the
+        // login keychain on its own and needs nothing from it. The refusal stays
+        // in the tool row and goes to the model in <sandbox_blocked>, but no card
+        // asks to open it and run a finished command a second time. A run that
+        // timed out did not finish, whatever its exit code.
+        if (integerOrNull(first?.exit_code) === 0 && first?.timed_out !== true) return { execution };
         const classes = normalizeRiskClasses(offered.map((e) => SANDBOX_KIND_CLASSES[e.kind]));
         // The kinds are filtered to known ones above, so the list is valid; the check is for the type.
         if (!classes) return { execution };

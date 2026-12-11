@@ -879,6 +879,61 @@ test('sandbox card: a protected read is opened as a read, not as a folder', asyn
   assert.deepEqual(tools.calls[1].context.sandboxGrants, { writePaths: [], readPaths: ['/home/u/.ssh/known_hosts'], hosts: [] });
 });
 
+// #1460: Apple's git reads the login keychain on its own and still succeeds.
+const KEYCHAIN = '/home/u/Library/Keychains/login.keychain-db';
+const keychainRun = (exitCode, extra = {}) => {
+  const run = blockedRun({ exitCode, kind: 'read', target: KEYCHAIN, allow: [KEYCHAIN] });
+  return { ...run, output: JSON.stringify({ ...JSON.parse(run.output), ...extra }) };
+};
+
+for (const mode of ['auto', 'smart', 'ask-all']) {
+  test(`sandbox card: none after a run that exited 0, in ${mode} — the row and the model still see the refusal (#1460)`, async () => {
+    const approvals = makeApprovals((request) => {
+      assert.notEqual(request.checkpoint, 'sandbox', 'no sandbox card after exit code 0');
+      return 'allow-once';
+    });
+    const tools = makeToolPort({ execute: () => keychainRun(0) });
+    const llm = makeLlmPort([assistantToolCall('c1', 'shell_execute', { command: 'git pull --rebase' }), assistantText('ok')]);
+    const { engine } = makeEngine(null, { tools, approvals, llm, toolPolicy: policy({ mode }) });
+
+    const result = await send(engine);
+
+    assert.equal(result.content, 'ok');
+    assert.equal(sandboxRequests(approvals).length, 0);
+    assert.equal(tools.calls.length, 1, 'the finished command does not run again');
+    const entry = result.toolTrace[0];
+    assert.equal(entry.sandboxBlocked.entries[0].target, KEYCHAIN, 'the row keeps what was refused');
+    assert.equal(entry.sandboxDecision, undefined);
+    const reported = JSON.parse(toolMessageOf(llm).content);
+    assert.equal(reported.exit_code, 0);
+    assert.match(reported.stderr, /<sandbox_blocked>/, 'the model is told what was refused');
+    assert.equal(reported.sandbox_decision, undefined);
+  });
+}
+
+test('sandbox card: the same protected read after a run that failed still asks (#1460)', async () => {
+  const approvals = makeApprovals({ response: 'allow-once', sandboxPaths: [KEYCHAIN] });
+  const tools = makeToolPort({ execute: (name, args, ctx, n) => (n === 1 ? keychainRun(128) : okRun()) });
+  const { engine } = makeEngine([assistantToolCall('c1', 'shell_execute', { command: 'git pull --rebase' }), assistantText('ok')],
+    { tools, approvals, toolPolicy: policy({ mode: 'auto' }) });
+  const result = await send(engine);
+  assert.equal(sandboxRequests(approvals).length, 1);
+  assert.equal(sandboxRequests(approvals)[0].sandbox.run.exitCode, 128);
+  assert.equal(tools.calls.length, 2);
+  assert.deepEqual(tools.calls[1].context.sandboxGrants, { writePaths: [], readPaths: [KEYCHAIN], hosts: [] });
+  assert.equal(result.toolTrace[0].sandboxDecision.outcome, 'allowed');
+});
+
+test('sandbox card: a run that timed out did not finish, so it asks whatever its exit code (#1460)', async () => {
+  const approvals = makeApprovals('deny');
+  const tools = makeToolPort({ execute: () => keychainRun(0, { timed_out: true }) });
+  const { engine } = makeEngine([assistantToolCall('c1', 'shell_execute', { command: 'git pull' }), assistantText('ok')],
+    { tools, approvals, toolPolicy: policy({ mode: 'auto' }) });
+  await send(engine);
+  assert.equal(sandboxRequests(approvals).length, 1);
+  assert.equal(sandboxRequests(approvals)[0].sandbox.run.timedOut, true);
+});
+
 test('sandbox card: denied, the command does not run again and the model is told not to work around it', async () => {
   const approvals = makeApprovals('deny');
   const tools = makeToolPort({ execute: () => blockedRun() });
