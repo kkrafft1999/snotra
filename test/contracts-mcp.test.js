@@ -35,6 +35,8 @@ test('eine minimale Konfiguration bekommt brauchbare Vorgaben', () => {
     enabled: true,
     disabledTools: [],
     knownTools: [],
+    // A local server runs in the sandbox unless it is switched off (#1272).
+    sandbox: { enabled: true, hosts: [], folders: [] },
   });
 });
 
@@ -322,6 +324,7 @@ test('createMcpConnectionStatus füllt Lücken und prüft den Zustand', () => {
     protocolVersion: '',
     error: '',
     stderr: '',
+    isolation: null,
   });
   assert.equal(createMcpConnectionStatus({ state: 'irgendwas' }).state, MCP_CONNECTION_STATES.IDLE);
   assert.equal(createMcpConnectionStatus({ toolCount: -3 }).toolCount, 0);

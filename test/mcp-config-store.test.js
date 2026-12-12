@@ -544,6 +544,7 @@ test('the settings decide from the masked list what the store decides from the f
   const asked = await settings.launchConfirmation(GITHUB);
   assert.deepEqual(asked.server, {
     label: 'GitHub', command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'], cwd: '', envKeys: ['GITHUB_TOKEN', 'LANG'],
+    sandboxed: process.platform !== 'win32', hosts: ['registry.npmjs.org'], folders: [],
   });
   const options = confirmed(CONFIRMATION_ACTIONS.MCP_LAUNCH, asked.subject);
   assert.equal((await settings.save(GITHUB, options)).ok, true);
@@ -570,4 +571,75 @@ test('an add with a taken identifier asks nothing; the store refuses it as taken
   const add = { ...GITHUB, command: 'node', create: true };
   assert.equal(await settings.launchConfirmation(add), null);
   assert.equal((await settings.save(add)).errors[0].key, 'mcp.error.idExists');
+});
+
+// --- The sandbox of a local server (#1272) ---
+
+test('a server stored before the sandbox moves into it: no sandbox field reads as on, with nothing extra (#1272)', async (t) => {
+  const { storage, allowed } = await makeGuardedStore(t);
+  assert.equal((await storage.saveMcpServer(GITHUB, allowed(GITHUB))).ok, true);
+  const [listed] = await storage.readMcpServers();
+  assert.deepEqual(listed.sandbox, { enabled: true, hosts: [], folders: [] });
+});
+
+test('switching the sandbox off, a new host and a new folder need a receipt; switching it on and removing do not (#1272)', async (t) => {
+  const { storage, allowed } = await makeGuardedStore(t);
+  const base = { ...GITHUB, sandbox: { enabled: true, hosts: ['api.github.com'], folders: ['/srv/data'] } };
+  assert.equal((await storage.saveMcpServer(base, allowed(base))).ok, true);
+  const kept = { ...base, env: { GITHUB_TOKEN: { keep: true }, LANG: { secret: false, value: 'de_DE' } } };
+
+  for (const widened of [
+    { ...kept, sandbox: { ...kept.sandbox, enabled: false } },
+    { ...kept, sandbox: { ...kept.sandbox, hosts: ['api.github.com', 'evil.example'] } },
+    { ...kept, sandbox: { ...kept.sandbox, folders: ['/srv/data', '/srv/other'] } },
+  ]) {
+    const refused = await storage.saveMcpServer(widened);
+    assert.equal(refused.ok, false, JSON.stringify(widened.sandbox));
+    assert.equal(refused.notConfirmed, true);
+  }
+  const off = { ...kept, sandbox: { ...kept.sandbox, enabled: false } };
+  assert.equal((await storage.saveMcpServer(off, allowed(off))).ok, true);
+  assert.equal((await storage.readMcpServers())[0].sandbox.enabled, false);
+
+  // Back on, and taking a host and a folder away: no receipt.
+  assert.equal((await storage.saveMcpServer({ ...kept, sandbox: { enabled: true, hosts: [], folders: [] } })).ok, true);
+  assert.deepEqual((await storage.readMcpServers())[0].sandbox, { enabled: true, hosts: [], folders: [] });
+});
+
+test('a receipt for the sandbox switched on does not store it switched off (#1272)', async (t) => {
+  const { storage, allowed } = await makeGuardedStore(t);
+  const on = { ...GITHUB, sandbox: { enabled: true, hosts: [], folders: [] } };
+  const off = { ...GITHUB, sandbox: { enabled: false, hosts: [], folders: [] } };
+  assert.equal((await storage.saveMcpServer(off, allowed(on))).ok, false);
+  assert.deepEqual(await storage.readMcpServers(), []);
+});
+
+test('a host or a folder that is not one is refused by name, not dropped (#1272)', async (t) => {
+  const { storage, allowed } = await makeGuardedStore(t);
+  const bad = { ...GITHUB, sandbox: { hosts: ['not a host'], folders: ['relative/path'] } };
+  const result = await storage.saveMcpServer(bad, allowed(GITHUB));
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.errors.map((e) => e.key), ['mcp.error.sandboxHostInvalid', 'mcp.error.sandboxFolderInvalid']);
+});
+
+test('the prompt says where the server runs and what it may reach (#1272)', async (t) => {
+  const { createMcpSettings } = require('../src/main/services/mcp-settings');
+  const { storage } = await makeGuardedStore(t);
+  const settings = createMcpSettings({
+    mcpService: { setServers() {}, connect: async () => null, describeConnections: () => [] },
+    mcpAdapter: { describeSkippedTools: () => [] },
+    mcpConfigStore: storage,
+    mcpSecrets: storage,
+    ownSecrets: { readMcpSecrets: async () => [] },
+    uiPrefsStore: storage,
+    platform: 'darwin',
+  });
+  const asked = await settings.launchConfirmation({ ...GITHUB, sandbox: { hosts: ['api.github.com'], folders: ['/srv/data'] } });
+  assert.equal(asked.server.sandboxed, true);
+  assert.deepEqual(asked.server.hosts, ['registry.npmjs.org', 'api.github.com']);
+  assert.deepEqual(asked.server.folders, ['/srv/data']);
+  const docker = await settings.launchConfirmation({ ...GITHUB, command: 'docker', args: ['run', 'x'] });
+  assert.equal(docker.server.sandboxed, false);
+  const off = await settings.launchConfirmation({ ...GITHUB, sandbox: { enabled: false } });
+  assert.equal(off.server.sandboxed, false);
 });

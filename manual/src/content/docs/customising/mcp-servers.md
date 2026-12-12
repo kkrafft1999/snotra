@@ -22,13 +22,13 @@ For a **local server** — one that runs as a process on your computer:
 
 Snotra speaks the current remote transport of MCP, *Streamable HTTP*. The older one, *HTTP+SSE*, and a sign-in through OAuth are not supported; a service that offers an API key or a token works.
 
-An MCP server is someone else's code. A local one runs on your computer with your full rights: the [sandbox](../../safety/sandbox/) isolates shell commands and Python, not MCP servers, so a local server can read and change anything you can. A remote one receives whatever the model sends it. Only add servers you trust.
+An MCP server is someone else's code. [since 1.36] On macOS and Linux a local one runs in the [sandbox](../../safety/sandbox/): it reaches only the hosts you allow and writes only to its own folder — see [Where a local server runs](#where-a-local-server-runs). In a container, on Windows, or with the sandbox switched off for it, it runs with your full rights and can read and change anything you can. A remote one receives whatever the model sends it. Only add servers you trust.
 
 ## Add a server
 
 1. Open *Settings › Tools › Setup* and click *Add server* under *MCP servers*.
 2. Under *Connection*, choose *Local process (stdio)* or *Remote (HTTP)*, and fill in the form; the fields are explained below.
-3. Click *Save*. [since 1.27.1] For a local server, a dialog of your operating system asks *Allow Snotra to start this program?* and shows the command line, the working directory and the names of the environment variables — never their values. Choose *Allow program*; *Cancel* saves nothing.
+3. Click *Save*. [since 1.27.1] For a local server, a dialog of your operating system asks *Allow Snotra to start this program?* and shows the command line, the working directory and the names of the environment variables — never their values. [since 1.36] It also names the hosts and folders the server may reach in the sandbox. Choose *Allow program*; *Cancel* saves nothing.
 4. Click *Test connection*. It connects once and shows the tools the server offers — or the error, with what the server sent along.
 
 ![The dialog of an MCP server: identifier github, display name GitHub, the connection choice set to "Local process (stdio)", command npx, arguments "-y @modelcontextprotocol/server-github", an empty working directory, the button "Add variable", and at the bottom "Remove server", "Test connection", "Cancel" and "Save".](screenshots/mcp-server.webp)
@@ -50,13 +50,36 @@ An MCP server is someone else's code. A local one runs on your computer with you
 
 Headers go only to the address you entered. If the server sends Snotra on to another address, Snotra stops and says so instead of taking your token along.
 
+## Where a local server runs
+
+[since 1.36] On macOS and Linux a local server runs in the [sandbox](../../safety/sandbox/), much like a shell command — but with a network of its own. It reaches only the hosts in its dialog, writes only to a folder of its own and to the folders you add, and cannot read what the sandbox keeps closed: your SSH keys, your cloud credentials, Snotra's own storage. It runs unattended, so it never asks: a host that is not on its list is refused, and its row says so.
+
+Every row in the list says where its server runs: *Isolated*, or *Not isolated* with the reason.
+
+![The list of MCP servers: GitHub with the pill "Isolated" and a shield; Postgres, started with docker, with the pill "Not isolated · runs in a container" and a struck-through shield; Legacy tool with "Not isolated · switched off for this server". Each row has its status, "Edit" and a switch.](screenshots/mcp-servers.webp)
+
+The section *Sandbox* of the dialog holds what the server may reach:
+
+![The Sandbox section of the dialog: the switch "Run in the sandbox" switched on, the hint that the server reaches only the hosts below and writes only to its own folder and the folders below, the allowed hosts registry.npmjs.org "for npx" and api.github.com with "Remove", a field with "Add host", the extra folders with "None — the server writes only to its own folder." and "Add folder…", and the hint that adding a host or a folder asks for confirmation.](screenshots/mcp-server-sandbox.webp)
+
+- **Allowed hosts.** The package registry of the launcher comes along by itself — `registry.npmjs.org` for `npx`, PyPI for `uvx` — so the server can be fetched and started. Add every host the server itself talks to, such as `api.github.com`; a pattern such as `*.atlassian.net` covers its subdomains. With no host at all the server has no network.
+- **Extra folders.** The server writes to its own folder, where its downloads and caches go. *Add folder…* lets it write to one more, picked in your system's folder dialog; your home folder, the root and Snotra's own storage are refused, as for a [program](../../safety/sandbox/).
+- **Run in the sandbox.** Switch it off only for a server that cannot work inside, after you have checked where it comes from. It then runs with your full rights, and its row says *Not isolated*.
+
+Adding a host or a folder, or switching the sandbox off, asks in the dialog of your operating system when you save, which names the hosts and folders. Removing one, or switching the sandbox back on, never asks.
+
+Some servers are never isolated, and their row says why:
+
+- A server started with `docker` or `podman` runs in a container, which the sandbox cannot hold — *runs in a container*.
+- On Windows there is no sandbox yet, and on Linux it needs its packages — *no sandbox on this system*.
+
 ## Change the address of a remote server
 
 When you save a new *Server URL* — or switch a server between *Local process* and *Remote* — Snotra **switches the server off and forgets its list of tools**. The dialog says so before you save. Whatever you allowed for the old address does not carry over to a new one. Click *Test connection* to see what the new address offers, then switch the server on in the list.
 
 ## When Snotra asks again before saving
 
-[since 1.27.1] A local server asks again whenever what it starts changes: the command, an argument, the working directory or an environment variable — one added, one removed, or a new value. Switching the server on or off, a new display name and its tools never ask. A remote server never asks either: it starts nothing on your computer, and each of its tool calls is approved on a card.
+[since 1.27.1] A local server asks again whenever what it starts changes: the command, an argument, the working directory or an environment variable — one added, one removed, or a new value. [since 1.36] So does a change that gives it more room in the sandbox: a new host, a new folder, or the sandbox switched off. Switching the server on or off, a new display name, its tools, removing a host or a folder and switching the sandbox back on never ask. A remote server never asks either: it starts nothing on your computer, and each of its tool calls is approved on a card.
 
 ## Import from another app
 
@@ -79,6 +102,9 @@ A server that does not start, cannot be reached or crashes does not break the ch
 
 - ***Not saved: you did not allow the program to start.*** — you chose *Cancel* in the dialog of your operating system. Check the command, then save again and choose *Allow program*.
 - ***… could not be started …*** — the command of a local server is not found or exits at once. *Test connection* shows what the server printed; often the program behind the command (Node.js, Docker) is missing, or a token is.
+- **The row says *The sandbox refused a connection to …*** [since 1.36] — the server tried to reach a host that is not on its list. If it needs that host, click *Allow host…*: the dialog opens with the host added, and *Save* asks for your confirmation.
+- **The row says *The sandbox refused access to …*** — the server tried to read or write outside what the sandbox lets it. A folder it has to write to goes under *Extra folders*; a protected location such as `~/.ssh` stays closed.
+- **A server that worked before 1.36 fails to start.** It now runs in the sandbox. Look at the row for a refused host or folder first; only if it cannot work inside at all, switch *Run in the sandbox* off in its dialog.
 - ***… not authorised (401) …*** — the token in the headers is missing, wrong or expired. Enter it again under *Headers*.
 - ***… asks for a sign-in (OAuth) …*** — the service wants an OAuth sign-in, which Snotra does not support yet. Look in its documentation for an API key or a personal token.
 - ***… refused access (403) …*** — the token is valid but lacks the rights, or the service does not accept requests from your network.

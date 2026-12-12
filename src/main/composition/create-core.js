@@ -517,9 +517,9 @@ function createCore({
     spawn: childProcess.spawn,
     readShellPath: async () => (await shellRunnerService.detect()).path || '',
     clientInfo: { name: APP_NAME, version: getAppVersion() },
-    // Der Tool-Katalog wird mitgeschrieben, damit die Einstellungen ihn auch
-    // dann zeigen, wenn der Server nicht laeuft (Issue #170).
+    // The catalogue is kept so Settings can show it while the server is off (#170).
     rememberTools: (id, names) => mcpConfigStore.updateMcpServerKnownTools(id, names),
+    ...require('../services/mcp-sandbox-network').mcpSandboxDeps({ sandbox: sandboxService, os, path, userDataPath }), // #1272
   });
   const mcpAdapter = createMcpAdapter({ mcpService });
   const mcpSecrets = createMcpSecretsPort(storage);
@@ -536,7 +536,7 @@ function createCore({
 
   // What Settings › MCP reads and does, and the take-over of the saved
   // servers (#108); statuses go out masked (CR-B14-01).
-  const mcpSettings = createMcpSettings({ mcpService, mcpAdapter, mcpConfigStore, mcpSecrets, ownSecrets, uiPrefsStore });
+  const mcpSettings = createMcpSettings({ mcpService, mcpAdapter, mcpConfigStore, mcpSecrets, ownSecrets, uiPrefsStore, platform: process.platform });
 
   // Folder skills come from the workspace and the home folder.
   const skillsService = createSkillsService({ fs, path, os, systemSkillsDir });

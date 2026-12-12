@@ -59,6 +59,14 @@ Streamable HTTP) · eingebauten Workspace-Werkzeugen · jedem CLI auf deinem Rec
   statt zu raten. Würde ein ausgeschalteter Skill oder ein Tool helfen, kann es
   vorschlagen, ihn für den Chat einzuschalten – auf einer Karte, die du annimmst
   oder ablehnst; deine Einstellungen bleiben, wie sie sind.
+- **Große Aufgaben gehen an einen Sub-Agenten.** Eine abgeschlossene Aufgabe –
+  etwa eine Reihe von Dateien durchzulesen – kann das Modell an einen
+  Sub-Agenten mit eigenem Gesprächsverlauf abgeben. In den Chat kommt nur das
+  Ergebnis zurück, lange Lesestrecken füllen also nicht seinen Kontext. Die
+  Aufgabe bekommt eine eigene Karte mit aktuellem Schritt, Zeit und Kosten;
+  *Aufgabe stoppen* beendet nur die Aufgabe, nicht den Chat. Der Sub-Agent hat
+  die Tools, den Modus und die Freigabekarten des Chats
+  ([Handbuch](https://docs.snotra-ai.dev/de/chatting/delegate-tasks/)).
 - **Deine Modelle, deine Schlüssel.** Cloud- und lokale Modelle stehen in einer
   Liste nebeneinander; du wechselst je Unterhaltung. Schlüssel liegen in der
   Verschlüsselung des Betriebssystems. Neben dem Token-Zähler zeigt jeder Chat,

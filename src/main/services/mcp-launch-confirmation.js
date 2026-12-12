@@ -15,9 +15,15 @@
  * whether to ask, from the masked list the window sees; the store, under its
  * lock, from what is on disk. Each brings the server it had before in the
  * same shape (`McpLaunchBefore`), so the two cannot disagree.
+ *
+ * Since #1272 a local server runs in the sandbox. What widens it needs a
+ * receipt too, bound to the same subject: switching the sandbox off, a host
+ * its proxy is to let through, a folder it is to write. Switching it back on
+ * and removing a host or a folder only take rights away and need none, like
+ * switching the sandbox for commands back on.
  */
 
-const { MCP_TRANSPORTS } = require('../../shared/contracts/mcp');
+const { MCP_TRANSPORTS, normalizeMcpSandbox } = require('../../shared/contracts/mcp');
 
 /** @typedef {import('../../shared/contracts/mcp').McpServerConfig} McpServerConfig */
 /** @typedef {import('../../shared/contracts/mcp').McpSecretInputEntry} McpSecretInputEntry */
@@ -32,11 +38,12 @@ const { MCP_TRANSPORTS } = require('../../shared/contracts/mcp');
  * @property {string[]} [args]
  * @property {string|null} [cwd]
  * @property {Record<string, { secret: boolean, value?: string }>} env
+ * @property {import('../../shared/contracts/mcp').McpSandboxSettings} sandbox
  */
 
 /**
  * @param {{ transport: string, command?: string, args?: string[], cwd?: string|null,
- *   env?: Record<string, { enc?: unknown, value?: unknown } | null | undefined> }|null|undefined} stored
+ *   env?: Record<string, { enc?: unknown, value?: unknown } | null | undefined>, sandbox?: unknown }|null|undefined} stored
  *   a server as the store keeps it: env values `{ enc }` or `{ value }`
  * @returns {McpLaunchBefore|null}
  */
@@ -49,12 +56,15 @@ function launchBeforeFromStored(stored) {
       ? { secret: true }
       : { secret: false, value: typeof entry?.value === 'string' ? entry.value : '' };
   }
-  return { transport: stored.transport, command: stored.command, args: stored.args, cwd: stored.cwd, env };
+  return {
+    transport: stored.transport, command: stored.command, args: stored.args, cwd: stored.cwd, env,
+    sandbox: normalizeMcpSandbox(stored.sandbox),
+  };
 }
 
 /**
  * @param {{ transport: string, command?: string, args?: string[], cwd?: string|null,
- *   env?: import('../../shared/contracts/mcp').McpMaskedEntry[] }|null|undefined} listed
+ *   env?: import('../../shared/contracts/mcp').McpMaskedEntry[], sandbox?: unknown }|null|undefined} listed
  *   a server as the window sees it: env a masked list of `{ key, secret, value? }`
  * @returns {McpLaunchBefore|null}
  */
@@ -68,7 +78,25 @@ function launchBeforeFromListed(listed) {
       ? { secret: true }
       : { secret: false, value: typeof entry.value === 'string' ? entry.value : '' };
   }
-  return { transport: listed.transport, command: listed.command, args: listed.args, cwd: listed.cwd, env };
+  return {
+    transport: listed.transport, command: listed.command, args: listed.args, cwd: listed.cwd, env,
+    sandbox: normalizeMcpSandbox(listed.sandbox),
+  };
+}
+
+/**
+ * Whether the sandbox settings of a save give the server more than it had:
+ * the sandbox switched off, a host or a folder that was not there (#1272).
+ *
+ * @param {unknown} next
+ * @param {unknown} before
+ */
+function sandboxWidened(next, before) {
+  const after = normalizeMcpSandbox(next);
+  const was = normalizeMcpSandbox(before);
+  if (!after.enabled && was.enabled) return true;
+  return after.hosts.some((host) => !was.hosts.includes(host))
+    || after.folders.some((folder) => !was.folders.includes(folder));
 }
 
 /**
@@ -109,6 +137,7 @@ function mcpLaunchNeedsConfirmation(value, envEntries, before) {
   if (value.command !== before.command) return true;
   if ((value.cwd || '') !== (before.cwd || '')) return true;
   if (!sameList(value.args, before.args)) return true;
+  if (sandboxWidened(value.sandbox, before.sandbox)) return true;
   const entries = Array.isArray(envEntries) ? envEntries : [];
   const beforeKeys = Object.keys(before.env || {});
   if (entries.length !== beforeKeys.length) return true;
@@ -130,10 +159,15 @@ function mcpLaunchSubject(value, envEntries) {
     env.push([entry.key, entry.secret === true, entry.keep ? null : entry.value]);
   }
   env.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return JSON.stringify([value?.id, value?.command, value?.args || [], value?.cwd || '', env]);
+  const sandbox = normalizeMcpSandbox(value?.sandbox);
+  return JSON.stringify([
+    value?.id, value?.command, value?.args || [], value?.cwd || '', env,
+    [sandbox.enabled, sandbox.hosts, sandbox.folders],
+  ]);
 }
 
 module.exports = {
+  sandboxWidened,
   launchBeforeFromStored,
   launchBeforeFromListed,
   mcpLaunchNeedsConfirmation,
