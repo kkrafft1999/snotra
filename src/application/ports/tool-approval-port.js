@@ -39,6 +39,8 @@
  * @property {object} [sandbox]  `sandbox` checkpoint: what the card shows and may open (#792)
  * @property {boolean} [workspaceAllowed]  `sandbox` checkpoint: whether "for this workspace" is offered (#946)
  * @property {string} [workspaceRoot]  `sandbox` checkpoint with `workspaceAllowed`: the folder the hosts are kept open for (#946)
+ * @property {{ path: string, name: string, script?: { interpreter: string, sha256: string } }} [workspaceProgram]
+ *   `sandbox` checkpoint with `workspaceAllowed`: the program the card keeps an allowance for (#1471); without it hosts are kept
  * @property {object} [config]  `config` checkpoint: the proposal the card shows (#774)
  * @property {boolean} [knowledge]  a write to a knowledge file: asked in every mode, once at a time (#1319)
  * @property {boolean} [knowledgeWarning]  the chat met a likely injection, or the folder's text a covert signal (#1280)
@@ -51,7 +53,7 @@
 /**
  * @typedef {Object} ToolApprovalOutcome
  * @property {'allow-once'|'allow-session'|'allow-always'|'allow-workspace'|'deny'} [response]
- *   absent when the request was `invalidated`; `allow-workspace` only on a connection card (#946)
+ *   absent when the request was `invalidated`; `allow-workspace` only on a sandbox card that offered it (#946, #1461, #1471)
  * @property {boolean} [invalidated]  Anfrage verfallen (Abbruch, Fenster zu, Kontextwechsel, keine UI)
  * @property {string} [reason]  PERMISSION_DENIAL_REASONS-Wert bei invalidated
  * @property {string} [requestId]

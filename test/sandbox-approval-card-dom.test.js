@@ -340,7 +340,8 @@ test('a connection card main offers it for: "For this workspace" answers with th
 
   page.resolve({ requestId: 'w1', response: 'allow-workspace' });
   assert.equal(card('w1').querySelector('.chat-approval-card__result').textContent,
-    'Allowed for this workspace The connection goes through, and the command carries on.');
+    'Allowed for this workspace The connection goes through, and the command carries on. '
+    + 'Kept as hosts of this workspace; you can remove them under Settings › Tools › Security.');
 }));
 
 test('without main\'s offer, or in "Always ask", there is no "For this workspace" (#946)', withDom(async () => {
@@ -360,6 +361,81 @@ test('the box under the tool log says a connection was kept for the workspace (#
   }]));
   const entry = box.querySelector('.chat-sandbox-blocked-entry');
   assert.equal([...entry.children].at(-1).textContent, 'Allowed while the command waited · this workspace');
+}));
+
+// ── "Always for this workspace" as a program allowance (#1471) ─────────────
+
+test('a write card main offers it for: the note says it becomes a program allowance, with the chosen folder', withDom(async () => {
+  const page = await mount();
+  const settingsOpened = [];
+  document.addEventListener('snotra:open-sandbox-settings', () => settingsOpened.push(true));
+  page.request(dto('p1', { workspaceAllowed: true, workspaceProgram: { name: 'prisma', script: false } }));
+  const el = card('p1');
+  const [, duration] = el.querySelectorAll('.chat-approval-card__choice');
+  assert.deepEqual([...duration.querySelectorAll('.chat-approval-card__option')].map((o) => o.textContent),
+    ['Only this run', 'For this session', 'Always for this workspace']);
+  const note = el.querySelector('.chat-approval-card__keep');
+  assert.equal(note.hidden, true, 'nothing until it is picked');
+  const workspace = el.querySelector('input[value="workspace"]');
+  assert.equal(workspace.getAttribute('aria-describedby'), note.id);
+  workspace.click();
+  assert.equal(note.hidden, false);
+  assert.equal(note.querySelector('.chat-approval-card__keep-lead').textContent,
+    'Kept as a program allowance for prisma, in this workspace only:');
+  assert.equal(note.querySelector('.chat-approval-card__keep-lead code').textContent, 'prisma');
+  assert.deepEqual([...note.querySelectorAll('li')].map((li) => li.textContent), ['may write in ~/Library/Caches/prisma/engines/5.22.0']);
+  // The note follows the folder picked above it.
+  el.querySelectorAll('.chat-approval-card__choice')[0].querySelectorAll('input')[1].click();
+  assert.deepEqual([...note.querySelectorAll('li')].map((li) => li.textContent), ['may write in ~/Library/Caches/prisma/engines']);
+  assert.equal(note.querySelector('.chat-approval-card__keep-remove').textContent, 'You can remove it under Settings › Tools › Security.');
+  note.querySelector('.chat-approval-card__keep-link').click();
+  assert.equal(settingsOpened.length, 1);
+  el.querySelector('input[value="session"]').click();
+  assert.equal(note.hidden, true, 'gone again for a shorter duration');
+
+  el.querySelector('input[value="workspace"]').click();
+  el.querySelector('.chat-approval-card__actions button[data-response="allow-once"]').click();
+  assert.deepEqual(page.calls.at(-1), {
+    requestId: 'p1', response: 'allow-workspace', extra: { sandboxPaths: [`${HOME}/Library/Caches/prisma/engines`] },
+  });
+  page.resolve({ requestId: 'p1', response: 'allow-workspace' });
+  assert.match(card('p1').querySelector('.chat-approval-card__result').textContent,
+    /Kept as a program allowance for prisma in this workspace; you can remove it under Settings › Tools › Security\.$/);
+}));
+
+test('a helper script and a connection: the note names the script and the host without its port', withDom(async () => {
+  const page = await mount();
+  const request = dto('p2', { workspaceAllowed: true, workspaceProgram: { name: 'lauf.py', script: true } });
+  request.sandbox.entries.push({ kind: 'network', target: 'binaries.prisma.sh:443', count: 1, allow: ['binaries.prisma.sh:443', '*.prisma.sh'] });
+  page.request(request);
+  const el = card('p2');
+  el.querySelector('input[value="workspace"]').click();
+  const note = el.querySelector('.chat-approval-card__keep');
+  assert.match(note.querySelector('.chat-approval-card__keep-lead').textContent, /helper script lauf\.py, in this workspace only and as long as its content stays the same/);
+  assert.deepEqual([...note.querySelectorAll('li')].map((li) => li.textContent),
+    ['may write in ~/Library/Caches/prisma/engines/5.22.0', 'may connect to binaries.prisma.sh']);
+}));
+
+test('a write card without main\'s offer keeps run and session only, and no note (#1471)', withDom(async () => {
+  const page = await mount();
+  page.request(dto('p3'));
+  assert.equal(card('p3').querySelector('input[value="workspace"]'), null);
+  assert.equal(card('p3').querySelector('.chat-approval-card__keep'), null);
+}));
+
+test('the box under the tool log says where "for this workspace" put it (#1471)', withDom(async () => {
+  const { buildSandboxBlockedBox, blockedRunsOf } = await importRenderer('chat', 'sandboxBlocked.js');
+  const run = (decision) => buildSandboxBlockedBox(blockedRunsOf([{
+    line: 'Shell: prisma generate',
+    tool: 'shell_execute',
+    sandboxBlocked: { entries: [{ kind: 'write', target: `${HOME}/.cache/prisma`, count: 1 }], moreEntries: 0, total: 1, raw: [] },
+    sandboxDecision: { outcome: 'allowed', paths: [{ kind: 'write', path: `${HOME}/.cache/prisma` }], retry: { exitCode: 0 }, ...decision },
+  }]));
+  const notes = (box) => [...box.querySelectorAll('.chat-sandbox-blocked-note')].map((n) => n.textContent);
+  assert.ok(notes(run({ duration: 'workspace', program: 'prisma' }))
+    .includes('Kept as a program allowance for prisma in this workspace. You can remove it in the sandbox settings.'));
+  assert.ok(notes(run({ duration: 'workspace' })).includes('Kept as hosts of this workspace. You can remove them in the sandbox settings.'));
+  assert.equal(notes(run({ duration: 'session' })).some((n) => n.startsWith('Kept')), false);
 }));
 
 // ── A file tool outside the open folder (#792, step 4) ──────────────────────

@@ -132,7 +132,7 @@ const {
  *
  * What a card's answer comes to (`askUser`): an answer, or a lapse.
  * @typedef {{ response?: string, reason?: string, invalidated?: boolean, ruleId?: string,
- *   sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string } }} CardAnswer
+ *   sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string }, keptProgram?: string }} CardAnswer
  *
  * Why a call was refused, for the audit entry and the message to the model.
  * @typedef {{ reason?: string, ruleId?: string, riskClasses?: string[]|null, mode?: string,
@@ -2277,16 +2277,30 @@ function createChatEngine({
           // Since #1461 also on the card before reading outside the open
           // folder — reading only, and nothing that may hold credentials:
           // writing there stays an exception for the call or the session.
+          //
+          // Since #1471 also after a run that needed room to write: kept as a
+          // program allowance for this workspace, bound to the program's file
+          // (or a helper script's content), never to the folder alone — and
+          // only where an allowance could apply at all, one program on its
+          // own. Its connections go into the same allowance. A blocked read
+          // after a run is always a location with credentials, which is never
+          // kept (#1461), so such a card keeps run and session only.
           const entries = Array.isArray(sandbox.entries) ? sandbox.entries : [];
+          const candidate = plan.sandbox?.allowanceCandidate || null;
+          const keepsProgram = sandbox.before !== true
+            && !!candidate
+            && entries.some((e) => e.kind === 'write')
+            && entries.every((e) => e.kind === 'write' || e.kind === 'network');
           const keepable = sandbox.before === true
             ? entries.every((e) => e.kind === 'read' && e.sensitive !== true)
-            : entries.every((e) => e.kind === 'network');
+            : entries.every((e) => e.kind === 'network') || keepsProgram;
           request.workspaceAllowed = request.sessionAllowed
             && !!workspaceRoot
             && policy.encryptionAvailable === true
             && entries.length > 0
             && keepable;
           if (request.workspaceAllowed && workspaceRoot) request.workspaceRoot = workspaceRoot;
+          if (request.workspaceAllowed && keepsProgram && candidate) request.workspaceProgram = candidate;
         }
         entry.permission = createPermissionAuditEntry({
           decision: POLICY_DECISIONS.ASK,
@@ -2352,6 +2366,10 @@ function createChatEngine({
           return {
             response,
             sandboxPaths: Array.isArray(outcome.sandboxPaths) ? outcome.sandboxPaths : [],
+            // Kept as a program allowance (#1471): for which program.
+            ...(response === APPROVAL_RESPONSES.ALLOW_WORKSPACE && request.workspaceProgram
+              ? { keptProgram: request.workspaceProgram.name }
+              : {}),
           };
         }
         if (outcome.response === APPROVAL_RESPONSES.ALLOW_SESSION && request.sessionAllowed) {
@@ -2947,17 +2965,22 @@ function createChatEngine({
         const retry = await executeWith(grants);
         const retried = parseToolOutput(retry?.output);
         const retryBlocked = normalizeSandboxBlocked(retry?.sandboxBlocked);
+        const keptProgram = duration === 'workspace' && typeof answer.keptProgram === 'string' ? answer.keptProgram : '';
         entry.sandboxDecision = {
           outcome: 'allowed',
           duration,
           paths: chosen,
+          ...(keptProgram ? { program: keptProgram } : {}),
           retry: {
             exitCode: integerOrNull(retried?.exit_code),
             ...(retryBlocked ? { blocked: retryBlocked } : {}),
           },
         };
         const allowedWhat = describeSandboxEntries(chosen.map((c) => ({ kind: c.kind, target: c.path })));
-        const note = `The user allowed ${allowedWhat} ${SANDBOX_DURATION_TEXT[duration]}, `
+        const how = keptProgram
+          ? `for every run of ${keptProgram} in this workspace (kept as a program allowance)`
+          : SANDBOX_DURATION_TEXT[duration];
+        const note = `The user allowed ${allowedWhat} ${how}, `
           + 'and the command ran a second time. This is the result of that second run'
           + (retryBlocked ? '; the sandbox refused something again, see <sandbox_blocked>.' : '.');
         // The first refusal is on the entry; the retry's goes with the decision.
