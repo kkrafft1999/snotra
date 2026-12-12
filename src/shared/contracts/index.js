@@ -145,6 +145,7 @@ const {
   createDeltaEvent,
   createToolLineEvent,
   createPhaseEvent,
+  createTaskProgressEvent,
   createReasoningEvent,
   createRunEndEvent,
   createWorkspaceFileWrittenEvent,
@@ -164,6 +165,12 @@ const {
   INJECTION_FLAG_SOURCES,
   normalizeInjectionFlag,
 } = require('./injection-flag');
+const {
+  DELEGATE_TASK_TOOL,
+  DELEGATED_TASK_LIMITS,
+  DELEGATED_TASK_STATUS,
+  normalizeDelegatedTask,
+} = require('./delegated-task');
 const {
   createWorkspaceTreeChangedEvent,
   MAX_TREE_CHANGED_DIRECTORIES,
@@ -519,6 +526,7 @@ module.exports = {
   createDeltaEvent,
   createToolLineEvent,
   createPhaseEvent,
+  createTaskProgressEvent,
   createReasoningEvent,
   createRunEndEvent,
   createWorkspaceFileWrittenEvent,
@@ -531,6 +539,10 @@ module.exports = {
   INJECTION_SIGNAL_KINDS,
   INJECTION_FLAG_SOURCES,
   normalizeInjectionFlag,
+  DELEGATE_TASK_TOOL,
+  DELEGATED_TASK_LIMITS,
+  DELEGATED_TASK_STATUS,
+  normalizeDelegatedTask,
   createPermissionProgressEvent,
   isChatErrorCode,
   isChatPhase,

@@ -516,6 +516,8 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
     knowledgeWarning: dto.knowledge === true && dto.knowledgeWarning === true ? t('approval.warning.knowledge') : '',
     // A remember card: kind and reader as pills (#1276).
     remember: buildRememberView(dto),
+    // A step of a delegated task names its task (#264).
+    task: typeof dto.task === 'string' ? dto.task : '',
     preview: null,
     actions: {
       once: { response: APPROVAL_RESPONSES.ALLOW_ONCE, label: t('approval.action.once'), enabled: true },

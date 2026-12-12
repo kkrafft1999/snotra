@@ -839,9 +839,11 @@ function sanitizeKnowledgeChange(raw) {
  * @property {ApprovalCheckpoint} [checkpoint]
  * @property {SandboxApproval} [sandbox]
  * @property {true} [workspaceAllowed]
+ * @property {{ name: string, script: boolean }} [workspaceProgram]  kept as a program allowance (#1471)
  * @property {ConfigProposal} [config]
  * @property {boolean} [knowledge]  a card about a knowledge file (#1319)
  * @property {boolean} [knowledgeWarning]
+ * @property {string} [task]  the title of the delegated task the step belongs to (#264)
  * @property {{ files: Array<{ path: string, status: string }> }} [knowledgeChange]
  * @property {Record<string, unknown>} [knowledgeCard]  a `remember` card (#1276)
  * @property {true} [alwaysAllowed]
@@ -860,6 +862,7 @@ function sanitizeKnowledgeChange(raw) {
  * @param {string} [request.mode]
  * @param {boolean} [request.sessionAllowed]
  * @param {boolean} [request.workspaceAllowed]
+ * @param {unknown} [request.workspaceProgram]  the program "Always for this workspace" keeps an allowance for (#1471)
  * @param {string} [request.sessionScopeLabel]
  * @param {unknown} [request.sessionScope]  a message descriptor
  * @param {string} [request.providerLabel]
@@ -875,6 +878,7 @@ function sanitizeKnowledgeChange(raw) {
  * @param {boolean} [request.knowledgeWarning]  with the warning of #1280
  * @param {unknown} [request.knowledgeChange]  `knowledge` checkpoint: what a command changed
  * @param {unknown} [request.knowledgeCard]  a `remember` card (#1276)
+ * @param {unknown} [request.task]  the title of the delegated task that asks (#264)
  * @returns {ToolApprovalRequestDto}
  */
 function createToolApprovalRequestDto({
@@ -887,6 +891,7 @@ function createToolApprovalRequestDto({
   mode,
   sessionAllowed,
   workspaceAllowed,
+  workspaceProgram,
   sessionScopeLabel,
   sessionScope,
   providerLabel,
@@ -902,6 +907,7 @@ function createToolApprovalRequestDto({
   knowledgeWarning,
   knowledgeChange,
   knowledgeCard,
+  task,
 } = {}) {
   const classes = normalizeRiskClasses(riskClasses) || [];
   /** @type {ToolApprovalRequestDto} */
@@ -937,6 +943,14 @@ function createToolApprovalRequestDto({
   if (sandboxView) dto.sandbox = sandboxView;
   // "For this workspace" on a connection card (#946); the root stays in main.
   if (sandboxView && workspaceAllowed === true) dto.workspaceAllowed = true;
+  // …kept as a program allowance (#1471): only the name goes to the card; the
+  // program's file, and a script's fingerprint, stay in main.
+  if (dto.workspaceAllowed && workspaceProgram && typeof workspaceProgram === 'object') {
+    const program = /** @type {{ name?: unknown, script?: unknown }} */ (workspaceProgram);
+    if (typeof program.name === 'string' && program.name) {
+      dto.workspaceProgram = { name: program.name.slice(0, MAX_TOOL_NAME_CHARS), script: !!program.script };
+    }
+  }
   // A proposal to switch a skill or tool for the chat (#774).
   const configView = checkpoint === 'config' ? sanitizeConfigProposal(config) : null;
   if (configView) dto.config = configView;
@@ -947,6 +961,8 @@ function createToolApprovalRequestDto({
     const card = sanitizeKnowledgeCard(knowledgeCard);
     if (card) dto.knowledgeCard = card;
   }
+  // A step of a delegated task says which task asks (#264).
+  if (typeof task === 'string' && task.trim()) dto.task = task.trim().slice(0, 120);
   const changeView = checkpoint === 'knowledge' ? sanitizeKnowledgeChange(knowledgeChange) : null;
   if (changeView) dto.knowledgeChange = changeView;
   // "Always allow this command in this workspace" (#121): whether the card

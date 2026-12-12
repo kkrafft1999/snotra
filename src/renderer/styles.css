@@ -3748,6 +3748,215 @@ button.chat-change-file:hover {
  * neutral for the same reason: amber means "runs without isolation", red a
  * real error, and a best-effort hint is neither. The icon and the words carry
  * the warning; the excerpt shows what was found, as a quote. */
+/* ── Delegated tasks (#264) ───────────────────────────────────────────────────
+ * One card per task right under the tool log: status pill, title, stop; then
+ * the step running now, the count, the time and the cost; folded, the steps
+ * and the answer. Flat like every chat surface; the running pill is the one
+ * accent, and a failed task carries red text with the word "Failed". */
+.chat-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+
+.chat-task {
+  padding: 10px 14px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface);
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+.chat-task-head {
+  display: flex;
+  /* A long title wraps; pill and stop stay level with its first line. */
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chat-task-pill {
+  flex-shrink: 0;
+  margin-top: 1px;
+  padding: 3px 9px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-font-size-xs);
+  font-weight: var(--ds-font-weight-bold);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.chat-task[data-status="running"] .chat-task-pill {
+  /* The primary pair: white on blue in light, dark ink on the lighter blue in dark. */
+  border-color: var(--ds-btn-primary-bg);
+  background: var(--ds-btn-primary-bg);
+  color: var(--ds-btn-primary-fg);
+}
+
+.chat-task[data-status="failed"] .chat-task-pill {
+  border-color: var(--ds-error-border);
+  background: var(--ds-error-bg);
+  color: var(--ds-error);
+}
+
+.chat-task-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 2px;
+  font-weight: var(--ds-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.chat-task-stop {
+  flex-shrink: 0;
+  min-height: var(--ds-touch-min);
+  padding: 0 12px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: var(--ds-font-weight-medium);
+  cursor: pointer;
+  transition: border-color var(--ds-motion-fast);
+}
+
+.chat-task-stop:hover:not(:disabled) {
+  border-color: var(--ds-grey-muted);
+}
+
+.chat-task-stop:disabled {
+  cursor: default;
+  color: var(--text-muted);
+}
+
+.chat-task-stop[hidden] {
+  display: none;
+}
+
+.chat-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+.chat-task-current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-task-facts {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.chat-task-elapsed,
+.chat-task-cost {
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-task-error {
+  margin: 6px 0 0;
+  color: var(--ds-error);
+  overflow-wrap: anywhere;
+}
+
+.chat-task-details {
+  margin-top: 6px;
+}
+
+.chat-task-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--ds-touch-min);
+  list-style: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.chat-task-summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-task-summary:hover {
+  color: var(--text-primary);
+}
+
+.chat-task-chevron {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--ds-motion-medium) ease-out;
+}
+
+.chat-task-details[open] .chat-task-chevron {
+  transform: rotate(90deg);
+}
+
+.chat-task-earlier {
+  margin: 2px 0 0 18px;
+  color: var(--text-muted);
+}
+
+.chat-task-steps {
+  margin: 2px 0 0 6px;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-left: 1px solid var(--ds-grey-divider);
+}
+
+.chat-task-step {
+  padding: 2px 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.chat-task-result {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-grey-card);
+}
+
+.chat-task-result-label {
+  margin: 0 0 2px;
+  font-weight: var(--ds-font-weight-bold);
+  color: var(--text-muted-strong);
+}
+
+.chat-task-result-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+
+.chat-task [hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-task-chevron {
+    transition: none;
+  }
+}
+
 .chat-injection-flag {
   margin: 2px 0 8px;
   padding: 10px 12px;
@@ -13672,6 +13881,49 @@ select.modal-input {
 }
 
 .chat-sandbox-blocked-settings-link:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-offset);
+}
+
+/* What "for this workspace" keeps on a sandbox card, and where (#1471). */
+.chat-approval-card__keep {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-grey-card);
+  font-size: var(--ds-font-size-md);
+}
+
+.chat-approval-card__keep[hidden] {
+  display: none;
+}
+
+.chat-approval-card__keep-lead,
+.chat-approval-card__keep-remove {
+  margin: 0;
+}
+
+.chat-approval-card__keep-list {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.chat-approval-card__keep code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.chat-approval-card__keep-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ds-blue);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.chat-approval-card__keep-link:focus-visible {
   outline: var(--ds-focus-ring);
   outline-offset: var(--ds-focus-offset);
 }

@@ -34,7 +34,7 @@ Commands run in your login shell on macOS and Linux (zsh, bash …), with the `P
 **A workspace** shows, from top to bottom:
 
 - the sandbox switch, as a tile that says whether runs there are isolated,
-- *Programs with more room*: its own, and those for all workspaces, marked *All workspaces*,
+- *Programs with more room*: its own — [since 1.36] also those a sandbox card kept with *Always for this workspace* — and those for all workspaces, marked *All workspaces*,
 - *Hosts kept open*: its own, and those for all workspaces, marked the same way,
 - *Reset sandbox for this workspace*,
 - for the open workspace only, *This session*: what cards allowed *For this session* in its chats.
@@ -73,10 +73,14 @@ What it does not do: it does not stop a run from *reading* your other files, and
 
 1. Check what was blocked, how the run went and what the command reported.
 2. Under *Allow writing in*, choose exactly what was blocked or the folder one level up — the program's cache rather than the subfolder of one version.
-3. Under *How long*, choose *Only this run* or *For this session*.
+3. Under *How long*, choose *Only this run* or *For this session* — or [since 1.36] *Always for this workspace*, where the card offers it, see [Keep the room for a program](#when-the-sandbox-blocks-something) below.
 4. Click *Allow and run again*, or *Deny*. *Esc* denies as well.
 
 **What happens.** Allowed, the command runs a second time, from the start, with exactly that path opened; the sandbox stays on for everything else. Whatever the command already did the first time happens again. The box then says how the second run went. Allowed *for this session*, later commands and Python runs in the same chat get the path without asking; it is listed among the session allowances — under *Settings › Tools › Autonomy*, and with the folder under *Settings › Tools › Security*, *This session* — where you can revoke it, and it ends with the chat, a change of mode or a restart. Denied or not answered, the command does not run again, and the model is told to tell you what was blocked instead of working around it.
+
+**Keep the room for a program.** [since 1.36] When a write was blocked and the command runs one program on its own — a build tool, a formatter, a helper script such as `./build.sh` or `python3 lauf.py` — the card also offers *Always for this workspace*. Picked, a note below it says what will be kept: a [program allowance](#give-one-program-more-room) for that program in this workspace, the folder you chose to write in and any host the same card asked about, and that you can remove it under [*Settings › Tools › Security*](#set-up-the-sandbox). The operating system asks you to confirm, naming the program and the folder. From then on that program writes there and reaches those hosts in this folder without a card — in every chat, also after a restart — and nothing else gets the room. If the program already has an allowance here, the folder and hosts are added to it. A helper script is kept by its content, as one added in the settings: once it changes, it gets nothing until you confirm it again.
+
+The choice is not offered for a command with chaining or pipes, for a program that only starts others (`env`, `xargs`, `sudo`, an interpreter without a script), for Python runs, for a read of a protected location — such a place holds credentials and is never kept — not in *Always ask*, and only where Snotra can store it encrypted. Cancelling the system dialog leaves the card open. The box under the tool steps says where the grant went.
 
 **After a run that succeeded.** [since 1.35] A command that finished with exit code 0 did its job, so no card asks to run it again — even if the sandbox refused something on the way, as when `git` reads the login keychain it does not need. The box still lists what was refused, and the model is told as well.
 
@@ -144,7 +148,7 @@ Every folder you open for the first time from then on runs without the sandbox, 
 
 ## Give one program more room
 
-Often it is a single program that needs more — a tool whose login has to be refreshed, or `gh` and `terraform` on macOS, which cannot reach the network inside the sandbox. Give that program an allowance instead of switching the sandbox off:
+Often it is a single program that needs more — a tool whose login has to be refreshed, or `gh` and `terraform` on macOS, which cannot reach the network inside the sandbox. Give that program an allowance instead of switching the sandbox off. [since 1.36] For a folder it writes in, *Always for this workspace* on the sandbox card does it for you, see [When the sandbox blocks something](#when-the-sandbox-blocks-something). By hand:
 
 1. In *Settings › Tools › Security*, choose the folder — or *All workspaces* — and click *Add program* under *Programs with more room*.
 2. Under *Program*, enter its name as you type it in the terminal, or its full path. Snotra shows which file it found.

@@ -19,6 +19,7 @@ const {
   normalizeSandboxOutside,
 } = require('../../shared/contracts/chat');
 const { normalizeInjectionFlag } = require('../../shared/contracts/injection-flag');
+const { DELEGATED_TASK_STATUS, normalizeDelegatedTask } = require('../../shared/contracts/delegated-task');
 const { normalizeSessionCost } = require('../../shared/contracts/cost');
 const { normalizeTaskKind } = require('../../shared/contracts/task-kind');
 const { createMessage, isMessage } = require('../../shared/contracts/message');
@@ -48,6 +49,7 @@ const { normalizeMessageOrigin } = require('../../shared/contracts/remote/messag
  *   sandboxOutside?: import('../../shared/contracts/chat').SandboxOutsideEntry[],
  *   injectionFlag?: import('../../shared/contracts/injection-flag').InjectionFlag,
  *   answeredBy?: { kind: string, client: string },
+ *   task?: import('../../shared/contracts/delegated-task').DelegatedTask,
  * }} StoredTraceEntry
  */
 
@@ -389,7 +391,14 @@ function toolTraceEntryForStore(entry, toolCategoryOf = null) {
   const injectionFlag = normalizeInjectionFlag(fields.injectionFlag);
   // Who answered the call's card, when it was the phone (#1197).
   const answeredBy = normalizeMessageOrigin(fields.answeredBy);
-  if (!tool && !skill && !permission && !round && !schema && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy) return line;
+  // A delegated task (#264): its steps as lines, its answer, its cost. One
+  // stored while it ran did not finish — kept as stopped, never as running.
+  let task = normalizeDelegatedTask(fields.task);
+  if (task && task.status === DELEGATED_TASK_STATUS.RUNNING) {
+    const { current: _current, ...rest } = task;
+    task = { ...rest, status: DELEGATED_TASK_STATUS.STOPPED };
+  }
+  if (!tool && !skill && !permission && !round && !schema && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && !task) return line;
   /** @type {Exclude<StoredTraceEntry, string>} */
   const out = { line };
   if (tool) out.tool = tool;
@@ -405,6 +414,7 @@ function toolTraceEntryForStore(entry, toolCategoryOf = null) {
   if (sandboxOutside) out.sandboxOutside = sandboxOutside;
   if (injectionFlag) out.injectionFlag = injectionFlag;
   if (answeredBy) out.answeredBy = answeredBy;
+  if (task) out.task = task;
   return out;
 }
 

@@ -32,7 +32,8 @@ const {
 } = require('../../shared/contracts/program-allowances');
 const { createMessage } = require('../../shared/contracts/message');
 const { isRecord } = require('../../shared/runtime/is-record');
-const { createProgramAllowanceMatcher } = require('../../application/permissions/program-allowance-match');
+const { createProgramAllowanceMatcher, INTERPRETER_NAME } = require('../../application/permissions/program-allowance-match');
+const { parseSimpleCommand } = require('../../shared/runtime/simple-command');
 const { PLATFORM_CAPABILITIES } = require('../../shared/contracts/platform-capabilities');
 const { platformSupports } = require('../platforms');
 
@@ -510,7 +511,72 @@ function createProgramAllowances({
       .map((entry) => /** @type {ProgramAllowance} */ (entry).path);
   }
 
-  return { resolveProgram, validateWritePath, prepareEntry, match, locate, fingerprint, scriptPaths };
+  /**
+   * Programs that run whatever they are handed (#1471): an allowance for one
+   * of them would give every command it starts the same room, so a card
+   * never offers it. An interpreter is allowed only with a script file.
+   */
+  const LAUNCHERS = new Set(['env', 'sudo', 'doas', 'xargs', 'nohup', 'time', 'nice', 'command', 'exec', 'builtin',
+    'eval', 'timeout', 'caffeinate', 'arch', 'open', 'osascript', 'npx', 'pnpx', 'bunx', 'uvx', 'pipx', 'watch', 'parallel',
+    'script', 'su', 'ssh', 'screen', 'tmux', 'find']);
+
+  /**
+   * The program a shell command line could get an allowance for (#1471),
+   * from the sandbox card after a run that needed more room — or null when
+   * none would apply: the line is more than one program, it writes its output
+   * outside the open folder, it starts a launcher or an interpreter without a
+   * script, or the program cannot be found. The same conditions the matcher
+   * holds the allowance to later, so what the card stores is what the next
+   * run gets.
+   *
+   * @param {{ command?: unknown, cwd?: string|null, workspaceRoot?: string|null }} [params]
+   * @returns {Promise<{ path: string, name: string, script?: { interpreter: string, sha256: string } } | null>}
+   */
+  async function candidateFor({ command, cwd, workspaceRoot = null } = {}) {
+    if (!platformSupports(platform, PLATFORM_CAPABILITIES.EXECUTION_SANDBOX)) return null;
+    if (typeof command !== 'string' || !command.trim()) return null;
+    const parsed = parseSimpleCommand(command, { redirections: true });
+    if (!parsed.ok || parsed.words.length === 0) return null;
+    for (const redirection of parsed.redirections || []) {
+      if (!('target' in redirection) || redirection.target === '/dev/null') continue;
+      if (!(await isFileInFolder(redirection.target, cwd, workspaceRoot))) return null;
+    }
+    const [first, second] = parsed.words;
+    const name = programName(first.value);
+    if (!name || LAUNCHERS.has(name)) return null;
+    const located = await locate(first.value, cwd);
+    if (!located) return null;
+    // An interpreter with a script as its first argument: the script, by its content (#1418).
+    if (INTERPRETER_NAME.test(name)) {
+      const file = second ? await resolveFile(second.value, cwd) : null;
+      if (!file) return null;
+      return scriptCandidate(file, located);
+    }
+    // A script run by its own path (`./lauf.py`): the script as well, read by its first line.
+    if (first.value.includes('/')) {
+      const interpreter = await scriptInterpreter(located);
+      if (interpreter) {
+        const interpreterPath = await locate(interpreter.interpreterWord, home);
+        return interpreterPath ? scriptCandidate(located, interpreterPath) : null;
+      }
+    }
+    const programPath = normalizeAllowancePath(located);
+    return programPath ? { path: programPath, name: programName(programPath) } : null;
+  }
+
+  /**
+   * @param {string} file
+   * @param {string} interpreterPath
+   */
+  async function scriptCandidate(file, interpreterPath) {
+    const scriptPath = normalizeAllowancePath(file);
+    const interpreter = normalizeAllowancePath(interpreterPath);
+    const sha256 = scriptPath ? await fingerprint(scriptPath) : null;
+    if (!scriptPath || !interpreter || !sha256) return null;
+    return { path: scriptPath, name: programName(scriptPath), script: { interpreter, sha256 } };
+  }
+
+  return { resolveProgram, validateWritePath, prepareEntry, match, locate, fingerprint, scriptPaths, candidateFor };
 }
 
 module.exports = { createProgramAllowances };

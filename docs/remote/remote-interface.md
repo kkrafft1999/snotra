@@ -607,6 +607,7 @@ listed together where they share their class.
 | `settings:activateFolder` | mapped in step 2: `workspace.activate` | By id, and refused during a run (R6) |
 | `chat:send` | after #981: `message.send` | The client sends a message, not the history, and the core keeps the turn |
 | `chat:abort` | after #981: `run.abort` | Runs are keyed by window today; a remote client could not reach a run the window started |
+| `chat:stop-task` | desktop | The stop on a delegated task's card (#264); a task belongs to the window's run. A phone stops the whole run with `run.abort` |
 | `chat:getConfiguration` | after #981: `chat.configuration` | Answers for main's chat on screen today, not for a given chat |
 | `settings:setReasoningEffort` | mapped: `chat.setReasoning` (#1304) | For the chat on screen at the desktop; the method names its chat |
 | `toolApproval:subscribe`, `toolApproval:listPending`, `toolApproval:respond` | after #980: `session.hello` capability with `chat.open`, `approval.list`, `approval.respond` | Answers only *allow once* and *deny*; loosening stays with the confirmation port |

@@ -34,7 +34,8 @@ test('fetch_url ist als externes Tool registriert und braucht keinen Ordner (#95
   assert.ok(names.includes('fetch_url'));
   assert.deepEqual(
     registry.getTools({ workspaceOpen: false, skillNames: [] }).map((tool) => tool.function.name),
-    ['fetch_url'],
+    // The task tool (#264) needs no folder either.
+    ['fetch_url', 'delegate_task'],
     'ohne Ordner bleibt der Seitenabruf verfügbar'
   );
 
