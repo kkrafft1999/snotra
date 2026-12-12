@@ -9,7 +9,7 @@
     "main/adapters/openai-image-generation-adapter.js": 4,
     "main/adapters/project-instructions-adapter.js": 1,
     "main/adapters/provider-llm-adapter.js": 1,
-    "main/adapters/tavily-web-search-adapter.js": 2,
+    "main/adapters/tavily-web-search-adapter.js": 1,
     "main/adapters/tool-policy-adapter.js": 1,
     "main/adapters/workspace-tool-adapter.js": 5,
     "main/app-lifecycle.js": 1,

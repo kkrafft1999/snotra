@@ -39,7 +39,7 @@ Was weiter geht und was nicht:
 | Der Chat-Verlauf | Wird unverschlüsselt gespeichert — außer, es liegt schon ein verschlüsselter Verlauf vor. Der bleibt dann für einen Start mit Schlüssel unangetastet, und die Chats dieses Starts werden nicht gespeichert — ein rotes Banner im Chat sagt es, siehe [unten](#wenn-ein-chat-nicht-gespeichert-wird). |
 | Die Modi *Intelligent* und *Immer fragen* | Gehen wie gewohnt. |
 | Der Modus *Auto*, *Diesen Befehl immer erlauben*, dauerhafte Erlaubnisse | Nicht verfügbar: Sie brauchen einen Eintrag, den niemand unbemerkt ändern kann. Siehe [Einen Modus wählen](../../safety/choose-a-mode/). |
-| Keys von MCP-Servern, der Tavily-Key | Lassen sich nicht als Geheimnis speichern. |
+| Keys von MCP-Servern, die Websuche-Keys | Lassen sich nicht als Geheimnis speichern. |
 
 ## Schritte: den Speicher zurückholen
 

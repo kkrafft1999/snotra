@@ -14,7 +14,7 @@ Snotra comes with its own tools for reading, changing, running and searching. Mo
 | *Read* | `list_directory`, `read_file_text`, `read_file_lines`, `list_directory_tree`, `find_files`, `search_in_files`, `stat_path`, `outline_file`, `extract_document_text` (PDF, Word, Excel, PowerPoint), `load_skill` (the instructions of a skill that is on), `load_rule` ([since 1.30] a [rules file](../rules/) that applies at this step), `load_tools` (the full description of an MCP tool, once more than 14 are on), `get_configuration` (which skills and tools this chat has), `search_manual` and `read_manual_page` (this manual), `list_release_notes` (what the versions of Snotra changed), `search_chats` (the earlier chats of the open folder), `propose_config_change` (suggests switching one on or off for this chat — you decide on a card) | yes |
 | *Change* | `write_file_text`, `edit_file`, `apply_patch`, `remember`, `generate_image` | yes — `generate_image` needs an OpenAI key |
 | *Execute* | `shell_execute`, `run_python` | off until you switch them on |
-| *External services* | `fetch_url`, `web_search` | `web_search` needs a Tavily key |
+| *External services* | `fetch_url`, `web_search` | `web_search` needs a key for Tavily or Perplexity |
 
 Each tool can be switched off on its own under *Settings › Tools › Autonomy*, in the row of its risk class. What the classes mean is on [Why Snotra asks before it acts](../../safety/why-snotra-asks/).
 
@@ -35,12 +35,23 @@ Snotra never installs packages by itself; the interpreter you choose decides whi
 
 ## Web search
 
-`web_search` searches the internet through **Tavily** and returns a title, an address and a short excerpt per hit.
+`web_search` searches the internet through a search provider you choose and returns a title, an address and a short excerpt per hit. [since 1.36] You can choose between **Tavily** and **Perplexity**; Tavily is preset.
 
-1. Get a key at [app.tavily.com](https://app.tavily.com); there is a free plan.
-2. Enter it under *Settings › Tools › Setup › Web search › Tavily API key* and click *Save key*.
+| | Tavily | Perplexity |
+| --- | --- | --- |
+| Account | free plan, no payment details | paid account, about $5 per 1,000 searches |
+| Get a key | [app.tavily.com](https://app.tavily.com) | [perplexity.ai/account/api](https://www.perplexity.ai/account/api) |
+| Extra | a short answer next to the hits | — |
+| Your queries | handled by Tavily | Perplexity may keep them and use them to improve its products |
 
-The search query leaves your computer, so in *Smart* Snotra asks before every search. To read a whole page, the model uses `fetch_url`, which needs no key.
+1. Under *Settings › Tools › Setup › Web search*, pick the provider under *Search provider*.
+2. Enter its key in the field below — it is labelled with the provider, *Tavily API key* or *Perplexity API key* — and click *Save key*.
+
+![The web search card with Perplexity chosen and no key of its own; the line below says that a Tavily key is still stored](screenshots/web-search.webp)
+
+Each provider keeps its own key: switching back and forth loses neither, and the line under the buttons says when the other provider still has one. `web_search` always asks the provider that is chosen; with no key for it, the tool is not offered.
+
+The search query leaves your computer, so in *Smart* Snotra asks before every search. With Perplexity, leave personal data out of what you ask the model to search for. The Security page names the provider under *What leaves your computer?* To read a whole page, the model uses `fetch_url`, which needs no key.
 
 ## Image generation
 
@@ -50,5 +61,7 @@ The search query leaves your computer, so in *Smart* Snotra asks before every se
 
 - ***No Python 3 found.*** Install Python 3, or enter the path of your interpreter. The line under the field says where Snotra looked.
 - ***Snotra could not check for Python.*** The search itself failed — it says nothing about whether Python is installed. Close the settings and open them again; Snotra then searches anew.
-- **The model does not search the web.** Without a Tavily key, `web_search` is not offered to the model at all.
+- **The model does not search the web.** Without a key for the chosen provider, `web_search` is not offered to the model at all. A key stored for the other provider does not count — choose that provider, or enter a key for this one.
+- **The model says the Perplexity key was rejected.** Check the key under *Settings › Tools › Setup › Web search*. A new Perplexity account also needs credit before its key works.
+- **The model says Perplexity is limiting the searches.** Too many searches in a short time, or no credit left on the account; try again a little later, or top up the account.
 - **A tool is never used.** Click the skills pill in the chat bar: a missing tool is listed first, with the reason and a button to the setting. Under *Settings › Tools › Autonomy* its row says *Off* or names the tool as switched off.

@@ -16,6 +16,7 @@
 
 const { withRequestTimeout } = require('../services/request-timeout');
 const { WEB_SEARCH_ERROR_CODES, WEB_SEARCH_LIMITS } = require('../../shared/contracts/web-search');
+const { clampMaxResults, clampSnippet, toHit, checkQuery } = require('./web-search-hits');
 const { isRecord } = require('../../shared/runtime/is-record');
 
 /** @typedef {import('../../application/ports/web-search-port').WebSearchResult} WebSearchResult */
@@ -23,51 +24,13 @@ const { isRecord } = require('../../shared/runtime/is-record');
 const TAVILY_ENDPOINT = 'https://api.tavily.com/search';
 const SEARCH_TIMEOUT_MS = 20_000;
 
-/** @param {unknown} raw */
-function clampMaxResults(raw) {
-  const value = Number(raw);
-  if (!Number.isFinite(value)) return WEB_SEARCH_LIMITS.DEFAULT_MAX_RESULTS;
-  return Math.min(WEB_SEARCH_LIMITS.MAX_MAX_RESULTS, Math.max(1, Math.floor(value)));
-}
-
-/** @param {unknown} raw */
-function clampSnippet(raw) {
-  const text = String(raw ?? '').replace(/\s+/g, ' ').trim();
-  if (text.length <= WEB_SEARCH_LIMITS.MAX_SNIPPET_CHARS) return text;
-  return `${text.slice(0, WEB_SEARCH_LIMITS.MAX_SNIPPET_CHARS - 1)}…`;
-}
-
-/**
- * Nur http/https — ein Treffer soll nichts anderes in den Chat tragen.
- * @param {unknown} raw
- * @returns {raw is string}
- */
-function isHttpUrl(raw) {
-  if (typeof raw !== 'string' || !raw.trim()) return false;
-  try {
-    const parsed = new URL(raw.trim());
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
 /**
  * @param {unknown} raw
  * @returns {WebSearchResult | null}
  */
 function toResult(raw) {
   if (!isRecord(raw)) return null;
-  if (!isHttpUrl(raw.url)) return null;
-  /** @type {WebSearchResult} */
-  const out = {
-    title: String(raw.title ?? '').replace(/\s+/g, ' ').trim() || raw.url.trim(),
-    url: raw.url.trim(),
-    snippet: clampSnippet(raw.content),
-  };
-  const published = typeof raw.published_date === 'string' ? raw.published_date.trim() : '';
-  if (published) out.publishedAt = published;
-  return out;
+  return toHit({ title: raw.title, url: raw.url, snippet: raw.content, publishedAt: raw.published_date });
 }
 
 /**
@@ -109,21 +72,9 @@ function createTavilyWebSearchAdapter({ readApiKey, hasApiKey, fetchImpl = fetch
 
     /** @param {Partial<Parameters<import('../../application/ports/web-search-port').WebSearchPort['search']>[0]>} [request] */
     async search({ query, maxResults, language, abortSignal } = {}) {
-      const text = typeof query === 'string' ? query.trim() : '';
-      if (!text) {
-        return {
-          ok: false,
-          code: WEB_SEARCH_ERROR_CODES.INVALID_QUERY,
-          error: 'No search query was handed over.',
-        };
-      }
-      if (text.length > WEB_SEARCH_LIMITS.MAX_QUERY_CHARS) {
-        return {
-          ok: false,
-          code: WEB_SEARCH_ERROR_CODES.INVALID_QUERY,
-          error: `The search query is longer than ${WEB_SEARCH_LIMITS.MAX_QUERY_CHARS} characters.`,
-        };
-      }
+      const checked = checkQuery(query);
+      if ('error' in checked) return checked.error;
+      const { text } = checked;
 
       const apiKey = await readApiKey();
       if (!apiKey) {

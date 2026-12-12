@@ -610,6 +610,20 @@ test('"What leaves your computer?" names the service of each tool that is on', a
   }
 });
 
+test('the web search fact names the provider the user chose (#1470)', async () => {
+  const dom = setupRendererDom();
+  try {
+    const { describeSecurityRow } = await importRenderer('utils', 'security-overview-view.js');
+    const overview = overviewWith({
+      tools: [tool('web_search', ['external'], { externalService: 'web-search', serviceName: 'Perplexity' })],
+    });
+    const external = overview.classes.find((entry) => entry.riskClass === 'external');
+    assert.deepEqual(describeSecurityRow(external, overview).where.facts, ['Web search sends the search query to Perplexity']);
+  } finally {
+    dom.cleanup();
+  }
+});
+
 // ── What each tool takes of the context (#1219) ──────────────────────────
 
 const COSTED = [

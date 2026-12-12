@@ -16,7 +16,7 @@ This page is the overview. Every row links to the page that explains it.
 | Read | Lists folders, finds files by name, searches their text, reads them, outlines code and reads the text of PDF, Word, Excel and PowerPoint files | [Set up the built-in tools](../../customising/built-in-tools/) |
 | Change | Creates and edits files in the open folder; before a file is replaced as a whole, a copy goes to the trash | [See what Snotra changed](../../chatting/review-changes/) |
 | Run | Runs shell commands and Python code — off until you switch them on, and isolated in a sandbox on macOS and Linux | [Run commands in the sandbox](../../safety/sandbox/) |
-| The web | Searches the web (with a Tavily key) and fetches a single page | [Set up the built-in tools](../../customising/built-in-tools/#web-search) |
+| The web | Searches the web (with a Tavily or Perplexity key) and fetches a single page | [Set up the built-in tools](../../customising/built-in-tools/#web-search) |
 | Images | Draws an image with your OpenAI key and saves it in the folder; reads screenshots you paste into a message, when the model understands images | [Generate an image](../../chatting/generate-images/), [Write a message](../../chatting/write-a-message/) |
 | Dictation | Turns speech into text in the message field, with OpenAI access | [Write a message](../../chatting/write-a-message/) |
 | Memory | Keeps facts for this folder or for you across chats; [since 1.30] on your request also rules and procedures, and draws out of a chat what is worth keeping | [Let Snotra remember](../../customising/memory/) |
@@ -57,4 +57,4 @@ You can chat without opening a folder, but the model then has no tools to change
 ## If it doesn't work
 
 - **The model says it cannot do something this page says it can.** The tool is probably switched off or not set up. Click the skills pill in the chat bar: a missing tool is listed with the reason and a button to the setting.
-- **A tool is missing although it is switched on.** Some tools only appear once they are set up — `web_search` with a Tavily key, `generate_image` with an OpenAI key, `run_python` with Python 3. See [Set up the built-in tools](../../customising/built-in-tools/).
+- **A tool is missing although it is switched on.** Some tools only appear once they are set up — `web_search` with a key for the chosen search provider, `generate_image` with an OpenAI key, `run_python` with Python 3. See [Set up the built-in tools](../../customising/built-in-tools/).

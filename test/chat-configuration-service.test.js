@@ -275,3 +275,13 @@ test('prepareProposal: only a change the catalogue knows and allows becomes a ca
   // Not configured here, so not for a chat to switch on either.
   assert.match((await prepare({ kind: 'tool', name: 'fetch_url', enable: true })).error, /cannot be switched on from a chat/);
 });
+
+test('for the model: the provider behind web_search is named, so the model can say where a query goes (#1470)', async (t) => {
+  const webSearch = { isConfigured: () => true, providerName: () => 'Perplexity', search: async () => ({ ok: true, query: '', results: [] }) };
+  const { service, workspace } = await makeSetup(t, { registryOptions: { webSearch } });
+  const answer = await service.describeForModel({ workspaceRoot: workspace });
+  assert.deepEqual(answer.tool_services, { web_search: 'Perplexity' });
+
+  const plain = await (await makeSetup(t)).service.describeForModel({ workspaceRoot: workspace });
+  assert.equal('tool_services' in plain, false);
+});

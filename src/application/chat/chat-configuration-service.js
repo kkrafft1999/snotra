@@ -263,6 +263,13 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       place ? menuPath(config.locale ?? '', place.menu) : null
     );
     const offTools = config.tools.filter((tool) => !tool.on);
+    // Which provider a tool talks to, where the user chose one — web_search
+    // and Tavily or Perplexity (#1470).
+    /** @type {Record<string, string>} */
+    const services = {};
+    for (const entry of toolRegistry.listRiskCatalog?.({ locale: config.locale }) || []) {
+      if (entry && typeof entry.serviceName === 'string' && entry.serviceName) services[entry.name] = entry.serviceName;
+    }
     const chatState = (/** @type {boolean} */ on) => (on ? 'on for this chat only' : 'off for this chat only');
     return {
       folder_open: config.workspaceOpen,
@@ -284,6 +291,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
           const reason = tool.chatOnly ? 'switched off for this chat only' : modelReason(tool);
           return { name: tool.name, reason, ...(settings ? { settings } : {}) };
         }),
+      ...(Object.keys(services).length ? { tool_services: services } : {}),
       tools_needing_a_folder: offTools
         .filter((tool) => tool.reason === TOOL_OFFER_REASONS.NO_FOLDER)
         .map((tool) => tool.name),

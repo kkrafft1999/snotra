@@ -177,7 +177,7 @@ test('redactOwnSecrets masks the encoded forms in an MCP server\'s output', asyn
   assert.equal(containsOwnSecret(masked, secrets), false, 'nothing of the key is left that the check would find');
 });
 
-function makeStores({ providers = {}, presets = [], effective = {}, mcp = [], webSearchKey = null } = {}) {
+function makeStores({ providers = {}, presets = [], effective = {}, mcp = [], webSearchKey = null, webSearchKeys = null } = {}) {
   return {
     llmConfigStore: { readLLMConfig: async () => ({ providers, presets }) },
     providerSecrets: {
@@ -185,7 +185,7 @@ function makeStores({ providers = {}, presets = [], effective = {}, mcp = [], we
         effective[options?.presetId ? `${providerId}/${options.presetId}` : providerId] || null,
     },
     mcpSecrets: { getMcpSecretValues: async () => mcp },
-    webSearchStore: { getWebSearchApiKey: async () => webSearchKey },
+    webSearchStore: { getWebSearchApiKeys: async () => webSearchKeys || (webSearchKey ? [webSearchKey] : []) },
   };
 }
 
@@ -247,4 +247,13 @@ test('readMcpSecrets gives the MCP secrets in all their forms, for masking', asy
   assert.deepEqual(secrets.slice(0, 1), ['Bearer mcp-token-12345678']);
   assert.ok(secrets.includes('mcp-token-12345678'));
   assert.equal(redactOwnSecrets('AUTH=mcp-token-12345678', secrets), `AUTH=${MASK_TEXT}`);
+});
+
+test('every stored web search key is withheld, not only the chosen provider\'s (#1470)', async () => {
+  const { readOwnSecrets } = createOwnSecrets(makeStores({
+    webSearchKeys: ['tvly-web-search-key-123', 'pplx-web-search-key-456'],
+  }));
+  const secrets = await readOwnSecrets();
+  assert.equal(containsOwnSecret('TAVILY_API_KEY=tvly-web-search-key-123', secrets), true);
+  assert.equal(containsOwnSecret('PERPLEXITY_API_KEY=pplx-web-search-key-456', secrets), true);
 });
