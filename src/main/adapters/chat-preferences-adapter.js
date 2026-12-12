@@ -64,6 +64,11 @@ function createChatPreferencesAdapter({ uiPrefsStore }) {
       if (Array.isArray(prefs.disabledRules) && prefs.disabledRules.length > 0) {
         out.disabledRules = prefs.disabledRules;
       }
+      // The model delegated tasks run on (#1477): only what was set travels.
+      if (typeof prefs.delegatePresetId === 'string' && prefs.delegatePresetId) {
+        out.delegatePresetId = prefs.delegatePresetId;
+      }
+      if (prefs.delegateModelChoice === true) out.delegateModelChoice = true;
       return out;
     },
   };

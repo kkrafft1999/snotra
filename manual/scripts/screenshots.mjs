@@ -1274,9 +1274,16 @@ const MOTIFS = {
     },
   },
 
-  /** A task the model handed to a sub-agent (#264): its card, unfolded. */
+  /**
+   * A task the model handed to a sub-agent (#264): its card, unfolded. It
+   * runs on a smaller model than the chat (#1477) — a second entry on the
+   * same fake server — so the card names it.
+   */
   'delegated-task': {
-    prefs: { chatPanelWidth: WIDE_CHAT },
+    prefs: { chatPanelWidth: WIDE_CHAT, delegatePresetId: 'fake-mini' },
+    configure(config) {
+      config.presets.push({ ...structuredClone(config.presets[0]), id: 'fake-mini', model: 'gpt-5-mini' });
+    },
     text: {
       en: {
         question: 'Which plants does the sowing calendar leave out for a season that ends in April?',

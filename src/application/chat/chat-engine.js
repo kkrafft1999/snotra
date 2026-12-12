@@ -1363,9 +1363,12 @@ function createChatEngine({
    *
    * @param {boolean} forSend
    * @param {string|null} [chatId]
+   * @param {string|null} [presetId]  the entry a delegated task runs on (#1477)
    */
-  async function resolveTarget(forSend, chatId) {
-    const target = await llm.resolveChatTarget(chatId ? { chatId } : undefined);
+  async function resolveTarget(forSend, chatId, presetId = null) {
+    const target = await llm.resolveChatTarget(
+      chatId || presetId ? { ...(chatId ? { chatId } : {}), ...(presetId ? { presetId } : {}) } : undefined
+    );
     if ('error' in target) return { error: target };
     const validation = await llm.validateTarget(target, { forSend });
     if (validation) return { error: validation };
@@ -1480,9 +1483,10 @@ function createChatEngine({
   /**
    * @param {{ sessionId: string|number, payload?: ChatSendPayload, onEvent?: ChatEventSink }} args
    * @param {{ value: ReturnType<typeof mergeSessionCost> }} turnCost
-   * @param {{ parentSignal: AbortSignal, stopSignal: AbortSignal, title: string } | null} [sub]
+   * @param {{ parentSignal: AbortSignal, stopSignal: AbortSignal, title: string, presetId?: string|null } | null} [sub]
    *   set when this run is a delegated task (#264): it belongs to the run that
-   *   started it, ends with it, and is not a run of the chat of its own
+   *   started it, ends with it, and is not a run of the chat of its own.
+   *   `presetId` is the model entry it runs on, when not the chat's (#1477).
    */
   async function runSend({ sessionId, payload, onEvent }, turnCost, sub = null) {
     const abortController = new AbortController();
@@ -1571,7 +1575,7 @@ function createChatEngine({
         return createChatErrorResult({ error: createMessage('chat.error.noMessages'), code: CHAT_ERROR_CODES.INVALID });
       }
 
-      const resolved = await resolveTarget(true, chatId);
+      const resolved = await resolveTarget(true, chatId, sub?.presetId || null);
       if (resolved.error) return resolved.error;
       const { target } = resolved;
       awaitingProvider = true;
@@ -1580,7 +1584,9 @@ function createChatEngine({
       // Whether this turn stays on this computer (#193, #996). Marked before
       // anything is sent: the whole history goes along with this turn.
       const runsLocally = sendBundle?.traits?.runsLocally === true;
-      if (!runsLocally && chatId && !sub) {
+      // A task on the chat's model adds nothing to what the chat's turn
+      // marked; one on another entry may be the first to leave this computer (#1477).
+      if (!runsLocally && chatId && (!sub || sub.presetId)) {
         try {
           await onCloudTurn(chatId);
         } catch (error) {
@@ -1691,6 +1697,25 @@ function createChatEngine({
       }
       const ruleNames = ruleFiles.map((file) => ({ name: file.name, level: file.level }));
 
+      // The entries of the model menu (#1477): what a delegated task runs on
+      // and, where the user allowed it, what the chat's model may name for one.
+      // Read once per run; a sub-agent starts no tasks and needs none.
+      /** @type {Array<{ presetId: string, model: string }>} */
+      let menuModels = [];
+      if (!sub && typeof llm.listMenuModels === 'function') {
+        try {
+          const listed = await llm.listMenuModels();
+          menuModels = Array.isArray(listed) ? listed : [];
+        } catch {
+          // Without the list a task runs on the chat's model.
+          menuModels = [];
+        }
+      }
+      // One entry per model name: the name is what the model picks by.
+      const delegateModels = uiPrefs.delegateModelChoice === true
+        ? menuModels.filter((entry, index) => menuModels.findIndex((other) => other.model === entry.model) === index)
+        : [];
+
       /**
        * The run's skills and tools, and the prompt parts that name them.
        * Worked out when the run starts and again when a card in it switched
@@ -1747,6 +1772,8 @@ function createChatEngine({
           // where there is a rules port, as `skillNames` is.
           ...(rules ? { ruleNames } : {}),
           ...(revealedToolNames.size > 0 ? { revealedNames: [...revealedToolNames] } : {}),
+          // The models a task may name (#1477) — only where the user allowed it.
+          ...(delegateModels.length > 0 ? { delegateModels: delegateModels.map((entry) => entry.model) } : {}),
         };
         // Tools, die erst zur Laufzeit feststehen, einmal je Lauf auffrischen
         // (Issue #107). Danach ist die Liste fuer diesen Lauf fest — ein Server,
@@ -2468,8 +2495,8 @@ function createChatEngine({
 
       /**
        * Runs a delegated task (#264): a second loop of this engine with the
-       * prompt as its only message — the chat's model, tools, mode and cards,
-       * but not its history. Its steps show on the task's card, not in the
+       * prompt as its only message — the chat's tools, mode and cards, but not
+       * its history, on the model set for tasks or the chat's own (#1477). Its steps show on the task's card, not in the
        * chat's context; only its answer comes back, as this call's result.
        * Its cost is the chat's cost. The chat's stop ends it; the card's stop
        * ends only the task, and the model hears that the user stopped it.
@@ -2490,6 +2517,29 @@ function createChatEngine({
             }),
           };
         }
+        // The model the task runs on (#1477): one the chat's model named, where
+        // the user allowed that, else the entry set for tasks, else the chat's.
+        const hint = typeof args?.model === 'string' ? args.model.trim() : '';
+        /** @type {{ presetId: string, model: string } | null} */
+        let chosen = null;
+        if (hint && delegateModels.length > 0) {
+          chosen = delegateModels.find((option) => option.model === hint) || null;
+          if (!chosen) {
+            return {
+              content: JSON.stringify({
+                error: `"${hint}" is not one of the models a task may run on: `
+                  + `${delegateModels.map((option) => option.model).join(', ')}. `
+                  + 'Leave model out to use the one the user set for tasks.',
+              }),
+            };
+          }
+        }
+        if (!chosen && typeof uiPrefs.delegatePresetId === 'string' && uiPrefs.delegatePresetId) {
+          chosen = menuModels.find((option) => option.presetId === uiPrefs.delegatePresetId) || null;
+        }
+        // The chat's own entry is the chat's model, with the chat's level.
+        const taskPresetId = chosen && chosen.presetId !== target.presetId ? chosen.presetId : null;
+        const taskModel = chosen ? chosen.model : (typeof target.model === 'string' ? target.model : '');
         // Unique within this process, which is all a stop needs: the window
         // that asks must be the one running the task (`stopTask`).
         taskSequence += 1;
@@ -2505,6 +2555,7 @@ function createChatEngine({
           steps: [],
           stepCount: 0,
           startedAt,
+          ...(taskModel ? { model: taskModel } : {}),
         };
         const publish = () => {
           const shown = normalizeDelegatedTask(task);
@@ -2549,7 +2600,7 @@ function createChatEngine({
               onEvent: onTaskEvent,
             },
             taskCost,
-            { parentSignal: abortSignal, stopSignal: stop.signal, title }
+            { parentSignal: abortSignal, stopSignal: stop.signal, title, presetId: taskPresetId }
           );
         } finally {
           taskStops.delete(taskId);

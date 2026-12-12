@@ -657,3 +657,59 @@ test('a failing lookup of the chat\'s entry costs the round nothing: the active 
   });
   assert.equal((await llm.resolveChatTarget({ chatId: 'chat-off' })).model, 'model-on-screen');
 });
+
+// The model a delegated task runs on (#1477).
+function menuAdapter() {
+  const config = {
+    activePresetId: 'big',
+    presets: [
+      { id: 'big', providerId: 'openai', model: 'gpt-5', menuVisible: true },
+      { id: 'mini', providerId: 'openai', model: 'gpt-5-mini' },
+      { id: 'off', providerId: 'openai', model: 'gpt-4o', menuVisible: false },
+      { id: 'lost', providerId: 'gone', model: 'x' },
+      { id: 'plain', providerId: 'test' },
+    ],
+  };
+  const asked = [];
+  const llm = createProviderLlmAdapter(makeAdapterDeps({
+    llmConfigStore: {
+      readLLMConfig: async () => config,
+      resolveChatModelTarget: (cfg) => {
+        const preset = cfg.presets.find((p) => p.id === cfg.activePresetId);
+        return { providerId: preset.providerId, presetId: preset.id, model: preset.model };
+      },
+    },
+    reasoningLevelFor: async (chatId) => {
+      asked.push(chatId);
+      return 'high';
+    },
+  }));
+  return { llm, asked };
+}
+
+test('the menu lists the entries switched on, each with its model (#1477)', async () => {
+  const { llm } = menuAdapter();
+  assert.deepEqual(await llm.listMenuModels(), [
+    { presetId: 'big', model: 'gpt-5' },
+    { presetId: 'mini', model: 'gpt-5-mini' },
+    { presetId: 'plain', model: 'test-model' },
+  ]);
+});
+
+test('a task\'s entry is resolved without the chat\'s level (#1477)', async () => {
+  const { llm, asked } = menuAdapter();
+  const target = await llm.resolveChatTarget({ chatId: 'chat-1', presetId: 'mini' });
+  assert.equal(target.presetId, 'mini');
+  assert.equal(target.model, 'gpt-5-mini');
+  assert.deepEqual(asked, []);
+  assert.equal(target.reasoningEffort, 'medium');
+});
+
+test('an entry switched off or unknown leaves the chat\'s model (#1477)', async () => {
+  const { llm, asked } = menuAdapter();
+  for (const presetId of ['off', 'nope']) {
+    const target = await llm.resolveChatTarget({ chatId: 'chat-1', presetId });
+    assert.equal(target.presetId, 'big');
+  }
+  assert.deepEqual(asked, ['chat-1', 'chat-1']);
+});

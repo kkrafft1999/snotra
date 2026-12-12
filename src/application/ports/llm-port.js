@@ -87,9 +87,13 @@
 
 /**
  * @typedef {Object} LlmPort
- * @property {(params?: { chatId?: string }) => Promise<ChatModelTarget|ChatErrorResult>} resolveChatTarget
+ * @property {(params?: { chatId?: string, presetId?: string|null }) => Promise<ChatModelTarget|ChatErrorResult>} resolveChatTarget
  *   With `chatId`, the target carries that chat's reasoning level (#725);
- *   without, the level of the chat on screen.
+ *   without, the level of the chat on screen. With `presetId`, the entry of
+ *   the model menu a delegated task runs on (#1477), without the chat's level;
+ *   one that is not switched on leaves the chat's model.
+ * @property {() => Promise<Array<{ presetId: string, model: string }>>} [listMenuModels]
+ *   The entries switched on for the model menu and the model each runs (#1477).
  * @property {(params?: { chatId?: string }) => Promise<string[]>} [reasoningLevelsFor]
  *   The levels the chat's model takes (#1304); empty when it takes none.
  * @property {(presetId: string|null) => Promise<{ runsLocally: boolean, providerName?: string|import('../../shared/contracts/message').Message }|null>} describePreset

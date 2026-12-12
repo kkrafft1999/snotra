@@ -146,6 +146,12 @@ export function updateCard(card, task, now = Date.now()) {
   const facts = card.querySelector('.chat-task-facts');
   facts.replaceChildren();
   const parts = [];
+  // The model the task ran on (#1477), first: it is what sets the cost after it.
+  if (task.model) {
+    const model = el('span', 'chat-task-model');
+    model.append(el('span', 'visually-hidden', t('chat.task.modelLabel')), task.model);
+    parts.push(model);
+  }
   const stepLabel = formatStepCountLabel(task.stepCount);
   if (stepLabel) parts.push(el('span', 'chat-task-steps-count', stepLabel));
   const elapsed = elapsedOf(task, now);

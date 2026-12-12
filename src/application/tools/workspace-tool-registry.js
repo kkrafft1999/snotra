@@ -104,7 +104,10 @@ function toDisabledNameSet(disabledNames) {
  * are the MCP tools whose schema the run has loaded with `load_tools` (#188).
  * @typedef {{ allowedNames?: string[] | null, disabledNames?: string[] | null, workspaceOpen?: boolean,
  *   skillNames?: string[] | null, ruleNames?: Array<{ name: string, level: string }> | null,
- *   revealedNames?: string[] | null }} OfferOptions
+ *   revealedNames?: string[] | null, delegateModels?: string[] | null }} OfferOptions
+ *
+ * `delegateModels`: the models `delegate_task` may name for one task (#1477),
+ * only where the user allowed the chat's model to pick one.
  */
 
 /** Longest catalog line text for a deferred MCP tool, in characters (#188). */
@@ -2591,6 +2594,41 @@ function createWorkspaceToolRegistry({
           },
         },
         required: ['title', 'prompt'],
+      },
+      // The models the user allowed a task to pick (#1477), as an enum; the
+      // parameter is not there at all while they allowed none.
+      /** @param {{ delegateModels?: unknown }} [context] */
+      parametersFor: ({ delegateModels } = {}) => {
+        const names = Array.isArray(delegateModels)
+          ? [...new Set(delegateModels.filter((name) => typeof name === 'string' && name))]
+          : [];
+        return {
+          type: 'object',
+          properties: {
+            title: {
+              type: 'string',
+              maxLength: DELEGATED_TASK_LIMITS.TITLE_CHARS,
+              description: 'A short name for the task, shown to the user, e.g. "Find calls of fetch_url without a timeout".',
+            },
+            prompt: {
+              type: 'string',
+              maxLength: DELEGATED_TASK_LIMITS.PROMPT_CHARS,
+              description: 'The complete job for the sub-agent, including what its answer should contain.',
+            },
+            ...(names.length > 0
+              ? {
+                  model: {
+                    type: 'string',
+                    enum: names,
+                    description: 'Optional: the model this task runs on. Leave it out to use the one the '
+                      + 'user set for tasks. Pick a smaller model for simple searching and reading, a '
+                      + 'stronger one for a task that needs careful judgement.',
+                  },
+                }
+              : {}),
+          },
+          required: ['title', 'prompt'],
+        };
       },
       // The chat engine runs the sub-agent: it needs the chat, its model and
       // its policy, none of which a handler has. Reached only where no engine

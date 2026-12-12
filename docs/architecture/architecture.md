@@ -1601,18 +1601,28 @@ threw a run's result away as soon as another chat was opened.
 The model can hand a self-contained job to a sub-agent with the built-in tool
 `delegate_task` (`{ title, prompt }`). The first slice runs it synchronously:
 the chat's run waits for the task like for any other tool call. Running in the
-background, several tasks at once and a cheaper model per task are follow-ups
-(#1475, #1476, #1477).
+background and several tasks at once are follow-ups (#1475, #1476).
 
 - **Engine:** `runToolCall` answers the call itself, like
   `propose_config_change`, and starts a second `runSend` with the prompt as
   the only message. The sub-run is not a run of the chat: it is not in
-  `activeRuns`, fires neither `onRunStarted`/`onRunSettled` nor
-  `onCloudTurn`, and its abort follows the parent's signal and a stop of its
-  own (`taskStops`, `stopTask(sessionId, taskId)`). It uses the chat's
-  target, tools, mode, rules and cards, so it never has more rights than the
-  chat; `delegate_task` is taken out of its tool list and refused inside it,
+  `activeRuns`, fires no `onRunStarted`/`onRunSettled`, and its abort
+  follows the parent's signal and a stop of its own (`taskStops`,
+  `stopTask(sessionId, taskId)`). It uses the chat's tools, mode, rules and
+  cards, so it never has more rights than the chat; `delegate_task` is taken out of its tool list and refused inside it,
   so there is one level only.
+- **Model ([#1477](https://github.com/kkrafft1999/snotra/issues/1477)):** the
+  UI preference `delegatePresetId` names an entry of the model menu
+  (`LlmPort.listMenuModels`, entries with `menuVisible`); empty, or an entry
+  no longer switched on, means the chat's target. With `delegateModelChoice`
+  on, `delegate_task` carries an optional `model` enum of the menu's model
+  names (`OfferOptions.delegateModels`), and a named one wins; a name outside
+  the list is refused. The sub-run resolves its target with
+  `resolveChatTarget({ chatId, presetId })`, which leaves out the chat's own
+  reasoning level. A sub-run on another entry fires `onCloudTurn` when that
+  entry is not local, so a local chat is marked once a task leaves the
+  computer. The task carries `model` for its card; its cost entries are priced
+  for that model as usual.
 - **Result:** only the sub-agent's closing text comes back as the tool
   result, cut to `DELEGATED_TASK_LIMITS.RESULT_CHARS`. A stop, a failure or a
   bad call come back as a JSON `error`/`stopped` the model can read. The
