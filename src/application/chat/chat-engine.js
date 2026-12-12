@@ -6,7 +6,13 @@ const { mergeUsage, normalizeUsage } = require('../../shared/contracts/usage');
 const { mergeSessionCost } = require('../../shared/contracts/cost');
 const { roundCost } = require('../round-cost');
 const { parseTaskKindAnswer, taskKindPromptList } = require('../../shared/contracts/task-kind');
-const { normalizeAttachments, attachmentsCharCost, providerImageMediaTypes, imageFormatNames } = require('../../shared/contracts/attachments');
+const {
+  normalizeAttachments,
+  attachmentsCharCost,
+  providerImageMediaTypes,
+  imageFormatNames,
+  normalizeViewedImages,
+} = require('../../shared/contracts/attachments');
 const { extractInvokedSkillNames } = require('../../shared/contracts/skill-invocation');
 const { LOAD_SKILL_TOOL, SKILL_SOURCES } = require('../../shared/contracts/skills');
 const {
@@ -81,11 +87,15 @@ const {
   resolveHistoryCharLimit,
   trimHistoryMessages,
   truncateStaleToolOutputs,
+  limitToolImages,
   estimateMessagesChars,
   estimateToolDefsChars,
   toolOutputRoom,
   capToolOutput,
 } = require('./chat-history-trim');
+
+/** Room a tool image leaves for the text of its result, in characters (#1478). */
+const MIN_TOOL_TEXT_ROOM = 2000;
 const { decideToolPolicy, workspaceKnowledgePassesInAuto } = require('../permissions/tool-policy');
 const { createSessionGrants } = require('../permissions/session-grants');
 const { buildApprovalRequest } = require('../permissions/approval-request');
@@ -149,6 +159,7 @@ const {
  * @property {Array<object>} [fileChanges]
  * @property {import('../ports/tool-port').SandboxRefusal} [sandboxBlocked]
  * @property {LlmMessage['sensitiveMarker']|null} [sensitiveMarker]
+ * @property {import('../ports/tool-port').ToolImage[]} [images]  what `view_image` showed (#1478)
  *
  * The folders, paths and hosts the shell and Python runs of a chat may use beyond the default.
  * @typedef {{ writePaths: string[], readPaths: string[], hosts: string[] }} SandboxGrants
@@ -652,6 +663,8 @@ function buildHistoryContextParts(messages) {
     if (message.role === 'tool') {
       toolChars += messageContentChars(message);
       toolCount += 1;
+      // What view_image showed (#1478) counts with the images, not the text.
+      imageChars += attachmentsCharCost(message);
       continue;
     }
     messageChars += messageContentChars(message);
@@ -1530,6 +1543,10 @@ function createChatEngine({
       // Whether this turn stays on this computer (#193, #996). Marked before
       // anything is sent: the whole history goes along with this turn.
       const runsLocally = sendBundle?.traits?.runsLocally === true;
+      // Whether this turn's model takes images, and which formats (#1478):
+      // `view_image` is offered and fed by it.
+      const modelTakesImages = sendBundle?.capabilities?.images === true;
+      const modelImageTypes = modelTakesImages ? providerImageMediaTypes(sendBundle.capabilities) : [];
       if (!runsLocally && chatId) {
         try {
           await onCloudTurn(chatId);
@@ -1697,6 +1714,8 @@ function createChatEngine({
           // where there is a rules port, as `skillNames` is.
           ...(rules ? { ruleNames } : {}),
           ...(revealedToolNames.size > 0 ? { revealedNames: [...revealedToolNames] } : {}),
+          // `view_image` only for a model that takes images (#1478).
+          imagesAccepted: modelTakesImages,
         };
         // Tools, die erst zur Laufzeit feststehen, einmal je Lauf auffrischen
         // (Issue #107). Danach ist die Liste fuer diesen Lauf fest — ein Server,
@@ -3232,6 +3251,8 @@ function createChatEngine({
             // For search_chats (#1315): which chat asks, and whether its turn stays local.
             chatId,
             runsLocally,
+            // The formats `view_image` may hand this model (#1478).
+            imageMediaTypes: modelImageTypes,
           });
           // A command may change a knowledge file of the folder (#1319): what
           // they held before it, to compare once it has run.
@@ -3389,6 +3410,7 @@ function createChatEngine({
             progressEvents: execution.progressEvents,
             fileChanges: execution.fileChanges,
             sandboxBlocked: execution.sandboxBlocked,
+            images: Array.isArray(execution.images) ? execution.images : undefined,
             sensitiveMarker,
           };
         }
@@ -3408,6 +3430,8 @@ function createChatEngine({
 
         emitPhase(onEvent, CHAT_PHASES.WAITING);
         callbacks.reset();
+        // The newest tool images go out, the older ones as a line (#1478).
+        limitToolImages(apiMessages);
         truncateStaleToolOutputs(apiMessages, messageCharLimit);
         // Provider-Bindung sensibler Tool-Nachrichten (Konzept §4): fremder
         // Endpunkt → Inhalt zurückhalten und den Nutzer darauf hinweisen.
@@ -3584,11 +3608,26 @@ function createChatEngine({
           if (injectionFlag) entry.injectionFlag = injectionFlag;
           // Cut to the room left in the budget now, not once the total has
           // overflowed (#169); the tool line says so.
-          const capped = capToolOutput(content, toolOutputRoom(apiMessages, messageCharLimit));
+          // What view_image showed (#1478): the image goes with the tool
+          // message, the reference onto the tool line. One that does not fit
+          // the budget stays behind, and the model is told so.
+          const toolImages = Array.isArray(outcome.images) ? outcome.images : [];
+          let imageAttachments = toolImages.map((image) => image.attachment);
+          const room = toolOutputRoom(apiMessages, messageCharLimit);
+          const imageCost = attachmentsCharCost({ attachments: imageAttachments });
+          if (imageCost > 0 && imageCost > room - MIN_TOOL_TEXT_ROOM) {
+            imageAttachments = [];
+            if (typeof content === 'string') {
+              content = `${content}\n[The image was not attached: the context budget of this chat is used up. Start a new chat or look at a smaller region.]`;
+            }
+          }
+          const capped = capToolOutput(content, room - attachmentsCharCost({ attachments: imageAttachments }));
           if (capped) {
             content = capped.content;
             entry.shortened = { originalChars: capped.originalChars, keptChars: capped.keptChars };
           }
+          const viewedImages = normalizeViewedImages(toolImages.map((image) => image.viewed));
+          if (viewedImages.length > 0) entry.images = viewedImages;
           emitToolLine(TOOL_LINE_PHASES.DONE, entry, { callIndex });
           /** @type {LlmMessage} */
           const toolMessage = {
@@ -3596,6 +3635,7 @@ function createChatEngine({
             tool_call_id: toolCall.id,
             content,
           };
+          if (imageAttachments.length > 0) toolMessage.attachments = imageAttachments;
           if (outcome.sensitiveMarker) toolMessage.sensitiveMarker = outcome.sensitiveMarker;
           apiMessages.push(toolMessage);
           if (toolName === LOAD_MCP_TOOLS_TOOL && !outcome.denied) revealTools(args);

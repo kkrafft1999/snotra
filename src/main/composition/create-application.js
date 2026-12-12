@@ -10,6 +10,7 @@ const { createNativeConfirmationAdapter } = require('../electron/native-confirma
 const { createConfirmationReceipts } = require('../../application/permissions/user-confirmation');
 const { createSystemNotificationAdapter } = require('../electron/system-notification-adapter');
 const { createPowerSaveAdapter } = require('../electron/power-save-adapter');
+const { createImageProcessingAdapter } = require('../electron/image-processing-adapter');
 const { resolveRunningPlatform } = require('../platforms/running-platform');
 const { createUpdateAdapter, createUpdateCheck } = require('../adapters/update-adapter');
 const { registerDialogHandlers } = require('../ipc/dialog-handlers');
@@ -74,6 +75,7 @@ function createApplication({
   clipboard = null,
   Notification = null,
   powerSaveBlocker = null,
+  nativeImage = null,
   REQ,
   PUSH,
   LIMITS,
@@ -134,6 +136,7 @@ function createApplication({
     confirmations,
     notifications: createSystemNotificationAdapter({ Notification, getMainWindow }),
     powerSave: createPowerSaveAdapter({ powerSaveBlocker }),
+    imageProcessing: createImageProcessingAdapter({ nativeImage }),
     eventPush,
     trashItem: moveToTrash,
     // What this platform can do, resolved once at start (#1149).

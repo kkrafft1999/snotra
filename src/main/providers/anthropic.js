@@ -293,10 +293,22 @@ function translateMessagesToAnthropic(messages, { model, replayThinking = true }
         toolUseId = unmatchedToolUseIds.shift() || '';
       }
       if (!toolUseId) continue; // nicht zuordenbar — Block wuerde remote mit 400 scheitern
+      const resultText = typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? '');
+      // An image view_image read (#1478) goes inside the tool_result, after
+      // its text: Anthropic takes image blocks there.
+      const resultImages = imageAttachmentsOf(m);
       const block = {
         type: 'tool_result',
         tool_use_id: toolUseId,
-        content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? ''),
+        content: resultImages.length === 0
+          ? resultText
+          : [
+              ...(resultText ? [{ type: 'text', text: resultText }] : []),
+              ...resultImages.map((image) => ({
+                type: 'image',
+                source: { type: 'base64', media_type: image.mediaType.toLowerCase(), data: image.dataBase64 },
+              })),
+            ],
       };
       if (!pendingToolResults) pendingToolResults = [];
       pendingToolResults.push(block);

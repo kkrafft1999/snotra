@@ -19,6 +19,7 @@
 const { withRequestTimeout, userMessageOf, LOCAL_MODELS_TIMEOUT_MS } = require('../services/request-timeout');
 const { createMessage } = require('../../shared/contracts/message');
 const { imageAttachmentsOf } = require('../../shared/contracts/attachments');
+const { liftToolImages } = require('./tool-images');
 const { FINISH_REASONS, finishReasonOf } = require('../../shared/contracts/finish-reason');
 const { Agent } = require('undici');
 const { fetchVia } = require('../services/dispatcher-fetch');
@@ -183,7 +184,9 @@ function imagesForOllama(m) {
 function translateMessagesToOllama(messages) {
   /** @type {Array<Record<string, unknown>>} */
   const out = [];
-  for (const m of messages) {
+  // A tool message carries text only: an image view_image read goes out as a
+  // user message after the tool results (#1478).
+  for (const m of liftToolImages(messages)) {
     if (m.role === 'system') {
       out.push({ role: m.role, content: typeof m.content === 'string' ? m.content : '' });
       continue;

@@ -23,6 +23,9 @@ const LIMITS = Object.freeze({
   MAX_IMAGE_ATTACHMENT_BYTES: 5 * 1024 * 1024,
   MAX_IMAGES_PER_MESSAGE: 4,
   MAX_IMAGE_EDGE_PX: 1568,
+  // Images `view_image` handed the model (#1478) that one request carries at
+  // most; older ones go out as a line of text naming what was looked at.
+  MAX_TOOL_IMAGES_PER_REQUEST: 8,
   // Import per Drag & Drop von außen (Issue #101). Wie bei den Verzeichnis-
   // grenzen aus #76 gilt: Überschreitung lehnt den **ganzen** Drop ab, statt
   // halb zu kopieren.

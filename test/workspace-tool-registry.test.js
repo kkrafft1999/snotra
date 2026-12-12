@@ -350,6 +350,8 @@ test('workspace registry declares all built-in tools with their minimum risk cla
     'write_file_text',
     'edit_file',
     'apply_patch',
+    // Offered while nothing says the model takes no images (#1478).
+    'view_image',
   ]);
   // Kein Schreib-Vorbehalt mehr im Block (#268) — der Schutz haengt an der
   // Freigabe je Aufruf, nicht an einer Bitte im Prompt.
@@ -388,6 +390,8 @@ test('workspace registry declares all built-in tools with their minimum risk cla
     'stat_path',
     'outline_file',
     'list_directory_tree',
+    // Shows the model an image; it reads like the others (#1478).
+    'view_image',
   ];
   for (const name of readTools) assert.equal(classes[name], 'read', name);
   // `remember` schreibt eine Datei wie die drei anderen — dass sie der App
@@ -427,9 +431,9 @@ test('workspace registry declares all built-in tools with their minimum risk cla
   // Reads the folder's earlier chats (#1315); without the search, nothing to read.
   assert.equal(names.includes('search_chats'), false);
   assert.equal(classes.search_chats, 'read');
-  // 25 registered tools minus the two essential ones, list_directory and
+  // 26 registered tools minus the two essential ones, list_directory and
   // load_skill, which nobody deselects (#195).
-  assert.equal(Object.keys(classes).length, 23);
+  assert.equal(Object.keys(classes).length, 24);
   assert.equal(Object.hasOwn(classes, 'list_directory'), false);
   assert.equal(Object.hasOwn(classes, 'load_skill'), false);
 });

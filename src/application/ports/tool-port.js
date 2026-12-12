@@ -103,6 +103,8 @@
  *   what this chat switched on a card, for `get_configuration` (#774)
  * @property {string|null} [chatId]  the chat the call runs in; `search_chats` leaves it out (#1315)
  * @property {boolean} [runsLocally]  whether this turn's model runs on this computer (#1315)
+ * @property {string[]} [imageMediaTypes]  the image formats this turn's model takes; empty or
+ *   absent when it takes none (#1478)
  */
 
 /**
@@ -116,7 +118,18 @@
  *   recovery?: { trashItem: ((absPath: string) => Promise<void>) | null, allowUnrecoverable: boolean },
  *   onWritten?: (written: object) => void,
  *   onSandboxBlocked?: (summary: object | null) => void,
+ *   onImage?: (image: ToolImage) => void,
+ *   imageMediaTypes?: string[],
  * }} ToolHandlerContext
+ */
+
+/**
+ * An image a tool showed the model (#1478): the data that goes out with the
+ * tool message, and what the tool line keeps of it.
+ *
+ * @typedef {Object} ToolImage
+ * @property {import('../../shared/contracts/attachments').ImageAttachment} attachment
+ * @property {import('../../shared/contracts/attachments').ViewedImage} viewed
  */
 
 /**
@@ -135,6 +148,8 @@
  * @property {string[]} [revealedNames]  MCP tools whose schema the run loaded with `load_tools` (#188)
  * @property {Array<{name: string, level: string}>} [ruleNames]  the rules of this request: `load_rule`
  *   lists them, and without any it is not offered (#1275)
+ * @property {boolean} [imagesAccepted]  whether this turn's model takes images: `view_image` is
+ *   offered only then (#1478)
  */
 
 /**
@@ -157,6 +172,7 @@
  * @property {import('../../shared/contracts/chat').SandboxLiveEntry[]|null} [sandboxLive]  connections decided while the command waited (#792)
  * @property {import('../../shared/contracts/chat').SandboxOutsideEntry[]|null} [sandboxOutside]  paths outside the open folder decided on a card (#792)
  * @property {{ originalChars: number, keptChars: number }} [shortened]  output cut to the budget (#169)
+ * @property {import('../../shared/contracts/attachments').ViewedImage[]} [images]  what `view_image` showed (#1478)
  * @property {{ files: Array<{ path: string, status: string }>, kept: boolean }} [knowledgeChange]  what a command changed in
  *   the folder's knowledge files, and whether the user kept it (#1319)
  * @property {import('../../shared/contracts/injection-flag').InjectionFlag} [injectionFlag]  the result looks like
@@ -183,6 +199,7 @@
  * @property {{ reason: string }} [hardLimit]  Ausgabe zurückgehalten (z. B. eigene Provider-Secrets)
  * @property {Array<object>} [fileChanges]  what a writing tool changed, before and after (#348)
  * @property {SandboxRefusal} [sandboxBlocked]  what the sandbox refused during a shell or Python run (#792)
+ * @property {ToolImage[]} [images]  what `view_image` showed the model (#1478)
  */
 
 /**

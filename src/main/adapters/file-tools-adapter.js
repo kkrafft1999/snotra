@@ -14,6 +14,7 @@ function createFileToolsAdapter(fsService) {
     runListDirectoryTool: fsService.runListDirectoryTool,
     runListDirectoryTreeTool: fsService.runListDirectoryTreeTool,
     runReadFileTextTool: fsService.runReadFileTextTool,
+    readImageForTool: fsService.readImageForTool,
     runReadFileLinesTool: fsService.runReadFileLinesTool,
     runSearchInFilesTool: fsService.runSearchInFilesTool,
     runFindFilesTool: fsService.runFindFilesTool,

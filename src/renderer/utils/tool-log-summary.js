@@ -53,6 +53,7 @@ const GROUP_KEYS = {
   check: 'toolLog.group.check',
   write: 'toolLog.group.write',
   image: 'toolLog.group.image',
+  view: 'toolLog.group.view',
   // Since #102 no longer only Python: the category covers every execution.
   exec: 'toolLog.group.exec',
   other: 'toolLog.group.other',
@@ -74,6 +75,8 @@ const CATEGORY_RANK = {
   // An image was paid for and is there to be looked at (#85).
   image: 3,
   write: 4,
+  // What the model looked at (#1478): the picture behind its next step.
+  view: 5,
   search: 5,
   // Where an answer about Snotra came from (#947) — ahead of the file reads.
   manual: 5,

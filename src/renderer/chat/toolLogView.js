@@ -24,7 +24,7 @@ import { t, tPlural } from '../i18n.js';
 
 const {
   toolCategoryForEntry, isToolCategory, normalizeSandboxBlocked, normalizeSandboxDecision, normalizeSandboxLive, normalizeSandboxOutside,
-  normalizeInjectionFlag,
+  normalizeInjectionFlag, normalizeViewedImages,
 } = contracts;
 
 /** Erledigt-Marke: nur noch für Screenreader — sichtbar tragen die Zeilen ein Symbol. */
@@ -55,6 +55,8 @@ const TOOL_CATEGORY_ICON_PATHS = {
   write: '<path d="M11.3 2.3 13.7 4.7 6.2 12.2H3.8V9.8z"/>',
   // A framed picture with a sun and a hill: a generated image (#85).
   image: '<path d="M2.4 3.2h11.2v9.6H2.4z"/><circle cx="10.2" cy="6.2" r="1.2"/><path d="M2.6 11.4 6.2 8l3 2.8 1.6-1.4 2.2 2"/>',
+  // An eye: an image the model looked at (#1478).
+  view: '<path d="M1.6 8c1.6-2.9 3.8-4.4 6.4-4.4s4.8 1.5 6.4 4.4c-1.6 2.9-3.8 4.4-6.4 4.4S3.2 10.9 1.6 8z"/><circle cx="8" cy="8" r="2"/>',
   // Terminal-Prompt: ausgefuehrter Code (Issue #86).
   exec: '<path d="M2.4 3.4h11.2v9.2H2.4z"/><path d="M4.8 6.4 6.8 8l-2 1.6"/><path d="M8.4 10h3"/>',
   other: '<path d="M2.4 3.4h11.2v9.2H2.4z"/><path d="M5 7l1.6 1.6L5 10.2"/>',
@@ -470,7 +472,9 @@ export function toolTraceEntryForStore(entry) {
   const injectionFlag = normalizeInjectionFlag(entry?.injectionFlag);
   // Who answered the step's card, when it was the phone (#1197).
   const answeredBy = messageOriginOf(entry?.answeredBy);
-  if (!tool && !skill && !permission && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy) return line;
+  // What view_image showed (#1478): references, never the image data.
+  const images = normalizeViewedImages(entry?.images);
+  if (!tool && !skill && !permission && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && images.length === 0) return line;
   const out = { line };
   if (tool) out.tool = tool;
   if (skill) out.skill = skill;
@@ -483,6 +487,7 @@ export function toolTraceEntryForStore(entry) {
   if (sandboxOutside) out.sandboxOutside = sandboxOutside;
   if (injectionFlag) out.injectionFlag = injectionFlag;
   if (answeredBy) out.answeredBy = answeredBy;
+  if (images.length > 0) out.images = images;
   return out;
 }
 

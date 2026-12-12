@@ -33,6 +33,7 @@ const {
   splitMessages,
   splitQuestion,
   trailingToolResults,
+  trailingToolImages,
   historyKey,
   transcriptOf,
   userContentOf,
@@ -287,7 +288,7 @@ async function streamChatRound({ config, model, messages, tools, callbacks, abor
   if (running && running.isAlive() && results.size > 0) {
     const awaited = running.awaitedCallIds();
     if (awaited.length > 0 && awaited.every((id) => results.has(id))) {
-      running.answerCalls(results);
+      running.answerCalls(results, trailingToolImages(conversation));
       return playRound(key, running, callbacks, abortSignal);
     }
   }

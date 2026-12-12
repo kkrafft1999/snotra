@@ -41,6 +41,10 @@ Streamable HTTP) · eingebauten Workspace-Werkzeugen · jedem CLI auf deinem Rec
 - **Der Ordner ist der Arbeitsplatz.** Du öffnest einen Ordner; der Dateibaum
   bleibt im Blick, und der Chat arbeitet darin. Dateien, die der Agent
   schreibt, erscheinen, während er sie schreibt.
+- **Er prüft seine Arbeit am Bild selbst.** Mit einem Modell, das Bilder
+  versteht, sieht er sich einen Screenshot, den er gemacht hat, ein erzeugtes
+  Bild oder ein Diagramm im Ordner an – und korrigiert, was er sieht, ohne dass
+  du das Bild zurückkopierst.
 - **Er fragt, bevor er handelt.** Im Standardmodus *Intelligent* liest er, ohne zu
   fragen; eine Datei ändern oder eine sensible anfassen fragt vorher. Befehle
   ausführen ist aus, bis du es einschaltest, und dann bekommt jeder Befehl

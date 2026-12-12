@@ -49,6 +49,17 @@ function createChatAttachmentStore({ userDataPath, fs, path, log = console, plat
   }
 
   /**
+   * Chat folders a tool wrote into during this run of the app (#1478). The
+   * image `view_image` showed is stored while the turn runs, and a chat that
+   * is new may not be in the history yet when another chat's save sweeps the
+   * folders without a session. These stay until the chat is deleted or the
+   * app starts again.
+   *
+   * @type {Set<string>}
+   */
+  const writtenThisRun = new Set();
+
+  /**
    * Verzeichnisname eines Chats. Eine unauffaellige ID wird unveraendert
    * uebernommen, alles andere bekommt ihren Hash — so kann keine ID mit `/`
    * oder `..` aus dem Anhang-Ordner herausfuehren, ohne dass deswegen Bilder
@@ -161,6 +172,27 @@ function createChatAttachmentStore({ userDataPath, fs, path, log = console, plat
   }
 
   /**
+   * An image a tool handed the model (#1478), kept with the chat before the
+   * chat is saved: the tool line refers to it by file name.
+   *
+   * @param {unknown} chatId
+   * @param {unknown} raw  an attachment with its data
+   * @returns {Promise<import('../../shared/contracts/attachments').StoredImageAttachment|null>}
+   */
+  async function storeImage(chatId, raw) {
+    const name = chatDirName(chatId);
+    const withData = normalizeImageAttachment(raw);
+    if (!name || !withData) return null;
+    writtenThisRun.add(name);
+    try {
+      return await writeImage(path.join(rootDir(), name), withData);
+    } catch (err) {
+      log?.warn?.(`[chat-attachments] Tool image not stored: ${err?.message || err}`);
+      return null;
+    }
+  }
+
+  /**
    * Liest ein abgelegtes Bild fuer die Anzeige. Eine fehlende Datei ist kein
    * Fehler, sondern `{ ok: false }` — der Renderer zeigt dann einen Platzhalter.
    *
@@ -195,6 +227,7 @@ function createChatAttachmentStore({ userDataPath, fs, path, log = console, plat
   async function deleteChat(chatId) {
     const dir = chatDir(chatId);
     if (!dir) return;
+    writtenThisRun.delete(chatDirName(chatId));
     try {
       await fs.rm(dir, { recursive: true, force: true });
     } catch (err) {
@@ -222,7 +255,7 @@ function createChatAttachmentStore({ userDataPath, fs, path, log = console, plat
       return; // Noch kein Anhang abgelegt — nichts aufzuraeumen.
     }
     for (const entry of entries) {
-      if (!entry.isDirectory() || keep.has(entry.name)) continue;
+      if (!entry.isDirectory() || keep.has(entry.name) || writtenThisRun.has(entry.name)) continue;
       try {
         await fs.rm(path.join(rootDir(), entry.name), { recursive: true, force: true });
       } catch (err) {
@@ -231,7 +264,7 @@ function createChatAttachmentStore({ userDataPath, fs, path, log = console, plat
     }
   }
 
-  return { persistMessages, readAttachment, deleteChat, pruneChats };
+  return { persistMessages, storeImage, readAttachment, deleteChat, pruneChats };
 }
 
 module.exports = { createChatAttachmentStore, ATTACHMENTS_DIRNAME };

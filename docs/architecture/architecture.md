@@ -470,6 +470,13 @@ the port it returns, so `npm run typecheck` fails when the two disagree — see
   `main/adapters/openai-image-generation-adapter.js` and the port stays narrow
   on purpose, because the services differ more than they look. Consumed by
   `application/tools/generate-image-tool.js`
+- `image-processing-port` — cutting and scaling an image (#1478) for
+  `view_image`; Electron's `nativeImage` does it in
+  `main/electron/image-processing-adapter.js`, the core decides what to cut
+  and how far to scale. Consumed by `application/tools/view-image-tool.js`
+- `tool-image-store-port` — keeps the image `view_image` showed the model
+  with the chat (#1478), so the tool line can show it again; the chat
+  attachment store of #94 sits behind `main/adapters/tool-image-store-adapter.js`
 - `web-search-port` — searching the internet (issue #63); the provider sits in
   the adapter alone (`main/adapters/tavily-web-search-adapter.js`), and the tool
   handler does not know it

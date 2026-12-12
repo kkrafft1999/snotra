@@ -23,7 +23,7 @@ const { normalizeSessionCost } = require('../../shared/contracts/cost');
 const { normalizeTaskKind } = require('../../shared/contracts/task-kind');
 const { createMessage, isMessage } = require('../../shared/contracts/message');
 const { normalizeChatConfigOverrides } = require('../../shared/contracts/chat-configuration');
-const { normalizeStoredAttachments } = require('../../shared/contracts/attachments');
+const { normalizeStoredAttachments, normalizeViewedImages } = require('../../shared/contracts/attachments');
 const { isToolCategory } = require('../../shared/contracts/tool-categories');
 const { isRecord } = require('../../shared/runtime/is-record');
 const { normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
@@ -48,6 +48,7 @@ const { normalizeMessageOrigin } = require('../../shared/contracts/remote/messag
  *   sandboxOutside?: import('../../shared/contracts/chat').SandboxOutsideEntry[],
  *   injectionFlag?: import('../../shared/contracts/injection-flag').InjectionFlag,
  *   answeredBy?: { kind: string, client: string },
+ *   images?: import('../../shared/contracts/attachments').ViewedImage[],
  * }} StoredTraceEntry
  */
 
@@ -389,7 +390,9 @@ function toolTraceEntryForStore(entry, toolCategoryOf = null) {
   const injectionFlag = normalizeInjectionFlag(fields.injectionFlag);
   // Who answered the call's card, when it was the phone (#1197).
   const answeredBy = normalizeMessageOrigin(fields.answeredBy);
-  if (!tool && !skill && !permission && !round && !schema && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy) return line;
+  // What view_image showed (#1478): references into the attachment store.
+  const images = normalizeViewedImages(fields.images);
+  if (!tool && !skill && !permission && !round && !schema && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && images.length === 0) return line;
   /** @type {Exclude<StoredTraceEntry, string>} */
   const out = { line };
   if (tool) out.tool = tool;
@@ -405,6 +408,7 @@ function toolTraceEntryForStore(entry, toolCategoryOf = null) {
   if (sandboxOutside) out.sandboxOutside = sandboxOutside;
   if (injectionFlag) out.injectionFlag = injectionFlag;
   if (answeredBy) out.answeredBy = answeredBy;
+  if (images.length > 0) out.images = images;
   return out;
 }
 
