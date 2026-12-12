@@ -284,6 +284,7 @@ const UNCUT_PROMPT_LINES = {
   generate_image: 'Generates an image from a text prompt and saves it as a file in the project folder.',
   view_image: 'Shows you an image file from the project folder so you can look at it.',
   remember: 'Remembers a lasting statement for later chats, for this folder or everywhere.',
+  delegate_task: 'Hands a self-contained job to a sub-agent that does not see the chat and returns only its answer.',
 };
 
 function clone(value) {

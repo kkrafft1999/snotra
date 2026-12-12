@@ -1603,6 +1603,36 @@ threw a run's result away as soon as another chat was opened.
 - **History:** a running row shows "Working…" or "Needs your approval" in place
   of its time (`ChatHistoryPanel.syncRunMarkers`).
 
+### Delegated tasks ([#264](https://github.com/kkrafft1999/snotra/issues/264))
+
+The model can hand a self-contained job to a sub-agent with the built-in tool
+`delegate_task` (`{ title, prompt }`). The first slice runs it synchronously:
+the chat's run waits for the task like for any other tool call. Running in the
+background, several tasks at once and a cheaper model per task are follow-ups
+(#1475, #1476, #1477).
+
+- **Engine:** `runToolCall` answers the call itself, like
+  `propose_config_change`, and starts a second `runSend` with the prompt as
+  the only message. The sub-run is not a run of the chat: it is not in
+  `activeRuns`, fires neither `onRunStarted`/`onRunSettled` nor
+  `onCloudTurn`, and its abort follows the parent's signal and a stop of its
+  own (`taskStops`, `stopTask(sessionId, taskId)`). It uses the chat's
+  target, tools, mode, rules and cards, so it never has more rights than the
+  chat; `delegate_task` is taken out of its tool list and refused inside it,
+  so there is one level only.
+- **Result:** only the sub-agent's closing text comes back as the tool
+  result, cut to `DELEGATED_TASK_LIMITS.RESULT_CHARS`. A stop, a failure or a
+  bad call come back as a JSON `error`/`stopped` the model can read. The
+  task's cost and usage are merged into the turn's.
+- **Display:** the task travels on its tool row as `task`
+  (`shared/contracts/delegated-task.js`: status, steps, current step, result,
+  error, cost). While it runs, `chat:progress` events of type `task` carry the
+  whole task; the done line carries it as it ended, and the history keeps it
+  (a task stored as running loads as stopped). `renderer/chat/taskCards.js`
+  draws one card per task under the tool log and updates it in place; its
+  stop sends `chat:stop-task`. A card of the sub-agent names the task in its
+  facts (`task` on the approval DTO).
+
 ### Recording what the agent changed (#348)
 
 The three writing tools (`write_file_text`, `edit_file`, `apply_patch`) hand

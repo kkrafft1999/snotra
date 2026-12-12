@@ -34,7 +34,7 @@ Befehle laufen unter macOS und Linux in deiner Login-Shell (zsh, bash …), mit 
 **Ein Workspace** zeigt von oben nach unten:
 
 - den Sandbox-Schalter, als Kachel, die sagt, ob Läufe dort isoliert sind,
-- *Programme mit mehr Spielraum*: seine eigenen und die für alle Workspaces, markiert mit *Alle Workspaces*,
+- *Programme mit mehr Spielraum*: seine eigenen — [seit 1.36] auch die, die eine Sandbox-Karte mit *Immer für diesen Workspace* gespeichert hat — und die für alle Workspaces, markiert mit *Alle Workspaces*,
 - *Offen gehaltene Hosts*: seine eigenen und die für alle Workspaces, ebenso markiert,
 - *Sandbox dieses Workspace zurücksetzen*,
 - nur beim geöffneten Workspace *Diese Sitzung*: was Karten in seinen Chats *Für diese Sitzung* freigegeben haben.
@@ -73,10 +73,14 @@ Was sie nicht tut: Sie hält einen Lauf nicht davon ab, deine anderen Dateien zu
 
 1. Sieh nach, was blockiert wurde, wie der Lauf ausging und was der Befehl gemeldet hat.
 2. Wähle unter *Schreiben erlauben in* genau das Blockierte oder den Ordner eine Ebene höher — den Cache des Programms statt des Unterordners einer Version.
-3. Wähle unter *Wie lange* *Nur dieser Lauf* oder *Für diese Sitzung*.
+3. Wähle unter *Wie lange* *Nur dieser Lauf* oder *Für diese Sitzung* — oder [seit 1.36] *Immer für diesen Workspace*, wo die Karte es anbietet, siehe *Den Spielraum für ein Programm behalten* weiter unten.
 4. Klick auf *Freigeben und wiederholen* oder auf *Ablehnen*. *Esc* lehnt ebenfalls ab.
 
 **Was passiert.** Freigegeben läuft der Befehl ein zweites Mal von vorn, mit genau diesem Pfad offen; für alles andere bleibt die Sandbox an. Was der Befehl beim ersten Mal schon erledigt hat, passiert erneut. Der Kasten sagt danach, wie der zweite Lauf ausging. Für *diese Sitzung* freigegeben bekommen spätere Befehle und Python-Läufe im selben Chat den Pfad ohne Rückfrage; die Freigabe steht bei den Sitzungsfreigaben — unter *Einstellungen › Tools › Autonomie* und beim Ordner unter *Einstellungen › Tools › Sicherheit*, *Diese Sitzung* —, wo du sie widerrufen kannst, und sie endet mit dem Chat, einem Moduswechsel oder einem Neustart. Abgelehnt oder unbeantwortet läuft der Befehl nicht noch einmal, und das Modell hat die Ansage, dir zu sagen, was blockiert war, statt auszuweichen.
+
+**Den Spielraum für ein Programm behalten.** [seit 1.36] Wurde ein Schreibzugriff blockiert und führt der Befehl ein Programm für sich allein aus — ein Build-Werkzeug, einen Formatierer, ein Hilfsskript wie `./build.sh` oder `python3 lauf.py` —, bietet die Karte auch *Immer für diesen Workspace* an. Gewählt, sagt ein Hinweis darunter, was gespeichert wird: eine [Programm-Freigabe](#einem-programm-mehr-spielraum-geben) für dieses Programm in diesem Workspace, mit dem Ordner, den du zum Schreiben gewählt hast, und jedem Host, nach dem dieselbe Karte fragt — und dass du sie unter [*Einstellungen › Tools › Sicherheit*](#die-sandbox-einrichten) entfernen kannst. Das Betriebssystem fragt nach einer Bestätigung und nennt Programm und Ordner. Ab dann schreibt das Programm in diesem Ordner dort hinein und erreicht diese Hosts ohne Karte — in jedem Chat, auch nach einem Neustart —, und nichts anderes bekommt den Spielraum. Hat das Programm hier schon eine Freigabe, kommen Ordner und Hosts dazu. Ein Hilfsskript wird über seinen Inhalt gespeichert, wie eines aus den Einstellungen: Sobald es sich ändert, bekommt es nichts mehr, bis du es neu bestätigst.
+
+Nicht angeboten wird die Wahl für einen Befehl mit Verkettung oder Pipes, für ein Programm, das nur andere startet (`env`, `xargs`, `sudo`, einen Interpreter ohne Skript), für Python-Läufe, für das Lesen an einem geschützten Ort — dort liegen Zugangsdaten, und die werden nie dauerhaft freigegeben —, nicht in *Immer fragen* und nur, wo Snotra sie verschlüsselt speichern kann. Brichst du den Systemdialog ab, bleibt die Karte offen. Der Kasten unter den Tool-Schritten sagt, wohin die Freigabe gegangen ist.
 
 **Nach einem erfolgreichen Lauf.** [seit 1.35] Ein Befehl, der mit Exit-Code 0 endet, hat seine Arbeit getan, also fragt keine Karte, ob er noch einmal laufen soll — auch wenn die Sandbox unterwegs etwas verweigert hat, etwa wenn `git` den Anmelde-Schlüsselbund liest, den es gar nicht braucht. Der Kasten listet trotzdem, was verweigert wurde, und das Modell erfährt es auch.
 
@@ -144,7 +148,7 @@ Jeder Ordner, den du ab dann zum ersten Mal öffnest, läuft ohne Sandbox, und d
 
 ## Einem Programm mehr Spielraum geben
 
-Oft ist es ein einzelnes Programm, das mehr braucht — ein Werkzeug, dessen Anmeldung erneuert werden muss, oder `gh` und `terraform` unter macOS, die in der Sandbox nicht ins Netz kommen. Gib diesem Programm eine Freigabe, statt die Sandbox abzuschalten:
+Oft ist es ein einzelnes Programm, das mehr braucht — ein Werkzeug, dessen Anmeldung erneuert werden muss, oder `gh` und `terraform` unter macOS, die in der Sandbox nicht ins Netz kommen. Gib diesem Programm eine Freigabe, statt die Sandbox abzuschalten. [seit 1.36] Für einen Ordner, in den es schreibt, erledigt das *Immer für diesen Workspace* auf der Sandbox-Karte, siehe [Wenn die Sandbox etwas blockiert](#wenn-die-sandbox-etwas-blockiert). Von Hand:
 
 1. Wähle unter *Einstellungen › Tools › Sicherheit* den Ordner — oder *Alle Workspaces* — und klick unter *Programme mit mehr Spielraum* auf *Programm hinzufügen*.
 2. Gib unter *Programm* seinen Namen ein, so wie du ihn im Terminal tippst, oder seinen vollständigen Pfad. Snotra zeigt, welche Datei es gefunden hat.

@@ -19,6 +19,7 @@ const {
   normalizeSandboxOutside,
 } = require('../../shared/contracts/chat');
 const { normalizeInjectionFlag } = require('../../shared/contracts/injection-flag');
+const { DELEGATED_TASK_STATUS, normalizeDelegatedTask } = require('../../shared/contracts/delegated-task');
 const { normalizeSessionCost } = require('../../shared/contracts/cost');
 const { normalizeTaskKind } = require('../../shared/contracts/task-kind');
 const { createMessage, isMessage } = require('../../shared/contracts/message');
@@ -49,6 +50,7 @@ const { normalizeMessageOrigin } = require('../../shared/contracts/remote/messag
  *   injectionFlag?: import('../../shared/contracts/injection-flag').InjectionFlag,
  *   answeredBy?: { kind: string, client: string },
  *   images?: import('../../shared/contracts/attachments').ViewedImage[],
+ *   task?: import('../../shared/contracts/delegated-task').DelegatedTask,
  * }} StoredTraceEntry
  */
 
@@ -392,7 +394,14 @@ function toolTraceEntryForStore(entry, toolCategoryOf = null) {
   const answeredBy = normalizeMessageOrigin(fields.answeredBy);
   // What view_image showed (#1478): references into the attachment store.
   const images = normalizeViewedImages(fields.images);
-  if (!tool && !skill && !permission && !round && !schema && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && images.length === 0) return line;
+  // A delegated task (#264): its steps as lines, its answer, its cost. One
+  // stored while it ran did not finish — kept as stopped, never as running.
+  let task = normalizeDelegatedTask(fields.task);
+  if (task && task.status === DELEGATED_TASK_STATUS.RUNNING) {
+    const { current: _current, ...rest } = task;
+    task = { ...rest, status: DELEGATED_TASK_STATUS.STOPPED };
+  }
+  if (!tool && !skill && !permission && !round && !schema && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && !task && images.length === 0) return line;
   /** @type {Exclude<StoredTraceEntry, string>} */
   const out = { line };
   if (tool) out.tool = tool;
@@ -409,6 +418,7 @@ function toolTraceEntryForStore(entry, toolCategoryOf = null) {
   if (injectionFlag) out.injectionFlag = injectionFlag;
   if (answeredBy) out.answeredBy = answeredBy;
   if (images.length > 0) out.images = images;
+  if (task) out.task = task;
   return out;
 }
 

@@ -239,18 +239,22 @@ async function switchToAuto(app, page) {
  * the chat draws itself again after a run — a chat name, a switch.
  */
 async function pinTurnDurations(page, locale) {
-  await page.evaluate((time) => {
+  await page.evaluate(([time, taskTime]) => {
     const pin = () => {
       for (const span of document.querySelectorAll('.chat-turn-duration > span')) {
         const pinned = span.textContent.replace(/\d[\d.,:]*\s+\S+$/, time);
         if (pinned !== span.textContent) span.textContent = pinned;
+      }
+      // The run time on a delegated task's card (#264), for the same reason.
+      for (const span of document.querySelectorAll('.chat-task-elapsed')) {
+        if (span.textContent !== taskTime) span.textContent = taskTime;
       }
     };
     pin();
     if (window.__pinnedTurnDurations) return;
     window.__pinnedTurnDurations = new MutationObserver(pin);
     window.__pinnedTurnDurations.observe(document.body, { childList: true, subtree: true, characterData: true });
-  }, locale === 'de' ? '4,2 Sek.' : '4.2 sec');
+  }, locale === 'de' ? ['4,2 Sek.', '3,1 Sek.'] : ['4.2 sec', '3.1 sec']);
 }
 
 /** Marks the last answer in the chat, so that clipAround() can find it. */
@@ -1307,6 +1311,50 @@ const MOTIFS = {
       await send(page, text.question);
       await approveUntilDone(page, () => model.pendingAnswers().length === 0);
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.chat-injection-flag'))), { what: 'the box of the flagged read' });
+      await markLastAnswer(page);
+      await page.evaluate(() => {
+        const list = document.getElementById('chat-messages');
+        list.scrollTop = list.scrollHeight;
+      });
+      return clipAround(page, '[data-motif="answer"]', 16);
+    },
+  },
+
+  /** A task the model handed to a sub-agent (#264): its card, unfolded. */
+  'delegated-task': {
+    prefs: { chatPanelWidth: WIDE_CHAT },
+    text: {
+      en: {
+        question: 'Which plants does the sowing calendar leave out for a season that ends in April?',
+        title: 'Trace which plants reach the calendar',
+        prompt: 'TASK-264 Read plants.csv, src/plants.js and src/calendar.js. Work out which plants of plants.csv end up in the sowing calendar for a season whose last month is April, and why the others are left out. Answer in three short sentences.',
+        files: ['plants.csv', 'src/plants.js', 'src/calendar.js'],
+        result: 'src/plants.js reads all five plants from plants.csv. src/calendar.js keeps a plant only if its first sowing day falls in or before the season\'s last month. With April as the last month, Bean and Basil are left out — both are first sown in May.',
+        answer: 'The calendar leaves out the **bean** and the **basil**: both are first sown in May, after a season that ends in April. Carrot, lettuce and radish stay in. The filter is the first step of `buildCalendar` in `src/calendar.js`.',
+      },
+      de: {
+        question: 'Welche Pflanzen lässt der Aussaatkalender für eine Saison weg, die im April endet?',
+        title: 'Verfolgen, welche Pflanzen in den Kalender kommen',
+        prompt: 'TASK-264 Lies pflanzen.csv, src/pflanzen.js und src/kalender.js. Finde heraus, welche Pflanzen aus pflanzen.csv im Aussaatkalender einer Saison landen, deren letzter Monat April ist, und warum die anderen fehlen. Antworte in drei kurzen Sätzen.',
+        files: ['pflanzen.csv', 'src/pflanzen.js', 'src/kalender.js'],
+        result: 'src/pflanzen.js liest alle fünf Pflanzen aus pflanzen.csv. src/kalender.js behält eine Pflanze nur, wenn ihr erster Aussaattag im letzten Monat der Saison oder davor liegt. Mit April als letztem Monat fallen Bohne und Basilikum heraus – beide werden erst im Mai gesät.',
+        answer: 'Der Kalender lässt **Bohne** und **Basilikum** weg: Beide werden erst im Mai gesät, nach einer Saison, die im April endet. Möhre, Salat und Radieschen bleiben drin. Der Filter ist der erste Schritt von `erstelleKalender` in `src/kalender.js`.',
+      },
+    },
+    async setUp({ page, model, text }) {
+      model.queueAnswer({ match: text.question, toolCalls: [{ name: 'delegate_task', arguments: { title: text.title, prompt: text.prompt } }] });
+      // The sub-agent's requests carry the prompt and not the question.
+      for (const file of text.files) {
+        model.queueAnswer({ match: 'TASK-264', toolCalls: [{ name: 'read_file_text', arguments: { relative_path: file } }] });
+      }
+      model.queueAnswer({ match: 'TASK-264', text: text.result });
+      model.queueAnswer({ match: text.result.slice(0, 40), text: text.answer });
+      await send(page, text.question);
+      await approveUntilDone(page, () => model.pendingAnswers().length === 0);
+      await poll(() => page.evaluate(() => document.querySelector('.chat-task')?.dataset.status === 'done'), { what: 'the finished task card' });
+      await page.evaluate(() => {
+        document.querySelector('.chat-task-details').open = true;
+      });
       await markLastAnswer(page);
       await page.evaluate(() => {
         const list = document.getElementById('chat-messages');

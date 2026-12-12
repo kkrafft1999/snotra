@@ -70,6 +70,11 @@ const CHAT_PROGRESS_TYPES = Object.freeze({
   CHAT_SAVED: 'chat-saved',
   /** Main named the chat after its first answer (#359, #981): `title`. */
   CHAT_NAMED: 'chat-named',
+  /**
+   * A delegated task changed (#264): `callIndex` of its tool row and `task`,
+   * the whole task as it stands (status, steps, current step, result).
+   */
+  TASK: 'task',
 });
 
 /** Untertyp eines chat:progress-Events mit type='permission'. */

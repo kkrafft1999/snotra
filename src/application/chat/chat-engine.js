@@ -4,6 +4,13 @@ const { isAbortError, createChatAbortError } = require('../../shared/runtime/abo
 const { extractStringFromPartialJson } = require('../../shared/runtime/partial-json');
 const { mergeUsage, normalizeUsage } = require('../../shared/contracts/usage');
 const { mergeSessionCost } = require('../../shared/contracts/cost');
+const {
+  DELEGATE_TASK_TOOL,
+  DELEGATED_TASK_LIMITS,
+  DELEGATED_TASK_STATUS,
+  normalizeDelegatedTask,
+} = require('../../shared/contracts/delegated-task');
+const { APP_LOCALES, createTranslator } = require('../../shared/i18n');
 const { roundCost } = require('../round-cost');
 const { parseTaskKindAnswer, taskKindPromptList } = require('../../shared/contracts/task-kind');
 const {
@@ -43,6 +50,7 @@ const {
   createDeltaEvent,
   createToolLineEvent,
   createPhaseEvent,
+  createTaskProgressEvent,
   createReasoningEvent,
   createPermissionProgressEvent,
   sanitizeChatTitle,
@@ -142,7 +150,7 @@ const {
  *
  * What a card's answer comes to (`askUser`): an answer, or a lapse.
  * @typedef {{ response?: string, reason?: string, invalidated?: boolean, ruleId?: string,
- *   sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string } }} CardAnswer
+ *   sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string }, keptProgram?: string }} CardAnswer
  *
  * Why a call was refused, for the audit entry and the message to the model.
  * @typedef {{ reason?: string, ruleId?: string, riskClasses?: string[]|null, mode?: string,
@@ -1222,6 +1230,13 @@ function createChatEngine({
    * @type {Map<string, { sessionId: string|number, chatId: string|null, controller: AbortController }>}
    */
   const activeRuns = new Map();
+  /**
+   * The delegated tasks running right now (#264), by task id: the stop on a
+   * task's card aborts its sub-agent and nothing else.
+   * @type {Map<string, { sessionId: string|number, chatId: string|null, controller: AbortController }>}
+   */
+  const taskStops = new Map();
+  let taskSequence = 0;
 
   /**
    * @param {string|number|null|undefined} sessionId
@@ -1439,6 +1454,22 @@ function createChatEngine({
     }
   }
 
+  /**
+   * Stops one delegated task (#264) — its sub-agent, not the chat's run: the
+   * model gets told that the user stopped it and carries on. Only the window
+   * that runs the task can stop it.
+   *
+   * @param {string|number} sessionId
+   * @param {unknown} taskId
+   * @returns {boolean} whether a running task was stopped
+   */
+  function stopTask(sessionId, taskId) {
+    const task = typeof taskId === 'string' ? taskStops.get(taskId) : undefined;
+    if (!task || task.sessionId !== sessionId || task.controller.signal.aborted) return false;
+    task.controller.abort(createChatAbortError());
+    return true;
+  }
+
   /** Chats with a run going right now — main keeps their approvals alive (#320). */
   function runningChatIds() {
     return new Set([...activeRuns.values()].map((run) => run.chatId));
@@ -1462,22 +1493,41 @@ function createChatEngine({
   /**
    * @param {{ sessionId: string|number, payload?: ChatSendPayload, onEvent?: ChatEventSink }} args
    * @param {{ value: ReturnType<typeof mergeSessionCost> }} turnCost
+   * @param {{ parentSignal: AbortSignal, stopSignal: AbortSignal, title: string } | null} [sub]
+   *   set when this run is a delegated task (#264): it belongs to the run that
+   *   started it, ends with it, and is not a run of the chat of its own
    */
-  async function runSend({ sessionId, payload, onEvent }, turnCost) {
+  async function runSend({ sessionId, payload, onEvent }, turnCost, sub = null) {
     const abortController = new AbortController();
     const abortSignal = abortController.signal;
     const chatId = sanitizeChatId(payload?.chatId);
     const key = runKey(sessionId, chatId);
-    // A new turn in the same chat replaces its run; another chat's run goes on.
-    const previous = activeRuns.get(key);
-    if (previous && previous.controller !== abortController && !previous.controller.signal.aborted) {
-      previous.controller.abort(createChatAbortError());
-    }
-    activeRuns.set(key, { sessionId, chatId, controller: abortController });
-    try {
-      onRunStarted({ sessionId, chatId });
-    } catch {
-      // Whoever follows the runs never holds one up.
+    /** @type {(() => void) | null} */
+    let releaseSub = null;
+    if (sub) {
+      // The parent's stop and the task's own both end the sub-agent.
+      const stopSub = () => {
+        if (!abortSignal.aborted) abortController.abort(createChatAbortError());
+      };
+      if (sub.parentSignal.aborted || sub.stopSignal.aborted) stopSub();
+      sub.parentSignal.addEventListener('abort', stopSub, { once: true });
+      sub.stopSignal.addEventListener('abort', stopSub, { once: true });
+      releaseSub = () => {
+        sub.parentSignal.removeEventListener('abort', stopSub);
+        sub.stopSignal.removeEventListener('abort', stopSub);
+      };
+    } else {
+      // A new turn in the same chat replaces its run; another chat's run goes on.
+      const previous = activeRuns.get(key);
+      if (previous && previous.controller !== abortController && !previous.controller.signal.aborted) {
+        previous.controller.abort(createChatAbortError());
+      }
+      activeRuns.set(key, { sessionId, chatId, controller: abortController });
+      try {
+        onRunStarted({ sessionId, chatId });
+      } catch {
+        // Whoever follows the runs never holds one up.
+      }
     }
 
     /** @type {import('../ports/tool-port').ToolTraceEntry[]} */
@@ -1547,7 +1597,7 @@ function createChatEngine({
       // `view_image` is offered and fed by it.
       const modelTakesImages = sendBundle?.capabilities?.images === true;
       const modelImageTypes = modelTakesImages ? providerImageMediaTypes(sendBundle.capabilities) : [];
-      if (!runsLocally && chatId) {
+      if (!runsLocally && chatId && !sub) {
         try {
           await onCloudTurn(chatId);
         } catch (error) {
@@ -1721,8 +1771,15 @@ function createChatEngine({
         // (Issue #107). Danach ist die Liste fuer diesen Lauf fest — ein Server,
         // der mittendrin dazukommt, wirkt ab der naechsten Nachricht.
         if (!refresh && typeof tools.prepare === 'function') await tools.prepare(toolOptions);
+        // A sub-agent starts no tasks of its own (#264): one level is what
+        // the user can follow, and what the limits are set for.
+        if (sub && !disabledNames.includes(DELEGATE_TASK_TOOL)) {
+          disabledNames = [...disabledNames, DELEGATE_TASK_TOOL];
+          toolOptions.disabledNames = disabledNames;
+        }
         toolsPrompt = tools.buildSystemPrompt(toolOptions);
         availableToolDefs = tools.getTools(toolOptions);
+        if (sub) availableToolDefs = availableToolDefs.filter((definition) => definition?.function?.name !== DELEGATE_TASK_TOOL);
         // Gibt es keinen Weg zur Anleitung, fällt der Prompt auf das alte
         // Verhalten zurück, statt Skills still wirkungslos zu lassen (#173).
         // Über die Einstellungen passiert das nicht mehr — `load_skill` ist
@@ -2281,6 +2338,8 @@ function createChatEngine({
         // earlier or in this run — or the folder's own text showed a covert
         // signal (#1280, decision 11). A warning, never a block.
         if (request.knowledge === true && knowledgeWarningApplies()) request.knowledgeWarning = true;
+        // A step of a delegated task says so on its card (#264).
+        if (sub) request.task = sub.title;
         // What only the run knows about a `remember` card (#1276): whether the
         // target is switched off, and whether a new `always` rule still fits.
         if (request.knowledgeCard) Object.assign(request.knowledgeCard, knowledgeCardRunFacts(request.knowledgeCard));
@@ -2296,16 +2355,30 @@ function createChatEngine({
           // Since #1461 also on the card before reading outside the open
           // folder — reading only, and nothing that may hold credentials:
           // writing there stays an exception for the call or the session.
+          //
+          // Since #1471 also after a run that needed room to write: kept as a
+          // program allowance for this workspace, bound to the program's file
+          // (or a helper script's content), never to the folder alone — and
+          // only where an allowance could apply at all, one program on its
+          // own. Its connections go into the same allowance. A blocked read
+          // after a run is always a location with credentials, which is never
+          // kept (#1461), so such a card keeps run and session only.
           const entries = Array.isArray(sandbox.entries) ? sandbox.entries : [];
+          const candidate = plan.sandbox?.allowanceCandidate || null;
+          const keepsProgram = sandbox.before !== true
+            && !!candidate
+            && entries.some((e) => e.kind === 'write')
+            && entries.every((e) => e.kind === 'write' || e.kind === 'network');
           const keepable = sandbox.before === true
             ? entries.every((e) => e.kind === 'read' && e.sensitive !== true)
-            : entries.every((e) => e.kind === 'network');
+            : entries.every((e) => e.kind === 'network') || keepsProgram;
           request.workspaceAllowed = request.sessionAllowed
             && !!workspaceRoot
             && policy.encryptionAvailable === true
             && entries.length > 0
             && keepable;
           if (request.workspaceAllowed && workspaceRoot) request.workspaceRoot = workspaceRoot;
+          if (request.workspaceAllowed && keepsProgram && candidate) request.workspaceProgram = candidate;
         }
         entry.permission = createPermissionAuditEntry({
           decision: POLICY_DECISIONS.ASK,
@@ -2371,6 +2444,10 @@ function createChatEngine({
           return {
             response,
             sandboxPaths: Array.isArray(outcome.sandboxPaths) ? outcome.sandboxPaths : [],
+            // Kept as a program allowance (#1471): for which program.
+            ...(response === APPROVAL_RESPONSES.ALLOW_WORKSPACE && request.workspaceProgram
+              ? { keptProgram: request.workspaceProgram.name }
+              : {}),
           };
         }
         if (outcome.response === APPROVAL_RESPONSES.ALLOW_SESSION && request.sessionAllowed) {
@@ -2406,6 +2483,136 @@ function createChatEngine({
           return { response: APPROVAL_RESPONSES.ALLOW_ONCE };
         }
         return { invalidated: true, reason: PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED };
+      }
+
+      /**
+       * Runs a delegated task (#264): a second loop of this engine with the
+       * prompt as its only message — the chat's model, tools, mode and cards,
+       * but not its history. Its steps show on the task's card, not in the
+       * chat's context; only its answer comes back, as this call's result.
+       * Its cost is the chat's cost. The chat's stop ends it; the card's stop
+       * ends only the task, and the model hears that the user stopped it.
+       *
+       * @param {{ entry: ToolTraceEntry, callIndex: number, args: ToolArguments }} call
+       * @returns {Promise<ToolCallOutcome>}
+       */
+      async function runDelegatedTask({ entry, callIndex, args }) {
+        const title = typeof args?.title === 'string' ? args.title.replace(/\s+/g, ' ').trim() : '';
+        const prompt = typeof args?.prompt === 'string' ? args.prompt.trim() : '';
+        if (!title || !prompt) {
+          return { content: JSON.stringify({ error: 'A task needs a title and a prompt.' }) };
+        }
+        if (prompt.length > DELEGATED_TASK_LIMITS.PROMPT_CHARS) {
+          return {
+            content: JSON.stringify({
+              error: `The prompt has more than ${DELEGATED_TASK_LIMITS.PROMPT_CHARS} characters; shorten it.`,
+            }),
+          };
+        }
+        // Unique within this process, which is all a stop needs: the window
+        // that asks must be the one running the task (`stopTask`).
+        taskSequence += 1;
+        const taskId = `task-${Date.now().toString(36)}-${taskSequence}`;
+        const stop = new AbortController();
+        taskStops.set(taskId, { sessionId, chatId, controller: stop });
+        const startedAt = Date.now();
+        /** @type {Record<string, any>} */
+        const task = {
+          id: taskId,
+          title,
+          status: DELEGATED_TASK_STATUS.RUNNING,
+          steps: [],
+          stepCount: 0,
+          startedAt,
+        };
+        const publish = () => {
+          const shown = normalizeDelegatedTask(task);
+          if (!shown) return;
+          entry.task = shown;
+          emit(onEvent, CHAT_ENGINE_EVENTS.PROGRESS, createTaskProgressEvent({ callIndex, task: shown }));
+        };
+        publish();
+        // Of the sub-agent's events only its tool lines reach the card; its
+        // text, phases and the rest stay with it.
+        /** @type {ChatEventSink} */
+        const onTaskEvent = (event) => {
+          if (event?.type !== CHAT_ENGINE_EVENTS.TOOL_LINE) return;
+          const line = /** @type {any} */ (event.payload);
+          if (!line || typeof line.line !== 'string' || !line.line) return;
+          if (line.phase === TOOL_LINE_PHASES.START) {
+            task.current = line.line;
+            task.stepCount += 1;
+            publish();
+          } else if (line.phase === TOOL_LINE_PHASES.DONE) {
+            task.steps.push(typeof line.tool === 'string' && line.tool ? { line: line.line, tool: line.tool } : { line: line.line });
+            if (task.steps.length > DELEGATED_TASK_LIMITS.STEPS) task.steps.shift();
+            delete task.current;
+            publish();
+          }
+        };
+        /** @type {{ value: ReturnType<typeof mergeSessionCost> }} */
+        const taskCost = { value: null };
+        /** @type {any} */
+        let result;
+        try {
+          result = await runSend(
+            {
+              sessionId,
+              payload: {
+                chatId,
+                workspaceRoot: payload?.workspaceRoot,
+                selectedPath: payload?.selectedPath,
+                selectedIsDirectory: payload?.selectedIsDirectory,
+                messages: [{ role: 'user', content: prompt }],
+              },
+              onEvent: onTaskEvent,
+            },
+            taskCost,
+            { parentSignal: abortSignal, stopSignal: stop.signal, title }
+          );
+        } finally {
+          taskStops.delete(taskId);
+        }
+        if (taskCost.value) {
+          turnCost.value = mergeSessionCost(turnCost.value, taskCost.value);
+          task.cost = taskCost.value;
+        }
+        if (result?.usage) requestUsage = mergeUsage(requestUsage, result.usage);
+        delete task.current;
+        task.durationMs = Date.now() - startedAt;
+        if (abortSignal.aborted) {
+          task.status = DELEGATED_TASK_STATUS.STOPPED;
+          publish();
+          throw createChatAbortError();
+        }
+        /** @type {string} */
+        let content;
+        if (stop.signal.aborted || result?.cancelled) {
+          task.status = DELEGATED_TASK_STATUS.STOPPED;
+          content = JSON.stringify({
+            stopped: true,
+            message: 'The user stopped this task before it finished. Do not start it again unless the user asks for it.',
+          });
+        } else if (result?.error) {
+          task.status = DELEGATED_TASK_STATUS.FAILED;
+          const error = result.error;
+          const say = (/** @type {string} */ locale) => (typeof error === 'string'
+            ? error
+            : createTranslator(locale)(error?.key, error?.params));
+          task.error = say(appLocale);
+          content = JSON.stringify({ error: `The task failed: ${say(APP_LOCALES.EN)}` });
+        } else {
+          task.status = DELEGATED_TASK_STATUS.DONE;
+          const answer = typeof result?.content === 'string' ? result.content.trim() : '';
+          const cut = answer.length > DELEGATED_TASK_LIMITS.RESULT_CHARS;
+          const kept = cut ? answer.slice(0, DELEGATED_TASK_LIMITS.RESULT_CHARS) : answer;
+          task.result = kept;
+          content = kept
+            ? (cut ? `${kept}\n\n[The task's answer was cut to ${DELEGATED_TASK_LIMITS.RESULT_CHARS} characters.]` : kept)
+            : JSON.stringify({ error: 'The task ended without an answer.' });
+        }
+        publish();
+        return { content };
       }
 
       /**
@@ -2966,17 +3173,22 @@ function createChatEngine({
         const retry = await executeWith(grants);
         const retried = parseToolOutput(retry?.output);
         const retryBlocked = normalizeSandboxBlocked(retry?.sandboxBlocked);
+        const keptProgram = duration === 'workspace' && typeof answer.keptProgram === 'string' ? answer.keptProgram : '';
         entry.sandboxDecision = {
           outcome: 'allowed',
           duration,
           paths: chosen,
+          ...(keptProgram ? { program: keptProgram } : {}),
           retry: {
             exitCode: integerOrNull(retried?.exit_code),
             ...(retryBlocked ? { blocked: retryBlocked } : {}),
           },
         };
         const allowedWhat = describeSandboxEntries(chosen.map((c) => ({ kind: c.kind, target: c.path })));
-        const note = `The user allowed ${allowedWhat} ${SANDBOX_DURATION_TEXT[duration]}, `
+        const how = keptProgram
+          ? `for every run of ${keptProgram} in this workspace (kept as a program allowance)`
+          : SANDBOX_DURATION_TEXT[duration];
+        const note = `The user allowed ${allowedWhat} ${how}, `
           + 'and the command ran a second time. This is the result of that second run'
           + (retryBlocked ? '; the sandbox refused something again, see <sandbox_blocked>.' : '.');
         // The first refusal is on the entry; the retry's goes with the decision.
@@ -3012,6 +3224,14 @@ function createChatEngine({
         // refused like any other tool below.
         if (toolName === PROPOSE_CONFIG_CHANGE_TOOL && !toolDisabled && configProposals) {
           return proposeConfigChange({ entry, callIndex, args, policy });
+        }
+        // A delegated task runs a second loop of this engine (#264); its
+        // steps go through this function one by one, under the same policy.
+        if (toolName === DELEGATE_TASK_TOOL && !toolDisabled && !sub) {
+          return runDelegatedTask({ entry, callIndex, args });
+        }
+        if (toolName === DELEGATE_TASK_TOOL && sub) {
+          return { content: JSON.stringify({ error: 'A task cannot start tasks of its own; do the work yourself.' }) };
         }
         /** @type {ToolRiskClass[]} */
         let forcedClasses = [];
@@ -3664,7 +3884,8 @@ function createChatEngine({
         CHAT_ERROR_CODES.INTERNAL
       );
     } finally {
-      if (activeRuns.get(key)?.controller === abortController) {
+      releaseSub?.();
+      if (!sub && activeRuns.get(key)?.controller === abortController) {
         activeRuns.delete(key);
         try {
           onRunSettled({ sessionId, chatId });
@@ -3808,7 +4029,7 @@ function createChatEngine({
     return { taskKind, ...rest };
   }
 
-  return { send, abort, runningChatIds, generateTitle, classifyTaskKind, sessionGrants };
+  return { send, abort, stopTask, runningChatIds, generateTitle, classifyTaskKind, sessionGrants };
 }
 
 module.exports = {

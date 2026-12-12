@@ -25,6 +25,7 @@ import { t, tPlural } from '../i18n.js';
 const {
   toolCategoryForEntry, isToolCategory, normalizeSandboxBlocked, normalizeSandboxDecision, normalizeSandboxLive, normalizeSandboxOutside,
   normalizeInjectionFlag, normalizeViewedImages,
+  normalizeDelegatedTask,
 } = contracts;
 
 /** Erledigt-Marke: nur noch für Screenreader — sichtbar tragen die Zeilen ein Symbol. */
@@ -474,7 +475,9 @@ export function toolTraceEntryForStore(entry) {
   const answeredBy = messageOriginOf(entry?.answeredBy);
   // What view_image showed (#1478): references, never the image data.
   const images = normalizeViewedImages(entry?.images);
-  if (!tool && !skill && !permission && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && images.length === 0) return line;
+  // A delegated task (#264): what its card shows.
+  const task = normalizeDelegatedTask(entry?.task);
+  if (!tool && !skill && !permission && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && !task && images.length === 0) return line;
   const out = { line };
   if (tool) out.tool = tool;
   if (skill) out.skill = skill;
@@ -488,6 +491,7 @@ export function toolTraceEntryForStore(entry) {
   if (injectionFlag) out.injectionFlag = injectionFlag;
   if (answeredBy) out.answeredBy = answeredBy;
   if (images.length > 0) out.images = images;
+  if (task) out.task = task;
   return out;
 }
 

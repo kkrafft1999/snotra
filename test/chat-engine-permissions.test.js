@@ -1173,6 +1173,70 @@ test('workspace host: a card after the run keeps the chosen host for the workspa
   assert.match(JSON.parse(toolMessageOf(llm).content).sandbox_decision, /for every run in this workspace/);
 });
 
+// ── A program allowance kept from the card after a run (#1471) ──────────────
+
+const PRISMA = { path: '/usr/local/bin/prisma', name: 'prisma' };
+/** A plan whose program could keep an allowance in this workspace. */
+const planWithCandidate = (candidate = PRISMA) => (toolName, args) => defaultPlan(toolName, args, {
+  plan: { sandbox: { disabled: false, root: ROOT, ...(candidate ? { allowanceCandidate: candidate } : {}) } },
+});
+/** A run refused a write and a connection at once. */
+function writeAndNetworkRun() {
+  const run = blockedRun();
+  run.sandboxBlocked.entries.push({ kind: 'network', target: 'binaries.prisma.sh:443', count: 1, operations: [], reason: 'host is not on the allow list', allow: ['binaries.prisma.sh:443', '*.prisma.sh'] });
+  return run;
+}
+
+test('program allowance: a write card offers "always for this workspace" when the command has a program for it', async () => {
+  const approvals = makeApprovals('allow-once');
+  const tools = makeToolPort({ plan: planWithCandidate(), execute: (name, args, ctx, n) => (n === 1 ? writeAndNetworkRun() : okRun()) });
+  const { engine } = makeEngine([assistantToolCall('c1', 'shell_execute', { command: 'prisma generate' }), assistantText('ok')],
+    { tools, approvals, toolPolicy: policy({ encryptionAvailable: true }) });
+  await send(engine);
+  const [request] = sandboxRequests(approvals);
+  assert.equal(request.workspaceAllowed, true);
+  assert.deepEqual(request.workspaceProgram, PRISMA, 'main keeps the program the card found');
+  assert.equal(request.workspaceRoot, path.resolve(ROOT));
+});
+
+test('program allowance: not offered without a program, for a blocked read, without encryption or in "Always ask"', async () => {
+  const cases = [
+    { plan: planWithCandidate(null), execute: () => blockedRun(), toolPolicy: policy() },
+    // A read the sandbox refused is a location with credentials: never kept (#1461).
+    { plan: planWithCandidate(), execute: () => blockedRun({ kind: 'read', target: '/home/u/.aws', allow: ['/home/u/.aws'] }), toolPolicy: policy() },
+    { plan: planWithCandidate(), execute: () => blockedRun(), toolPolicy: policy({ encryptionAvailable: false }) },
+    { plan: planWithCandidate(), execute: () => blockedRun(), toolPolicy: policy({ mode: 'ask-all' }) },
+  ];
+  for (const [i, { plan, execute, toolPolicy }] of cases.entries()) {
+    const approvals = makeApprovals('allow-once');
+    const tools = makeToolPort({ plan, execute: (name, args, ctx, n) => (n === 1 ? execute() : okRun()) });
+    const { engine } = makeEngine([assistantToolCall('c1', 'shell_execute', { command: 'prisma generate' }), assistantText('ok')],
+      { tools, approvals, toolPolicy });
+    await send(engine);
+    const [request] = sandboxRequests(approvals);
+    assert.equal(request.workspaceAllowed, false, `case ${i}`);
+    assert.equal(request.workspaceProgram, undefined, `case ${i}`);
+  }
+});
+
+test('program allowance: "always for this workspace" runs again, keeps no session grant and names the program', async () => {
+  const approvals = makeApprovals({ response: 'allow-workspace', sandboxPaths: ['/home/u/.cache/prisma', 'binaries.prisma.sh:443'] });
+  const tools = makeToolPort({ plan: planWithCandidate(), execute: (name, args, ctx, n) => (n === 1 ? writeAndNetworkRun() : okRun()) });
+  const llm = makeLlmPort([assistantToolCall('c1', 'shell_execute', { command: 'prisma generate' }), assistantText('ok')]);
+  const { engine, grants } = makeEngine(null, { tools, approvals, llm, toolPolicy: policy() });
+
+  const result = await send(engine, { chatId: 'chat-1' });
+
+  assert.equal(tools.calls.length, 2, 'ran again');
+  assert.deepEqual(tools.calls[1].context.sandboxGrants.writePaths, ['/home/u/.cache/prisma']);
+  assert.deepEqual(tools.calls[1].context.sandboxGrants.hosts, ['binaries.prisma.sh:443']);
+  assert.equal(grants.count(), 0, 'the allowance keeps it, not the chat');
+  const decision = result.toolTrace[0].sandboxDecision;
+  assert.equal(decision.duration, 'workspace');
+  assert.equal(decision.program, 'prisma');
+  assert.match(JSON.parse(toolMessageOf(llm).content).sandbox_decision, /for every run of prisma in this workspace \(kept as a program allowance\)/);
+});
+
 test('live connection: denied — it stays closed, no card after the run, and the model is told not to work around it', async () => {
   const approvals = makeApprovals('deny');
   const answers = [];
