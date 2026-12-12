@@ -47,6 +47,8 @@ Snotra installiert nie selbst Pakete; der Interpreter, den du wählst, entscheid
 1. Wähl unter *Einstellungen › Tools › Einrichtung › Websuche* bei *Suchdienst* den Dienst aus.
 2. Trag seinen Schlüssel ins Feld darunter ein — es trägt den Namen des Dienstes, *Tavily-API-Schlüssel* oder *Perplexity-API-Schlüssel* — und klick auf *Schlüssel speichern*.
 
+![Die Websuche-Karte mit Perplexity gewählt und noch ohne eigenen Schlüssel; die Zeile darunter sagt, dass ein Tavily-Schlüssel hinterlegt ist](screenshots/web-search.webp)
+
 Jeder Dienst behält seinen eigenen Schlüssel: Beim Hin- und Herwechseln geht keiner verloren, und die Zeile unter den Knöpfen sagt, wenn der andere Dienst noch einen hat. `web_search` fragt immer den gewählten Dienst; ohne Schlüssel für ihn wird das Tool nicht angeboten.
 
 Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* vor jeder Suche. Mit Perplexity lass persönliche Daten aus dem heraus, wonach das Modell suchen soll. Die Sicherheitsseite nennt den Dienst unter *Was verlässt deinen Computer?* Um eine ganze Seite zu lesen, nimmt das Modell `fetch_url`, das keinen Schlüssel braucht.

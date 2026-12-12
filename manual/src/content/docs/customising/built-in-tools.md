@@ -47,6 +47,8 @@ Snotra never installs packages by itself; the interpreter you choose decides whi
 1. Under *Settings › Tools › Setup › Web search*, pick the provider under *Search provider*.
 2. Enter its key in the field below — it is labelled with the provider, *Tavily API key* or *Perplexity API key* — and click *Save key*.
 
+![The web search card with Perplexity chosen and no key of its own; the line below says that a Tavily key is still stored](screenshots/web-search.webp)
+
 Each provider keeps its own key: switching back and forth loses neither, and the line under the buttons says when the other provider still has one. `web_search` always asks the provider that is chosen; with no key for it, the tool is not offered.
 
 The search query leaves your computer, so in *Smart* Snotra asks before every search. With Perplexity, leave personal data out of what you ask the model to search for. The Security page names the provider under *What leaves your computer?* To read a whole page, the model uses `fetch_url`, which needs no key.
