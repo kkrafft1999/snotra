@@ -32,7 +32,7 @@ const FAKE = path.join(__dirname, 'helpers', 'fake-mcp-server.js');
 
 test('the patch routes both platform wrappers through the helper, keeps the source map last, and runs once', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-own-network-'));
-  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  t.after(() => fs.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const installed = await fs.readFile(managerPath(), 'utf8');
   const start = installed.indexOf(`\n${OWN_MARKER}\n`);
   const end = installed.indexOf('\n}\n', start);

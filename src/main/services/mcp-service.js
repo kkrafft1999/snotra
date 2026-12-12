@@ -120,6 +120,10 @@ function answerServerRequest(method) {
  *   zwanzig Sekunden auf einen toten Server warten soll.
  * @param {(serverId: string, toolNames: string[]) => Promise<unknown>} [deps.rememberTools]
  * @param {NodeJS.ProcessEnv} [deps.env]
+ * @param {{ prepareServer: Function, describe: () => { status: string } } | null} [deps.sandbox]
+ * @param {() => boolean} [deps.ownNetworkReady]
+ * @param {(options: { hosts: string[], platform: string, onRefused?: (hostPort: string) => void }) => Promise<{ endpoint: object, refused: () => string[], close: () => Promise<void> }>} [deps.createNetwork]
+ * @param {(id: string) => string} [deps.serverDir]
  * @param {string} [deps.platform]
  */
 function createMcpService({
@@ -244,13 +248,13 @@ function createMcpService({
           network: network.endpoint,
         });
       } catch (e) {
-        await network.close().catch(() => {});
+        await network.close().catch(() => { /* a proxy that does not close has nothing left to serve */ });
         throw e;
       }
       if (!prepared) {
         // No sandbox here after all: the server runs as it would on Windows,
         // and its row says it is not isolated.
-        await network.close().catch(() => {});
+        await network.close().catch(() => { /* a proxy that does not close has nothing left to serve */ });
         connection.network = null;
         connection.sandboxMissing = true;
         return null;
@@ -261,7 +265,7 @@ function createMcpService({
         args: prepared.args,
         release() {
           prepared.release();
-          network.close().catch(() => {});
+          network.close().catch(() => { /* a proxy that does not close has nothing left to serve */ });
         },
       };
     };

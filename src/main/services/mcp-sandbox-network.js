@@ -56,6 +56,7 @@ function runtimeHasOwnNetwork(readFile = (file) => fsSync.readFileSync(file, 'ut
     const entry = require.resolve('@anthropic-ai/sandbox-runtime');
     return readFile(path.join(path.dirname(entry), 'sandbox', 'sandbox-manager.js')).includes(OWN_NETWORK_MARKER);
   } catch {
+    // No runtime, or not readable: then it cannot take a server's endpoint either.
     return false;
   }
 }
@@ -129,7 +130,11 @@ async function createServerNetwork({
         mux.server.listen(socketPath, () => resolve(undefined));
       });
       try { fsSync.chmodSync(socketPath, 0o600); } catch { /* the token still guards it */ }
-      return { endpoint: { socketPath, proxyAuthToken: token }, refused: () => [...refused], close };
+      const closeSocket = async () => {
+        await close();
+        try { fsSync.rmSync(socketPath, { force: true }); } catch { /* gone already */ }
+      };
+      return { endpoint: { socketPath, proxyAuthToken: token }, refused: () => [...refused], close: closeSocket };
     }
     await new Promise((resolve, reject) => {
       mux.server.once('error', reject);
@@ -160,7 +165,25 @@ function mcpServerDir({ os: osApi, path: pathApi, platform, env, userDataPath, i
   return pathApi.join(root, 'mcp-servers', id);
 }
 
+/**
+ * What `createMcpService` needs to start local servers in the sandbox (#1272):
+ * the sandbox, the patch check, a proxy per server and a folder per server.
+ *
+ * @param {{ sandbox: any, os: typeof import('os'), path: typeof import('path'), userDataPath: string }} options
+ */
+function mcpSandboxDeps({ sandbox, os: osApi, path: pathApi, userDataPath }) {
+  return {
+    sandbox,
+    ownNetworkReady: () => runtimeHasOwnNetwork(),
+    createNetwork: (/** @type {{ hosts: string[], platform: string }} */ options) => createServerNetwork(options),
+    serverDir: (/** @type {string} */ id) => mcpServerDir({
+      os: osApi, path: pathApi, platform: process.platform, env: process.env, userDataPath, id,
+    }),
+  };
+}
+
 module.exports = {
+  mcpSandboxDeps,
   mcpServerDir,
   createServerNetwork,
   loadProxyModules,

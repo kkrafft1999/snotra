@@ -43,7 +43,7 @@ const { MCP_TRANSPORTS, normalizeMcpSandbox } = require('../../shared/contracts/
 
 /**
  * @param {{ transport: string, command?: string, args?: string[], cwd?: string|null,
- *   env?: Record<string, { enc?: unknown, value?: unknown } | null | undefined> }|null|undefined} stored
+ *   env?: Record<string, { enc?: unknown, value?: unknown } | null | undefined>, sandbox?: unknown }|null|undefined} stored
  *   a server as the store keeps it: env values `{ enc }` or `{ value }`
  * @returns {McpLaunchBefore|null}
  */

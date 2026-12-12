@@ -799,11 +799,12 @@ export function initMcpPanel({ api }) {
     try {
       result = await api.chooseAllowanceFolder();
     } catch {
+      // A rejected call picks nothing; the message below says so.
       result = null;
     }
     if (generation !== dialogGeneration) return;
     if (!result?.ok) {
-      if (result?.code !== 'cancelled') setError(folderError, tMessage(result?.error) || t('settings.mcp.saveFailed'));
+      if (result?.code !== 'cancelled' || !result) setError(folderError, tMessage(result?.error) || t('settings.mcp.saveFailed'));
       return;
     }
     const checked = normalizeMcpSandbox({ folders: [...sandboxDraft.folders, result.path] });

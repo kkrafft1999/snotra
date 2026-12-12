@@ -792,10 +792,11 @@ function normalizeMcpToolCatalog(raw, serverId) {
  * @property {string} protocolVersion
  * @property {string|Message} error
  * @property {string} stderr
+ * @property {McpIsolation|null} isolation  local servers only (#1272)
  *
  * @param {{ serverId?: unknown, label?: unknown, state?: unknown, toolCount?: number,
  *   toolNames?: unknown, serverName?: unknown, serverVersion?: unknown,
- *   protocolVersion?: unknown, error?: unknown, stderr?: unknown }} [fields]
+ *   protocolVersion?: unknown, error?: unknown, stderr?: unknown, isolation?: unknown }} [fields]
  * @returns {McpConnectionStatus}
  */
 function createMcpConnectionStatus({

@@ -37,7 +37,6 @@ const { createWorkspaceToolRegistry } = require('../../application/tools/workspa
 const { createFileToolsAdapter } = require('../adapters/file-tools-adapter');
 const { createLookupTools } = require('./create-lookup-tools');
 const { createMcpService } = require('../services/mcp-service');
-const { createServerNetwork, runtimeHasOwnNetwork, mcpServerDir } = require('../services/mcp-sandbox-network');
 const { createMcpAdapter } = require('../adapters/mcp-adapter');
 const { createTavilyWebSearchAdapter } = require('../adapters/tavily-web-search-adapter');
 const { createImageGenerationSettings } = require('../services/image-generation-settings');
@@ -533,14 +532,9 @@ function createCore({
     spawn: childProcess.spawn,
     readShellPath: async () => (await shellRunnerService.detect()).path || '',
     clientInfo: { name: APP_NAME, version: getAppVersion() },
-    // Der Tool-Katalog wird mitgeschrieben, damit die Einstellungen ihn auch
-    // dann zeigen, wenn der Server nicht laeuft (Issue #170).
+    // The catalogue is kept so Settings can show it while the server is off (#170).
     rememberTools: (id, names) => mcpConfigStore.updateMcpServerKnownTools(id, names),
-    // Local servers run in the sandbox, each behind a proxy of its own (#1272).
-    sandbox: sandboxService,
-    ownNetworkReady: () => runtimeHasOwnNetwork(),
-    createNetwork: (options) => createServerNetwork(options),
-    serverDir: (id) => mcpServerDir({ os, path, platform: process.platform, env: process.env, userDataPath, id }),
+    ...require('../services/mcp-sandbox-network').mcpSandboxDeps({ sandbox: sandboxService, os, path, userDataPath }), // #1272
   });
   const mcpAdapter = createMcpAdapter({ mcpService });
   const mcpSecrets = createMcpSecretsPort(storage);
