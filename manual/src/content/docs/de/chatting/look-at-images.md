@@ -21,8 +21,11 @@ sidebar:
 
 ## Was passiert
 
-- Das Tool-Protokoll zeigt den Schritt als *Bild docs/architecture.png angesehen*, und das Bild, das das Modell gesehen hat, erscheint dazu. Klick darauf, um die Datei in der mittleren Spalte zu öffnen.
-- Der Chat behält das Bild, das das Modell gesehen hat. Öffnest du den Chat später wieder, ist es noch da – auch wenn sich die Datei inzwischen geändert hat.
+- Das Tool-Protokoll zeigt den Schritt als *Bild docs/architecture.png angesehen*. Unter dem Protokoll steht die Zeile *Angesehen:* mit einem Chip für jedes Bild, das das Modell angesehen hat: ein Vorschaubild dessen, was es gesehen hat, der Dateiname und die Größe – mit *Ausschnitt* davor, wenn es sich nur einen Teil angesehen hat. Klick auf einen Chip, um die Datei in der mittleren Spalte zu öffnen.
+
+  ![Eine Antwort mit „2 Bilder angesehen“ und darunter der Zeile „Angesehen:“ mit zwei Chips: gartenplan.png 1536 × 1024 mit einem Vorschaubild des ganzen Plans und gartenplan.png Ausschnitt 520 × 520 mit einer Nahaufnahme der Kräuterspirale, gefolgt vom Antworttext.](screenshots/view-image.webp)
+
+- Der Chat behält das Bild, das das Modell gesehen hat. Öffnest du den Chat später wieder, ist der Chip mit seinem Vorschaubild noch da – auch wenn sich die Datei inzwischen geändert hat.
 - Große Bilder werden auf 1568 Pixel an der längsten Kante verkleinert, dieselbe Grenze wie bei einem [eingefügten Screenshot](../write-a-message/). Ein ganzseitiger Screenshot mit 1440 × 7000 Pixeln wird zu 323 × 1568 – zu klein, um Text darin zu lesen. Snotra sagt das dem Modell, und das Modell sieht sich die Teile des Bildes nacheinander an.
 - Eine Anfrage trägt höchstens acht Bilder, die das Modell angesehen hat. Ältere gehen als Zeile mit dem Dateinamen hinaus, damit ein langer Arbeitslauf nicht bei jedem Schritt alle Screenshots erneut schickt. Braucht das Modell ein Bild wieder, sieht es noch einmal hin.
 - Mit Gemini lässt sich kein GIF zeigen; Snotra sagt das und schlägt vor, es in PNG umzuwandeln.

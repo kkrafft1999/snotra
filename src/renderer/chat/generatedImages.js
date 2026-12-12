@@ -113,7 +113,8 @@ function settleFigure(figure) {
 }
 
 /**
- * What the images stand under: the line of changed files, else the box of a
+ * What the images stand under: the chips of viewed images (#1478), else the
+ * line of changed files, else the box of a
  * flagged result (#1011), else the sandbox box (#792), else the tool log.
  *
  * @param {Element} messageEl
@@ -121,7 +122,8 @@ function settleFigure(figure) {
  * @returns {Element}
  */
 function imagesAnchor(messageEl, log) {
-  return messageEl.querySelector(':scope > .chat-changes')
+  return messageEl.querySelector(':scope > .chat-viewed')
+    || messageEl.querySelector(':scope > .chat-changes')
     || messageEl.querySelector(':scope > .chat-injection-flag')
     || messageEl.querySelector(':scope > .chat-sandbox-blocked')
     || log;

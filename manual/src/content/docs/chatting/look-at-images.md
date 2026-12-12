@@ -21,8 +21,11 @@ sidebar:
 
 ## What happens
 
-- The tool log shows the step as *Image docs/architecture.png viewed*, and the image the model saw appears with it. Click it to open the file in the middle column.
-- The chat keeps the image the model saw. When you open the chat later, it is still there — even if the file has changed since.
+- The tool log shows the step as *Image docs/architecture.png viewed*. Under the log, the line *Viewed:* holds a chip for every image the model looked at: a thumbnail of what it saw, the file name and the size — with *region* in front when it looked at a part. Click a chip to open the file in the middle column.
+
+  ![An answer with "2 images viewed" and, under it, the line "Viewed:" with two chips: garden-plan.png 1536 × 1024 with a thumbnail of the whole plan, and garden-plan.png region 520 × 520 with a close-up of the herb spiral, followed by the answer text.](screenshots/view-image.webp)
+
+- The chat keeps the image the model saw. When you open the chat later, the chip is still there with its thumbnail — even if the file has changed since.
 - Large images are scaled down to 1568 pixels on the longest edge, the same limit as for a [pasted screenshot](../write-a-message/). A full-page screenshot of 1440 × 7000 pixels becomes 323 × 1568, too small to read text in. Snotra then says so to the model, and the model looks at parts of the image one after another.
 - One request carries at most eight images the model looked at. Older ones go out as a line that names the file, so a long working run does not send every screenshot again with every step. The model can look at an image again when it needs it.
 - With Gemini, a GIF cannot be shown; Snotra says so and suggests converting it to PNG.
