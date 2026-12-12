@@ -14,7 +14,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForEncryptionKey } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 /** Sets the theme as ThemeManager.js does and ends its colour transitions (#1118). */
@@ -36,7 +36,8 @@ test('Tools › Security: a workspace is opened to the phone through the system 
   const userDataDir = await makeTempDir('snotra-e2e-phone-userdata-');
   await prepareUserData(userDataDir, { workspace, modelBaseUrl: model.baseUrl });
   await writeFile(path.join(userDataDir, 'ui-preferences.json'), JSON.stringify({ appLocale: 'en' }), 'utf8');
-  const { app, page } = await launchApp({ userDataDir });
+  const snotra = await launchApp({ userDataDir });
+  const { app, page } = snotra;
   t.after(() => app.close().catch(() => {}));
 
   const answer = (response) => app.evaluate(({ dialog }, value) => {
@@ -95,6 +96,11 @@ test('Tools › Security: a workspace is opened to the phone through the system 
   assert.deepEqual((await releases()).released, []);
 
   // Allow: open, named in the dialog, and said in the list.
+  // The release list is stored encrypted, and on a fresh Windows profile its
+  // write waits for the os_crypt key in Local State — up to 20 s from the
+  // start (#1060). Pressed inside that hold, the release came after the wait
+  // below had given up (#1469).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await answer(0);
   await page.keyboard.press('Space');
   await poll(async () => (await releases()).released.length === 1, { what: 'opened to the phone' });
