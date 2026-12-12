@@ -20,7 +20,7 @@ When the model hands over a task, a card appears under the tool log:
 - **The line below** names the step the sub-agent is taking right now, how many steps it took, how long it has been running and what it cost so far.
 - **Steps and result** unfolds the sub-agent's steps, one line each, as in the tool log, and the answer it gave back.
 
-![An answer with its tool log "Task “Trace which plants reach the calendar” finished". Below it the task card: the pill "Done", the title, the line "3 steps · 5.2 sec", and unfolded the three files the sub-agent read — plants.csv, src/plants.js, src/calendar.js — and its result. Under the card, the answer: the calendar leaves out the bean and the basil.](screenshots/delegated-task.webp)
+![An answer with its tool log "Task “Trace which plants reach the calendar” finished". Below it the task card: the pill "Done", the title, the line "3 steps · 3.1 sec · ~$0.00", and unfolded the three files the sub-agent read — plants.csv, src/plants.js, src/calendar.js — and its result. Under the card, the answer: the calendar leaves out the bean and the basil.](screenshots/delegated-task.webp)
 
 The answer in the chat rests on the sub-agent's answer. If you want to check it, unfold *Steps and result* and look at what it read.
 

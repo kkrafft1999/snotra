@@ -239,18 +239,22 @@ async function switchToAuto(app, page) {
  * the chat draws itself again after a run — a chat name, a switch.
  */
 async function pinTurnDurations(page, locale) {
-  await page.evaluate((time) => {
+  await page.evaluate(([time, taskTime]) => {
     const pin = () => {
       for (const span of document.querySelectorAll('.chat-turn-duration > span')) {
         const pinned = span.textContent.replace(/\d[\d.,:]*\s+\S+$/, time);
         if (pinned !== span.textContent) span.textContent = pinned;
+      }
+      // The run time on a delegated task's card (#264), for the same reason.
+      for (const span of document.querySelectorAll('.chat-task-elapsed')) {
+        if (span.textContent !== taskTime) span.textContent = taskTime;
       }
     };
     pin();
     if (window.__pinnedTurnDurations) return;
     window.__pinnedTurnDurations = new MutationObserver(pin);
     window.__pinnedTurnDurations.observe(document.body, { childList: true, subtree: true, characterData: true });
-  }, locale === 'de' ? '4,2 Sek.' : '4.2 sec');
+  }, locale === 'de' ? ['4,2 Sek.', '3,1 Sek.'] : ['4.2 sec', '3.1 sec']);
 }
 
 /** Marks the last answer in the chat, so that clipAround() can find it. */

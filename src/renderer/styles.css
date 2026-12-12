@@ -3772,13 +3772,15 @@ button.chat-change-file:hover {
 
 .chat-task-head {
   display: flex;
-  align-items: center;
+  /* A long title wraps; pill and stop stay level with its first line. */
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
 }
 
 .chat-task-pill {
   flex-shrink: 0;
+  margin-top: 1px;
   padding: 3px 9px;
   border: 1px solid var(--ds-grey-divider);
   border-radius: var(--ds-radius-pill);
@@ -3791,9 +3793,10 @@ button.chat-change-file:hover {
 }
 
 .chat-task[data-status="running"] .chat-task-pill {
-  border-color: var(--ds-blue);
-  background: var(--ds-blue);
-  color: var(--ds-white);
+  /* The primary pair: white on blue in light, dark ink on the lighter blue in dark. */
+  border-color: var(--ds-btn-primary-bg);
+  background: var(--ds-btn-primary-bg);
+  color: var(--ds-btn-primary-fg);
 }
 
 .chat-task[data-status="failed"] .chat-task-pill {
@@ -3805,6 +3808,7 @@ button.chat-change-file:hover {
 .chat-task-title {
   flex: 1 1 auto;
   min-width: 0;
+  padding-top: 2px;
   font-weight: var(--ds-font-weight-medium);
   overflow-wrap: anywhere;
 }

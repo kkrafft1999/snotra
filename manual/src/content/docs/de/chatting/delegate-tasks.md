@@ -20,7 +20,7 @@ Gibt das Modell eine Aufgabe ab, erscheint unter dem Tool-Protokoll eine Karte:
 - **Die Zeile darunter** nennt den Schritt, den der Sub-Agent gerade macht, wie viele Schritte er gemacht hat, wie lange er schon läuft und was das bisher gekostet hat.
 - **Schritte und Ergebnis** klappt die Schritte des Sub-Agenten auf, je eine Zeile wie im Tool-Protokoll, und die Antwort, die er zurückgegeben hat.
 
-![Eine Antwort mit dem Tool-Protokoll „Aufgabe „Verfolgen, welche Pflanzen in den Kalender kommen“ beendet“. Darunter die Aufgabenkarte: die Pill „Fertig“, der Titel, die Zeile „3 Schritte · 5,2 s“ und aufgeklappt die drei Dateien, die der Sub-Agent gelesen hat – pflanzen.csv, src/pflanzen.js, src/kalender.js – und sein Ergebnis. Unter der Karte die Antwort: Der Kalender lässt Bohne und Basilikum weg.](screenshots/delegated-task.webp)
+![Eine Antwort mit dem Tool-Protokoll „Aufgabe „Verfolgen, welche Pflanzen in den Kalender kommen“ beendet“. Darunter die Aufgabenkarte: die Pill „Fertig“, der Titel, die Zeile „3 Schritte · 3,1 Sek. · ~0,00 $“ und aufgeklappt die drei Dateien, die der Sub-Agent gelesen hat – pflanzen.csv, src/pflanzen.js, src/kalender.js – und sein Ergebnis. Unter der Karte die Antwort: Der Kalender lässt Bohne und Basilikum weg.](screenshots/delegated-task.webp)
 
 Die Antwort im Chat stützt sich auf die Antwort des Sub-Agenten. Willst du sie prüfen, klapp *Schritte und Ergebnis* auf und sieh nach, was er gelesen hat.
 

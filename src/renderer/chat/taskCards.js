@@ -153,7 +153,8 @@ export function updateCard(card, task, now = Date.now()) {
   const cost = costLabel(task);
   if (cost) parts.push(el('span', 'chat-task-cost', cost));
   parts.forEach((part, index) => {
-    if (index > 0 || currentText) facts.append(el('span', 'chat-task-sep', ' · '));
+    // A leading space would be dropped at the edge of a flex item.
+    if (index > 0 || currentText) facts.append(el('span', 'chat-task-sep', index === 0 ? '\u00a0· ' : ' · '));
     facts.append(part);
   });
   facts.querySelectorAll('.chat-task-sep').forEach((sep) => sep.setAttribute('aria-hidden', 'true'));
