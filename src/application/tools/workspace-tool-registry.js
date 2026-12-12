@@ -23,6 +23,7 @@ const {
   isConfigToolGroup,
 } = require('../../shared/contracts/chat-configuration');
 const { TOOL_CATEGORIES, isToolCategory } = require('../../shared/contracts/tool-categories');
+const { DELEGATE_TASK_TOOL, DELEGATED_TASK_LIMITS } = require('../../shared/contracts/delegated-task');
 const {
   TOOL_APPROVAL_VERBS,
   TOOL_APPROVAL_WARNINGS,
@@ -2533,6 +2534,52 @@ function createWorkspaceToolRegistry({
       // run's tool list, none of which a handler has. Reached only where no
       // engine stands in between.
       handler: async () => JSON.stringify({ error: 'A change can only be proposed in a chat.' }),
+    },
+    {
+      name: DELEGATE_TASK_TOOL,
+      // Descriptor (#1008): see tool-descriptor.js.
+      category: TOOL_CATEGORIES.OTHER,
+      configGroup: CONFIG_TOOL_GROUPS.OTHER,
+      display: { key: 'tools.line.delegateTask', target: TOOL_LINE_TARGETS.TASK_TITLE },
+      // Starting a sub-agent touches nothing by itself (#264): every step it
+      // takes goes through the chat's policy as its own call, with its own
+      // card where one is due. So the start itself asks nothing.
+      riskClass: TOOL_RISK_CLASSES.READ,
+      requiresWorkspace: false,
+      targets: () => [],
+      descriptionKey: 'tools.desc.delegate_task',
+      modelDescription:
+        'Hands a self-contained job to a sub-agent and returns only its final answer. The sub-agent '
+        + 'works in the same folder with the same tools and permissions as you, but it does not see '
+        + 'this conversation: the prompt has to say everything it needs — the goal, the files or '
+        + 'places to look at, what to leave alone, and what its answer should contain. Use it for '
+        + 'broad work whose intermediate results you do not need yourself — searching many files, '
+        + 'reading a dozen documents to find the relevant one, collecting facts from several pages — '
+        + 'so that their output stays out of this conversation. Do not use it for a single read or '
+        + 'a quick question, and not for a change the user should follow step by step. Tasks run '
+        + 'one after another; a sub-agent cannot start tasks of its own. Its answer is cut to '
+        + `${DELEGATED_TASK_LIMITS.RESULT_CHARS} characters, so ask for a concise result.`,
+      shortDescriptionKey: 'tools.short.delegate_task',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: {
+            type: 'string',
+            maxLength: DELEGATED_TASK_LIMITS.TITLE_CHARS,
+            description: 'A short name for the task, shown to the user, e.g. "Find calls of fetch_url without a timeout".',
+          },
+          prompt: {
+            type: 'string',
+            maxLength: DELEGATED_TASK_LIMITS.PROMPT_CHARS,
+            description: 'The complete job for the sub-agent, including what its answer should contain.',
+          },
+        },
+        required: ['title', 'prompt'],
+      },
+      // The chat engine runs the sub-agent: it needs the chat, its model and
+      // its policy, none of which a handler has. Reached only where no engine
+      // stands in between — or inside a sub-agent, which may not nest.
+      handler: async () => JSON.stringify({ error: 'A task can only be delegated from a chat.' }),
     },
   ];
   // A built-in tool registers only with a complete descriptor (#1008): its

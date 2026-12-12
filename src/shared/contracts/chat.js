@@ -631,6 +631,15 @@ function createPhaseEvent(phase) {
 }
 
 /**
+ * chat:progress with type='task' (#264): where a delegated task stands.
+ *
+ * @param {{ callIndex: number, task: object }} parts
+ */
+function createTaskProgressEvent({ callIndex, task }) {
+  return { type: CHAT_PROGRESS_TYPES.TASK, callIndex, task };
+}
+
+/**
  * chat:progress mit type='reasoning'.
  *
  * @param {string} text
@@ -684,6 +693,7 @@ module.exports = {
   createDeltaEvent,
   createToolLineEvent,
   createPhaseEvent,
+  createTaskProgressEvent,
   createReasoningEvent,
   createRunEndEvent,
   createWorkspaceFileWrittenEvent,

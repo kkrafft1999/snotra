@@ -41,6 +41,7 @@
  * @property {string} [workspaceRoot]  `sandbox` checkpoint with `workspaceAllowed`: the folder the hosts are kept open for (#946)
  * @property {object} [config]  `config` checkpoint: the proposal the card shows (#774)
  * @property {boolean} [knowledge]  a write to a knowledge file: asked in every mode, once at a time (#1319)
+ * @property {string} [task]  the title of the delegated task the step belongs to (#264)
  * @property {boolean} [knowledgeWarning]  the chat met a likely injection, or the folder's text a covert signal (#1280)
  * @property {import('../../shared/contracts/knowledge-write').KnowledgeCard} [knowledgeCard]  a `remember` card: what it
  *   proposes and what the writer found (#1276)

@@ -842,6 +842,7 @@ function sanitizeKnowledgeChange(raw) {
  * @property {ConfigProposal} [config]
  * @property {boolean} [knowledge]  a card about a knowledge file (#1319)
  * @property {boolean} [knowledgeWarning]
+ * @property {string} [task]  the title of the delegated task the step belongs to (#264)
  * @property {{ files: Array<{ path: string, status: string }> }} [knowledgeChange]
  * @property {Record<string, unknown>} [knowledgeCard]  a `remember` card (#1276)
  * @property {true} [alwaysAllowed]
@@ -875,6 +876,7 @@ function sanitizeKnowledgeChange(raw) {
  * @param {boolean} [request.knowledgeWarning]  with the warning of #1280
  * @param {unknown} [request.knowledgeChange]  `knowledge` checkpoint: what a command changed
  * @param {unknown} [request.knowledgeCard]  a `remember` card (#1276)
+ * @param {unknown} [request.task]  the title of the delegated task that asks (#264)
  * @returns {ToolApprovalRequestDto}
  */
 function createToolApprovalRequestDto({
@@ -902,6 +904,7 @@ function createToolApprovalRequestDto({
   knowledgeWarning,
   knowledgeChange,
   knowledgeCard,
+  task,
 } = {}) {
   const classes = normalizeRiskClasses(riskClasses) || [];
   /** @type {ToolApprovalRequestDto} */
@@ -947,6 +950,8 @@ function createToolApprovalRequestDto({
     const card = sanitizeKnowledgeCard(knowledgeCard);
     if (card) dto.knowledgeCard = card;
   }
+  // A step of a delegated task says which task asks (#264).
+  if (typeof task === 'string' && task.trim()) dto.task = task.trim().slice(0, 120);
   const changeView = checkpoint === 'knowledge' ? sanitizeKnowledgeChange(knowledgeChange) : null;
   if (changeView) dto.knowledgeChange = changeView;
   // "Always allow this command in this workspace" (#121): whether the card

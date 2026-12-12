@@ -19,7 +19,8 @@ const { createTurnAnswer, applyTurnEvent, answerForCheckpoint, settleTurn } = re
  * @typedef {import('../ports/chat-history-port').StoredChat} StoredChat
  * @typedef {import('../../shared/contracts/cost').SessionCost} SessionCost
  * @typedef {import('../../shared/contracts/task-kind').TaskKind} TaskKind
- * @typedef {Pick<ReturnType<typeof import('./chat-engine').createChatEngine>, 'send' | 'generateTitle' | 'classifyTaskKind' | 'abort'>} ConversationEngine
+ * @typedef {Pick<ReturnType<typeof import('./chat-engine').createChatEngine>, 'send' | 'generateTitle' | 'classifyTaskKind' | 'abort'>
+ *   & { stopTask?: (sessionId: string|number, taskId: string) => boolean }} ConversationEngine
  * @typedef {import('./turn-messages').EngineEvent} EngineEvent
  * @typedef {import('./turn-messages').ChatMessage} ChatMessage
  *
@@ -433,7 +434,18 @@ function createConversationService({ engine, history, describeError = (error) =>
     while (background.size > 0) await Promise.all([...background]);
   }
 
-  return { runTurn, stop, stopChat, abandon, nameChat, bookCost: addTurnCost, settled };
+  /**
+   * Stops one delegated task (#264): its sub-agent, not the turn.
+   *
+   * @param {string|number} sessionId
+   * @param {string} taskId
+   * @returns {boolean}
+   */
+  function stopTask(sessionId, taskId) {
+    return typeof engine.stopTask === 'function' ? engine.stopTask(sessionId, taskId) === true : false;
+  }
+
+  return { runTurn, stop, stopChat, stopTask, abandon, nameChat, bookCost: addTurnCost, settled };
 }
 
 module.exports = { createConversationService, titleSource };
