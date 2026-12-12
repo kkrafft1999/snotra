@@ -55,6 +55,7 @@ const { isToolExternalService } = require('../../shared/contracts/tool-presentat
  * @property {string|null} [mcpServer]
  * @property {string|null} [mcpServerId]
  * @property {string|null} [externalService]
+ * @property {string|null} [serviceName]  the provider behind it, e.g. "Perplexity" (#1470)
  * @property {string|null} [execution]  the process an execution tool starts (`TOOL_EXECUTION_KINDS`)
  * @property {number|null} [contextTokens]  estimated tokens of its schema (#1219); null when not known yet
  */
@@ -135,6 +136,7 @@ function cleanTools(raw) {
         mcpServerId: typeof tool.mcpServerId === 'string' && tool.mcpServerId ? tool.mcpServerId : null,
         // The outside service a built-in tool talks to, from its descriptor (#1008).
         externalService: isToolExternalService(tool.externalService) ? tool.externalService : null,
+        serviceName: typeof tool.serviceName === 'string' && tool.serviceName ? tool.serviceName : null,
         execution: typeof tool.execution === 'string' && tool.execution ? tool.execution : null,
         // What its schema adds to every request, estimated (#1219): null
         // while it is not known (an MCP tool remembered by name), absent

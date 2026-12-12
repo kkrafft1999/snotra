@@ -409,7 +409,7 @@ test('own secrets: an allowance\'s token is withheld from every other tool resul
     llmConfigStore: { readLLMConfig: async () => ({ providers: {}, presets: [] }) },
     providerSecrets: { getEffectiveProviderConfig: async () => null },
     mcpSecrets: { getMcpSecretValues: async () => [] },
-    webSearchStore: { getWebSearchApiKey: async () => null },
+    webSearchStore: { getWebSearchApiKeys: async () => [] },
     allowanceSecrets: { getAllowanceSecretValues: async () => [TOKEN] },
   });
   const secrets = await own.readOwnSecrets();

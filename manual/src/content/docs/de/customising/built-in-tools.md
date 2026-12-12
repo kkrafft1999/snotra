@@ -14,7 +14,7 @@ Snotra bringt eigene Tools zum Lesen, Ändern, Ausführen und Suchen mit. Die me
 | *Lesen* | `list_directory`, `read_file_text`, `read_file_lines`, `list_directory_tree`, `find_files`, `search_in_files`, `stat_path`, `outline_file`, `extract_document_text` (PDF, Word, Excel, PowerPoint), `load_skill` (die Anleitung eines eingeschalteten Skills), `load_rule` ([seit 1.30] eine [Regeldatei](../rules/), die bei diesem Schritt greift), `load_tools` (die vollständige Beschreibung eines MCP-Tools, sobald mehr als 14 eingeschaltet sind), `get_configuration` (welche Skills und Tools dieser Chat hat), `search_manual` und `read_manual_page` (dieses Handbuch), `list_release_notes` (was die Versionen von Snotra geändert haben), `search_chats` (die früheren Chats des geöffneten Ordners), `propose_config_change` (schlägt vor, eines für diesen Chat ein- oder auszuschalten – du entscheidest auf einer Karte) | ja |
 | *Ändern* | `write_file_text`, `edit_file`, `apply_patch`, `remember`, `generate_image` | ja — `generate_image` braucht einen OpenAI-Schlüssel |
 | *Ausführen* | `shell_execute`, `run_python` | aus, bis du sie einschaltest |
-| *Externe Dienste* | `fetch_url`, `web_search` | `web_search` braucht einen Tavily-Schlüssel |
+| *Externe Dienste* | `fetch_url`, `web_search` | `web_search` braucht einen Schlüssel für Tavily oder Perplexity |
 
 Jedes Tool lässt sich einzeln unter *Einstellungen › Tools › Autonomie* ausschalten, in der Zeile seiner Risikoklasse. Was die Klassen bedeuten, steht unter [Warum Snotra fragt, bevor es handelt](../../safety/why-snotra-asks/).
 
@@ -35,12 +35,21 @@ Snotra installiert nie selbst Pakete; der Interpreter, den du wählst, entscheid
 
 ## Websuche
 
-`web_search` sucht über **Tavily** im Internet und liefert pro Treffer einen Titel, eine Adresse und einen kurzen Auszug.
+`web_search` sucht über einen Suchdienst deiner Wahl im Internet und liefert pro Treffer einen Titel, eine Adresse und einen kurzen Auszug. [seit 1.36] Du hast die Wahl zwischen **Tavily** und **Perplexity**; voreingestellt ist Tavily.
 
-1. Hol dir einen Schlüssel auf [app.tavily.com](https://app.tavily.com); es gibt einen kostenlosen Tarif.
-2. Trag ihn unter *Einstellungen › Tools › Einrichtung › Websuche › Tavily-API-Schlüssel* ein und klick auf *Schlüssel speichern*.
+| | Tavily | Perplexity |
+| --- | --- | --- |
+| Konto | kostenloser Tarif, ohne Zahlungsdaten | bezahltes Konto, etwa 5 $ pro 1.000 Suchen |
+| Schlüssel holen | [app.tavily.com](https://app.tavily.com) | [perplexity.ai/account/api](https://www.perplexity.ai/account/api) |
+| Extra | eine Kurzantwort neben den Treffern | — |
+| Deine Suchanfragen | verarbeitet Tavily | Perplexity darf sie aufbewahren und zur Verbesserung seiner Produkte nutzen |
 
-Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* vor jeder Suche. Um eine ganze Seite zu lesen, nimmt das Modell `fetch_url`, das keinen Schlüssel braucht.
+1. Wähl unter *Einstellungen › Tools › Einrichtung › Websuche* bei *Suchdienst* den Dienst aus.
+2. Trag seinen Schlüssel ins Feld darunter ein — es trägt den Namen des Dienstes, *Tavily-API-Schlüssel* oder *Perplexity-API-Schlüssel* — und klick auf *Schlüssel speichern*.
+
+Jeder Dienst behält seinen eigenen Schlüssel: Beim Hin- und Herwechseln geht keiner verloren, und die Zeile unter den Knöpfen sagt, wenn der andere Dienst noch einen hat. `web_search` fragt immer den gewählten Dienst; ohne Schlüssel für ihn wird das Tool nicht angeboten.
+
+Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* vor jeder Suche. Mit Perplexity lass persönliche Daten aus dem heraus, wonach das Modell suchen soll. Die Sicherheitsseite nennt den Dienst unter *Was verlässt deinen Computer?* Um eine ganze Seite zu lesen, nimmt das Modell `fetch_url`, das keinen Schlüssel braucht.
 
 ## Bilderzeugung
 
@@ -50,5 +59,7 @@ Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* 
 
 - ***Kein Python 3 gefunden.*** Installier Python 3 oder trag den Pfad deines Interpreters ein. Die Zeile unter dem Feld sagt, wo Snotra gesucht hat.
 - ***Snotra konnte nicht nach Python suchen.*** Die Suche selbst ist fehlgeschlagen — ob Python installiert ist, sagt das nicht. Schließ die Einstellungen und öffne sie erneut; Snotra sucht dann neu.
-- **Das Modell sucht nicht im Web.** Ohne Tavily-Schlüssel wird `web_search` dem Modell gar nicht angeboten.
+- **Das Modell sucht nicht im Web.** Ohne Schlüssel für den gewählten Dienst wird `web_search` dem Modell gar nicht angeboten. Ein Schlüssel für den anderen Dienst zählt nicht — wähl diesen Dienst oder trag einen Schlüssel für den gewählten ein.
+- **Das Modell meldet, der Perplexity-Schlüssel sei abgelehnt worden.** Prüf den Schlüssel unter *Einstellungen › Tools › Einrichtung › Websuche*. Ein neues Perplexity-Konto braucht außerdem Guthaben, bevor sein Schlüssel funktioniert.
+- **Das Modell meldet, Perplexity bremse die Suchen.** Zu viele Suchen in kurzer Zeit oder kein Guthaben mehr auf dem Konto; versuch es etwas später noch einmal oder lade das Konto auf.
 - **Ein Tool wird nie benutzt.** Klick auf die Skills-Pille in der Chat-Leiste: Ein fehlendes Tool steht dort oben, mit dem Grund und einem Knopf zur Einstellung. Unter *Einstellungen › Tools › Autonomie* steht seine Zeile auf *Aus* oder nennt das Tool als ausgeschaltet.

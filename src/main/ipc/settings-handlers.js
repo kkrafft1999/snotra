@@ -16,6 +16,7 @@ const {
 const { createTranslator } = require('../../shared/i18n');
 const { CONFIRMATION_ACTIONS, createRefusingConfirmation } = require('../../application/permissions/user-confirmation');
 const { mcpLaunchDialog } = require('../services/settings-confirmation-dialogs');
+const { isWebSearchProvider } = require('../../shared/contracts/web-search');
 
 /**
  * What the handlers use of each collaborator the composition root hands in.
@@ -30,8 +31,11 @@ const { mcpLaunchDialog } = require('../services/settings-confirmation-dialogs')
  *   'listCatalog' | 'reload'>} SettingsSkillCatalog
  * @typedef {{ listCatalog: (options: { locale?: string }) => unknown }} SettingsToolCatalog
  * @typedef {import('../../shared/contracts/message').Message} Message
+ * @typedef {{ provider: string, keys: Record<string, boolean> }} WebSearchProviderState
  * @typedef {{ refresh: () => Promise<boolean>,
- *   setApiKey: (plaintext: string) => Promise<{ ok: boolean, error?: Message|string, hasApiKey?: boolean }> }} SettingsWebSearch
+ *   getState?: () => Promise<WebSearchProviderState>,
+ *   setApiKey: (plaintext: string, provider?: string) => Promise<{ ok: boolean, error?: Message|string, hasApiKey?: boolean } & Partial<WebSearchProviderState>>,
+ *   setProvider?: (provider: string) => Promise<{ ok: boolean } & WebSearchProviderState> }} SettingsWebSearch
  * @typedef {Pick<ReturnType<typeof import('../services/image-generation-settings').createImageGenerationSettings>,
  *   'refresh' | 'listModels'>} SettingsImageGeneration
  * @typedef {Pick<ReturnType<typeof import('../services/mcp-settings').createMcpSettings>,
@@ -244,10 +248,13 @@ function registerSettingsHandlers({
 
   // Websuche (Issue #63). Der hinterlegte Schluessel verlaesst den Main nie —
   // der Renderer erfaehrt nur, ob einer da ist.
-  ipcMain.handle(REQ.SETTINGS_GET_WEB_SEARCH_STATE, async () => ({
-    available: !!webSearchSettings,
-    hasApiKey: webSearchSettings ? await webSearchSettings.refresh() : false,
-  }));
+  // Since #1470 it also learns the chosen provider and which providers have a key.
+  ipcMain.handle(REQ.SETTINGS_GET_WEB_SEARCH_STATE, async () => {
+    if (!webSearchSettings) return { available: false, hasApiKey: false };
+    const hasApiKey = await webSearchSettings.refresh();
+    const state = typeof webSearchSettings.getState === 'function' ? await webSearchSettings.getState() : null;
+    return { available: true, hasApiKey, ...(state ? { provider: state.provider, keys: state.keys } : {}) };
+  });
 
   // Image generation (#85). The key never leaves main — the renderer learns
   // whether there is one, which model draws, and what else the key reaches.
@@ -354,14 +361,30 @@ function registerSettingsHandlers({
     return { ...createSettingsOk(), status: result.status, tools: result.tools || [] };
   });
 
-  ipcMain.handle(REQ.SETTINGS_SET_WEB_SEARCH_API_KEY, async (_event, apiKey) => {
+  ipcMain.handle(REQ.SETTINGS_SET_WEB_SEARCH_API_KEY, async (_event, apiKey, provider) => {
     if (!webSearchSettings) {
       return createSettingsError(createMessage('settings.error.webSearch.unavailable'));
     }
     const value = typeof apiKey === 'string' ? apiKey : '';
-    const result = await webSearchSettings.setApiKey(value);
+    const which = isWebSearchProvider(provider) ? provider : undefined;
+    const result = await webSearchSettings.setApiKey(value, which);
     if (!result?.ok) return createSettingsError(result?.error || createMessage('settings.webSearch.saveFailed'));
-    return { ...createSettingsOk(), hasApiKey: result.hasApiKey === true };
+    return {
+      ...createSettingsOk(),
+      hasApiKey: result.hasApiKey === true,
+      ...(result.provider ? { provider: result.provider, keys: result.keys } : {}),
+    };
+  });
+
+  // The provider web_search asks (#1470). The keys stay where they are.
+  ipcMain.handle(REQ.SETTINGS_SET_WEB_SEARCH_PROVIDER, async (_event, provider) => {
+    if (!webSearchSettings || typeof webSearchSettings.setProvider !== 'function') {
+      return createSettingsError(createMessage('settings.error.webSearch.unavailable'));
+    }
+    if (!isWebSearchProvider(provider)) return createSettingsError(createMessage('settings.webSearch.saveFailed'));
+    const result = await webSearchSettings.setProvider(provider);
+    if (!result?.ok) return createSettingsError(createMessage('settings.webSearch.saveFailed'));
+    return { ...createSettingsOk(), provider: result.provider, keys: result.keys };
   });
 
   // Python-Ausfuehrung (Issue #86). Der Renderer erfaehrt, ob ein Interpreter
