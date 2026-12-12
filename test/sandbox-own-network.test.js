@@ -210,8 +210,10 @@ test('a sandboxed server reaches the hosts of its own list through its own proxy
   const refused = textOf(await call('https://example.org/'));
   assert.match(refused, /^failed:/);
   const status = service.describeConnections().find((s) => s.serverId === 'probe');
-  assert.ok(status?.isolation?.refusedHosts.includes('example.org:443'), JSON.stringify(status?.isolation));
-  assert.ok(!status?.isolation?.refusedHosts.some((h) => h.startsWith('example.com')), JSON.stringify(status?.isolation));
+  // Compared as host names, entry by entry: these are the proxy's records, not URLs.
+  const refusedNames = (status?.isolation?.refusedHosts ?? []).map((entry) => entry.split(':')[0]);
+  assert.equal(refusedNames.filter((name) => name === 'example.org').length, 1, JSON.stringify(status?.isolation));
+  assert.equal(refusedNames.filter((name) => name === 'example.com').length, 0, JSON.stringify(status?.isolation));
   // The chat's commands share the runtime's proxy; the server never used it.
   assert.deepEqual(ctx.sandbox.buildConfig({}).network.allowedDomains, []);
 });
