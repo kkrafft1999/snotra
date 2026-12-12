@@ -1,0 +1,59 @@
+// The web search port follows the provider the user chose (#1470).
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createWebSearchSettings } = require('../src/main/services/web-search-settings');
+const { TAVILY_ENDPOINT } = require('../src/main/adapters/tavily-web-search-adapter');
+const { PERPLEXITY_SEARCH_ENDPOINT } = require('../src/main/adapters/perplexity-web-search-adapter');
+
+function fakeStore(initial) {
+  const store = { provider: 'tavily', keys: {}, ...initial };
+  return {
+    store,
+    port: {
+      getWebSearchApiKey: async (provider) => store.keys[provider || store.provider] || null,
+      getWebSearchState: async () => ({
+        provider: store.provider,
+        keys: { tavily: !!store.keys.tavily, perplexity: !!store.keys.perplexity },
+      }),
+      setWebSearchApiKey: async (plaintext, provider) => {
+        const which = provider || store.provider;
+        if (plaintext) store.keys[which] = plaintext;
+        else delete store.keys[which];
+        return { ok: true, hasApiKey: !!plaintext };
+      },
+      setWebSearchProvider: async (provider) => {
+        store.provider = provider;
+        return { ok: true, provider };
+      },
+    },
+  };
+}
+
+test('web_search asks the chosen provider with that provider\'s key, and is offered only with it', async () => {
+  const { port } = fakeStore({ keys: { tavily: 'tvly-a' } });
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, auth: options.headers.Authorization });
+    return { ok: true, status: 200, json: async () => ({ results: [] }), text: async () => '' };
+  };
+  const settings = createWebSearchSettings({ webSearchStore: port, fetchImpl });
+  assert.equal(settings.webSearch.isConfigured(), false, 'nothing known before the first refresh');
+
+  assert.equal(await settings.refresh(), true);
+  assert.equal(settings.webSearch.providerName(), 'Tavily');
+  await settings.webSearch.search({ query: 'one' });
+  assert.deepEqual(calls.at(-1), { url: TAVILY_ENDPOINT, auth: 'Bearer tvly-a' });
+
+  const switched = await settings.setProvider('perplexity');
+  assert.deepEqual(switched, { ok: true, provider: 'perplexity', keys: { tavily: true, perplexity: false } });
+  assert.equal(settings.webSearch.isConfigured(), false, 'Perplexity has no key yet');
+  assert.equal(settings.webSearch.providerName(), 'Perplexity');
+
+  const saved = await settings.setApiKey('pplx-b');
+  assert.equal(saved.ok, true);
+  assert.deepEqual(saved.keys, { tavily: true, perplexity: true });
+  assert.equal(settings.webSearch.isConfigured(), true);
+  await settings.webSearch.search({ query: 'two' });
+  assert.deepEqual(calls.at(-1), { url: PERPLEXITY_SEARCH_ENDPOINT, auth: 'Bearer pplx-b' });
+});

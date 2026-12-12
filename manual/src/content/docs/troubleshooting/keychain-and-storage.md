@@ -39,7 +39,7 @@ What still works and what does not:
 | The chat history | Saved without encryption — unless an encrypted history is already there. That one stays untouched for a start with the key, and the chats of this start are not saved — a red banner in the chat says so, see [below](#when-a-chat-is-not-being-saved). |
 | The modes *Smart* and *Always ask* | Work as usual. |
 | The mode *Auto*, *Always allow this command*, permanent allowances | Not available: they need a record that cannot be tampered with. See [Choose a mode](../../safety/choose-a-mode/). |
-| Keys of MCP servers, the Tavily key | Cannot be saved as secrets. |
+| Keys of MCP servers, the web search keys | Cannot be saved as secrets. |
 
 ## Steps: get the storage back
 

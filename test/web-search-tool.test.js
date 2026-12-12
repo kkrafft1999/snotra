@@ -148,3 +148,13 @@ test('web_search shows a display line with the query', () => {
   );
   assert.equal(summarizeToolCall('web_search', {}, 'start'), 'Searching the web …');
 });
+
+test('the risk catalogue names the provider web_search asks, when the port says (#1470)', () => {
+  const registry = createWorkspaceToolRegistry({
+    fsService: {},
+    webSearch: { isConfigured: () => true, providerName: () => 'Perplexity', search: async () => ({ ok: true, query: '', results: [] }) },
+  });
+  assert.equal(registry.listRiskCatalog().find((entry) => entry.name === 'web_search').serviceName, 'Perplexity');
+  const silent = makeRegistry().registry;
+  assert.equal(silent.listRiskCatalog().find((entry) => entry.name === 'web_search').serviceName, null);
+});
