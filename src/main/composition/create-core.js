@@ -693,11 +693,11 @@ function createCore({
         await shellRunnerService.detect();
         return sandboxService.detect();
       },
-      // The user's per-workspace opt-out (#357), from the signed policy file.
+      // The per-workspace opt-out (#357) and program allowances (#408), from the signed policy file;
+      // what a sandbox card could keep as one (#1471).
       isSandboxDisabled: (workspaceRoot) => toolPolicyStore.isWorkspaceSandboxDisabled(workspaceRoot),
-      // Program allowances (#408), from the same file.
       matchProgramAllowance: (request) => programAllowances.match(request),
-      programAllowanceCandidate: (request) => programAllowances.candidateFor(request), // #1471: kept from a sandbox card
+      programAllowanceCandidate: (request) => programAllowances.candidateFor(request),
       readProgramAllowances: (workspaceRoot) => toolPolicyStore.readProgramAllowances(workspaceRoot),
       fingerprintScript: (filePath) => programAllowances.fingerprint(filePath),
       maxScanBytes: LIMITS.MAX_READ_FILE_BYTES,
