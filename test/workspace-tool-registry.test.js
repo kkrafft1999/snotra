@@ -350,6 +350,8 @@ test('workspace registry declares all built-in tools with their minimum risk cla
     'write_file_text',
     'edit_file',
     'apply_patch',
+    // A sub-agent needs no folder of its own (#264): it gets the chat's.
+    'delegate_task',
   ]);
   // Kein Schreib-Vorbehalt mehr im Block (#268) — der Schutz haengt an der
   // Freigabe je Aufruf, nicht an einer Bitte im Prompt.
@@ -427,9 +429,11 @@ test('workspace registry declares all built-in tools with their minimum risk cla
   // Reads the folder's earlier chats (#1315); without the search, nothing to read.
   assert.equal(names.includes('search_chats'), false);
   assert.equal(classes.search_chats, 'read');
-  // 25 registered tools minus the two essential ones, list_directory and
+  // A delegated task's start asks nothing (#264); its steps do.
+  assert.equal(classes.delegate_task, 'read');
+  // 26 registered tools minus the two essential ones, list_directory and
   // load_skill, which nobody deselects (#195).
-  assert.equal(Object.keys(classes).length, 23);
+  assert.equal(Object.keys(classes).length, 24);
   assert.equal(Object.hasOwn(classes, 'list_directory'), false);
   assert.equal(Object.hasOwn(classes, 'load_skill'), false);
 });
@@ -776,10 +780,11 @@ test('workspace registry bindet alle Datei-Tools an den Ordner, web_search nicht
 
   const withoutWorkspace = registry.getTools({ workspaceOpen: false }).map((tool) => tool.function.name);
   // load_skill haengt nicht am Ordner, sondern an eingeschalteten Skills (#173).
-  assert.deepEqual(withoutWorkspace, ['load_skill', 'web_search', 'fetch_url']);
+  // A task works with whatever the chat has, folder or not (#264).
+  assert.deepEqual(withoutWorkspace, ['load_skill', 'web_search', 'fetch_url', 'delegate_task']);
   assert.deepEqual(
     registry.getTools({ workspaceOpen: false, skillNames: [] }).map((tool) => tool.function.name),
-    ['web_search', 'fetch_url'],
+    ['web_search', 'fetch_url', 'delegate_task'],
     'ohne eingeschalteten Skill faellt load_skill weg'
   );
 

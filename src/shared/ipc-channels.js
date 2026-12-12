@@ -335,6 +335,8 @@ const REQUEST_CHANNELS = Object.freeze({
   CHAT_SEND: 'chat:send',
   /** Renderer → Main (ipcRenderer.send), bricht laufenden CHAT_SEND ab. */
   CHAT_ABORT: 'chat:abort',
+  /** Renderer → Main (ipcRenderer.send): stops one delegated task, not the chat's run (#264). */
+  CHAT_STOP_TASK: 'chat:stop-task',
   /** What one or more writing calls changed in a file (#348). */
   CHAT_FILE_CHANGES: 'chat:file-changes',
 

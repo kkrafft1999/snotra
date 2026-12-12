@@ -42,6 +42,7 @@ import { buildCopyButton, buildMessageActions, copyTextOf } from '../chat/messag
 import { changedFilesOf, changesAreLive, markChangesLive, normalizeChanges } from '../chat/fileChanges.js';
 import { syncSandboxBlocked } from '../chat/sandboxBlocked.js';
 import { syncInjectionFlags } from '../chat/injectionFlags.js';
+import { syncTaskCards, TASK_STOP_EVENT } from '../chat/taskCards.js';
 // Diagnose-Puffer für den Tool-Log (Issue #87): Ereignisse, Zustände, Fehler.
 import { toolLogDebug } from '../chat/toolLogDebug.js';
 import { compactToolLinePayload } from '../utils/tool-log-debug.js';
@@ -59,7 +60,7 @@ import { resolveNative } from '../utils/nativePath.js';
 import { getLocale, onLocaleChange, t, tMessage } from '../i18n.js';
 import { settingsHelpTarget } from '../manual/settings-help-links.js';
 
-const { CHAT_ACTIVATION, CHAT_PROGRESS_TYPES, coerceUsage, createEmptyUsage, normalizeSessionCost, normalizeTaskKind, PROPOSE_CONFIG_CHANGE_TOOL } = contracts;
+const { CHAT_ACTIVATION, CHAT_PROGRESS_TYPES, coerceUsage, createEmptyUsage, DELEGATE_TASK_TOOL, normalizeSessionCost, normalizeTaskKind, PROPOSE_CONFIG_CHANGE_TOOL } = contracts;
 
 /** Why a save did not go through (#977), and what the banner says about it. */
 const SAVE_PROBLEMS = Object.freeze({ UNREADABLE: 'unreadable', FAILED: 'failed' });
@@ -1086,6 +1087,8 @@ export function initChatStream({
     syncSandboxBlocked(messageEl, message?.toolTrace, { homeDir: getHomeDir() });
     // A result that looked like a prompt injection (#1011) stands below it.
     syncInjectionFlags(messageEl, message?.toolTrace);
+    // Delegated tasks (#264) stand right under the log, above both boxes.
+    syncTaskCards(messageEl, message?.toolTrace);
     approvalCards?.retireRecorded?.(messageEl, message);
     syncChangesStrip(messageEl, changedFilesOf(message?.toolTrace), {
       isLive: changesAreLive,
@@ -1478,8 +1481,10 @@ export function initChatStream({
     const injectionFlag = phase === 'done' ? payload?.injectionFlag : undefined;
     // The phone answered the step's card (#1197): it says so on its row.
     const answeredBy = phase === 'done' ? payload?.answeredBy : undefined;
+    // A delegated task comes with its done line as it ended (#264).
+    const task = phase === 'done' ? payload?.task : undefined;
     const entry = toolTraceEntryForStore({
-      line, tool, skill, category, permission, changes, sandboxBlocked, sandboxDecision, sandboxLive, sandboxOutside, injectionFlag, answeredBy,
+      line, tool, skill, category, permission, changes, sandboxBlocked, sandboxDecision, sandboxLive, sandboxOutside, injectionFlag, answeredBy, task,
     });
     if (phase === 'pending') {
       const existing = last.pendingToolLines.find((p) => p.callIndex === callIndex);
@@ -1552,7 +1557,7 @@ export function initChatStream({
       applyPermissionToRow(doneRow, permission);
       applyAnsweredByToRow(doneRow, answeredBy);
       if (changes) applyChangesToRow(doneRow, changes);
-      if (changes || (entry && typeof entry === 'object' && (entry.sandboxBlocked || entry.sandboxLive || entry.sandboxOutside || entry.injectionFlag))) {
+      if (changes || (entry && typeof entry === 'object' && (entry.sandboxBlocked || entry.sandboxLive || entry.sandboxOutside || entry.injectionFlag || entry.task))) {
         syncMessageChanges(wrap.parentElement, last);
       }
     } else {
@@ -1600,6 +1605,21 @@ export function initChatStream({
         delete last.toolRunning;
       } else if (p.phase === 'idle') delete last.thinkingSince;
       if (onScreen) updateStreamingChrome();
+    }
+    if (p.type === CHAT_PROGRESS_TYPES.TASK && p.task && typeof p.task === 'object') {
+      // Where a delegated task stands (#264): on its tool row, which is the
+      // running one — tasks run one after another, like every call.
+      const row = Array.isArray(last.toolTrace)
+        ? [...last.toolTrace].reverse().find((step) => step && typeof step === 'object' && step.tool === DELEGATE_TASK_TOOL)
+        : null;
+      if (row) {
+        row.task = p.task;
+        if (onScreen) {
+          const messageEl = chatMessagesEl.querySelector('.chat-msg.assistant:last-of-type');
+          syncTaskCards(messageEl, last.toolTrace);
+          followNewOutput();
+        }
+      }
     }
     if (p.type === 'reasoning' && p.text) {
       last.reasoningText = (last.reasoningText || '') + p.text;
@@ -2179,6 +2199,11 @@ export function initChatStream({
   }
 
   chatMessagesEl.addEventListener('click', onChatLinkClick);
+  // A task card's stop (#264): only the task, the chat's run goes on.
+  chatMessagesEl.addEventListener(TASK_STOP_EVENT, (event) => {
+    const taskId = event?.detail?.taskId;
+    if (typeof taskId === 'string' && typeof api.stopChatTask === 'function') api.stopChatTask(taskId);
+  });
   // A middle click is no `click`: it would go to the window-open handler,
   // where a failure has no way back to the user (#595).
   chatMessagesEl.addEventListener('auxclick', (e) => {

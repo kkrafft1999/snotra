@@ -283,6 +283,7 @@ const UNCUT_PROMPT_LINES = {
   extract_document_text: 'Extracts the text of PDF, DOCX, XLSX and PPTX files in the project folder.',
   generate_image: 'Generates an image from a text prompt and saves it as a file in the project folder.',
   remember: 'Remembers a lasting statement for later chats, for this folder or everywhere.',
+  delegate_task: 'Hands a self-contained job to a sub-agent that does not see the chat and returns only its answer.',
 };
 
 function clone(value) {

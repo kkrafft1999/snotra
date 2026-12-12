@@ -772,6 +772,7 @@ export function initToolApprovalCards({
     if (view.reason) fact(facts, t('approval.fact.reason'), view.reason);
     if (view.sensitive && view.providerLabel) fact(facts, t('approval.fact.recipient'), view.providerLabel);
     if (view.scopeNote) fact(facts, t('approval.fact.sessionScope'), view.scopeNote);
+    if (view.task) fact(facts, t('approval.fact.task'), view.task);
     fact(facts, t('approval.fact.mode'), view.modeLabel);
     card.appendChild(facts);
     if (remember) card.appendChild(remember.notes);

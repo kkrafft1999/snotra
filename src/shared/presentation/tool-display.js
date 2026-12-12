@@ -110,6 +110,8 @@ const TOOL_LINE_TARGETS = Object.freeze({
   RULE_NAME: 'rule-name',
   /** A proposal and how it ended (#774); the entry carries the outcome. */
   CONFIG_PROPOSAL: 'config-proposal',
+  /** The title of a delegated task (#264). */
+  TASK_TITLE: 'task-title',
 });
 
 /** The four suffixes below a line key whose target can be missing. */
@@ -242,6 +244,10 @@ const TARGET_PARAMS = Object.freeze({
     // Two literal keys, so the key scan sees both.
     const level = args?.scope === 'user' ? t('tools.line.loadRule.level.user') : t('tools.line.loadRule.level.workspace');
     return { name: truncateToolLabel(name, 24), level };
+  },
+  [TOOL_LINE_TARGETS.TASK_TITLE]: (args) => {
+    const title = trimmedArg(args, 'title');
+    return { title: title ? truncateToolLabel(title, 48) : '' };
   },
 });
 
