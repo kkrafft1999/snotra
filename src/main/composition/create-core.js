@@ -697,6 +697,7 @@ function createCore({
       isSandboxDisabled: (workspaceRoot) => toolPolicyStore.isWorkspaceSandboxDisabled(workspaceRoot),
       // Program allowances (#408), from the same file.
       matchProgramAllowance: (request) => programAllowances.match(request),
+      programAllowanceCandidate: (request) => programAllowances.candidateFor(request), // #1471: kept from a sandbox card
       readProgramAllowances: (workspaceRoot) => toolPolicyStore.readProgramAllowances(workspaceRoot),
       fingerprintScript: (filePath) => programAllowances.fingerprint(filePath),
       maxScanBytes: LIMITS.MAX_READ_FILE_BYTES,

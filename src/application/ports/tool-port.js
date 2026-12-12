@@ -58,7 +58,8 @@
  *   `command` is null when the command line cannot be remembered
  * @property {{ disabled: boolean, root: string,
  *   allowance?: { program: string, command: string, writePaths?: string[], trustd?: boolean, [field: string]: any },
- *   allowanceSkipped?: { program: string, reason: string } }} [sandbox]
+ *   allowanceSkipped?: { program: string, reason: string },
+ *   allowanceCandidate?: { path: string, name: string, script?: { interpreter: string, sha256: string } } }} [sandbox]
  *   the tools that run a process only: what the run is isolated with, as approved (#329, #357, #408)
  * @property {string} [error]  Plan nicht möglich (ungültige Argumente, Ausbruch, …)
  * @property {string} [reason]  PERMISSION_DENIAL_REASONS-Wert zu `error`

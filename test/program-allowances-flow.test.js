@@ -138,6 +138,31 @@ test('planner: no allowance without a sandbox to widen, for Python, or when the 
   assert.equal(requests.length, 0);
 });
 
+test('planner: the program a sandbox card could keep goes with a shell plan, never into its key (#1471)', async () => {
+  const asked = [];
+  const make = (programAllowanceCandidate) => createToolCallPlanner({
+    fsService: makeFsServiceStub(), fs, path: nodePath,
+    describeSandbox: async () => ({ isolated: true }),
+    isSandboxDisabled: async () => false,
+    programAllowanceCandidate,
+  });
+  const found = { path: TOOL, name: 'ms-todo-cli' };
+  const plan = await make(async (request) => { asked.push(request); return found; })
+    .plan(shellDefinition(), { command: 'ms-todo-cli lists' }, { workspaceRoot: WORKSPACE });
+  assert.deepEqual(asked, [{ command: 'ms-todo-cli lists', cwd: WORKSPACE, workspaceRoot: WORKSPACE }]);
+  assert.deepEqual(plan.sandbox.allowanceCandidate, found);
+  const none = await make(async () => null).plan(shellDefinition(), { command: 'ms-todo-cli lists' }, { workspaceRoot: WORKSPACE });
+  assert.equal(none.sandbox.allowanceCandidate, undefined);
+  assert.equal(none.planKey, plan.planKey);
+  // A failed check offers nothing; Python asks nothing.
+  const broken = await make(async () => { throw new Error('boom'); }).plan(shellDefinition(), { command: 'x' }, { workspaceRoot: WORKSPACE });
+  assert.equal(broken.sandbox.allowanceCandidate, undefined);
+  asked.length = 0;
+  await make(async (request) => { asked.push(request); return found; })
+    .plan(makeRegistry().registry.getDefinition('run_python'), { code: 'print(1)' }, { workspaceRoot: WORKSPACE });
+  assert.equal(asked.length, 0);
+});
+
 test('planner: verifyTargets catches an allowance changed or removed between plan and run', async () => {
   let stored = [ENTRY];
   const { planner } = makePlanner({ stored: () => stored });

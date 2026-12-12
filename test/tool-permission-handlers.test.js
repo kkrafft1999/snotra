@@ -15,7 +15,7 @@ const { createSessionGrants } = require('../src/application/permissions/session-
 const { REQUEST_CHANNELS: REQ, PUSH_CHANNELS: PUSH } = require('../src/shared/ipc-channels');
 const { createMockIpcMain } = require('./helpers/mock-ipc');
 const { createTestConfirmations } = require('./helpers/confirmations');
-const { CONFIRMATION_ACTIONS } = require('../src/application/permissions/user-confirmation');
+const { CONFIRMATION_ACTIONS, programAllowanceSubject } = require('../src/application/permissions/user-confirmation');
 const { removeTempDir } = require('./helpers/temp-dir');
 
 function makeSafeStorage(available = true) {
@@ -1035,3 +1035,95 @@ test('workspace host: the German dialog speaks German and names the page', async
   assert.equal(dialogCalls[0].buttons[0], 'Für diesen Workspace erlauben');
   assert.match(dialogCalls[0].detail, /Einstellungen › Tools › Sicherheit/);
 });
+
+// ── "Always for this workspace" as a program allowance (#1471) ──────────────
+
+const PRISMA_PATH = '/usr/local/bin/prisma';
+/** A card after a run that needed room to write, offered as a program allowance. */
+function writeCard(overrides = {}) {
+  return connectionCard({
+    riskClasses: ['write', 'external'],
+    workspaceProgram: { path: PRISMA_PATH, name: 'prisma' },
+    sandbox: {
+      command: 'prisma generate',
+      run: { exitCode: 1, durationMs: 2400, timedOut: false },
+      output: 'EPERM',
+      entries: [
+        { kind: 'write', target: '/home/u/.cache/prisma/engines', count: 3, folder: true, allow: ['/home/u/.cache/prisma/engines', '/home/u/.cache/prisma'] },
+        { kind: 'network', target: 'binaries.prisma.sh:443', count: 1, allow: ['binaries.prisma.sh:443', '*.prisma.sh'] },
+      ],
+      others: [],
+      raw: [],
+    },
+    ...overrides,
+  });
+}
+
+test('program allowance: the card learns the program\'s name, never its file', async (t) => {
+  const { invoke, approvals } = await setup(t, { programAllowances: fakeAllowances() });
+  const { dto, pending } = await openCard(invoke, approvals, writeCard());
+  assert.equal(dto.workspaceAllowed, true);
+  assert.deepEqual(dto.workspaceProgram, { name: 'prisma', script: false });
+  assert.equal(JSON.stringify(dto).includes(PRISMA_PATH), false);
+  approvals.invalidateAll('request_invalidated');
+  await pending;
+});
+
+test('program allowance: confirmed natively and stored for the run\'s workspace with the chosen folder and host', async (t) => {
+  const { invoke, approvals, dialogCalls, toolPolicyStore } = await setup(t, { locale: 'en', programAllowances: fakeAllowances() });
+  const { sender, pending, dto } = await openCard(invoke, approvals, writeCard());
+  const result = await invoke(REQ.TOOL_APPROVAL_RESPOND, sender,
+    { requestId: dto.requestId, response: 'allow-workspace', sandboxPaths: ['/home/u/.cache/prisma', 'binaries.prisma.sh:443'] });
+  assert.equal(result.ok, true);
+  assert.equal((await pending).response, 'allow-workspace');
+  assert.equal(dialogCalls.length, 1);
+  assert.match(dialogCalls[0].detail, /\/home\/u\/\.cache\/prisma/);
+  const state = await toolPolicyStore.read();
+  assert.deepEqual(state.workspaceHosts, {}, 'the host goes into the allowance, not the workspace\'s hosts');
+  const [kept] = state.workspaceProgramAllowances['/work/run-root'];
+  assert.equal(kept.path, PRISMA_PATH);
+  assert.deepEqual(kept.writePaths, ['/home/u/.cache/prisma']);
+  assert.deepEqual(kept.domains, ['binaries.prisma.sh'], 'an allowance names hosts without a port');
+  assert.deepEqual(state.programAllowances, [], 'not for every workspace');
+  assert.ok(sender.sent.some((s) => s.channel === PUSH.TOOL_PERMISSIONS_CHANGED));
+});
+
+test('program allowance: an allowance the program already has here is extended, not replaced', async (t) => {
+  const { invoke, approvals, toolPolicyStore, confirmed } = await setup(t, { programAllowances: fakeAllowances() });
+  await toolPolicyStore.setProgramAllowance(
+    { path: PRISMA_PATH, domains: ['prisma.io'], writePaths: ['/opt/prisma'], trustd: true, credentials: [] },
+    { root: '/work/run-root', ...confirmed(CONFIRMATION_ACTIONS.PROGRAM_ALLOWANCE, programAllowanceSubject(PRISMA_PATH, '/work/run-root')) },
+  );
+  const { sender, pending, dto } = await openCard(invoke, approvals, writeCard());
+  await invoke(REQ.TOOL_APPROVAL_RESPOND, sender, { requestId: dto.requestId, response: 'allow-workspace' });
+  await pending;
+  const list = (await toolPolicyStore.read()).workspaceProgramAllowances['/work/run-root'];
+  assert.equal(list.length, 1);
+  assert.deepEqual([...list[0].writePaths].sort(), ['/home/u/.cache/prisma/engines', '/opt/prisma']);
+  assert.deepEqual([...list[0].domains].sort(), ['binaries.prisma.sh', 'prisma.io']);
+  assert.equal(list[0].trustd, true, 'what it had stays');
+});
+
+test('program allowance: a folder main refuses keeps nothing and leaves the card open', async (t) => {
+  const { invoke, approvals, dialogCalls, toolPolicyStore } = await setup(t, { programAllowances: fakeAllowances({ folderOk: false }) });
+  const { sender, pending, dto } = await openCard(invoke, approvals, writeCard());
+  const result = await invoke(REQ.TOOL_APPROVAL_RESPOND, sender, { requestId: dto.requestId, response: 'allow-workspace' });
+  assert.equal(result.ok, false);
+  assert.equal(result.error.key, 'permissions.allowance.error.folderTooBroad');
+  assert.equal(dialogCalls.length, 0);
+  assert.deepEqual((await toolPolicyStore.read()).workspaceProgramAllowances, {});
+  await invoke(REQ.TOOL_APPROVAL_RESPOND, sender, { requestId: dto.requestId, response: 'allow-once' });
+  assert.equal((await pending).response, 'allow-once');
+});
+
+test('program allowance: cancelling the dialog keeps nothing and leaves the card open', async (t) => {
+  const { invoke, approvals, toolPolicyStore } = await setup(t, { dialogResponse: 1, programAllowances: fakeAllowances() });
+  const { sender, pending, dto } = await openCard(invoke, approvals, writeCard());
+  const result = await invoke(REQ.TOOL_APPROVAL_RESPOND, sender, { requestId: dto.requestId, response: 'allow-workspace' });
+  assert.equal(result.code, 'cancelled');
+  assert.deepEqual((await toolPolicyStore.read()).workspaceProgramAllowances, {});
+  assert.equal((await invoke(REQ.TOOL_APPROVAL_LIST_PENDING, sender)).requests.length, 1, 'still open');
+  approvals.invalidateAll('request_invalidated');
+  await pending;
+});
+

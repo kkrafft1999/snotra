@@ -294,6 +294,15 @@ function buildRun(run, homeDir, { withLine }) {
       note.textContent = opened;
       part.append(note);
     }
+    // Where "for this workspace" put it (#1471); the settings link below the box removes it.
+    if (run.decision.outcome === 'allowed' && run.decision.duration === 'workspace') {
+      const kept = document.createElement('p');
+      kept.className = 'chat-sandbox-blocked-note';
+      kept.textContent = run.decision.program
+        ? t('toolLog.sandbox.decision.keptProgram', { program: run.decision.program })
+        : t('toolLog.sandbox.decision.keptHosts');
+      part.append(kept);
+    }
     const again = run.decision.retry?.blocked;
     if (again) {
       const lead = document.createElement('p');

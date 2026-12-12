@@ -74,6 +74,7 @@ const { readRegularFile } = require('../services/read-regular-file');
  *   isolation state for the card (#329)
  * @param {((workspaceRoot: string) => Promise<boolean>) | null} [deps.isSandboxDisabled]  per-workspace opt-out (#357)
  * @param {import('../../application/tools/tool-call-planner').ProgramAllowanceMatcher | null} [deps.matchProgramAllowance]  (#408)
+ * @param {import('../../application/tools/tool-call-planner').ProgramAllowanceCandidate | null} [deps.programAllowanceCandidate]  (#1471)
  * @param {((workspaceRoot: string | null) => Promise<object[]>) | null} [deps.readProgramAllowances]  (#408)
  * @param {((filePath: string) => Promise<string | null>) | null} [deps.fingerprintScript]  (#1418)
  * @param {number} [deps.maxScanBytes]
@@ -96,6 +97,7 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
     describeSandbox = null,
     isSandboxDisabled = null,
     matchProgramAllowance = null,
+    programAllowanceCandidate = null,
     readProgramAllowances = null,
     fingerprintScript = null,
     refreshDynamicTools = null,
@@ -118,6 +120,7 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
           describeSandbox,
           isSandboxDisabled,
           matchProgramAllowance,
+          programAllowanceCandidate,
           readProgramAllowances,
           fingerprintScript,
           outsideAccess,

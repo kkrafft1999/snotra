@@ -294,6 +294,10 @@ function stableStringify(value) {
  *     command: string, entry: object, skipped?: undefined }
  *   | { skipped: { program: string, reason: string }, allowance?: undefined, command?: undefined, entry?: undefined }} ProgramAllowanceMatch
  * @typedef {(request: { command: string, cwd: string, workspaceRoot: string }) => Promise<ProgramAllowanceMatch | null>} ProgramAllowanceMatcher
+ *
+ * The program a shell command could get an allowance for (#1471), or null.
+ * @typedef {{ path: string, name: string, script?: { interpreter: string, sha256: string } }} ProgramAllowanceCandidateResult
+ * @typedef {(request: { command: string, cwd: string, workspaceRoot: string }) => Promise<ProgramAllowanceCandidateResult | null>} ProgramAllowanceCandidate
  */
 
 /**
@@ -340,6 +344,8 @@ function knowledgeCardOf(args, described) {
  *   whether the user switched the sandbox off for this workspace (#357)
  * @param {ProgramAllowanceMatcher | null} [deps.matchProgramAllowance]
  *   the program allowance a shell command gets, or why it does not (#408)
+ * @param {ProgramAllowanceCandidate | null} [deps.programAllowanceCandidate]
+ *   the program a sandbox card could keep an allowance for in this workspace (#1471)
  * @param {((workspaceRoot: string | null) => Promise<object[]>) | null} [deps.readProgramAllowances]
  *   the allowances that apply in a workspace (#1119), to notice a change
  * @param {((filePath: string) => Promise<string | null>) | null} [deps.fingerprintScript]
@@ -357,6 +363,7 @@ function createToolCallPlanner({
   describeSandbox = null,
   isSandboxDisabled = null,
   matchProgramAllowance = null,
+  programAllowanceCandidate = null,
   readProgramAllowances = null,
   fingerprintScript = null,
   outsideAccess,
@@ -762,6 +769,9 @@ function createToolCallPlanner({
       } else if (allowance?.skipped) {
         result.sandbox.allowanceSkipped = allowance.skipped;
       }
+      // What "Always for this workspace" on a sandbox card could keep (#1471).
+      const candidate = await readAllowanceCandidate(definition.execution, args, shellCwd, sandboxDisabled, workspaceRoot);
+      if (candidate) result.sandbox.allowanceCandidate = candidate;
     }
     if (shellCommand) result.shellCommand = shellCommand;
     // Isolation first: its detection waits for the shell detection (#111), so
@@ -857,6 +867,29 @@ function createToolCallPlanner({
     try {
       return (await matchProgramAllowance({ command: args?.command, cwd, workspaceRoot })) || null;
     } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The program a shell command could keep an allowance for (#1471). None
+   * without a sandbox, and none when the check fails: a card then offers
+   * no "Always".
+   *
+   * @param {string | undefined} execution
+   * @param {import('../../application/ports/tool-port').ToolArguments} args
+   * @param {string} cwd
+   * @param {boolean} sandboxDisabled
+   * @param {string} workspaceRoot
+   * @returns {Promise<ProgramAllowanceCandidateResult | null>}
+   */
+  async function readAllowanceCandidate(execution, args, cwd, sandboxDisabled, workspaceRoot) {
+    if (execution !== TOOL_EXECUTION_KINDS.SHELL || sandboxDisabled || typeof programAllowanceCandidate !== 'function') return null;
+    try {
+      const found = await programAllowanceCandidate({ command: args?.command, cwd, workspaceRoot });
+      return found && typeof found.path === 'string' && typeof found.name === 'string' ? found : null;
+    } catch {
+      // A failed check offers no "Always": the card keeps run and session.
       return null;
     }
   }

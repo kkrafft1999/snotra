@@ -226,16 +226,27 @@ export function buildSandboxCardView(dto, { homeDir = '' } = {}) {
     output: sandbox.output,
     raw: Array.isArray(sandbox.raw) ? sandbox.raw.join('\n') : '',
     // "For this session" only where the mode keeps approvals at all; "For
-    // this workspace" only where main offers it, on a card about hosts (#946).
+    // this workspace" only where main offers it, on a card about hosts (#946)
+    // — or "Always for this workspace" as a program allowance (#1471).
     durations: dto.sessionAllowed === true
       ? [
           { value: 'run', label: t('approval.sandbox.duration.run') },
           { value: 'session', label: t('approval.sandbox.duration.session') },
           ...(dto.workspaceAllowed === true
-            ? [{ value: 'workspace', label: t('approval.sandbox.duration.workspace') }]
+            ? [{
+                value: 'workspace',
+                label: t(dto.workspaceProgram ? 'approval.sandbox.duration.workspaceAlways' : 'approval.sandbox.duration.workspace'),
+              }]
             : []),
         ]
       : [],
+    // What "for this workspace" keeps, and in which list (#1471): shown under
+    // the durations once it is picked.
+    keep: dto.workspaceAllowed === true && dto.sessionAllowed === true
+      ? (dto.workspaceProgram
+          ? { list: 'program', program: dto.workspaceProgram.name, script: dto.workspaceProgram.script === true }
+          : { list: 'hosts', program: '', script: false })
+      : null,
     warning: t(live ? 'approval.sandbox.warning.live' : 'approval.sandbox.warning'),
     // The card's buttons, in the shape the other cards use, so the shared
     // code can switch them off and on; "once" — the primary button — answers once or for the
@@ -253,11 +264,45 @@ export function buildSandboxCardView(dto, { homeDir = '' } = {}) {
 }
 
 /**
+ * The note under "How long" while "for this workspace" is picked (#1471,
+ * variant A of the mockup decided on 2026-12-12): what is kept, in which
+ * list, and where it can be removed. `chosen` holds the picked option of
+ * each entry, in the card's order. `{program}` in `lead` is rendered as
+ * code; `{link}` in `remove` as the link to the settings.
+ *
+ * @param {{ keep: { list: string, program: string, script: boolean } | null,
+ *   entries: Array<{ kind: string, options: Array<{ value: string }> }> }} view
+ * @param {Array<string|undefined>} chosen
+ * @param {{ homeDir?: string }} [options]
+ * @returns {{ lead: string, program: string, items: string[], remove: string, link: string } | null}
+ */
+export function describeWorkspaceKeep(view, chosen, { homeDir = '' } = {}) {
+  if (!view?.keep) return null;
+  const program = view.keep.list === 'program';
+  const items = view.entries.map((entry, i) => {
+    const value = chosen?.[i] ?? entry.options[0]?.value ?? '';
+    if (entry.kind === 'write') return t('approval.sandbox.keep.write', { path: sandboxPath(value, homeDir) });
+    // An allowance names hosts without a port; a kept host keeps its port.
+    const host = program ? value.replace(/:\d{1,5}$/, '') : value;
+    return t('approval.sandbox.keep.network', { host });
+  });
+  return {
+    lead: t(program
+      ? (view.keep.script ? 'approval.sandbox.keep.script' : 'approval.sandbox.keep.program')
+      : 'approval.sandbox.keep.hosts'),
+    program: view.keep.program,
+    items,
+    remove: t('approval.sandbox.keep.remove'),
+    link: t('approval.sandbox.keep.link'),
+  };
+}
+
+/**
  * What a resolved sandbox card says (#792), or null for any other card. The
  * card about a waiting connection (`live`) lets the command carry on rather
  * than run it again, and expires on its own when the command gives up.
  */
-export function describeSandboxOutcome({ response, invalidated, reason, aborted } = {}, { live = false, before = false } = {}) {
+export function describeSandboxOutcome({ response, invalidated, reason, aborted } = {}, { live = false, before = false, program = '' } = {}) {
   if (aborted === true) return null;
   // The card before a call outside the open folder (#792, step 4): the call runs, or it does not.
   if (before) {
@@ -291,7 +336,11 @@ export function describeSandboxOutcome({ response, invalidated, reason, aborted 
     };
   }
   if (response === APPROVAL_RESPONSES.ALLOW_WORKSPACE) {
-    return { status: 'allowed', label: t('approval.outcome.sandboxWorkspace.label'), detail: allowed };
+    // Where it went (#1471): the program allowance, or the workspace's hosts.
+    const kept = program
+      ? t('approval.outcome.sandboxWorkspaceProgram.detail', { program })
+      : t('approval.outcome.sandboxWorkspaceHosts.detail');
+    return { status: 'allowed', label: t('approval.outcome.sandboxWorkspace.label'), detail: `${allowed} ${kept}` };
   }
   if (response === APPROVAL_RESPONSES.ALLOW_SESSION) {
     return { status: 'allowed', label: t('approval.outcome.sandboxSession.label'), detail: allowed };
