@@ -2,7 +2,7 @@
  * Web-Such-Port: Suche im Internet, ohne dass der Core den Dienst kennt
  * (Issue #63).
  *
- * Der konkrete Anbieter (aktuell Tavily) sitzt im Adapter. Der Port ist
+ * Der konkrete Anbieter (Tavily or Perplexity, chosen by the user since #1470) sitzt im Adapter. Der Port ist
  * bewusst schmal gehalten: eine Anfrage rein, eine kompakte Trefferliste
  * raus. Fehler kommen als Ergebnis zurueck, nicht als Ausnahme — ein
  * fehlender Key oder ein Rate-Limit ist fuer das Modell eine Auskunft, kein
@@ -37,6 +37,10 @@
  * @property {() => boolean} isConfigured
  *   Ob ein Schluessel hinterlegt ist. Synchron, weil die Tool-Sichtbarkeit
  *   beim Bauen der Tool-Liste feststehen muss.
+ * @property {() => string} [providerName]
+ *   The product name of the service the next search goes to (#1470), for
+ *   the Security page and get_configuration. Optional: a single-provider
+ *   adapter need not say.
  * @property {(request: { query: string, maxResults?: number, language?: string, abortSignal?: AbortSignal })
  *   => Promise<WebSearchOk|WebSearchError>} search
  */

@@ -1964,6 +1964,29 @@ const MOTIFS = {
     },
   },
 
+  /**
+   * Settings › Tools › Setup, the web search card (#1470): Perplexity chosen
+   * without a key of its own, a Tavily key still stored next to it.
+   */
+  'web-search': {
+    async prepare({ userDataDir }) {
+      // Only whether a key is there is drawn; nothing is decrypted.
+      await writeFile(path.join(userDataDir, 'web-search-config.json'), JSON.stringify({
+        provider: 'perplexity',
+        keys: { tavily: 'c3RvcmVk' },
+      }), 'utf8');
+    },
+    async setUp({ app, page }) {
+      await openSettingsPanel(app, page, 'tools');
+      await poll(() => page.evaluate(() => /Perplexity/.test(document.getElementById('settings-web-search-status')?.textContent ?? '')),
+        { what: 'the web search status' });
+      await page.evaluate(() => document.getElementById('settings-web-search-card').scrollIntoView({ block: 'center' }));
+      await pause(200);
+      await page.mouse.move(0, 0);
+      return clipAround(page, '#settings-web-search-card', 16);
+    },
+  },
+
   /** The dialog of a remote MCP server (#341): address and headers instead of a command. */
   'mcp-server-remote': {
     async prepare({ userDataDir }) {

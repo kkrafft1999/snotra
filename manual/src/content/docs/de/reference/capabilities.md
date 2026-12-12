@@ -16,7 +16,7 @@ Diese Seite ist der Überblick. Jede Zeile verweist auf die Seite, die es erklä
 | Lesen | Listet Ordner auf, findet Dateien nach Namen, durchsucht ihren Text, liest sie, gliedert Code und liest den Text von PDF-, Word-, Excel- und PowerPoint-Dateien | [Die eingebauten Tools einrichten](../../customising/built-in-tools/) |
 | Ändern | Legt Dateien im geöffneten Ordner an und bearbeitet sie; bevor eine Datei als Ganzes ersetzt wird, wandert eine Kopie in den Papierkorb | [Sehen, was Snotra geändert hat](../../chatting/review-changes/) |
 | Ausführen | Führt Shell-Befehle und Python-Code aus — aus, bis du es einschaltest, und unter macOS und Linux in einer Sandbox abgeschottet | [Befehle in der Sandbox ausführen](../../safety/sandbox/) |
-| Das Web | Sucht im Web (mit einem Tavily-Schlüssel) und ruft eine einzelne Seite ab | [Die eingebauten Tools einrichten](../../customising/built-in-tools/#websuche) |
+| Das Web | Sucht im Web (mit einem Tavily- oder Perplexity-Schlüssel) und ruft eine einzelne Seite ab | [Die eingebauten Tools einrichten](../../customising/built-in-tools/#websuche) |
 | Bilder | Zeichnet ein Bild mit deinem OpenAI-Schlüssel und speichert es im Ordner; liest Screenshots, die du in eine Nachricht einfügst, wenn das Modell Bilder versteht | [Ein Bild erzeugen](../../chatting/generate-images/), [Eine Nachricht schreiben](../../chatting/write-a-message/) |
 | Diktieren | Macht aus Sprache Text im Nachrichtenfeld, mit Zugang zu OpenAI | [Eine Nachricht schreiben](../../chatting/write-a-message/) |
 | Gedächtnis | Behält Fakten für diesen Ordner oder für dich über Chats hinweg; [seit 1.30] auf deine Bitte auch Regeln und Abläufe, und zieht aus einem Chat heraus, was sich zu behalten lohnt | [Snotra etwas merken lassen](../../customising/memory/) |
@@ -57,4 +57,4 @@ Du kannst chatten, ohne einen Ordner zu öffnen, aber das Modell hat dann keine 
 ## Wenn es nicht klappt
 
 - **Das Modell sagt, es könne etwas nicht, was auf dieser Seite steht.** Das Tool ist wahrscheinlich ausgeschaltet oder nicht eingerichtet. Klick auf die Skills-Pille in der Chatleiste: Ein fehlendes Tool steht dort mit dem Grund und einem Knopf zur Einstellung.
-- **Ein Tool fehlt, obwohl es eingeschaltet ist.** Manche Tools erscheinen erst, wenn sie eingerichtet sind — `web_search` mit einem Tavily-Schlüssel, `generate_image` mit einem OpenAI-Schlüssel, `run_python` mit Python 3. Siehe [Die eingebauten Tools einrichten](../../customising/built-in-tools/).
+- **Ein Tool fehlt, obwohl es eingeschaltet ist.** Manche Tools erscheinen erst, wenn sie eingerichtet sind — `web_search` mit einem Schlüssel für den gewählten Suchdienst, `generate_image` mit einem OpenAI-Schlüssel, `run_python` mit Python 3. Siehe [Die eingebauten Tools einrichten](../../customising/built-in-tools/).

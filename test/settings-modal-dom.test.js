@@ -2192,7 +2192,7 @@ test('a language change keeps a typed web search key that is not saved yet (CR-B
 
   assert.equal(key.value, 'tvly-typed');
   assert.equal(document.getElementById('settings-web-search-status').textContent,
-    'No key stored — web_search is not offered to the model.');
+    'No Tavily key stored — web_search is not offered to the model.');
 });
 
 test('an unreadable web search state says so instead of "no key" (CR-B14-09, 8)', async (t) => {
@@ -2318,4 +2318,58 @@ test('with encrypted storage neither notice shows (#1156)', async (t) => {
   await flush();
   assert.doesNotMatch(dom.document.getElementById('settings-web-search-status').textContent, /Verschlüsselter Speicher/);
   assert.equal(dom.document.getElementById('btn-web-search-save').disabled, false);
+});
+
+test('the web search card shows the chosen provider, its key state and the other provider\'s key (#1470)', async (t) => {
+  const calls = [];
+  const { dom } = await mountSettings({
+    getWebSearchState: async () => ({ available: true, hasApiKey: false, provider: 'perplexity', keys: { tavily: true, perplexity: false } }),
+    setWebSearchProvider: async (provider) => {
+      calls.push(['provider', provider]);
+      return { ok: true, provider, keys: { tavily: true, perplexity: false } };
+    },
+    setWebSearchApiKey: async (key, provider) => {
+      calls.push(['key', key, provider]);
+      return { ok: true, hasApiKey: true, provider, keys: { tavily: true, perplexity: true } };
+    },
+  });
+  t.after(dom.cleanup);
+  const status = document.getElementById('settings-web-search-status');
+  await until(() => status.textContent.includes('Perplexity'), 'perplexity status');
+
+  assert.equal(checkedValue('web-search-provider'), 'perplexity');
+  assert.equal(document.getElementById('label-web-search-key').textContent, 'Perplexity-API-Schlüssel');
+  assert.equal(document.getElementById('input-web-search-key').placeholder, 'pplx-…');
+  assert.match(status.textContent, /Kein Perplexity-Schlüssel hinterlegt/);
+  assert.match(status.textContent, /Ein Tavily-Schlüssel ist hinterlegt/);
+
+  // A key goes to the chosen provider.
+  const key = document.getElementById('input-web-search-key');
+  key.value = 'pplx-new';
+  document.getElementById('btn-web-search-save').click();
+  await until(() => calls.some((call) => call[0] === 'key'), 'key saved');
+  assert.deepEqual(calls.at(-1), ['key', 'pplx-new', 'perplexity']);
+  await until(() => /Ein Perplexity-Schlüssel ist hinterlegt/.test(status.textContent), 'present');
+
+  // Switching back asks main, then shows Tavily's stored key.
+  pick('web-search-provider', 'tavily');
+  await until(() => calls.some((call) => call[0] === 'provider'), 'provider switched');
+  assert.deepEqual(calls.at(-1), ['provider', 'tavily']);
+  await until(() => /web_search fragt Tavily/.test(status.textContent), 'tavily present');
+  assert.equal(document.getElementById('input-web-search-key').placeholder, '••••••••  (gespeichert)');
+});
+
+test('a provider switch that fails keeps the previous provider and says so (#1470)', async (t) => {
+  const { dom } = await mountSettings({
+    getWebSearchState: async () => ({ available: true, hasApiKey: true, provider: 'tavily', keys: { tavily: true, perplexity: false } }),
+    setWebSearchProvider: async () => ({ ok: false }),
+  });
+  t.after(dom.cleanup);
+  const status = document.getElementById('settings-web-search-status');
+  await until(() => /Tavily/.test(status.textContent), 'tavily status');
+
+  pick('web-search-provider', 'perplexity');
+  await until(() => status.classList.contains('error'), 'error shown');
+  assert.equal(status.textContent, 'Der Suchdienst ließ sich nicht umstellen.');
+  assert.equal(checkedValue('web-search-provider'), 'tavily');
 });

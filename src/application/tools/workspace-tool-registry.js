@@ -496,6 +496,18 @@ function createToolRegistry(initialDefinitions = []) {
       });
   }
 
+  /** @param {{ serviceName?: () => string }} definition */
+  function serviceNameOf(definition) {
+    if (typeof definition.serviceName !== 'function') return null;
+    try {
+      const name = definition.serviceName();
+      return typeof name === 'string' && name.trim() ? name.trim() : null;
+    } catch {
+      // A name it cannot tell is left out; the page says the generic sentence.
+      return null;
+    }
+  }
+
   /**
    * What the Security page needs per tool (#448): every class a call can
    * carry, whether it is offered at all (a key, a switch) and, for an MCP
@@ -520,6 +532,8 @@ function createToolRegistry(initialDefinitions = []) {
         mayOverwrite: definition.mayOverwrite === true,
         // What it reaches outside, for "where it goes" on the page (#1008).
         externalService: definition.externalService || null,
+        // The product name behind that service, where the user chose one (#1470).
+        serviceName: serviceNameOf(definition),
         // The process it starts: the page finds the tool behind its
         // execution switch by it (#1219).
         execution: entry.execution || null,
@@ -2072,6 +2086,8 @@ function createWorkspaceToolRegistry({
       configGroup: CONFIG_TOOL_GROUPS.WEB,
       display: { key: 'tools.line.webSearch', target: TOOL_LINE_TARGETS.QUERY },
       externalService: TOOL_EXTERNAL_SERVICES.WEB_SEARCH,
+      // Which search provider that is right now (#1470).
+      serviceName: () => (typeof webSearch?.providerName === 'function' ? webSearch.providerName() : ''),
       setupPage: 'tools',
       // Erstes Tool, das den Rechner verlaesst: Klasse 'external'. Damit fragt
       // die Policy im Modus „Intelligent" vor jeder Suche nach (Issue #66) —

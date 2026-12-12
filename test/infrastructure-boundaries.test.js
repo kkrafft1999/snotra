@@ -134,7 +134,7 @@ test('secret MCP headers never reach the renderer and are masked in a status (#3
     llmConfigStore: { readLLMConfig: async () => ({}) },
     providerSecrets: { getEffectiveProviderConfig: async () => null },
     mcpSecrets: createMcpSecretsPort(storage),
-    webSearchStore: { getWebSearchApiKey: async () => '' },
+    webSearchStore: { getWebSearchApiKeys: async () => [] },
   });
   const [masked] = maskMcpStatuses(
     [{ serverId: 'remote', error: { key: 'mcp.http.statusDetail', params: { detail: `bad token ${token}` } }, stderr: `{"error":"${token}"}` }],

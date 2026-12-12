@@ -38,7 +38,7 @@ const { createFileToolsAdapter } = require('../adapters/file-tools-adapter');
 const { createLookupTools } = require('./create-lookup-tools');
 const { createMcpService } = require('../services/mcp-service');
 const { createMcpAdapter } = require('../adapters/mcp-adapter');
-const { createTavilyWebSearchAdapter } = require('../adapters/tavily-web-search-adapter');
+const { createWebSearchSettings } = require('../services/web-search-settings');
 const { createImageGenerationSettings } = require('../services/image-generation-settings');
 const { createHttpUrlFetchAdapter } = require('../adapters/http-url-fetch-adapter');
 const { createPythonRunnerService } = require('../services/python-runner-service');
@@ -194,28 +194,9 @@ function createCore({
   const rememberedUiPrefs = createRememberedUiPrefs({ uiPrefsStore, onAppLocaleChanged, onShowHiddenFilesChanged });
   const { getAppLocale, getShowHiddenFiles } = rememberedUiPrefs;
 
-  // Websuche (Issue #63). Ob ein Schluessel hinterlegt ist, muss beim Bauen der
-  // Tool-Liste synchron feststehen — deshalb ein gemerkter Stand, den nur der
-  // Start und das Speichern in den Einstellungen fortschreiben.
-  let webSearchKeyPresent = false;
-  const webSearch = createTavilyWebSearchAdapter({
-    readApiKey: () => webSearchStore.getWebSearchApiKey(),
-    hasApiKey: () => webSearchKeyPresent,
-    fetchImpl,
-  });
-  const webSearchSettings = {
-    isConfigured: () => webSearchKeyPresent,
-    async refresh() {
-      webSearchKeyPresent = await webSearchStore.hasWebSearchApiKey();
-      return webSearchKeyPresent;
-    },
-    /** @param {string} plaintext */
-    async setApiKey(plaintext) {
-      const result = await webSearchStore.setWebSearchApiKey(plaintext);
-      await webSearchSettings.refresh();
-      return { ...result, hasApiKey: webSearchKeyPresent };
-    },
-  };
+  // Websuche (#63, #1470): the chosen provider's adapter behind one port.
+  const webSearchSettings = createWebSearchSettings({ webSearchStore, fetchImpl });
+  const { webSearch } = webSearchSettings;
 
   // Tool-Berechtigungen (Issue #66): signierter Policy-Speicher, Karten-Adapter
   // und Sitzungsfreigaben leben im Main; der Renderer stoesst nur an.

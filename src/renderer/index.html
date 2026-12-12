@@ -983,19 +983,44 @@
               </div>
               <details class="settings-note settings-note--tight">
                 <summary class="settings-note__summary">
-                  <span data-i18n-html="settings.webSearch.note.summary"><code>web_search</code> asks <strong>Tavily</strong> &mdash; without a key the tool
-                  is not offered to the model at all.</span>
+                  <span data-i18n-html="settings.webSearch.note.summary"><code>web_search</code> asks the search provider you choose &mdash;
+                  without its key the tool is not offered to the model at all.</span>
                 </summary>
                 <div class="settings-note__body" data-i18n-html="settings.webSearch.note.body">
                   <p>
                     You get a title, a URL and a short excerpt per hit. The query leaves your machine &mdash; which is
-                    why Snotra asks before every search in &ldquo;Smart&rdquo; mode. You can get a key for free at
+                    why Snotra asks before every search in &ldquo;Smart&rdquo; mode. Each provider keeps its own key;
+                    switching loses nothing.
+                  </p>
+                  <p>
+                    <strong>Tavily</strong> also adds a short answer. You can get a key for free at
                     <a href="https://app.tavily.com" target="_blank" rel="noopener noreferrer">app.tavily.com</a>.
+                  </p>
+                  <p>
+                    <strong>Perplexity</strong> needs a paid account (about $5 per 1,000 searches), key at
+                    <a href="https://www.perplexity.ai/account/api" target="_blank" rel="noopener noreferrer">perplexity.ai/account/api</a>.
+                    Perplexity may keep your queries and use them to improve its products &mdash; leave personal data
+                    out of them.
                   </p>
                 </div>
               </details>
               <div class="modal-field-group">
-                <label for="input-web-search-key" class="modal-field-label eyebrow-row" data-i18n="settings.webSearch.key.label">Tavily API key</label>
+                <div class="modal-field-label eyebrow-row" id="label-web-search-provider" data-i18n="settings.webSearch.provider.label">Search provider</div>
+                <div class="settings-choice-row">
+                  <div class="ds-segmented" id="choice-web-search-provider" role="radiogroup" aria-labelledby="label-web-search-provider" aria-describedby="settings-web-search-status">
+                    <label class="ds-segmented__option">
+                      <input type="radio" class="ds-segmented__input" name="web-search-provider" value="tavily" checked>
+                      <span lang="en">Tavily</span>
+                    </label>
+                    <label class="ds-segmented__option">
+                      <input type="radio" class="ds-segmented__input" name="web-search-provider" value="perplexity">
+                      <span lang="en">Perplexity</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div class="modal-field-group">
+                <label for="input-web-search-key" id="label-web-search-key" class="modal-field-label eyebrow-row">Tavily API key</label>
                 <input type="password" id="input-web-search-key" class="modal-input modal-input--mono" autocomplete="off" spellcheck="false" placeholder="tvly-…">
               </div>
               <div class="settings-web-search-actions">

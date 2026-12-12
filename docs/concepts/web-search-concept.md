@@ -225,7 +225,7 @@ independently of each other.
 
 ------------------------------------------------------------------------
 
-## 6. Brave vs. Tavily
+## 6. Brave, Tavily, Perplexity
 
 ### Brave Search
 
@@ -265,6 +265,25 @@ That can be very convenient for users and should therefore be supported as a
 provider.
 
 The core architecture should not depend on it, though.
+
+### Perplexity (built in since #1470)
+
+Perplexity's raw Search API (`POST /search`, not the Sonar models) returns a
+ranked hit list — title, URL, snippet, date — and no generated answer. It fits
+the port as it is and sits next to Tavily as a second provider the user can
+choose; Tavily stays the default.
+
+| | Tavily | Perplexity Search |
+| --- | --- | --- |
+| Shape | hits plus an optional short answer | hits only |
+| Start | free plan, no payment details | paid account, $5 per 1,000 requests |
+| Language filter | only as a hint inside the query | `search_language_filter` (ISO 639-1) |
+| Rate limit | by plan | 50 requests/s for every account |
+| Queries | processed by Tavily | may be kept and used to improve Perplexity's products; no zero data retention for Search |
+
+The spike with the sources is on issue #1470. The choice and one key per
+provider live in `web-search-config.json`; the adapter that runs is picked in
+the composition, the `web_search` handler does not know which one it is.
 
 ### Serper
 

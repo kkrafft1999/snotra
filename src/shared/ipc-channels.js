@@ -124,6 +124,7 @@ const REQUEST_CHANNELS = Object.freeze({
   SETTINGS_TEST_MCP_SERVER: 'settings:testMcpServer',
   SETTINGS_GET_WEB_SEARCH_STATE: 'settings:getWebSearchState',
   SETTINGS_SET_WEB_SEARCH_API_KEY: 'settings:setWebSearchApiKey',
+  SETTINGS_SET_WEB_SEARCH_PROVIDER: 'settings:setWebSearchProvider',
   /**
    * Image generation (#85): whether an OpenAI key is there and which model
    * draws, and the image models the key can reach. The model is chosen
