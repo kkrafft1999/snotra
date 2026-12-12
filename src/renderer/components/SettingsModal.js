@@ -264,6 +264,14 @@ export function initSettingsModal(deps) {
   const btnWebSearchSave = document.getElementById('btn-web-search-save');
   const btnWebSearchClear = document.getElementById('btn-web-search-clear');
   const webSearchStatusEl = document.getElementById('settings-web-search-status');
+  // Since #1470 the user picks the provider; each keeps its own key.
+  const choiceWebSearchProvider = document.getElementById('choice-web-search-provider');
+  const labelWebSearchKey = document.getElementById('label-web-search-key');
+  const WEB_SEARCH_PROVIDER_NAMES = { tavily: 'Tavily', perplexity: 'Perplexity' };
+  const WEB_SEARCH_KEY_PLACEHOLDERS = { tavily: 'tvly-…', perplexity: 'pplx-…' };
+  let webSearchProvider = 'tavily';
+  /** @type {Record<string, boolean>} which providers have a key */
+  let webSearchKeys = {};
   let webSearchHasKey = false;
   // What main last reported besides the key: whether one can be stored, and
   // whether the state could be read at all (CR-B14-09).
@@ -1593,7 +1601,13 @@ export function initSettingsModal(deps) {
   function syncWebSearchUI({ keepInput = false } = {}) {
     if (!inputWebSearchKey) return;
     if (!keepInput) inputWebSearchKey.value = '';
-    inputWebSearchKey.placeholder = webSearchHasKey ? t('settings.webSearch.key.stored') : 'tvly-…';
+    const provider = WEB_SEARCH_PROVIDER_NAMES[webSearchProvider] ? webSearchProvider : 'tavily';
+    const name = WEB_SEARCH_PROVIDER_NAMES[provider];
+    for (const radio of choiceWebSearchProvider?.querySelectorAll('input[type="radio"]') || []) {
+      radio.checked = radio.value === provider;
+    }
+    if (labelWebSearchKey) labelWebSearchKey.textContent = t('settings.webSearch.key.label', { provider: name });
+    inputWebSearchKey.placeholder = webSearchHasKey ? t('settings.webSearch.key.stored') : WEB_SEARCH_KEY_PLACEHOLDERS[provider];
     // With the state unknown, removing stays possible: removing a key that is
     // not there costs nothing.
     if (btnWebSearchClear) btnWebSearchClear.disabled = !webSearchHasKey && !webSearchStateUnknown;
@@ -1610,11 +1624,26 @@ export function initSettingsModal(deps) {
       setWebSearchStatus(t('settings.webSearch.status.loadFailed'), true);
       return;
     }
-    setWebSearchStatus(
-      webSearchHasKey
-        ? t('settings.webSearch.status.present')
-        : t('settings.webSearch.status.missing'),
-    );
+    if (webSearchHasKey) {
+      setWebSearchStatus(t('settings.webSearch.status.present', { provider: name }));
+      return;
+    }
+    // The key of the other provider is still there: say so, or switching
+    // looks like it threw it away.
+    const other = Object.keys(WEB_SEARCH_PROVIDER_NAMES).find((id) => id !== provider && webSearchKeys[id] === true);
+    const missing = t('settings.webSearch.status.missing', { provider: name });
+    setWebSearchStatus(other
+      ? `${missing} ${t('settings.webSearch.status.otherKey', { other: WEB_SEARCH_PROVIDER_NAMES[other] })}`
+      : missing);
+  }
+
+  /** Takes over what main reported: the chosen provider and its keys. */
+  function takeWebSearchState(state) {
+    if (typeof state?.provider === 'string' && WEB_SEARCH_PROVIDER_NAMES[state.provider]) webSearchProvider = state.provider;
+    if (state?.keys && typeof state.keys === 'object') webSearchKeys = { ...state.keys };
+    webSearchHasKey = state?.keys && typeof state.keys === 'object'
+      ? webSearchKeys[webSearchProvider] === true
+      : state?.hasApiKey === true;
   }
 
   function setImageGenerationStatus(text, isError = false) {
@@ -1820,7 +1849,8 @@ export function initSettingsModal(deps) {
     // No answer is not "no key": the card says the state is unknown rather
     // than inviting a key that may well be stored (CR-B14-09).
     webSearchStateUnknown = !state || typeof state !== 'object';
-    webSearchHasKey = state?.hasApiKey === true;
+    if (webSearchStateUnknown) webSearchHasKey = false;
+    else takeWebSearchState(state);
     // Whether a key can be stored is the platform's, read once at start (#1156).
     webSearchEncryption = appStore.llmState.platformCapabilities?.secureStorage !== false;
     syncWebSearchUI();
@@ -1830,7 +1860,7 @@ export function initSettingsModal(deps) {
     if (typeof api.setWebSearchApiKey !== 'function') return;
     let result = null;
     try {
-      result = await api.setWebSearchApiKey(value);
+      result = await api.setWebSearchApiKey(value, webSearchProvider);
     } catch (e) {
       setWebSearchStatus(tMessage(invokeErrorMessage(e, 'settings.webSearch.saveFailed')), true);
       return;
@@ -1839,12 +1869,39 @@ export function initSettingsModal(deps) {
       setWebSearchStatus(tMessage(result?.error) || t('settings.webSearch.saveFailed'), true);
       return;
     }
-    webSearchHasKey = result.hasApiKey === true;
+    takeWebSearchState(result);
     webSearchStateUnknown = false;
     syncWebSearchUI();
     // Without a key web_search is not offered; the Security page says so.
     void securityPanel.refresh();
   }
+
+  // Choosing the provider takes effect at once, like the theme; the typed key
+  // stays in the field — it may well be the one for the provider just picked.
+  choiceWebSearchProvider?.addEventListener('change', async (event) => {
+    const wanted = event.target?.value;
+    if (!WEB_SEARCH_PROVIDER_NAMES[wanted] || wanted === webSearchProvider) return;
+    const previous = webSearchProvider;
+    let result = null;
+    try {
+      result = typeof api.setWebSearchProvider === 'function' ? await api.setWebSearchProvider(wanted) : null;
+    } catch (e) {
+      result = { ok: false, error: invokeErrorMessage(e, 'settings.webSearch.providerFailed') };
+    }
+    if (!result?.ok) {
+      webSearchProvider = previous;
+      syncWebSearchUI({ keepInput: true });
+      setWebSearchStatus(tMessage(result?.error) || t('settings.webSearch.providerFailed'), true);
+      return;
+    }
+    takeWebSearchState(result);
+    webSearchStateUnknown = false;
+    syncWebSearchUI({ keepInput: true });
+    // The Security page names the provider the query goes to.
+    securityPanel.refresh().catch(() => {
+      // The page reads the state again when it is opened; the switch itself is done.
+    });
+  });
 
   btnWebSearchSave?.addEventListener('click', () => {
     const value = String(inputWebSearchKey?.value ?? '').trim();

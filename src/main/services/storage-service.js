@@ -27,6 +27,11 @@ const {
 } = require('../../shared/contracts/mcp');
 const { createMessage } = require('../../shared/contracts/message');
 const {
+  WEB_SEARCH_PROVIDERS,
+  DEFAULT_WEB_SEARCH_PROVIDER,
+  isWebSearchProvider,
+} = require('../../shared/contracts/web-search');
+const {
   inferChatTitle,
   sanitizeChatMessagesForStore,
   normalizeTokenUsageForStore,
@@ -1007,48 +1012,160 @@ function createStorageService({
     }
   }
 
-  /** true, sobald ueberhaupt ein Schluessel abgelegt ist — ohne ihn zu entschluesseln. */
-  async function hasWebSearchApiKey() {
-    const config = await readWebSearchConfig();
-    return typeof config.apiKeyEnc === 'string' && config.apiKeyEnc.length > 0;
+  // One key per provider plus the chosen provider (#1470):
+  //   { provider: 'perplexity', keys: { tavily: '<enc>', perplexity: '<enc>' } }
+  // Up to 1.35 the file held a single Tavily key as `apiKeyEnc`. It is read
+  // as the Tavily key, so an existing setup keeps working without anything to
+  // do, and the next write stores it in the new shape.
+
+  /** @param {Record<string, unknown>} config */
+  function webSearchProviderOf(config) {
+    return isWebSearchProvider(config.provider) ? config.provider : DEFAULT_WEB_SEARCH_PROVIDER;
   }
 
-  async function getWebSearchApiKey() {
+  /**
+   * The encrypted keys by provider, the pre-#1470 key included.
+   * @param {Record<string, unknown>} config
+   * @returns {Record<string, string>}
+   */
+  function webSearchEncryptedKeys(config) {
+    /** @type {Record<string, string>} */
+    const keys = {};
+    const stored = isJsonObject(config.keys) ? config.keys : {};
+    for (const provider of WEB_SEARCH_PROVIDERS) {
+      const enc = stored[provider];
+      if (typeof enc === 'string' && enc.length > 0) keys[provider] = enc;
+    }
+    if (!keys.tavily && typeof config.apiKeyEnc === 'string' && config.apiKeyEnc.length > 0) {
+      keys.tavily = config.apiKeyEnc;
+    }
+    return keys;
+  }
+
+  /** @param {unknown} provider */
+  async function resolveWebSearchProvider(provider) {
+    if (isWebSearchProvider(provider)) return provider;
+    return webSearchProviderOf(await readWebSearchConfig());
+  }
+
+  /**
+   * The chosen provider and which providers have a key — without decrypting.
+   * @returns {Promise<{ provider: string, keys: Record<string, boolean> }>}
+   */
+  async function getWebSearchState() {
     const config = await readWebSearchConfig();
-    return (await decryptIfPossible(config.apiKeyEnc)) || null;
+    const enc = webSearchEncryptedKeys(config);
+    /** @type {Record<string, boolean>} */
+    const keys = {};
+    for (const provider of WEB_SEARCH_PROVIDERS) keys[provider] = !!enc[provider];
+    return { provider: webSearchProviderOf(config), keys };
+  }
+
+  /** The chosen provider (Tavily unless the user picked another). */
+  async function getWebSearchProvider() {
+    return webSearchProviderOf(await readWebSearchConfig());
+  }
+
+  /**
+   * Whether a key is stored — for the given provider, else the chosen one.
+   * @param {string} [provider]
+   */
+  async function hasWebSearchApiKey(provider) {
+    const config = await readWebSearchConfig();
+    const which = isWebSearchProvider(provider) ? provider : webSearchProviderOf(config);
+    return !!webSearchEncryptedKeys(config)[which];
+  }
+
+  /**
+   * The decrypted key of the given provider, else of the chosen one.
+   * @param {string} [provider]
+   */
+  async function getWebSearchApiKey(provider) {
+    const config = await readWebSearchConfig();
+    const which = isWebSearchProvider(provider) ? provider : webSearchProviderOf(config);
+    return (await decryptIfPossible(webSearchEncryptedKeys(config)[which])) || null;
+  }
+
+  /** Every stored search key, decrypted — for redacting them (#1470). */
+  async function getWebSearchApiKeys() {
+    const enc = webSearchEncryptedKeys(await readWebSearchConfig());
+    /** @type {string[]} */
+    const values = [];
+    for (const provider of WEB_SEARCH_PROVIDERS) {
+      const value = await decryptIfPossible(enc[provider]);
+      if (value) values.push(value);
+    }
+    return values;
+  }
+
+  /**
+   * Read-modify-write of the file under its lock, in the new shape.
+   * @param {(state: { provider: string, keys: Record<string, string> }) => Promise<unknown>} change
+   *   mutates the state; a returned object is handed back without writing
+   */
+  async function updateWebSearchConfig(change) {
+    return withFileLock(getWebSearchConfigPath(), async () => {
+      let current;
+      // Read only to move a broken file aside before it is replaced (#557).
+      try {
+        current = await readJsonForUpdate(getWebSearchConfigPath(), isJsonObject);
+      } catch {
+        return { failed: true };
+      }
+      const config = isJsonObject(current) ? current : {};
+      const state = { provider: webSearchProviderOf(config), keys: webSearchEncryptedKeys(config) };
+      const early = await change(state);
+      if (early) return early;
+      /** @type {Record<string, unknown>} */
+      const next = {};
+      if (state.provider !== DEFAULT_WEB_SEARCH_PROVIDER) next.provider = state.provider;
+      if (Object.keys(state.keys).length > 0) next.keys = state.keys;
+      await writeJsonAtomic(getWebSearchConfigPath(), next);
+      return null;
+    });
   }
 
   /**
    * Legt den Schluessel ab oder loescht ihn (leerer String). Ohne verfuegbare
    * Verschluesselung wird nichts geschrieben — ein Klartext-Key auf der Platte
-   * waere schlechter als kein Key.
+   * waere schlechter als kein Key. Without a provider the key belongs to the
+   * chosen one.
    *
    * @param {unknown} plaintext
+   * @param {string} [provider]
    */
-  async function setWebSearchApiKey(plaintext) {
+  async function setWebSearchApiKey(plaintext, provider) {
     const value = typeof plaintext === 'string' ? plaintext.trim() : '';
-    return withFileLock(getWebSearchConfigPath(), async () => {
-      // Read only to move a broken file aside before it is replaced (#557).
-      try {
-        await readJsonForUpdate(getWebSearchConfigPath(), isJsonObject);
-      } catch {
-        return { ok: false, hasApiKey: await hasWebSearchApiKey() };
-      }
-      if (!value) {
-        await writeJsonAtomic(getWebSearchConfigPath(), {});
-        return { ok: true, hasApiKey: false };
-      }
-      const enc = await encryptForDisk(value);
-      if (!enc) {
-        return {
-          ok: false,
-          error: createMessage('settings.error.encryptionUnavailable'),
-          hasApiKey: await hasWebSearchApiKey(),
-        };
-      }
-      await writeJsonAtomic(getWebSearchConfigPath(), { apiKeyEnc: enc });
-      return { ok: true, hasApiKey: true };
+    const which = await resolveWebSearchProvider(provider);
+    const enc = value ? await encryptForDisk(value) : null;
+    if (value && !enc) {
+      return {
+        ok: false,
+        error: createMessage('settings.error.encryptionUnavailable'),
+        hasApiKey: await hasWebSearchApiKey(which),
+      };
+    }
+    const outcome = await updateWebSearchConfig(async (state) => {
+      if (enc) state.keys[which] = enc;
+      else delete state.keys[which];
+      return null;
     });
+    if (outcome) return { ok: false, hasApiKey: await hasWebSearchApiKey(which) };
+    return { ok: true, hasApiKey: !!enc };
+  }
+
+  /**
+   * Chooses the provider web_search asks. The keys stay as they are.
+   * @param {unknown} provider
+   */
+  async function setWebSearchProvider(provider) {
+    if (!isWebSearchProvider(provider)) return { ok: false, provider: await getWebSearchProvider() };
+    const outcome = await updateWebSearchConfig(async (state) => {
+      state.provider = provider;
+      return null;
+    });
+    if (outcome) return { ok: false, provider: await getWebSearchProvider() };
+    return { ok: true, provider };
   }
 
 
@@ -1835,7 +1952,11 @@ function createStorageService({
     updateUIPrefs,
     hasWebSearchApiKey,
     getWebSearchApiKey,
+    getWebSearchApiKeys,
+    getWebSearchState,
+    getWebSearchProvider,
     setWebSearchApiKey,
+    setWebSearchProvider,
     readMcpServers,
     getMcpServersForRuntime,
     getMcpSecretValues,

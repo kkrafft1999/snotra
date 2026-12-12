@@ -152,7 +152,7 @@ function expandSecrets(values) {
  * @param {Pick<import('../ports/llm-config-store-port').LlmConfigStorePort, 'readLLMConfig'>} deps.llmConfigStore
  * @param {import('../ports/provider-secrets-port').ProviderSecretsPort} deps.providerSecrets
  * @param {{ getMcpSecretValues: () => Promise<string[]> }} deps.mcpSecrets
- * @param {{ getWebSearchApiKey: () => Promise<string|null> }} deps.webSearchStore
+ * @param {{ getWebSearchApiKeys: () => Promise<string[]> }} deps.webSearchStore
  * @param {{ getAllowanceSecretValues: () => Promise<string[]> } | null} [deps.allowanceSecrets]
  */
 function createOwnSecrets({ llmConfigStore, providerSecrets, mcpSecrets, webSearchStore, allowanceSecrets = null }) {
@@ -184,9 +184,9 @@ function createOwnSecrets({ llmConfigStore, providerSecrets, mcpSecrets, webSear
     }
     // An MCP server could hand its own token back in a result (#108).
     values.push(...(await mcpSecrets.getMcpSecretValues()));
-    // The web search key is a provider key like the others (#505).
-    const webSearchKey = await webSearchStore.getWebSearchApiKey();
-    if (webSearchKey) values.push(webSearchKey);
+    // The web search keys are provider keys like the others (#505) — all of
+    // them, not only the chosen provider's (#1470).
+    values.push(...(await webSearchStore.getWebSearchApiKeys()));
     // A token handed to a program through its allowance (#1262).
     if (allowanceSecrets) values.push(...(await allowanceSecrets.getAllowanceSecretValues()));
     return expandSecrets(values);
