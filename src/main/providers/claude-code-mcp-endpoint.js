@@ -27,7 +27,8 @@ const MAX_BODY_BYTES = 4 * 1024 * 1024;
  *
  * @typedef {Object} EndpointHandler
  * @property {() => Array<{ name: string, description: string, inputSchema: object }>} listTools
- * @property {(call: EndpointCall) => Promise<{ text: string, isError?: boolean }>} callTool
+ * @property {(call: EndpointCall) => Promise<{ text: string, isError?: boolean,
+ *   images?: Array<{ mediaType: string, dataBase64: string }> }>} callTool
  */
 
 /**
@@ -87,7 +88,15 @@ function createClaudeCodeMcpEndpoint() {
           args: isRecord(params.arguments) ? /** @type {Record<string, unknown>} */ (params.arguments) : {},
           signal,
         });
-        return rpcResult(id, { content: [{ type: 'text', text: out.text }], isError: out.isError === true });
+        // An image view_image read (#1478) goes back as MCP image content.
+        const images = Array.isArray(out.images) ? out.images : [];
+        return rpcResult(id, {
+          content: [
+            { type: 'text', text: out.text },
+            ...images.map((image) => ({ type: 'image', data: image.dataBase64, mimeType: image.mediaType })),
+          ],
+          isError: out.isError === true,
+        });
       }
       default:
         // Notifications (initialized, cancelled …) need no answer.

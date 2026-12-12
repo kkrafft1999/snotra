@@ -25,6 +25,7 @@ const { CHAT_LOCALITY } = require('./chat-history-normalization');
 /** @type {ReturnType<typeof import('./chat-attachment-store').createChatAttachmentStore>} */
 const NO_ATTACHMENT_STORE = {
   persistMessages: async (_chatId, messages) => messages,
+  storeImage: async () => null,
   readAttachment: async () => ({ ok: false }),
   deleteChat: async () => {},
   pruneChats: async () => {},

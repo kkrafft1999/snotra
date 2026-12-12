@@ -25,6 +25,7 @@
 const { withRequestTimeout, userMessageOf, CLOUD_MODELS_TIMEOUT_MS } = require('../services/request-timeout');
 const { createMessage } = require('../../shared/contracts/message');
 const { imageAttachmentsOf } = require('../../shared/contracts/attachments');
+const { liftToolImages } = require('./tool-images');
 const { FINISH_REASONS, finishReasonOf } = require('../../shared/contracts/finish-reason');
 const { isRecord } = require('../../shared/runtime/is-record');
 const { iterSseEvents, describeFetchErrorMessage, readErrorMessage, safeJsonParse, abortIfRequested, cancelledChatRound, isAbortError, bindAbortSignalToReader, normalizeUsage, notifyToolCallStart } = require('./stream-helpers');
@@ -282,7 +283,10 @@ function translateMessagesToGoogle(messages) {
   /** @type {GeminiContent[]} */
   const contents = [];
 
-  for (const m of messages) {
+  // A functionResponse carries JSON only before Gemini 3: an image
+  // view_image read goes out as parts of the same user turn, right after the
+  // function responses (#1478). `pushContent` joins the two.
+  for (const m of liftToolImages(messages)) {
     if (m.role === 'system') {
       systemText += (systemText ? '\n\n' : '') + (typeof m.content === 'string' ? m.content : '');
       continue;

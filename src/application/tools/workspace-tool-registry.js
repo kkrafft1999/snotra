@@ -64,6 +64,7 @@ const {
 const { LOCALES, createTranslator, normalizeLocale } = require('../../shared/i18n');
 const { fillUiQuotes } = require('../../shared/i18n/ui-quotes');
 const { createGenerateImageTool } = require('./generate-image-tool');
+const { createViewImageTool } = require('./view-image-tool');
 const { createSearchChatsTool } = require('./search-chats-tool');
 const {
   TOOL_RISK_CLASSES,
@@ -104,7 +105,7 @@ function toDisabledNameSet(disabledNames) {
  * are the MCP tools whose schema the run has loaded with `load_tools` (#188).
  * @typedef {{ allowedNames?: string[] | null, disabledNames?: string[] | null, workspaceOpen?: boolean,
  *   skillNames?: string[] | null, ruleNames?: Array<{ name: string, level: string }> | null,
- *   revealedNames?: string[] | null }} OfferOptions
+ *   revealedNames?: string[] | null, imagesAccepted?: boolean | null }} OfferOptions
  */
 
 /** Longest catalog line text for a deferred MCP tool, in characters (#188). */
@@ -207,6 +208,9 @@ function createToolRegistry(initialDefinitions = []) {
       requiresSkills: definition.requiresSkills === true,
       // Standard false: `load_rule` has nothing to load without a rules file (#1275).
       requiresRules: definition.requiresRules === true,
+      // Standard false: `view_image` hands the model an image, so it is only
+      // offered while the chat's model takes images (#1478).
+      requiresImageInput: definition.requiresImageInput === true,
       // Standard false: a read tool that also takes `skill:<name>/…` paths
       // (#429). Without an open folder it is still offered while a skill is
       // switched on — it then reaches the skill folders and nothing else. No
@@ -341,6 +345,7 @@ function createToolRegistry(initialDefinitions = []) {
     workspaceOpen = true,
     skillNames = null,
     ruleNames = null,
+    imagesAccepted = null,
   } = {}) {
     // Kein `skillNames` heisst „nicht gesagt" und nicht „keine" — sonst waeren
     // alle Aufrufer ohne Skill-Kontext (Tests, Katalog) ploetzlich skilllos.
@@ -370,6 +375,11 @@ function createToolRegistry(initialDefinitions = []) {
     // The same for `load_rule` (#1275): no `ruleNames` means "not said".
     if (Array.isArray(ruleNames) && ruleNames.length === 0 && definition.requiresRules === true) {
       return TOOL_OFFER_REASONS.NO_RULE;
+    }
+    // A text-only model has no use for an image (#1478). No `imagesAccepted`
+    // means "not said", as with `skillNames`: the catalog and the tests.
+    if (imagesAccepted === false && definition.requiresImageInput === true) {
+      return TOOL_OFFER_REASONS.NO_IMAGE_INPUT;
     }
     return null;
   }
@@ -980,6 +990,8 @@ function rememberRequest(args, workspaceRoot) {
  *   documentText?: { runExtractDocumentTextTool: (args: import('../ports/tool-port').ToolArguments,
  *     workspaceRoot: string | null | undefined, options: object) => Promise<string> } | null,
  *   imageGeneration?: import('../ports/image-generation-port').ImageGenerationPort | null,
+ *   imageProcessing?: import('../ports/image-processing-port').ImageProcessingPort | null,
+ *   imageStore?: import('../ports/tool-image-store-port').ToolImageStorePort | null,
  *   configuration?: { describeForModel: (input: { workspaceRoot?: string | null, chatSkillNames: string[],
  *     overrides?: import('../../shared/contracts/chat-configuration').ChatConfigOverrides | null,
  *     canPropose: boolean }) => Promise<unknown> } | null,
@@ -1001,6 +1013,10 @@ function createWorkspaceToolRegistry({
   rules = null,
   documentText = null,
   imageGeneration = null,
+  /** Cuts and scales an image for `view_image` (#1478), see image-processing-adapter.js. */
+  imageProcessing = null,
+  /** Keeps the image `view_image` showed with the chat (#1478), see chat-attachment-store.js. */
+  imageStore = null,
   /** Reads the chat's skills and tools for `get_configuration` (#773). */
   configuration = null,
   /** Searches and reads the bundled user manual (#947), see manual-lookup.js. */
@@ -2209,6 +2225,7 @@ function createWorkspaceToolRegistry({
       },
     },
     createGenerateImageTool({ fsService, imageGeneration }),
+    createViewImageTool({ fsService, imageProcessing, imageStore }),
     {
       name: 'remember',
       // Descriptor (#1008): see tool-descriptor.js.

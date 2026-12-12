@@ -38,6 +38,10 @@
  * @property {FileToolRun} runListDirectoryTool
  * @property {FileToolRun} runListDirectoryTreeTool
  * @property {FileToolRun} runReadFileTextTool
+ * @property {(relativePath: string, workspaceRoot: string | null | undefined,
+ *   options?: import('./tool-port').ToolHandlerContext) =>
+ *   Promise<{ error: string } | { buffer: Buffer, mime: string, size: number }>} readImageForTool
+ *   the bytes of an image for `view_image`, checked like `fs:readWorkspaceImage` (#1478)
  * @property {FileToolRun} runReadFileLinesTool
  * @property {FileToolRun} runSearchInFilesTool
  * @property {FileToolRun} runFindFilesTool

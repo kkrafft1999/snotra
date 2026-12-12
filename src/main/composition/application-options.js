@@ -29,6 +29,8 @@
  * @property {import('electron').Shell | null} [shell]
  * @property {import('electron').Clipboard | null} [clipboard]
  * @property {Pick<import('electron').PowerSaveBlocker, 'start' | 'stop' | 'isStarted'> | null} [powerSaveBlocker]
+ * @property {Pick<typeof import('electron').nativeImage, 'createFromBuffer'> | null} [nativeImage]
+ *   Cuts and scales what `view_image` shows the model (#1478).
  *   Electron's, to stay awake while the phone follows a working run (#1196); without it, never.
  * @property {typeof import('electron').Notification | null} [Notification]
  *   Electron's, for a card waiting out of sight (#792, step 5); without it,

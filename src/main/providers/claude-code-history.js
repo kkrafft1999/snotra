@@ -61,6 +61,25 @@ function trailingToolResults(conversation) {
 }
 
 /**
+ * The images on the same trailing tool results (#1478): what `view_image`
+ * read, by call id, to go back to the CLI as MCP image content.
+ *
+ * @param {LlmMessage[]} conversation
+ * @returns {Map<string, import('../../shared/contracts/attachments').ImageAttachment[]>}
+ */
+function trailingToolImages(conversation) {
+  /** @type {Map<string, import('../../shared/contracts/attachments').ImageAttachment[]>} */
+  const images = new Map();
+  for (let i = conversation.length - 1; i >= 0; i -= 1) {
+    const m = conversation[i];
+    if (m.role !== 'tool') break;
+    const own = imageAttachmentsOf(m);
+    if (typeof m.tool_call_id === 'string' && m.tool_call_id && own.length > 0) images.set(m.tool_call_id, own);
+  }
+  return images;
+}
+
+/**
  * The finished turns before the current question: user and assistant text,
  * nothing of the tool rounds in between.
  *
@@ -189,6 +208,7 @@ module.exports = {
   splitMessages,
   splitQuestion,
   trailingToolResults,
+  trailingToolImages,
   historyKey,
   transcriptOf,
   userContentOf,

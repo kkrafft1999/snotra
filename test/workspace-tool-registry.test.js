@@ -350,6 +350,8 @@ test('workspace registry declares all built-in tools with their minimum risk cla
     'write_file_text',
     'edit_file',
     'apply_patch',
+    // Offered while nothing says the model takes no images (#1478).
+    'view_image',
     // A sub-agent needs no folder of its own (#264): it gets the chat's.
     'delegate_task',
   ]);
@@ -390,6 +392,8 @@ test('workspace registry declares all built-in tools with their minimum risk cla
     'stat_path',
     'outline_file',
     'list_directory_tree',
+    // Shows the model an image; it reads like the others (#1478).
+    'view_image',
   ];
   for (const name of readTools) assert.equal(classes[name], 'read', name);
   // `remember` schreibt eine Datei wie die drei anderen — dass sie der App
@@ -431,9 +435,9 @@ test('workspace registry declares all built-in tools with their minimum risk cla
   assert.equal(classes.search_chats, 'read');
   // A delegated task's start asks nothing (#264); its steps do.
   assert.equal(classes.delegate_task, 'read');
-  // 26 registered tools minus the two essential ones, list_directory and
+  // 27 registered tools minus the two essential ones, list_directory and
   // load_skill, which nobody deselects (#195).
-  assert.equal(Object.keys(classes).length, 24);
+  assert.equal(Object.keys(classes).length, 25);
   assert.equal(Object.hasOwn(classes, 'list_directory'), false);
   assert.equal(Object.hasOwn(classes, 'load_skill'), false);
 });

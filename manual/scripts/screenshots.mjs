@@ -1241,6 +1241,52 @@ const MOTIFS = {
     },
   },
 
+  /** The model looks at an image in the folder, whole and a region: the chips under the tool log (#1478). */
+  'view-image': {
+    prefs: { chatPanelWidth: WIDE_CHAT },
+    configure(config) {
+      // The fake model takes images: view_image is offered only then.
+      config.presets[0].connection.supportsImages = true;
+    },
+    text: {
+      en: {
+        question: 'Does the plan in images/garden-plan.png show all three beds? Check the herb spiral closely.',
+        path: 'images/garden-plan.png',
+        answer: 'Yes: the two long beds and the herb spiral are all there. In the close-up the spiral is drawn in full, but it has no label yet.',
+      },
+      de: {
+        question: 'Zeigt der Plan in bilder/gartenplan.png alle drei Beete? Schau dir die Kräuterspirale genau an.',
+        path: 'bilder/gartenplan.png',
+        answer: 'Ja: Die zwei langen Beete und die Kräuterspirale sind alle da. In der Nahaufnahme ist die Spirale vollständig gezeichnet, nur eine Beschriftung fehlt noch.',
+      },
+    },
+    async setUp({ page, model, text, workspace }) {
+      await mkdir(path.dirname(path.join(workspace, text.path)), { recursive: true });
+      await writeFile(path.join(workspace, text.path), await gardenPlan());
+      model.queueAnswer({
+        match: text.question,
+        toolCalls: [{ name: 'view_image', arguments: { relative_path: text.path } }],
+      });
+      model.queueAnswer({
+        match: `${text.path} (call`,
+        toolCalls: [{ name: 'view_image', arguments: { relative_path: text.path, region: { x: 950, y: 380, width: 520, height: 520 } } }],
+      });
+      model.queueAnswer({ match: 'region x=950', text: text.answer });
+      await send(page, text.question);
+      await approveUntilDone(page, () => model.requestFor('region x=950'));
+      await markLastAnswer(page);
+      await poll(() => page.evaluate(() =>
+        document.querySelectorAll('[data-motif="answer"] .chat-viewed img.chat-viewed-thumb').length === 2),
+      { what: 'two viewed-image chips with thumbnails' });
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => {
+        const list = document.getElementById('chat-messages');
+        list.scrollTop = list.scrollHeight;
+      });
+      return clipAround(page, '[data-motif="answer"]', 16);
+    },
+  },
+
   /** A read file that tells the agent what to do: the box under the tool log (#1011). */
   'injection-flag': {
     prefs: { chatPanelWidth: WIDE_CHAT },

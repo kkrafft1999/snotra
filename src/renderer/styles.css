@@ -3475,6 +3475,104 @@ button.chat-change-file:hover {
   flex-basis: 100%;
 }
 
+/* ── Images the model looked at, under the changed files (#1478) ──────────────
+ * Chosen on 2026-12-12 from three variants: chips like the changed files, so
+ * a run that checks several screenshots stays calm. The thumbnail is what was
+ * sent — cropped and scaled — and the chip opens the file in the preview.
+ * A container radius, not a pill: the thumbnail is a picture, and a picture
+ * in a pill would lose its corners. */
+.chat-viewed {
+  /* The thumbnail sets the height of a chip; the lead keeps to its middle. */
+  --chat-viewed-thumb-height: 30px;
+  --chat-viewed-chip-height: calc(var(--chat-viewed-thumb-height) + 8px);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0 8px;
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+}
+
+.chat-viewed-lead {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--chat-viewed-chip-height);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+/* A second row of chips starts under the first chip, not under the lead. */
+.chat-viewed-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chat-viewed-image {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: max(var(--ds-touch-min), var(--chat-viewed-chip-height));
+  padding: 3px 12px 3px 3px;
+  border: 1px solid var(--chat-chip-border);
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--ds-font-tool);
+  font-size: var(--ds-font-size-sm);
+  cursor: zoom-in;
+  transition: border-color var(--ds-motion-fast), background var(--ds-motion-fast);
+}
+
+.chat-viewed-image:hover {
+  border-color: var(--ds-blue);
+  background: var(--ds-blue-soft);
+}
+
+.chat-viewed-thumb {
+  flex-shrink: 0;
+  display: block;
+  width: 44px;
+  height: var(--chat-viewed-thumb-height);
+  object-fit: cover;
+  object-position: top;
+  border-radius: calc(var(--ds-radius-md) - 3px);
+}
+
+.chat-viewed-thumb--none {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ds-grey-card);
+  color: var(--text-muted-strong);
+}
+
+.chat-viewed-thumb--none svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-viewed-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-viewed-meta {
+  flex-shrink: 0;
+  color: var(--text-muted-strong);
+  font-variant-numeric: var(--ds-font-numeric-tabular);
+  white-space: nowrap;
+}
+
 /* ── What the sandbox blocked, right under the tool log (#792) ──────────────
  * A box rather than a line: chosen on 2026-10-08 from three variants, because
  * a refusal is the reason a run failed and should be read without unfolding

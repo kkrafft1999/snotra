@@ -33,6 +33,8 @@
  * @property {AbortSignal} [abortSignal]
  * @property {import('undici').Dispatcher} [dispatcher]  for a connection with its own TLS settings
  * @property {boolean} [supportsImages]
+ * @property {boolean} [nativeToolImages]  images on tool messages go inside
+ *   `function_call_output` (OpenAI's own API); otherwise as a user message after them (#1478)
  * @property {boolean} [sendTools]
  * @property {boolean} [includeStatus]  an error result carries the HTTP status
  * @property {number} [maxOutputTokens]
@@ -40,6 +42,7 @@
  */
 
 const { imageAttachmentsOf, toDataUrl } = require('../../shared/contracts/attachments');
+const { liftToolImages } = require('./tool-images');
 const { createMessage } = require('../../shared/contracts/message');
 const { FINISH_REASONS, finishReasonOf } = require('../../shared/contracts/finish-reason');
 const { isMaxOutputTokens } = require('../../shared/contracts/settings');
@@ -92,13 +95,16 @@ function translateToolsToResponses(tools) {
 // nutzen wir nicht, weil der chat-handler den Verlauf bereits selbst pflegt.
 /**
  * @param {LlmMessage[]} messages
- * @param {{ supportsImages?: boolean }} [options]
+ * @param {{ supportsImages?: boolean, nativeToolImages?: boolean }} [options]
  * @returns {Array<Record<string, unknown>>}
  */
-function translateMessagesToResponsesInput(messages, { supportsImages = true } = {}) {
+function translateMessagesToResponsesInput(messages, { supportsImages = true, nativeToolImages = false } = {}) {
   /** @type {Array<Record<string, unknown>>} */
   const out = [];
-  for (const m of messages) {
+  // A server that only speaks the Responses format need not take an image in
+  // a tool output; for it the image becomes a user message (#1478).
+  const source = supportsImages && !nativeToolImages ? liftToolImages(messages) : messages;
+  for (const m of source) {
     if (m.role === 'system' || m.role === 'user') {
       const text = typeof m.content === 'string' ? m.content : '';
       const images = supportsImages && m.role === 'user' ? imageAttachmentsOf(m) : [];
@@ -135,10 +141,17 @@ function translateMessagesToResponsesInput(messages, { supportsImages = true } =
     }
     if (m.role === 'tool') {
       const output = typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? '');
+      // OpenAI takes a list of parts as the output, images included (#1478).
+      const images = supportsImages && nativeToolImages ? imageAttachmentsOf(m) : [];
       out.push({
         type: 'function_call_output',
         call_id: m.tool_call_id,
-        output,
+        output: images.length === 0
+          ? output
+          : [
+              ...(output ? [{ type: 'input_text', text: output }] : []),
+              ...images.map((image) => ({ type: 'input_image', image_url: toDataUrl(image) })),
+            ],
       });
     }
   }
@@ -166,6 +179,7 @@ async function streamResponsesRound({
   abortSignal,
   dispatcher,
   supportsImages = true,
+  nativeToolImages = false,
   sendTools = true,
   includeStatus = false,
   maxOutputTokens,
@@ -175,7 +189,7 @@ async function streamResponsesRound({
   /** @type {Record<string, unknown>} */
   const body = {
     model,
-    input: translateMessagesToResponsesInput(messages, { supportsImages }),
+    input: translateMessagesToResponsesInput(messages, { supportsImages, nativeToolImages }),
     stream: true,
     ...extra,
   };

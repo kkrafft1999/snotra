@@ -262,6 +262,8 @@ const {
   IMAGE_ATTACHMENT_FORMAT_NAMES,
   providerImageMediaTypes,
   imageFormatNames,
+  normalizeViewedImages,
+  viewedImageLabel,
   toDataUrl,
 } = require('./attachments');
 const {
@@ -616,6 +618,8 @@ module.exports = {
   IMAGE_ATTACHMENT_FORMAT_NAMES,
   providerImageMediaTypes,
   imageFormatNames,
+  normalizeViewedImages,
+  viewedImageLabel,
   toDataUrl,
   PROVIDER_CAPABILITIES,
   CAPABILITY_LIMITS,

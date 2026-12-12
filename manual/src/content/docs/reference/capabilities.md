@@ -17,7 +17,7 @@ This page is the overview. Every row links to the page that explains it.
 | Change | Creates and edits files in the open folder; before a file is replaced as a whole, a copy goes to the trash | [See what Snotra changed](../../chatting/review-changes/) |
 | Run | Runs shell commands and Python code — off until you switch them on, and isolated in a sandbox on macOS and Linux | [Run commands in the sandbox](../../safety/sandbox/) |
 | The web | Searches the web (with a Tavily or Perplexity key) and fetches a single page | [Set up the built-in tools](../../customising/built-in-tools/#web-search) |
-| Images | Draws an image with your OpenAI key and saves it in the folder; reads screenshots you paste into a message, when the model understands images | [Generate an image](../../chatting/generate-images/), [Write a message](../../chatting/write-a-message/) |
+| Images | Draws an image with your OpenAI key and saves it in the folder; reads screenshots you paste into a message, and [since 1.36] looks at images in the folder itself, when the model understands images | [Generate an image](../../chatting/generate-images/), [Write a message](../../chatting/write-a-message/), [Let Snotra look at an image](../../chatting/look-at-images/) |
 | Dictation | Turns speech into text in the message field, with OpenAI access | [Write a message](../../chatting/write-a-message/) |
 | Memory | Keeps facts for this folder or for you across chats; [since 1.30] on your request also rules and procedures, and draws out of a chat what is worth keeping | [Let Snotra remember](../../customising/memory/) |
 | Rules | [since 1.30] Follows rules files — "when this happens, do that" — always or when they apply | [Give Snotra rules](../../customising/rules/) |
@@ -49,6 +49,7 @@ You can chat without opening a folder, but the model then has no tools to change
 | --- | --- |
 | Size of a file the model writes or edits | 2 MB |
 | Images per answer | 4 |
+| Images the model looked at, per request | [since 1.36] 8, scaled to at most 1568 pixels on the longest edge; files up to 10 MB |
 | Memory per level (this folder, everywhere) | 8,000 characters |
 | One rules file | [since 1.30] 20,000 characters; 50 files per folder |
 | Chats kept per folder | [since 1.30] the 200 most recent, plus the ones marked *Keep* |

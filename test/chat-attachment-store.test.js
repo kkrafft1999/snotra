@@ -243,3 +243,24 @@ test('ohne Anhang-Ablage bleibt der Verlauf frei von Bilddaten', async (t) => {
   assert.equal(sessions[0].messages[0].attachments, undefined);
   assert.deepEqual(await ipcMain.invoke(REQ.CHAT_ATTACHMENT_READ, 'chat-a', `${'a'.repeat(64)}.png`), { ok: false });
 });
+
+test('storeImage keeps a tool image with a chat that is not saved yet, through a sweep (#1478)', async (t) => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-attach-tool-'));
+  t.after(() => removeTempDir(tmpDir));
+  const store = createChatAttachmentStore({ userDataPath: tmpDir, fs, path, log: null });
+
+  const ref = await store.storeImage('chat-new', imageAttachment(PNG_1PX, 'shots/page.png'));
+  assert.match(ref.file, /^[0-9a-f]{64}\.png$/);
+  assert.equal(ref.name, 'shots/page.png');
+  // Another chat's save sweeps every folder without a session: this one stays.
+  await store.pruneChats(['other-chat']);
+  const read = await store.readAttachment('chat-new', ref.file);
+  assert.equal(read.ok, true);
+  assert.equal(read.dataBase64, PNG_1PX);
+
+  // Deleting the chat takes it away as before.
+  await store.deleteChat('chat-new');
+  assert.equal((await store.readAttachment('chat-new', ref.file)).ok, false);
+  assert.equal(await store.storeImage('', imageAttachment()), null);
+  assert.equal(await store.storeImage('chat-x', { kind: 'image', mediaType: 'image/png', dataBase64: '' }), null);
+});

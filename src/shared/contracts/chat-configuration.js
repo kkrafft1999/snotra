@@ -71,6 +71,8 @@ const TOOL_OFFER_REASONS = Object.freeze({
   NO_SKILL: 'noSkill',
   /** `load_rule` with no rules file to load (#1275). */
   NO_RULE: 'noRule',
+  /** `view_image` while the chat's model takes no images (#1478). */
+  NO_IMAGE_INPUT: 'noImageInput',
   /** Outside a caller's allowlist — a test or a mode, never a setting. */
   NOT_ALLOWED: 'notAllowed',
 });

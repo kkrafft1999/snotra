@@ -31,6 +31,11 @@ const TOOL_CATEGORIES = Object.freeze({
    */
   IMAGE: 'image',
   /**
+   * An image the model looked at with `view_image` (#1478). Not "file read":
+   * the log should say that the model saw a picture, not read text.
+   */
+  VIEW: 'view',
+  /**
    * A look into Snotra's own manual (#947). Not "file read": no file of the
    * user is touched, and the log should say where the answer came from.
    */

@@ -35,6 +35,7 @@ const { createWorkspaceTreeChangedEvent } = require('../../shared/contracts/work
 const { TOOL_SETUPS } = require('../../shared/contracts/chat-configuration');
 const { createWorkspaceToolRegistry } = require('../../application/tools/workspace-tool-registry');
 const { createFileToolsAdapter } = require('../adapters/file-tools-adapter');
+const { createToolImageStoreAdapter } = require('../adapters/tool-image-store-adapter');
 const { createLookupTools } = require('./create-lookup-tools');
 const { createMcpService } = require('../services/mcp-service');
 const { createMcpAdapter } = require('../adapters/mcp-adapter');
@@ -133,6 +134,7 @@ function createCore({
   notifications = null,
   eventPush = { push: () => false },
   trashItem = null,
+  imageProcessing = null,
   platformCapabilities = resolveRunningPlatform({ secretStore }),
   defaultProviderId = 'openai',
   speechProviderId = 'openai',
@@ -497,6 +499,8 @@ function createCore({
     knowledgeWriter: knowledge.knowledgeWriter,
     documentText,
     imageGeneration: imageGenerationSettings.adapter,
+    imageProcessing,
+    imageStore: createToolImageStoreAdapter(chatAttachments),
     // Built further down: it needs the skills and the MCP servers (#773).
     configuration: { describeForModel: (input) => chatConfiguration.describeForModel(input) },
     manual: lookups.manual,

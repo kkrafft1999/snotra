@@ -56,6 +56,7 @@ import { initImageLightbox } from './ImageLightbox.js';
 import { applyWorkspaceImages, clearWorkspaceImageCache } from '../chat/workspaceImages.js';
 import { prepareChatTables } from '../chat/chatTables.js';
 import { generatedImagesOf, syncGeneratedImages } from '../chat/generatedImages.js';
+import { syncViewedImages, viewedImagesOf } from '../chat/viewedImages.js';
 import { resolveNative } from '../utils/nativePath.js';
 import { getLocale, onLocaleChange, t, tMessage } from '../i18n.js';
 import { settingsHelpTarget } from '../manual/settings-help-links.js';
@@ -1094,7 +1095,13 @@ export function initChatStream({
       isLive: changesAreLive,
       onOpen: (file) => showFileChanges({ relativePath: file.relativePath, changes: file.changes }),
     });
-    // The images it generated stand right under that line (#85).
+    // What it looked at with view_image (#1478), as chips like the files.
+    syncViewedImages(messageEl, viewedImagesOf(message?.toolTrace), {
+      api,
+      chatId: appStore.currentChatId,
+      onOpen: (relativePath) => openGeneratedImage(relativePath),
+    }).catch((error) => console.warn('[chat] viewed images not drawn:', error));
+    // The images it generated stand right under those lines (#85).
     void syncGeneratedImages(messageEl, generatedImagesOf(message?.toolTrace), {
       api,
       workspaceRoot: appStore.rootPath,
