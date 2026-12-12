@@ -13,13 +13,14 @@
 
 const { maskMcpStatuses } = require('./mcp-status-masking');
 const { migrateMcpDisabledTools } = require('./mcp-disabled-tools-migration');
-const { qualifiedMcpToolName, validateMcpServerInput } = require('../../shared/contracts/mcp');
+const { qualifiedMcpToolName, validateMcpServerInput, isMcpContainerCommand } = require('../../shared/contracts/mcp');
 const {
   launchBeforeFromListed,
   mcpLaunchNeedsConfirmation,
   mcpLaunchSubject,
 } = require('./mcp-launch-confirmation');
 const { createMessage } = require('../../shared/contracts/message');
+const { normalizeDomains, registryHostsFor } = require('../../shared/runtime/sandbox-domains');
 
 /** @typedef {import('../../shared/contracts/mcp').McpServerView} McpServerView */
 /** @typedef {import('../../shared/contracts/message').Message} Message */
@@ -44,8 +45,11 @@ const { createMessage } = require('../../shared/contracts/message');
  * @param {{ readMcpSecrets: () => Promise<string[]> }} deps.ownSecrets
  * @param {import('../ports/ui-prefs-store-port').UiPrefsStorePort} deps.uiPrefsStore  for the one-time move of deselected tools (#449)
  * @param {Pick<Console, 'warn'>} [deps.log]
+ * @param {string} [deps.platform]
  */
-function createMcpSettings({ mcpService, mcpAdapter, mcpConfigStore, mcpSecrets, ownSecrets, uiPrefsStore, log = console }) {
+function createMcpSettings({
+  mcpService, mcpAdapter, mcpConfigStore, mcpSecrets, ownSecrets, uiPrefsStore, log = console, platform = process.platform,
+}) {
   let loadFailed = false;
 
   /** Takes the saved server list over into the running service (#108). */
@@ -99,6 +103,10 @@ function createMcpSettings({ mcpService, mcpAdapter, mcpConfigStore, mcpSecrets,
           args: value.args,
           cwd: value.cwd || '',
           envKeys: env.map((entry) => entry.key).sort(),
+          // Where it runs, as the prompt says it (#1272).
+          sandboxed: value.sandbox?.enabled !== false && !isMcpContainerCommand(value.command) && platform !== 'win32',
+          hosts: normalizeDomains([...registryHostsFor(value.command, value.args), ...(value.sandbox?.hosts || [])]),
+          folders: value.sandbox?.folders || [],
         },
       };
     },

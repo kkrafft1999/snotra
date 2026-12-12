@@ -2,7 +2,36 @@ import contracts from '../generated/contracts.js';
 import { t, tPlural, tMessage, onLocaleChange } from '../i18n.js';
 import { describeConnection, connectionStatusElement } from '../utils/mcp-connection-view.js';
 
-const { MCP_CONNECTION_STATES, MCP_TRANSPORTS, parseMcpServersBlock, toMcpServerInput } = contracts;
+const {
+  MCP_CONNECTION_STATES, MCP_TRANSPORTS, MCP_ISOLATION_REASONS, parseMcpServersBlock, toMcpServerInput,
+  normalizeMcpSandbox, isMcpContainerCommand, registryHostsFor,
+} = contracts;
+
+/** The shield of the sandbox (#398), struck through when the server is not isolated (#1272). */
+function shieldIcon(off) {
+  return '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false">'
+    + '<path d="M8 1.6 3.2 3.4v3.9c0 3 2 5.5 4.8 6.7 2.8-1.2 4.8-3.7 4.8-6.7V3.4z"/>'
+    + (off ? '<path d="M1.8 1.8 14.2 14.2"/>' : '')
+    + '</svg>';
+}
+
+/**
+ * Where a local server runs (#1272): what its status says, or — before main
+ * sent one — what its settings say. Null for a remote server.
+ *
+ * @param {any} server
+ * @param {any} connection
+ * @returns {{ isolated: boolean, reason: string, refusedHosts: string[], refusedFiles: Array<{ kind: string, target: string }> } | null}
+ */
+export function isolationOf(server, connection) {
+  if (!server || server.transport === MCP_TRANSPORTS.HTTP) return null;
+  if (connection?.isolation) return connection.isolation;
+  const sandbox = normalizeMcpSandbox(server.sandbox);
+  const empty = { refusedHosts: [], refusedFiles: [] };
+  if (!sandbox.enabled) return { isolated: false, reason: MCP_ISOLATION_REASONS.OFF, ...empty };
+  if (isMcpContainerCommand(server.command)) return { isolated: false, reason: MCP_ISOLATION_REASONS.CONTAINER, ...empty };
+  return { isolated: true, reason: '', ...empty };
+}
 
 /**
  * Einstellungen › MCP (Issue #109, Teil von #62).
@@ -153,6 +182,16 @@ export function initMcpPanel({ api }) {
   const headerList = document.getElementById('mcp-header-list');
   const btnHeaderAdd = document.getElementById('btn-mcp-header-add');
   const endpointHint = document.getElementById('mcp-endpoint-hint');
+  const fieldSandbox = document.getElementById('mcp-field-sandbox');
+  const sandboxState = document.getElementById('mcp-sandbox-state');
+  const sandboxDetails = document.getElementById('mcp-sandbox-details');
+  const hostList = document.getElementById('mcp-host-list');
+  const fieldHost = document.getElementById('mcp-field-host');
+  const btnHostAdd = document.getElementById('btn-mcp-host-add');
+  const hostError = document.getElementById('mcp-host-error');
+  const folderList = document.getElementById('mcp-folder-list');
+  const btnFolderAdd = document.getElementById('btn-mcp-folder-add');
+  const folderError = document.getElementById('mcp-folder-error');
 
   /**
    * The two lists of name/value rows. Same row, same rules for secrets —
@@ -201,6 +240,8 @@ export function initMcpPanel({ api }) {
   let skipped = [];
   /** Der gerade bearbeitete Server; null = neu anlegen. */
   let editing = null;
+  /** The dialog's sandbox settings as edited (#1272); saved with the form. */
+  let sandboxDraft = { enabled: true, hosts: [], folders: [] };
   /**
    * Where the focus goes when a dialog closes. The server dialog remembers
    * the server rather than the button: by then the list may have been
@@ -257,6 +298,50 @@ export function initMcpPanel({ api }) {
       .find((node) => node.dataset.serverId === serverId && node.dataset.mcpAction === action) || null;
   }
 
+  /** Isolated or not, in words and with the shield — never by colour alone (#1272). */
+  function isolationPill(isolation) {
+    const pill = el('span', `mcp-isolation${isolation.isolated ? '' : ' mcp-isolation--off'}`);
+    pill.insertAdjacentHTML('afterbegin', shieldIcon(!isolation.isolated));
+    const words = isolation.isolated
+      ? t('settings.mcp.isolation.isolated')
+      : `${t('settings.mcp.isolation.notIsolated')} · ${t(`settings.mcp.isolation.reason.${isolation.reason || 'unavailable'}`)}`;
+    pill.append(el('span', null, words));
+    pill.title = t(isolation.isolated ? 'settings.mcp.isolation.isolatedTitle' : 'settings.mcp.isolation.notIsolatedTitle');
+    const wrap = el('span', 'mcp-row__isolation');
+    wrap.append(pill);
+    return wrap;
+  }
+
+  /** What the sandbox refused the server, with a way to allow a host (#1272). */
+  function refusalBox(server, isolation) {
+    const box = el('div', 'mcp-row__error mcp-row__refused');
+    const hosts = [...new Set(isolation.refusedHosts.map((entry) => entry.replace(/:\d+$/, '')))];
+    if (hosts.length > 0) {
+      const p = el('p');
+      const [before, after] = t('settings.mcp.refusedHosts', { hosts: '\u0000' }).split('\u0000');
+      p.append(before || '');
+      hosts.forEach((host, index) => {
+        if (index > 0) p.append(', ');
+        p.append(el('code', null, host));
+      });
+      p.append(after || '');
+      box.append(p);
+      const allow = el('button', 'btn-secondary btn-compact', t('settings.mcp.allowHost'));
+      allow.type = 'button';
+      allow.setAttribute('aria-label', t('settings.mcp.allowHost.label', { name: server.label || server.id }));
+      allow.dataset.serverId = server.id;
+      allow.dataset.mcpAction = 'allow-host';
+      allow.addEventListener('click', () => openDialog(server, { addHost: hosts[hosts.length - 1] }));
+      box.append(allow);
+    }
+    if (isolation.refusedFiles.length > 0) {
+      box.append(el('p', null, t('settings.mcp.refusedFiles', {
+        paths: [...new Set(isolation.refusedFiles.map((f) => f.target))].join(', '),
+      })));
+    }
+    return box;
+  }
+
   function render() {
     if (!list) return;
     // A redraw replaces every row. The control that had the focus gets it
@@ -276,6 +361,8 @@ export function initMcpPanel({ api }) {
       const meta = el('span', 'mcp-row__meta', endpointLine(server));
       meta.title = meta.textContent;
       main.append(meta);
+      const isolation = isolationOf(server, connection);
+      if (isolation) main.append(isolationPill(isolation));
       row.append(main);
 
       row.append(connectionStatusElement(status));
@@ -308,6 +395,9 @@ export function initMcpPanel({ api }) {
         if (status.detail) box.append(el('p', null, status.detail));
         if (status.stderr) box.append(el('pre', null, status.stderr));
         row.append(box);
+      }
+      if (isolation?.isolated && (isolation.refusedHosts.length > 0 || isolation.refusedFiles.length > 0)) {
+        row.append(refusalBox(server, isolation));
       }
       list.append(row);
     }
@@ -391,7 +481,11 @@ export function initMcpPanel({ api }) {
   function toPayload(server, patch = {}) {
     const endpoint = isRemote(server)
       ? { transport: MCP_TRANSPORTS.HTTP, url: server.url, headers: keepAll(server.headers) }
-      : { transport: MCP_TRANSPORTS.STDIO, command: server.command, args: server.args, cwd: server.cwd, env: keepAll(server.env) };
+      : {
+        transport: MCP_TRANSPORTS.STDIO, command: server.command, args: server.args, cwd: server.cwd, env: keepAll(server.env),
+        // Sent as stored, so a switch or a rename never narrows it (#1272).
+        sandbox: normalizeMcpSandbox(server.sandbox),
+      };
     return {
       id: server.id,
       label: server.label,
@@ -613,11 +707,117 @@ export function initMcpPanel({ api }) {
     endpointHint.replaceChildren(box);
   }
 
+  /** One entry of the host or folder list, with its Remove button. */
+  function sandboxItem(text, onRemove, note = '') {
+    const item = el('li', 'mcp-sandbox__item');
+    item.append(el('code', null, text));
+    if (note) item.append(el('span', 'mcp-sandbox__from', note));
+    if (onRemove) {
+      const remove = el('button', 'btn-secondary btn-compact', t('mcpDialog.sandbox.remove'));
+      remove.type = 'button';
+      remove.setAttribute('aria-label', t('mcpDialog.sandbox.remove.label', { name: text }));
+      remove.disabled = !sandboxDraft.enabled;
+      remove.addEventListener('click', () => {
+        onRemove();
+        renderSandbox();
+        // The list was redrawn: the focus goes to where the entry was.
+        (fieldHost && hostList?.contains(item) ? fieldHost : btnFolderAdd)?.focus();
+        updateUnsaved();
+      });
+      item.append(remove);
+    }
+    return item;
+  }
+
+  /** The Sandbox section of the dialog, from `sandboxDraft` and the command as typed. */
+  function renderSandbox() {
+    if (!fieldSandbox) return;
+    const command = String(fieldCommand.value || '').trim();
+    const container = isMcpContainerCommand(command);
+    fieldSandbox.checked = sandboxDraft.enabled;
+    const isolated = sandboxDraft.enabled && !container;
+    sandboxState.replaceChildren();
+    const line = el('p', isolated ? 'modal-hint' : 'modal-hint mcp-sandbox__warning');
+    if (!isolated) line.insertAdjacentHTML('afterbegin', shieldIcon(true));
+    line.append(el('span', null, t(isolated
+      ? 'mcpDialog.sandbox.hint'
+      : container ? 'mcpDialog.sandbox.containerHint' : 'mcpDialog.sandbox.offHint')));
+    sandboxState.append(line);
+    sandboxDetails.classList.toggle('mcp-sandbox__details--off', !isolated);
+
+    const registry = registryHostsFor(command, readArgs());
+    const launcher = command.split(/[\\/]/).pop() || command;
+    hostList.replaceChildren();
+    for (const host of registry) {
+      hostList.append(sandboxItem(host, null, t('mcpDialog.sandbox.registryFor', { command: launcher })));
+    }
+    for (const host of sandboxDraft.hosts) {
+      if (registry.includes(host)) continue;
+      hostList.append(sandboxItem(host, () => {
+        sandboxDraft = { ...sandboxDraft, hosts: sandboxDraft.hosts.filter((h) => h !== host) };
+      }));
+    }
+    if (hostList.childElementCount === 0) hostList.append(el('li', 'mcp-sandbox__empty', t('mcpDialog.sandbox.noHosts')));
+    folderList.replaceChildren();
+    for (const folder of sandboxDraft.folders) {
+      folderList.append(sandboxItem(folder, () => {
+        sandboxDraft = { ...sandboxDraft, folders: sandboxDraft.folders.filter((f) => f !== folder) };
+      }));
+    }
+    if (folderList.childElementCount === 0) folderList.append(el('li', 'mcp-sandbox__empty', t('mcpDialog.sandbox.noFolders')));
+    for (const control of [fieldHost, btnHostAdd, btnFolderAdd]) {
+      if (control) control.disabled = !sandboxDraft.enabled;
+    }
+  }
+
+  /** Adds what the host field says, or names why not. */
+  function addHost(text = fieldHost?.value) {
+    const typed = String(text || '').trim();
+    setError(hostError, '');
+    if (!typed) return false;
+    const errors = [];
+    const checked = normalizeMcpSandbox({ hosts: [...sandboxDraft.hosts, typed] }, errors);
+    if (errors.length > 0) {
+      setError(hostError, errors.some((e) => e.key === 'mcp.error.sandboxTooManyHosts')
+        ? tMessage(errors[0])
+        : t('mcpDialog.sandbox.hostInvalid', { name: typed }));
+      return false;
+    }
+    sandboxDraft = { ...sandboxDraft, hosts: checked.hosts };
+    if (fieldHost) fieldHost.value = '';
+    renderSandbox();
+    updateUnsaved();
+    return true;
+  }
+
+  /** A folder picked natively and checked in main like a program allowance's (#408). */
+  async function addFolder() {
+    if (dialogBusy || typeof api.chooseAllowanceFolder !== 'function') return;
+    setError(folderError, '');
+    const generation = dialogGeneration;
+    let result = null;
+    try {
+      result = await api.chooseAllowanceFolder();
+    } catch {
+      result = null;
+    }
+    if (generation !== dialogGeneration) return;
+    if (!result?.ok) {
+      if (result?.code !== 'cancelled') setError(folderError, tMessage(result?.error) || t('settings.mcp.saveFailed'));
+      return;
+    }
+    const checked = normalizeMcpSandbox({ folders: [...sandboxDraft.folders, result.path] });
+    sandboxDraft = { ...sandboxDraft, folders: checked.folders };
+    renderSandbox();
+    updateUnsaved();
+    btnFolderAdd?.focus();
+  }
+
   function formState() {
     const transport = selectedTransport();
     return JSON.stringify(transport === MCP_TRANSPORTS.HTTP
       ? [fieldLabel.value, transport, fieldUrl.value, readHeaders()]
-      : [fieldLabel.value, transport, fieldCommand.value, fieldArgs.value, fieldCwd.value, readEnv()]);
+      : [fieldLabel.value, transport, fieldCommand.value, fieldArgs.value, fieldCwd.value, readEnv(), sandboxDraft]);
   }
 
   /** Test only applies to a stored server whose form shows what is stored. */
@@ -627,7 +827,7 @@ export function initMcpPanel({ api }) {
     syncDialogActions();
   }
 
-  function openDialog(server) {
+  function openDialog(server, { addHost: hostToAdd = '' } = {}) {
     dialogGeneration += 1;
     setDialogBusy(false);
     editing = server || null;
@@ -650,12 +850,19 @@ export function initMcpPanel({ api }) {
     for (const entry of server?.headers || []) headerList?.append(secretRow('headers', entry));
     btnDelete.classList.toggle('hidden', !server);
     btnTest.classList.toggle('hidden', !server);
+    sandboxDraft = normalizeMcpSandbox(server?.sandbox);
+    setError(hostError, '');
+    setError(folderError, '');
+    if (fieldHost) fieldHost.value = '';
+    renderSandbox();
     storedFormState = formState();
+    // "Allow host…" on a row (#1272): the refused host is in the list, unsaved.
+    if (hostToAdd) addHost(hostToAdd);
     updateUnsaved();
 
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
-    queueMicrotask(() => (server ? fieldLabel : fieldId).focus());
+    queueMicrotask(() => (hostToAdd ? btnSave : server ? fieldLabel : fieldId).focus());
   }
 
   function closeDialog() {
@@ -714,6 +921,7 @@ export function initMcpPanel({ api }) {
         args: readArgs(),
         cwd: String(fieldCwd.value || '').trim(),
         env: readEnv(),
+        sandbox: sandboxDraft,
       };
     const payload = {
       id: String(fieldId.value || '').trim().toLowerCase(),
@@ -1064,6 +1272,23 @@ export function initMcpPanel({ api }) {
     });
   }
   transportChoice?.addEventListener('change', syncTransport);
+  // The sandbox section (#1272): the registry and the container note follow
+  // the command as it is typed.
+  fieldCommand?.addEventListener('input', renderSandbox);
+  fieldArgs?.addEventListener('input', renderSandbox);
+  fieldSandbox?.addEventListener('change', () => {
+    sandboxDraft = { ...sandboxDraft, enabled: fieldSandbox.checked };
+    renderSandbox();
+  });
+  btnHostAdd?.addEventListener('click', () => {
+    if (addHost()) fieldHost?.focus();
+  });
+  fieldHost?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    addHost();
+  });
+  btnFolderAdd?.addEventListener('click', addFolder);
   // Escape schliesst nur den Unterdialog, nicht den ganzen
   // Einstellungs-Dialog darunter.
   dialog?.addEventListener('keydown', (event) => {
@@ -1077,6 +1302,7 @@ export function initMcpPanel({ api }) {
   onLocaleChange(() => {
     render();
     renderImportPreview();
+    renderSandbox();
     if (endpointHint?.childElementCount) {
       endpointHint.replaceChildren();
       showEndpointNotice(true);

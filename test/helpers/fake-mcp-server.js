@@ -29,6 +29,9 @@
  *                    what came back (CR-B16-02)
  *   cancel-aware   — tools/call "slow" never answers; tools/call "cancelled"
  *                    lists the notifications/cancelled received (CR-B16-04)
+ *   probe          — tools/call "write" writes `arguments.path`, "read" reads
+ *                    it, "fetch" fetches `arguments.url`; each answers what
+ *                    happened, never fails (the sandbox, #1272)
  */
 
 const mode = process.argv[2] || 'ok';
@@ -169,6 +172,24 @@ function handle(message) {
       if (params && params.name === 'slow') return; // never answers
       reply(id, { content: [{ type: 'text', text: JSON.stringify(cancellations) }], isError: false });
       return;
+    }
+    if (mode === 'probe') {
+      const args = (params && params.arguments) || {};
+      const fs = require('fs');
+      const done = (text) => reply(id, { content: [{ type: 'text', text }], isError: false });
+      try {
+        if (params.name === 'write') { fs.writeFileSync(String(args.path), 'probe'); done('ok'); return; }
+        if (params.name === 'read') { done(`ok:${fs.readFileSync(String(args.path), 'utf8')}`); return; }
+        if (params.name === 'env') { done(String(process.env[String(args.name)] ?? '')); return; }
+        if (params.name === 'fetch') {
+          fetch(String(args.url), { signal: AbortSignal.timeout(20_000) })
+            .then((r) => done(`status:${r.status}`), (e) => done(`failed:${e?.cause?.code || e?.message}`));
+          return;
+        }
+      } catch (e) {
+        done(`failed:${e.code || e.message}`);
+        return;
+      }
     }
     if (mode === 'crash-on-call') {
       process.exit(9);

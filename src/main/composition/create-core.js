@@ -37,6 +37,7 @@ const { createWorkspaceToolRegistry } = require('../../application/tools/workspa
 const { createFileToolsAdapter } = require('../adapters/file-tools-adapter');
 const { createLookupTools } = require('./create-lookup-tools');
 const { createMcpService } = require('../services/mcp-service');
+const { createServerNetwork, runtimeHasOwnNetwork, mcpServerDir } = require('../services/mcp-sandbox-network');
 const { createMcpAdapter } = require('../adapters/mcp-adapter');
 const { createTavilyWebSearchAdapter } = require('../adapters/tavily-web-search-adapter');
 const { createImageGenerationSettings } = require('../services/image-generation-settings');
@@ -535,6 +536,11 @@ function createCore({
     // Der Tool-Katalog wird mitgeschrieben, damit die Einstellungen ihn auch
     // dann zeigen, wenn der Server nicht laeuft (Issue #170).
     rememberTools: (id, names) => mcpConfigStore.updateMcpServerKnownTools(id, names),
+    // Local servers run in the sandbox, each behind a proxy of its own (#1272).
+    sandbox: sandboxService,
+    ownNetworkReady: () => runtimeHasOwnNetwork(),
+    createNetwork: (options) => createServerNetwork(options),
+    serverDir: (id) => mcpServerDir({ os, path, platform: process.platform, env: process.env, userDataPath, id }),
   });
   const mcpAdapter = createMcpAdapter({ mcpService });
   const mcpSecrets = createMcpSecretsPort(storage);
@@ -551,7 +557,7 @@ function createCore({
 
   // What Settings › MCP reads and does, and the take-over of the saved
   // servers (#108); statuses go out masked (CR-B14-01).
-  const mcpSettings = createMcpSettings({ mcpService, mcpAdapter, mcpConfigStore, mcpSecrets, ownSecrets, uiPrefsStore });
+  const mcpSettings = createMcpSettings({ mcpService, mcpAdapter, mcpConfigStore, mcpSecrets, ownSecrets, uiPrefsStore, platform: process.platform });
 
   // Folder skills come from the workspace and the home folder.
   const skillsService = createSkillsService({ fs, path, os, systemSkillsDir });

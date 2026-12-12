@@ -49,7 +49,7 @@ Even in *Auto*, the mode without questions:
 
 The chat shows content Snotra did not write: model answers, files, web pages. A text in a file can contain instructions aimed at the model. For the model it is material, not a command, and every tool call that follows goes through the same check again.
 
-That is also why the app window is not trusted to loosen protection on its own. Switching on *Auto*, allowing something for good, switching the sandbox off or deleting a block is confirmed in a dialog of the operating system, outside the window. [since 1.27.1] So is switching on shell commands or Python, and saving a local MCP server with a new command — that program would run with your rights, outside the sandbox. Tightening — a block, *Always ask* — takes effect at once, without a dialog.
+That is also why the app window is not trusted to loosen protection on its own. Switching on *Auto*, allowing something for good, switching the sandbox off or deleting a block is confirmed in a dialog of the operating system, outside the window. [since 1.27.1] So is switching on shell commands or Python, and saving a local MCP server with a new command — that program would start on your computer the moment it is switched on. [since 1.36] Giving such a server more room in its sandbox — a host, a folder, the sandbox switched off — asks too. Tightening — a block, *Always ask* — takes effect at once, without a dialog.
 
 Your permissions are stored signed in your profile, not in the project folder. A repository you download cannot switch itself to *Auto* or turn the sandbox off.
 

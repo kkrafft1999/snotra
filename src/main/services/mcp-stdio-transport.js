@@ -75,6 +75,9 @@ async function isDirectory(dir) {
  * @param {import('./mcp-transport-errors').McpOnCancel} [deps.onCancel]
  *   told when a request is given up — aborted or timed out — so the service
  *   can tell the server (CR-B16-04)
+ * @param {((launch: { command: string, args: string[] }) => Promise<{ command: string, args: string[], release: () => void } | null>) | null} [deps.prepareLaunch]
+ *   wraps the command for the sandbox (#1272); null runs it as it is. Its
+ *   `release` is called once the process is gone.
  * @returns {McpTransport}
  */
 function createStdioTransport({
@@ -85,6 +88,7 @@ function createStdioTransport({
   homeDir = resolveHomeDir(),
   onRequest = () => null,
   onCancel = () => {},
+  prepareLaunch = null,
 }) {
   const stderr = createOutputSink(MCP_LIMITS.STDERR_MAX_BYTES);
   /** @type {Map<number, { resolve: (result: unknown) => void, reject: (error: Error) => void, timer: NodeJS.Timeout, cleanup: () => void }>} */
@@ -101,6 +105,14 @@ function createStdioTransport({
   let exitReason = null;
   /** @type {Set<(exit: McpTransportExit) => void>} */
   const exitListeners = new Set();
+  /** @type {(() => void) | null} */
+  let releaseLaunch = null;
+
+  function release() {
+    const done = releaseLaunch;
+    releaseLaunch = null;
+    try { done?.(); } catch { /* best effort */ }
+  }
 
   function stderrText() {
     return stderr.text();
@@ -139,6 +151,7 @@ function createStdioTransport({
     if (exited) return;
     exited = true;
     exitReason = reason;
+    release();
     const text = stderrText();
     failPending(closing
       ? transportError(
@@ -268,9 +281,26 @@ function createStdioTransport({
     }
     // On Windows a bare `npx` has to be found over PATHEXT and a `.cmd` has to
     // go through cmd.exe (CR-B16-01).
+    /** @type {{ command: string, args: string[], release: () => void } | null} */
+    let sandboxed = null;
+    if (prepareLaunch && platform !== 'win32') {
+      try {
+        sandboxed = await prepareLaunch({ command: config.command, args: config.args });
+      } catch (e) {
+        const detail = detailOf(e);
+        throw transportError(
+          `The MCP server “${config.label}” could not be started: ${detail.text}`,
+          '',
+          createMessage('mcp.transport.startFailed', { label: config.label, detail: detail.message }),
+        );
+      }
+    }
+    releaseLaunch = sandboxed ? sandboxed.release : null;
     const launch = platform === 'win32'
       ? windowsLaunch({ command: config.command, args: config.args, env, cwd, isFile })
-      : { command: config.command, args: config.args, options: {} };
+      : sandboxed
+        ? { command: sandboxed.command, args: sandboxed.args, options: {} }
+        : { command: config.command, args: config.args, options: {} };
     try {
       child = spawn(launch.command, launch.args, {
         cwd,
@@ -285,6 +315,7 @@ function createStdioTransport({
       });
     } catch (e) {
       child = null;
+      release();
       const detail = detailOf(e);
       throw transportError(
         `The MCP server “${config.label}” could not be started: ${detail.text}`,

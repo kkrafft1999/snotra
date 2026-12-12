@@ -65,7 +65,8 @@ function commandLine(command, args) {
 }
 
 /**
- * @param {{ label: string, command: string, args: string[], cwd: string, envKeys: string[] }} server
+ * @param {{ label: string, command: string, args: string[], cwd: string, envKeys: string[],
+ *   sandboxed?: boolean, hosts?: string[], folders?: string[] }} server
  *   what `mcpSettings.launchConfirmation` describes — variable names, never values
  * @param {(key: string, params?: Record<string, unknown>) => string} t
  * @returns {import('../../application/ports/user-confirmation-port').ConfirmationPrompt}
@@ -75,15 +76,26 @@ function mcpLaunchDialog(server, t) {
   const env = server.envKeys.length > 0
     ? `\n${t('settingsDialog.mcpLaunch.env', { names: server.envKeys.join(', ') })}`
     : '';
+  // In the sandbox (#1272) the prompt names what the server may reach.
+  const hosts = server.sandboxed
+    ? `\n${server.hosts?.length
+      ? t('settingsDialog.mcpLaunch.hosts', { names: server.hosts.join(', ') })
+      : t('settingsDialog.mcpLaunch.noHosts')}`
+    : '';
+  const folders = server.sandboxed && server.folders?.length
+    ? `\n${t('settingsDialog.mcpLaunch.folders', { names: server.folders.join(', ') })}`
+    : '';
   return {
     type: 'warning',
     title: t('settingsDialog.mcpLaunch.title'),
     message: t('settingsDialog.mcpLaunch.title'),
-    detail: t('settingsDialog.mcpLaunch.detail', {
+    detail: t(server.sandboxed ? 'settingsDialog.mcpLaunch.detailSandbox' : 'settingsDialog.mcpLaunch.detail', {
       label: server.label,
       command: commandLine(server.command, server.args),
       folder,
       env,
+      hosts,
+      folders,
     }),
     buttons: [t('settingsDialog.mcpLaunch.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,

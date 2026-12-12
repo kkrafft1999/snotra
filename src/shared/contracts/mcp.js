@@ -22,6 +22,8 @@
 const { TOOL_RISK_CLASSES } = require('./tool-permissions');
 const { createMessage, isMessage } = require('./message');
 const { isRecord } = require('../runtime/is-record');
+const { normalizeDomains } = require('../runtime/sandbox-domains');
+const { normalizeAllowancePath } = require('./program-allowances');
 
 /** @typedef {import('./message').Message} Message */
 /** @typedef {Record<string, unknown>} JsonSchema  A JSON Schema as a server sent it. */
@@ -76,6 +78,9 @@ const MCP_LIMITS = {
   HTTP_ERROR_BODY_MAX_CHARS: 2048,
   /** Redirects followed on the same origin before giving up (#341). */
   MAX_REDIRECTS: 5,
+  /** Hosts and extra folders of one server in the sandbox (#1272). */
+  SANDBOX_MAX_HOSTS: 20,
+  SANDBOX_MAX_FOLDERS: 10,
 };
 
 const MCP_TIMEOUTS = {
@@ -434,6 +439,13 @@ function transportOf(raw) {
  * @property {boolean} enabled
  * @property {string[]} disabledTools
  * @property {string[]} knownTools
+ * @property {McpSandboxSettings} [sandbox]  local servers only (#1272)
+ *
+ * How a local server runs in the sandbox (#1272): whether it does at all,
+ * the hosts its own proxy lets through, and the folders it may write besides
+ * its own. Missing means on, with nothing extra — a server stored before the
+ * sandbox moves into it.
+ * @typedef {{ enabled: boolean, hosts: string[], folders: string[] }} McpSandboxSettings
  *
  * One variable or header as the window sees it: the name and whether it is
  * secret — the value only where it is not.
@@ -442,6 +454,79 @@ function transportOf(raw) {
  * A saved server as the window sees it: `env` and `headers` masked.
  * @typedef {Omit<McpServerConfig, 'env' | 'headers'> & { env: McpMaskedEntry[], headers?: McpMaskedEntry[] }} McpServerView
  */
+
+/**
+ * A local server's sandbox settings (#1272). Missing, or anything that is not
+ * a plain `false`, keeps the sandbox on. A host or a folder that is not one is
+ * refused by name rather than dropped: the dialog must not store less than
+ * the user sees.
+ *
+ * @param {unknown} raw
+ * @param {Message[]} [errors]
+ * @returns {McpSandboxSettings}
+ */
+function normalizeMcpSandbox(raw, errors = []) {
+  const source = isRecord(raw) ? raw : {};
+  /** @type {string[]} */
+  const hosts = [];
+  /** @type {string[]} */
+  const badHosts = [];
+  for (const entry of Array.isArray(source.hosts) ? source.hosts : []) {
+    if (typeof entry !== 'string' || !entry.trim()) continue;
+    const [host] = normalizeDomains([entry]);
+    if (!host) badHosts.push(entry.trim());
+    else if (!hosts.includes(host)) hosts.push(host);
+  }
+  /** @type {string[]} */
+  const folders = [];
+  /** @type {string[]} */
+  const badFolders = [];
+  for (const entry of Array.isArray(source.folders) ? source.folders : []) {
+    if (typeof entry !== 'string' || !entry.trim()) continue;
+    const folder = normalizeAllowancePath(entry);
+    if (!folder || folder === '/') badFolders.push(entry.trim());
+    else if (!folders.includes(folder)) folders.push(folder);
+  }
+  if (badHosts.length > 0) errors.push(createMessage('mcp.error.sandboxHostInvalid', { names: badHosts.join(', ') }));
+  if (badFolders.length > 0) errors.push(createMessage('mcp.error.sandboxFolderInvalid', { names: badFolders.join(', ') }));
+  if (hosts.length > MCP_LIMITS.SANDBOX_MAX_HOSTS) {
+    errors.push(createMessage('mcp.error.sandboxTooManyHosts', { max: MCP_LIMITS.SANDBOX_MAX_HOSTS }));
+  }
+  if (folders.length > MCP_LIMITS.SANDBOX_MAX_FOLDERS) {
+    errors.push(createMessage('mcp.error.sandboxTooManyFolders', { max: MCP_LIMITS.SANDBOX_MAX_FOLDERS }));
+  }
+  return {
+    enabled: source.enabled !== false,
+    hosts: hosts.slice(0, MCP_LIMITS.SANDBOX_MAX_HOSTS).sort(),
+    folders: folders.slice(0, MCP_LIMITS.SANDBOX_MAX_FOLDERS).sort(),
+  };
+}
+
+/**
+ * Why a local server is not isolated (#1272), as its row names it.
+ */
+const MCP_ISOLATION_REASONS = Object.freeze({
+  /** The user switched the sandbox off for this server. */
+  OFF: 'off',
+  /** The command starts a container (`docker`, `podman`), which the sandbox cannot hold. */
+  CONTAINER: 'container',
+  /** No sandbox on this computer: Windows, missing packages, a failed self-test. */
+  UNAVAILABLE: 'unavailable',
+});
+
+/** Commands that start a container: its processes run outside the sandbox (#1272). */
+const MCP_CONTAINER_COMMANDS = Object.freeze(['docker', 'podman', 'nerdctl']);
+
+/**
+ * Whether a local server's command starts a container. Read from the
+ * command's file name, so `/usr/local/bin/docker` counts as well.
+ *
+ * @param {string} command
+ */
+function isMcpContainerCommand(command) {
+  const name = String(command || '').trim().split(/[\\/]/).pop()?.toLowerCase().replace(/\.exe$/, '') || '';
+  return MCP_CONTAINER_COMMANDS.includes(name);
+}
 
 /**
  * Prüft eine Serverkonfiguration und liefert sie in Normalform.
@@ -500,6 +585,7 @@ function validateMcpServerConfig(raw) {
   }
 
   const label = text(raw.label, MCP_LIMITS.LABEL_MAX_CHARS) || id;
+  const sandbox = remote ? null : normalizeMcpSandbox(raw.sandbox, errors);
 
   const value = {
     id,
@@ -514,6 +600,7 @@ function validateMcpServerConfig(raw) {
     enabled: raw.enabled === undefined || raw.enabled === null ? true : raw.enabled === true,
     disabledTools: normalizeDisabledTools(raw.disabledTools),
     knownTools: normalizeKnownTools(raw.knownTools),
+    ...(sandbox ? { sandbox } : {}),
   };
 
   return { ok: errors.length === 0, value: errors.length === 0 ? value : null, errors };
@@ -726,6 +813,7 @@ function createMcpConnectionStatus({
   protocolVersion = '',
   error = '',
   stderr = '',
+  isolation = null,
 } = {}) {
   return {
     serverId: String(serverId || ''),
@@ -740,6 +828,34 @@ function createMcpConnectionStatus({
     // server's own error is quoted.
     error: isMessage(error) ? createMessage(error.key, error.params) : text(error, MCP_LIMITS.DESCRIPTION_MAX_CHARS),
     stderr: typeof stderr === 'string' ? stderr : '',
+    isolation: normalizeIsolation(isolation),
+  };
+}
+
+/**
+ * A local server's place in the sandbox (#1272), or null for a remote one.
+ * `refusedHosts` are `host:port` entries its proxy refused, the latest last;
+ * `refusedFiles` reads and writes the sandbox refused.
+ *
+ * @typedef {{ isolated: boolean, reason: string, refusedHosts: string[],
+ *   refusedFiles: Array<{ kind: string, target: string }> }} McpIsolation
+ *
+ * @param {unknown} raw
+ * @returns {McpIsolation|null}
+ */
+function normalizeIsolation(raw) {
+  if (!isRecord(raw)) return null;
+  const isolated = raw.isolated === true;
+  const reasons = Object.values(MCP_ISOLATION_REASONS);
+  return {
+    isolated,
+    reason: isolated ? '' : (reasons.includes(String(raw.reason)) ? String(raw.reason) : MCP_ISOLATION_REASONS.UNAVAILABLE),
+    refusedHosts: (Array.isArray(raw.refusedHosts) ? raw.refusedHosts : [])
+      .filter((h) => typeof h === 'string' && h).slice(-10),
+    refusedFiles: (Array.isArray(raw.refusedFiles) ? raw.refusedFiles : [])
+      .filter((f) => isRecord(f) && typeof f.target === 'string' && typeof f.kind === 'string')
+      .map((f) => ({ kind: String(f.kind), target: String(f.target) }))
+      .slice(-10),
   };
 }
 
@@ -1064,6 +1180,9 @@ module.exports = {
   isMcpConnectionState,
   validateMcpServerConfig,
   normalizeMcpServerConfig,
+  normalizeMcpSandbox,
+  MCP_ISOLATION_REASONS,
+  isMcpContainerCommand,
   stripSchemaTitles,
   normalizeMcpToolCatalogEntry,
   normalizeMcpToolCatalog,
