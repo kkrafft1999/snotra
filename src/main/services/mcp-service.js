@@ -32,7 +32,10 @@ const {
   createMcpConnectionStatus,
   normalizeMcpToolCatalog,
   validateMcpServerConfig,
+  MCP_ISOLATION_REASONS,
+  isMcpContainerCommand,
 } = require('../../shared/contracts/mcp');
+const { normalizeDomains, registryHostsFor } = require('../../shared/runtime/sandbox-domains');
 const { createMessage } = require('../../shared/contracts/message');
 const { createStdioTransport } = require('./mcp-stdio-transport');
 const { createHttpTransport } = require('./mcp-http-transport');
@@ -62,6 +65,9 @@ const { isRecord } = require('../../shared/runtime/is-record');
  * @property {string} protocolVersion
  * @property {Promise<Connection>|null} starting  keeps a server from starting twice
  * @property {number} generation  counts deliberate closes (CR-B16-03)
+ * @property {{ refused: () => string[] } | null} network  the last start's own proxy (#1272)
+ * @property {{ fileRefusals: () => Array<{ kind: string, target: string }> } | null} launch  the last start in the sandbox
+ * @property {boolean} sandboxMissing  the last start found no sandbox and ran without it
  */
 
 /**
@@ -83,8 +89,8 @@ function messageOf(error, fallback) {
  * @param {McpServerConfig} config
  */
 function processKey(config) {
-  const { transport, command, args, env, cwd, url, headers, enabled } = config;
-  return JSON.stringify({ transport, command, args, env, cwd, url, headers, enabled });
+  const { transport, command, args, env, cwd, url, headers, enabled, sandbox } = config;
+  return JSON.stringify({ transport, command, args, env, cwd, url, headers, enabled, sandbox });
 }
 
 /**
@@ -114,6 +120,10 @@ function answerServerRequest(method) {
  *   zwanzig Sekunden auf einen toten Server warten soll.
  * @param {(serverId: string, toolNames: string[]) => Promise<unknown>} [deps.rememberTools]
  * @param {NodeJS.ProcessEnv} [deps.env]
+ * @param {{ prepareServer: Function, describe: () => { status: string } } | null} [deps.sandbox]
+ * @param {() => boolean} [deps.ownNetworkReady]
+ * @param {(options: { hosts: string[], platform: string, onRefused?: (hostPort: string) => void }) => Promise<{ endpoint: object, refused: () => string[], close: () => Promise<void> }>} [deps.createNetwork]
+ * @param {(id: string) => string} [deps.serverDir]
  * @param {string} [deps.platform]
  */
 function createMcpService({
@@ -133,6 +143,19 @@ function createMcpService({
   rememberTools = async () => {},
   env = process.env,
   platform = process.platform,
+  /**
+   * The sandbox for local servers (#1272): `prepareServer` and `describe`
+   * of sandbox-service.js. Null runs every local server outside it, shown as
+   * not isolated.
+   * @type {{ prepareServer: Function, describe: () => { status: string } } | null}
+   */
+  sandbox = null,
+  /** Whether the installed runtime takes a server's own proxy (the patch in scripts/patch-sandbox-runtime.js). */
+  ownNetworkReady = () => false,
+  /** @type {(options: { hosts: string[], platform: string, onRefused?: (hostPort: string) => void }) => Promise<{ endpoint: object, refused: () => string[], close: () => Promise<void> }>} */
+  createNetwork = async () => { throw new Error('No network for sandboxed MCP servers.'); },
+  /** A server's own folder, outside Snotra's storage: its caches and temp files. */
+  serverDir = (/** @type {string} */ _id) => '',
 }) {
   const limits = { ...MCP_TIMEOUTS, ...timeouts };
   /** @type {Map<string, Connection>} */
@@ -163,6 +186,88 @@ function createMcpService({
       // Counts deliberate closes, so a start that fails because it was closed
       // on purpose is not mistaken for a server that failed (CR-B16-03).
       generation: 0,
+      network: null,
+      launch: null,
+      sandboxMissing: false,
+    };
+  }
+
+  /**
+   * Whether a local server runs in the sandbox, and if not, why (#1272).
+   * Decided from its settings and the computer before it starts, so the row
+   * says it while the server is still off; a start that finds no sandbox
+   * after all says so from then on.
+   *
+   * @param {Connection} connection
+   * @returns {{ isolated: boolean, reason: string } | null}
+   */
+  function isolationOf(connection) {
+    const { config } = connection;
+    if (config.transport === MCP_TRANSPORTS.HTTP) return null;
+    if (config.sandbox?.enabled === false) return { isolated: false, reason: MCP_ISOLATION_REASONS.OFF };
+    if (isMcpContainerCommand(config.command)) return { isolated: false, reason: MCP_ISOLATION_REASONS.CONTAINER };
+    if (!sandboxUsable() || connection.sandboxMissing) {
+      return { isolated: false, reason: MCP_ISOLATION_REASONS.UNAVAILABLE };
+    }
+    return { isolated: true, reason: '' };
+  }
+
+  function sandboxUsable() {
+    if (!sandbox || platform === 'win32' || !ownNetworkReady()) return false;
+    let status = 'unknown';
+    try { status = sandbox.describe()?.status || 'unknown'; } catch { /* unknown */ }
+    // Before the first detection it is not known yet; it says so once a start looked.
+    return status === 'isolated' || status === 'unknown' || status === 'testing';
+  }
+
+  /**
+   * What the transport runs for a server in the sandbox: its own proxy, its
+   * own folder, the rules for it. Null runs it as it is — with the sandbox
+   * switched off, a container, or no sandbox on this computer.
+   *
+   * @param {Connection} connection
+   */
+  function launchPreparer(connection) {
+    const isolation = isolationOf(connection);
+    if (!isolation?.isolated || !sandbox) return null;
+    const { config } = connection;
+    return async (/** @type {{ command: string, args: string[] }} */ { command, args }) => {
+      const hosts = normalizeDomains([...registryHostsFor(command, args), ...(config.sandbox?.hosts || [])]);
+      const network = await createNetwork({ hosts, platform });
+      connection.network = network;
+      connection.launch = null;
+      /** @type {any} */
+      let prepared = null;
+      try {
+        prepared = await sandbox.prepareServer({
+          serverId: config.id,
+          command,
+          args,
+          serverDir: serverDir(config.id),
+          folders: config.sandbox?.folders || [],
+          network: network.endpoint,
+        });
+      } catch (e) {
+        await network.close().catch(() => { /* a proxy that does not close has nothing left to serve */ });
+        throw e;
+      }
+      if (!prepared) {
+        // No sandbox here after all: the server runs as it would on Windows,
+        // and its row says it is not isolated.
+        await network.close().catch(() => { /* a proxy that does not close has nothing left to serve */ });
+        connection.network = null;
+        connection.sandboxMissing = true;
+        return null;
+      }
+      connection.launch = prepared;
+      return {
+        command: prepared.command,
+        args: prepared.args,
+        release() {
+          prepared.release();
+          network.close().catch(() => { /* a proxy that does not close has nothing left to serve */ });
+        },
+      };
     };
   }
 
@@ -302,6 +407,7 @@ function createMcpService({
       onCancel: ({ id, method, reason }) => {
         if (method !== 'initialize') transport.notify('notifications/cancelled', { requestId: id, reason });
       },
+      ...(remote ? {} : { prepareLaunch: launchPreparer(connection) }),
     });
     connection.transport = transport;
 
@@ -518,7 +624,21 @@ function createMcpService({
       protocolVersion: connection.protocolVersion,
       error: connection.error,
       stderr: connection.stderr,
+      isolation: isolationStatus(connection),
     });
+  }
+
+  /** @param {Connection} connection */
+  function isolationStatus(connection) {
+    const isolation = isolationOf(connection);
+    if (!isolation) return null;
+    /** @type {string[]} */
+    let refusedHosts = [];
+    /** @type {Array<{ kind: string, target: string }>} */
+    let refusedFiles = [];
+    try { refusedHosts = connection.network?.refused() ?? []; } catch { /* closed */ }
+    try { refusedFiles = connection.launch?.fileRefusals() ?? []; } catch { /* closed */ }
+    return { ...isolation, refusedHosts, refusedFiles };
   }
 
   /** @param {string} id */

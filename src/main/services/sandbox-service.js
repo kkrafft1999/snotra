@@ -1261,6 +1261,106 @@ function createSandboxService({
   }
 
   /**
+   * A local MCP server's launch in the sandbox (#1272). Unlike a command in a
+   * chat it runs for as long as Snotra does, so it neither takes a slot of
+   * the domain gate nor changes the shared configuration: its rules travel
+   * with the wrap (`customConfig`), and its network is a proxy of its own
+   * (`network`, from mcp-sandbox-network.js) that the patched runtime hands
+   * to the platform wrapper. It writes to `serverDir` — a folder of its own
+   * outside Snotra's storage, where its package caches and temp files go —
+   * and to the extra folders in its dialog that pass the same check as a
+   * program allowance's (#408). It reads what any command may read.
+   *
+   * Returns null when the sandbox is not available; the caller then decides
+   * whether the server runs without it.
+   *
+   * @param {object} request
+   * @param {string} request.serverId
+   * @param {string} request.command
+   * @param {string[]} [request.args]
+   * @param {string} request.serverDir
+   * @param {string[]} [request.folders]
+   * @param {{ httpProxyPort?: number, socketPath?: string, proxyAuthToken?: string }} request.network
+   */
+  async function prepareServer({ serverId, command, args = [], serverDir, folders = [], network }) {
+    await detect();
+    if (state.status !== 'isolated') return null;
+    if (!serverDir || !path.isAbsolute(serverDir)) throw new Error('A sandboxed MCP server needs a folder of its own.');
+    const manager = runtime.SandboxManager;
+    const dirs = {
+      tmp: path.join(serverDir, 'tmp'),
+      cache: path.join(serverDir, 'cache'),
+      data: path.join(serverDir, 'data'),
+    };
+    for (const dir of Object.values(dirs)) await fs.mkdir(dir, { recursive: true });
+    const extra = (Array.isArray(folders) ? folders : []).filter(isGrantableWritePath);
+    const allowWrite = [serverDir, ...extra].filter((p, i, all) => all.indexOf(p) === i);
+    const protectedPaths = (Array.isArray(protectedWritePaths) ? protectedWritePaths : [])
+      .filter((p) => typeof p === 'string' && p)
+      .filter((p) => allowWrite.some((dir) => isPathInside(path, dir, p)));
+    const customConfig = {
+      network: { allowedDomains: [], deniedDomains: [] },
+      filesystem: {
+        denyRead: sensitiveReadPaths({ platform, userDataPath }),
+        allowWrite,
+        denyWrite: [...DENY_WRITE_DEFAULTS, ...protectedPaths],
+      },
+    };
+    const exports = {
+      TMPDIR: dirs.tmp,
+      TMPPREFIX: path.join(dirs.tmp, 'zsh'),
+      XDG_CACHE_HOME: dirs.cache,
+      XDG_DATA_HOME: dirs.data,
+      npm_config_cache: path.join(dirs.cache, 'npm'),
+      PIP_CACHE_DIR: path.join(dirs.cache, 'pip'),
+      UV_CACHE_DIR: path.join(dirs.cache, 'uv'),
+      UV_TOOL_DIR: path.join(dirs.data, 'uv-tools'),
+      // npm reads ~/.npmrc, which the sandbox keeps closed: it may hold a token.
+      NPM_CONFIG_USERCONFIG: path.join(serverDir, 'npmrc'),
+      // Node's own fetch goes through HTTP(S)_PROXY only with this.
+      NODE_USE_ENV_PROXY: '1',
+      ...(pipLegacyCerts ? { PIP_USE_DEPRECATED: 'legacy-certs' } : {}),
+    };
+    const inner = [
+      ...Object.entries(exports).map(([key, value]) => `export ${key}=${quoteArgv([value])}`),
+      `exec ${quoteArgv([command, ...(Array.isArray(args) ? args : [])])}`,
+    ].join('; ');
+    const commandId = `mcp-server:${serverId}`;
+    const wrapped = await exclusive(async () => manager.wrapWithSandbox(inner, '/bin/sh', customConfig, undefined, {
+      commandId,
+      commandText: `MCP server ${serverId}`,
+      snotraNetwork: network || {},
+    }));
+    const collector = collectViolations(manager, commandId, { keepLast: MAX_SERVER_VIOLATIONS });
+    const isPermittedWrite = collector ? await writeRules(customConfig.filesystem) : () => false;
+    let stopped = false;
+    return {
+      command: '/bin/sh',
+      args: ['-c', wrapped],
+      writePaths: extra,
+      /**
+       * Reads and writes the sandbox refused, the latest ones: `{ kind, target }`.
+       * A server's own folder is not among them, even where the Linux
+       * observer reports a write there.
+       */
+      fileRefusals() {
+        const summary = summarizeViolations(collector?.lines ?? [], {
+          homeDir: os.homedir(),
+          isPermittedWrite: (target) => isPermittedWrite(target),
+        });
+        return (summary?.entries ?? [])
+          .filter((entry) => entry.kind === 'read' || entry.kind === 'write')
+          .map((entry) => ({ kind: entry.kind, target: entry.target }));
+      },
+      release() {
+        if (stopped) return;
+        stopped = true;
+        collector?.stop();
+      },
+    };
+  }
+
+  /**
    * Whether this run was allowed to write to a path: inside one of its
    * writable folders and not inside a protected one (#792). Each folder in
    * both spellings, as given and resolved — the Linux observer reports the
@@ -1300,6 +1400,7 @@ function createSandboxService({
     describe,
     isAvailable: () => state.status === 'isolated',
     prepare,
+    prepareServer,
     shutdown,
     buildConfig,
     isGrantableWritePath,
@@ -1385,6 +1486,8 @@ async function settleViolations(collector, { settleMs, failed, refused = false, 
 const COMMAND_KEY_LENGTH = 100;
 /** Lines one run keeps; past that, a run is not going to be read line by line. */
 const MAX_COLLECTED_VIOLATIONS = 1000;
+/** Lines a running MCP server keeps (#1272): the latest, since it never ends. */
+const MAX_SERVER_VIOLATIONS = 200;
 
 /**
  * Collects one run's violations as they arrive (#792). The runtime keeps the
@@ -1392,10 +1495,14 @@ const MAX_COLLECTED_VIOLATIONS = 1000;
  * writes, so the run keeps its own. Null when the runtime has no store to
  * listen to; the run then falls back to the runtime's own annotation.
  *
+ * A server runs for hours; it keeps the latest `keepLast` lines instead of
+ * the first ones (#1272).
+ *
  * @param {any} manager  the runtime's `SandboxManager`, which has no typings here
  * @param {string} key
+ * @param {{ keepLast?: number }} [options]
  */
-function collectViolations(manager, key) {
+function collectViolations(manager, key, { keepLast = 0 } = {}) {
   /** @type {{ subscribe: (listener: (list: any[]) => void) => () => void, getTotalCount: () => number } | null} */
   let store = null;
   try {
@@ -1416,10 +1523,16 @@ function collectViolations(manager, key) {
     seen = total;
     if (fresh <= 0) return;
     for (const violation of list.slice(-fresh)) {
-      if (lines.length < MAX_COLLECTED_VIOLATIONS && decodeCommandKey(violation?.encodedCommand) === wanted) {
+      if (decodeCommandKey(violation?.encodedCommand) !== wanted) continue;
+      if (keepLast > 0) {
         lines.push(String(violation.line ?? ''));
-        lastAt = Date.now();
+        if (lines.length > keepLast) lines.shift();
+      } else if (lines.length < MAX_COLLECTED_VIOLATIONS) {
+        lines.push(String(violation.line ?? ''));
+      } else {
+        continue;
       }
+      lastAt = Date.now();
     }
   });
   return {

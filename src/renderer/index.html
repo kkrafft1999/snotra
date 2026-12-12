@@ -1073,9 +1073,10 @@
               <div class="settings-mcp-warning">
                 <span class="settings-mcp-warning__mark" aria-hidden="true">!</span>
                 <p data-i18n-html="settings.mcp.warning">
-                  <strong>An MCP server is somebody else&rsquo;s code.</strong> A local one is started on your
-                  machine and runs with your full rights, outside the sandbox; a remote one receives whatever the model sends it. Out of
-                  the box none is entered &mdash; nothing runs by itself. Only enter servers whose origin you know.
+                  <strong>An MCP server is somebody else&rsquo;s code.</strong> On macOS and Linux a local one runs in
+                  the sandbox: it reaches only the hosts in its dialog and writes only to its own folder. On Windows, in a container,
+                  or with the sandbox switched off for it, it runs with your full rights. A remote one receives whatever the model
+                  sends it. Out of the box none is entered &mdash; nothing runs by itself. Only enter servers whose origin you know.
                 </p>
               </div>
               <p id="settings-mcp-error" class="modal-warning hidden" role="alert"></p>
@@ -1517,6 +1518,32 @@
                   To rename it or store it in plain text, enter the value again.
                 </p>
               </div>
+              <!-- Where the server runs (#1272): the switch, the hosts its own proxy lets
+                   through, the folders it may write besides its own. -->
+              <fieldset id="mcp-sandbox" class="mcp-sandbox">
+                <legend class="modal-field-label" data-i18n="mcpDialog.sandbox.legend">Sandbox</legend>
+                <div class="settings-switch-row mcp-sandbox__switch">
+                  <label for="mcp-field-sandbox" class="settings-switch-row__label" data-i18n="mcpDialog.sandbox.switch">Run in the sandbox</label>
+                  <input type="checkbox" role="switch" id="mcp-field-sandbox" class="ds-switch" aria-describedby="mcp-sandbox-state">
+                </div>
+                <div id="mcp-sandbox-state" class="mcp-sandbox__state"></div>
+                <div id="mcp-sandbox-details" class="mcp-sandbox__details">
+                  <span class="modal-field-label" id="heading-mcp-hosts" data-i18n="mcpDialog.sandbox.hosts">Allowed hosts</span>
+                  <ul id="mcp-host-list" class="mcp-sandbox__list" aria-labelledby="heading-mcp-hosts"></ul>
+                  <div class="mcp-sandbox__add">
+                    <input type="text" id="mcp-field-host" class="modal-input modal-input--mono" placeholder="api.example.com"
+                      data-i18n-attr="aria-label:mcpDialog.sandbox.hostInput"
+                      aria-label="Host to allow" autocomplete="off" spellcheck="false">
+                    <button type="button" id="btn-mcp-host-add" class="btn-secondary btn-compact" data-i18n="mcpDialog.sandbox.addHost">Add host</button>
+                  </div>
+                  <p id="mcp-host-error" class="modal-warning hidden" role="alert"></p>
+                  <span class="modal-field-label" id="heading-mcp-folders" data-i18n="mcpDialog.sandbox.folders">Extra folders</span>
+                  <ul id="mcp-folder-list" class="mcp-sandbox__list" aria-labelledby="heading-mcp-folders"></ul>
+                  <button type="button" id="btn-mcp-folder-add" class="btn-secondary btn-compact mcp-sandbox__folder-add" data-i18n="mcpDialog.sandbox.addFolder">Add folder…</button>
+                  <p id="mcp-folder-error" class="modal-warning hidden" role="alert"></p>
+                  <p class="modal-hint" data-i18n="mcpDialog.sandbox.widenHint">Adding a host or a folder asks for your confirmation. A refused host shows up in the server&rsquo;s status.</p>
+                </div>
+              </fieldset>
             </div>
             <!-- Filled only while a save would switch the server off (#341); a live
                  region announces what is put into it, not what is unhidden. -->

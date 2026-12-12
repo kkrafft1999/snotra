@@ -326,7 +326,11 @@ const {
   normalizeMcpToolCatalogEntry,
   normalizeMcpToolCatalog,
   createMcpConnectionStatus,
+  normalizeMcpSandbox,
+  MCP_ISOLATION_REASONS,
+  isMcpContainerCommand,
 } = require('./mcp');
+const { registryHostsFor } = require('../runtime/sandbox-domains');
 const {
   MCP_IMPORT_MAX_SERVERS,
   parseMcpServersBlock,
@@ -663,6 +667,10 @@ module.exports = {
   MCP_TIMEOUTS,
   isValidMcpServerId,
   isMcpTransport,
+  normalizeMcpSandbox,
+  MCP_ISOLATION_REASONS,
+  isMcpContainerCommand,
+  registryHostsFor,
   isMcpConnectionState,
   validateMcpServerConfig,
   normalizeMcpServerConfig,

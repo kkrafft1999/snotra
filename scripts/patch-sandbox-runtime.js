@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Four changes to @anthropic-ai/sandbox-runtime, made after every install.
+ * Five changes to @anthropic-ai/sandbox-runtime, made after every install.
  *
  * **The ask callback (#792).** The runtime's network proxy asks the host
  * application about a connection that matches no rule — and passes host and
@@ -49,10 +49,29 @@
  * and spawn `which` only for a bare name. Without it a busy machine can fail
  * a sandboxed command at random.
  *
+ * **A network of a server's own (#1271, #1272).** The runtime has one proxy
+ * for the whole process, with one list of allowed hosts. A local MCP server
+ * runs for as long as Snotra does and must reach its own hosts, not the ones
+ * a command in a chat was just allowed, and no command may reach the
+ * server's. The platform wrappers already take the proxy endpoint for each
+ * wrap — a port on macOS, a socket on Linux — only `wrapWithSandbox` always
+ * fills in the shared one. This lets a wrap name its own endpoint in
+ * `options.snotraNetwork` (`{ httpProxyPort, socketPath, proxyAuthToken }`,
+ * or `{}` for no network at all); Snotra runs one proxy per server in the
+ * main process, built from the runtime's own proxy modules
+ * (`src/main/services/mcp-sandbox-network.js`). A wrap without it is left
+ * exactly as it was. Without the patch a server's own endpoint is ignored
+ * and the server is not started in the sandbox: Snotra checks the patch is
+ * there before it relies on it. A runtime update has to keep the two calls
+ * `return wrapCommandWithSandboxMacOS({` and `return
+ * wrapCommandWithSandboxLinux({` in `wrapWithSandboxOnce`, and the
+ * parameter names the helper sets; `test/sandbox-own-network.test.js` checks
+ * both, and drives a real server-like process through its own proxy.
+ *
  * Nothing breaks when a line to patch is not there; the install only warns.
  * `test/sandbox-live-network.test.js`, `test/sandbox-log-monitor.test.js`,
- * `test/sandbox-ssh-relay.test.js` and `test/sandbox-which.test.js` fail in
- * that case, so that a runtime update that moved a line is noticed
+ * `test/sandbox-ssh-relay.test.js`, `test/sandbox-which.test.js` and
+ * `test/sandbox-own-network.test.js` fail in that case, so that a runtime update that moved a line is noticed
  * instead of quietly losing what it was for.
  */
 
@@ -74,6 +93,12 @@ const WHICH_IMPORT_PATCHED = `${WHICH_IMPORT_ANCHOR}\nimport { accessSync as sno
 const WHICH_ANCHOR = 'export function whichSync(bin) {';
 const WHICH_PATCHED = `${WHICH_ANCHOR}\n    const snotraPath = snotraAbsoluteExecutable(bin);\n    if (snotraPath) return snotraPath;`;
 const WHICH_MARKER = '// Added by Snotra, scripts/patch-sandbox-runtime.js (#1427).';
+
+const OWN_MAC_ANCHOR = 'return wrapCommandWithSandboxMacOS({';
+const OWN_MAC_PATCHED = 'return snotraOwnNetwork(wrapCommandWithSandboxMacOS, options, {';
+const OWN_LINUX_ANCHOR = 'return wrapCommandWithSandboxLinux({';
+const OWN_LINUX_PATCHED = 'return snotraOwnNetwork(wrapCommandWithSandboxLinux, options, {';
+const OWN_MARKER = '// Added by Snotra, scripts/patch-sandbox-runtime.js (#1272).';
 
 function runtimeFile(name) {
   const entry = require.resolve('@anthropic-ai/sandbox-runtime');
@@ -257,6 +282,55 @@ function patchWhich(file = whichPath()) {
   return 'patched';
 }
 
+/**
+ * Hands the platform wrapper the endpoint a wrap named for itself, in place
+ * of the shared proxy's. Copied into the runtime by `patchOwnNetwork`, so it
+ * must not use anything from this file. `{}` restricts the network and
+ * names no proxy: nothing gets out.
+ *
+ * @param {(params: any) => any} wrap
+ * @param {{ snotraNetwork?: { httpProxyPort?: number, socketPath?: string, proxyAuthToken?: string } } | undefined} options
+ * @param {Record<string, unknown>} params
+ */
+function snotraOwnNetwork(wrap, options, params) {
+  const own = options && options.snotraNetwork;
+  if (own === undefined || own === null) return wrap(params);
+  return wrap({
+    ...params,
+    needsNetworkRestriction: true,
+    httpProxyPort: own.httpProxyPort,
+    socksProxyPort: own.httpProxyPort,
+    httpSocketPath: own.socketPath,
+    socksSocketPath: own.socketPath,
+    proxyAuthToken: own.proxyAuthToken,
+    javaAgentJarPath: undefined,
+  });
+}
+
+/**
+ * @param {string} [file]  the runtime's sandbox-manager.js
+ * @returns {'patched'|'already'|'missing'}
+ */
+function patchOwnNetwork(file = managerPath()) {
+  const source = fs.readFileSync(file, 'utf8');
+  if (source.includes(OWN_MAC_PATCHED) && source.includes(OWN_LINUX_PATCHED)) return 'already';
+  if (source.split(OWN_MAC_ANCHOR).length !== 2 || source.split(OWN_LINUX_ANCHOR).length !== 2) return 'missing';
+  const helper = `\n${OWN_MARKER}\n${snotraOwnNetwork.toString()}\n`;
+  const patched = source.replace(OWN_MAC_ANCHOR, OWN_MAC_PATCHED).replace(OWN_LINUX_ANCHOR, OWN_LINUX_PATCHED);
+  fs.writeFileSync(file, withHelper(patched, helper));
+  return 'patched';
+}
+
+/** Whether the installed runtime takes a wrap's own endpoint (#1272). */
+function hasOwnNetwork(file = managerPath()) {
+  try {
+    const source = fs.readFileSync(file, 'utf8');
+    return source.includes(OWN_MAC_PATCHED) && source.includes(OWN_LINUX_PATCHED) && source.includes(OWN_MARKER);
+  } catch {
+    return false;
+  }
+}
+
 const PATCHES = [
   {
     name: 'ask callback',
@@ -277,6 +351,11 @@ const PATCHES = [
     name: 'shell lookup',
     apply: () => patchWhich(),
     without: 'a slow `which` on a busy machine can fail a sandboxed command (#1427)',
+  },
+  {
+    name: 'own network',
+    apply: () => patchOwnNetwork(),
+    without: 'local MCP servers start outside the sandbox, shown as not isolated (#1272)',
   },
 ];
 
@@ -303,4 +382,6 @@ module.exports = {
   patchLogMonitor, monitorPath, MONITOR_ANCHOR, MONITOR_PATCHED, snotraOnLogEntry,
   patchSshRelay, linuxPath, RELAY_ANCHOR, RELAY_PATCHED, snotraSshRelay,
   patchWhich, whichPath, WHICH_ANCHOR, WHICH_PATCHED, WHICH_IMPORT_PATCHED, snotraAbsoluteExecutable,
+  patchOwnNetwork, hasOwnNetwork, OWN_MAC_ANCHOR, OWN_MAC_PATCHED, OWN_LINUX_ANCHOR, OWN_LINUX_PATCHED, OWN_MARKER,
+  snotraOwnNetwork,
 };

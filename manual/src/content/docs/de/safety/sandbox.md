@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-Snotra kann Shell-Befehle und Python-Code ausführen: `git status`, einen Build, einen Testlauf, ein Skript, das deine Daten sortiert. Beides ist aus, bis du es einschaltest. Unter macOS und Linux läuft dann jeder Lauf in einer Sandbox, die einen Befehl in deinem Projektordner hält. Die Sandbox gilt nur für diese beiden Tools: Ein lokaler [MCP-Server](../../customising/mcp-servers/) läuft außerhalb, mit deinen Rechten.
+Snotra kann Shell-Befehle und Python-Code ausführen: `git status`, einen Build, einen Testlauf, ein Skript, das deine Daten sortiert. Beides ist aus, bis du es einschaltest. Unter macOS und Linux läuft dann jeder Lauf in einer Sandbox, die einen Befehl in deinem Projektordner hält. [seit 1.36] Auch ein lokaler [MCP-Server](../../customising/mcp-servers/#wo-ein-lokaler-server-läuft) läuft in der Sandbox, mit eigenem Netz, eigenem Ordner und den Hosts aus seinem Dialog — eingerichtet dort, nicht auf dieser Seite.
 
 ## Was du brauchst
 

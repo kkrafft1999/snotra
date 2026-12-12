@@ -12372,6 +12372,158 @@ select.modal-input {
   overflow: auto;
 }
 
+/* Where a local server runs (#1272, variant A): every row says it. Isolated
+   is quiet; not isolated takes the warning colour with words and the
+   struck-through shield — the one meaning amber has (#396). */
+.mcp-row__isolation {
+  display: flex;
+  margin-top: 6px;
+}
+
+.mcp-isolation {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ds-grey-strong);
+}
+
+.mcp-isolation svg {
+  flex: none;
+}
+
+.mcp-isolation--off {
+  border-color: var(--ds-warning-border);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
+}
+
+.mcp-row__refused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.mcp-row__refused p {
+  flex: 1 1 260px;
+}
+
+.mcp-row__refused code {
+  font-family: var(--ds-font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  overflow-wrap: anywhere;
+}
+
+/* The Sandbox section of the server dialog (#1272). */
+.mcp-sandbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 4px 0 12px;
+  padding: 10px 14px 14px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: 6px;
+}
+
+.mcp-sandbox legend {
+  padding: 0 4px;
+}
+
+.mcp-sandbox__state .modal-hint {
+  margin: 0;
+}
+
+.mcp-sandbox__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--ds-warning);
+}
+
+.mcp-sandbox__warning svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.mcp-sandbox__details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mcp-sandbox__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mcp-sandbox__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 6px;
+  background: var(--ds-grey-card);
+  font-size: 13px;
+}
+
+.mcp-sandbox__item code {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--ds-font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  overflow-wrap: anywhere;
+}
+
+/* On the grey entry the divider-coloured border alone would vanish. */
+.mcp-sandbox__item .btn-secondary {
+  flex: none;
+  background: var(--ds-surface);
+}
+
+.mcp-sandbox__from {
+  flex: none;
+  padding-right: 6px;
+  font-size: 12px;
+  color: var(--text-muted-strong);
+}
+
+.mcp-sandbox__empty {
+  font-size: 12px;
+  color: var(--ds-grey-strong);
+}
+
+.mcp-sandbox__add {
+  display: flex;
+  gap: 8px;
+}
+
+.mcp-sandbox__add .modal-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mcp-sandbox__folder-add {
+  align-self: flex-start;
+}
+
+/* With the sandbox off the lists stay visible — what comes back when it is
+   switched on again — but read as inactive. */
+.mcp-sandbox__details--off .mcp-sandbox__list,
+.mcp-sandbox__details--off .mcp-sandbox__empty {
+  opacity: 0.6;
+}
+
 /* Status traegt seine Aussage in Form und Text, nicht in Farbe. */
 .mcp-status {
   display: inline-flex;

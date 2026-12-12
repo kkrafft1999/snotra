@@ -1997,6 +1997,8 @@ const MOTIFS = {
           command: 'npx',
           args: ['-y', '@modelcontextprotocol/server-github'],
           enabled: false,
+          // The registry comes with npx; the API is the one host of its own (#1272).
+          sandbox: { enabled: true, hosts: ['api.github.com'], folders: [] },
         }],
       }), 'utf8');
     },
@@ -2032,6 +2034,59 @@ const MOTIFS = {
       await pause(200);
       await page.mouse.move(0, 0);
       return clipAround(page, '#settings-web-search-card', 16);
+    },
+  },
+
+  /** The list of MCP servers (#1272): each local row says whether it runs in the sandbox. */
+  'mcp-servers': {
+    async prepare({ userDataDir }) {
+      // Never started: where each one runs is read from its settings.
+      await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
+        servers: [
+          { id: 'github', label: 'GitHub', command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'], enabled: false },
+          { id: 'postgres', label: 'Postgres', command: 'docker', args: ['run', '-i', '--rm', 'mcp/postgres'], enabled: false },
+          {
+            id: 'legacy', label: 'Legacy tool', command: '/usr/local/bin/legacy-mcp', args: [], enabled: false,
+            sandbox: { enabled: false, hosts: [], folders: [] },
+          },
+        ],
+      }), 'utf8');
+    },
+    async setUp({ app, page }) {
+      await openSettingsPanel(app, page, 'tools');
+      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-mcp-list .mcp-isolation').length >= 3),
+        { what: 'the isolation of each MCP server row' });
+      await page.evaluate(() => document.getElementById('settings-mcp-list').scrollIntoView({ block: 'center' }));
+      await pause(200);
+      await page.mouse.move(0, 0);
+      return clipAround(page, '#settings-mcp-list', 12);
+    },
+  },
+
+  /** The Sandbox section of a local server's dialog (#1272): the switch, the hosts, the folders. */
+  'mcp-server-sandbox': {
+    async prepare({ userDataDir }) {
+      await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
+        servers: [{
+          id: 'github',
+          label: 'GitHub',
+          command: 'npx',
+          args: ['-y', '@modelcontextprotocol/server-github'],
+          enabled: false,
+          sandbox: { enabled: true, hosts: ['api.github.com'], folders: [] },
+        }],
+      }), 'utf8');
+    },
+    async setUp({ app, page }) {
+      await openSettingsPanel(app, page, 'tools');
+      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-mcp-list .mcp-row').length > 0),
+        { what: 'MCP server row' });
+      await page.evaluate(() => document.querySelector('#settings-mcp-list .mcp-row .btn-compact').click());
+      await poll(() => shown(page, 'mcp-server-overlay'), { what: 'MCP server dialog' });
+      await page.evaluate(() => document.getElementById('mcp-sandbox').scrollIntoView({ block: 'center' }));
+      await pause(200);
+      await page.mouse.move(0, 0);
+      return clipAround(page, '#mcp-sandbox', 12);
     },
   },
 
