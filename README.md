@@ -55,6 +55,13 @@ Streamable HTTP) · built-in workspace tools · any CLI on your machine
   guessing. When a skill or tool that is off would help, it can suggest
   switching it on for the chat — on a card you accept or decline; your
   settings stay as they are.
+- **Big jobs go to a sub-agent.** For a self-contained job — reading through a
+  set of files, say — the model can hand the work to a sub-agent with its own
+  conversation. Only the result comes back into the chat, so long reads don't
+  fill its context. The job gets a card of its own with its current step, time
+  and cost; *Stop task* ends only the job, not the chat. The sub-agent has the
+  chat's tools, mode and approval cards
+  ([manual](https://docs.snotra-ai.dev/chatting/delegate-tasks/)).
 - **Your models, your keys.** Cloud and local models sit side by side in one
   list; you switch per conversation. Keys are stored with the operating
   system's encryption. Next to the token counter, each chat shows what it has
