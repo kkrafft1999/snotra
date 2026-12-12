@@ -53,6 +53,8 @@ function redactSensitiveToolMessages(messages, currentProviderKey) {
     if (!marker || marker.sensitive !== true || message.redacted === true) continue;
     if (marker.providerKey === currentProviderKey) continue;
     message.content = redactedToolContent();
+    // An image held back with its text (#1478).
+    delete message.attachments;
     message.redacted = true;
     redacted += 1;
   }

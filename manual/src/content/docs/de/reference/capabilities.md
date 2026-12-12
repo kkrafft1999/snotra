@@ -17,7 +17,7 @@ Diese Seite ist der Überblick. Jede Zeile verweist auf die Seite, die es erklä
 | Ändern | Legt Dateien im geöffneten Ordner an und bearbeitet sie; bevor eine Datei als Ganzes ersetzt wird, wandert eine Kopie in den Papierkorb | [Sehen, was Snotra geändert hat](../../chatting/review-changes/) |
 | Ausführen | Führt Shell-Befehle und Python-Code aus — aus, bis du es einschaltest, und unter macOS und Linux in einer Sandbox abgeschottet | [Befehle in der Sandbox ausführen](../../safety/sandbox/) |
 | Das Web | Sucht im Web (mit einem Tavily- oder Perplexity-Schlüssel) und ruft eine einzelne Seite ab | [Die eingebauten Tools einrichten](../../customising/built-in-tools/#websuche) |
-| Bilder | Zeichnet ein Bild mit deinem OpenAI-Schlüssel und speichert es im Ordner; liest Screenshots, die du in eine Nachricht einfügst, wenn das Modell Bilder versteht | [Ein Bild erzeugen](../../chatting/generate-images/), [Eine Nachricht schreiben](../../chatting/write-a-message/) |
+| Bilder | Zeichnet ein Bild mit deinem OpenAI-Schlüssel und speichert es im Ordner; liest Screenshots, die du in eine Nachricht einfügst, und sieht sich [seit 1.36] Bilder im Ordner selbst an, wenn das Modell Bilder versteht | [Ein Bild erzeugen](../../chatting/generate-images/), [Eine Nachricht schreiben](../../chatting/write-a-message/), [Snotra ein Bild ansehen lassen](../../chatting/look-at-images/) |
 | Diktieren | Macht aus Sprache Text im Nachrichtenfeld, mit Zugang zu OpenAI | [Eine Nachricht schreiben](../../chatting/write-a-message/) |
 | Gedächtnis | Behält Fakten für diesen Ordner oder für dich über Chats hinweg; [seit 1.30] auf deine Bitte auch Regeln und Abläufe, und zieht aus einem Chat heraus, was sich zu behalten lohnt | [Snotra etwas merken lassen](../../customising/memory/) |
 | Regeln | [seit 1.30] Befolgt Regeldateien — „wenn das passiert, mach das“ —, immer oder wenn sie greifen | [Snotra Regeln geben](../../customising/rules/) |
@@ -49,6 +49,7 @@ Du kannst chatten, ohne einen Ordner zu öffnen, aber das Modell hat dann keine 
 | --- | --- |
 | Größe einer Datei, die das Modell schreibt oder bearbeitet | 2 MB |
 | Bilder pro Antwort | 4 |
+| Bilder, die das Modell angesehen hat, pro Anfrage | [seit 1.36] 8, verkleinert auf höchstens 1568 Pixel an der längsten Kante; Dateien bis 10 MB |
 | Gedächtnis pro Ebene (dieser Ordner, überall) | 8.000 Zeichen |
 | Eine Regeldatei | [seit 1.30] 20.000 Zeichen; 50 Dateien pro Ordner |
 | Behaltene Chats pro Ordner | [seit 1.30] die 200 jüngsten, dazu die mit *Behalten* markierten |

@@ -41,6 +41,9 @@ Streamable HTTP) · built-in workspace tools · any CLI on your machine
 - **The folder is the workspace.** You open one folder; the file tree stays in
   view, and the chat works inside it. Files the agent writes show up as it
   writes them.
+- **It checks its own visual work.** With a model that understands images, it
+  can look at a screenshot it took, an image it generated or a diagram in the
+  folder — and fix what it sees, without you pasting the picture back.
 - **It asks before it acts.** In the default mode, *Smart*, reading runs without
   asking; changing a file or touching a sensitive one asks first. Running
   commands is switched off until you switch it on, and then every command gets

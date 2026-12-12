@@ -745,7 +745,7 @@ test('engine zeigt Schreib-Tools unabhaengig vom alten Schreibschalter (Issue #6
   });
 
   assert.deepEqual(getToolsCalls, [
-    { disabledNames: [], workspaceOpen: true, skillNames: [] },
+    { disabledNames: [], workspaceOpen: true, skillNames: [], imagesAccepted: true },
   ]);
   assert.equal(calls[0].tools[0].function.name, 'write_file_text');
 });
@@ -778,7 +778,7 @@ test('engine passes disabled tools to registry and execution context', async () 
   });
 
   assert.deepEqual(getToolsCalls, [
-    { disabledNames: ['web_search', 'search_in_files'], workspaceOpen: true, skillNames: [] },
+    { disabledNames: ['web_search', 'search_in_files'], workspaceOpen: true, skillNames: [], imagesAccepted: true },
   ]);
   assert.deepEqual(tools.calls[0].context.disabledNames, ['web_search', 'search_in_files']);
 });
@@ -2317,4 +2317,79 @@ test('an output that fits is passed on untouched (#169)', async () => {
 
   assert.equal(calls[1].messages.at(-1).content, output);
   assert.doesNotMatch(result.toolTrace[0].line, /shortened/);
+});
+
+// ── view_image (#1478) ───────────────────────────────────────────────────────
+
+function viewImageToolPort({ viewed = { kind: 'image', mediaType: 'image/png', path: 'shots/page.png', file: `${'b'.repeat(64)}.png`, width: 800, height: 600 } } = {}) {
+  const port = makeToolPort(null, { toolDefs: [{ name: 'view_image', requiresWorkspace: true }] });
+  port.execute = async (toolName, args, context) => {
+    port.calls.push({ toolName, args, context });
+    return {
+      output: JSON.stringify({ relative_path: 'shots/page.png', format: 'PNG' }),
+      progressEvents: [],
+      images: [{
+        attachment: { kind: 'image', mediaType: 'image/png', dataBase64: 'iVBORw0KGgo=', bytes: 8, name: 'shots/page.png' },
+        viewed,
+      }],
+    };
+  };
+  return port;
+}
+
+test('view_image: the image rides on the tool message, the reference on the trace (#1478)', async () => {
+  const tools = viewImageToolPort();
+  const { engine, calls } = makeEngine([
+    assistantToolCall('call_1', 'view_image', { relative_path: 'shots/page.png' }),
+    assistantText('The heading wraps.'),
+  ], { tools });
+
+  const result = await engine.send({
+    sessionId: 'renderer-1',
+    payload: { messages: [{ role: 'user', content: 'Look' }], workspaceRoot: '/tmp/snotra-project' },
+  });
+
+  assert.deepEqual(tools.calls[0].context.imageMediaTypes, ['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+  const toolMessage = calls[1].messages.find((m) => m.role === 'tool');
+  assert.deepEqual(toolMessage.attachments, [
+    { kind: 'image', mediaType: 'image/png', dataBase64: 'iVBORw0KGgo=', bytes: 8, name: 'shots/page.png' },
+  ]);
+  assert.deepEqual(result.toolTrace[0].images, [
+    { kind: 'image', mediaType: 'image/png', path: 'shots/page.png', file: `${'b'.repeat(64)}.png`, width: 800, height: 600 },
+  ]);
+  // The trace keeps no image data.
+  assert.doesNotMatch(JSON.stringify(result.toolTrace), /iVBORw0KGgo/);
+});
+
+test('view_image: a text-only model is told so through the offer, and gets no formats (#1478)', async () => {
+  const getToolsCalls = [];
+  const tools = viewImageToolPort();
+  const original = tools.getTools;
+  tools.getTools = (options) => { getToolsCalls.push(options); return original(options); };
+  const llm = makeLlmPort([
+    assistantToolCall('call_1', 'view_image', { relative_path: 'a.png' }),
+    assistantText('ok'),
+  ], { sendBundle: { config: {}, model: 'text-model', providerName: 'Text', capabilities: { images: false } } });
+  const { engine } = makeEngine(null, { llm, tools });
+  await engine.send({
+    sessionId: 'renderer-1',
+    payload: { messages: [{ role: 'user', content: 'Look' }], workspaceRoot: '/tmp/snotra-project' },
+  });
+  assert.equal(getToolsCalls[0].imagesAccepted, false);
+  assert.deepEqual(tools.calls[0].context.imageMediaTypes, []);
+});
+
+test('view_image: tool images count in the context breakdown as images (#1478)', async () => {
+  const tools = viewImageToolPort();
+  const { engine } = makeEngine([
+    assistantToolCall('call_1', 'view_image', { relative_path: 'shots/page.png' }),
+    assistantText('done'),
+  ], { tools });
+  const result = await engine.send({
+    sessionId: 'renderer-1',
+    payload: { messages: [{ role: 'user', content: 'Look' }], workspaceRoot: '/tmp/snotra-project' },
+  });
+  const images = result.contextBreakdown.parts.find((part) => part.id === 'history:images');
+  assert.ok(images, 'an images row');
+  assert.equal(images.chars, 1600 * 4);
 });

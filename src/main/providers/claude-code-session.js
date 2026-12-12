@@ -20,7 +20,7 @@
  * @property {string} name       Snotra's tool name
  * @property {Record<string, unknown>} args
  * @property {boolean} returned  handed to the engine already
- * @property {(out: { text: string, isError?: boolean }) => void} respond
+ * @property {(out: { text: string, isError?: boolean, images?: import('../../shared/contracts/attachments').ImageAttachment[] }) => void} respond
  *
  * @typedef {{ kind: 'tools', calls: PendingCall[] }
  *   | { kind: 'result', event: Record<string, any> }
@@ -241,12 +241,17 @@ function createClaudeCodeSession({ child, killTree, onGone }) {
    * Hands the engine's tool results back to the waiting CLI.
    *
    * @param {Map<string, string>} results
+   * @param {Map<string, import('../../shared/contracts/attachments').ImageAttachment[]>} [images]
+   *   what `view_image` read, by call id (#1478)
    */
-  function answerCalls(results) {
+  function answerCalls(results, images = new Map()) {
     for (const call of [...calls.values()]) {
       if (!call.returned) continue;
       const out = results.get(call.id);
-      call.respond(out === undefined ? { text: 'No result.', isError: true } : { text: out });
+      const own = images.get(call.id);
+      call.respond(out === undefined
+        ? { text: 'No result.', isError: true }
+        : { text: out, ...(own && own.length > 0 ? { images: own } : {}) });
     }
   }
 

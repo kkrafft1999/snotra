@@ -5,7 +5,12 @@
 // Anbieter: lokale Modelle bekommen weniger als Cloud-Anbieter. Which models
 // run locally, the provider's traits say (#996) — this file knows no provider.
 
-const { attachmentsCharCost } = require('../../shared/contracts/attachments');
+const {
+  attachmentsCharCost,
+  imageAttachmentsOf,
+  toolImagePlaceholder,
+} = require('../../shared/contracts/attachments');
+const { LIMITS } = require('../../shared/limits');
 // One source for the bounds: the settings validate against them, the engine
 // windows with them (#531).
 const {
@@ -140,6 +145,16 @@ function truncateStaleToolOutputs(apiMessages, charLimit = DEFAULT_HISTORY_CHAR_
   const lastAssistantIdx = lastAssistantIndex(apiMessages);
 
   let truncated = 0;
+  // Images first (#1478): one costs as much as a long file, and the line that
+  // replaces it still says what was looked at.
+  for (let i = 0; i < apiMessages.length && total > charLimit; i += 1) {
+    const m = apiMessages[i];
+    if (m?.role !== 'tool' || i > lastAssistantIdx || imageAttachmentsOf(m).length === 0) continue;
+    const before = estimateMessageChars(m);
+    dropToolImages(m, imageAttachmentsOf(m).length);
+    total -= before - estimateMessageChars(m);
+    truncated += 1;
+  }
   for (let i = 0; i < apiMessages.length && total > charLimit; i += 1) {
     const m = apiMessages[i];
     if (m?.role !== 'tool' || i > lastAssistantIdx) continue;
@@ -151,6 +166,55 @@ function truncateStaleToolOutputs(apiMessages, charLimit = DEFAULT_HISTORY_CHAR_
     truncated += 1;
   }
   return truncated;
+}
+
+/**
+ * Takes the first `count` images off a tool message and names each in a line
+ * after its text (#1478). The message keeps the others.
+ *
+ * @param {LlmMessage} message
+ * @param {number} count
+ */
+function dropToolImages(message, count) {
+  const images = Array.isArray(message.attachments) ? message.attachments : [];
+  const dropped = images.slice(0, count);
+  const kept = images.slice(count);
+  const lines = dropped.map((image) => toolImagePlaceholder(image?.name));
+  const text = typeof message.content === 'string' ? message.content : '';
+  message.content = [text, ...lines].filter(Boolean).join('\n');
+  if (kept.length > 0) message.attachments = kept;
+  else delete message.attachments;
+}
+
+/**
+ * At most `max` tool images in one request (#1478): the newest stay, every
+ * older one goes out as a line naming what was looked at. A turn that looks
+ * at twenty screenshots would otherwise resend all of them with every round.
+ * Images on user messages are not touched — they are what the user asked about.
+ *
+ * @param {LlmMessage[]} apiMessages
+ * @param {number} [max]
+ * @returns {number} how many images were replaced
+ */
+function limitToolImages(apiMessages, max = LIMITS.MAX_TOOL_IMAGES_PER_REQUEST) {
+  if (!Array.isArray(apiMessages)) return 0;
+  let room = Math.max(0, Math.floor(max));
+  let replaced = 0;
+  for (let i = apiMessages.length - 1; i >= 0; i -= 1) {
+    const m = apiMessages[i];
+    if (m?.role !== 'tool') continue;
+    const count = imageAttachmentsOf(m).length;
+    if (count === 0) continue;
+    if (count <= room) {
+      room -= count;
+      continue;
+    }
+    // Images within a message are in order; the last ones are the newest.
+    dropToolImages(m, count - room);
+    replaced += count - room;
+    room = 0;
+  }
+  return replaced;
 }
 
 /**
@@ -260,6 +324,8 @@ module.exports = {
   estimateTokens,
   trimHistoryMessages,
   truncateStaleToolOutputs,
+  limitToolImages,
+  dropToolImages,
   estimateToolDefsChars,
   toolOutputRoom,
   capToolOutput,

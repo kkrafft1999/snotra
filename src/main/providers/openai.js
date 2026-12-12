@@ -113,6 +113,8 @@ async function streamChatRound({ config, model, messages, tools, callbacks, abor
     callbacks,
     abortSignal,
     extraBody,
+    // OpenAI's own API takes an image inside a function call output (#1478).
+    nativeToolImages: true,
   });
   return withEffortRejectionExplained(result, model, effort);
 }

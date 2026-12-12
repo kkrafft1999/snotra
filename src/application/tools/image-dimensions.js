@@ -79,8 +79,17 @@ function webpDimensions(buf) {
 }
 
 /**
+ * The logical screen of a GIF (#1478): signature (6), width and height LE.
  * @param {Buffer} buf
- * @param {string} mime  image/png, image/jpeg or image/webp
+ */
+function gifDimensions(buf) {
+  if (buf.length < 10 || buf.toString('ascii', 0, 3) !== 'GIF') return null;
+  return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+}
+
+/**
+ * @param {Buffer} buf
+ * @param {string} mime  image/png, image/jpeg, image/webp or image/gif
  * @returns {{ width: number, height: number } | null}
  */
 function imageDimensions(buf, mime) {
@@ -91,6 +100,7 @@ function imageDimensions(buf, mime) {
     if (mime === 'image/png') size = pngDimensions(buf);
     else if (mime === 'image/jpeg') size = jpegDimensions(buf);
     else if (mime === 'image/webp') size = webpDimensions(buf);
+    else if (mime === 'image/gif') size = gifDimensions(buf);
   } catch {
     size = null;
   }

@@ -52,6 +52,9 @@
  * @property {NodeJS.ProcessEnv} [env]
  * @property {ReturnType<typeof import('../services/app-notices').createAppNotices> | null} [notices]
  * @property {import('../../application/ports/remote-relay-port').RemoteRelayPort | null} [remoteRelay]
+ * @property {import('../../application/ports/image-processing-port').ImageProcessingPort | null} [imageProcessing]
+ *   Cuts and scales images for `view_image` (#1478); without it only images
+ *   that fit as they are can be shown.
  * @property {import('../../application/ports/power-save-port').PowerSavePort | null} [powerSave]
  *   Without one, the computer is never kept awake for the phone (#1196).
  */

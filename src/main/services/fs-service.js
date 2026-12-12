@@ -2207,6 +2207,44 @@ function createFsService({
   }
 
   /**
+   * The bytes of an image for `view_image` (#1478). The path goes the way of
+   * `read_file_text` — `resolveToolPath`, so skill folders and what a card
+   * opened outside the folder count, and a link out of them does not — and
+   * the bytes then through the checks of `fs:readWorkspaceImage` (#244): the
+   * type decided by the content, at most MAX_WORKSPACE_IMAGE_BYTES. An SVG is
+   * refused: there is nothing to send a model but its source, and
+   * `read_file_text` reads that.
+   *
+   * @param {string} relativePath
+   * @param {string | null | undefined} workspaceRoot
+   * @param {ToolOptions} [options]
+   * @returns {Promise<{ error: string } | { buffer: Buffer, mime: string, size: number }>}
+   */
+  async function readImageForTool(relativePath, workspaceRoot, options = {}) {
+    const rel = typeof relativePath === 'string' ? relativePath.trim() : '';
+    if (!rel) return { error: 'relative_path is required.' };
+    const { absPath, error } = await resolveToolPath(workspaceRoot, rel, options);
+    if (error !== undefined) return { error };
+    try {
+      const read = await readRegularFile(fs, absPath, { maxBytes: MAX_WORKSPACE_IMAGE_BYTES });
+      if (read.notFile) {
+        return { error: read.stats.isDirectory() ? 'Path is a folder, not a file.' : NOT_A_REGULAR_FILE_ERROR };
+      }
+      if (read.tooLarge || !read.buffer) {
+        return { error: `Image too large (more than ${MAX_WORKSPACE_IMAGE_BYTES / (1024 * 1024)} MB).` };
+      }
+      const mime = sniffImageMime(read.buffer.subarray(0, WORKSPACE_IMAGE_SNIFF_BYTES));
+      if (mime === 'image/svg+xml') {
+        return { error: 'SVG is a text format: read it with read_file_text, or render it to PNG first.' };
+      }
+      if (!mime) return { error: 'Not an image view_image can show: PNG, JPEG, GIF or WebP, recognised by the content.' };
+      return { buffer: read.buffer, mime, size: read.stats.size };
+    } catch (e) {
+      return { error: e.message };
+    }
+  }
+
+  /**
    * Nachladen der Anleitung eines eingeschalteten Skills (Issue #173).
    *
    * Im Systemprompt steht je Skill nur Name und Beschreibung; die `SKILL.md`
@@ -4487,6 +4525,7 @@ function createFsService({
     readFilePreview,
     writeFileFromUser,
     readWorkspaceImage,
+    readImageForTool,
     readWorkspacePdf,
     writeWorkspacePdfFromUser,
     // The same checks for any file an HTML page loads (#479).
