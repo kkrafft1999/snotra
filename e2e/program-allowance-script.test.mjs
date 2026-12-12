@@ -103,8 +103,11 @@ test('Program allowances: a skill\'s helper script is allowed with its interpret
   assert.match(confirmation.detail, new RegExp(`fingerprint ${resolved.script.sha256.slice(0, 12)}`));
   assert.match(confirmation.detail, /every program the script starts gets these rights/);
 
-  const row = await page.evaluate(() => [...document.querySelectorAll('#settings-sandbox-detail .allowance-row')]
-    .find((node) => node.textContent.includes('lauf.py'))?.textContent || '');
+  // The list is drawn again after the save, a moment after the overlay closes:
+  // the row is waited for, not read once (#1469).
+  const row = await poll(() => page.evaluate(() => [...document.querySelectorAll('#settings-sandbox-detail .allowance-row')]
+    .find((node) => node.textContent.includes('lauf.py') && /Helper script/.test(node.textContent))?.textContent || ''),
+  { what: 'the helper script row in Tools › Security' });
   assert.match(row, /Helper script/);
   assert.match(row, new RegExp(`run by python3 · fingerprint ${resolved.script.sha256.slice(0, 12)}`));
   await checkScreen(page, 'Tools › Security with a helper script', findings, '#modal-settings');

@@ -9,7 +9,7 @@ import { mkdir, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 import { dayBefore, writeUsageHistory } from './helpers/usage-fixture.mjs';
 
@@ -54,7 +54,9 @@ test('the usage report: three ways in, periods, both dimensions, a chat opened f
     await model.close();
   });
   const { app, page } = snotra;
-  await poll(() => page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length > 0), { what: 'tree' });
+  // A start that stalls before the first listing says where main was (#1468).
+  await poll(() => page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length > 0),
+    { what: 'tree', explain: () => `main output:\n${snotra.mainOutput() || '(none)'}` });
 
   // ── Main's figures: periods by the day spent, old chats on their last save ──
   const all = await report(page, { from: null, to: null });
@@ -145,6 +147,11 @@ test('the usage report: three ways in, periods, both dimensions, a chat opened f
   assert.equal(findings.length, 0, describeViolations(findings));
 
   // ── Open a chat of another folder: the folder switches, the chat shows ──
+  // The switch makes the chat the folder's active one, an encrypted write of
+  // the history index; on a fresh Windows profile it waits for the os_crypt
+  // key in Local State (#1060), and the report closes only after it. Started
+  // inside that hold, the wait below timed Chromium instead of the app (#1468).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   const target = chats.find((c) => c.title === 'Navigation for the new site');
   await website.locator('.usage-chats__item', { hasText: target.title }).locator('.usage-chats__open').click();
   await poll(async () => !(await shown(page)), { what: 'the report closes' });
@@ -189,7 +196,9 @@ test('the usage report by kind of task: equal totals, a kind changed from the ch
     await model.close();
   });
   const { page } = snotra;
-  await poll(() => page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length > 0), { what: 'tree' });
+  // A start that stalls before the first listing says where main was (#1468).
+  await poll(() => page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length > 0),
+    { what: 'tree', explain: () => `main output:\n${snotra.mainOutput() || '(none)'}` });
 
   // ── Main's figures: the kinds from the index, all three views the same total ──
   const all = await report(page, { from: null, to: null });
@@ -230,6 +239,9 @@ test('the usage report by kind of task: equal totals, a kind changed from the ch
   await useTheme(page, 'light');
   assert.equal(findings.length, 0, describeViolations(findings));
 
+  // The new kind is written into the chat's file, encrypted: on a fresh
+  // Windows profile only once the key is on disk (#1060, #1468).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   // Data & analysis is three down from Coding.
   for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowDown');
   assert.equal(await page.evaluate(() => document.activeElement.textContent.startsWith('Data & analysis')), true);
