@@ -304,3 +304,68 @@ test('interface: the native dialog, the settings row and the card name the scrip
     setLocale('en');
   }
 });
+
+// ── What a sandbox card may keep as an allowance (#1471) ─────────────────────
+
+test('candidate: one program on its own is kept by its file, through the PATH', posixOnly, async () => {
+  const fx = await makeFixture();
+  try {
+    const tool = path.join(fx.bin, 'prisma');
+    await fs.writeFile(tool, '\0binary', { mode: 0o755 });
+    const service = makeService(fx);
+    const ask = (command) => service.candidateFor({ command, cwd: fx.workspace, workspaceRoot: fx.workspace });
+    assert.deepEqual(await ask('prisma generate --schema db/schema.prisma'), { path: tool, name: 'prisma' });
+    // Output into the open folder or nowhere keeps it one program; elsewhere it would not apply.
+    assert.deepEqual(await ask('prisma generate > out/log.txt 2>&1'), { path: tool, name: 'prisma' });
+    assert.deepEqual(await ask('prisma generate 2>/dev/null'), { path: tool, name: 'prisma' });
+    assert.equal(await ask(`prisma generate > ${path.join(fx.home, 'log.txt')}`), null);
+  } finally {
+    await removeTempDir(fx.root);
+  }
+});
+
+test('candidate: chains, expansions, launchers, a bare interpreter and unknown programs get none', posixOnly, async () => {
+  const fx = await makeFixture();
+  try {
+    const tool = path.join(fx.bin, 'prisma');
+    await fs.writeFile(tool, '\0binary', { mode: 0o755 });
+    for (const name of ['env', 'xargs', 'sudo']) await fs.writeFile(path.join(fx.bin, name), '\0', { mode: 0o755 });
+    const service = makeService(fx);
+    const ask = (command) => service.candidateFor({ command, cwd: fx.workspace, workspaceRoot: fx.workspace });
+    for (const command of [
+      'prisma generate && prisma migrate', 'prisma generate | tee x', 'prisma $ARGS', 'FOO=1 prisma generate',
+      'env prisma generate', 'xargs prisma', 'sudo prisma',
+      'python3 -c "print(1)"', 'python3', 'nosuchtool run', '',
+    ]) {
+      assert.equal(await ask(command), null, command);
+    }
+  } finally {
+    await removeTempDir(fx.root);
+  }
+});
+
+test('candidate: a helper script is kept by its content, run through an interpreter or by its own path', posixOnly, async () => {
+  const fx = await makeFixture();
+  try {
+    const service = makeService(fx);
+    const ask = (command) => service.candidateFor({ command, cwd: fx.workspace, workspaceRoot: fx.workspace });
+    assert.deepEqual(await ask('python3 .agents/skills/morgenblick/lauf.py --day today'), {
+      path: fx.script, name: 'lauf.py', script: { interpreter: fx.python, sha256: sha(SCRIPT_TEXT) },
+    });
+    assert.deepEqual(await ask('./.agents/skills/morgenblick/run.sh'), {
+      path: fx.executable, name: 'run.sh', script: { interpreter: '/bin/sh', sha256: sha('#!/bin/sh\necho run\n') },
+    });
+    // What it stores is what the matcher applies the next time.
+    const entry = normalizeProgramAllowance({ ...(await ask('python3 .agents/skills/morgenblick/lauf.py')), writePaths: [fx.home] });
+    const matching = makeService(fx, [entry]);
+    const matched = await matching.match({ command: 'python3 .agents/skills/morgenblick/lauf.py', cwd: fx.workspace, workspaceRoot: fx.workspace });
+    assert.equal(matched.allowance.path, fx.script);
+  } finally {
+    await removeTempDir(fx.root);
+  }
+});
+
+test('candidate: none where the platform has no sandbox', async () => {
+  const service = createProgramAllowances({ fs, path, os, platform: 'win32' });
+  assert.equal(await service.candidateFor({ command: 'git status', cwd: os.tmpdir() }), null);
+});

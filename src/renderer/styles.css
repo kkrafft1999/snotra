@@ -13524,6 +13524,49 @@ select.modal-input {
   outline-offset: var(--ds-focus-offset);
 }
 
+/* What "for this workspace" keeps on a sandbox card, and where (#1471). */
+.chat-approval-card__keep {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-grey-card);
+  font-size: var(--ds-font-size-md);
+}
+
+.chat-approval-card__keep[hidden] {
+  display: none;
+}
+
+.chat-approval-card__keep-lead,
+.chat-approval-card__keep-remove {
+  margin: 0;
+}
+
+.chat-approval-card__keep-list {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.chat-approval-card__keep code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.chat-approval-card__keep-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ds-blue);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.chat-approval-card__keep-link:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-offset);
+}
+
 /* The approval card names a program allowance, or why it stays off (#408). */
 .chat-approval-card__allowance {
   margin: 10px 0 0;

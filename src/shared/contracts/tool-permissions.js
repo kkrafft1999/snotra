@@ -839,6 +839,7 @@ function sanitizeKnowledgeChange(raw) {
  * @property {ApprovalCheckpoint} [checkpoint]
  * @property {SandboxApproval} [sandbox]
  * @property {true} [workspaceAllowed]
+ * @property {{ name: string, script: boolean }} [workspaceProgram]  kept as a program allowance (#1471)
  * @property {ConfigProposal} [config]
  * @property {boolean} [knowledge]  a card about a knowledge file (#1319)
  * @property {boolean} [knowledgeWarning]
@@ -860,6 +861,7 @@ function sanitizeKnowledgeChange(raw) {
  * @param {string} [request.mode]
  * @param {boolean} [request.sessionAllowed]
  * @param {boolean} [request.workspaceAllowed]
+ * @param {unknown} [request.workspaceProgram]  the program "Always for this workspace" keeps an allowance for (#1471)
  * @param {string} [request.sessionScopeLabel]
  * @param {unknown} [request.sessionScope]  a message descriptor
  * @param {string} [request.providerLabel]
@@ -887,6 +889,7 @@ function createToolApprovalRequestDto({
   mode,
   sessionAllowed,
   workspaceAllowed,
+  workspaceProgram,
   sessionScopeLabel,
   sessionScope,
   providerLabel,
@@ -937,6 +940,14 @@ function createToolApprovalRequestDto({
   if (sandboxView) dto.sandbox = sandboxView;
   // "For this workspace" on a connection card (#946); the root stays in main.
   if (sandboxView && workspaceAllowed === true) dto.workspaceAllowed = true;
+  // …kept as a program allowance (#1471): only the name goes to the card; the
+  // program's file, and a script's fingerprint, stay in main.
+  if (dto.workspaceAllowed && workspaceProgram && typeof workspaceProgram === 'object') {
+    const program = /** @type {{ name?: unknown, script?: unknown }} */ (workspaceProgram);
+    if (typeof program.name === 'string' && program.name) {
+      dto.workspaceProgram = { name: program.name.slice(0, MAX_TOOL_NAME_CHARS), script: !!program.script };
+    }
+  }
   // A proposal to switch a skill or tool for the chat (#774).
   const configView = checkpoint === 'config' ? sanitizeConfigProposal(config) : null;
   if (configView) dto.config = configView;

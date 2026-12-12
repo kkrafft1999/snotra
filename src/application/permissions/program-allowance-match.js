@@ -255,4 +255,4 @@ function createProgramAllowanceMatcher({
   return { match };
 }
 
-module.exports = { createProgramAllowanceMatcher };
+module.exports = { createProgramAllowanceMatcher, INTERPRETER_NAME };

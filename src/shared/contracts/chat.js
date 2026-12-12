@@ -231,6 +231,7 @@ function sanitizeChatTitle(raw) {
  * @property {'run'|'session'|'workspace'} [duration]  allowed only
  * @property {Array<{ kind: string, path: string }>} [paths]  allowed only
  * @property {{ exitCode: number|null, blocked?: SandboxBlocked }} [retry]  allowed only
+ * @property {string} [program]  `workspace` only: the program the grant was kept as an allowance for (#1471)
  */
 
 /**
@@ -503,6 +504,10 @@ function normalizeSandboxDecision(value) {
     .map((p) => ({ kind: p.kind, path: p.path.slice(0, SANDBOX_BLOCKED_LIMITS.CHARS) }));
   /** @type {SandboxDecision} */
   const out = { outcome: 'allowed', duration: sandboxDuration(value.duration, 'run'), paths };
+  // Kept as a program allowance (#1471) rather than as hosts: for which program.
+  if (out.duration === 'workspace' && typeof value.program === 'string' && value.program) {
+    out.program = value.program.slice(0, SANDBOX_BLOCKED_LIMITS.CHARS);
+  }
   if (isRecord(value.retry)) {
     out.retry = { exitCode: typeof value.retry.exitCode === 'number' && Number.isInteger(value.retry.exitCode) ? value.retry.exitCode : null };
     const blocked = normalizeSandboxBlocked(value.retry.blocked);

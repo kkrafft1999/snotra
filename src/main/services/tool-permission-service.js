@@ -51,7 +51,7 @@ const {
 const { createSettingsOk, createSettingsError } = require('../../shared/contracts/settings');
 const { createMessage } = require('../../shared/contracts/message');
 const { createTranslator } = require('../../shared/i18n');
-const { isNarrowing, normalizeAllowancePath } = require('../../shared/contracts/program-allowances');
+const { isNarrowing, normalizeAllowancePath, normalizeProgramAllowance, PROGRAM_ALLOWANCE_LIMITS } = require('../../shared/contracts/program-allowances');
 const { grantedHosts } = require('./sandbox-violations');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
@@ -1068,6 +1068,86 @@ function createToolPermissionService({
   }
 
   /**
+   * "Always for this workspace" on the sandbox card after a run that needed
+   * room to write (#1471): a program allowance for this workspace, bound to
+   * the program the run started — or the helper script, by its content — as
+   * main found it when the card was made. It takes the chosen folders and
+   * hosts; an allowance the program already has here is extended, never
+   * replaced. Confirmed natively like the one from Settings; cancelling
+   * leaves the card open.
+   *
+   * @param {number} sessionId  the window's id
+   * @param {Notify} notify
+   * @param {{ requestId: string, sandboxPaths?: string[] }} response
+   */
+  async function keepProgramAllowanceForWorkspace(sessionId, notify, { requestId, sandboxPaths }) {
+    const request = approvals.getPendingRequest?.(sessionId, requestId);
+    if (!request) return { error: createMessage('approval.error.noPending') };
+    if (!programAllowances) return { error: createMessage('permissions.allowance.error.unavailable') };
+    /** @type {SandboxCardView|undefined} */
+    const sandbox = request.sandbox;
+    const entries = sandbox?.entries;
+    const root = typeof request.workspaceRoot === 'string' ? request.workspaceRoot : '';
+    const program = request.workspaceProgram;
+    if (request.workspaceAllowed !== true || !root || !program || typeof program.path !== 'string'
+      || !Array.isArray(entries) || entries.length === 0
+      || entries.some((entry) => entry.kind !== 'write' && entry.kind !== 'network')) {
+      return { stored: false };
+    }
+    /** @type {string[]} */
+    const writePaths = [];
+    /** @type {string[]} */
+    const domains = [];
+    for (const [i, entry] of entries.entries()) {
+      const pick = Array.isArray(sandboxPaths) ? sandboxPaths[i] : undefined;
+      const chosen = pick !== undefined && entry.allow.includes(pick) ? pick : entry.allow[0];
+      if (entry.kind === 'write') {
+        const checked = await programAllowances.validateWritePath(chosen);
+        if (!checked.ok) return { error: checked.error };
+        if (!writePaths.includes(checked.path)) writePaths.push(checked.path);
+      } else {
+        // An allowance names hosts, not ports: `host:443` keeps `host`.
+        const host = chosen.replace(/:\d{1,5}$/, '');
+        if (!domains.includes(host)) domains.push(host);
+      }
+    }
+    const state = await toolPolicyStore.read();
+    const own = (state.workspaceProgramAllowances?.[root] || []).find((other) => other.path === program.path) || null;
+    const union = (/** @type {string[]} */ a, /** @type {string[]} */ b) => [...new Set([...a, ...b])];
+    const entry = normalizeProgramAllowance({
+      path: program.path,
+      domains: union(own?.domains || [], domains),
+      writePaths: union(own?.writePaths || [], writePaths),
+      trustd: own?.trustd === true,
+      credentials: own?.credentials || [],
+      // The script as the card found it: changed since, it is new code (#1418).
+      ...(program.script ? { script: program.script } : {}),
+    });
+    if (!entry) return { error: createMessage('permissions.allowance.error.invalid') };
+    if (entry.domains.length > PROGRAM_ALLOWANCE_LIMITS.MAX_DOMAINS) {
+      return { error: createMessage('permissions.allowance.error.tooManyDomains', { max: PROGRAM_ALLOWANCE_LIMITS.MAX_DOMAINS }) };
+    }
+    if (entry.writePaths.length > PROGRAM_ALLOWANCE_LIMITS.MAX_WRITE_PATHS) {
+      return { error: createMessage('permissions.allowance.error.tooManyFolders', { max: PROGRAM_ALLOWANCE_LIMITS.MAX_WRITE_PATHS }) };
+    }
+    if (!(await canStoreLoosening())) return { error: createMessage('permissions.allowance.error.needsEncryption') };
+    const confirmation = await confirmLoosening(
+      CONFIRMATION_ACTIONS.PROGRAM_ALLOWANCE,
+      programAllowanceSubject(entry.path, root),
+      programAllowanceDialog(entry, createTranslator(getLocale()), homeDir, root),
+    );
+    if (!confirmation) return { error: createMessage('approval.error.workspaceNotConfirmed'), code: 'cancelled' };
+    // The run may have ended while the dialog was open; then nothing is kept.
+    if (!approvals.getPendingRequest?.(sessionId, requestId)) {
+      return { error: createMessage('approval.error.noPending') };
+    }
+    const stored = await toolPolicyStore.setProgramAllowance(entry, { root, confirmation });
+    if (!stored.ok) return { error: stored.error };
+    notify();
+    return { stored: true };
+  }
+
+  /**
    * Whether a file or folder may be kept readable (#1461): an absolute path
    * the cards could offer as a wider level — never a folder many programs
    * share, anything that holds or lies in a location with credentials, the
@@ -1193,13 +1273,16 @@ function createToolPermissionService({
     }
     if (response.response === APPROVAL_RESPONSES.ALLOW_WORKSPACE) {
       // The card before reading outside the open folder keeps read folders
-      // (#1461); every other card that offers it keeps hosts (#946).
+      // (#1461); a card after a run keeps a program allowance (#1471) or hosts (#946).
       /** @type {SandboxCardView|undefined} */
       const card = approvals.getPendingRequest?.(sessionId, response.requestId)?.sandbox;
       const before = card?.before === true;
+      // After a run that needed room to write, a program allowance (#1471).
       const kept = before
         ? await keepReadFoldersForWorkspace(sessionId, notify, response)
-        : await keepHostsForWorkspace(sessionId, notify, response);
+        : approvals.getPendingRequest?.(sessionId, response.requestId)?.workspaceProgram
+          ? await keepProgramAllowanceForWorkspace(sessionId, notify, response)
+          : await keepHostsForWorkspace(sessionId, notify, response);
       if (kept.error) return createSettingsError(kept.error, kept.code);
       response.workspaceStored = kept.stored === true;
     }
