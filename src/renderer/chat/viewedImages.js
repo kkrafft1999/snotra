@@ -115,6 +115,7 @@ async function loadThumbnail(api, chatId, image) {
   try {
     result = typeof api?.readChatAttachment === 'function' ? await api.readChatAttachment(chatId, image.file) : null;
   } catch {
+    // A copy that cannot be read is a copy that is gone: the chip keeps its icon.
     result = null;
   }
   if (!result?.ok || !result.dataBase64) return null;

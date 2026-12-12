@@ -8,11 +8,12 @@
 //
 // Result: out/mockup/view-image-<locale>-<state>-{light,dark}.png
 
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { removeDir } from '../test/helpers/temp-dir.js';
 
 const locale = process.argv[2] === 'de' ? 'de' : 'en';
 const de = locale === 'de';
@@ -103,7 +104,7 @@ try {
 
   // Without the stored copies: the chips keep their places with an icon.
   await snotra.stop();
-  await rm(path.join(userDataDir, 'chat-attachments'), { recursive: true, force: true });
+  await removeDir(path.join(userDataDir, 'chat-attachments'));
   snotra = await launchApp({ userDataDir });
   page = snotra.page;
   await waitForTree();

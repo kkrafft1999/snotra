@@ -1096,11 +1096,11 @@ export function initChatStream({
       onOpen: (file) => showFileChanges({ relativePath: file.relativePath, changes: file.changes }),
     });
     // What it looked at with view_image (#1478), as chips like the files.
-    void syncViewedImages(messageEl, viewedImagesOf(message?.toolTrace), {
+    syncViewedImages(messageEl, viewedImagesOf(message?.toolTrace), {
       api,
       chatId: appStore.currentChatId,
       onOpen: (relativePath) => openGeneratedImage(relativePath),
-    });
+    }).catch((error) => console.warn('[chat] viewed images not drawn:', error));
     // The images it generated stand right under those lines (#85).
     void syncGeneratedImages(messageEl, generatedImagesOf(message?.toolTrace), {
       api,
