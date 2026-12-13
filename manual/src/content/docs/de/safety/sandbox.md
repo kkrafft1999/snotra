@@ -238,19 +238,32 @@ Einen Host, den jeder Lauf in einem Ordner braucht — deinen Git-Server, einen 
 
 Gib den Host mit Port ein, etwa `api.example.com:443`, oder als `*.example.com` für jeden Host eine Ebene darunter. Eine Domain, die sich viele fremde Seiten teilen, etwa `github.io`, geht nur Host für Host. Klick auf *Offen halten* und bestätige im Systemdialog. Der Papierkorb neben einem Host schließt ihn wieder, ohne Dialog.
 
-## Einen Ordner lesbar halten
+## Einen Ordner außerhalb des Projekts freigeben
 
-[seit 1.35] Einen Ordner außerhalb des Projekts, aus dem du ständig liest — einen gemeinsamen Referenzordner, die Doku eines anderen Repositorys —, kannst du lesbar halten, damit keine Karte nach ihm fragt. Die Datei-Tools und jeder Befehl und Python-Lauf dürfen dort dann lesen, mit allem unterhalb des Ordners; Schreiben dort braucht weiter jedes Mal eine Karte.
+[seit 1.35] Einen Ordner außerhalb des Projekts, aus dem du ständig liest — einen gemeinsamen Referenzordner, die Doku eines anderen Repositorys —, kannst du lesbar halten, damit keine Karte nach ihm fragt. Die Datei-Tools und jeder Befehl und Python-Lauf dürfen dort dann lesen, mit allem unterhalb des Ordners.
 
-- **Für einen Workspace**: Wähle auf der Karte vor dem Lesen außerhalb des Projekts *Immer für diesen Workspace*, siehe [Eine Datei außerhalb des geöffneten Ordners](../approve-a-request/#eine-datei-außerhalb-des-geöffneten-ordners). Oder wähle unter *Einstellungen › Tools › Sicherheit* den Ordner und klick unter *Lesbar außerhalb des Projekts* auf *Ordner hinzufügen …*.
-- **Für alle Workspaces**: Wähle *Alle Workspaces* und klick unter *Überall lesbar* auf *Ordner hinzufügen …*. Das bietet nur diese Seite an, nie eine Karte.
+- **Für einen Workspace**: Wähle auf der Karte vor dem Lesen außerhalb des Projekts *Immer für diesen Workspace*, siehe [Eine Datei außerhalb des geöffneten Ordners](../approve-a-request/#eine-datei-außerhalb-des-geöffneten-ordners). Oder wähle unter *Einstellungen › Tools › Sicherheit* den Ordner und klick unter *Ordner außerhalb des Projekts* auf *Ordner hinzufügen …*.
+- **Für alle Workspaces**: Wähle *Alle Workspaces* und klick unter *Ordner in allen Workspaces* auf *Ordner hinzufügen …*. Das bietet nur diese Seite an, nie eine Karte.
 
 Wähle den Ordner im Ordnerdialog des Systems und bestätige im Systemdialog danach. Nie angenommen: dein Home-Ordner oder alles darüber, das Wurzelverzeichnis eines Laufwerks, ein Ordner, den sich viele Programme teilen, etwa `~/Documents` oder `/tmp`, Snotras eigener Speicher und jeder Ordner, der einen Ort mit Zugangsdaten wie `~/.ssh` enthält oder darin liegt — dieselben Grenzen wie auf der Karte. Der Papierkorb neben einem Ordner nimmt ihn wieder weg, ohne Dialog.
 
+### Einen Ordner schreibbar halten
+
+[seit 1.37] Einen Ordner, den sich mehrere Workspaces teilen und den Snotra pflegen soll — eine Kontaktdatei, die ein Skill zurückschreibt, Notizen, die ein Skill lernt —, kannst du **schreibbar** halten. Ohne das hält jedes solche Schreiben den Lauf mit einer Karte an, und ein Skill, der sich etwas merken soll, kann das nicht tun, während du weg bist.
+
+- **In den Einstellungen**: Klick statt *Ordner hinzufügen …* auf *Schreibbaren Ordner hinzufügen …*, in beiden Geltungsbereichen. Der Systemdialog danach sagt ausdrücklich, dass Dateien dort überschrieben und gelöscht werden können.
+- **Auf der Karte**: Eine Karte, die außerhalb des Projekts nur schreibt, bietet ebenfalls *Immer für diesen Workspace* an und behält genau das, was du auf ihr gewählt hast — die eine Datei oder den Ordner darum.
+
+Jede Zeile in der Liste sagt, was sie öffnet: *Lesen* oder *Lesen und schreiben*. Fügst du denselben Ordner mit dem anderen Knopf noch einmal hinzu, wechselt er hinüber; der Papierkorb nimmt ihn weg.
+
+**Das ist die eine Stelle, an der du Snotra einen Schlüssel zu etwas außerhalb deines Projekts gibst — halte sie klein.** Ein schreibbarer Ordner muss engere Grenzen bestehen als ein lesbarer: zusätzlich zu allem oben nie die globalen Skill- und Wissens-Ordner und nie eine Datei, die kein Tool schreiben soll, etwa `.bashrc` oder `.git/hooks`. Alles Weitere ist deine Entscheidung. Gib den Ordner frei, in dem die geteilten Dateien wirklich liegen, nicht den darüber, und gib keinen Ordner frei, von dem ein anderes Programm abhängt — was dort laufen kann, kann dort auch geändert werden.
+
+Eine einzelne **Datei**, die du schreibbar hältst, bleibt für die Datei-Tools genau das. Befehle und Python-Läufe schreiben nur in einem freigegebenen **Ordner**: Bei einer einzelnen Datei wäre der Ordner darum mehr, als du freigegeben hast.
+
 ## Aufräumen
 
-- ***Sandbox dieses Workspace zurücksetzen*** schaltet die Sandbox des gewählten Ordners wieder ein und entfernt seine eigenen Programme, Hosts und Lese-Ordner. Was in allen Workspaces gilt, bleibt. Es fragt nichts, weil es nur Rechte wegnimmt.
-- ***Sandbox überall zurücksetzen*** unter *Alle Workspaces* schaltet die Sandbox in jedem Workspace und für neue wieder ein und entfernt alle Programm- und Host-Freigaben und alle Lese-Ordner, auch die für alle Workspaces. Es fragt vorher im Systemdialog.
+- ***Sandbox dieses Workspace zurücksetzen*** schaltet die Sandbox des gewählten Ordners wieder ein und entfernt seine eigenen Programme, Hosts und freigegebenen Ordner. Was in allen Workspaces gilt, bleibt. Es fragt nichts, weil es nur Rechte wegnimmt.
+- ***Sandbox überall zurücksetzen*** unter *Alle Workspaces* schaltet die Sandbox in jedem Workspace und für neue wieder ein und entfernt alle Programm- und Host-Freigaben und alle freigegebenen Ordner, auch die für alle Workspaces. Es fragt vorher im Systemdialog.
 - **Ein Ordner, den es nicht mehr gibt**, bleibt als *Ordner fehlt* in der Liste, solange Einstellungen für ihn gespeichert sind. Wähle ihn und klick auf *Einstellungen entfernen*.
 
 ## Wenn es nicht klappt

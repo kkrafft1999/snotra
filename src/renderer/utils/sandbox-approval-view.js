@@ -130,7 +130,8 @@ function buildOutsideCardView(dto, sandbox, { homeDir }) {
     output: '',
     raw: '',
     // "Always for this workspace" only where main offers it: reading, and
-    // nothing that may hold credentials (#1461).
+    // nothing that may hold credentials (#1461), or writing (#1519) — never
+    // both on one card.
     durations: dto.sessionAllowed === true
       ? [
           { value: 'run', label: t('approval.sandbox.duration.call') },

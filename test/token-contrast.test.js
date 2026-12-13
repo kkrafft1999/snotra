@@ -112,6 +112,7 @@ const PAIRS = [
   ['--ds-blue-strong', [['--ds-diff-added-bg', '--ds-surface']], TEXT, 'the sign of an added line (#348)'],
   ['--ds-blue-strong', [['--ds-warning-bg', '--ds-surface']], TEXT, '"Saved" on the sandbox tile while it is off (#1119)'],
   ['--ds-blue-strong', [['--ds-blue-soft', '--ds-bg-header']], TEXT, 'the phone indicator in the title bar (#1196)'],
+  ['--ds-blue-strong', [['--ds-blue-soft', '--ds-surface']], TEXT, 'the tag of a folder kept writable (#1519)'],
   ['--ds-text-secondary', ['--ds-diff-removed-bg'], TEXT, 'a removed line (#348)'],
   ['--ds-text-primary', [['--ds-comment-bg', '--ds-surface']], TEXT, 'a commented passage in the Markdown preview (#1388)'],
   ['--ds-blue-strong', [['--ds-comment-bg', '--ds-surface']], TEXT, 'a link inside a commented passage (#1388)'],

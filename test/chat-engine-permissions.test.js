@@ -1334,7 +1334,9 @@ const OUTSIDE_FOLDER = '/home/u/notes';
  */
 function outsidePlan({ access = 'read', version = () => '8:1', preview = null, kind = 'file', sensitive = false } = {}) {
   return (toolName, args, context) => {
-    const granted = (context.outsideGrants || []).some((g) => g.path === OUTSIDE || OUTSIDE.startsWith(`${g.path}/`));
+    // Like `outsideRootFor` in the file service: a read grant does not carry a write (#1519).
+    const granted = (context.outsideGrants || []).some((g) => (access !== 'write' || g.access === 'write')
+      && (g.path === OUTSIDE || OUTSIDE.startsWith(`${g.path}/`)));
     const target = {
       path: args.relative_path, absPath: OUTSIDE, kind, access, exists: true, version: version(granted),
       sensitive, rulePaths: [OUTSIDE],
@@ -1431,10 +1433,10 @@ test('outside: for the session, the next call into the folder needs no card, and
   assert.deepEqual(listed[0].scope.params, { path: OUTSIDE_FOLDER });
 });
 
-test('outside: reading offers "always for this workspace"; writing and credentials do not (#1461)', async () => {
+test('outside: reading and writing offer "always for this workspace"; credentials do not (#1461, #1519)', async () => {
   for (const [opts, expected] of [
     [{ access: 'read' }, true],
-    [{ access: 'write' }, false],
+    [{ access: 'write' }, true],
     [{ access: 'read', sensitive: true }, false],
   ]) {
     const seen = [];
@@ -1511,6 +1513,56 @@ test('read folders kept in the policy are readable in the sandbox of shell and P
   });
   await send(engine);
   assert.deepEqual(tools.calls[0].context.sandboxGrants, { writePaths: [], readPaths: ['/srv/ref', '/srv/docs'], hosts: [] });
+});
+
+test('outside: a folder kept writable asks no card about the folder, and the grant says write (#1519)', async () => {
+  // The write itself is still a write: the mode decides whether it is approved.
+  // What the kept folder settles is the way out of the project — no sandbox card.
+  const approvals = makeApprovals(() => ({ response: 'allow-once' }));
+  const tools = makeToolPort({ plan: outsidePlan({ access: 'write' }) });
+  const kept = policy({ globalReadFolders: [{ path: OUTSIDE_FOLDER, write: true }] });
+  const { engine } = makeEngine([assistantToolCall('c1', 'read_file_text', { relative_path: OUTSIDE }), assistantText('ok')],
+    { tools, approvals, toolPolicy: kept });
+
+  const result = await send(engine);
+
+  assert.equal(approvals.requests.filter((r) => r.checkpoint === 'sandbox').length, 0, 'nothing asked about the folder');
+  assert.equal(tools.calls.length, 1);
+  assert.deepEqual(tools.calls[0].context.outsideGrants, [{ path: OUTSIDE_FOLDER, file: false, access: 'write' }]);
+  assert.equal(result.toolTrace[0].sandboxOutside, undefined, 'no outside decision to record');
+});
+
+test('outside: a folder kept readable still asks before a write there (#1519)', async () => {
+  const approvals = makeApprovals('deny');
+  const tools = makeToolPort({ plan: outsidePlan({ access: 'write' }) });
+  const kept = policy({ globalReadFolders: [{ path: OUTSIDE_FOLDER }] });
+  const { engine } = makeEngine([assistantToolCall('c1', 'read_file_text', { relative_path: OUTSIDE }), assistantText('ok')],
+    { tools, approvals, toolPolicy: kept });
+
+  await send(engine);
+
+  assert.equal(approvals.requests.length, 1, 'reading is kept, writing is not');
+  assert.equal(approvals.requests[0].checkpoint, 'sandbox', 'the card is the one about the way out of the project');
+  assert.equal(tools.calls.length, 0);
+});
+
+test('a folder kept writable is writable in the sandbox of shell and Python runs; a single file is not (#1519)', async () => {
+  const tools = makeToolPort({ execute: () => okRun() });
+  const llm = makeLlmPort([assistantToolCall('c1', 'shell_execute', { command: 'touch /srv/shared/a.md' }), assistantText('ok')]);
+  const { engine } = makeEngine(null, {
+    tools, llm,
+    toolPolicy: policy({
+      mode: 'auto',
+      workspaceReadFolders: { [RUN_ROOT]: [{ path: '/srv/shared', write: true }] },
+      globalReadFolders: [{ path: '/srv/ref' }, { path: '/srv/notes/contacts.yaml', file: true, write: true }],
+    }),
+  });
+  await send(engine);
+  assert.deepEqual(tools.calls[0].context.sandboxGrants, {
+    writePaths: ['/srv/shared'],
+    readPaths: ['/srv/ref', '/srv/notes/contacts.yaml', '/srv/shared'],
+    hosts: [],
+  }, 'the folder may be written; the one file is read there, and the file tools reach it by name');
 });
 
 test('outside: denied, the call does not run and the model is told not to work around it; the same call again ends the run', async () => {

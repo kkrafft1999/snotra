@@ -31,9 +31,9 @@ const { grantedHosts } = require('../../shared/runtime/granted-hosts');
 const MAX_WORKSPACE_HOSTS = 10;
 /** Hosts kept open in every workspace (#1119). */
 const MAX_GLOBAL_HOSTS = 10;
-/** Read folders outside the open folder one workspace may keep (#1461). */
+/** Folders outside the open folder one workspace may keep open (#1461, #1519). */
 const MAX_WORKSPACE_READ_FOLDERS = 20;
-/** Read folders kept for every workspace (#1461). */
+/** Folders kept open for every workspace (#1461, #1519). */
 const MAX_GLOBAL_READ_FOLDERS = 20;
 /**
  * Folders remembered as already there while new workspaces start without the
@@ -51,9 +51,11 @@ const MAX_AUTO_CHATS = 500;
  * @typedef {import('../../shared/contracts/program-allowances').ProgramAllowance} ProgramAllowance
  * @typedef {(typeof import('../../shared/contracts/tool-permissions').TOOL_POLICY_INTEGRITY)[keyof typeof import('../../shared/contracts/tool-permissions').TOOL_POLICY_INTEGRITY]} PolicyIntegrity
  * A file or folder outside the open folder the file tools and the sandbox
- * may read without a card (#1461): a folder with everything below it, or
- * exactly one file.
- * @typedef {{ path: string, file?: true }} ReadFolder
+ * may use without a card (#1461): a folder with everything below it, or
+ * exactly one file. Since #1519 it may be writable as well — `write` opens
+ * it for reading and writing, and the lines such an entry has to pass are
+ * the narrower write ones (`outside-access`).
+ * @typedef {{ path: string, file?: true, write?: true }} ReadFolder
  * @typedef {object} PolicyPayload
  * @property {number} revision
  * @property {ToolPermissionMode} mode
@@ -95,8 +97,8 @@ function defaultPayload() {
     workspaceModes: {},
     workspaceHosts: {},
     globalHosts: [],
-    // What may be read outside the open folder without a card (#1461): per
-    // workspace (root → entries) and in every workspace.
+    // What may be read — and, since #1519, written — outside the open folder
+    // without a card (#1461): per workspace (root → entries) and in every one.
     workspaceReadFolders: {},
     globalReadFolders: [],
     // New workspaces start with the sandbox off (#1119); `knownWorkspaces` are
@@ -164,10 +166,11 @@ function normalizeWorkspaceHosts(value) {
 }
 
 /**
- * Read folders (#1461): absolute paths, each once, a file marked as one.
- * Whether a path may be read at all is checked where it is used — against
- * the same lines the cards keep — so a list edited by hand opens nothing a
- * card could not.
+ * Kept folders (#1461): absolute paths, each once, a file marked as one and,
+ * since #1519, a writable one marked as that. Whether a path may be opened at
+ * all — and for writing in particular — is checked where it is used, against
+ * the same lines the cards keep, so a list edited by hand opens nothing a card
+ * could not.
  *
  * @param {unknown} value
  * @param {number} [max]
@@ -182,7 +185,11 @@ function normalizeReadFolders(value, max = MAX_GLOBAL_READ_FOLDERS) {
     const p = typeof entry?.path === 'string' ? entry.path : '';
     if (!p || p.length > 4096 || !isAbsolutePath(p)) continue;
     if (out.some((other) => other.path === p)) continue;
-    out.push(entry?.file === true ? { path: p, file: true } : { path: p });
+    /** @type {ReadFolder} */
+    const kept = { path: p };
+    if (entry?.file === true) kept.file = true;
+    if (entry?.write === true) kept.write = true;
+    out.push(kept);
   }
   return out.slice(0, max);
 }

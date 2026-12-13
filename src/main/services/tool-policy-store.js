@@ -1050,12 +1050,17 @@ function createToolPolicyStore({
 
   /**
    * Keeps files or folders outside the open folder readable without a card
-   * (#1461), for one workspace (`root`) or for every one (`root` null). A
-   * loosening: `safeStorage` and a receipt for exactly these paths and that
-   * scope. Whether a path may be granted at all is the caller's check
-   * (outside-access); this only stores. Paths already kept are no error.
+   * (#1461) — and, since #1519, writable — for one workspace (`root`) or for
+   * every one (`root` null). A loosening: `safeStorage` and a receipt for
+   * exactly these paths, that access and that scope. Whether a path may be
+   * granted at all, and for writing in particular, is the caller's check
+   * (outside-access); this only stores.
    *
-   * @param {unknown} rawFolders  `{ path, file? }` entries
+   * One call keeps one access, so the receipt names exactly what it opened.
+   * A path already kept is no error: the call replaces its entry, which is
+   * how a folder is raised from reading to writing and lowered back again.
+   *
+   * @param {unknown} rawFolders  `{ path, file?, write? }` entries, all of one access
    * @param {{ root?: string|null, confirmation?: Receipt }} [options]
    */
   async function addReadFolders(rawFolders, { root = null, confirmation = null } = {}) {
@@ -1065,11 +1070,18 @@ function createToolPolicyStore({
       if (folders.length === 0 || !Array.isArray(rawFolders) || folders.length !== rawFolders.length) {
         return { error: createMessage('permissions.readFolders.error.invalid') };
       }
+      // Mixed access in one call would leave the receipt saying less than the
+      // call does; the callers never mix.
+      const writes = folders.filter((f) => f.write === true).length;
+      if (writes !== 0 && writes !== folders.length) return { error: createMessage('permissions.readFolders.error.invalid') };
       if (!enc) return { error: createMessage('permissions.readFolders.error.needsEncryption') };
-      const subject = readFoldersSubject(folders.map((f) => f.path), root);
+      const subject = readFoldersSubject(folders.map((f) => f.path), root, writes > 0 ? 'write' : 'read');
       if (!confirmedBy(confirmation, CONFIRMATION_ACTIONS.READ_FOLDERS, subject)) return notConfirmed();
       const kept = root ? draft.workspaceReadFolders[root] || [] : draft.globalReadFolders;
-      const next = [...kept, ...folders.filter((f) => !kept.some((other) => other.path === f.path))];
+      const next = [
+        ...kept.map((entry) => folders.find((f) => f.path === entry.path) || entry),
+        ...folders.filter((f) => !kept.some((other) => other.path === f.path)),
+      ];
       const max = root ? MAX_WORKSPACE_READ_FOLDERS : MAX_GLOBAL_READ_FOLDERS;
       if (next.length > max) return { error: createMessage('permissions.readFolders.error.tooMany', { max }) };
       if (root) draft.workspaceReadFolders[root] = next;

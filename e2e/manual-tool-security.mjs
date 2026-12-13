@@ -2,7 +2,7 @@
 // and photographs Settings › Tools › Security in every state the decision
 // names — the open workspace with programs and hosts, one with the sandbox
 // off, a folder that is gone, All workspaces, the program dialog with
-// "Applies to", the host form with a refusal, the read folders (#1461), the line on Tools › Autonomy,
+// "Applies to", the host form with a refusal, the kept folders (#1461, #1519), the line on Tools › Autonomy,
 // the page reached from the folder shield, Windows (main's answer replaced,
 // since this runs on a Mac), and with `none` the page without an open folder.
 // Light and dark each. The native dialogs are answered "yes" by a stub in
@@ -130,6 +130,10 @@ try {
     await app.evaluate((_e, picks) => { globalThis.__picks.push(...picks); }, [reference, shared]);
     console.log('read here:', JSON.stringify(await api('addReadFolder', { scope: 'workspace' })));
     console.log('read everywhere:', JSON.stringify(await api('addReadFolder', { scope: 'global' })));
+    // One kept writable (#1519): the shared file a skill writes back to.
+    const contacts = await makeTempDir('snotra-shared-contacts-');
+    await app.evaluate((_e, picks) => { globalThis.__picks.push(...picks); }, [contacts]);
+    console.log('write everywhere:', JSON.stringify(await api('addReadFolder', { scope: 'global', write: true })));
     const dialogs = await app.evaluate(() => globalThis.__dialogs.map((d) => ({ message: d.message, detail: d.detail })));
     for (const d of dialogs) console.log('dialog:', JSON.stringify(d));
   }

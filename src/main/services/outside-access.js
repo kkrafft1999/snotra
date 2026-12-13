@@ -170,21 +170,32 @@ function createOutsideAccess({
   }
 
   /**
-   * Whether a file or folder may be kept readable for good (#1461): what a
+   * Whether a file or folder may be kept open for good (#1461): what a
    * card could offer as a wider level — so never a folder many programs
    * share (`~/Documents`, `/tmp` …) — and nothing that holds or lies in a
    * location with credentials.
    *
+   * Since #1519 it is asked for writing as well. Writing is held to the
+   * narrower write lines of `spellingAllowed`: on top of the above, never a
+   * file no tool should write (`.bashrc`, `.git/hooks` …), never the global
+   * skill or knowledge folders, and never a location with credentials even
+   * when it is named exactly — a shared folder a skill writes to is an
+   * ordinary folder, nothing of the system's.
+   *
    * @param {string} p
+   * @param {'read'|'write'} [access]
    */
-  async function isKeepable(p) {
+  async function isKeepable(p, access = 'read') {
     if (typeof p !== 'string' || !path.isAbsolute(p)) return false;
     const resolved = path.resolve(p);
     const shared = broadFolders(home);
     for (const spelling of await spellings(resolved)) {
       if (shared.has(spelling.length > 1 ? spelling.replace(/[\\/]+$/, '') : spelling)) return false;
     }
-    return isAllowed({ path: resolved, access: 'read' }, { exact: false });
+    const mode = access === 'write' ? 'write' : 'read';
+    // A writable folder is read there too; both lines have to hold.
+    if (mode === 'write' && !(await isAllowed({ path: resolved, access: 'read' }, { exact: false }))) return false;
+    return isAllowed({ path: resolved, access: mode }, { exact: false });
   }
 
   return { offer, isAllowed, isKeepable, expandHome: expand };

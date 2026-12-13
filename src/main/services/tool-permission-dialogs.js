@@ -251,25 +251,28 @@ function globalHostsDialog(hosts, t) {
 /**
  * Files or folders outside the open folder kept readable (#1461): for one
  * workspace — from a card or the settings — or, from the settings only, for
- * every workspace.
+ * every workspace. Since #1519 the same for a folder kept writable, which
+ * says plainly what else may change what lies there.
  *
  * @param {string[]} paths
  * @param {string|null} root  null: every workspace
  * @param {Translator} t
+ * @param {'read'|'write'} [access]
  * @returns {ConfirmationPrompt}
  */
-function readFoldersDialog(paths, root, t) {
-  const key = root ? 'workspace' : 'global';
+function readFoldersDialog(paths, root, t, access = 'read') {
+  const what = access === 'write' ? 'writeFolders' : 'readFolders';
+  const key = `permissionDialog.${what}.${root ? 'workspace' : 'global'}`;
   return {
     type: 'warning',
-    title: t(`permissionDialog.readFolders.${key}.title`),
-    message: t(`permissionDialog.readFolders.${key}.title`),
-    detail: t(`permissionDialog.readFolders.${key}.detail`, {
+    title: t(`${key}.title`),
+    message: t(`${key}.title`),
+    detail: t(`${key}.detail`, {
       paths: paths.join('\n'),
       root: root || '',
       place: menuPath(t.locale, SANDBOX_SETTING_PAGE),
     }),
-    buttons: [t(`permissionDialog.readFolders.${key}.confirm`), t('permissionDialog.cancel')],
+    buttons: [t(`${key}.confirm`), t('permissionDialog.cancel')],
     defaultId: 1,
     cancelId: 1,
   };
