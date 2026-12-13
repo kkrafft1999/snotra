@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Four changes to @anthropic-ai/sandbox-runtime, made after every install.
+ * Five changes to @anthropic-ai/sandbox-runtime, made after every install.
  *
  * **The ask callback (#792).** The runtime's network proxy asks the host
  * application about a connection that matches no rule — and passes host and
@@ -49,11 +49,23 @@
  * and spawn `which` only for a bare name. Without it a busy machine can fail
  * a sandboxed command at random.
  *
+ * **Chromium's rendezvous service (#1474).** At start a Chromium browser
+ * registers a Mach service of its own, `org.chromium.Chromium.
+ * MachPortRendezvousServer.<pid>`, and every child process it starts looks it
+ * up to receive its ports. The runtime's Seatbelt profile refuses both, and
+ * has no option for `mach-register` at all, so `chrome-headless-shell` (what
+ * Playwright and Puppeteer run headless) aborts at once. This allows
+ * registering and looking up that one name prefix in every run, nothing else:
+ * no other system service, and none of Google Chrome's own names — the app
+ * needs far more than this and stays out of reach. Without it a headless
+ * browser cannot start inside the macOS sandbox.
+ *
  * Nothing breaks when a line to patch is not there; the install only warns.
  * `test/sandbox-live-network.test.js`, `test/sandbox-log-monitor.test.js`,
- * `test/sandbox-ssh-relay.test.js` and `test/sandbox-which.test.js` fail in
- * that case, so that a runtime update that moved a line is noticed
- * instead of quietly losing what it was for.
+ * `test/sandbox-ssh-relay.test.js`, `test/sandbox-which.test.js` and
+ * `test/sandbox-chromium-rendezvous.test.js` fail in that case, so that a
+ * runtime update that moved a line is noticed instead of quietly losing what
+ * it was for.
  */
 
 const fs = require('fs');
@@ -74,6 +86,14 @@ const WHICH_IMPORT_PATCHED = `${WHICH_IMPORT_ANCHOR}\nimport { accessSync as sno
 const WHICH_ANCHOR = 'export function whichSync(bin) {';
 const WHICH_PATCHED = `${WHICH_ANCHOR}\n    const snotraPath = snotraAbsoluteExecutable(bin);\n    if (snotraPath) return snotraPath;`;
 const WHICH_MARKER = '// Added by Snotra, scripts/patch-sandbox-runtime.js (#1427).';
+
+const RENDEZVOUS_PREFIX = 'org.chromium.Chromium.MachPortRendezvousServer.';
+const RENDEZVOUS_ANCHOR = "        '; POSIX IPC - shared memory',";
+const RENDEZVOUS_PATCHED = "        '; Chromium rendezvous service - added by Snotra, scripts/patch-sandbox-runtime.js (#1474)',\n"
+  + `        '(allow mach-register (global-name-prefix "${RENDEZVOUS_PREFIX}"))',\n`
+  + `        '(allow mach-lookup (global-name-prefix "${RENDEZVOUS_PREFIX}"))',\n`
+  + "        '',\n"
+  + RENDEZVOUS_ANCHOR;
 
 function runtimeFile(name) {
   const entry = require.resolve('@anthropic-ai/sandbox-runtime');
@@ -257,6 +277,18 @@ function patchWhich(file = whichPath()) {
   return 'patched';
 }
 
+/**
+ * @param {string} [file]  the runtime's macos-sandbox-utils.js
+ * @returns {'patched'|'already'|'missing'}
+ */
+function patchChromiumRendezvous(file = monitorPath()) {
+  const source = fs.readFileSync(file, 'utf8');
+  if (source.includes(RENDEZVOUS_PATCHED)) return 'already';
+  if (source.split(RENDEZVOUS_ANCHOR).length !== 2) return 'missing';
+  fs.writeFileSync(file, source.replace(RENDEZVOUS_ANCHOR, RENDEZVOUS_PATCHED));
+  return 'patched';
+}
+
 const PATCHES = [
   {
     name: 'ask callback',
@@ -277,6 +309,11 @@ const PATCHES = [
     name: 'shell lookup',
     apply: () => patchWhich(),
     without: 'a slow `which` on a busy machine can fail a sandboxed command (#1427)',
+  },
+  {
+    name: 'chromium rendezvous',
+    apply: () => patchChromiumRendezvous(),
+    without: 'a headless browser cannot start inside the macOS sandbox (#1474)',
   },
 ];
 
@@ -303,4 +340,5 @@ module.exports = {
   patchLogMonitor, monitorPath, MONITOR_ANCHOR, MONITOR_PATCHED, snotraOnLogEntry,
   patchSshRelay, linuxPath, RELAY_ANCHOR, RELAY_PATCHED, snotraSshRelay,
   patchWhich, whichPath, WHICH_ANCHOR, WHICH_PATCHED, WHICH_IMPORT_PATCHED, snotraAbsoluteExecutable,
+  patchChromiumRendezvous, RENDEZVOUS_PREFIX, RENDEZVOUS_ANCHOR, RENDEZVOUS_PATCHED,
 };

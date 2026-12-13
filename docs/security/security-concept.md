@@ -1782,6 +1782,43 @@ Snotra's sandbox — as Claude Code does when the user starts it in a terminal.
 With its tools off it has nothing to act with but the model's answers, and
 those reach the machine only through Snotra's tools.
 
+### Revision: a headless browser in the macOS sandbox (#1474)
+
+Until #1474 no Chromium-based browser could start inside the macOS sandbox,
+and the model was told to work around nothing. Tried by hand on macOS 27:
+
+- **Google Chrome and the other browser apps stay out.** Chrome 159 needs its
+  default profile, the system temp folder, a Unix socket for its process
+  singleton, sysctls outside the runtime's list, and Mach services such as
+  the clipboard (`com.apple.pasteboard.1`), the window server and
+  `coreservicesd` — and with the first of those opened it still crashed in
+  three runs out of four. Opening the rest would hollow out the sandbox for
+  every run, so nothing of it is opened.
+- **`chrome-headless-shell` gets one rule.** The headless browser that
+  Playwright and Puppeteer install needs only Chromium's rendezvous service:
+  at start it registers `org.chromium.Chromium.MachPortRendezvousServer.<pid>`
+  and its child processes look it up. A fifth runtime patch
+  ([`patch-sandbox-runtime.js`](../../scripts/patch-sandbox-runtime.js)) adds
+  `mach-register` and `mach-lookup` for exactly that name prefix to every run's
+  Seatbelt profile; the runtime has no option for `mach-register`.
+  `test/sandbox-isolation.test.js` checks in a real run that the prefix may be
+  registered and that a neighbouring name, `org.chromium.Chromium.other.…`,
+  and any other name are still refused.
+- **What that rule exposes.** A process in the sandbox may register a
+  bootstrap name under that prefix in the user's namespace and look one up.
+  It reaches no system service through it; the worst it can do is take a
+  name a Chromium process outside the sandbox would want for the same
+  process id, which makes that process fail to start, not hand anything over.
+  Google Chrome registers under `com.google.Chrome.`, which stays closed.
+- **What the shell still cannot do.** It runs with `--no-sandbox`, because
+  Chromium's own Seatbelt sandbox cannot nest inside Snotra's; the whole
+  browser is inside Snotra's sandbox instead. It reads no keychain and no
+  profile (`--use-mock-keychain`, its own `--user-data-dir`), writes only the
+  workspace and the run's temp folder (`MAC_CHROMIUM_TMPDIR`), and reaches no
+  network: the sandbox's proxy needs a password the browser has no way to
+  pass. The tool description and the `<sandbox_blocked>` note say so to the
+  model.
+
 ## 10. Comparison with the official references
 
 Retrieved 2026-09-05. What the right-hand column adopts are Snotra decisions,

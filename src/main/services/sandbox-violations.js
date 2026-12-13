@@ -45,6 +45,25 @@ const PROXY_REQUEST = /^deny http-request (\S+) (\S+) \((.*)\)$/;
 const LINUX_LINE = /^deny (\S+) (\/.*)$/;
 
 /**
+ * A Chromium-based browser, by the name Seatbelt logs for its process (#1474).
+ * The kernel may cut a long name short (`Google Chrome He`), so the start of
+ * the name decides; `chrome` also covers `chrome-headless-shell`, and not
+ * `chrome_crashpad_handler`.
+ */
+const CHROMIUM_PROCESS = /^(?:Google Chrome|Chromium|chrome|Microsoft Edge|Brave Browser|Arc|Vivaldi|Opera)\b/i;
+
+/**
+ * Whether a refusal the model is told about came from a Chromium-based
+ * browser (#1474). Refused system services (`other`) do not count: a headless
+ * browser that works is refused a dozen of them on every run.
+ *
+ * @param {Violation|null} v
+ */
+function isChromiumRefusal(v) {
+  return !!v && v.kind !== KINDS.OTHER && CHROMIUM_PROCESS.test(v.process || '');
+}
+
+/**
  * Why the proxy refused a connection, as far as Snotra acts on it (#792).
  * With a live prompt in place the runtime no longer says "not on the allow
  * list": a connection nobody could be asked about — no single run to put it
@@ -70,7 +89,10 @@ const UNASKED_REASON = 'permission prompt failed';
  * @typedef {{ kind: string, target: string, count: number, folder?: boolean, operations: string[],
  *   reason?: string, allow?: string[] }} ViolationEntry
  *
- * @typedef {{ entries: ViolationEntry[], moreEntries: number, total: number, raw: string[] }} ViolationSummary
+ * `chromium`: a Chromium-based browser was among the programs refused (#1474).
+ *
+ * @typedef {{ entries: ViolationEntry[], moreEntries: number, total: number, raw: string[],
+ *   chromium?: true }} ViolationSummary
  */
 
 /**
@@ -335,8 +357,25 @@ function summarizeViolations(lines, { homeDir = '', isPermittedWrite, proxyPorts
     moreEntries: Math.max(0, entries.length - MAX_ENTRIES),
     total: relevant.length,
     raw: relevant.slice(-MAX_RAW_LINES),
+    ...(parsed.some(isChromiumRefusal) ? { chromium: /** @type {true} */ (true) } : {}),
   };
 }
+
+/**
+ * What the model is told when a Chromium-based browser was refused (#1474).
+ * Checked on macOS 27 with Chrome 159 and chrome-headless-shell 148 and 1228
+ * (Playwright's revision): the app needs the clipboard, the window server and
+ * more, and still crashes; the shell runs with Chromium's rendezvous service,
+ * which the runtime patch opens, and these switches. Its proxy needs a
+ * password the shell has no way to pass, so it reaches no network.
+ */
+const CHROMIUM_NOTE = 'A Chromium-based browser was refused. Google Chrome and the other browser apps (Chromium, Edge, '
+  + 'Brave) cannot run in the sandbox at all, whatever the switches. chrome-headless-shell can, for files in the '
+  + 'project folder (no network): MAC_CHROMIUM_TMPDIR="$TMPDIR" <path to chrome-headless-shell> --no-sandbox '
+  + '--use-mock-keychain --user-data-dir="$TMPDIR/chrome" --screenshot=out.png (or --print-to-pdf=out.pdf) '
+  + 'file://<absolute path>. Playwright keeps it under ~/Library/Caches/ms-playwright, Puppeteer under '
+  + '~/.cache/puppeteer. If it is not installed, or the task needs the network or the user\'s own browser '
+  + 'profile, tell the user instead.';
 
 /**
  * What the model reads about the refusals, in place of the runtime's raw
@@ -368,6 +407,8 @@ function describeForModel(summary) {
     'Do not work around it: no other location, tool, environment variable or setting to get past the sandbox. '
       + 'Tell the user what was blocked and why the task needs it.'
       + (hasNetwork ? ' A host the task really needs may be named in network_domains of a new call, which the user approves.' : ''),
+    // #1474: a browser app cannot run in the sandbox, the headless shell can.
+    ...(summary.chromium ? [CHROMIUM_NOTE] : []),
     '</sandbox_blocked>',
   ].join('\n');
 }

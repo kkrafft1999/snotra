@@ -457,3 +457,36 @@ test('time limit and "Stop" still end the whole process tree', async (t) => {
   assert.equal(stopped.aborted, true);
   assert.equal(await gone(), true, 'no sleep of the tree survives "Stop"');
 });
+
+test('a run may register Chromium\'s rendezvous service on macOS, and no other Mach name (#1474)', async (t) => {
+  if (process.platform !== 'darwin') {
+    t.skip('Seatbelt only');
+    return;
+  }
+  const ctx = await ready(t);
+  if (!ctx) return;
+  const python = childProcess.spawnSync('/bin/sh', ['-c', 'command -v python3'], { encoding: 'utf8' }).stdout.trim();
+  if (!python) {
+    t.skip('no python3 to call bootstrap_check_in with');
+    return;
+  }
+  // chrome-headless-shell checks in this name at start and aborts when it is
+  // refused; the runtime patch opens exactly this prefix (#1474).
+  await fs.writeFile(path.join(ctx.workspace, 'checkin.py'), [
+    'import ctypes, sys',
+    "lib = ctypes.CDLL('/usr/lib/libSystem.B.dylib')",
+    "bootstrap = ctypes.c_uint.in_dll(lib, 'bootstrap_port')",
+    'for name in sys.argv[1:]:',
+    '    port = ctypes.c_uint(0)',
+    "    print(name.rsplit('.', 1)[0], lib.bootstrap_check_in(bootstrap, name.encode(), ctypes.byref(port)))",
+  ].join('\n'));
+  const result = await run(ctx, 'python3 checkin.py org.chromium.Chromium.MachPortRendezvousServer.$$ '
+    + 'org.chromium.Chromium.other.$$ com.example.snotra.$$');
+  assert.equal(result.exitCode, 0, said(result));
+  // 0: checked in; 1100: BOOTSTRAP_NOT_PRIVILEGED, the sandbox refused it.
+  assert.deepEqual(result.stdout.trim().split('\n'), [
+    'org.chromium.Chromium.MachPortRendezvousServer 0',
+    'org.chromium.Chromium.other 1100',
+    'com.example.snotra 1100',
+  ]);
+});

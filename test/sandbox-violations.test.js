@@ -223,6 +223,55 @@ test('describeForModel: one line per resource and the instruction not to work ar
   assert.match(text, /network_domains of a new call/);
 });
 
+test('describeForModel: Google Chrome refused points to chrome-headless-shell (#1474)', () => {
+  // What Chrome 159 is refused first when started headless in the sandbox.
+  const s = summarizeViolations([
+    `Google Chrome(812) deny(1) file-write-create ${HOME}/Library/Application Support/Google/Chrome-headless/scoped_dirhTPkyW`,
+    'Google Chrome(812) deny(1) mach-lookup com.apple.windowserver.active',
+  ], { homeDir: HOME });
+  assert.equal(s.chromium, true);
+  const text = describeForModel(s);
+  assert.match(text, /Do not work around it/);
+  assert.match(text, /Google Chrome and the other browser apps \(Chromium, Edge, Brave\) cannot run in the sandbox at all/);
+  assert.match(text, /chrome-headless-shell can, for files in the project folder \(no network\)/);
+  assert.match(text, /MAC_CHROMIUM_TMPDIR="\$TMPDIR" <path to chrome-headless-shell> --no-sandbox --use-mock-keychain --user-data-dir="\$TMPDIR\/chrome"/);
+  assert.match(text, /~\/Library\/Caches\/ms-playwright[^]*~\/\.cache\/puppeteer/);
+  assert.match(text, /If it is not installed, or the task needs the network or the user's own browser profile, tell the user instead\.\n<\/sandbox_blocked>$/);
+});
+
+test('describeForModel: cut-short names, the headless shell and other Chromium browsers count (#1474)', () => {
+  for (const line of [
+    `Google Chrome He(813) deny(1) file-read-data ${HOME}/Library/Application Support/Google/Chrome/Local State`,
+    `chrome-headless-(814) deny(1) file-write-create /private/var/folders/xy/T/.org.chromium.Chromium.LY8uHx`,
+    `Chromium(815) deny(1) file-read-data ${HOME}/Library/Keychains/login.keychain-db`,
+    `Microsoft Edge(816) deny(1) file-read-data ${HOME}/Library/Application Support/Microsoft Edge/Local State`,
+    `Brave Browser H(817) deny(1) file-read-data ${HOME}/Library/Keychains/login.keychain-db`,
+    'chrome-headless-(818) deny(1) network-outbound remote:*:443',
+  ]) {
+    const s = summarizeViolations([line], { homeDir: HOME });
+    assert.equal(s.chromium, true, line);
+    assert.match(describeForModel(s), /chrome-headless-shell can/, line);
+  }
+});
+
+test('describeForModel: no browser note for other programs or refused system services alone (#1474)', () => {
+  for (const lines of [
+    // gh reading its token from the keychain needs an allowance's credential, not a browser.
+    [`gh(901) deny(1) file-read-data ${HOME}/Library/Keychains/login.keychain-db`],
+    // A script reading Chrome's cookies is just what the protection is for.
+    [`python3.12(902) deny(1) file-read-data ${HOME}/Library/Application Support/Google/Chrome/Default/Cookies`],
+    // Chrome's crash handler is no browser, and a proxy line names no process.
+    [`chrome_crashpad_handler(903) deny(1) file-write-create ${HOME}/Library/Application Support/Google/Chrome/Crashpad/x`],
+    ['deny network-outbound www.google.com:443 (host is not on the allow list)'],
+    // A headless shell that works is refused system services on every run; they are not listed.
+    ['x(1) deny(1) file-write-create /Users/me/x', 'chrome-headless-(904) deny(1) mach-lookup com.apple.pasteboard.1'],
+  ]) {
+    const s = summarizeViolations(lines, { homeDir: HOME });
+    assert.equal(s.chromium, undefined, lines.join(' | '));
+    assert.doesNotMatch(describeForModel(s), /chrome-headless-shell/, lines.join(' | '));
+  }
+});
+
 test('describeForModel: without a network refusal it does not mention network_domains', () => {
   const text = describeForModel(summarizeViolations(['x(1) deny(1) file-write-create /Users/me/x'], { homeDir: HOME }));
   assert.doesNotMatch(text, /network_domains of a new call/);

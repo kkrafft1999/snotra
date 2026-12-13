@@ -1977,7 +1977,11 @@ function createWorkspaceToolRegistry({
         + 'For a refused write or read in a run that failed the user is asked right away; if they allow it, the command runs a second '
         + 'time and sandbox_decision in the result says so. Do not work around a refusal with another location, '
         + 'tool, environment variable or setting: tell the user what was blocked. A host the task needs may go '
-        + 'into network_domains of a new call. The result says whether the '
+        + 'into network_domains of a new call. On macOS Google Chrome and the other browser apps cannot run in the '
+        + 'sandbox; chrome-headless-shell (Playwright keeps it under ~/Library/Caches/ms-playwright, Puppeteer under '
+        + '~/.cache/puppeteer) can, for files in the project folder and without network: MAC_CHROMIUM_TMPDIR="$TMPDIR" '
+        + '<it> --no-sandbox --use-mock-keychain --user-data-dir="$TMPDIR/chrome" --screenshot=out.png or '
+        + '--print-to-pdf=out.pdf file://<absolute path>. The result says whether the '
         + 'run was isolated and whether an allowance applied. Every run needs the user\'s approval, '
         + 'unless the user has allowed exactly this command line for the project folder.',
       shortDescriptionKey: 'tools.short.shell_execute',
