@@ -228,11 +228,19 @@ spacing and contrast set deliberately rather than approximated, keyboard
 operation and visible focus intact, WCAG 2.1 AA. Look at the running app or a
 mockup before calling it done.
 
+## Code of conduct
+
+Everyone taking part here — issues, pull requests, reviews, discussions — is
+expected to follow the [Code of Conduct](./CODE_OF_CONDUCT.md), the Contributor
+Covenant 2.1. It is short, and it comes down to treating the person on the
+other side as a person.
+
 ## Reporting security issues
 
-Please do not open a public issue for a vulnerability. Report it privately
-through GitHub's security advisories on the repository, or by email to the
-address on the maintainer's GitHub profile.
+Please do not open a public issue for a vulnerability.
+[`SECURITY.md`](./SECURITY.md) says where to report it instead, what a useful
+report contains, what you can expect in return, and which parts of the project
+are in scope.
 
 ## License
 

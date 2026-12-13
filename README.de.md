@@ -275,7 +275,11 @@ Die Einzelheiten stehen im [Sicherheitskonzept](docs/security/security-concept.m
 ## Mitwirken
 
 Voraussetzungen zum Bauen, Test-Befehle und die Branch-/PR-Konventionen stehen
-in [`CONTRIBUTING.md`](./CONTRIBUTING.md) (Englisch).
+in [`CONTRIBUTING.md`](./CONTRIBUTING.md) (Englisch). Wer hier mitmacht, hält
+sich an den [Verhaltenskodex](./CODE_OF_CONDUCT.md) (Englisch).
+
+Eine Sicherheitslücke gefunden? Bitte kein öffentliches Issue —
+[`SECURITY.md`](./SECURITY.md) (Englisch) beschreibt den privaten Weg.
 
 ## Lizenz
 
