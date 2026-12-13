@@ -404,3 +404,93 @@ test('"always for this workspace" on the card before reading outside stores the 
   assert.equal(settled.response, 'allow-workspace');
   assert.deepEqual(settled.sandboxPaths, ['/Users/u/Projects/reference']);
 });
+
+// ── Folders kept writable outside the open folder (#1519) ───────────────────
+
+test('a writable folder: its own dialog, stored with the write mark, shown in the overview', posixOnlyHandlers, async (t) => {
+  const { call, toolPolicyStore, dialogCalls } = await setup(t, { pickedFolder: '/Users/u/shared/contacts' });
+  const sender = makeSender();
+  const added = await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, sender, { scope: 'workspace', root: OPEN, write: true });
+  assert.equal(added.ok, true);
+  assert.equal(dialogCalls.at(-1).message, 'Keep this writable for this workspace?');
+  assert.match(dialogCalls.at(-1).detail, /may read AND CHANGE/);
+  assert.match(dialogCalls.at(-1).detail, /overwritten and deleted/);
+  assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders,
+    { [OPEN]: [{ path: '/Users/u/shared/contacts', write: true }] });
+  const overview = await call(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW, sender);
+  assert.deepEqual(overview.workspaces.find((ws) => ws.root === OPEN).readFolders,
+    [{ path: '/Users/u/shared/contacts', write: true }]);
+});
+
+test('a writable folder for every workspace: one dialog of its own, and the same folder can be lowered to reading again',
+  posixOnlyHandlers, async (t) => {
+    const { call, toolPolicyStore, dialogCalls } = await setup(t, { pickedFolder: '/opt/shared-notes' });
+    const sender = makeSender();
+    assert.equal((await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, sender, { scope: 'global', write: true })).ok, true);
+    assert.equal(dialogCalls.at(-1).message, 'Keep this writable in every workspace?');
+    assert.deepEqual((await toolPolicyStore.read()).globalReadFolders, [{ path: '/opt/shared-notes', write: true }]);
+    assert.equal((await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, sender, { scope: 'global' })).ok, true);
+    assert.deepEqual((await toolPolicyStore.read()).globalReadFolders, [{ path: '/opt/shared-notes' }],
+      'the same path is not kept twice, and reading replaces writing');
+  });
+
+test('what may not be kept writable is refused before anything is asked', posixOnlyHandlers, async (t) => {
+  // The read lines, plus the narrower write ones: a file no tool should write,
+  // and a place with credentials, which reading may name exactly but writing never.
+  for (const picked of ['/Users/u', '/Users/u/Documents', '/Users/u/.ssh', '/', '/Users/u/.bashrc', '/Users/u/shared/.git/hooks']) {
+    const { call, toolPolicyStore, dialogCalls } = await setup(t, { pickedFolder: picked });
+    const result = await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, makeSender(), { scope: 'workspace', root: OPEN, write: true });
+    assert.equal(result.ok, false, picked);
+    assert.equal(result.error.key, 'permissions.writeFolders.error.notAllowed', picked);
+    assert.equal(dialogCalls.length, 0, picked);
+    assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, {}, picked);
+  }
+});
+
+test('"always for this workspace" on the card before writing outside keeps the folder writable', posixOnlyHandlers, async (t) => {
+  const { call, toolPolicyStore, approvals, dialogCalls } = await setup(t);
+  const sender = makeSender(7);
+  await call(REQ.TOOL_APPROVAL_SUBSCRIBE, sender);
+  const target = '/Users/u/shared/contacts/kontakte.yaml';
+  const pending = approvals.requestApproval({ sessionId: 7, request: {
+    chatId: 'chat-1', tool: 'write_file', riskClasses: ['write'], checkpoint: 'sandbox',
+    sessionAllowed: true, workspaceAllowed: true, workspaceRoot: OPEN,
+    sandbox: {
+      before: true, command: '', run: { exitCode: null, durationMs: null, timedOut: false }, output: '', others: [], raw: [],
+      entries: [{ kind: 'write', target, count: 1, folder: false, allow: [target, '/Users/u/shared/contacts'] }],
+    },
+  } });
+  const dto = sender.sent.find((m) => m.channel === PUSH.TOOL_APPROVAL_REQUEST).payload;
+  assert.equal(dto.workspaceAllowed, true);
+  const answered = await call(REQ.TOOL_APPROVAL_RESPOND, sender, {
+    requestId: dto.requestId, response: 'allow-workspace', sandboxPaths: [target],
+  });
+  assert.equal(answered.ok, true);
+  assert.equal(answered.response, 'allow-workspace');
+  assert.equal(dialogCalls.at(-1).message, 'Keep this writable for this workspace?');
+  assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders,
+    { [OPEN]: [{ path: target, file: true, write: true }] }, 'exactly the one file the card named');
+  assert.equal((await pending).response, 'allow-workspace');
+});
+
+test('a card that reads and writes outside keeps nothing: one card, one access', posixOnlyHandlers, async (t) => {
+  const { call, toolPolicyStore, approvals } = await setup(t);
+  const sender = makeSender(7);
+  await call(REQ.TOOL_APPROVAL_SUBSCRIBE, sender);
+  const pending = approvals.requestApproval({ sessionId: 7, request: {
+    chatId: 'chat-1', tool: 'write_file', riskClasses: ['write'], checkpoint: 'sandbox',
+    sessionAllowed: true, workspaceAllowed: true, workspaceRoot: OPEN,
+    sandbox: {
+      before: true, command: '', run: { exitCode: null, durationMs: null, timedOut: false }, output: '', others: [], raw: [],
+      entries: [
+        { kind: 'write', target: '/Users/u/shared/out.md', count: 1, folder: false, allow: ['/Users/u/shared/out.md'] },
+        { kind: 'read', target: '/Users/u/shared/in.md', count: 1, folder: false, allow: ['/Users/u/shared/in.md'] },
+      ],
+    },
+  } });
+  const dto = sender.sent.find((m) => m.channel === PUSH.TOOL_APPROVAL_REQUEST).payload;
+  const answered = await call(REQ.TOOL_APPROVAL_RESPOND, sender, { requestId: dto.requestId, response: 'allow-workspace' });
+  assert.equal(answered.response, 'allow-once', 'nothing stored, so the card counts as a single approval');
+  assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, {});
+  assert.equal((await pending).response, 'allow-once');
+});

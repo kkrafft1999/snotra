@@ -124,19 +124,22 @@ function registerToolPermissionHandlers({
     return permissions.checkAllowanceFolder(result.filePaths[0]);
   });
 
-  // A read folder outside the open folder (#1461): picked natively here, so
-  // the renderer only names the scope, never the path.
+  // A folder outside the open folder kept readable (#1461) or writable
+  // (#1519): picked natively here, so the renderer only names the scope and
+  // the access, never the path.
   ipcMain.handle(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, async (event, rawScope) => {
     if (!permissions.canChooseReadFolders() || !dialog || typeof dialog.showOpenDialog !== 'function') {
       return createSettingsError(createMessage('permissions.readFolders.error.unavailable'));
     }
     const scope = rawScope && typeof rawScope === 'object' ? rawScope : {};
+    const write = scope.write === true;
     const t = createTranslator(getLocale());
+    const pick = write ? 'permissionDialog.writeFolders.pickTitle' : 'permissionDialog.readFolders.pickTitle';
     /** @type {import('electron').OpenDialogOptions} */
     const options = {
-      title: t('permissionDialog.readFolders.pickTitle'),
-      message: t('permissionDialog.readFolders.pickTitle'),
-      buttonLabel: t('permissionDialog.readFolders.pickButton'),
+      title: t(pick),
+      message: t(pick),
+      buttonLabel: t(write ? 'permissionDialog.writeFolders.pickButton' : 'permissionDialog.readFolders.pickButton'),
       properties: ['openDirectory'],
       ...(homeDir ? { defaultPath: homeDir } : {}),
     };
@@ -147,7 +150,9 @@ function registerToolPermissionHandlers({
     if (result?.canceled || !Array.isArray(result?.filePaths) || result.filePaths.length === 0) {
       return createSettingsError(createMessage('permissions.readFolders.error.noFolder'), 'cancelled');
     }
-    return permissions.addReadFolder(notifier(event.sender), { scope: scope.scope, root: scope.root, folderPath: result.filePaths[0] });
+    return permissions.addReadFolder(notifier(event.sender), {
+      scope: scope.scope, root: scope.root, folderPath: result.filePaths[0], write,
+    });
   });
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, async (event, rawPath, rawScope) =>
     permissions.removeReadFolder(notifier(event.sender), rawPath, rawScope));

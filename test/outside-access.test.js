@@ -37,6 +37,27 @@ function access(realPaths = {}) {
 const offered = async (a, absPath, isDirectory, mode) =>
   (await a.offer({ absPath, isDirectory, access: mode })).map((o) => `${o.file ? 'file' : 'folder'} ${o.path}`);
 
+test('what may be kept for good (#1461) and what may be kept writable (#1519)', posixOnly, async () => {
+  const a = access({ [`${HOME}/links/shared`]: '/opt/shared' });
+  for (const p of ['/opt/shared', `${HOME}/work/notes`, `${HOME}/links/shared`]) {
+    assert.equal(await a.isKeepable(p), true, p);
+    assert.equal(await a.isKeepable(p, 'write'), true, `${p} (write)`);
+  }
+  // Neither reading nor writing: the home folder and above, a folder many
+  // programs share, Snotra's own storage, a place with credentials.
+  for (const p of [HOME, '/', `${HOME}/Documents`, '/tmp', `${HOME}/Library/Application Support/Snotra AI`, `${HOME}/.ssh`]) {
+    assert.equal(await a.isKeepable(p), false, p);
+    assert.equal(await a.isKeepable(p, 'write'), false, `${p} (write)`);
+  }
+  // Readable, but never writable: the global skills, a folder around credentials,
+  // and files no tool should write.
+  for (const p of [`${HOME}/.snotra/skills`, `${HOME}/.snotra/skills/own`, `${HOME}/work/.bashrc`, `${HOME}/work/.git/hooks`]) {
+    assert.equal(await a.isKeepable(p, 'write'), false, `${p} (write)`);
+  }
+  assert.equal(await a.isKeepable(`${HOME}/.snotra/skills`), true, 'reading the skills is fine');
+  assert.equal(await a.isKeepable('not/absolute', 'write'), false);
+});
+
 test('a file is offered as itself and as its folder — never a folder many programs share', posixOnly, async () => {
   const a = access();
   assert.deepEqual(await offered(a, `${HOME}/Documents/move/plan.md`, false, 'read'),

@@ -373,13 +373,18 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     return block({ title: t(titleKey), count: own.length, hint: t(hintKey), resting: resting && own.length + inherited.length > 0, body, foot });
   }
 
-  /** A file or folder kept readable outside the open folder (#1461). */
+  /** A file or folder kept readable (#1461) or writable (#1519) outside the open folder. */
   function readFolderLine(folder, { root, inherited }) {
-    const line = el('li', 'settings-sandbox-line');
+    const line = el('li', 'settings-sandbox-line settings-sandbox-line--folder');
     const code = el('code', 'settings-sandbox-line__host', tildePath(folder.path, overview?.homeDir || ''));
     code.title = folder.path;
     line.append(code);
-    if (folder.file === true) line.append(el('span', 'allowance-tag', t('toolSecurity.readFolders.file')));
+    const tags = el('span', 'settings-sandbox-line__tags');
+    if (folder.file === true) tags.append(el('span', 'allowance-tag', t('toolSecurity.readFolders.file')));
+    // What it opens is said in words, never by colour or position alone.
+    tags.append(el('span', folder.write === true ? 'allowance-tag allowance-tag--write' : 'allowance-tag',
+      t(folder.write === true ? 'toolSecurity.readFolders.writable' : 'toolSecurity.readFolders.readable')));
+    line.append(tags);
     if (inherited) {
       line.append(inheritedChip(folder.path, `inherited-read:${folder.path}`));
     } else {
@@ -398,9 +403,10 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
   }
 
   /**
-   * Read folders (#1461): what the file tools and the runs may read outside
-   * the open folder without a card. They hold with the sandbox off too — the
-   * file tools use them either way — so they never rest.
+   * Kept folders (#1461, #1519): what the file tools and the runs may read —
+   * and, where a folder is kept writable, write — outside the open folder
+   * without a card. They hold with the sandbox off too, since the file tools
+   * use them either way, so they never rest.
    */
   function readFoldersBlock({ own, inherited = [], root }) {
     const scopeKey = root || ALL_WORKSPACES;
@@ -415,12 +421,15 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     const add = button('btn-secondary', t('toolSecurity.readFolders.add'), `read-add:${scopeKey}`);
     add.dataset.action = 'add-read-folder';
     if (busy.has(add.dataset.focus)) add.setAttribute('aria-disabled', 'true');
+    const addWrite = button('btn-secondary', t('toolSecurity.readFolders.addWritable'), `write-add:${scopeKey}`);
+    addWrite.dataset.action = 'add-write-folder';
+    if (busy.has(addWrite.dataset.focus)) addWrite.setAttribute('aria-disabled', 'true');
     return block({
       title: t(root ? 'toolSecurity.readFolders' : 'toolSecurity.readFolders.all'),
       count: own.length,
       hint: t(root ? 'toolSecurity.readFolders.hint' : 'toolSecurity.readFolders.allHint'),
       body,
-      foot: [add, statusSlot(`read:${scopeKey}`)],
+      foot: [add, addWrite, statusSlot(`read:${scopeKey}`)],
     });
   }
 
@@ -966,12 +975,14 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     await refresh();
   }
 
-  async function addReadFolder() {
+  /** @param {boolean} [write] keep it writable as well (#1519) */
+  async function addReadFolder(write = false) {
     const root = scopeRoot();
     const scopeKey = root || ALL_WORKSPACES;
-    const result = await run(`read-add:${scopeKey}`,
-      () => toolPermissions.addReadFolder({ scope: root ? 'workspace' : 'global', root }), `read:${scopeKey}`);
-    pendingFocus = `read-add:${scopeKey}`;
+    const focusKey = `${write ? 'write' : 'read'}-add:${scopeKey}`;
+    const result = await run(focusKey,
+      () => toolPermissions.addReadFolder({ scope: root ? 'workspace' : 'global', root, write }), `read:${scopeKey}`);
+    pendingFocus = focusKey;
     if (!result?.ok) {
       render();
       return;
@@ -1130,7 +1141,10 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
         closeHost(node.dataset.host).catch(failed);
         break;
       case 'add-read-folder':
-        addReadFolder().catch(failed);
+        addReadFolder(false).catch(failed);
+        break;
+      case 'add-write-folder':
+        addReadFolder(true).catch(failed);
         break;
       case 'remove-read-folder':
         removeReadFolder(node.dataset.path).catch(failed);

@@ -31,14 +31,22 @@ export function hasNoSandbox(overview) {
   return overview?.platformCapabilities?.executionSandbox === false || overview?.sandbox?.reason === 'platform';
 }
 
-/** "2 programs · 1 host", or '' when there is nothing. */
-export function countsText(programs, hosts, readFolders = 0) {
+/** "2 programs · 1 host · 1 writable folder", or '' when there is nothing. */
+export function countsText(programs, hosts, readFolders = 0, writeFolders = 0) {
   const parts = [];
   if (programs > 0) parts.push(tPlural('toolSecurity.meta.programs', programs, { count: programs }));
   if (hosts > 0) parts.push(tPlural('toolSecurity.meta.hosts', hosts, { count: hosts }));
-  // Read folders outside the open folder (#1461).
-  if (readFolders > 0) parts.push(tPlural('toolSecurity.meta.readFolders', readFolders, { count: readFolders }));
+  // Folders kept open outside the open folder (#1461); a writable one is
+  // counted on its own, since it is the wider right (#1519).
+  const reads = Math.max(0, readFolders - writeFolders);
+  if (reads > 0) parts.push(tPlural('toolSecurity.meta.readFolders', reads, { count: reads }));
+  if (writeFolders > 0) parts.push(tPlural('toolSecurity.meta.writeFolders', writeFolders, { count: writeFolders }));
   return parts.join(' · ');
+}
+
+/** How many of the kept folders are writable (#1519). */
+function writableCount(folders) {
+  return (Array.isArray(folders) ? folders : []).filter((f) => f && f.write === true).length;
 }
 
 function workspacesOf(overview) {
@@ -101,7 +109,8 @@ export function describeWorkspaceList(overview, selected, { released = new Set()
     tone: 'global',
     name: t('toolSecurity.all'),
     open: false,
-    meta: countsText(global.programs.length, global.hosts.length, global.readFolders.length) || t('toolSecurity.meta.nothing'),
+    meta: countsText(global.programs.length, global.hosts.length, global.readFolders.length, writableCount(global.readFolders))
+      || t('toolSecurity.meta.nothing'),
     title: t('toolSecurity.all.sub'),
     selected: selected === ALL_WORKSPACES,
   }];
@@ -110,7 +119,7 @@ export function describeWorkspaceList(overview, selected, { released = new Set()
     const hosts = Array.isArray(ws.hosts) ? ws.hosts.length : 0;
     const readFolders = Array.isArray(ws.readFolders) ? ws.readFolders.length : 0;
     let tone = 'on';
-    let meta = countsText(programs, hosts, readFolders) || t('toolSecurity.meta.onNothing');
+    let meta = countsText(programs, hosts, readFolders, writableCount(ws.readFolders)) || t('toolSecurity.meta.onNothing');
     if (ws.missing) {
       tone = 'missing';
       meta = t('toolSecurity.meta.missing');

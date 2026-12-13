@@ -962,8 +962,8 @@ function findUnsupportedAttachment(messages, sendBundle) {
  * @property {boolean} [encryptionAvailable]
  * @property {Record<string, string[]>} [workspaceHosts]
  * @property {string[]} [globalHosts]
- * @property {Record<string, Array<{ path: string, file?: true }>>} [workspaceReadFolders]
- * @property {Array<{ path: string, file?: true }>} [globalReadFolders]
+ * @property {Record<string, Array<{ path: string, file?: true, write?: true }>>} [workspaceReadFolders]
+ * @property {Array<{ path: string, file?: true, write?: true }>} [globalReadFolders]
  * @property {true} [unreadable]  the snapshot could not be read: every tool stays blocked
  */
 
@@ -2463,8 +2463,9 @@ function createChatEngine({
           // "For this workspace" (#946): only for connections, only where the
           // session is offered too, and only when it can be stored signed.
           // Since #1461 also on the card before reading outside the open
-          // folder — reading only, and nothing that may hold credentials:
-          // writing there stays an exception for the call or the session.
+          // folder — nothing that may hold credentials — and since #1519 on
+          // the card before writing there, which keeps the folder writable.
+          // A card that does both keeps nothing: one card, one access.
           //
           // Since #1471 also after a run that needed room to write: kept as a
           // program allowance for this workspace, bound to the program's file
@@ -2480,7 +2481,7 @@ function createChatEngine({
             && entries.some((e) => e.kind === 'write')
             && entries.every((e) => e.kind === 'write' || e.kind === 'network');
           const keepable = sandbox.before === true
-            ? entries.every((e) => e.kind === 'read' && e.sensitive !== true)
+            ? entries.every((e) => e.kind === 'read' && e.sensitive !== true) || entries.every((e) => e.kind === 'write')
             : entries.every((e) => e.kind === 'network') || keepsProgram;
           request.workspaceAllowed = request.sessionAllowed
             && !!workspaceRoot
@@ -3192,20 +3193,30 @@ function createChatEngine({
             ? policy.workspaceHosts[workspaceRoot]
             : []),
         ];
-        const writePaths = granted?.writePaths || [];
-        // Read folders kept for the workspace or every one (#1461) are
-        // readable inside the sandbox too; the sandbox checks each again.
-        const readPaths = [...new Set([...(granted?.readPaths || []), ...keptReadFolders(policy).map((f) => f.path)])];
+        const folders = keptReadFolders(policy);
+        // A folder kept writable (#1519) is writable inside the sandbox too,
+        // so a command or a Python run may put the shared file back. A single
+        // file kept writable is not: its folder is more than the user opened,
+        // and the file tools reach exactly that one name anyway.
+        const writePaths = [...new Set([
+          ...(granted?.writePaths || []),
+          ...folders.filter((f) => f.access === 'write' && !f.file).map((f) => f.path),
+        ])];
+        // Folders kept for the workspace or every one (#1461) are readable
+        // inside the sandbox too; the sandbox checks each again.
+        const readPaths = [...new Set([...(granted?.readPaths || []), ...folders.map((f) => f.path)])];
         const hosts = [...new Set([...kept, ...(granted?.hosts || [])])];
         if (!(writePaths.length || readPaths.length || hosts.length)) return null;
         return { writePaths, readPaths, hosts };
       }
 
       /**
-       * The files and folders kept readable outside the open folder (#1461):
-       * those of every workspace and those of this one.
+       * The files and folders kept open outside the open folder (#1461):
+       * those of every workspace and those of this one. Since #1519 an entry
+       * marked `write` is kept for writing, which includes reading; the
+       * planner holds every one to the lines again before it uses it.
        * @param {PolicyState} policy
-       * @returns {Array<{ path: string, file: boolean, access: 'read' }>}
+       * @returns {Array<{ path: string, file: boolean, access: 'read'|'write' }>}
        */
       function keptReadFolders(policy) {
         const own = workspaceRoot && Array.isArray(policy?.workspaceReadFolders?.[workspaceRoot])
@@ -3214,7 +3225,11 @@ function createChatEngine({
         const all = [...(Array.isArray(policy?.globalReadFolders) ? policy.globalReadFolders : []), ...own];
         return all
           .filter((f) => f && typeof f.path === 'string' && f.path)
-          .map((f) => ({ path: f.path, file: f.file === true, access: /** @type {'read'} */ ('read') }));
+          .map((f) => ({
+            path: f.path,
+            file: f.file === true,
+            access: /** @type {'read'|'write'} */ (f.write === true ? 'write' : 'read'),
+          }));
       }
 
       /**

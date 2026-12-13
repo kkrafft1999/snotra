@@ -32,7 +32,10 @@ const CONFIRMATION_ACTIONS = Object.freeze({
   WORKSPACE_HOSTS: 'workspace-hosts',
   /** Hosts open in every workspace (#1119) — subject: the hosts, sorted, one per line. */
   GLOBAL_HOSTS: 'global-hosts',
-  /** Files or folders outside the open folder kept readable (#1461) — subject: `readFoldersSubject`. */
+  /**
+   * Files or folders outside the open folder kept readable (#1461), or
+   * writable (#1519) — subject: `readFoldersSubject`, which carries the access.
+   */
   READ_FOLDERS: 'read-folders',
   /** New workspaces start with the sandbox off (#1119) — subject: ''. */
   NEW_WORKSPACE_SANDBOX_OFF: 'new-workspace-sandbox-off',
@@ -105,17 +108,20 @@ function globalHostsSubject(hosts) {
 }
 
 /**
- * What a confirmation of read folders is good for (#1461): exactly these
+ * What a confirmation of kept folders is good for (#1461): exactly these
  * paths, sorted, and — for one workspace — its root on the first line, so
  * a confirmation for one folder cannot be spent on another or on every
- * workspace.
+ * workspace. Since #1519 the access is part of it too, so that a
+ * confirmation for reading cannot be spent on writing.
  *
  * @param {string[]} paths
  * @param {string|null} [root]  null: every workspace
+ * @param {'read'|'write'} [access]
  */
-function readFoldersSubject(paths, root = null) {
+function readFoldersSubject(paths, root = null, access = 'read') {
   const list = [...paths].sort().join('\n');
-  return root ? `${root}\n${list}` : `*\n${list}`;
+  const scope = root ? `${root}` : '*';
+  return `${access === 'write' ? 'write' : 'read'}\n${scope}\n${list}`;
 }
 
 /**

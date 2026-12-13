@@ -733,3 +733,36 @@ test('read folders go with the sandbox resets and with "reset everything"', asyn
   assert.deepEqual(all.workspaceReadFolders, {});
   assert.deepEqual(all.globalReadFolders, []);
 });
+
+test('writable folders (#1519): the mark is kept, the receipt names the access, one call keeps one access', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-policy-'));
+  t.after(() => removeTempDir(dir));
+  const { readFoldersSubject } = require('../src/application/permissions/user-confirmation');
+  const seen = [];
+  const store = createToolPolicyStore({
+    confirmationReceipts: { redeem: (receipt, action, subject) => { seen.push([action, subject]); return receipt === 'ok'; } },
+    userDataPath: dir, secretStore: makeSafeStorage(true), fs, path, crypto, log: { warn() {} }, now: () => 1000,
+  });
+  const added = await store.addReadFolders([{ path: '/srv/shared', write: true }], { root: '/a', confirmation: 'ok' });
+  assert.equal(added.ok, true);
+  assert.deepEqual(added.workspaceReadFolders, { '/a': [{ path: '/srv/shared', write: true }] });
+  assert.deepEqual(seen.at(-1), ['read-folders', readFoldersSubject(['/srv/shared'], '/a', 'write')]);
+  assert.notEqual(readFoldersSubject(['/srv/shared'], '/a', 'write'), readFoldersSubject(['/srv/shared'], '/a'),
+    'a confirmation for reading is not good for writing');
+
+  // The same path again, this time for reading only: one entry, lowered.
+  const lowered = await store.addReadFolders([{ path: '/srv/shared' }], { root: '/a', confirmation: 'ok' });
+  assert.deepEqual(lowered.workspaceReadFolders, { '/a': [{ path: '/srv/shared' }] });
+  // And back up again, with the file mark carried along.
+  const raised = await store.addReadFolders([{ path: '/srv/shared', file: true, write: true }], { root: '/a', confirmation: 'ok' });
+  assert.deepEqual(raised.workspaceReadFolders, { '/a': [{ path: '/srv/shared', file: true, write: true }] });
+
+  const mixed = await store.addReadFolders([{ path: '/srv/one', write: true }, { path: '/srv/two' }], { root: '/a', confirmation: 'ok' });
+  assert.equal(mixed.ok, false);
+  assert.equal(mixed.error.key, 'permissions.readFolders.error.invalid');
+
+  const written = JSON.parse(await fs.readFile(path.join(dir, 'tool-policy.json'), 'utf8'));
+  const payload = written.payload ?? written;
+  assert.deepEqual(payload.workspaceReadFolders['/a'], [{ path: '/srv/shared', file: true, write: true }],
+    'the mark survives a round trip through the file');
+});

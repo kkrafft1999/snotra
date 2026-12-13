@@ -238,19 +238,32 @@ A host every run in a folder needs — your Git server, a package mirror — can
 
 Enter the host with its port, such as `api.example.com:443`, or as `*.example.com` for every host one level below. A domain that many unrelated sites share, such as `github.io`, is accepted host by host only. Click *Keep open* and confirm in the system dialog. The trash button next to a host closes it again, without a dialog.
 
-## Keep a folder readable
+## Keep a folder open outside the project
 
-[since 1.35] A folder outside the project you read from all the time — a shared reference folder, the docs of another repository — can be kept readable, so that no card asks about it. The file tools and every command and Python run may then read there, with everything below the folder; writing there still needs a card each time.
+[since 1.35] A folder outside the project you read from all the time — a shared reference folder, the docs of another repository — can be kept readable, so that no card asks about it. The file tools and every command and Python run may then read there, with everything below the folder.
 
-- **For one workspace**: choose *Always for this workspace* on the card before reading outside the project, see [A file outside the open folder](../approve-a-request/#a-file-outside-the-open-folder). Or, in *Settings › Tools › Security*, choose the folder and click *Add folder…* under *Readable outside the project*.
-- **For all workspaces**: choose *All workspaces* and click *Add folder…* under *Readable everywhere*. Only this page offers it, never a card.
+- **For one workspace**: choose *Always for this workspace* on the card before reading outside the project, see [A file outside the open folder](../approve-a-request/#a-file-outside-the-open-folder). Or, in *Settings › Tools › Security*, choose the folder and click *Add folder…* under *Folders outside the project*.
+- **For all workspaces**: choose *All workspaces* and click *Add folder…* under *Folders in every workspace*. Only this page offers it, never a card.
 
 Pick the folder in the system's folder dialog and confirm in the system dialog that follows. Never accepted: your home folder or anything above it, a disk's root, a folder many programs share such as `~/Documents` or `/tmp`, Snotra's own storage, and any folder that holds or lies in a place with credentials such as `~/.ssh` — the same lines as on the card. The trash button next to a folder takes it away again, without a dialog.
 
+### Keep a folder writable
+
+[since 1.37] A folder several workspaces share and Snotra is meant to keep up to date — a contact file a skill writes back to, notes a skill learns — can be kept **writable**. Without it, every such write stops the run with a card, and a skill that is supposed to remember something cannot do it while you are away.
+
+- **In the settings**: click *Add writable folder…* instead of *Add folder…*, in either scope. The system dialog that follows says plainly that files there can be overwritten and deleted.
+- **On the card**: a card that only writes outside the project offers *Always for this workspace* as well, and keeps exactly what you chose on it — the one file, or the folder around it.
+
+Each line in the list says what it opens: *Read*, or *Read and write*. Adding the same folder again with the other button changes it over; the trash button takes it away.
+
+**This is the one place where you hand Snotra a key to something outside your project, so keep it small.** A writable folder passes narrower lines than a readable one: on top of everything above, never the global skill and knowledge folders and never a file no tool should write, such as `.bashrc` or `.git/hooks`. Everything else is your call. Keep the folder the shared files actually live in, not the folder above it, and don't keep a folder another program depends on — anything that may run there can be changed there.
+
+A single **file** kept writable stays exactly that for the file tools. Commands and Python runs write only in a kept **folder**: for a single file, giving a run the folder around it would be more than you opened.
+
 ## Clean up
 
-- ***Reset sandbox for this workspace*** switches the sandbox of the chosen folder back on and removes its own programs, hosts and read folders. What applies in all workspaces stays. It asks nothing, since it only takes rights away.
-- ***Reset the sandbox everywhere***, under *All workspaces*, switches the sandbox back on in every workspace and for new ones, and removes every program and host allowance and every read folder, those for all workspaces included. It asks in a system dialog first.
+- ***Reset sandbox for this workspace*** switches the sandbox of the chosen folder back on and removes its own programs, hosts and kept folders. What applies in all workspaces stays. It asks nothing, since it only takes rights away.
+- ***Reset the sandbox everywhere***, under *All workspaces*, switches the sandbox back on in every workspace and for new ones, and removes every program and host allowance and every kept folder, those for all workspaces included. It asks in a system dialog first.
 - **A folder that is gone** stays in the list as *Folder missing* while settings for it are stored. Choose it and click *Remove settings*.
 
 ## If it doesn't work

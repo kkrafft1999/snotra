@@ -1148,25 +1148,31 @@ function createToolPermissionService({
   }
 
   /**
-   * Whether a file or folder may be kept readable (#1461): an absolute path
+   * Whether a file or folder may be kept open (#1461): an absolute path
    * the cards could offer as a wider level — never a folder many programs
    * share, anything that holds or lies in a location with credentials, the
    * home folder or above, Snotra's own storage — by the path as given and
-   * by realpath.
+   * by realpath. A writable one (#1519) passes the narrower write lines on
+   * top of that.
    *
-   * @param {{ path: string, file?: boolean }} folder
+   * @param {{ path: string, file?: boolean, write?: boolean }} folder
    */
   async function readFolderAllowed(folder) {
     if (!outsideAccess || !folder || typeof folder.path !== 'string') return false;
-    return outsideAccess.isKeepable(folder.path);
+    return outsideAccess.isKeepable(folder.path, folder.write === true ? 'write' : 'read');
   }
 
   /**
-   * "Always for this workspace" on the card before reading outside the open
+   * "Always for this workspace" on the card before reaching outside the open
    * folder (#1461): confirm natively, store what the card offered — the
    * chosen file or folder of each entry, checked against the open request
    * and the lines above — then answer the card. Like the hosts (#946), the
    * workspace is the one the run asked in; cancelling leaves the card open.
+   *
+   * Since #1519 a card that only writes keeps a writable folder the same
+   * way. One card keeps one access: a card that mixes reading and writing
+   * keeps nothing, so that the dialog and the receipt say exactly what the
+   * card did.
    *
    * @param {number} sessionId  the window's id
    * @param {Notify} notify
@@ -1179,25 +1185,32 @@ function createToolPermissionService({
     const sandbox = request.sandbox;
     const entries = sandbox?.entries;
     const root = typeof request.workspaceRoot === 'string' ? request.workspaceRoot : '';
-    if (request.workspaceAllowed !== true || !root || !Array.isArray(entries) || entries.length === 0
-      || entries.some((entry) => entry.kind !== 'read' || entry.sensitive === true)) {
+    if (request.workspaceAllowed !== true || !root || !Array.isArray(entries) || entries.length === 0) {
       return { stored: false };
     }
-    /** @type {Array<{ path: string, file?: true }>} */
+    const writes = entries.every((entry) => entry.kind === 'write');
+    const reads = entries.every((entry) => entry.kind === 'read' && entry.sensitive !== true);
+    if (!writes && !reads) return { stored: false };
+    /** @type {Array<{ path: string, file?: true, write?: true }>} */
     const folders = [];
     for (const [i, entry] of entries.entries()) {
       const pick = Array.isArray(sandboxPaths) ? sandboxPaths[i] : undefined;
       const chosen = pick !== undefined && entry.allow.includes(pick) ? pick : entry.allow[0];
       // Only the target itself can be a file; every wider choice is a folder.
       const file = chosen === entry.target && entry.folder !== true;
-      if (!(await readFolderAllowed({ path: chosen }))) return { error: createMessage('permissions.readFolders.error.notAllowed', { path: chosen }) };
-      if (!folders.some((f) => f.path === chosen)) folders.push(file ? { path: chosen, file: true } : { path: chosen });
+      /** @type {{ path: string, file?: true, write?: true }} */
+      const folder = { path: chosen };
+      if (file) folder.file = true;
+      if (writes) folder.write = true;
+      if (!(await readFolderAllowed(folder))) return { error: createMessage('permissions.readFolders.error.notAllowed', { path: chosen }) };
+      if (!folders.some((f) => f.path === chosen)) folders.push(folder);
     }
     const paths = folders.map((f) => f.path);
+    const access = writes ? 'write' : 'read';
     const confirmation = await confirmLoosening(
       CONFIRMATION_ACTIONS.READ_FOLDERS,
-      readFoldersSubject(paths, root),
-      readFoldersDialog(paths, root, createTranslator(getLocale())),
+      readFoldersSubject(paths, root, access),
+      readFoldersDialog(paths, root, createTranslator(getLocale()), access),
     );
     if (!confirmation) return { error: createMessage('approval.error.workspaceNotConfirmed'), code: 'cancelled' };
     if (!approvals.getPendingRequest?.(sessionId, requestId)) {
@@ -1210,25 +1223,33 @@ function createToolPermissionService({
   }
 
   /**
-   * A read folder from the settings (#1461), for one workspace or every one.
+   * A kept folder from the settings (#1461), for one workspace or every one.
    * The folder comes from the native picker in main, never from the
    * renderer; it is held to the same lines as a card and confirmed natively.
+   * `write` keeps it writable (#1519), which the lines and the dialog hold to
+   * a narrower set of places than reading.
    *
    * @param {Notify} notify
-   * @param {{ scope?: unknown, root?: unknown, folderPath: string }} raw
+   * @param {{ scope?: unknown, root?: unknown, folderPath: string, write?: unknown }} raw
    */
-  async function addReadFolder(notify, { scope, root: rawRoot, folderPath }) {
+  async function addReadFolder(notify, { scope, root: rawRoot, folderPath, write }) {
     const target = await allowanceScopeFor(scope, rawRoot);
     if (!target) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    const folder = { path: folderPath };
+    const writable = write === true;
+    /** @type {{ path: string, write?: true }} */
+    const folder = writable ? { path: folderPath, write: true } : { path: folderPath };
     if (!(await readFolderAllowed(folder))) {
-      return createSettingsError(createMessage('permissions.readFolders.error.notAllowed', { path: folderPath }));
+      return createSettingsError(createMessage(
+        writable ? 'permissions.writeFolders.error.notAllowed' : 'permissions.readFolders.error.notAllowed',
+        { path: folderPath },
+      ));
     }
     if (!(await canStoreLoosening())) return createSettingsError(createMessage('permissions.readFolders.error.needsEncryption'));
+    const access = writable ? 'write' : 'read';
     const confirmation = await confirmLoosening(
       CONFIRMATION_ACTIONS.READ_FOLDERS,
-      readFoldersSubject([folderPath], target.root),
-      readFoldersDialog([folderPath], target.root, createTranslator(getLocale())),
+      readFoldersSubject([folderPath], target.root, access),
+      readFoldersDialog([folderPath], target.root, createTranslator(getLocale()), access),
     );
     if (!confirmation) return createSettingsError(createMessage('permissions.readFolders.error.notAdded'), 'cancelled');
     const result = await toolPolicyStore.addReadFolders([folder], { root: target.root, confirmation });

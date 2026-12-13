@@ -13649,6 +13649,14 @@ select.modal-input {
   white-space: nowrap;
 }
 
+/* A folder kept writable (#1519): the one accent, never the colour alone — the
+   tag says "read and write" in words. */
+.allowance-tag--write {
+  border-color: var(--ds-blue-border);
+  background: var(--ds-blue-soft);
+  color: var(--ds-blue-strong);
+}
+
 #settings-allowance-empty {
   margin: 0 0 10px;
 }
@@ -14147,6 +14155,22 @@ select.modal-input {
 
 .settings-sandbox-line--grant {
   grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+/* A kept folder (#1461, #1519): path, what it opens, and the way to take it away. */
+.settings-sandbox-line--folder {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.settings-sandbox-line__tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.settings-sandbox-line__tags .allowance-tag {
+  margin-left: 0;
 }
 
 .settings-sandbox-line__text {
