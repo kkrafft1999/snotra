@@ -50,7 +50,7 @@ Kopiert wird die Nachricht so, wie sie geschrieben wurde, nicht so, wie sie auf 
 
 ![Die Frage „Wann kann ich die Bohnen draußen säen?“ und darunter die Antwort, eine kurze Liste mit drei Aussaatterminen. Die Maus steht auf der Antwort, und darunter steht der Kopieren-Button vor „Antwort in 4,2 Sek.“.](screenshots/copy-message.webp)
 
-[seit 1.37] Ein Codeblock in einer Antwort hat einen eigenen Kopieren-Button, oben rechts in seiner Ecke. Er erscheint, wenn die Maus auf dem Block steht oder *Tab* ihn erreicht. Ein Klick legt genau den Text dieses Blocks in die Zwischenablage — ohne die Markdown-Zäune drumherum —, praktisch für einen Befehl, eine Commit-Message oder einen Entwurf, den du woanders einfügen willst. Scrollt ein breiter Block zur Seite, bleibt der Button in seiner Ecke.
+[seit 1.36.1] Ein Codeblock in einer Antwort hat einen eigenen Kopieren-Button, oben rechts in seiner Ecke. Er erscheint, wenn die Maus auf dem Block steht oder *Tab* ihn erreicht. Ein Klick legt genau den Text dieses Blocks in die Zwischenablage — ohne die Markdown-Zäune drumherum —, praktisch für einen Befehl, eine Commit-Message oder einen Entwurf, den du woanders einfügen willst. Scrollt ein breiter Block zur Seite, bleibt der Button in seiner Ecke.
 
 ## Was dann passiert
 

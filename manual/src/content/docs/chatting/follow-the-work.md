@@ -50,7 +50,7 @@ What you get is the message as it was written, not as it looks on screen: an ans
 
 ![The question "When can I sow the beans outside?" and the answer below it, a short list of three sowing dates. The pointer rests on the answer, and under it the copy button stands before "Answered in 4.2 sec".](screenshots/copy-message.webp)
 
-[since 1.37] A code block in an answer has a copy button of its own, in its top right corner. It shows when the pointer rests on the block, or when *Tab* reaches it. One click puts exactly the text of that block on the clipboard — without the Markdown fences around it — which is handy for a command, a commit message or a draft you want to paste somewhere else. The button stays in its corner while a wide block scrolls sideways.
+[since 1.36.1] A code block in an answer has a copy button of its own, in its top right corner. It shows when the pointer rests on the block, or when *Tab* reaches it. One click puts exactly the text of that block on the clipboard — without the Markdown fences around it — which is handy for a command, a commit message or a draft you want to paste somewhere else. The button stays in its corner while a wide block scrolls sideways.
 
 ## What happens
 
