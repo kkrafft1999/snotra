@@ -4,6 +4,7 @@ const { createMessage } = require('../../shared/contracts/message');
 const { normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
 const { classifiedTaskKindId, isTaskKindId, wantsModelTaskKind } = require('../../shared/contracts/task-kind');
 const { estimateTaskKind } = require('./task-kind-estimate');
+const { contentWithSteps } = require('./history-steps');
 const { createTurnAnswer, applyTurnEvent, answerForCheckpoint, settleTurn } = require('./turn-messages');
 
 /**
@@ -161,7 +162,9 @@ function createConversationService({ engine, history, describeError = (error) =>
   /**
    * A stored chat's messages as the model is sent them: role, text and the
    * images, read back from where the history keeps them (#94) — the images
-   * of earlier turns go along as they did when the renderer held them.
+   * of earlier turns go along as they did when the renderer held them. An
+   * answer that ran steps carries a short note of them before its text
+   * (#1496): without it, the next turn forgets what it did.
    *
    * @param {string} chatId
    * @param {ChatMessage[]} messages
@@ -169,7 +172,7 @@ function createConversationService({ engine, history, describeError = (error) =>
   async function messagesForModel(chatId, messages) {
     return Promise.all(messages.map(async (message) => {
       /** @type {{ role: string, content: unknown, attachments?: unknown[] }} */
-      const out = { role: message.role, content: message.content ?? '' };
+      const out = { role: message.role, content: contentWithSteps(message) };
       const attachments = Array.isArray(message.attachments) ? message.attachments : [];
       if (attachments.length === 0) return out;
       out.attachments = await Promise.all(attachments.map(async (/** @type {any} */ attachment) => {
