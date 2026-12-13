@@ -37,7 +37,7 @@ You don't have to write the file yourself: ask Snotra to remember a rule — *re
 
 ## Change or remove a rule from the chat
 
-[since 1.37] A rule fired in the wrong situation, or is no longer wanted: tell Snotra in the chat. It changes your own rules (`~/.snotra/rules/`) and the project's (`.agents/rules/`), never the ones in `~/.agents/rules/`.
+[since 1.36.1] A rule fired in the wrong situation, or is no longer wanted: tell Snotra in the chat. It changes your own rules (`~/.snotra/rules/`) and the project's (`.agents/rules/`), never the ones in `~/.agents/rules/`.
 
 1. Say what should change — *the rule github-ssh should only apply when I am on the VPN*, *make the language rule apply always*, *drop the rule about ~/.ssh/config*, *remove the rules file github-ssh*.
 2. Snotra shows a card:
@@ -47,7 +47,7 @@ You don't have to write the file yourself: ask Snotra to remember a rule — *re
 
 The card appears in every mode, *Auto* included. Every change and removal is listed under *Settings › Knowledge › Last changes*, where *Undo* puts the file back — a removed file included.
 
-[since 1.37] Snotra can also edit a rules file under `~/.snotra/rules/` directly with its file tools — for a larger rewrite, say. Each such write shows a card too, in every mode, with the file and what it will hold. Commands cannot write there at all.
+[since 1.36.1] Snotra can also edit a rules file under `~/.snotra/rules/` directly with its file tools — for a larger rewrite, say. Each such write shows a card too, in every mode, with the file and what it will hold. Commands cannot write there at all.
 
 ## What happens
 

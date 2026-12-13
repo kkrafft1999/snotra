@@ -26,7 +26,7 @@ Hast du eine Arbeitsweise einmal erklärt — wie du Protokolle geschrieben habe
 
 ## Ihn in jedem Ordner nutzen
 
-[seit 1.30] Bitte Snotra, sich den Ablauf *für dich, in jedem Ordner* zu merken. Es schreibt einen Skill aus einer `SKILL.md` nach `~/.snotra/skills/` — auf einer Karte, die den ganzen Skill zeigt oder, bei einem Skill, den es schon gibt, die Änderungen gegenüber der Fassung, die er ersetzt. Befehle erreichen deine eigenen Skills und die System-Skills nicht, und [seit 1.37] die Datei-Tools schreiben unter `~/.snotra/skills/` nur hinter einer Karte, in jedem Modus — damit keine in einem Projekt versteckte Anweisung einen Skill unterbringen kann, der dann überall auftaucht, ohne dass du es siehst.
+[seit 1.30] Bitte Snotra, sich den Ablauf *für dich, in jedem Ordner* zu merken. Es schreibt einen Skill aus einer `SKILL.md` nach `~/.snotra/skills/` — auf einer Karte, die den ganzen Skill zeigt oder, bei einem Skill, den es schon gibt, die Änderungen gegenüber der Fassung, die er ersetzt. Befehle erreichen deine eigenen Skills und die System-Skills nicht, und [seit 1.36.1] die Datei-Tools schreiben unter `~/.snotra/skills/` nur hinter einer Karte, in jedem Modus — damit keine in einem Projekt versteckte Anweisung einen Skill unterbringen kann, der dann überall auftaucht, ohne dass du es siehst.
 
 Ein Skill aus mehreren Dateien — mit `references/` oder `scripts/` — bleibt im geöffneten Ordner. Um ihn in jedem Ordner zu nutzen, verschieb seinen Ordner selbst, in deinem Dateimanager, von `.agents/skills/` nach `~/.snotra/skills/`. So oder so: Hak den Skill unter *Einstellungen › Wissen* an, bevor er gilt.
 

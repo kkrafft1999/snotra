@@ -37,7 +37,7 @@ Du musst die Datei nicht selbst schreiben: Bitte Snotra, sich eine Regel zu merk
 
 ## Eine Regel aus dem Chat ändern oder entfernen
 
-[seit 1.37] Eine Regel hat in der falschen Situation gegriffen oder wird nicht mehr gebraucht: Sag es Snotra im Chat. Es ändert deine eigenen Regeln (`~/.snotra/rules/`) und die des Projekts (`.agents/rules/`), nie die in `~/.agents/rules/`.
+[seit 1.36.1] Eine Regel hat in der falschen Situation gegriffen oder wird nicht mehr gebraucht: Sag es Snotra im Chat. Es ändert deine eigenen Regeln (`~/.snotra/rules/`) und die des Projekts (`.agents/rules/`), nie die in `~/.agents/rules/`.
 
 1. Sag, was sich ändern soll — *die Regel github-ssh soll nur gelten, wenn ich im VPN bin*, *lass die Sprachregel immer gelten*, *streich die Regel zu ~/.ssh/config*, *entfern die Regeldatei github-ssh*.
 2. Snotra zeigt eine Karte:
@@ -47,7 +47,7 @@ Du musst die Datei nicht selbst schreiben: Bitte Snotra, sich eine Regel zu merk
 
 Die Karte kommt in jedem Modus, auch in *Auto*. Jede Änderung und jedes Entfernen steht unter *Einstellungen › Wissen › Letzte Änderungen*, wo *Rückgängig* die Datei zurückholt — auch eine entfernte.
 
-[seit 1.37] Snotra kann eine Regeldatei unter `~/.snotra/rules/` auch direkt mit seinen Datei-Tools bearbeiten — etwa für eine größere Überarbeitung. Auch dann zeigt jedes Schreiben eine Karte, in jedem Modus, mit der Datei und dem, was sie danach enthält. Befehle können dort gar nicht schreiben.
+[seit 1.36.1] Snotra kann eine Regeldatei unter `~/.snotra/rules/` auch direkt mit seinen Datei-Tools bearbeiten — etwa für eine größere Überarbeitung. Auch dann zeigt jedes Schreiben eine Karte, in jedem Modus, mit der Datei und dem, was sie danach enthält. Befehle können dort gar nicht schreiben.
 
 ## Was dann passiert
 
