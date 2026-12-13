@@ -263,3 +263,25 @@ test('its results pass the secret protection and the sensitive-content check lik
   const sensitive = await adapter.execute('search_chats', { query: 'config line' }, context);
   assert.equal(sensitive.sensitive, true, 'escalated to read-sensitive like a file read');
 });
+
+// An archived chat (#1508) is put away, not hidden: it leaves the history
+// column, the folder's limit and the remote chat list, but the model still
+// finds it. Archiving tidies the column, it does not take knowledge out of
+// reach — decided by the user on 2026-12-13 (#1514). This test is what keeps
+// a later change from filtering it out of the search by accident.
+test('an archived chat is still found and still readable', async (t) => {
+  const { call, save, chatHistory, folderA } = await setup(t);
+  await save('live', folderA, 'We moved the release marker to the top.');
+  await save('old', folderA, 'The watering schedule for the raised beds is weekly.');
+  assert.deepEqual(found(await call({ query: 'watering schedule' })), ['old']);
+
+  assert.deepEqual(await chatHistory.setArchived('old', true), { ok: true, archived: true });
+  assert.deepEqual((await chatHistory.listForActiveFolder()).sessions.map((s) => s.id), ['live'],
+    'out of the history column');
+
+  assert.deepEqual(found(await call({ query: 'watering schedule' })), ['old'],
+    'and still found by the model');
+  const read = await call({ chat: 'old' });
+  assert.equal(read.error, undefined, 'and still readable in full');
+  assert.equal(read.messages.length, 2);
+});
