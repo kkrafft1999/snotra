@@ -21,7 +21,7 @@ Click the rightmost button in the title bar, *Show chat history*. The history ap
 
 - **Start a new chat:** *New chat* at the top right of the chat [since 1.31] — there also while the history is hidden; a narrow chat column shows the pencil alone — the pencil at the top of the history column, *File › New Chat*, or `Cmd+N` / `Ctrl+N`.
 - **Go back to a chat:** click it in the history. It comes back with its messages, its model, its reasoning level and its mode.
-- **Delete a chat:** click the bin next to it and confirm *Delete this chat?* with *Delete*. Images you attached to it go with it.
+- **Delete a chat:** point at it and click the bin, the last of the three buttons, and confirm *Delete this chat?* with *Delete*. Images you attached to it go with it.
 - [since 1.30] **Keep a chat:** point at it and click the bookmark next to the bin, *Keep chat*. The bookmark stays filled; a kept chat is never removed to make room. Click it again to take the mark off.
 - [since 1.36.3] **Archive a chat:** point at it and click the box between the bookmark and the bin, *Archive chat*. The chat leaves the history at once — no question is asked, because nothing is lost.
 - [since 1.36.3] **Get a chat back out of the archive:** the box at the top of the history, *Archive*, opens the archive. Click *Restore* next to a chat and it is back in the history, with everything it had.
@@ -37,6 +37,7 @@ Click the rightmost button in the title bar, *Show chat history*. The history ap
 - [since 1.23] **Each chat shows what it cost.** Next to its time, the history shows the chat's estimated API cost, for example *~$0.42*. More on [See what a chat costs](../chat-cost/).
 - **A new chat starts fresh:** without the earlier conversation, without marks in the tree, in the folder's default mode.
 - [since 1.36.3] **An archived chat is put away, not deleted.** It keeps its messages, its model and its cost, and it is never removed to make room: like a chat marked *Keep*, it does not count towards the folder's 200. It is gone from the history column and from the chat list on your phone until you restore it.
+- [since 1.36.3] **The model still finds an archived chat.** Archiving tidies the history column; it does not put the chat out of reach. Ask about something from it and `search_chats` finds it like any other chat of the folder — which is the point of putting one away instead of deleting it.
 - [since 1.36.3] **Archiving the chat you are in starts a new one.** The chat moves to the archive and an empty chat takes its place, the same as deleting the open chat does. An answer that was still running stops.
 - [since 1.30] **Every folder keeps its 200 most recent chats.** Beyond that the oldest one goes when a new one is saved — chats you marked *Keep* stay and do not count. What you do in other folders never pushes this folder's chats out; chats without a folder count as a folder of their own.
 - [since 1.30] **Assigned chats belong to the open folder from then on:** they appear in its history and open like any other chat. A chat from a missing folder cannot be opened before you assign it.
