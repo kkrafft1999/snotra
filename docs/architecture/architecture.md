@@ -1606,9 +1606,23 @@ threw a run's result away as soon as another chat was opened.
 ### Delegated tasks ([#264](https://github.com/kkrafft1999/snotra/issues/264))
 
 The model can hand a self-contained job to a sub-agent with the built-in tool
-`delegate_task` (`{ title, prompt }`). The first slice runs it synchronously:
-the chat's run waits for the task like for any other tool call. Running in the
-background and several tasks at once are follow-ups (#1475, #1476).
+`delegate_task` (`{ title, prompt }`). The chat's run waits for its tasks like
+for any other tool call. Running in the background is a follow-up (#1475).
+
+- **Several at once ([#1476](https://github.com/kkrafft1999/snotra/issues/1476)):**
+  the tool-call loop is split into `prepareCall` (trace row, start line,
+  refusals), `executeCall` and `finishCall` (budget cut, tool message). A run
+  of consecutive `delegate_task` calls in one round is one batch: all start
+  lines go out first, the calls run concurrently through `task-slots.js`
+  (`DELEGATED_TASK_LIMITS.PARALLEL`, 3; a fourth task is `queued` until a slot
+  frees, and a stop or the chat's abort ends the wait), and the tool messages
+  are appended in the model's order once all are settled. Every other call
+  runs alone, in order. Each task of a batch carries `number`; its sub-run
+  passes `taskId` and `taskNumber` onto its approval requests (`requestCard`)
+  and sets `awaiting` on the task while a card waits. The renderer files
+  done lines and task events by call index (`callRows` in `ChatStream.js`)
+  instead of taking the last row, and the approval card carries
+  `data-task-id`, which the task card's *Go to approval* looks up.
 
 - **Engine:** `runToolCall` answers the call itself, like
   `propose_config_change`, and starts a second `runSend` with the prompt as

@@ -19,8 +19,12 @@ const { normalizeSessionCost } = require('./cost');
 
 const DELEGATE_TASK_TOOL = 'delegate_task';
 
-/** Where a task stands. `stopped` is the user's stop on the card. */
+/**
+ * Where a task stands. `stopped` is the user's stop on the card; `queued` is a
+ * task of a round that waits for one of the parallel slots (#1476).
+ */
 const DELEGATED_TASK_STATUS = Object.freeze({
+  QUEUED: 'queued',
   RUNNING: 'running',
   DONE: 'done',
   STOPPED: 'stopped',
@@ -44,6 +48,10 @@ const DELEGATED_TASK_LIMITS = Object.freeze({
   ID_CHARS: 64,
   /** Characters of the model's name. */
   MODEL_CHARS: 120,
+  /** Tasks of one round that run at the same time; the next one waits (#1476). */
+  PARALLEL: 3,
+  /** The highest number a task of a round is shown with. */
+  NUMBER_MAX: 99,
 });
 
 /** @type {Set<unknown>} */
@@ -63,6 +71,8 @@ const STATUS_VALUES = new Set(Object.values(DELEGATED_TASK_STATUS));
  * @property {DelegatedTaskStep[]} steps   at most `STEPS`, the latest ones
  * @property {number} stepCount            every step, also those not kept
  * @property {string} [model]              the model the task ran on (#1477)
+ * @property {number} [number]             its place in a round of several tasks, from 1 (#1476)
+ * @property {true} [awaiting]             a card below waits for the user's answer (#1476)
  * @property {string} [current]            the step running right now
  * @property {number} [startedAt]          epoch ms
  * @property {number} [durationMs]         once it ended
@@ -123,12 +133,18 @@ function normalizeDelegatedTask(value) {
   };
   const model = cleanText(raw.model, DELEGATED_TASK_LIMITS.MODEL_CHARS);
   if (model) task.model = model;
+  const number = raw.number;
+  if (Number.isInteger(number) && /** @type {number} */ (number) >= 1 && /** @type {number} */ (number) <= DELEGATED_TASK_LIMITS.NUMBER_MAX) {
+    task.number = /** @type {number} */ (number);
+  }
+  if (raw.awaiting === true && task.status === DELEGATED_TASK_STATUS.RUNNING) task.awaiting = true;
   const current = cleanText(raw.current, DELEGATED_TASK_LIMITS.STEP_CHARS);
   if (current && task.status === DELEGATED_TASK_STATUS.RUNNING) task.current = current;
   const startedAt = nonNegative(raw.startedAt);
   if (startedAt !== undefined) task.startedAt = startedAt;
   const durationMs = nonNegative(raw.durationMs);
-  if (durationMs !== undefined && task.status !== DELEGATED_TASK_STATUS.RUNNING) task.durationMs = durationMs;
+  const ended = task.status !== DELEGATED_TASK_STATUS.RUNNING && task.status !== DELEGATED_TASK_STATUS.QUEUED;
+  if (durationMs !== undefined && ended) task.durationMs = durationMs;
   const result = cleanText(raw.result, DELEGATED_TASK_LIMITS.RESULT_CHARS);
   if (result) task.result = result;
   const error = cleanText(raw.error, DELEGATED_TASK_LIMITS.ERROR_CHARS);

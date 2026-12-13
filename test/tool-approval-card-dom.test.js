@@ -459,3 +459,43 @@ test('invisible characters are marked where they sit and named above the preview
   page.request(dto('r3'));
   assert.equal(card('r3').querySelector('.chat-approval-card__warning--invisible') === null, true, 'nothing to say about plain text');
 }));
+
+test('cards of two parallel tasks name their task on top, and each answer goes to its own card (#1476)', withDom(async () => {
+  const page = await mountCards();
+  page.request(dto('r1', { task: 'Check sowing dates', taskId: 'task-a', taskNumber: 1 }));
+  page.request(dto('r2', { task: 'Update the bed plan', taskId: 'task-b', taskNumber: 2 }));
+  const first = card('r1');
+  const second = card('r2');
+  assert.equal(first.dataset.taskId, 'task-a');
+  assert.equal(second.dataset.taskId, 'task-b');
+  const tag = first.firstElementChild;
+  assert.ok(tag.classList.contains('chat-approval-card__task'), 'the task comes first');
+  assert.equal(tag.querySelector('.chat-approval-card__task-number').textContent, '1');
+  assert.equal(tag.querySelector('.chat-approval-card__task-number').getAttribute('aria-hidden'), 'true');
+  assert.equal(tag.textContent, '1Task 1: Task “Check sowing dates”');
+  // The group is named by its task first, then by its title.
+  const [tagId, titleId] = first.getAttribute('aria-labelledby').split(' ');
+  assert.equal(tagId, tag.id);
+  assert.equal(document.getElementById(titleId).classList.contains('chat-approval-card__title'), true);
+  assert.equal(second.querySelector('.chat-approval-card__task-number').textContent, '2');
+  // The old "From task" line is gone: the tag says it.
+  assert.ok(![...first.querySelectorAll('dt')].some((dt) => /task/i.test(dt.textContent)));
+
+  button('r2', 'allow-once').click();
+  await settle();
+  assert.deepEqual(page.calls, [['r2', 'allow-once']]);
+  page.resolve({ requestId: 'r2', response: 'allow-once' });
+  assert.equal(card('r2').dataset.state, 'allowed');
+  assert.equal(card('r1').dataset.state, 'pending', 'the other task still waits');
+}));
+
+test('a card of a single task names it without a number, in German too (#1476)', withDom(async () => {
+  const i18n = await importRenderer('', 'i18n.js');
+  i18n.setLocale('de');
+  const page = await mountCards();
+  page.request(dto('r1', { task: 'Tests laufen lassen', taskId: 'task-a' }));
+  const tag = card('r1').querySelector('.chat-approval-card__task');
+  assert.equal(tag.querySelector('.chat-approval-card__task-number'), null);
+  assert.equal(tag.textContent, 'Aufgabe „Tests laufen lassen“');
+  i18n.setLocale('en');
+}));

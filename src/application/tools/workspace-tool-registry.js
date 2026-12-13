@@ -2593,8 +2593,11 @@ function createWorkspaceToolRegistry({
         + 'broad work whose intermediate results you do not need yourself — searching many files, '
         + 'reading a dozen documents to find the relevant one, collecting facts from several pages — '
         + 'so that their output stays out of this conversation. Do not use it for a single read or '
-        + 'a quick question, and not for a change the user should follow step by step. Tasks run '
-        + 'one after another; a sub-agent cannot start tasks of its own. Its answer is cut to '
+        + 'a quick question, and not for a change the user should follow step by step. Several '
+        + 'delegate_task calls in one answer run at the same time, '
+        + `${DELEGATED_TASK_LIMITS.PARALLEL} at most, the rest as soon as one ends — so split `
+        + 'independent work into separate tasks and ask for them together; work that needs another '
+        + 'task\'s result goes into a later answer. A sub-agent cannot start tasks of its own. Its answer is cut to '
         + `${DELEGATED_TASK_LIMITS.RESULT_CHARS} characters, so ask for a concise result.`,
       shortDescriptionKey: 'tools.short.delegate_task',
       parameters: {

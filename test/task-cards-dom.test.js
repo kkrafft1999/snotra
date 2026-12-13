@@ -195,3 +195,81 @@ test('a task without a model keeps its line as before (#1477)', async () => {
     assert.equal(li.querySelector('.chat-task-model'), null);
   });
 });
+
+test('tasks of one round carry their number; a waiting one says so and can be stopped (#1476)', async () => {
+  await withDom(({ view, i18n }) => {
+    const li = message();
+    const { startedAt: _startedAt, ...waitingBase } = BASE;
+    view.syncTaskCards(li, [
+      row({ ...BASE, id: 'a', number: 1, status: 'running' }),
+      row({ ...waitingBase, id: 'd', number: 4, status: 'queued' }),
+    ]);
+    const [first, waiting] = li.querySelectorAll('.chat-task');
+    assert.equal(first.querySelector('.chat-task-number').textContent, '1');
+    assert.equal(first.querySelector('.chat-task-number').hidden, false);
+    assert.equal(first.querySelector('.chat-task-number').getAttribute('aria-hidden'), 'true');
+    // A screen reader hears the number with the title that names the card.
+    assert.equal(first.querySelector('.chat-task-title').textContent, `Task 1: ${BASE.title}`);
+    assert.equal(waiting.dataset.status, 'queued');
+    assert.equal(waiting.querySelector('.chat-task-pill').textContent, 'Waiting');
+    assert.equal(waiting.querySelector('.chat-task-current').textContent, 'Starts when another task is done');
+    assert.equal(waiting.querySelector('.chat-task-elapsed'), null, 'no time before it started');
+    assert.equal(waiting.querySelector('.chat-task-stop').hidden, false);
+    assert.equal(waiting.querySelector('.chat-task-to-approval').hidden, true);
+
+    i18n.setLocale('de');
+    try {
+      view.syncTaskCards(li, [row({ ...waitingBase, id: 'd', number: 4, status: 'queued' })]);
+      const card = li.querySelector('.chat-task');
+      assert.equal(card.querySelector('.chat-task-pill').textContent, 'Wartet');
+      assert.equal(card.querySelector('.chat-task-title').textContent, `Aufgabe 4: ${BASE.title}`);
+    } finally {
+      i18n.setLocale('en');
+    }
+  });
+});
+
+test('a task whose card waits below says so and leads to that card (#1476)', async () => {
+  await withDom(({ view }) => {
+    const li = message();
+    const approval = document.createElement('section');
+    approval.className = 'chat-approval-card';
+    approval.dataset.state = 'pending';
+    approval.dataset.taskId = 'b';
+    approval.tabIndex = -1;
+    const other = approval.cloneNode();
+    other.dataset.taskId = 'a';
+    li.append(other, approval);
+    view.syncTaskCards(li, [
+      row({ ...BASE, id: 'a', number: 1, status: 'running' }),
+      row({ ...BASE, id: 'b', number: 2, status: 'running', awaiting: true }),
+    ]);
+    const [, card] = li.querySelectorAll('.chat-task');
+    assert.equal(card.dataset.awaiting, 'true');
+    assert.equal(card.querySelector('.chat-task-pill').textContent, 'Needs you');
+    const go = card.querySelector('.chat-task-to-approval');
+    assert.equal(go.hidden, false);
+    assert.equal(go.tagName, 'BUTTON');
+    assert.equal(go.getAttribute('aria-label'), `Go to the approval for the task “${BASE.title}”`);
+    go.click();
+    assert.equal(document.activeElement, approval, 'the focus lands on this task\'s card, not the other one');
+
+    // Answered: the pill and the way to the card go.
+    view.syncTaskCards(li, [
+      row({ ...BASE, id: 'a', number: 1, status: 'running' }),
+      row({ ...BASE, id: 'b', number: 2, status: 'running' }),
+    ]);
+    assert.equal(card.dataset.awaiting, undefined);
+    assert.equal(card.querySelector('.chat-task-pill').textContent, 'Running');
+    assert.equal(go.hidden, true);
+  });
+});
+
+test('a task saved while it waited comes back as stopped (#1476)', () => {
+  const { startedAt: _startedAt, ...waitingBase } = BASE;
+  const stored = toolTraceEntryForStore(row({ ...waitingBase, status: 'queued', number: 3 }));
+  assert.equal(stored.task.status, 'stopped');
+  assert.equal(stored.task.number, 3);
+  const asking = toolTraceEntryForStore(row({ ...BASE, status: 'running', awaiting: true }));
+  assert.equal(asking.task.awaiting, undefined);
+});
