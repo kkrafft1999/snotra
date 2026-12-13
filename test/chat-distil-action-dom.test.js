@@ -30,6 +30,7 @@ async function setup({ locale = 'en', messages = QUESTION, inFlight = false, mod
     dom, document, appStore, distil, sent, button, DISTIL_MIN_TITLE_ROOM_PX,
     reason: document.getElementById('chat-distil-reason'),
     label: button.querySelector('.chat-distil-label'),
+    newChat: document.getElementById('btn-chat-new-header'),
   };
 }
 
@@ -110,8 +111,8 @@ test('in German the request and the reasons are German, addressing the user as d
   assert.equal(reason.textContent, 'Noch nichts abzuleiten: Dieser Chat hat keine Nachrichten.');
 });
 
-test('a header too narrow for the label shows only the icon; the tooltip then names the action', async () => {
-  const { document, distil, button, label, DISTIL_MIN_TITLE_ROOM_PX } = await setup();
+test('a header too narrow for either label shows two icons; the tooltip then names the action', async () => {
+  const { document, distil, button, label, newChat, DISTIL_MIN_TITLE_ROOM_PX } = await setup();
   const header = document.getElementById('chat-header');
   const pill = document.getElementById('btn-chat-kind');
   document.getElementById('chat-kind-wrap').classList.remove('hidden');
@@ -119,15 +120,72 @@ test('a header too narrow for the label shows only the icon; the tooltip then na
   width(label, 'scrollWidth', 130);
   width(pill, 'scrollWidth', 100);
 
-  // 130 px label + 44 px around it + 102 px pill leave the title less than the minimum.
-  width(header, 'clientWidth', 130 + 44 + 102 + DISTIL_MIN_TITLE_ROOM_PX - 1);
+  // 130 px label + 42 px of chrome around it, 32 px for New chat beside it as
+  // an icon and a 102 px pill leave the title less than the minimum.
+  const ICONS = 130 + 42 + 32 + 102 + DISTIL_MIN_TITLE_ROOM_PX;
+  width(header, 'clientWidth', ICONS - 1);
   distil.sync();
   assert.equal(button.classList.contains('chat-distil--compact'), true);
+  assert.equal(newChat.classList.contains('chat-new-header--compact'), true);
   assert.equal(button.title, 'Distil into knowledge…\nGo through this chat and propose what to keep — facts, rules, skills — one card at a time.');
   assert.equal(label.textContent, 'Distil into knowledge…', 'the label stays in the tree: the name does not change');
+  assert.equal(
+    newChat.querySelector('.chat-new-header-label').textContent,
+    'New chat',
+    'and so does New chat\u2019s: its name does not change either'
+  );
 
-  width(header, 'clientWidth', 130 + 44 + 102 + DISTIL_MIN_TITLE_ROOM_PX);
+  // One pixel more and Distil has its label back, New chat still an icon —
+  // the header as it stood before #1517.
+  width(header, 'clientWidth', ICONS);
   distil.sync();
   assert.equal(button.classList.contains('chat-distil--compact'), false);
+  assert.equal(newChat.classList.contains('chat-new-header--compact'), true);
   assert.equal(button.title, 'Go through this chat and propose what to keep — facts, rules, skills — one card at a time.');
+});
+
+test('New chat gives its label up first, and its own width says when (#1517)', async () => {
+  const { document, distil, button, label, newChat, DISTIL_MIN_TITLE_ROOM_PX } = await setup();
+  const header = document.getElementById('chat-header');
+  document.getElementById('chat-kind-wrap').classList.add('hidden');
+  const width = (element, prop, value) => Object.defineProperty(element, prop, { configurable: true, get: () => value });
+  const newChatLabel = newChat.querySelector('.chat-new-header-label');
+  width(label, 'scrollWidth', 130);
+  width(newChatLabel, 'scrollWidth', 60);
+
+  // Both labels: 130 + 42 for Distil, 60 + 42 for New chat.
+  const BOTH = 130 + 42 + 60 + 42 + DISTIL_MIN_TITLE_ROOM_PX;
+  // Distil's label with New chat as a 32 px icon.
+  const DISTIL_ONLY = 130 + 42 + 32 + DISTIL_MIN_TITLE_ROOM_PX;
+
+  width(header, 'clientWidth', BOTH);
+  distil.sync();
+  assert.equal(button.classList.contains('chat-distil--compact'), false);
+  assert.equal(newChat.classList.contains('chat-new-header--compact'), false);
+
+  // One pixel short: the shorter word goes first, the longer one stays.
+  width(header, 'clientWidth', BOTH - 1);
+  distil.sync();
+  assert.equal(button.classList.contains('chat-distil--compact'), false);
+  assert.equal(newChat.classList.contains('chat-new-header--compact'), true);
+  // Measured again in that state, the answer has to hold still: New chat is
+  // 32 px wide now, and measuring that width would say its label fits again.
+  distil.sync();
+  assert.equal(newChat.classList.contains('chat-new-header--compact'), true);
+
+  width(header, 'clientWidth', DISTIL_ONLY);
+  distil.sync();
+  assert.equal(button.classList.contains('chat-distil--compact'), false);
+  assert.equal(newChat.classList.contains('chat-new-header--compact'), true);
+
+  width(header, 'clientWidth', DISTIL_ONLY - 1);
+  distil.sync();
+  assert.equal(button.classList.contains('chat-distil--compact'), true);
+  assert.equal(newChat.classList.contains('chat-new-header--compact'), true);
+
+  // And all the way back up, in one step.
+  width(header, 'clientWidth', BOTH);
+  distil.sync();
+  assert.equal(button.classList.contains('chat-distil--compact'), false);
+  assert.equal(newChat.classList.contains('chat-new-header--compact'), false);
 });

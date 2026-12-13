@@ -15,16 +15,16 @@ Nichts; jeder Chat, in dem du eine Nachricht abschickst, wird gespeichert.
 
 Klick auf den Knopf ganz rechts in der Titelleiste, *Chat-Verlauf einblenden*. Der Verlauf erscheint als Spalte neben dem Chat, der neueste Chat zuerst. Er enthält nur die Chats des geöffneten Ordners: Jeder Ordner hat seine eigenen. Ein weiterer Klick blendet ihn wieder aus.
 
-![Die Chat-Spalte mit dem Chat „Überblick Gartenplaner“, daneben die Verlaufsspalte mit drei Chats — Überblick Gartenplaner, Abstand der Radieschen, Fruchtfolge fürs nächste Jahr — und oben dem Knopf „Neuer Chat“.](screenshots/history.webp)
+![Die Chat-Spalte mit dem Chat „Überblick Gartenplaner“ und dem Stift für einen neuen Chat oben rechts in ihrem Kopf, daneben die Verlaufsspalte mit drei Chats — Überblick Gartenplaner, Abstand der Radieschen, Fruchtfolge fürs nächste Jahr — und oben zwei Symbolen, dem Archiv und einem neuen Chat.](screenshots/history.webp)
 
 ## Schritte
 
-- **Einen neuen Chat beginnen:** *Neuer Chat* oben im Verlauf, der Stift oben rechts im Chat selbst [seit 1.31] — dort auch, wenn der Verlauf ausgeblendet ist —, *Datei › Neuer Chat* oder `Cmd+N` / `Strg+N`.
+- **Einen neuen Chat beginnen:** *Neuer Chat* oben rechts im Chat [seit 1.31] — dort auch, wenn der Verlauf ausgeblendet ist; ist die Chat-Spalte schmal, steht dort nur der Stift —, der Stift oben im Verlauf, *Datei › Neuer Chat* oder `Cmd+N` / `Strg+N`.
 - **Zu einem Chat zurückgehen:** Klick ihn im Verlauf an. Er kommt mit seinen Nachrichten, seinem Modell, seiner Reasoning-Stufe und seinem Modus zurück.
 - **Einen Chat löschen:** Klick auf den Papierkorb daneben und bestätige *Diesen Chat löschen?* mit *Löschen*. Bilder, die du angehängt hattest, verschwinden mit ihm.
 - [seit 1.30] **Einen Chat behalten:** Zeig auf ihn und klick auf das Lesezeichen neben dem Papierkorb, *Chat behalten*. Das Lesezeichen bleibt gefüllt; ein behaltener Chat wird nie entfernt, um Platz zu schaffen. Ein weiterer Klick nimmt die Markierung wieder weg.
 - [seit 1.36.3] **Einen Chat archivieren:** Zeig auf ihn und klick auf die Kiste zwischen Lesezeichen und Papierkorb, *Chat archivieren*. Der Chat verschwindet sofort aus dem Verlauf — gefragt wird nicht, denn verloren geht nichts.
-- [seit 1.36.3] **Einen Chat wieder aus dem Archiv holen:** *Archiv* oben im Verlauf, neben *Neuer Chat*, öffnet das Archiv. Ein Klick auf *Zurückholen* neben einem Chat stellt ihn mit allem, was er hatte, wieder in den Verlauf.
+- [seit 1.36.3] **Einen Chat wieder aus dem Archiv holen:** Die Kiste oben im Verlauf, *Archiv*, öffnet das Archiv. Ein Klick auf *Zurückholen* neben einem Chat stellt ihn mit allem, was er hatte, wieder in den Verlauf.
 - [seit 1.30] **Chats aus einem umbenannten Ordner zurückholen:** Gehören Chats zu einem Ordner, den es nicht mehr gibt, sagt ein Hinweis über der Liste, wie viele es sind, zum Beispiel *4 Chats aus Ordnern, die es nicht mehr gibt*. Klick auf *Ansehen*: Die Chats erscheinen nach dem Ordner gruppiert, in dem sie lagen. *Zuordnen* holt einen Chat in den gerade geöffneten Ordner, *Alle zuordnen* jeden Chat dieses alten Ordners.
 
 ![Die Verlaufsspalte. Oben der aufgeklappte Hinweis „4 Chats aus Ordnern, die es nicht mehr gibt“ mit dem alten Ordner „garten“ und drei Chats, jeder mit „Zuordnen“, und „Alle zuordnen“ neben dem Ordner; darunter „balkonkraeuter“ mit einem Chat. Unter dem Hinweis die Chats des Ordners; „Überblick Gartenplaner“ und „Fruchtfolge fürs nächste Jahr“ tragen ein gefülltes Lesezeichen.](screenshots/history-keep.webp)

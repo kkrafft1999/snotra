@@ -15,16 +15,16 @@ Nothing; every chat you send a message in is saved.
 
 Click the rightmost button in the title bar, *Show chat history*. The history appears as a column next to the chat, newest chat first. It holds the chats of the open folder only: every folder keeps its own. Click the button again to hide it.
 
-![The chat column with the chat "Garden Planner overview", and next to it the history column with three chats — Garden Planner overview, Spacing of the radishes, Crop rotation for next year — and the button "New chat" at the top.](screenshots/history.webp)
+![The chat column with the chat "Garden Planner overview" and the pencil for a new chat at the top right of its header, and next to it the history column with three chats — Garden Planner overview, Spacing of the radishes, Crop rotation for next year — and two symbols at the top, the archive and a new chat.](screenshots/history.webp)
 
 ## Steps
 
-- **Start a new chat:** *New chat* at the top of the history, the pencil at the top right of the chat itself [since 1.31] — there also while the history is hidden — *File › New Chat*, or `Cmd+N` / `Ctrl+N`.
+- **Start a new chat:** *New chat* at the top right of the chat [since 1.31] — there also while the history is hidden; a narrow chat column shows the pencil alone — the pencil at the top of the history column, *File › New Chat*, or `Cmd+N` / `Ctrl+N`.
 - **Go back to a chat:** click it in the history. It comes back with its messages, its model, its reasoning level and its mode.
 - **Delete a chat:** click the bin next to it and confirm *Delete this chat?* with *Delete*. Images you attached to it go with it.
 - [since 1.30] **Keep a chat:** point at it and click the bookmark next to the bin, *Keep chat*. The bookmark stays filled; a kept chat is never removed to make room. Click it again to take the mark off.
 - [since 1.36.3] **Archive a chat:** point at it and click the box between the bookmark and the bin, *Archive chat*. The chat leaves the history at once — no question is asked, because nothing is lost.
-- [since 1.36.3] **Get a chat back out of the archive:** *Archive* at the top of the history, next to *New chat*, opens the archive. Click *Restore* next to a chat and it is back in the history, with everything it had.
+- [since 1.36.3] **Get a chat back out of the archive:** the box at the top of the history, *Archive*, opens the archive. Click *Restore* next to a chat and it is back in the history, with everything it had.
 - [since 1.30] **Bring back chats from a renamed folder:** when chats belong to a folder that no longer exists, a note above the list says how many, for example *4 chats from folders that no longer exist*. Click *Review*: the chats appear grouped by the folder they were in. *Assign* moves one chat into the folder that is open now, *Assign all* every chat of that old folder.
 
 ![The history column. At the top the unfolded note "4 chats from folders that no longer exist" with the old folder "gardening" and three chats, each with "Assign", and "Assign all" next to the folder; below it "balcony-herbs" with one chat. Under the note the folder's own chats; "Garden Planner overview" and "Crop rotation for next year" carry a filled bookmark.](screenshots/history-keep.webp)
