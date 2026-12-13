@@ -9,7 +9,7 @@ Snotra entscheidet bei jedem Tool-Aufruf, ob er läuft, dich vorher fragt oder a
 
 ## Was du brauchst
 
-Einen Chat, in dem Snotra gefragt, nicht gefragt oder etwas abgelehnt hat. Das Tool-Protokoll über der Antwort zeigt, wie jeder Schritt ausgegangen ist — *abgelehnt*, *blockiert*, *verfallen* —, und wenn du mit der Maus über den Schritt fährst, siehst du die Einzelheiten: [Verfolgen, was Snotra tut](../../chatting/follow-the-work/).
+Einen Chat, in dem Snotra gefragt, nicht gefragt oder etwas abgelehnt hat. Das Tool-Protokoll in der Antwort zeigt, wie jeder Schritt ausgegangen ist — *abgelehnt*, *blockiert*, *verfallen* —, und wenn du mit der Maus über den Schritt fährst, siehst du die Einzelheiten: [Verfolgen, was Snotra tut](../../chatting/follow-the-work/).
 
 ## Warum fragt Snotra noch einmal, obwohl ich es erlaubt habe?
 

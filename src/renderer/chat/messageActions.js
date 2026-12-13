@@ -10,6 +10,7 @@
 // allow `navigator.clipboard` in the renderer.
 
 import { t } from '../i18n.js';
+import { answerTextOf, leadOf } from './turnGroups.js';
 
 /** How long the check mark stays on the button; a failure stays longer, to be read. */
 export const COPY_DONE_MS = 2000;
@@ -26,12 +27,14 @@ const CHECK_ICON_HTML = '<svg class="chat-msg-copy__check" viewBox="0 0 16 16" a
  * What Copy puts on the clipboard for a message, or null when it offers none:
  * the greeting is not part of the conversation, an answer still being written
  * is not finished, and a message of images alone has no text.
- * @param {{ content?: unknown, greeting?: boolean, streaming?: boolean }} message
+ * @param {{ content?: unknown, toolTrace?: unknown[], greeting?: boolean, streaming?: boolean }} message
  * @returns {string|null}
  */
 export function copyTextOf(message) {
   if (!message || message.greeting || message.streaming) return null;
-  const text = typeof message.content === 'string' ? message.content : '';
+  // An answer with text between its steps gives all of it (#1488).
+  const hasLeads = Array.isArray(message.toolTrace) && message.toolTrace.some((entry) => leadOf(entry));
+  const text = hasLeads ? answerTextOf(message) : typeof message.content === 'string' ? message.content : '';
   return text.trim() ? text : null;
 }
 

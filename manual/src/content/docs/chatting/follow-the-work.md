@@ -1,6 +1,6 @@
 ---
 title: Follow what Snotra does
-description: The tool log above each answer shows which files Snotra read, which it changed, and what it ran.
+description: The tool log in each answer shows which files Snotra read, which it changed, and what it ran.
 sidebar:
   order: 4
 ---
@@ -13,9 +13,11 @@ A chat in which Snotra used its tools — for most questions about the folder, i
 
 ## Read the tool log
 
-While Snotra works, the steps appear above the answer one by one: *File src/calendar.js read*, *File notes/spring-2026.md changed*. A line that is still running shows it; *Model is thinking …* stands there while the model works out its next step.
+While Snotra works, the steps appear one by one: *File src/calendar.js read*, *File notes/spring-2026.md changed*. A line that is still running shows it; *Model is thinking …* stands there while the model works out its next step.
 
-Once the answer is complete, the steps fold into one line that counts them, such as *2 files written · 2 files read*. Click it to unfold them again.
+[since 1.36] Text and steps stand in the order they came. When Snotra writes *I'll read the calendar first.*, reads two files and then writes on, you see that sentence, the two steps under it, and the next text below them. The steps between two texts form a group; the text after the last group is the answer itself. An answer from an earlier version keeps all its steps in one group above its text.
+
+Once the answer is complete, the steps of each group fold into one line that counts them, such as *2 files written · 2 files read*. Click it to unfold them again.
 
 ![An answer with its tool log unfolded: "2 files written · 2 files read", below it the four steps — src/calendar.js and plants.csv read, src/calendar.js and notes/spring-2026.md changed, each change with its count of added and removed lines — then the line "Changed:" with calendar.js and spring-2026.md, the answer text, and under it "Answered in 4.2 sec".](screenshots/tool-log.webp)
 
@@ -44,7 +46,7 @@ Nothing about what Snotra may do has changed: the next tool call is checked like
 
 [since 1.28] Rest the pointer on a message — your own question or one of Snotra's answers — and a copy button appears under it: on the right under a question, on the left under an answer, before its time. Click it and the whole message is on the clipboard; the button shows a check mark for a moment. With the keyboard, *Tab* reaches the button as well, and it shows as soon as it has the focus.
 
-What you get is the message as it was written, not as it looks on screen: an answer in Markdown, with its headings, lists, tables and code blocks intact; a question exactly as you typed it. The tool log, the time and a line such as *Sent from iPhone* are left out. An answer that is still being written has no button yet — it appears once the answer is finished.
+What you get is the message as it was written, not as it looks on screen: an answer in Markdown, with its headings, lists, tables and code blocks intact; a question exactly as you typed it. [since 1.36] An answer with text between its steps gives all of that text, one paragraph apart. The tool log, the time and a line such as *Sent from iPhone* are left out. An answer that is still being written has no button yet — it appears once the answer is finished.
 
 ![The question "When can I sow the beans outside?" and the answer below it, a short list of three sowing dates. The pointer rests on the answer, and under it the copy button stands before "Answered in 4.2 sec".](screenshots/copy-message.webp)
 

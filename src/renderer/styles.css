@@ -3274,6 +3274,23 @@ body {
   margin-top: 2px;
 }
 
+/* Text and steps in the order they came (#1488): every text the model wrote
+ * before some steps, then those steps folded into one line, then the next
+ * text. A text keeps the same 6px to the line below it as a line keeps to the
+ * text below it (the log's 4px and the text's 2px). */
+.chat-turn-history,
+.chat-turn-segment {
+  display: flow-root;
+}
+
+.chat-msg.assistant .chat-turn-lead {
+  margin-bottom: 6px;
+}
+
+.chat-turn-segment > .chat-approval-cards {
+  margin: 2px 0 6px;
+}
+
 /* Leerer Tool-Log ohne Schritte ausblenden (die Einzeiler-Zeile zählt nicht). */
 .chat-tool-log:not(:has(.chat-tool-lines > .chat-tool-line)) {
   display: none;

@@ -499,3 +499,36 @@ test('a card of a single task names it without a number, in German too (#1476)',
   assert.equal(tag.textContent, 'Aufgabe „Tests laufen lassen“');
   i18n.setLocale('en');
 }));
+
+test('a card stays at the group of its step when the answer goes on with new text and steps (#1488)', withDom(async () => {
+  const page = await mountCards();
+  const message = { id: 'm-1', toolTrace: [{ line: 'Editing', tool: 'edit_file', lead: 'I change the config.' }] };
+  page.cards.beginRun('chat-a', message);
+  page.request(dto('r1'));
+  page.resolve({ requestId: 'r1', response: 'allow-once' });
+
+  // The model writes on and runs another step: the answer is drawn again
+  // with the first group above, in a segment of its own.
+  message.toolTrace.push({ line: 'Reading', tool: 'read_file', lead: 'Now I check it.' });
+  const bubble = document.createElement('li');
+  bubble.className = 'chat-msg assistant';
+  const history = document.createElement('div');
+  history.className = 'chat-turn-history';
+  const segment = document.createElement('div');
+  segment.className = 'chat-turn-segment';
+  segment.dataset.turnGroup = '0';
+  history.append(segment);
+  const log = document.createElement('details');
+  log.className = 'chat-tool-log';
+  const text = document.createElement('div');
+  text.className = 'chat-md';
+  bubble.append(history, log, text);
+  document.getElementById('chat-messages').replaceChildren(bubble);
+  page.cards.mount(bubble, message);
+  assert.ok(segment.contains(card('r1')), 'with the first group, not under the last');
+
+  // A card of the step now running goes under the answer's own log.
+  page.request(dto('r2'));
+  assert.equal(card('r2').parentElement, bubble.querySelector(':scope > .chat-approval-cards'));
+  assert.equal(card('r2').parentElement.nextElementSibling, text, 'above the text');
+}));

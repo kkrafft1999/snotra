@@ -9,7 +9,7 @@ Snotra decides for every tool call whether it runs, asks you first or is refused
 
 ## What you need
 
-A chat in which Snotra asked, did not ask, or refused something. The tool log above the answer shows how each step ended — *denied*, *blocked*, *expired* — and a hover over the step gives the details: [Follow what Snotra does](../../chatting/follow-the-work/).
+A chat in which Snotra asked, did not ask, or refused something. The tool log in the answer shows how each step ended — *denied*, *blocked*, *expired* — and a hover over the step gives the details: [Follow what Snotra does](../../chatting/follow-the-work/).
 
 ## Why does Snotra ask again, although I allowed it?
 

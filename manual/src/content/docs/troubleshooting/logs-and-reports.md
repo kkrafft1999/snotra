@@ -17,7 +17,7 @@ The chat or the dialog where the problem showed, and for a report a GitHub accou
 | --- | --- |
 | A notice at the top of the window says *Something went wrong in the background.* | Snotra caught an error it did not expect and keeps running. The details are in the [log file](#the-log-file); *Copy diagnostics* in the notice puts what a report needs on the clipboard. |
 | The window turned blank, or a box says *The window stopped working* | Choose *Reload Window*. A reply that was still being written is lost; saved chats are kept. The log file says why the window stopped. |
-| A chat answer: a tool step failed, a command did nothing, a file was not changed | The tool log above the answer, and the box *The sandbox blocked …* under it: [Follow what Snotra does](../../chatting/follow-the-work/). |
+| A chat answer: a tool step failed, a command did nothing, a file was not changed | The tool log in the answer, and the box *The sandbox blocked …* under it: [Follow what Snotra does](../../chatting/follow-the-work/). |
 | The tool log itself shows something odd — a line stays empty, a step is missing | Press `Cmd+Shift+D` / `Ctrl+Shift+D`. Snotra copies the tool log diagnostics as JSON to the clipboard and says *Tool log diagnostics copied*. |
 | An error from the provider | The red box under your message: [When the model reports an error](../provider-errors/). |
 | The window shows something wrong or stops reacting | The log file first. For more, *View › Developer Tools*, the tab *Console*: errors are listed in red. |
