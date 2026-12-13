@@ -132,6 +132,23 @@ function buildGreetingMessage(workspaceRoot) {
  *
  * DOM-frei und exportiert, weil es keinen DOM-Test-Stack gibt (#78).
  */
+/**
+ * Which trace row each call of the running round has, per message (#1476):
+ * the delegated tasks of a round start one after another but end together,
+ * so a done line or a task event finds its row by its call, not as the last
+ * one. Kept beside the message, never in it: the message is saved.
+ *
+ * @type {WeakMap<object, Map<number, number>>}
+ */
+const callRows = new WeakMap();
+
+/** The trace row of `callIndex` in message `last`, or -1. */
+function callRowOf(last, callIndex) {
+  if (!Number.isInteger(callIndex)) return -1;
+  const row = callRows.get(last)?.get(callIndex);
+  return Number.isInteger(row) && row < last.toolTrace.length ? row : -1;
+}
+
 export function pickSessionToRestore(sessions, activeChatId) {
   const usable = Array.isArray(sessions)
     ? sessions.filter((s) => s && Number(s.messageCount) > 0)
@@ -1514,6 +1531,10 @@ export function initChatStream({
       if (pendingPos >= 0) last.pendingToolLines.splice(pendingPos, 1);
       else if (last.pendingToolLines.length > 0) last.pendingToolLines.shift();
       last.toolTrace.push(entry);
+      if (Number.isInteger(callIndex)) {
+        if (!callRows.has(last)) callRows.set(last, new Map());
+        callRows.get(last).set(callIndex, last.toolTrace.length - 1);
+      }
       // Which step is running lives in the message, not only in its row: a
       // chat opened again mid-run is drawn from the message (#320).
       last.toolRunning = true;
@@ -1523,7 +1544,9 @@ export function initChatStream({
       // Any finished step may have written an image — a program or a shell
       // command does so without a `fileWritten` event (#590).
       clearWorkspaceImageCache();
-      if (last.toolTrace.length > 0) last.toolTrace[last.toolTrace.length - 1] = entry;
+      const rowIndex = callRowOf(last, callIndex);
+      if (rowIndex >= 0) last.toolTrace[rowIndex] = entry;
+      else if (last.toolTrace.length > 0) last.toolTrace[last.toolTrace.length - 1] = entry;
       else last.toolTrace.push(entry);
       delete last.toolRunning;
       delete last.runningCallIndex;
@@ -1568,8 +1591,14 @@ export function initChatStream({
         syncMessageChanges(wrap.parentElement, last);
       }
     } else {
+      // A start ends the row before it — except where both are delegated
+      // tasks of one round, which run side by side (#1476).
       linesEl.querySelectorAll('.chat-tool-line--running').forEach((row) => {
-        setToolLineDone(row);
+        const rowCall = Number(row.dataset.callIndex);
+        const rowIndex = callRowOf(last, Number.isInteger(rowCall) ? rowCall : null);
+        const sideBySide = tool === DELEGATE_TASK_TOOL && rowIndex >= 0
+          && last.toolTrace[rowIndex]?.tool === DELEGATE_TASK_TOOL;
+        if (!sideBySide) setToolLineDone(row);
       });
       // Die passende vorläufige Zeile wird zur laufenden — sonst neue Zeile.
       const pendingRow = findPendingToolLine(linesEl, callIndex, true);
@@ -1614,11 +1643,14 @@ export function initChatStream({
       if (onScreen) updateStreamingChrome();
     }
     if (p.type === CHAT_PROGRESS_TYPES.TASK && p.task && typeof p.task === 'object') {
-      // Where a delegated task stands (#264): on its tool row, which is the
-      // running one — tasks run one after another, like every call.
-      const row = Array.isArray(last.toolTrace)
-        ? [...last.toolTrace].reverse().find((step) => step && typeof step === 'object' && step.tool === DELEGATE_TASK_TOOL)
-        : null;
+      // Where a delegated task stands (#264): on its tool row — the row of
+      // its call, as several of a round run at once (#1476).
+      const byCall = Array.isArray(last.toolTrace) ? callRowOf(last, p.callIndex) : -1;
+      const row = byCall >= 0 && last.toolTrace[byCall]?.tool === DELEGATE_TASK_TOOL
+        ? last.toolTrace[byCall]
+        : Array.isArray(last.toolTrace)
+          ? [...last.toolTrace].reverse().find((step) => step && typeof step === 'object' && step.tool === DELEGATE_TASK_TOOL)
+          : null;
       if (row) {
         row.task = p.task;
         if (onScreen) {

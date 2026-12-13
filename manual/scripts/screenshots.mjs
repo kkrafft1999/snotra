@@ -1371,6 +1371,67 @@ const MOTIFS = {
     },
   },
 
+  /**
+   * Two tasks of one answer run side by side (#1476), and both wait for an
+   * approval: the task cards carry their numbers and "Needs you", the cards
+   * below name their task by the same number.
+   */
+  'parallel-tasks': {
+    // As wide as the column goes: two task cards and a whole card have to fit.
+    prefs: { chatPanelWidth: 740 },
+    text: {
+      en: {
+        question: 'Extend the sowing calendar to summer and tick it off in my spring notes — do both at once.',
+        tasks: [
+          { marker: 'TASK-1476-A', title: 'Extend the calendar', prompt: 'TASK-1476-A In src/calendar.js let buildCalendar default to a season that ends in August.', key: 'calendar' },
+          { marker: 'TASK-1476-B', title: 'Tick off the notes', prompt: 'TASK-1476-B In notes/spring-2026.md mark the summer sowings as done.', key: 'notes' },
+        ],
+      },
+      de: {
+        question: 'Erweitere den Aussaatkalender auf den Sommer und hak das in meinen Frühjahrsnotizen ab – beides gleichzeitig.',
+        tasks: [
+          { marker: 'TASK-1476-A', title: 'Kalender erweitern', prompt: 'TASK-1476-A Lass erstelleKalender in src/kalender.js standardmäßig mit einer Saison bis August rechnen.', key: 'calendar' },
+          { marker: 'TASK-1476-B', title: 'Notizen abhaken', prompt: 'TASK-1476-B Markiere in notizen/fruehjahr-2026.md die Sommeraussaat als erledigt.', key: 'notes' },
+        ],
+      },
+    },
+    async setUp({ page, model, text, locale }) {
+      const summer = SUMMER[locale];
+      model.queueAnswer({
+        match: text.question,
+        toolCalls: text.tasks.map((task) => ({ name: 'delegate_task', arguments: { title: task.title, prompt: task.prompt } })),
+      });
+      for (const task of text.tasks) {
+        const edit = task.key === 'calendar'
+          ? { relative_path: summer.calendar, old_string: summer.calendarOld, new_string: summer.calendarNew }
+          : { relative_path: summer.notes, old_string: summer.notesOld, new_string: summer.notesNew };
+        // Task 2 asks a moment later, so that the card of task 1 comes first.
+        model.queueAnswer({ match: task.marker, toolCalls: [{ name: 'edit_file', arguments: edit }], ...(task.key === 'notes' ? { delayMs: 600 } : {}) });
+      }
+      // "Always ask" offers no session approval: the cards are shorter, and
+      // two task cards and a whole one of them fit the window.
+      await page.evaluate(() => window.electronAPI.setToolPermissionMode('ask-all'));
+      await poll(() => page.evaluate(() => document.getElementById('chat-tool-mode-wrap').dataset.mode === 'ask-all'),
+        { what: 'chat on "Always ask"' });
+      await send(page, text.question);
+      await poll(() => page.evaluate((selector) => document.querySelectorAll(selector).length === 2
+        && document.querySelectorAll('.chat-task[data-awaiting="true"]').length === 2, PENDING_CARD),
+      { timeoutMs: 30000, what: 'two tasks waiting on their cards' });
+      // Both task cards and the card of task 1 below: the other one is the
+      // same with the number 2. The previews stay folded, so that it fits.
+      await page.evaluate((selector) => {
+        for (const details of document.querySelectorAll(`${selector} details`)) details.open = false;
+        const first = [...document.querySelectorAll(selector)]
+          .find((card) => card.querySelector('.chat-approval-card__task-number')?.textContent === '1');
+        first.dataset.motif = 'first-card';
+        // The card ends right above the composer; the task cards sit above it.
+        first.scrollIntoView({ block: 'end' });
+      }, PENDING_CARD);
+      await page.mouse.move(0, 0);
+      return clipAround(page, ['.chat-tasks', '[data-motif="first-card"]'], 10);
+    },
+  },
+
   /** The filter above the tree, with what matches the typed letters. */
   'tree-filter': {
     text: { en: { typed: 'cal' }, de: { typed: 'kal' } },

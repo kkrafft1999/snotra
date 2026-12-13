@@ -22,6 +22,7 @@ const { DELEGATED_TASK_STATUS, normalizeDelegatedTask, summarizeSessionCost } = 
 export const TASK_STOP_EVENT = 'snotra:stop-task';
 
 const STATUS_KEYS = Object.freeze({
+  [DELEGATED_TASK_STATUS.QUEUED]: 'chat.task.status.queued',
   [DELEGATED_TASK_STATUS.RUNNING]: 'chat.task.status.running',
   [DELEGATED_TASK_STATUS.DONE]: 'chat.task.status.done',
   [DELEGATED_TASK_STATUS.STOPPED]: 'chat.task.status.stopped',
@@ -74,6 +75,9 @@ function buildCard(task) {
 
   const head = el('div', 'chat-task-head');
   const pill = el('span', 'chat-task-pill');
+  // Its number in a round of several (#1476), the same as on its approval cards.
+  const number = el('span', 'chat-task-number');
+  number.setAttribute('aria-hidden', 'true');
   const title = el('span', 'chat-task-title');
   title.id = titleId;
   const stop = el('button', 'chat-task-stop');
@@ -83,12 +87,23 @@ function buildCard(task) {
     stop.textContent = t('chat.task.stopping');
     stop.dispatchEvent(new CustomEvent(TASK_STOP_EVENT, { bubbles: true, detail: { taskId: card.dataset.taskId } }));
   });
-  head.append(pill, title, stop);
+  head.append(pill, number, title, stop);
 
   const meta = el('p', 'chat-task-meta');
   const current = el('span', 'chat-task-current');
   const facts = el('span', 'chat-task-facts');
-  meta.append(current, facts);
+  // While a card of the task waits below, a way to it (#1476).
+  const toApproval = el('button', 'chat-task-to-approval');
+  toApproval.type = 'button';
+  toApproval.addEventListener('click', () => {
+    const id = card.dataset.taskId;
+    const waiting = [...document.querySelectorAll('.chat-approval-card[data-state="pending"]')]
+      .find((node) => node instanceof HTMLElement && node.dataset.taskId === id);
+    if (!waiting) return;
+    waiting.scrollIntoView?.({ block: 'nearest' });
+    waiting.focus({ preventScroll: true });
+  });
+  meta.append(current, facts, toApproval);
 
   const error = el('p', 'chat-task-error');
   error.setAttribute('role', 'note');
@@ -115,18 +130,35 @@ function buildCard(task) {
 /** Puts the state of `task` into `card`, in place. */
 export function updateCard(card, task, now = Date.now()) {
   const running = task.status === DELEGATED_TASK_STATUS.RUNNING;
+  const queued = task.status === DELEGATED_TASK_STATUS.QUEUED;
+  const awaiting = running && task.awaiting === true;
   card.dataset.status = task.status;
+  if (awaiting) card.dataset.awaiting = 'true';
+  else delete card.dataset.awaiting;
   if (Number.isFinite(task.startedAt)) card.dataset.startedAt = String(task.startedAt);
 
   const pill = card.querySelector('.chat-task-pill');
-  pill.textContent = t(STATUS_KEYS[task.status]);
+  pill.textContent = t(awaiting ? 'chat.task.status.awaiting' : STATUS_KEYS[task.status]);
   // The status word is in the interface's language; screen readers say so.
   pill.lang = getLocale();
 
-  card.querySelector('.chat-task-title').textContent = task.title;
+  const number = card.querySelector('.chat-task-number');
+  number.textContent = task.number ? String(task.number) : '';
+  number.hidden = !task.number;
+  const title = card.querySelector('.chat-task-title');
+  title.replaceChildren();
+  if (task.number) title.append(el('span', 'visually-hidden', t('chat.task.numberLabel', { number: task.number })));
+  title.append(task.title);
+
+  const toApproval = card.querySelector('.chat-task-to-approval');
+  toApproval.hidden = !awaiting;
+  if (awaiting) {
+    toApproval.textContent = `${t('chat.task.toApproval')} ↓`;
+    toApproval.setAttribute('aria-label', t('chat.task.toApproval.label', { title: task.title }));
+  }
 
   const stop = card.querySelector('.chat-task-stop');
-  if (running) {
+  if (running || queued) {
     if (stop.hidden) stop.hidden = false;
     if (!stop.disabled) stop.textContent = t('chat.task.stop');
     stop.setAttribute('aria-label', t('chat.task.stop.label', { title: task.title }));
@@ -139,7 +171,7 @@ export function updateCard(card, task, now = Date.now()) {
   }
 
   const current = card.querySelector('.chat-task-current');
-  const currentText = running ? (task.current || t('chat.task.thinking')) : '';
+  const currentText = queued ? t('chat.task.queued') : running ? (task.current || t('chat.task.thinking')) : '';
   current.textContent = currentText;
   current.hidden = !currentText;
 

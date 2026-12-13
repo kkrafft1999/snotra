@@ -844,6 +844,8 @@ function sanitizeKnowledgeChange(raw) {
  * @property {boolean} [knowledge]  a card about a knowledge file (#1319)
  * @property {boolean} [knowledgeWarning]
  * @property {string} [task]  the title of the delegated task the step belongs to (#264)
+ * @property {string} [taskId]  that task's id (#1476)
+ * @property {number} [taskNumber]  its number in a round of several tasks (#1476)
  * @property {{ files: Array<{ path: string, status: string }> }} [knowledgeChange]
  * @property {Record<string, unknown>} [knowledgeCard]  a `remember` card (#1276)
  * @property {true} [alwaysAllowed]
@@ -879,6 +881,8 @@ function sanitizeKnowledgeChange(raw) {
  * @param {unknown} [request.knowledgeChange]  `knowledge` checkpoint: what a command changed
  * @param {unknown} [request.knowledgeCard]  a `remember` card (#1276)
  * @param {unknown} [request.task]  the title of the delegated task that asks (#264)
+ * @param {unknown} [request.taskId]  that task's id, which ties the card to the task's card (#1476)
+ * @param {unknown} [request.taskNumber]  its number in a round of several tasks (#1476)
  * @returns {ToolApprovalRequestDto}
  */
 function createToolApprovalRequestDto({
@@ -908,6 +912,8 @@ function createToolApprovalRequestDto({
   knowledgeChange,
   knowledgeCard,
   task,
+  taskId,
+  taskNumber,
 } = {}) {
   const classes = normalizeRiskClasses(riskClasses) || [];
   /** @type {ToolApprovalRequestDto} */
@@ -962,7 +968,14 @@ function createToolApprovalRequestDto({
     if (card) dto.knowledgeCard = card;
   }
   // A step of a delegated task says which task asks (#264).
-  if (typeof task === 'string' && task.trim()) dto.task = task.trim().slice(0, 120);
+  if (typeof task === 'string' && task.trim()) {
+    dto.task = task.trim().slice(0, 120);
+    // …and which of a round's tasks, so that the two cards belong together (#1476).
+    if (typeof taskId === 'string' && taskId && taskId.length <= 64) dto.taskId = taskId;
+    if (Number.isInteger(taskNumber) && /** @type {number} */ (taskNumber) >= 1 && /** @type {number} */ (taskNumber) <= 99) {
+      dto.taskNumber = /** @type {number} */ (taskNumber);
+    }
+  }
   const changeView = checkpoint === 'knowledge' ? sanitizeKnowledgeChange(knowledgeChange) : null;
   if (changeView) dto.knowledgeChange = changeView;
   // "Always allow this command in this workspace" (#121): whether the card

@@ -395,10 +395,11 @@ function toolTraceEntryForStore(entry, toolCategoryOf = null) {
   // What view_image showed (#1478): references into the attachment store.
   const images = normalizeViewedImages(fields.images);
   // A delegated task (#264): its steps as lines, its answer, its cost. One
-  // stored while it ran did not finish — kept as stopped, never as running.
+  // stored while it ran — or waited for its turn (#1476) — did not finish:
+  // kept as stopped, never as running, and no card of it waits any more.
   let task = normalizeDelegatedTask(fields.task);
-  if (task && task.status === DELEGATED_TASK_STATUS.RUNNING) {
-    const { current: _current, ...rest } = task;
+  if (task && (task.status === DELEGATED_TASK_STATUS.RUNNING || task.status === DELEGATED_TASK_STATUS.QUEUED)) {
+    const { current: _current, awaiting: _awaiting, ...rest } = task;
     task = { ...rest, status: DELEGATED_TASK_STATUS.STOPPED };
   }
   if (!tool && !skill && !permission && !round && !schema && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && !task && images.length === 0) return line;

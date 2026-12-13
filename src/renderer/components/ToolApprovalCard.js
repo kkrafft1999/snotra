@@ -715,6 +715,12 @@ export function initToolApprovalCards({
   }
 
   function buildCard(entry, view) {
+    const card = buildCardBody(entry, view);
+    markTask(card, entry.dto);
+    return card;
+  }
+
+  function buildCardBody(entry, view) {
     if (view.kind === 'config') return buildConfigCard(entry, view);
     if (view.kind === 'sandbox') return buildSandboxCard(entry, view);
     const requestId = entry.dto.requestId;
@@ -772,7 +778,6 @@ export function initToolApprovalCards({
     if (view.reason) fact(facts, t('approval.fact.reason'), view.reason);
     if (view.sensitive && view.providerLabel) fact(facts, t('approval.fact.recipient'), view.providerLabel);
     if (view.scopeNote) fact(facts, t('approval.fact.sessionScope'), view.scopeNote);
-    if (view.task) fact(facts, t('approval.fact.task'), view.task);
     fact(facts, t('approval.fact.mode'), view.modeLabel);
     card.appendChild(facts);
     if (remember) card.appendChild(remember.notes);
@@ -1017,6 +1022,29 @@ export function initToolApprovalCards({
         current.querySelector(`.chat-approval-card__actions button[data-response="${response}"]`)?.focus();
       }
     }
+  }
+
+  /**
+   * A card of a delegated task says which task asks, on top (#264, #1476):
+   * the task's number — the same as on its task card — and its title. The
+   * task card finds its waiting card by the task's id.
+   */
+  function markTask(card, dto) {
+    const title = typeof dto?.task === 'string' ? dto.task.trim() : '';
+    if (!title) return;
+    if (typeof dto.taskId === 'string' && dto.taskId) card.dataset.taskId = dto.taskId;
+    const tag = el('p', 'chat-approval-card__task');
+    tag.id = domId(dto.requestId, 'task');
+    if (Number.isInteger(dto.taskNumber)) {
+      const number = el('span', 'chat-approval-card__task-number', String(dto.taskNumber));
+      number.setAttribute('aria-hidden', 'true');
+      tag.append(number);
+      tag.append(el('span', 'visually-hidden', t('approval.task.numberLabel', { number: dto.taskNumber })));
+    }
+    tag.append(el('span', 'chat-approval-card__task-title', t('approval.task.tag', { title })));
+    card.prepend(tag);
+    const labelledBy = card.getAttribute('aria-labelledby');
+    card.setAttribute('aria-labelledby', labelledBy ? `${tag.id} ${labelledBy}` : tag.id);
   }
 
   function onRequest(dto) {

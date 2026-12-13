@@ -109,6 +109,12 @@ const { createSessionGrants } = require('../permissions/session-grants');
 const { buildApprovalRequest } = require('../permissions/approval-request');
 const { createBuiltinInjectionDetector } = require('./injection-detector');
 const { flagToolResult } = require('./injection-flagging');
+const { createTaskSlots } = require('./task-slots');
+
+/**
+ * A delegated task's place in a round of several (#1476).
+ * @typedef {{ number?: number, slots: ReturnType<typeof createTaskSlots> }} TaskSlot
+ */
 const { normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
 const {
   createSensitiveMarker,
@@ -1496,10 +1502,13 @@ function createChatEngine({
   /**
    * @param {{ sessionId: string|number, payload?: ChatSendPayload, onEvent?: ChatEventSink }} args
    * @param {{ value: ReturnType<typeof mergeSessionCost> }} turnCost
-   * @param {{ parentSignal: AbortSignal, stopSignal: AbortSignal, title: string, presetId?: string|null } | null} [sub]
+   * @param {{ parentSignal: AbortSignal, stopSignal: AbortSignal, title: string, presetId?: string|null,
+   *   taskId?: string, number?: number, onAwait?: (waiting: boolean) => void } | null} [sub]
    *   set when this run is a delegated task (#264): it belongs to the run that
    *   started it, ends with it, and is not a run of the chat of its own.
    *   `presetId` is the model entry it runs on, when not the chat's (#1477).
+   *   `taskId` and `number` go onto its approval cards, and `onAwait` hears
+   *   when one of them waits for the user (#1476).
    */
   async function runSend({ sessionId, payload, onEvent }, turnCost, sub = null) {
     const abortController = new AbortController();
@@ -2291,7 +2300,7 @@ function createChatEngine({
         if (approvals && typeof approvals.requestApproval === 'function' && approvals.isAvailable?.(sessionId, chatId)) {
           emit(onEvent, CHAT_ENGINE_EVENTS.PROGRESS, createPermissionProgressEvent(PERMISSION_PROGRESS_EVENTS.AWAITING, { callIndex, tool: toolName }));
           try {
-            outcome = await approvals.requestApproval({ sessionId, request, abortSignal });
+            outcome = await requestCard({ sessionId, request, abortSignal });
           } catch (error) {
             if (isAbortError(error)) throw error;
             outcome = { invalidated: true, reason: PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED };
@@ -2322,6 +2331,28 @@ function createChatEngine({
         return reset.ok
           ? `The command changed ${files}. ${how}: the files hold what they held before the command. Do not change them again without asking.`
           : `The command changed ${files}. ${how}, but not all of it could be put back: ${reset.failed.join('; ')}.`;
+      }
+
+      /**
+       * Puts a card in front of the user. A card of a delegated task says
+       * which task asks (#264) — with its number when the round ran several —
+       * and the task's own card shows that it waits for an answer (#1476).
+       *
+       * @param {{ sessionId: string|number, request: Record<string, any>, abortSignal?: AbortSignal }} ask
+       * @returns {Promise<import('../ports/tool-approval-port').ToolApprovalOutcome>}
+       */
+      async function requestCard(ask) {
+        if (!approvals) throw new Error('No approval port');
+        if (!sub) return approvals.requestApproval(/** @type {any} */ (ask));
+        ask.request.task = sub.title;
+        if (sub.taskId) ask.request.taskId = sub.taskId;
+        if (sub.number) ask.request.taskNumber = sub.number;
+        sub.onAwait?.(true);
+        try {
+          return await approvals.requestApproval(/** @type {any} */ (ask));
+        } finally {
+          sub.onAwait?.(false);
+        }
       }
 
       /**
@@ -2365,8 +2396,6 @@ function createChatEngine({
         // earlier or in this run — or the folder's own text showed a covert
         // signal (#1280, decision 11). A warning, never a block.
         if (request.knowledge === true && knowledgeWarningApplies()) request.knowledgeWarning = true;
-        // A step of a delegated task says so on its card (#264).
-        if (sub) request.task = sub.title;
         // What only the run knows about a `remember` card (#1276): whether the
         // target is switched off, and whether a new `always` rule still fits.
         if (request.knowledgeCard) Object.assign(request.knowledgeCard, knowledgeCardRunFacts(request.knowledgeCard));
@@ -2423,7 +2452,7 @@ function createChatEngine({
         let outcome;
         try {
           // A card about a waiting connection (#792) also ends when its command does.
-          outcome = await approvals.requestApproval({ sessionId, request, abortSignal: signal || abortSignal });
+          outcome = await requestCard({ sessionId, request, abortSignal: signal || abortSignal });
         } catch (error) {
           if (isAbortError(error)) throw error;
           outcome = { invalidated: true, reason: PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED };
@@ -2520,10 +2549,14 @@ function createChatEngine({
        * Its cost is the chat's cost. The chat's stop ends it; the card's stop
        * ends only the task, and the model hears that the user stopped it.
        *
-       * @param {{ entry: ToolTraceEntry, callIndex: number, args: ToolArguments }} call
+       * Several tasks of one round run side by side (#1476): `slot` carries
+       * the task's number in the round and the slots it shares with the
+       * others; without a free one it waits, shown as such on its card.
+       *
+       * @param {{ entry: ToolTraceEntry, callIndex: number, args: ToolArguments, slot?: TaskSlot | null }} call
        * @returns {Promise<ToolCallOutcome>}
        */
-      async function runDelegatedTask({ entry, callIndex, args }) {
+      async function runDelegatedTask({ entry, callIndex, args, slot = null }) {
         const title = typeof args?.title === 'string' ? args.title.replace(/\s+/g, ' ').trim() : '';
         const prompt = typeof args?.prompt === 'string' ? args.prompt.trim() : '';
         if (!title || !prompt) {
@@ -2565,7 +2598,6 @@ function createChatEngine({
         const taskId = `task-${Date.now().toString(36)}-${taskSequence}`;
         const stop = new AbortController();
         taskStops.set(taskId, { sessionId, chatId, controller: stop });
-        const startedAt = Date.now();
         /** @type {Record<string, any>} */
         const task = {
           id: taskId,
@@ -2573,8 +2605,8 @@ function createChatEngine({
           status: DELEGATED_TASK_STATUS.RUNNING,
           steps: [],
           stepCount: 0,
-          startedAt,
           ...(taskModel ? { model: taskModel } : {}),
+          ...(slot?.number ? { number: slot.number } : {}),
         };
         const publish = () => {
           const shown = normalizeDelegatedTask(task);
@@ -2582,7 +2614,37 @@ function createChatEngine({
           entry.task = shown;
           emit(onEvent, CHAT_ENGINE_EVENTS.PROGRESS, createTaskProgressEvent({ callIndex, task: shown }));
         };
+        // A task without a free slot waits for one; its stop and the chat's
+        // end the wait, and a task that never ran tells the model so.
+        if (slot && !slot.slots.tryTake()) {
+          task.status = DELEGATED_TASK_STATUS.QUEUED;
+          publish();
+          const took = await slot.slots.take([abortSignal, stop.signal]);
+          if (!took) {
+            taskStops.delete(taskId);
+            task.status = DELEGATED_TASK_STATUS.STOPPED;
+            publish();
+            if (abortSignal.aborted) throw createChatAbortError();
+            return {
+              content: JSON.stringify({
+                stopped: true,
+                message: 'The user stopped this task before it started. Do not start it again unless the user asks for it.',
+              }),
+            };
+          }
+          task.status = DELEGATED_TASK_STATUS.RUNNING;
+        }
+        const startedAt = Date.now();
+        task.startedAt = startedAt;
         publish();
+        // Cards of the task's steps that wait for the user show on its card.
+        let awaiting = 0;
+        const onAwait = (/** @type {boolean} */ waiting) => {
+          awaiting = Math.max(0, awaiting + (waiting ? 1 : -1));
+          if (awaiting > 0) task.awaiting = true;
+          else delete task.awaiting;
+          publish();
+        };
         // Of the sub-agent's events only its tool lines reach the card; its
         // text, phases and the rest stay with it.
         /** @type {ChatEventSink} */
@@ -2619,10 +2681,20 @@ function createChatEngine({
               onEvent: onTaskEvent,
             },
             taskCost,
-            { parentSignal: abortSignal, stopSignal: stop.signal, title, presetId: taskPresetId }
+            {
+              parentSignal: abortSignal,
+              stopSignal: stop.signal,
+              title,
+              presetId: taskPresetId,
+              taskId,
+              ...(slot?.number ? { number: slot.number } : {}),
+              onAwait,
+            }
           );
         } finally {
           taskStops.delete(taskId);
+          if (slot) slot.slots.give();
+          delete task.awaiting;
         }
         if (taskCost.value) {
           turnCost.value = mergeSessionCost(turnCost.value, taskCost.value);
@@ -2727,7 +2799,7 @@ function createChatEngine({
         /** @type {import('../ports/tool-approval-port').ToolApprovalOutcome} */
         let outcome;
         try {
-          outcome = await approvals.requestApproval({
+          outcome = await requestCard({
             sessionId,
             abortSignal,
             request: {
@@ -3251,10 +3323,10 @@ function createChatEngine({
        * Tool-Nachricht fürs Modell; `endRun` beendet den Lauf ohne weiteren
        * Provider-Request (verfallene Freigabe, Konzept §6).
        *
-       * @param {{ entry: ToolTraceEntry, callIndex: number, toolName: string, args: ToolArguments }} call
+       * @param {{ entry: ToolTraceEntry, callIndex: number, toolName: string, args: ToolArguments, slot?: TaskSlot | null }} call
        * @returns {Promise<ToolCallOutcome>}
        */
-      async function runToolCall({ entry, callIndex, toolName, args }) {
+      async function runToolCall({ entry, callIndex, toolName, args, slot = null }) {
         const policy = await readPolicySnapshot(chatId);
         if (policy.unreadable) {
           return {
@@ -3279,7 +3351,7 @@ function createChatEngine({
         // A delegated task runs a second loop of this engine (#264); its
         // steps go through this function one by one, under the same policy.
         if (toolName === DELEGATE_TASK_TOOL && !toolDisabled && !sub) {
-          return runDelegatedTask({ entry, callIndex, args });
+          return runDelegatedTask({ entry, callIndex, args, slot });
         }
         if (toolName === DELEGATE_TASK_TOOL && sub) {
           return { content: JSON.stringify({ error: 'A task cannot start tasks of its own; do the work yourself.' }) };
@@ -3794,11 +3866,17 @@ function createChatEngine({
           });
         }
 
-        for (let callIndex = 0; callIndex < toolCalls.length; callIndex += 1) {
+        /**
+         * A call of this round, from its tool line to the message the model
+         * gets: started (`prepareCall`), run (`executeCall`) and handed back
+         * (`finishCall`). The steps are apart so that the delegated tasks of a
+         * round can run side by side while their results still go back in
+         * the order the model asked (#1476).
+         *
+         * @param {number} callIndex
+         */
+        const prepareCall = (callIndex) => {
           const toolCall = toolCalls[callIndex];
-          if (abortSignal.aborted) {
-            return returnCancelledChat(onEvent, toolTrace, '', requestUsage, contextUsage, contextBreakdown);
-          }
           const toolName = toolCall.function?.name || 'tool';
           const args = parseToolArguments(toolCall.function?.arguments);
           const entry = tools.buildTraceEntry(toolName, args, traceExtraFor(toolName));
@@ -3812,58 +3890,59 @@ function createChatEngine({
           if (schemaViolations) entry.schema = schemaViolations;
           toolTrace.push(entry);
           emitToolLine(TOOL_LINE_PHASES.START, entry, { callIndex });
-
+          /** @type {string | null} */
+          let refused = null;
           if (!workspaceRoot && needsWorkspace(toolName)) {
-            emitToolLine(TOOL_LINE_PHASES.DONE, entry, { callIndex });
-            apiMessages.push({
-              role: 'tool',
-              tool_call_id: toolCall.id,
-              content: JSON.stringify({
-                error: `No workspace folder open; ${toolName} is unavailable without one.`,
-              }),
+            refused = JSON.stringify({
+              error: `No workspace folder open; ${toolName} is unavailable without one.`,
             });
-            continue;
+          } else if (isUnloadedTool(toolName)) {
+            // Without its schema the model guessed the arguments (#188). Refused
+            // before the policy, so no card asks about a call that cannot run.
+            refused = JSON.stringify({ error: mcpToolNotLoadedError(toolName) });
           }
-          // Without its schema the model guessed the arguments (#188). Refused
-          // before the policy, so no card asks about a call that cannot run.
-          if (isUnloadedTool(toolName)) {
-            emitToolLine(TOOL_LINE_PHASES.DONE, entry, { callIndex });
-            apiMessages.push({
-              role: 'tool',
-              tool_call_id: toolCall.id,
-              content: JSON.stringify({ error: mcpToolNotLoadedError(toolName) }),
-            });
-            continue;
-          }
+          return { toolCall, toolName, args, entry, callIndex, refused };
+        };
 
-          let outcome;
-          try {
-            outcome = await runToolCall({ entry, callIndex, toolName, args });
-            emitProgressPayloads(outcome.progressEvents);
-            // What the call changed (#348): summaries only, the content stays
-            // in main. The done line carries them to the chat's tool row.
-            if (Array.isArray(outcome.fileChanges) && outcome.fileChanges.length) {
-              entry.changes = outcome.fileChanges;
-            }
-            // What the sandbox refused (#792) travels the same way, and what
-            // the user decided on its card.
-            const blocked = normalizeSandboxBlocked(outcome.sandboxBlocked ?? entry.sandboxBlocked);
-            if (blocked) entry.sandboxBlocked = blocked;
-            else delete entry.sandboxBlocked;
-            const decision = normalizeSandboxDecision(entry.sandboxDecision);
-            if (decision) entry.sandboxDecision = decision;
-            else delete entry.sandboxDecision;
-            const liveDecisions = normalizeSandboxLive(entry.sandboxLive);
-            if (liveDecisions) entry.sandboxLive = liveDecisions;
-            else delete entry.sandboxLive;
-            const outsideDecisions = normalizeSandboxOutside(entry.sandboxOutside);
-            if (outsideDecisions) entry.sandboxOutside = outsideDecisions;
-            else delete entry.sandboxOutside;
-          } catch (error) {
-            if (isAbortError(error)) {
-              return returnCancelledChat(onEvent, toolTrace, '', requestUsage, contextUsage, contextBreakdown);
-            }
-            throw error;
+        /**
+         * @param {ReturnType<typeof prepareCall>} prepared
+         * @param {TaskSlot | null} slot
+         * @returns {Promise<ToolCallOutcome>}
+         */
+        const executeCall = async ({ entry, callIndex, toolName, args }, slot) => {
+          const outcome = await runToolCall({ entry, callIndex, toolName, args, slot });
+          emitProgressPayloads(outcome.progressEvents);
+          // What the call changed (#348): summaries only, the content stays
+          // in main. The done line carries them to the chat's tool row.
+          if (Array.isArray(outcome.fileChanges) && outcome.fileChanges.length) {
+            entry.changes = outcome.fileChanges;
+          }
+          // What the sandbox refused (#792) travels the same way, and what
+          // the user decided on its card.
+          const blocked = normalizeSandboxBlocked(outcome.sandboxBlocked ?? entry.sandboxBlocked);
+          if (blocked) entry.sandboxBlocked = blocked;
+          else delete entry.sandboxBlocked;
+          const decision = normalizeSandboxDecision(entry.sandboxDecision);
+          if (decision) entry.sandboxDecision = decision;
+          else delete entry.sandboxDecision;
+          const liveDecisions = normalizeSandboxLive(entry.sandboxLive);
+          if (liveDecisions) entry.sandboxLive = liveDecisions;
+          else delete entry.sandboxLive;
+          const outsideDecisions = normalizeSandboxOutside(entry.sandboxOutside);
+          if (outsideDecisions) entry.sandboxOutside = outsideDecisions;
+          else delete entry.sandboxOutside;
+          return outcome;
+        };
+
+        /**
+         * @param {ReturnType<typeof prepareCall>} prepared
+         * @param {ToolCallOutcome | null} outcome  null for a call refused before it ran
+         */
+        const finishCall = async ({ toolCall, toolName, args, entry, callIndex, refused }, outcome) => {
+          if (refused !== null || !outcome) {
+            emitToolLine(TOOL_LINE_PHASES.DONE, entry, { callIndex });
+            apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: refused ?? '' });
+            return null;
           }
           let content = localizeSystemSkillResult(toolName, args, outcome.content);
           // A best-effort warning for the user (#1011, SEC-4): what the
@@ -3920,6 +3999,55 @@ function createChatEngine({
               CHAT_ERROR_CODES.PERMISSION
             );
           }
+          return null;
+        };
+
+        // The delegated tasks the model asked for one after another in this
+        // round run side by side, at most PARALLEL at a time (#1476); every
+        // other call runs on its own, in the order it came.
+        const taskSwitchedOff = typeof tools.isSwitchedOff === 'function'
+          ? tools.isSwitchedOff(DELEGATE_TASK_TOOL, disabledNames) === true
+          : disabledNames.includes(DELEGATE_TASK_TOOL);
+        /** @param {number} index */
+        const isTaskCall = (index) => !sub && !taskSwitchedOff
+          && (toolCalls[index]?.function?.name || '') === DELEGATE_TASK_TOOL;
+
+        for (let callIndex = 0; callIndex < toolCalls.length;) {
+          if (abortSignal.aborted) {
+            return returnCancelledChat(onEvent, toolTrace, '', requestUsage, contextUsage, contextBreakdown);
+          }
+          let batchEnd = callIndex + 1;
+          if (isTaskCall(callIndex)) {
+            while (batchEnd < toolCalls.length && isTaskCall(batchEnd)) batchEnd += 1;
+          }
+          const batch = [];
+          for (let index = callIndex; index < batchEnd; index += 1) batch.push(prepareCall(index));
+          /** @type {Array<ToolCallOutcome | null>} */
+          let outcomes;
+          try {
+            if (batch.length === 1) {
+              outcomes = [batch[0].refused !== null ? null : await executeCall(batch[0], null)];
+            } else {
+              const slots = createTaskSlots(DELEGATED_TASK_LIMITS.PARALLEL);
+              const settled = await Promise.allSettled(batch.map((prepared, index) => (prepared.refused !== null
+                ? Promise.resolve(null)
+                : executeCall(prepared, { number: index + 1, slots }))));
+              const failed = settled.find((one) => one.status === 'rejected' && isAbortError(one.reason))
+                || settled.find((one) => one.status === 'rejected');
+              if (failed && failed.status === 'rejected') throw failed.reason;
+              outcomes = settled.map((one) => (one.status === 'fulfilled' ? one.value : null));
+            }
+          } catch (error) {
+            if (isAbortError(error)) {
+              return returnCancelledChat(onEvent, toolTrace, '', requestUsage, contextUsage, contextBreakdown);
+            }
+            throw error;
+          }
+          for (let index = 0; index < batch.length; index += 1) {
+            const ended = await finishCall(batch[index], outcomes[index]);
+            if (ended) return ended;
+          }
+          callIndex = batchEnd;
         }
       }
 
