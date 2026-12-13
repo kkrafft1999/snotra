@@ -249,7 +249,7 @@ Pick the folder in the system's folder dialog and confirm in the system dialog t
 
 ### Keep a folder writable
 
-[since 1.37] A folder several workspaces share and Snotra is meant to keep up to date — a contact file a skill writes back to, notes a skill learns — can be kept **writable**. Without it, every such write stops the run with a card, and a skill that is supposed to remember something cannot do it while you are away.
+[since 1.36.4] A folder several workspaces share and Snotra is meant to keep up to date — a contact file a skill writes back to, notes a skill learns — can be kept **writable**. Without it, every such write stops the run with a card, and a skill that is supposed to remember something cannot do it while you are away.
 
 - **In the settings**: click *Add writable folder…* instead of *Add folder…*, in either scope. The system dialog that follows says plainly that files there can be overwritten and deleted.
 - **On the card**: a card that only writes outside the project offers *Always for this workspace* as well, and keeps exactly what you chose on it — the one file, or the folder around it.
