@@ -249,7 +249,7 @@ Wähle den Ordner im Ordnerdialog des Systems und bestätige im Systemdialog dan
 
 ### Einen Ordner schreibbar halten
 
-[seit 1.37] Einen Ordner, den sich mehrere Workspaces teilen und den Snotra pflegen soll — eine Kontaktdatei, die ein Skill zurückschreibt, Notizen, die ein Skill lernt —, kannst du **schreibbar** halten. Ohne das hält jedes solche Schreiben den Lauf mit einer Karte an, und ein Skill, der sich etwas merken soll, kann das nicht tun, während du weg bist.
+[seit 1.36.4] Einen Ordner, den sich mehrere Workspaces teilen und den Snotra pflegen soll — eine Kontaktdatei, die ein Skill zurückschreibt, Notizen, die ein Skill lernt —, kannst du **schreibbar** halten. Ohne das hält jedes solche Schreiben den Lauf mit einer Karte an, und ein Skill, der sich etwas merken soll, kann das nicht tun, während du weg bist.
 
 - **In den Einstellungen**: Klick statt *Ordner hinzufügen …* auf *Schreibbaren Ordner hinzufügen …*, in beiden Geltungsbereichen. Der Systemdialog danach sagt ausdrücklich, dass Dateien dort überschrieben und gelöscht werden können.
 - **Auf der Karte**: Eine Karte, die außerhalb des Projekts nur schreibt, bietet ebenfalls *Immer für diesen Workspace* an und behält genau das, was du auf ihr gewählt hast — die eine Datei oder den Ordner darum.
