@@ -11,6 +11,13 @@
   --chat-output-bg: var(--ds-chat-bg);
   --bg-hover: var(--ds-bg-hover);
   --bg-active: var(--ds-bg-active);
+  /* The round patch of an icon button whose ground changes on hover itself —
+     the title bar, a row in the chat history. There --bg-hover is the ground,
+     so a solid patch would be invisible exactly when it is needed; a
+     translucent overlay out of the ink shows up on every one of them, in both
+     themes. */
+  --icon-btn-overlay-hover: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  --icon-btn-overlay-active: color-mix(in srgb, var(--text-primary) 16%, transparent);
   --bg-header: var(--ds-bg-header);
   --text-primary: var(--ds-text-primary);
   --text-secondary: var(--ds-text-secondary);
@@ -619,12 +626,13 @@ summary:focus-visible,
  * deshalb hier ein halbtransparenter Overlay aus --text-primary, der in
  * beiden Themes ein sichtbares "Grau-Patch" erzeugt – analog zu den
  * Folder-Buttons in der Sidebar (dort kontrastiert --bg-hover gegen
- * --bg-secondary). */
+ * --bg-secondary). Seit #1516 liegt der Overlay als Alias in :root, damit
+ * die Icon-Buttons einer Verlaufszeile denselben Hover zeigen. */
 #btn-toggle-content-pane:hover,
 #btn-toggle-sidebar:hover,
 #btn-toggle-chat-panel:hover,
 #btn-toggle-chat-history:hover {
-  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  background: var(--icon-btn-overlay-hover);
   color: var(--text-primary);
 }
 
@@ -632,7 +640,7 @@ summary:focus-visible,
 #btn-toggle-sidebar:active,
 #btn-toggle-chat-panel:active,
 #btn-toggle-chat-history:active {
-  background: color-mix(in srgb, var(--text-primary) 16%, transparent);
+  background: var(--icon-btn-overlay-active);
   color: var(--text-primary);
   transform: scale(0.97);
   box-shadow: var(--ds-icon-btn-active-shadow);
@@ -2835,6 +2843,9 @@ body {
   50% { opacity: 0.35; }
 }
 
+/* The bin shows with the bookmark and the box, not before (#1516): at rest a
+ * row is a title and a time, and the three buttons come up together when the
+ * pointer arrives. Hidden by opacity only, so it stays in the tab order. */
 .chat-history-row-delete {
   flex-shrink: 0;
   display: flex;
@@ -2848,21 +2859,28 @@ body {
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+  opacity: 0;
   box-shadow: none;
   transition:
     background var(--ds-motion-fast),
     color var(--ds-motion-fast),
+    opacity var(--ds-motion-fast),
     transform 0.1s ease,
     box-shadow 0.1s ease;
 }
 
+.chat-history-row:hover .chat-history-row-delete,
+.chat-history-row:focus-within .chat-history-row-delete {
+  opacity: 1;
+}
+
 .chat-history-row-delete:hover {
-  background: var(--bg-hover);
+  background: var(--icon-btn-overlay-hover);
   color: var(--text-primary);
 }
 
 .chat-history-row-delete:active {
-  background: var(--bg-active);
+  background: var(--icon-btn-overlay-active);
   color: var(--text-primary);
   transform: scale(0.97);
   box-shadow: var(--ds-icon-btn-active-shadow);
@@ -2900,12 +2918,12 @@ body {
 }
 
 .chat-history-row-keep:hover {
-  background: var(--bg-hover);
+  background: var(--icon-btn-overlay-hover);
   color: var(--text-primary);
 }
 
 .chat-history-row-keep:active {
-  background: var(--bg-active);
+  background: var(--icon-btn-overlay-active);
   transform: scale(0.97);
   box-shadow: var(--ds-icon-btn-active-shadow);
 }
@@ -2962,12 +2980,12 @@ body {
 }
 
 .chat-history-row-archive:hover {
-  background: var(--bg-hover);
+  background: var(--icon-btn-overlay-hover);
   color: var(--text-primary);
 }
 
 .chat-history-row-archive:active {
-  background: var(--bg-active);
+  background: var(--icon-btn-overlay-active);
   transform: scale(0.97);
   box-shadow: var(--ds-icon-btn-active-shadow);
 }
