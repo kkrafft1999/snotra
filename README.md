@@ -62,7 +62,9 @@ Streamable HTTP) · built-in workspace tools · any CLI on your machine
   set of files, say — the model can hand the work to a sub-agent with its own
   conversation. Only the result comes back into the chat, so long reads don't
   fill its context. The job gets a card of its own with its current step, time
-  and cost; *Stop task* ends only the job, not the chat. The sub-agent has the
+  and cost; *Stop task* ends only the job, not the chat. Several jobs run side
+  by side, and a long one can run in the background while you go on chatting —
+  its answer comes back on its own once it is done. The sub-agent has the
   chat's tools, mode and approval cards
   ([manual](https://docs.snotra-ai.dev/chatting/delegate-tasks/)).
 - **Your models, your keys.** Cloud and local models sit side by side in one

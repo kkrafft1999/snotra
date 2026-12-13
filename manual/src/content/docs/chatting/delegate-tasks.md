@@ -41,6 +41,24 @@ Each card carries a number — 1, 2, 3 — and the approval cards of a task carr
 - **One answer, one card.** Allowing or denying a card answers that card only. The other task keeps waiting until you answer its own card; the tasks that need nothing go on meanwhile.
 - **Stop task** works on a waiting task too: it then never starts, and the model hears that you stopped it.
 
+## Let a task run in the background
+
+[since 1.36] A long task — going through a whole folder, say — would keep the chat waiting until it is done. The model can run such a task **in the background** instead: the chat answers right away and you can go on writing while the task works. Ask for it in your message, for example *Do that in the background*, or let the model decide.
+
+- **The card** of the task stays in the answer that started it, with *In the background* in its line, and follows the task's steps there.
+- **The bar above the input** says how many tasks are in the background and how many need you. *Show* opens the list: each task with its state and its time, *Stop* for a running one, *Go to approval ↓* for one that waits for your answer. A click on a title takes you to the task's card.
+
+![The answer "Both run in the background", under it the bar "2 tasks in the background · 1 needs you", opened: 1 "Survey the beds" running, with Stop, and 2 "Tick off the notes" with the pill "Needs you" and the link "Go to approval ↓". Below the bar, the input.](screenshots/background-tasks.webp)
+
+When a task is done, Snotra hands its answer to the model, and the model answers once more by itself — after the answer it is writing, if it is busy. The hand-over stands in the chat as a quiet line; unfold it to read what the task gave back:
+
+![The line "Answer of the task “Find the May sowings”, handed to the model", unfolded: "Bean and basil are first sown in May; the other three plants earlier." Under it the model's answer: the task is done, bean and basil are the May sowings.](screenshots/background-task-handover.webp)
+
+- A task you **stop** hands nothing on: its card says *Stopped*, and the model is not asked again.
+- A task that **fails** hands its error on, so the model can tell you what went wrong.
+- Tasks in the background keep running when you **switch to another chat**. When one needs your approval there, the chat is marked in the history and a notification says so. They **stop when the window closes or reloads**, and they do not survive a restart of Snotra: their cards then say *Stopped*.
+- If you **open another folder** while a task runs, it finishes in its own folder, and its answer stays on its card: no new answer starts in a folder other than the chat's.
+
 ## Choose the model for tasks
 
 [since 1.36] A task runs on the chat's model unless you choose another one. Most of what gets handed over — searching a folder, reading a dozen files, summing up pages — needs no top model, and the sub-agent's rounds are where the cost goes.
@@ -64,7 +82,7 @@ A sub-agent never has more rights than the chat it came from:
 
 ## What happens
 
-- The chat waits while its tasks run, like for any other tool step. Several tasks of one answer run side by side, three at a time [since 1.36]; the other tool steps of that answer keep their order around them.
+- The chat waits while its tasks run, like for any other tool step — unless a task runs in the background [since 1.36]. Several tasks of one answer run side by side, three at a time [since 1.36]; the other tool steps of that answer keep their order around them. Tasks in the background share three places as well, across the window.
 - The sub-agent's answer comes back to the model cut to 8,000 characters, so the model asks for a short result.
 - What the task cost counts for the chat, priced for the model it ran on: the estimate in the composer bar includes it, and the card shows the task's own share. More on [What a chat costs](../chat-cost/).
 - The card stays with the answer, also in the chat history. A task that was still running — or still waiting for its turn — when Snotra closed shows as *Stopped*.

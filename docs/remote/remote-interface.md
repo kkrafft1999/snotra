@@ -600,6 +600,7 @@ listed together where they share their class.
 | `chatHistory:get`, `chatHistory:getSession` | mapped: `chats.list`, `chat.open`, `chat.more` | Read only; display DTOs instead of stored rows |
 | `chat:delta`, `chat:tool-line`, `chat:progress` (push) | mapped: `chat.delta`, `chat.tool-line`, `chat.progress` | Published by chat to subscribers, without raw tool arguments |
 | `chat:turn-started` (push) | desktop | The window following a turn another front end started (#1194, step 2b); the remote side hears of it as `chat.message` |
+| `chat:task` (push) | desktop | The window following a delegated task in the background (#1475): its card and the bar above the input; the remote side has no task view yet |
 | `chat:reasoning-changed` (push) | desktop | The window's model button following a level a front end set with `chat.setReasoning` (#1304) |
 | `workspace:switch-requested` (push), `workspace:switch-answer` | desktop | The window opening the folder `workspace.activate` asked for, and its outcome (#1194, step 2c) |
 | `settings:getFolderHistory`, `settings:getLastFolder` | mapped: `workspaces.list` | Names and ids, never paths |

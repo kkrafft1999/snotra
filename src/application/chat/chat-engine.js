@@ -113,7 +113,7 @@ const { createTaskSlots } = require('./task-slots');
 
 /**
  * A delegated task's place in a round of several (#1476).
- * @typedef {{ number?: number, slots: ReturnType<typeof createTaskSlots> }} TaskSlot
+ * @typedef {{ number?: number, slots: ReturnType<typeof createTaskSlots>, backgroundNumber?: number }} TaskSlot
  */
 const { normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
 const {
@@ -1192,6 +1192,18 @@ function mergeSandboxGrants(session, chosen) {
  * @property {import('../ports/config-proposal-port').ConfigProposalPort|null} [configProposals]
  * @property {ReadonlyArray<import('../ports/injection-flag-port').InjectionFlagPort>} [injectionFlags]
  * @property {(chatId: string) => Promise<unknown>} [onCloudTurn]  a turn of the chat goes to a cloud model (#1315)
+ * @property {((event: BackgroundTaskEvent) => void) | null} [onBackgroundTask]
+ *   where a task that runs in the background reports (#1475); without it, every task runs in the turn
+ */
+
+/**
+ * What a delegated task in the background reports (#1475): every change of
+ * its card while it runs, and once its end — with what the model is to hear
+ * of it, and its cost, which no turn carries any more.
+ *
+ * @typedef {{ type: 'update', sessionId: string|number, chatId: string, task: import('../../shared/contracts/delegated-task').DelegatedTask }
+ *   | { type: 'end', sessionId: string|number, chatId: string, task: import('../../shared/contracts/delegated-task').DelegatedTask,
+ *       content: string, cost: unknown, abandoned: boolean }} BackgroundTaskEvent
  */
 
 /**
@@ -1229,6 +1241,8 @@ function createChatEngine({
   // A turn is about to go to a model that does not run on this computer
   // (#1315, decision 13): the chat stops being local, for good.
   onCloudTurn = async () => {},
+  // Where delegated tasks in the background report (#1475).
+  onBackgroundTask = null,
 }) {
   /**
    * One run per window *and* chat (#320). Until then a window had exactly one
@@ -1243,6 +1257,23 @@ function createChatEngine({
    */
   const taskStops = new Map();
   let taskSequence = 0;
+  /**
+   * Delegated tasks that run in the background (#1475), by task id. They
+   * outlive the turn that started them, not the window: its end aborts
+   * `life`. Their chats count as running, so that their cards stay.
+   * @type {Map<string, { sessionId: string|number, chatId: string, life: AbortController }>}
+   */
+  const backgroundTasks = new Map();
+  /** The slots background tasks share, per window: three at a time. @type {Map<string|number, ReturnType<typeof createTaskSlots>>} */
+  const backgroundSlots = new Map();
+  /** The next number of a background task, per chat: 1, 2, 3 for as long as the app runs. @type {Map<string, number>} */
+  const backgroundNumbers = new Map();
+  /** @param {string} chatId */
+  const nextBackgroundNumber = (chatId) => {
+    const number = (backgroundNumbers.get(chatId) || 0) + 1;
+    backgroundNumbers.set(chatId, number);
+    return number;
+  };
 
   /**
    * @param {string|number|null|undefined} sessionId
@@ -1479,9 +1510,27 @@ function createChatEngine({
     return true;
   }
 
-  /** Chats with a run going right now — main keeps their approvals alive (#320). */
+  /**
+   * Chats with a run going right now — main keeps their approvals alive
+   * (#320) — and chats with a task in the background (#1475).
+   */
   function runningChatIds() {
-    return new Set([...activeRuns.values()].map((run) => run.chatId));
+    return new Set([
+      ...[...activeRuns.values()].map((run) => run.chatId),
+      ...[...backgroundTasks.values()].map((task) => task.chatId),
+    ]);
+  }
+
+  /**
+   * The window went away (#1475, decision 3): its tasks in the background
+   * stop with it. Their cards end as stopped; no turn follows them.
+   *
+   * @param {string|number} sessionId
+   */
+  function stopBackgroundTasks(sessionId) {
+    for (const task of backgroundTasks.values()) {
+      if (task.sessionId === sessionId && !task.life.signal.aborted) task.life.abort(createChatAbortError());
+    }
   }
 
   /**
@@ -2592,12 +2641,25 @@ function createChatEngine({
         // The chat's own entry is the chat's model, with the chat's level.
         const taskPresetId = chosen && chosen.presetId !== target.presetId ? chosen.presetId : null;
         const taskModel = chosen ? chosen.model : (typeof target.model === 'string' ? target.model : '');
+        // In the background (#1475) only where main follows such a task, and
+        // only in a chat: its result comes back as a turn of that chat.
+        const background = args?.background === true && typeof onBackgroundTask === 'function' && !!chatId;
         // Unique within this process, which is all a stop needs: the window
         // that asks must be the one running the task (`stopTask`).
         taskSequence += 1;
         const taskId = `task-${Date.now().toString(36)}-${taskSequence}`;
         const stop = new AbortController();
         taskStops.set(taskId, { sessionId, chatId, controller: stop });
+        // A task in the background lives as long as its window, not its turn.
+        const life = background ? new AbortController() : null;
+        /** @type {string} */
+        const taskChatId = chatId || '';
+        let number = slot?.number || 0;
+        if (life) {
+          backgroundTasks.set(taskId, { sessionId, chatId: taskChatId, life });
+          number = slot?.backgroundNumber || nextBackgroundNumber(taskChatId);
+        }
+        const parentSignal = life ? life.signal : abortSignal;
         /** @type {Record<string, any>} */
         const task = {
           id: taskId,
@@ -2606,136 +2668,215 @@ function createChatEngine({
           steps: [],
           stepCount: 0,
           ...(taskModel ? { model: taskModel } : {}),
-          ...(slot?.number ? { number: slot.number } : {}),
+          ...(number ? { number } : {}),
+          ...(life ? { background: true } : {}),
         };
+        // The first state goes onto the call's row, as for every task; after
+        // that a task in the background reports through main, since the
+        // turn that started it may be over.
+        let onRow = true;
         const publish = () => {
           const shown = normalizeDelegatedTask(task);
           if (!shown) return;
-          entry.task = shown;
-          emit(onEvent, CHAT_ENGINE_EVENTS.PROGRESS, createTaskProgressEvent({ callIndex, task: shown }));
+          if (onRow) {
+            entry.task = shown;
+            emit(onEvent, CHAT_ENGINE_EVENTS.PROGRESS, createTaskProgressEvent({ callIndex, task: shown }));
+            if (!life) return;
+            onRow = false;
+          }
+          try {
+            onBackgroundTask?.({ type: 'update', sessionId, chatId: taskChatId, task: shown });
+          } catch {
+            // Reporting a step must not end the task.
+          }
         };
-        // A task without a free slot waits for one; its stop and the chat's
-        // end the wait, and a task that never ran tells the model so.
-        if (slot && !slot.slots.tryTake()) {
-          task.status = DELEGATED_TASK_STATUS.QUEUED;
+        const slots = life
+          ? (backgroundSlots.get(sessionId) || backgroundSlots.set(sessionId, createTaskSlots(DELEGATED_TASK_LIMITS.PARALLEL)).get(sessionId))
+          : slot?.slots || null;
+
+        /**
+         * The task from its slot to its end; what the model is to hear of it.
+         * @returns {Promise<{ content: string, cost: ReturnType<typeof mergeSessionCost>, usage?: unknown }>}
+         */
+        const runTask = async () => {
+          // A task without a free slot waits for one; its stop and the chat's
+          // end the wait, and a task that never ran tells the model so.
+          if (slots && !slots.tryTake()) {
+            task.status = DELEGATED_TASK_STATUS.QUEUED;
+            publish();
+            const took = await slots.take([parentSignal, stop.signal]);
+            if (!took) {
+              task.status = DELEGATED_TASK_STATUS.STOPPED;
+              publish();
+              if (parentSignal.aborted) throw createChatAbortError();
+              return {
+                cost: null,
+                content: JSON.stringify({
+                  stopped: true,
+                  message: 'The user stopped this task before it started. Do not start it again unless the user asks for it.',
+                }),
+              };
+            }
+            task.status = DELEGATED_TASK_STATUS.RUNNING;
+          }
+          const startedAt = Date.now();
+          task.startedAt = startedAt;
           publish();
-          const took = await slot.slots.take([abortSignal, stop.signal]);
-          if (!took) {
-            taskStops.delete(taskId);
+          // Cards of the task's steps that wait for the user show on its card.
+          let awaiting = 0;
+          const onAwait = (/** @type {boolean} */ waiting) => {
+            awaiting = Math.max(0, awaiting + (waiting ? 1 : -1));
+            if (awaiting > 0) task.awaiting = true;
+            else delete task.awaiting;
+            publish();
+          };
+          // Of the sub-agent's events only its tool lines reach the card; its
+          // text, phases and the rest stay with it.
+          /** @type {ChatEventSink} */
+          const onTaskEvent = (event) => {
+            if (event?.type !== CHAT_ENGINE_EVENTS.TOOL_LINE) return;
+            const line = /** @type {any} */ (event.payload);
+            if (!line || typeof line.line !== 'string' || !line.line) return;
+            if (line.phase === TOOL_LINE_PHASES.START) {
+              task.current = line.line;
+              task.stepCount += 1;
+              publish();
+            } else if (line.phase === TOOL_LINE_PHASES.DONE) {
+              task.steps.push(typeof line.tool === 'string' && line.tool ? { line: line.line, tool: line.tool } : { line: line.line });
+              if (task.steps.length > DELEGATED_TASK_LIMITS.STEPS) task.steps.shift();
+              delete task.current;
+              publish();
+            }
+          };
+          /** @type {{ value: ReturnType<typeof mergeSessionCost> }} */
+          const taskCost = { value: null };
+          /** @type {any} */
+          let result;
+          try {
+            result = await runSend(
+              {
+                sessionId,
+                payload: {
+                  chatId,
+                  workspaceRoot: payload?.workspaceRoot,
+                  selectedPath: payload?.selectedPath,
+                  selectedIsDirectory: payload?.selectedIsDirectory,
+                  messages: [{ role: 'user', content: prompt }],
+                },
+                onEvent: onTaskEvent,
+              },
+              taskCost,
+              {
+                parentSignal,
+                stopSignal: stop.signal,
+                title,
+                presetId: taskPresetId,
+                taskId,
+                ...(number ? { number } : {}),
+                onAwait,
+              }
+            );
+          } finally {
+            if (slots) slots.give();
+            delete task.awaiting;
+          }
+          if (taskCost.value) task.cost = taskCost.value;
+          delete task.current;
+          task.durationMs = Date.now() - startedAt;
+          if (parentSignal.aborted) {
             task.status = DELEGATED_TASK_STATUS.STOPPED;
             publish();
-            if (abortSignal.aborted) throw createChatAbortError();
-            return {
-              content: JSON.stringify({
-                stopped: true,
-                message: 'The user stopped this task before it started. Do not start it again unless the user asks for it.',
-              }),
-            };
+            throw createChatAbortError();
           }
-          task.status = DELEGATED_TASK_STATUS.RUNNING;
-        }
-        const startedAt = Date.now();
-        task.startedAt = startedAt;
-        publish();
-        // Cards of the task's steps that wait for the user show on its card.
-        let awaiting = 0;
-        const onAwait = (/** @type {boolean} */ waiting) => {
-          awaiting = Math.max(0, awaiting + (waiting ? 1 : -1));
-          if (awaiting > 0) task.awaiting = true;
-          else delete task.awaiting;
+          /** @type {string} */
+          let content;
+          if (stop.signal.aborted || result?.cancelled) {
+            task.status = DELEGATED_TASK_STATUS.STOPPED;
+            content = JSON.stringify({
+              stopped: true,
+              message: 'The user stopped this task before it finished. Do not start it again unless the user asks for it.',
+            });
+          } else if (result?.error) {
+            task.status = DELEGATED_TASK_STATUS.FAILED;
+            const error = result.error;
+            const say = (/** @type {string} */ locale) => (typeof error === 'string'
+              ? error
+              : createTranslator(locale)(error?.key, error?.params));
+            task.error = say(appLocale);
+            content = JSON.stringify({ error: `The task failed: ${say(APP_LOCALES.EN)}` });
+          } else {
+            task.status = DELEGATED_TASK_STATUS.DONE;
+            const answer = typeof result?.content === 'string' ? result.content.trim() : '';
+            const cut = answer.length > DELEGATED_TASK_LIMITS.RESULT_CHARS;
+            const kept = cut ? answer.slice(0, DELEGATED_TASK_LIMITS.RESULT_CHARS) : answer;
+            task.result = kept;
+            content = kept
+              ? (cut ? `${kept}\n\n[The task's answer was cut to ${DELEGATED_TASK_LIMITS.RESULT_CHARS} characters.]` : kept)
+              : JSON.stringify({ error: 'The task ended without an answer.' });
+          }
           publish();
+          return { content, cost: taskCost.value, usage: result?.usage };
         };
-        // Of the sub-agent's events only its tool lines reach the card; its
-        // text, phases and the rest stay with it.
-        /** @type {ChatEventSink} */
-        const onTaskEvent = (event) => {
-          if (event?.type !== CHAT_ENGINE_EVENTS.TOOL_LINE) return;
-          const line = /** @type {any} */ (event.payload);
-          if (!line || typeof line.line !== 'string' || !line.line) return;
-          if (line.phase === TOOL_LINE_PHASES.START) {
-            task.current = line.line;
-            task.stepCount += 1;
-            publish();
-          } else if (line.phase === TOOL_LINE_PHASES.DONE) {
-            task.steps.push(typeof line.tool === 'string' && line.tool ? { line: line.line, tool: line.tool } : { line: line.line });
-            if (task.steps.length > DELEGATED_TASK_LIMITS.STEPS) task.steps.shift();
-            delete task.current;
-            publish();
-          }
-        };
-        /** @type {{ value: ReturnType<typeof mergeSessionCost> }} */
-        const taskCost = { value: null };
-        /** @type {any} */
-        let result;
-        try {
-          result = await runSend(
-            {
-              sessionId,
-              payload: {
-                chatId,
-                workspaceRoot: payload?.workspaceRoot,
-                selectedPath: payload?.selectedPath,
-                selectedIsDirectory: payload?.selectedIsDirectory,
-                messages: [{ role: 'user', content: prompt }],
-              },
-              onEvent: onTaskEvent,
-            },
-            taskCost,
-            {
-              parentSignal: abortSignal,
-              stopSignal: stop.signal,
-              title,
-              presetId: taskPresetId,
-              taskId,
-              ...(slot?.number ? { number: slot.number } : {}),
-              onAwait,
+
+        if (life) {
+          // The call returns at once; the task reports its end to main, which
+          // books its cost and starts the turn that hands its answer on.
+          void (async () => {
+            /** @type {{ content: string, cost: unknown }} */
+            let ended = { content: '', cost: null };
+            let abandoned = false;
+            try {
+              ended = await runTask();
+            } catch (error) {
+              abandoned = true;
+              if (!isAbortError(error)) console.error('[chat] a task in the background failed:', error);
+              if (task.status === DELEGATED_TASK_STATUS.RUNNING || task.status === DELEGATED_TASK_STATUS.QUEUED) {
+                task.status = DELEGATED_TASK_STATUS.STOPPED;
+              }
+            } finally {
+              taskStops.delete(taskId);
+              backgroundTasks.delete(taskId);
             }
-          );
+            const shown = normalizeDelegatedTask(task);
+            try {
+              if (shown) {
+                onBackgroundTask?.({
+                  type: 'end', sessionId, chatId: taskChatId, task: shown, content: ended.content, cost: ended.cost, abandoned,
+                });
+              }
+            } catch (error) {
+              console.error('[chat] the end of a task in the background was not reported:', error);
+            }
+            try {
+              onRunSettled({ sessionId, chatId: taskChatId });
+            } catch {
+              // Tidying up after a task must not disturb anything else.
+            }
+          })();
+          try {
+            onRunStarted({ sessionId, chatId: taskChatId });
+          } catch {
+            // As for a run: the start of a task is not undone by a listener.
+          }
+          return {
+            content: JSON.stringify({
+              started: true,
+              task_id: taskId,
+              message: 'The task runs in the background. Its answer arrives later as a message of its own, and you '
+                + 'answer it then; do not wait for it, check on it or start it again. Tell the user in a sentence '
+                + 'what you started, then go on with the conversation.',
+            }),
+          };
+        }
+
+        try {
+          const ended = await runTask();
+          if (ended.cost) turnCost.value = mergeSessionCost(turnCost.value, ended.cost);
+          if (ended.usage) requestUsage = mergeUsage(requestUsage, /** @type {any} */ (ended.usage));
+          return { content: ended.content };
         } finally {
           taskStops.delete(taskId);
-          if (slot) slot.slots.give();
-          delete task.awaiting;
         }
-        if (taskCost.value) {
-          turnCost.value = mergeSessionCost(turnCost.value, taskCost.value);
-          task.cost = taskCost.value;
-        }
-        if (result?.usage) requestUsage = mergeUsage(requestUsage, result.usage);
-        delete task.current;
-        task.durationMs = Date.now() - startedAt;
-        if (abortSignal.aborted) {
-          task.status = DELEGATED_TASK_STATUS.STOPPED;
-          publish();
-          throw createChatAbortError();
-        }
-        /** @type {string} */
-        let content;
-        if (stop.signal.aborted || result?.cancelled) {
-          task.status = DELEGATED_TASK_STATUS.STOPPED;
-          content = JSON.stringify({
-            stopped: true,
-            message: 'The user stopped this task before it finished. Do not start it again unless the user asks for it.',
-          });
-        } else if (result?.error) {
-          task.status = DELEGATED_TASK_STATUS.FAILED;
-          const error = result.error;
-          const say = (/** @type {string} */ locale) => (typeof error === 'string'
-            ? error
-            : createTranslator(locale)(error?.key, error?.params));
-          task.error = say(appLocale);
-          content = JSON.stringify({ error: `The task failed: ${say(APP_LOCALES.EN)}` });
-        } else {
-          task.status = DELEGATED_TASK_STATUS.DONE;
-          const answer = typeof result?.content === 'string' ? result.content.trim() : '';
-          const cut = answer.length > DELEGATED_TASK_LIMITS.RESULT_CHARS;
-          const kept = cut ? answer.slice(0, DELEGATED_TASK_LIMITS.RESULT_CHARS) : answer;
-          task.result = kept;
-          content = kept
-            ? (cut ? `${kept}\n\n[The task's answer was cut to ${DELEGATED_TASK_LIMITS.RESULT_CHARS} characters.]` : kept)
-            : JSON.stringify({ error: 'The task ended without an answer.' });
-        }
-        publish();
-        return { content };
       }
 
       /**
@@ -4029,9 +4170,16 @@ function createChatEngine({
               outcomes = [batch[0].refused !== null ? null : await executeCall(batch[0], null)];
             } else {
               const slots = createTaskSlots(DELEGATED_TASK_LIMITS.PARALLEL);
+              // Tasks in the background take their numbers in the order asked,
+              // before their calls run side by side (#1475).
+              const inBackground = typeof onBackgroundTask === 'function' && !!chatId;
               const settled = await Promise.allSettled(batch.map((prepared, index) => (prepared.refused !== null
                 ? Promise.resolve(null)
-                : executeCall(prepared, { number: index + 1, slots }))));
+                : executeCall(prepared, {
+                  number: index + 1,
+                  slots,
+                  ...(inBackground && prepared.args?.background === true ? { backgroundNumber: nextBackgroundNumber(chatId || '') } : {}),
+                }))));
               const failed = settled.find((one) => one.status === 'rejected' && isAbortError(one.reason))
                 || settled.find((one) => one.status === 'rejected');
               if (failed && failed.status === 'rejected') throw failed.reason;
@@ -4208,7 +4356,7 @@ function createChatEngine({
     return { taskKind, ...rest };
   }
 
-  return { send, abort, stopTask, runningChatIds, generateTitle, classifyTaskKind, sessionGrants };
+  return { send, abort, stopTask, stopBackgroundTasks, runningChatIds, generateTitle, classifyTaskKind, sessionGrants };
 }
 
 module.exports = {

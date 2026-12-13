@@ -2597,7 +2597,8 @@ function createWorkspaceToolRegistry({
         + 'delegate_task calls in one answer run at the same time, '
         + `${DELEGATED_TASK_LIMITS.PARALLEL} at most, the rest as soon as one ends — so split `
         + 'independent work into separate tasks and ask for them together; work that needs another '
-        + 'task\'s result goes into a later answer. A sub-agent cannot start tasks of its own. Its answer is cut to '
+        + 'task\'s result goes into a later answer. With background set, a long task runs on while the '
+        + 'conversation goes on, and its answer comes back later. A sub-agent cannot start tasks of its own. Its answer is cut to '
         + `${DELEGATED_TASK_LIMITS.RESULT_CHARS} characters, so ask for a concise result.`,
       shortDescriptionKey: 'tools.short.delegate_task',
       parameters: {
@@ -2612,6 +2613,13 @@ function createWorkspaceToolRegistry({
             type: 'string',
             maxLength: DELEGATED_TASK_LIMITS.PROMPT_CHARS,
             description: 'The complete job for the sub-agent, including what its answer should contain.',
+          },
+          background: {
+            type: 'boolean',
+            description: 'Optional: true runs the task in the background. The call then returns at once, the '
+              + 'user can go on chatting, and the answer arrives later as a message of its own. Use it for '
+              + 'long jobs whose result is not needed for your next reply; leave it out when you need the '
+              + 'answer to go on.',
           },
         },
         required: ['title', 'prompt'],
@@ -2635,6 +2643,13 @@ function createWorkspaceToolRegistry({
               type: 'string',
               maxLength: DELEGATED_TASK_LIMITS.PROMPT_CHARS,
               description: 'The complete job for the sub-agent, including what its answer should contain.',
+            },
+            background: {
+              type: 'boolean',
+              description: 'Optional: true runs the task in the background. The call then returns at once, the '
+                + 'user can go on chatting, and the answer arrives later as a message of its own. Use it for '
+                + 'long jobs whose result is not needed for your next reply; leave it out when you need the '
+                + 'answer to go on.',
             },
             ...(names.length > 0
               ? {

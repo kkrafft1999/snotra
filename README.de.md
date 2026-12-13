@@ -64,8 +64,10 @@ Streamable HTTP) · eingebauten Workspace-Werkzeugen · jedem CLI auf deinem Rec
   Sub-Agenten mit eigenem Gesprächsverlauf abgeben. In den Chat kommt nur das
   Ergebnis zurück, lange Lesestrecken füllen also nicht seinen Kontext. Die
   Aufgabe bekommt eine eigene Karte mit aktuellem Schritt, Zeit und Kosten;
-  *Aufgabe stoppen* beendet nur die Aufgabe, nicht den Chat. Der Sub-Agent hat
-  die Tools, den Modus und die Freigabekarten des Chats
+  *Aufgabe stoppen* beendet nur die Aufgabe, nicht den Chat. Mehrere Aufgaben
+  laufen nebeneinander, und eine lange kann im Hintergrund laufen, während du
+  weiterchattest – ihre Antwort kommt von selbst zurück, sobald sie fertig ist.
+  Der Sub-Agent hat die Tools, den Modus und die Freigabekarten des Chats
   ([Handbuch](https://docs.snotra-ai.dev/de/chatting/delegate-tasks/)).
 - **Deine Modelle, deine Schlüssel.** Cloud- und lokale Modelle stehen in einer
   Liste nebeneinander; du wechselst je Unterhaltung. Schlüssel liegen in der

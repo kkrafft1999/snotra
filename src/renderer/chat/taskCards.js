@@ -33,14 +33,40 @@ let cardIds = 0;
 /** @type {ReturnType<typeof setInterval> | null} */
 let ticker = null;
 
-/** The tasks of a trace, in order, each in its checked form. */
+/**
+ * Tasks in the background (#1475), by id: their latest state as main
+ * reports it. Their turn may be over, and what it saved shows them as they
+ * were when it ended — so a card draws from here whenever a state is known.
+ * @type {Map<string, { chatId: string, task: object }>}
+ */
+const liveTasks = new Map();
+
+/** Main reported a task in the background; `task` is checked here. */
+export function setLiveTask(chatId, raw) {
+  const task = normalizeDelegatedTask(raw);
+  if (!task || typeof chatId !== 'string' || !chatId) return null;
+  liveTasks.set(task.id, { chatId, task });
+  return task;
+}
+
+/** The background tasks of a chat this window knows of, in the order they started. */
+export function liveTasksOf(chatId) {
+  return [...liveTasks.values()].filter((entry) => entry.chatId === chatId).map((entry) => entry.task);
+}
+
+/** Whether a task still runs or waits for its turn. */
+export function isActiveTask(task) {
+  return task?.status === DELEGATED_TASK_STATUS.RUNNING || task?.status === DELEGATED_TASK_STATUS.QUEUED;
+}
+
+/** The tasks of a trace, in order, each in its checked form — and in its live state, where one is known. */
 export function tasksOf(trace) {
   if (!Array.isArray(trace)) return [];
   const out = [];
   for (const entry of trace) {
     if (!entry || typeof entry !== 'object') continue;
     const task = normalizeDelegatedTask(entry.task);
-    if (task) out.push(task);
+    if (task) out.push(liveTasks.get(task.id)?.task || task);
   }
   return out;
 }
@@ -178,6 +204,8 @@ export function updateCard(card, task, now = Date.now()) {
   const facts = card.querySelector('.chat-task-facts');
   facts.replaceChildren();
   const parts = [];
+  // A task the turn did not wait for says so (#1475).
+  if (task.background) parts.push(el('span', 'chat-task-background', t('chat.task.background')));
   // The model the task ran on (#1477), first: it is what sets the cost after it.
   if (task.model) {
     const model = el('span', 'chat-task-model');
@@ -233,6 +261,13 @@ export function updateCard(card, task, now = Date.now()) {
   result.hidden = !hasResult;
   card.querySelector('.chat-task-result-label').textContent = t('chat.task.result');
   card.querySelector('.chat-task-result-text').textContent = hasResult ? task.result : '';
+}
+
+/** Makes sure the running cards' times move on (#1475: a card updated outside a draw). */
+export function ensureTaskTicker() {
+  if (ticker) return;
+  ticker = setInterval(tick, 1000);
+  ticker?.unref?.();
 }
 
 /** One tick for every running card on the page: their run time moves on. */

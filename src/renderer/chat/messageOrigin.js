@@ -11,7 +11,7 @@
 import contracts from '../generated/contracts.js';
 import { t } from '../i18n.js';
 
-const { normalizeMessageOrigin } = contracts;
+const { normalizeMessageOrigin, MESSAGE_ORIGIN_KINDS } = contracts;
 
 // The phone of Settings › Remote access, drawn for 16 px.
 const PHONE_ICON_HTML = '<svg class="chat-origin-icon" viewBox="0 0 16 16" aria-hidden="true">'
@@ -23,7 +23,20 @@ const PHONE_ICON_HTML = '<svg class="chat-origin-icon" viewBox="0 0 16 16" aria-
  * @returns {{ kind: string, client: string } | null}
  */
 export function messageOriginOf(raw) {
-  return normalizeMessageOrigin(raw);
+  const origin = normalizeMessageOrigin(raw);
+  // Only a phone leaves this mark; a task's answer has a look of its own (#1475).
+  return origin && origin.kind !== MESSAGE_ORIGIN_KINDS.TASK ? origin : null;
+}
+
+/**
+ * The task whose answer a message hands on (#1475): its title, or null for
+ * every other message.
+ * @param {unknown} raw
+ * @returns {{ title: string } | null}
+ */
+export function taskOriginOf(raw) {
+  const origin = normalizeMessageOrigin(raw);
+  return origin && origin.kind === MESSAGE_ORIGIN_KINDS.TASK ? { title: origin.client } : null;
 }
 
 /**

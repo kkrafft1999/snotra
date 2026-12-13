@@ -1606,8 +1606,33 @@ threw a run's result away as soon as another chat was opened.
 ### Delegated tasks ([#264](https://github.com/kkrafft1999/snotra/issues/264))
 
 The model can hand a self-contained job to a sub-agent with the built-in tool
-`delegate_task` (`{ title, prompt }`). The chat's run waits for its tasks like
-for any other tool call. Running in the background is a follow-up (#1475).
+`delegate_task` (`{ title, prompt, background? }`). The chat's run waits for
+its tasks like for any other tool call, unless a task runs in the background.
+
+- **In the background ([#1475](https://github.com/kkrafft1999/snotra/issues/1475)):**
+  with `background: true` and an `onBackgroundTask` listener in main,
+  `runDelegatedTask` returns at once (`{ started, task_id }`) and runs the
+  task detached. Its life is its own `AbortController`, not the turn's:
+  a new turn, the chat's stop or `engine.abort` leave it alone; only its
+  card's stop and `stopBackgroundTasks(sessionId)` — called by
+  `conversation.abandon` when the window reloads or closes (decision 3) —
+  end it. Its chat counts in `runningChatIds`, so its cards survive
+  `pruneChatScopedPermissions`; `onRunStarted`/`onRunSettled` fire for it.
+  Tasks in the background share three slots per window and are numbered per
+  chat. Every change goes to `onBackgroundTask` (`update`), and its end
+  (`end`, with the model's text, the cost, `abandoned`).
+  `src/main/services/background-task-follower.js` pushes changes to the window
+  (`chat:task`), books the cost, writes the card's last state with
+  `conversation.patchTask` (applied to every later save of the chat, so a
+  turn that ran meanwhile cannot bring the running task back) and — for a
+  task that finished or failed, whose window is there and whose chat is in
+  the open folder — starts the hand-over turn (decision 1): `runTurn` with
+  `waitForPrevious`, a user message with `origin: { kind: 'task' }` that says
+  it is not from the user, followed in the window like a phone's turn
+  (`turn-started`, then the turn's events, `run-end`). The renderer keeps
+  the live states (`setLiveTask` in `taskCards.js`), draws cards from them
+  over what a turn saved, and shows the bar above the input
+  (`BackgroundTasksBar.js`, decision 2).
 
 - **Several at once ([#1476](https://github.com/kkrafft1999/snotra/issues/1476)):**
   the tool-call loop is split into `prepareCall` (trace row, start line,

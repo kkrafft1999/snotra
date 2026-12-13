@@ -1432,6 +1432,111 @@ const MOTIFS = {
     },
   },
 
+  /**
+   * Two tasks in the background (#1475): the bar above the input, opened.
+   * One runs on, the other waits for an approval.
+   */
+  'background-tasks': {
+    prefs: { chatPanelWidth: WIDE_CHAT },
+    text: {
+      en: {
+        question: 'Survey the beds and tick off summer sowings in my notes — in the background, please.',
+        started: 'Both run in the background; I will tell you what they find. What else can I do meanwhile?',
+        tasks: [
+          { marker: 'TASK-1475-A', title: 'Survey the beds', prompt: 'TASK-1475-A Read every file about the beds and sum up what grows where.' },
+          { marker: 'TASK-1475-B', title: 'Tick off the notes', prompt: 'TASK-1475-B In the spring notes, mark the summer sowings as done.', edits: true },
+        ],
+      },
+      de: {
+        question: 'Verschaff dir einen Überblick über die Beete und hak die Sommeraussaat in meinen Notizen ab – im Hintergrund, bitte.',
+        started: 'Beides läuft im Hintergrund; ich sage dir, was dabei herauskommt. Was kann ich solange für dich tun?',
+        tasks: [
+          { marker: 'TASK-1475-A', title: 'Beete sichten', prompt: 'TASK-1475-A Lies alle Dateien zu den Beeten und fasse zusammen, was wo wächst.' },
+          { marker: 'TASK-1475-B', title: 'Notizen abhaken', prompt: 'TASK-1475-B Markiere in den Frühjahrsnotizen die Sommeraussaat als erledigt.', edits: true },
+        ],
+      },
+    },
+    async setUp({ page, model, text, locale }) {
+      const summer = SUMMER[locale];
+      model.queueAnswer({
+        match: text.question,
+        toolCalls: text.tasks.map((task) => ({ name: 'delegate_task', arguments: { title: task.title, prompt: task.prompt, background: true } })),
+      });
+      model.queueAnswer({ match: 'runs in the background', text: text.started });
+      for (const task of text.tasks) {
+        model.queueAnswer(task.edits
+          ? { match: task.marker, delayMs: 400, toolCalls: [{ name: 'edit_file', arguments: { relative_path: summer.notes, old_string: summer.notesOld, new_string: summer.notesNew } }] }
+          // Runs on for as long as the picture takes.
+          : { match: task.marker, holdUntil: new Promise(() => {}), text: 'never' });
+      }
+      await send(page, text.question);
+      await poll(() => page.evaluate(() => {
+        const bar = document.getElementById('chat-tasks-bar');
+        return bar && !bar.hidden && bar.dataset.awaiting === 'true';
+      }), { timeoutMs: 30000, what: 'the bar with a task that needs the user' });
+      await page.click('#chat-tasks-bar .chat-tasks-bar-toggle');
+      await pause(300);
+      await page.evaluate(() => {
+        // Opened by a click, not shown with the keyboard's focus ring.
+        document.activeElement?.blur();
+        const list = document.getElementById('chat-messages');
+        list.scrollTop = list.scrollHeight;
+      });
+      await page.mouse.move(0, 0);
+      await markLastAnswer(page);
+      return clipAround(page, ['[data-motif="answer"] .chat-md', '#chat-tasks-bar', '#chat-input-row'], 10);
+    },
+  },
+
+  /**
+   * A task in the background ended (#1475): its answer, handed to the model
+   * as a note of its own, unfolded, and the answer that turn gave.
+   */
+  'background-task-handover': {
+    prefs: { chatPanelWidth: WIDE_CHAT },
+    text: {
+      en: {
+        question: 'In the background, please: which plants in plants.csv are sown in May?',
+        started: 'I started it in the background and will tell you once it is done.',
+        title: 'Find the May sowings',
+        prompt: 'TASK-1475-H Read plants.csv and list the plants first sown in May.',
+        result: 'Bean and basil are first sown in May; the other three plants earlier.',
+        answer: 'The task is done: **bean** and **basil** are the May sowings. Carrot, lettuce and radish go in earlier.',
+      },
+      de: {
+        question: 'Bitte im Hintergrund: Welche Pflanzen in pflanzen.csv werden im Mai gesät?',
+        started: 'Ich habe es im Hintergrund gestartet und sage dir Bescheid, sobald es fertig ist.',
+        title: 'Maiaussaat finden',
+        prompt: 'TASK-1475-H Lies pflanzen.csv und nenne die Pflanzen, die zuerst im Mai gesät werden.',
+        result: 'Bohne und Basilikum werden zuerst im Mai gesät; die anderen drei Pflanzen früher.',
+        answer: 'Die Aufgabe ist fertig: **Bohne** und **Basilikum** sind die Maiaussaat. Möhre, Salat und Radieschen kommen früher in die Erde.',
+      },
+    },
+    async setUp({ page, model, text }) {
+      model.queueAnswer({
+        match: text.question,
+        toolCalls: [{ name: 'delegate_task', arguments: { title: text.title, prompt: text.prompt, background: true } }],
+      });
+      model.queueAnswer({ match: 'runs in the background', text: text.started });
+      model.queueAnswer({ match: 'TASK-1475-H', delayMs: 600, text: text.result });
+      model.queueAnswer({ match: 'not from the user', text: text.answer });
+      await send(page, text.question);
+      await approveUntilDone(page, () => model.pendingAnswers().length === 0);
+      await poll(() => page.evaluate(() => document.querySelectorAll('.chat-msg--task-handover').length === 1
+        && !document.querySelector('.chat-msg.assistant:last-of-type')?.classList.contains('streaming')
+        && document.getElementById('chat-tasks-bar')?.hidden === true), { timeoutMs: 30000, what: 'the answer after the task' });
+      await pause(500);
+      await page.evaluate(() => {
+        document.querySelector('.chat-task-handover').open = true;
+        document.querySelector('.chat-msg--task-handover').dataset.motif = 'handover';
+        const list = document.getElementById('chat-messages');
+        list.scrollTop = list.scrollHeight;
+      });
+      await markLastAnswer(page);
+      return clipAround(page, ['[data-motif="handover"]', '[data-motif="answer"]'], 16);
+    },
+  },
+
   /** The filter above the tree, with what matches the typed letters. */
   'tree-filter': {
     text: { en: { typed: 'cal' }, de: { typed: 'kal' } },

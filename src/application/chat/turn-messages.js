@@ -46,6 +46,14 @@ function traceEntryOf(payload) {
 }
 
 /**
+ * Which trace row each call of the running round has, per answer (#1476).
+ * Kept beside the answer, never in it: the answer is saved.
+ *
+ * @type {WeakMap<object, Map<number, number>>}
+ */
+const callRows = new WeakMap();
+
+/**
  * Applies one engine event to the growing answer. Returns true when a step
  * has just finished — the moment the renderer saved the turn so far (#979).
  *
@@ -66,14 +74,23 @@ function applyTurnEvent(answer, event) {
   }
   if (event.type !== EVENT.TOOL_LINE || typeof payload.line !== 'string' || !payload.line) return false;
   const phase = payload.phase || 'start';
+  const callIndex = Number.isInteger(payload.callIndex) ? payload.callIndex : null;
   if (phase === 'start') {
     answer.toolTrace.push(traceEntryOf(payload));
     answer.toolRunning = true;
+    if (callIndex !== null) {
+      if (!callRows.has(answer)) callRows.set(answer, new Map());
+      callRows.get(answer)?.set(callIndex, answer.toolTrace.length - 1);
+    }
     return false;
   }
   if (phase === 'done') {
     const entry = traceEntryOf(payload);
-    if (answer.toolTrace.length > 0) answer.toolTrace[answer.toolTrace.length - 1] = entry;
+    // The row of its call: the delegated tasks of a round end together,
+    // after all of them started (#1476).
+    const row = callIndex === null ? undefined : callRows.get(answer)?.get(callIndex);
+    if (row !== undefined && row < answer.toolTrace.length) answer.toolTrace[row] = entry;
+    else if (answer.toolTrace.length > 0) answer.toolTrace[answer.toolTrace.length - 1] = entry;
     else answer.toolTrace.push(entry);
     delete answer.toolRunning;
     return true;

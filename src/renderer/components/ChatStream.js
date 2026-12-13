@@ -35,14 +35,15 @@ import {
   applyChangesToRow,
   syncChangesStrip,
 } from '../chat/toolLogView.js';
-import { buildSentFromLine, messageOriginOf } from '../chat/messageOrigin.js';
+import { buildSentFromLine, messageOriginOf, taskOriginOf } from '../chat/messageOrigin.js';
+import { initBackgroundTasksBar } from './BackgroundTasksBar.js';
 import { buildTurnDurationLine, turnDurationOf } from '../chat/turnDuration.js';
 import { buildCopyButton, buildMessageActions, copyTextOf } from '../chat/messageActions.js';
 // What a writing call changed (#348): summaries from main, diffs on demand.
 import { changedFilesOf, changesAreLive, markChangesLive, normalizeChanges } from '../chat/fileChanges.js';
 import { syncSandboxBlocked } from '../chat/sandboxBlocked.js';
 import { syncInjectionFlags } from '../chat/injectionFlags.js';
-import { syncTaskCards, TASK_STOP_EVENT } from '../chat/taskCards.js';
+import { syncTaskCards, TASK_STOP_EVENT, setLiveTask, liveTasksOf, isActiveTask, updateCard, ensureTaskTicker } from '../chat/taskCards.js';
 // Diagnose-Puffer für den Tool-Log (Issue #87): Ereignisse, Zustände, Fehler.
 import { toolLogDebug } from '../chat/toolLogDebug.js';
 import { compactToolLinePayload } from '../utils/tool-log-debug.js';
@@ -203,6 +204,12 @@ export function initChatStream({
   onSendStateShown = () => {},
 }) {
   const chatMessagesEl = document.getElementById('chat-messages');
+  // Tasks in the background (#1475): the bar above the input.
+  const tasksBar = initBackgroundTasksBar({
+    root: document.getElementById('chat-tasks-bar'),
+    currentChatId: () => appStore.currentChatId || null,
+    onStop: (taskId) => { if (typeof api.stopChatTask === 'function') api.stopChatTask(taskId); },
+  });
   // The log role and aria-busy live on the wrapper around the list (#1103).
   const chatLogEl = document.getElementById('chat-log');
   const chatInput = document.getElementById('chat-input');
@@ -898,6 +905,11 @@ export function initChatStream({
           approvalCards?.mount(li, m);
           appendMessageActions(li, m);
         }
+      } else if (taskOriginOf(m.origin)) {
+        // The answer of a task in the background, handed to the model (#1475):
+        // Snotra wrote it, not the user — a quiet note, its text folded.
+        li.classList.add('chat-msg--task-handover');
+        li.appendChild(buildTaskHandover(m, taskOriginOf(m.origin)));
       } else {
         if (Array.isArray(m.attachments) && m.attachments.length > 0) {
           li.appendChild(buildAttachmentGallery(m.attachments));
@@ -913,8 +925,33 @@ export function initChatStream({
       chatMessagesEl.appendChild(li);
     }
     syncChatBusyState();
+    tasksBar.sync();
     if (keepScrollTop === null) scrollToEnd();
     else chatMessagesEl.scrollTop = keepScrollTop;
+  }
+
+  /**
+   * The message that hands a background task's answer to the model (#1475).
+   * Its first paragraph tells the model who wrote it; the user sees the
+   * task's name and, unfolded, what the task gave back.
+   */
+  function buildTaskHandover(message, origin) {
+    const details = document.createElement('details');
+    details.className = 'chat-task-handover';
+    const summary = document.createElement('summary');
+    summary.className = 'chat-task-handover-summary';
+    summary.insertAdjacentHTML(
+      'afterbegin',
+      '<svg class="chat-task-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
+    );
+    summary.append(t('chat.task.handover', { title: origin.title }));
+    const text = document.createElement('div');
+    text.className = 'chat-msg-text';
+    const content = typeof message.content === 'string' ? message.content : '';
+    const framed = content.startsWith('[') ? content.indexOf(']\n\n') : -1;
+    text.textContent = framed > 0 ? content.slice(framed + 3) : content;
+    details.append(summary, text);
+    return details;
   }
 
   function seedGreetingIfWorkspace(workspaceRoot) {
@@ -1270,9 +1307,12 @@ export function initChatStream({
       return;
     }
     const userMessage = { role: 'user', content: typeof payload.content === 'string' ? payload.content : '' };
-    // Marked from its first moment on screen, as main stores it (#1197).
+    // Marked from its first moment on screen, as main stores it (#1197) —
+    // a phone's question, or a task's answer handed on (#1475).
     const origin = messageOriginOf(payload.origin);
     if (origin) userMessage.origin = origin;
+    const taskOrigin = taskOriginOf(payload.origin);
+    if (taskOrigin) userMessage.origin = { kind: 'task', client: taskOrigin.title };
     const assistantMessage = {
       role: 'assistant',
       content: '',
@@ -1611,6 +1651,31 @@ export function initChatStream({
     followNewOutput();
   }
 
+  /**
+   * A task in the background changed (#1475): its card follows in place, the
+   * bar above the input follows, and its cost reaches the chat's sum.
+   */
+  function onChatTask(payload) {
+    const chatId = typeof payload?.chatId === 'string' && payload.chatId ? payload.chatId : null;
+    if (!chatId || deletedChats.has(chatId)) return;
+    const before = liveTasksOf(chatId).find((known) => known.id === payload?.task?.id);
+    const task = setLiveTask(chatId, payload?.task);
+    if (!task) return;
+    if (chatId === appStore.currentChatId) {
+      const card = [...chatMessagesEl.querySelectorAll('.chat-task')].find((node) => node.dataset.taskId === task.id);
+      if (card) {
+        updateCard(card, task);
+        if (isActiveTask(task)) ensureTaskTicker();
+      }
+      // Said once, when it ends: its answer comes as a turn of its own.
+      if (before && isActiveTask(before) && !isActiveTask(task)) {
+        announce(t('chat.task.ended', { title: task.title, status: t(`chat.task.status.${task.status}`) }));
+      }
+    }
+    if (payload.chatCost) showChatName(chatId, null, payload.chatCost);
+    tasksBar.sync();
+  }
+
   function onChatProgress(p) {
     // Before runForEvent: an aborted run is no longer streaming, but its end
     // still has to come in (#721).
@@ -1651,6 +1716,11 @@ export function initChatStream({
         : Array.isArray(last.toolTrace)
           ? [...last.toolTrace].reverse().find((step) => step && typeof step === 'object' && step.tool === DELEGATE_TASK_TOOL)
           : null;
+      // A task in the background (#1475) is followed past its turn.
+      if (p.task.background === true && run.chatId) {
+        setLiveTask(run.chatId, p.task);
+        tasksBar.sync();
+      }
       if (row) {
         row.task = p.task;
         if (onScreen) {
@@ -1718,6 +1788,7 @@ export function initChatStream({
   }
   if (typeof api.onChatTurnStarted === 'function') {
     api.onChatTurnStarted((payload) => toolLogDebug.guard('chat:turn-started', () => onTurnStarted(payload)));
+    if (typeof api.onChatTask === 'function') api.onChatTask((payload) => toolLogDebug.guard('chat:task', () => onChatTask(payload)));
   }
 
   function abortChatRequest() {
