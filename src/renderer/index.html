@@ -719,6 +719,24 @@
 
             <p id="pref-list-empty" class="settings-empty-hint hidden" data-i18n="settings.models.empty">No entries yet &ndash; open &ldquo;Add model&rdquo;.</p>
 
+            <!-- The model delegated tasks run on (#1477). -->
+            <div class="settings-tools-card delegate-model" id="settings-delegate-model-card">
+              <div class="settings-help-heading">
+                <h3 class="settings-subsection-title" id="heading-delegate-model" data-i18n="settings.delegateModel.heading">Delegated tasks</h3>
+                <button type="button" class="settings-help" data-manual-help="delegateModel" aria-label="Help">?</button>
+              </div>
+              <p class="modal-hint" id="delegate-model-hint" data-i18n="settings.delegateModel.hint">Tasks the chat hands to a sub-agent run on this model. A smaller one is often enough for searching and reading, and costs less.</p>
+              <div class="modal-field-group">
+                <label for="select-delegate-model" class="modal-field-label eyebrow-row" data-i18n="settings.delegateModel.label">Model</label>
+                <select id="select-delegate-model" class="modal-input" aria-describedby="delegate-model-hint"></select>
+              </div>
+              <div class="settings-switch-row">
+                <label for="input-delegate-model-choice" class="settings-switch-row__label" data-i18n="settings.delegateModel.choice">Let the chat pick another model per task</label>
+                <input type="checkbox" role="switch" class="ds-switch" id="input-delegate-model-choice" aria-describedby="delegate-model-choice-hint">
+              </div>
+              <p class="modal-hint" id="delegate-model-choice-hint" data-i18n="settings.delegateModel.choice.hint">Only from the models switched on above. Off: every task runs on the model chosen here.</p>
+            </div>
+
             <div class="settings-tools-card model-prices" id="settings-model-prices-card">
               <div class="settings-help-heading">
                 <h3 class="settings-subsection-title" id="heading-model-prices" data-i18n="settings.prices.heading">Prices for the cost estimate</h3>

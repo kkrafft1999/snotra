@@ -48,3 +48,13 @@ test('a switch only travels when it is explicitly off', async () => {
   assert.equal(off.memoryUserEnabled, false);
   assert.deepEqual(off.activeSkills, []);
 });
+
+test('the model for delegated tasks reaches the chat core only when set (#1477)', async () => {
+  const read = (prefs) => createChatPreferencesAdapter({ uiPrefsStore: { readUIPrefs: async () => prefs } }).read();
+  const set = await read({ delegatePresetId: 'mini', delegateModelChoice: true });
+  assert.equal(set.delegatePresetId, 'mini');
+  assert.equal(set.delegateModelChoice, true);
+  const unset = await read({ delegatePresetId: '', delegateModelChoice: false });
+  assert.equal('delegatePresetId' in unset, false);
+  assert.equal('delegateModelChoice' in unset, false);
+});

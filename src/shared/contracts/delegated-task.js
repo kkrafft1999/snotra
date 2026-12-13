@@ -2,7 +2,8 @@
  * A task the model handed to a sub-agent (#264).
  *
  * The model calls `delegate_task` with a self-contained prompt and a short
- * title. The chat engine runs a second loop on the same model, with the same
+ * title. The chat engine runs a second loop — on the model set for tasks, or
+ * the chat's own (#1477) — with the same
  * tools and the same permission mode, but with a history of its own: only the
  * sub-agent's closing text comes back as the tool result, so that broad tool
  * output stays out of the chat's context.
@@ -41,6 +42,8 @@ const DELEGATED_TASK_LIMITS = Object.freeze({
   ERROR_CHARS: 500,
   /** Characters of the id. */
   ID_CHARS: 64,
+  /** Characters of the model's name. */
+  MODEL_CHARS: 120,
 });
 
 /** @type {Set<unknown>} */
@@ -59,6 +62,7 @@ const STATUS_VALUES = new Set(Object.values(DELEGATED_TASK_STATUS));
  * @property {DelegatedTaskStatus} status
  * @property {DelegatedTaskStep[]} steps   at most `STEPS`, the latest ones
  * @property {number} stepCount            every step, also those not kept
+ * @property {string} [model]              the model the task ran on (#1477)
  * @property {string} [current]            the step running right now
  * @property {number} [startedAt]          epoch ms
  * @property {number} [durationMs]         once it ended
@@ -117,6 +121,8 @@ function normalizeDelegatedTask(value) {
     steps: /** @type {DelegatedTaskStep[]} */ (steps),
     stepCount: Math.max(nonNegative(raw.stepCount) ?? 0, steps.length),
   };
+  const model = cleanText(raw.model, DELEGATED_TASK_LIMITS.MODEL_CHARS);
+  if (model) task.model = model;
   const current = cleanText(raw.current, DELEGATED_TASK_LIMITS.STEP_CHARS);
   if (current && task.status === DELEGATED_TASK_STATUS.RUNNING) task.current = current;
   const startedAt = nonNegative(raw.startedAt);

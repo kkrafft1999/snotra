@@ -174,3 +174,24 @@ test('the history keeps a task; one saved while running comes back as stopped', 
   assert.equal(stored.task.current, undefined);
   assert.equal(stored.tool, 'delegate_task');
 });
+
+test('the card names the model the task ran on, first in its line (#1477)', async () => {
+  await withDom(({ view }) => {
+    const li = message();
+    view.syncTaskCards(li, [row({ ...BASE, status: 'done', stepCount: 3, durationMs: 3100, model: 'gpt-5-mini', result: 'ok' })]);
+    const facts = li.querySelector('.chat-task-facts');
+    const model = facts.querySelector('.chat-task-model');
+    assert.equal(model, facts.firstElementChild);
+    assert.equal(model.querySelector('.visually-hidden').textContent, 'Model: ');
+    assert.equal(model.textContent, 'Model: gpt-5-mini');
+    assert.match(facts.textContent, /^Model: gpt-5-mini · 3 steps · /);
+  });
+});
+
+test('a task without a model keeps its line as before (#1477)', async () => {
+  await withDom(({ view }) => {
+    const li = message();
+    view.syncTaskCards(li, [row({ ...BASE, status: 'done', stepCount: 3, durationMs: 3100 })]);
+    assert.equal(li.querySelector('.chat-task-model'), null);
+  });
+});

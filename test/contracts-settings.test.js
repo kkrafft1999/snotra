@@ -472,3 +472,20 @@ test('the name for comments is one clean line, or empty (#1388)', () => {
   assert.deepEqual(normalizeUiPrefsPatch({ commentAuthor: '' }), { commentAuthor: '' });
   assert.deepEqual(normalizeUiPrefsPatch({ commentAuthor: null }), {});
 });
+
+test('the model for delegated tasks is kept as an entry id and a switch, both optional (#1477)', () => {
+  const fresh = normalizeUiPrefs({});
+  assert.equal(fresh.delegatePresetId, undefined);
+  assert.equal(fresh.delegateModelChoice, false);
+
+  const set = normalizeUiPrefs({ delegatePresetId: '  mini  ', delegateModelChoice: true });
+  assert.equal(set.delegatePresetId, 'mini');
+  assert.equal(set.delegateModelChoice, true);
+  assert.equal(normalizeUiPrefs({ delegatePresetId: 'x'.repeat(201) }).delegatePresetId, undefined);
+  assert.equal(normalizeUiPrefs({ delegateModelChoice: 'yes' }).delegateModelChoice, false);
+
+  // '' goes through a patch: back to the chat's model.
+  assert.deepEqual(normalizeUiPrefsPatch({ delegatePresetId: '', delegateModelChoice: false }),
+    { delegatePresetId: '', delegateModelChoice: false });
+  assert.deepEqual(normalizeUiPrefsPatch({ delegatePresetId: 3, delegateModelChoice: 'on' }), {});
+});

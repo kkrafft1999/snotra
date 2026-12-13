@@ -258,6 +258,9 @@ export function initSettingsModal(deps) {
   const choiceAppTheme = document.getElementById('choice-app-theme');
   const selectSkillSuggestionMode = document.getElementById('settings-skill-suggestion-mode');
   const inputMaxToolRounds = document.getElementById('input-max-tool-rounds');
+  // The model delegated tasks run on (#1477): part of the draft, saved with "Apply".
+  const selectDelegateModel = document.getElementById('select-delegate-model');
+  const inputDelegateModelChoice = document.getElementById('input-delegate-model-choice');
   // Websuche (Issue #63): eigener Schluessel, wirkt sofort und haengt nicht am
   // Entwurf, der mit „Uebernehmen" gespeichert wird.
   const inputWebSearchKey = document.getElementById('input-web-search-key');
@@ -286,6 +289,8 @@ export function initSettingsModal(deps) {
   let imageGenerationStateUnknown = false;
   /** The model in the draft: '' for the default. */
   let imageModelDraft = '';
+  // '' is the chat's own model (#1477).
+  let delegatePresetDraft = '';
   /** The models the key reaches, once listed in this opening of the dialog. */
   let listedImageModels = null;
   let imageModelListError = null;
@@ -1332,6 +1337,31 @@ export function initSettingsModal(deps) {
       li.appendChild(row);
       prefModelList.appendChild(li);
     }
+    renderDelegateModelSelect();
+  }
+
+  /**
+   * The choice of model for delegated tasks (#1477): the chat's own, or one
+   * of the entries switched on above. An entry switched off or removed in
+   * the draft leaves the list, and the choice falls back to the chat's
+   * model — which is what a task would run on then anyway.
+   */
+  function renderDelegateModelSelect() {
+    if (!selectDelegateModel) return;
+    const option = (label, value) => {
+      const node = document.createElement('option');
+      node.value = value;
+      node.textContent = label;
+      return node;
+    };
+    const options = [option(t('settings.delegateModel.sameAsChat'), '')];
+    for (const pr of settingsDraftPresets) {
+      if (pr.menuVisible === false) continue;
+      options.push(option(draftRowTitle(pr), pr.id));
+    }
+    selectDelegateModel.replaceChildren(...options);
+    const known = options.some((option) => option.value === delegatePresetDraft);
+    selectDelegateModel.value = known ? delegatePresetDraft : '';
   }
 
   function renderSkillList() {
@@ -2283,6 +2313,13 @@ export function initSettingsModal(deps) {
           typeof up.pythonInterpreterPath === 'string' ? up.pythonInterpreterPath : '';
       }
       imageModelDraft = typeof up.imageModel === 'string' ? up.imageModel : '';
+      delegatePresetDraft = typeof up.delegatePresetId === 'string' ? up.delegatePresetId : '';
+      if (selectDelegateModel) {
+        // Set before the list is drawn, so the redraw keeps the stored entry.
+        selectDelegateModel.value = '';
+        renderDelegateModelSelect();
+      }
+      if (inputDelegateModelChoice) inputDelegateModelChoice.checked = up.delegateModelChoice === true;
       shellSwitch.set(up.shellExecutionEnabled === true);
       environmentSwitch.set(up.environmentInfoEnabled !== false);
       projectInstructionsSwitch.set(up.projectInstructionsEnabled !== false);
@@ -2740,6 +2777,8 @@ export function initSettingsModal(deps) {
             // Only what was read can be written back: with the state unknown
             // the stored choice stays as it is.
             ...(imageGenerationState ? { imageModel: imageModelDraft } : {}),
+            ...(selectDelegateModel ? { delegatePresetId: selectDelegateModel.value || '' } : {}),
+            ...(inputDelegateModelChoice ? { delegateModelChoice: inputDelegateModelChoice.checked } : {}),
           },
         });
       } catch {
@@ -3017,6 +3056,10 @@ export function initSettingsModal(deps) {
     const inner = sw.closest('.settings-pref-row-inner');
     if (sw.checked) inner?.removeAttribute('data-pref-menu-off');
     else inner?.setAttribute('data-pref-menu-off', 'true');
+    renderDelegateModelSelect();
+  });
+  selectDelegateModel?.addEventListener('change', () => {
+    delegatePresetDraft = selectDelegateModel.value || '';
   });
 
   // Instant settings (issue #297): each one is written on its own through

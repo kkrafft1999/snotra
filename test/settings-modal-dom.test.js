@@ -2373,3 +2373,50 @@ test('a provider switch that fails keeps the previous provider and says so (#147
   assert.equal(status.textContent, 'Der Suchdienst ließ sich nicht umstellen.');
   assert.equal(checkedValue('web-search-provider'), 'tavily');
 });
+
+test('the model for delegated tasks offers the entries switched on and is saved with Apply (#1477)', async (t) => {
+  let sent = null;
+  const { dom, appStore } = await mountSettings({
+    getUIPrefs: async () => ({ baseSystemPrompt: '', appLocale: 'de', disabledTools: [], delegatePresetId: 'mini', delegateModelChoice: false }),
+    commitSettings: async (payload) => { sent = payload; return { ok: true }; },
+  });
+  t.after(dom.cleanup);
+  appStore.llmState.presets = [
+    { id: 'big', providerId: 'openai', model: 'gpt-5', menuVisible: true, configured: true },
+    { id: 'mini', providerId: 'openai', model: 'gpt-5-mini', menuVisible: true, configured: true },
+    { id: 'old', providerId: 'openai', model: 'gpt-4o', menuVisible: false, configured: true },
+  ];
+  appStore.llmState.activePresetId = 'big';
+  await dom.reopenSettings();
+
+  const select = document.getElementById('select-delegate-model');
+  const choice = document.getElementById('input-delegate-model-choice');
+  assert.deepEqual([...select.options].map((option) => [option.value, option.textContent]), [
+    ['', 'Wie der Chat'],
+    ['big', 'OpenAI · gpt-5'],
+    ['mini', 'OpenAI · gpt-5-mini'],
+  ]);
+  assert.equal(select.value, 'mini');
+  assert.equal(choice.checked, false);
+  assert.equal(choice.getAttribute('role'), 'switch');
+  assert.equal(document.querySelector('label[for="select-delegate-model"]').textContent.trim(), 'Modell');
+
+  // Switching the chosen entry off in the list takes it out of the choice.
+  const miniSwitch = document.querySelector('#pref-model-list .ds-switch[data-preset-id="mini"]');
+  miniSwitch.click();
+  await flush();
+  assert.equal(select.value, '');
+  assert.ok(![...select.options].some((option) => option.value === 'mini'));
+  // Back on, it is chosen again: the draft kept it.
+  miniSwitch.click();
+  await flush();
+  assert.equal(select.value, 'mini');
+
+  select.value = 'big';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  choice.click();
+  document.getElementById('btn-settings-save').click();
+  await flush();
+  assert.equal(sent.uiPrefs.delegatePresetId, 'big');
+  assert.equal(sent.uiPrefs.delegateModelChoice, true);
+});

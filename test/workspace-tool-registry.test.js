@@ -960,3 +960,15 @@ test('the prompt explains Markdown comments only where the agent can edit files 
   ]);
   assert.match(editor.buildSystemPrompt(), COMMENT);
 });
+
+test('delegate_task names a model only where the user allowed a choice (#1477)', () => {
+  const registry = createWorkspaceToolRegistry({ fsService: makeFsServiceStub() });
+  const schema = (options) => registry.getTools(options)
+    .find((tool) => tool.function.name === 'delegate_task').function.parameters;
+
+  assert.equal(schema({}).properties.model, undefined);
+  assert.equal(schema({ delegateModels: [] }).properties.model, undefined);
+  const withChoice = schema({ delegateModels: ['gpt-5', 'gpt-5-mini', 'gpt-5', ''] });
+  assert.deepEqual(withChoice.properties.model.enum, ['gpt-5', 'gpt-5-mini']);
+  assert.deepEqual(withChoice.required, ['title', 'prompt']);
+});
