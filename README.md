@@ -293,7 +293,11 @@ The details are in the [security concept](docs/security/security-concept.md).
 ## Contributing
 
 Build prerequisites, test commands and the branch/PR conventions are in
-[`CONTRIBUTING.md`](./CONTRIBUTING.md).
+[`CONTRIBUTING.md`](./CONTRIBUTING.md). Taking part here means following the
+[Code of Conduct](./CODE_OF_CONDUCT.md).
+
+Found a vulnerability? Please don't open a public issue —
+[`SECURITY.md`](./SECURITY.md) describes the private route.
 
 ## License
 
