@@ -36,6 +36,7 @@ import {
   syncChangesStrip,
 } from '../chat/toolLogView.js';
 import { buildSentFromLine, messageOriginOf, taskOriginOf } from '../chat/messageOrigin.js';
+import { leadOf, turnGroupsOf, withLead } from '../chat/turnGroups.js';
 import { initBackgroundTasksBar } from './BackgroundTasksBar.js';
 import { buildTurnDurationLine, turnDurationOf } from '../chat/turnDuration.js';
 import { buildCopyButton, buildMessageActions, copyTextOf } from '../chat/messageActions.js';
@@ -426,9 +427,52 @@ export function initChatStream({
     body.textContent = reasoningText;
     det.appendChild(sum);
     det.appendChild(body);
-    const anchor = bubble.querySelector('.chat-md-streaming, .chat-md');
+    const anchor = bubble.querySelector(':scope > .chat-md-streaming, :scope > .chat-md');
     if (anchor) bubble.insertBefore(det, anchor);
     else bubble.appendChild(det);
+  }
+
+  /** A text the model wrote between steps (#1488), finished: it is complete once a step follows. */
+  function buildLeadText(text) {
+    const lead = document.createElement('div');
+    lead.className = 'chat-md chat-turn-lead';
+    lead.replaceChildren(renderFinishedAnswer(text));
+    showWorkspaceImages(lead).catch((error) => console.error('[chat] images of a text between steps:', error));
+    return lead;
+  }
+
+  /**
+   * Text and steps in the order they came (#1488): every group before the
+   * last — its text, then its steps folded into one line — and the last
+   * group's text, in a box above the last group's log. That log stays the
+   * message's own child, as it was before: what sums up the whole answer —
+   * changed files, images, the sandbox box — goes under it. Null when the
+   * answer has one group without text before it, as every answer saved
+   * before #1488.
+   */
+  function buildTurnHistory(groups) {
+    const lastIndex = groups.length - 1;
+    if (lastIndex < 1 && !groups[0]?.lead) return null;
+    const box = document.createElement('div');
+    box.className = 'chat-turn-history';
+    groups.forEach((group, index) => {
+      if (index === lastIndex) {
+        if (group.lead) box.appendChild(buildLeadText(group.lead));
+        return;
+      }
+      const segment = document.createElement('div');
+      segment.className = 'chat-turn-segment';
+      segment.dataset.turnGroup = String(index);
+      if (group.lead) segment.appendChild(buildLeadText(group.lead));
+      segment.appendChild(buildToolLog(group.steps, 'done'));
+      box.appendChild(segment);
+    });
+    return box;
+  }
+
+  /** The steps of the answer's last group — all of them for an answer of one group. */
+  function lastGroupSteps(groups) {
+    return groups.length > 0 ? groups[groups.length - 1].steps : [];
   }
 
   function finalizeStreamingToolLog(wrap) {
@@ -447,14 +491,19 @@ export function initChatStream({
     bubble.querySelector('.chat-phase')?.remove();
     bubble.querySelector('.chat-reasoning-stream')?.remove();
 
-    const toolLog = bubble.querySelector('.chat-tool-log');
+    const toolLog = bubble.querySelector(':scope > .chat-tool-log');
     if (toolLog) {
       finalizeStreamingToolLog(toolLog);
     } else if (Array.isArray(message.toolTrace) && message.toolTrace.length > 0) {
-      const anchor = bubble.querySelector('.chat-md-streaming');
-      const log = buildToolLog(message.toolTrace, 'done');
-      if (anchor) bubble.insertBefore(log, anchor);
-      else bubble.appendChild(log);
+      const anchor = bubble.querySelector(':scope > .chat-md-streaming');
+      const groups = turnGroupsOf(message);
+      const history = buildTurnHistory(groups);
+      const log = buildToolLog(lastGroupSteps(groups), 'done');
+      for (const part of [history, log]) {
+        if (!part) continue;
+        if (anchor) bubble.insertBefore(part, anchor);
+        else bubble.appendChild(part);
+      }
     }
     syncMessageChanges(bubble, message);
 
@@ -686,7 +735,7 @@ export function initChatStream({
     const bubble = chatMessagesEl.querySelector('.chat-msg.assistant:last-of-type');
     if (!bubble) return;
     syncPhaseLine(bubble.querySelector('.chat-phase'), last);
-    syncToolLogSummary(bubble.querySelector('.chat-tool-log'), {
+    syncToolLogSummary(bubble.querySelector(':scope > .chat-tool-log'), {
       thinking: isThinking(last),
       elapsedMs: thinkingElapsedMs(last),
     });
@@ -712,7 +761,7 @@ export function initChatStream({
     const bubble = chatMessagesEl.querySelector('.chat-msg.assistant:last-of-type');
     if (!bubble) return;
     syncPhaseLine(bubble.querySelector('.chat-phase'), last);
-    const wrap = bubble.querySelector('.chat-tool-log');
+    const wrap = bubble.querySelector(':scope > .chat-tool-log');
     if (wrap) syncToolLogSummary(wrap, { thinking: true, elapsedMs: thinkingElapsedMs(last) });
   }
 
@@ -852,7 +901,12 @@ export function initChatStream({
           // A step that is running is not thinking, even if the phase says so
           // — without this a chat opened again mid-run showed its running
           // step as done (#320).
-          const toolLog = buildToolLog(m.toolTrace, 'running', m.pendingToolLines, {
+          // Text and steps in the order they came (#1488): the groups so
+          // far above, the group still running as the log below them.
+          const groups = turnGroupsOf(m);
+          const history = buildTurnHistory(groups);
+          if (history) li.appendChild(history);
+          const toolLog = buildToolLog(lastGroupSteps(groups), 'running', m.pendingToolLines, {
             thinking: isThinking(m) && !m.toolRunning,
             elapsedMs: thinkingElapsedMs(m),
           });
@@ -879,7 +933,10 @@ export function initChatStream({
           approvalCards?.mount(li, m);
         } else {
           if (Array.isArray(m.toolTrace) && m.toolTrace.length > 0) {
-            li.appendChild(buildToolLog(m.toolTrace, 'done'));
+            const groups = turnGroupsOf(m);
+            const history = buildTurnHistory(groups);
+            if (history) li.appendChild(history);
+            li.appendChild(buildToolLog(lastGroupSteps(groups), 'done'));
             syncMessageChanges(li, m);
           }
           if (m.reasoningText && m.reasoningText.trim()) {
@@ -1525,6 +1582,19 @@ export function initChatStream({
     if (!Array.isArray(last.toolTrace)) last.toolTrace = [];
     if (!Array.isArray(last.pendingToolLines)) last.pendingToolLines = [];
 
+    // The text written before a call closes (#1488): it leaves the answer's
+    // running text and opens the group the call runs in, above its line. A
+    // start always begins a new stretch of text — what follows is new.
+    let regroup = false;
+    if (phase === 'pending' || phase === 'start') {
+      const text = last.content || '';
+      if (text.trim()) {
+        last.pendingLead = `${last.pendingLead || ''}${text}`;
+        regroup = true;
+      }
+      if (text && (phase === 'start' || text.trim())) last.content = '';
+    }
+
     // Zustand im Store: toolTrace = ausgeführte Tools (wird persistiert),
     // pendingToolLines = vom Modell noch gestreamte Aufrufe (nur Anzeige).
     // Der Tool-Name kommt mit dem Event und bleibt im Verlauf stehen —
@@ -1570,7 +1640,12 @@ export function initChatStream({
       const pendingPos = last.pendingToolLines.findIndex((p) => p.callIndex === callIndex);
       if (pendingPos >= 0) last.pendingToolLines.splice(pendingPos, 1);
       else if (last.pendingToolLines.length > 0) last.pendingToolLines.shift();
-      last.toolTrace.push(entry);
+      // The text before the call is the step's now; the engine's word for it
+      // wins (#1488). A lead the screen did not show yet opens a group.
+      const step = withLead(entry, last.pendingLead || '');
+      if (leadOf(step) && !last.pendingLead) regroup = true;
+      delete last.pendingLead;
+      last.toolTrace.push(step);
       if (Number.isInteger(callIndex)) {
         if (!callRows.has(last)) callRows.set(last, new Map());
         callRows.get(last).set(callIndex, last.toolTrace.length - 1);
@@ -1585,8 +1660,9 @@ export function initChatStream({
       // command does so without a `fileWritten` event (#590).
       clearWorkspaceImageCache();
       const rowIndex = callRowOf(last, callIndex);
-      if (rowIndex >= 0) last.toolTrace[rowIndex] = entry;
-      else if (last.toolTrace.length > 0) last.toolTrace[last.toolTrace.length - 1] = entry;
+      const at = rowIndex >= 0 ? rowIndex : last.toolTrace.length - 1;
+      // The step keeps the text before it (#1488).
+      if (at >= 0) last.toolTrace[at] = withLead(entry, leadOf(last.toolTrace[at]));
       else last.toolTrace.push(entry);
       delete last.toolRunning;
       delete last.runningCallIndex;
@@ -1595,7 +1671,15 @@ export function initChatStream({
 
     if (!isOnScreen(run)) return;
 
-    const wrap = chatMessagesEl.querySelector('.chat-msg.assistant:last-of-type .chat-tool-log');
+    // A new group: the message is drawn again from its state, the text that
+    // was still streaming above the new step's line (#1488).
+    if (regroup) {
+      cancelStreamRender();
+      renderChatMessages({ follow: true });
+      return;
+    }
+
+    const wrap = chatMessagesEl.querySelector('.chat-msg.assistant:last-of-type > .chat-tool-log');
     if (!wrap) {
       renderChatMessages({ follow: true });
       return;
@@ -1743,7 +1827,7 @@ export function initChatStream({
       toolLogDebug.record('permission', { event: p.event, callIndex: p.callIndex, response: p.response, reason: p.reason });
       // Warten und Entscheidung an der Tool-Zeile sichtbar machen (Issue #67);
       // das Ergebnis der Ausführung bringt später die 'done'-Zeile vom Main.
-      const wrap = chatMessagesEl.querySelector('.chat-msg.assistant:last-of-type .chat-tool-log');
+      const wrap = chatMessagesEl.querySelector('.chat-msg.assistant:last-of-type > .chat-tool-log');
       const row = wrap && Number.isInteger(p.callIndex)
         ? wrap.querySelector(`.chat-tool-line--running[data-call-index="${p.callIndex}"]`)
         : null;
@@ -1947,6 +2031,14 @@ export function initChatStream({
   function settleRunMessages(run, result, messages) {
     const last = run.assistantMessage;
     const streaming = !!last?.streaming && messages.includes(last);
+    // Text that a call never started after is the answer's text again (#1488).
+    if (streaming && last.pendingLead) {
+      last.content = `${last.pendingLead}${last.content || ''}`;
+      delete last.pendingLead;
+    }
+    // The engine's steps, with the text before them as the screen showed it
+    // where the engine has none (#1488) — main keeps the same.
+    const stepsOf = (list) => list.map((entry, index) => withLead(toolTraceEntryForStore(entry), leadOf(last.toolTrace?.[index])));
     const finish = () => {
       last.streaming = false;
       last.phase = 'idle';
@@ -1970,7 +2062,7 @@ export function initChatStream({
       timed(last);
       if (typeof result?.content === 'string' && result.content.length > 0) last.content = result.content;
       last.toolTrace = Array.isArray(result?.toolTrace)
-        ? result.toolTrace.map(toolTraceEntryForStore)
+        ? stepsOf(result.toolTrace)
         : last.toolTrace || [];
       return { kind: 'finalize' };
     }
@@ -1992,7 +2084,7 @@ export function initChatStream({
           // error follows as a message of its own. No full rebuild, or the
           // card with the reason for the expiry would vanish.
           finish();
-          last.toolTrace = ranTools ? result.toolTrace.map(toolTraceEntryForStore) : last.toolTrace || [];
+          last.toolTrace = ranTools ? stepsOf(result.toolTrace) : last.toolTrace || [];
           if (!last.content) last.content = '';
           kind = 'finalize-with-error';
         } else {
@@ -2008,20 +2100,44 @@ export function initChatStream({
     timed(last);
     last.content = result?.content ?? '';
     last.toolTrace = Array.isArray(result?.toolTrace)
-      ? result.toolTrace.map(toolTraceEntryForStore)
+      ? stepsOf(result.toolTrace)
       : last.toolTrace || [];
     return { kind: 'finalize' };
+  }
+
+  /**
+   * Whether the bubble shows the groups its message has (#1488). Settling
+   * can change them — text that no call followed is the answer's text again,
+   * the engine's steps replace the streamed ones — and then the message is
+   * drawn again rather than patched.
+   */
+  function drawnGroupsMatch(bubble, message) {
+    const groups = Array.isArray(message?.toolTrace) && message.toolTrace.length > 0 ? turnGroupsOf(message) : [];
+    const history = bubble.querySelector(':scope > .chat-turn-history');
+    const wantsHistory = groups.length > 1 || !!groups[0]?.lead;
+    if (!wantsHistory) return !history;
+    return !!history
+      && history.querySelectorAll(':scope > .chat-turn-segment').length === groups.length - 1
+      && !!history.querySelector(':scope > .chat-turn-lead:last-child') === !!groups[groups.length - 1].lead;
   }
 
   /** Draws a settled turn into the list — only for the chat on screen. */
   function showSettledRun(run, outcome) {
     const bubble = chatMessagesEl.querySelector('.chat-msg.assistant:last-of-type');
+    if ((outcome.kind === 'finalize' || outcome.kind === 'finalize-with-error') && bubble
+      && !drawnGroupsMatch(bubble, run.assistantMessage)) {
+      renderChatMessages({ follow: true });
+      syncChatBusyState();
+      if (outcome.errorText) announceError(outcome.errorText);
+      else announce(chatMessagesEl.querySelector('.chat-msg.assistant:last-of-type > .chat-md')?.textContent);
+      return;
+    }
     if (outcome.kind === 'finalize' && bubble) {
       finalizeStreamingAssistantBubble(bubble, run.assistantMessage);
       appendMessageActions(bubble, run.assistantMessage);
       syncChatBusyState();
       followNewOutput();
-      announce(bubble.querySelector('.chat-md')?.textContent);
+      announce(bubble.querySelector(':scope > .chat-md')?.textContent);
       return;
     }
     if (outcome.kind === 'finalize-with-error' && bubble) {

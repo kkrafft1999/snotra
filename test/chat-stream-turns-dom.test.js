@@ -989,3 +989,105 @@ test('without a clipboard channel there is no Copy, and the duration stays (#125
   assert.equal(list.querySelectorAll('.chat-msg-copy').length, 0);
   assert.match(list.querySelector('.chat-msg-actions .chat-turn-duration').textContent, /Answered in/);
 });
+
+// --- #1488 --------------------------------------------------------------------
+
+/** What an answer shows, top to bottom: texts as `text: …`, groups as `steps: …`. */
+function answerOrder(answer) {
+  const out = [];
+  const visit = (el) => {
+    for (const child of el.children) {
+      if (child.classList.contains('chat-turn-history') || child.classList.contains('chat-turn-segment')) visit(child);
+      else if (child.classList.contains('chat-md') || child.classList.contains('chat-md-streaming')) {
+        if (child.textContent.trim()) out.push(`text: ${child.textContent.trim()}`);
+      } else if (child.classList.contains('chat-tool-log')) {
+        const lines = [...child.querySelectorAll('.chat-tool-lines > .chat-tool-line .chat-tool-line-text')].map((n) => n.textContent.trim());
+        if (lines.length) out.push(`steps: ${lines.join(' | ')}`);
+      }
+    }
+  };
+  visit(answer);
+  return out;
+}
+
+test('text and steps of an answer stand in the order they came, live and settled (#1488)', async (t) => {
+  const clipboard = fakeClipboard();
+  const env = await mount({ writeClipboardText: clipboard.write });
+  t.after(env.cleanup);
+  const { list, sends, ask, emit } = env;
+  ask('Merge it.');
+  await flush();
+  const send = sends[0];
+  const answer = () => list.querySelector('.chat-msg.assistant:last-of-type');
+
+  emit('delta', send, { text: 'I merge #249 first.' });
+  // The call is still being written: its text closes, above its line.
+  emit('toolLine', send, { phase: 'pending', line: 'Running gh', tool: 'run_command', callIndex: 0 });
+  await nextFrame();
+  assert.deepEqual(answerOrder(answer()), ['text: I merge #249 first.', 'steps: Running gh']);
+  emit('toolLine', send, { phase: 'start', line: 'Running gh', tool: 'run_command', callIndex: 0, lead: 'I merge #249 first.' });
+  emit('toolLine', send, { phase: 'done', line: 'Ran gh', tool: 'run_command', callIndex: 0, lead: 'I merge #249 first.' });
+  // The next round: its text after the first group, glued to nothing.
+  emit('delta', send, { text: '#249 is merged.' });
+  await nextFrame();
+  assert.deepEqual(answerOrder(answer()), ['text: I merge #249 first.', 'steps: Ran gh', 'text: #249 is merged.']);
+  // A call that was not streamed opens its group at its start.
+  emit('toolLine', send, { phase: 'start', line: 'Reading', tool: 'read_file', callIndex: 0, lead: '#249 is merged.' });
+  emit('toolLine', send, { phase: 'done', line: 'Read', tool: 'read_file', callIndex: 0, lead: '#249 is merged.' });
+  emit('toolLine', send, { phase: 'start', line: 'Listing', tool: 'list_directory', callIndex: 1 });
+  emit('toolLine', send, { phase: 'done', line: 'Listed', tool: 'list_directory', callIndex: 1 });
+  emit('delta', send, { text: 'All done.' });
+  await nextFrame();
+  const live = ['text: I merge #249 first.', 'steps: Ran gh', 'text: #249 is merged.', 'steps: Read | Listed', 'text: All done.'];
+  assert.deepEqual(answerOrder(answer()), live);
+
+  send.resolve({
+    content: 'All done.',
+    toolTrace: [
+      { line: 'Ran gh', tool: 'run_command', lead: 'I merge #249 first.' },
+      { line: 'Read', tool: 'read_file', lead: '#249 is merged.' },
+      { line: 'Listed', tool: 'list_directory' },
+    ],
+  });
+  await until(() => !list.querySelector('.chat-md-streaming'), 'the settled answer');
+  assert.deepEqual(answerOrder(answer()), live, 'settling keeps the order');
+  assert.equal(answer().querySelectorAll(':scope > .chat-tool-log').length, 1, 'only the last group is the message\'s own log');
+  assert.equal(answer().querySelector(':scope > .chat-md').textContent.trim(), 'All done.');
+
+  // Drawn again from the message, as a chat opened later is.
+  env.chat.renderChatMessages();
+  assert.deepEqual(answerOrder(answer()), live, 'a redraw keeps the order');
+
+  copyButton(answer()).click();
+  await until(() => clipboard.written.length === 1, 'the copy');
+  assert.equal(clipboard.written[0], 'I merge #249 first.\n\n#249 is merged.\n\nAll done.');
+});
+
+test('an answer saved before #1488 keeps its steps on top and its text below (#1488)', async (t) => {
+  const env = await mount();
+  t.after(env.cleanup);
+  const { list, chat, appStore } = env;
+  appStore.chatMessages = [
+    { role: 'user', content: 'Merge it.' },
+    { role: 'assistant', content: 'All done.', toolTrace: [{ line: 'Ran gh', tool: 'run_command' }, 'Read'] },
+  ];
+  chat.renderChatMessages();
+  const answer = list.querySelector('.chat-msg.assistant:last-of-type');
+  assert.equal(answer.querySelector('.chat-turn-history'), null);
+  assert.deepEqual(answerOrder(answer), ['steps: Ran gh | Read', 'text: All done.']);
+});
+
+test('text that no call followed is the answer\'s text again when the turn is stopped (#1488)', async (t) => {
+  const env = await mount();
+  t.after(env.cleanup);
+  const { list, sends, ask, emit } = env;
+  ask('Merge it.');
+  await flush();
+  emit('delta', sends[0], { text: 'I merge #249 first.' });
+  emit('toolLine', sends[0], { phase: 'pending', line: 'Running gh', tool: 'run_command', callIndex: 0 });
+  sends[0].resolve({ cancelled: true, content: '', toolTrace: [] });
+  await until(() => !list.querySelector('.chat-md-streaming'), 'the settled answer');
+  const answer = list.querySelector('.chat-msg.assistant:last-of-type');
+  assert.equal(answer.querySelector(':scope > .chat-md').textContent.trim(), 'I merge #249 first.');
+  assert.equal(answer.querySelector('.chat-turn-history'), null);
+});

@@ -437,3 +437,26 @@ test('a turn cut off mid-run has no duration: only a settled turn gets one (#125
   const answer = (await chatHistory.load('cut-timed')).messages[1];
   assert.equal(answer?.durationMs, undefined);
 });
+
+// --- #1488 --------------------------------------------------------------------
+
+function callToolAfter(content, name, args) {
+  const round = callTool(name, args);
+  return { ...round, message: { ...round.message, content } };
+}
+
+test('the text before each round\'s steps is kept with its first step; the answer is the last text (#1488)', async (t) => {
+  const { chatHistory, events, turn } = await setup(t, [
+    callToolAfter('I look first.', 'list_directory', { relative_path: '.' }),
+    callToolAfter('Now the subfolder.', 'list_directory', { relative_path: 'src' }),
+    text('All done.'),
+  ]);
+  await turn('leads', { content: 'What is here?' });
+
+  const starts = events.filter((e) => e.type === 'tool-line' && e.payload?.phase === 'start').map((e) => e.payload.lead);
+  assert.deepEqual(starts, ['I look first.', 'Now the subfolder.'], 'the start line carries the text before it');
+
+  const answer = (await chatHistory.load('leads')).messages[1];
+  assert.equal(answer.content, 'All done.', 'the answer is the text after the last step, as before');
+  assert.deepEqual(answer.toolTrace.map((step) => step.lead), ['I look first.', 'Now the subfolder.']);
+});

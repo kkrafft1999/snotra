@@ -226,8 +226,9 @@ export function buildChangesStrip(files, { isLive, onOpen }) {
 /** Puts the line under the tool log of `messageEl`, or takes it away. */
 export function syncChangesStrip(messageEl, files, options) {
   if (!messageEl) return;
-  const log = messageEl.querySelector('.chat-tool-log');
-  const old = messageEl.querySelector(':scope > .chat-changes, .chat-tool-log + .chat-changes');
+  // The last group's log (#1488): the line sums up the whole answer.
+  const log = messageEl.querySelector(':scope > .chat-tool-log');
+  const old = messageEl.querySelector(':scope > .chat-changes');
   const strip = log ? buildChangesStrip(files, options) : null;
   if (old && strip) old.replaceWith(strip);
   else if (old) old.remove();
@@ -477,7 +478,9 @@ export function toolTraceEntryForStore(entry) {
   const images = normalizeViewedImages(entry?.images);
   // A delegated task (#264): what its card shows.
   const task = normalizeDelegatedTask(entry?.task);
-  if (!tool && !skill && !permission && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && !task && images.length === 0) return line;
+  // The text the model wrote before the step (#1488).
+  const lead = typeof entry?.lead === 'string' && entry.lead.trim() ? entry.lead : '';
+  if (!tool && !skill && !permission && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && !task && images.length === 0 && !lead) return line;
   const out = { line };
   if (tool) out.tool = tool;
   if (skill) out.skill = skill;
@@ -492,6 +495,7 @@ export function toolTraceEntryForStore(entry) {
   if (answeredBy) out.answeredBy = answeredBy;
   if (images.length > 0) out.images = images;
   if (task) out.task = task;
+  if (lead) out.lead = lead;
   return out;
 }
 

@@ -4025,6 +4025,11 @@ function createChatEngine({
           // how many extra rounds a turn took, and which calls sent arguments
           // the schema does not describe.
           entry.round = round + 1;
+          // What the model wrote before the calls of this round (#1488): the
+          // round's first step carries it, so the chat can show text and
+          // steps in the order they came instead of one text below all steps.
+          const lead = typeof assistantMessage.content === 'string' ? assistantMessage.content : '';
+          if (callIndex === 0 && lead.trim()) entry.lead = lead;
           const schemaViolations = typeof tools.measureArguments === 'function'
             ? tools.measureArguments(toolName, args)
             : null;

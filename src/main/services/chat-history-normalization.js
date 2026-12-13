@@ -51,6 +51,7 @@ const { normalizeMessageOrigin } = require('../../shared/contracts/remote/messag
  *   answeredBy?: { kind: string, client: string },
  *   images?: import('../../shared/contracts/attachments').ViewedImage[],
  *   task?: import('../../shared/contracts/delegated-task').DelegatedTask,
+ *   lead?: string,
  * }} StoredTraceEntry
  */
 
@@ -402,7 +403,10 @@ function toolTraceEntryForStore(entry, toolCategoryOf = null) {
     const { current: _current, awaiting: _awaiting, ...rest } = task;
     task = { ...rest, status: DELEGATED_TASK_STATUS.STOPPED };
   }
-  if (!tool && !skill && !permission && !round && !schema && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && !task && images.length === 0) return line;
+  // What the model wrote before the step (#1488): the chat shows it above the
+  // step's group. The model's own text, kept as it is, like the answer's.
+  const lead = typeof fields.lead === 'string' && fields.lead.trim() ? fields.lead : '';
+  if (!tool && !skill && !permission && !round && !schema && !changes && !sandboxBlocked && !sandboxLive && !sandboxOutside && !injectionFlag && !answeredBy && !task && images.length === 0 && !lead) return line;
   /** @type {Exclude<StoredTraceEntry, string>} */
   const out = { line };
   if (tool) out.tool = tool;
@@ -420,6 +424,7 @@ function toolTraceEntryForStore(entry, toolCategoryOf = null) {
   if (answeredBy) out.answeredBy = answeredBy;
   if (images.length > 0) out.images = images;
   if (task) out.task = task;
+  if (lead) out.lead = lead;
   return out;
 }
 

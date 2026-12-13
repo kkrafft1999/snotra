@@ -124,6 +124,14 @@ export async function startFakeModel() {
       // laesst sich die Strecke Modell → Freigabe → Tool im Test fahren, ohne
       // ein echtes Modell zu fragen.
       if (Array.isArray(answer.toolCalls) && answer.toolCalls.length > 0) {
+        // A model that says what it is about to do before it calls (#1488):
+        // the text streams first, then the calls, as real models send them.
+        if (typeof answer.text === 'string' && answer.text) {
+          for (const part of answer.text.match(/\S+\s*/g) ?? [answer.text]) {
+            res.write(contentChunk(part));
+            if (answer.chunkDelayMs) await new Promise((resolve) => setTimeout(resolve, answer.chunkDelayMs));
+          }
+        }
         answer.toolCalls.forEach((call, index) => {
           res.write(sse({
             id: 'fake', object: 'chat.completion.chunk', model: 'fake-model',

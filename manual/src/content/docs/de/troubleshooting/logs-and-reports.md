@@ -17,7 +17,7 @@ Den Chat oder den Dialog, in dem das Problem auftrat, und für eine Meldung ein 
 | --- | --- |
 | Ein Hinweis oben im Fenster sagt *Im Hintergrund ist etwas schiefgegangen.* | Snotra hat einen unerwarteten Fehler abgefangen und läuft weiter. Die Einzelheiten stehen in der [Logdatei](#die-logdatei); *Diagnose kopieren* im Hinweis legt in die Zwischenablage, was eine Meldung braucht. |
 | Das Fenster ist leer, oder ein Kasten sagt *Das Fenster funktioniert nicht mehr* | Wähl *Fenster neu laden*. Eine Antwort, die gerade noch entstand, ist verloren; gespeicherte Chats bleiben erhalten. Die Logdatei sagt, warum das Fenster aufgehört hat. |
-| Eine Antwort im Chat: Ein Tool-Schritt scheiterte, ein Befehl tat nichts, eine Datei wurde nicht geändert | Das Tool-Protokoll über der Antwort und der Kasten *Die Sandbox hat … blockiert* darunter: [Verfolgen, was Snotra tut](../../chatting/follow-the-work/). |
+| Eine Antwort im Chat: Ein Tool-Schritt scheiterte, ein Befehl tat nichts, eine Datei wurde nicht geändert | Das Tool-Protokoll in der Antwort und der Kasten *Die Sandbox hat … blockiert* darunter: [Verfolgen, was Snotra tut](../../chatting/follow-the-work/). |
 | Das Tool-Protokoll selbst zeigt etwas Seltsames — eine Zeile bleibt leer, ein Schritt fehlt | Drück `Cmd+Shift+D` / `Ctrl+Shift+D`. Snotra kopiert die Tool-Log-Diagnose als JSON in die Zwischenablage und sagt *Tool-Log-Diagnose kopiert*. |
 | Ein Fehler vom Anbieter | Der rote Kasten unter deiner Nachricht: [Wenn das Modell einen Fehler meldet](../provider-errors/). |
 | Das Fenster zeigt etwas Falsches oder reagiert nicht mehr | Zuerst die Logdatei. Für mehr *Ansicht › Entwicklertools*, der Reiter *Console*: Fehler stehen dort in Rot. |

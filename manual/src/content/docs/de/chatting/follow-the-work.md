@@ -1,6 +1,6 @@
 ---
 title: Verfolgen, was Snotra tut
-description: Das Tool-Protokoll über jeder Antwort zeigt, welche Dateien Snotra gelesen und geändert und was es ausgeführt hat.
+description: Das Tool-Protokoll in jeder Antwort zeigt, welche Dateien Snotra gelesen und geändert und was es ausgeführt hat.
 sidebar:
   order: 4
 ---
@@ -13,9 +13,11 @@ Einen Chat, in dem Snotra seine Tools benutzt hat — bei den meisten Fragen zum
 
 ## Das Tool-Protokoll lesen
 
-Während Snotra arbeitet, erscheinen die Schritte nacheinander über der Antwort: *Datei src/kalender.js gelesen*, *Datei notizen/fruehjahr-2026.md geändert*. Eine Zeile, die noch läuft, zeigt das an; *Modell denkt nach …* steht da, während das Modell seinen nächsten Schritt überlegt.
+Während Snotra arbeitet, erscheinen die Schritte nacheinander: *Datei src/kalender.js gelesen*, *Datei notizen/fruehjahr-2026.md geändert*. Eine Zeile, die noch läuft, zeigt das an; *Modell denkt nach …* steht da, während das Modell seinen nächsten Schritt überlegt.
 
-Ist die Antwort fertig, klappen die Schritte zu einer Zeile zusammen, die sie zählt, etwa *2 Dateien geschrieben · 2 Dateien gelesen*. Ein Klick darauf klappt sie wieder auf.
+[seit 1.36] Text und Schritte stehen in der Reihenfolge, in der sie entstanden sind. Schreibt Snotra *Ich lese zuerst den Kalender.*, liest zwei Dateien und schreibt dann weiter, siehst du diesen Satz, darunter die beiden Schritte und darunter den nächsten Text. Die Schritte zwischen zwei Texten bilden eine Gruppe; der Text nach der letzten Gruppe ist die eigentliche Antwort. Eine Antwort aus einer früheren Version behält alle Schritte in einer Gruppe über ihrem Text.
+
+Ist die Antwort fertig, klappen die Schritte jeder Gruppe zu einer Zeile zusammen, die sie zählt, etwa *2 Dateien geschrieben · 2 Dateien gelesen*. Ein Klick darauf klappt sie wieder auf.
 
 ![Eine Antwort mit aufgeklapptem Tool-Protokoll: „2 Dateien geschrieben · 2 Dateien gelesen“, darunter die vier Schritte — src/kalender.js und pflanzen.csv gelesen, src/kalender.js und notizen/fruehjahr-2026.md geändert, jede Änderung mit der Zahl hinzugefügter und entfernter Zeilen —, dann die Zeile „Geändert:“ mit kalender.js und fruehjahr-2026.md, der Antworttext und darunter „Antwort in 4,2 Sek.“.](screenshots/tool-log.webp)
 
@@ -44,7 +46,7 @@ An dem, was Snotra darf, hat sich nichts geändert: Der nächste Tool-Aufruf wir
 
 [seit 1.28] Fährst du mit der Maus über eine Nachricht — deine eigene Frage oder eine Antwort von Snotra —, erscheint darunter ein Kopieren-Button: unter einer Frage rechts, unter einer Antwort links vor ihrer Zeit. Ein Klick legt die ganze Nachricht in die Zwischenablage; der Button zeigt kurz ein Häkchen. Mit der Tastatur erreichst du den Button ebenfalls mit *Tab*, und er erscheint, sobald er den Fokus hat.
 
-Kopiert wird die Nachricht so, wie sie geschrieben wurde, nicht so, wie sie auf dem Bildschirm aussieht: eine Antwort als Markdown, mit Überschriften, Listen, Tabellen und Codeblöcken; eine Frage genau so, wie du sie getippt hast. Das Tool-Protokoll, die Zeit und eine Zeile wie *Gesendet von iPhone* gehören nicht dazu. Eine Antwort, die noch entsteht, hat noch keinen Button — er kommt, sobald sie fertig ist.
+Kopiert wird die Nachricht so, wie sie geschrieben wurde, nicht so, wie sie auf dem Bildschirm aussieht: eine Antwort als Markdown, mit Überschriften, Listen, Tabellen und Codeblöcken; eine Frage genau so, wie du sie getippt hast. [seit 1.36] Eine Antwort mit Text zwischen ihren Schritten gibt diesen ganzen Text mit, jeweils einen Absatz auseinander. Das Tool-Protokoll, die Zeit und eine Zeile wie *Gesendet von iPhone* gehören nicht dazu. Eine Antwort, die noch entsteht, hat noch keinen Button — er kommt, sobald sie fertig ist.
 
 ![Die Frage „Wann kann ich die Bohnen draußen säen?“ und darunter die Antwort, eine kurze Liste mit drei Aussaatterminen. Die Maus steht auf der Antwort, und darunter steht der Kopieren-Button vor „Antwort in 4,2 Sek.“.](screenshots/copy-message.webp)
 

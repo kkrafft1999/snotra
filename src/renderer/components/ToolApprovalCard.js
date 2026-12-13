@@ -13,6 +13,7 @@ import { APP_LOCALES, onLocaleChange, t, tMessage } from '../i18n.js';
 import { invokeErrorDetail } from '../utils/invoke-error.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
 import { buildAnsweredOnTag } from '../chat/messageOrigin.js';
+import { turnGroupsOf } from '../chat/turnGroups.js';
 
 const { APPROVAL_RESPONSES } = contracts;
 
@@ -114,12 +115,28 @@ export function initToolApprovalCards({
     return appStore.chatRuns?.get(chatOf(entry))?.aborted === true;
   }
 
-  function ensureContainer(bubble) {
+  /**
+   * The box for the cards of `group` (#1488): a group that is no longer the
+   * answer's last keeps its cards under its own steps; the last group's box
+   * sits under the answer's log, before its text.
+   */
+  function ensureContainer(bubble, group = null) {
     if (!bubble) return null;
-    let box = bubble.querySelector('.chat-approval-cards');
+    const segment = Number.isInteger(group)
+      ? bubble.querySelector(`:scope > .chat-turn-history > .chat-turn-segment[data-turn-group="${group}"]`)
+      : null;
+    if (segment) {
+      let box = segment.querySelector(':scope > .chat-approval-cards');
+      if (!box) {
+        box = el('div', 'chat-approval-cards');
+        segment.appendChild(box);
+      }
+      return box;
+    }
+    let box = bubble.querySelector(':scope > .chat-approval-cards');
     if (!box) {
       box = el('div', 'chat-approval-cards');
-      const anchor = bubble.querySelector('.chat-md-streaming, .chat-md');
+      const anchor = bubble.querySelector(':scope > .chat-md-streaming, :scope > .chat-md');
       if (anchor) bubble.insertBefore(box, anchor);
       else bubble.appendChild(box);
     }
@@ -1056,6 +1073,9 @@ export function initToolApprovalCards({
     // only mean the chat on screen.
     entry.chatId = dto.chatId || appStore.currentChatId || null;
     entry.owner = owners.get(entry.chatId) || null;
+    // The step asking is in the answer's last group so far; the card stays
+    // with that group when the answer goes on (#1488).
+    entry.turnGroup = Math.max(0, turnGroupsOf(entry.owner || {}).length - 1);
     const view = viewOf(dto);
     if (!view) return;
     const card = buildCard(entry, view);
@@ -1250,11 +1270,10 @@ export function initToolApprovalCards({
     mount(bubble, message) {
       if (cards.size === 0 || !message) return;
       retireRecorded(bubble, message);
-      let box = null;
       for (const [requestId, card] of cards) {
         const entry = queue.get(requestId);
         if (!entry || entry.owner !== message) continue;
-        box = box || ensureContainer(bubble);
+        const box = ensureContainer(bubble, entry.turnGroup);
         if (!box) return;
         box.appendChild(card);
       }

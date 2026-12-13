@@ -28,6 +28,45 @@
 /** The event types of `CHAT_ENGINE_EVENTS`, named here so the module needs no engine. */
 const EVENT = Object.freeze({ DELTA: 'delta', PROGRESS: 'progress', TOOL_LINE: 'tool-line' });
 
+/**
+ * The text a step carries from before it (#1488), or ''. Only the first step
+ * after some text has one; it opens a group of steps in the chat.
+ *
+ * @param {unknown} entry
+ * @returns {string}
+ */
+function leadOf(entry) {
+  if (!entry || typeof entry !== 'object') return '';
+  const lead = /** @type {Record<string, unknown>} */ (entry).lead;
+  return typeof lead === 'string' && lead.trim() ? lead : '';
+}
+
+/**
+ * `entry` with the lead `lead`, unless it has one of its own. A step stored
+ * as its bare line becomes an object for it.
+ *
+ * @param {string|Record<string, unknown>} entry
+ * @param {string} lead
+ * @returns {string|Record<string, unknown>}
+ */
+function withLead(entry, lead) {
+  if (!lead || leadOf(entry)) return entry;
+  if (typeof entry === 'string') return { line: entry, lead };
+  return entry && typeof entry === 'object' ? { ...entry, lead } : entry;
+}
+
+/**
+ * The engine's steps with the leads the answer gathered on the way (#1488):
+ * where the engine's step has none — a round whose message text differed
+ * from what it streamed — the streamed text stays, as the screen showed it.
+ *
+ * @param {Array<string|Record<string, unknown>>} steps
+ * @param {Array<string|Record<string, unknown>>} streamed
+ */
+function keepLeads(steps, streamed) {
+  return steps.map((entry, index) => withLead(entry, leadOf(streamed[index])));
+}
+
 /** @returns {TurnAnswer} */
 function createTurnAnswer() {
   return { role: 'assistant', content: '', toolTrace: [], reasoningText: '', streaming: true };
@@ -76,7 +115,11 @@ function applyTurnEvent(answer, event) {
   const phase = payload.phase || 'start';
   const callIndex = Number.isInteger(payload.callIndex) ? payload.callIndex : null;
   if (phase === 'start') {
-    answer.toolTrace.push(traceEntryOf(payload));
+    // The text so far belongs before this step (#1488): it leaves the answer
+    // and goes with the step, and what the model writes after it is new text.
+    const lead = answer.content;
+    answer.content = '';
+    answer.toolTrace.push(withLead(traceEntryOf(payload), lead.trim() ? lead : ''));
     answer.toolRunning = true;
     if (callIndex !== null) {
       if (!callRows.has(answer)) callRows.set(answer, new Map());
@@ -87,10 +130,10 @@ function applyTurnEvent(answer, event) {
   if (phase === 'done') {
     const entry = traceEntryOf(payload);
     // The row of its call: the delegated tasks of a round end together,
-    // after all of them started (#1476).
+    // after all of them started (#1476). It keeps the text before it (#1488).
     const row = callIndex === null ? undefined : callRows.get(answer)?.get(callIndex);
-    if (row !== undefined && row < answer.toolTrace.length) answer.toolTrace[row] = entry;
-    else if (answer.toolTrace.length > 0) answer.toolTrace[answer.toolTrace.length - 1] = entry;
+    const at = row !== undefined && row < answer.toolTrace.length ? row : answer.toolTrace.length - 1;
+    if (at >= 0) answer.toolTrace[at] = withLead(entry, leadOf(answer.toolTrace[at]));
     else answer.toolTrace.push(entry);
     delete answer.toolRunning;
     return true;
@@ -108,7 +151,11 @@ function applyTurnEvent(answer, event) {
  */
 function answerForCheckpoint(answer) {
   if (!answer.streaming || !answer.toolRunning) return { ...answer, toolTrace: [...answer.toolTrace] };
-  return { ...answer, toolTrace: answer.toolTrace.slice(0, -1) };
+  // Its text before it is not left out with it (#1488): it is the answer's
+  // text again, as it was until the step started.
+  const lead = leadOf(answer.toolTrace[answer.toolTrace.length - 1]);
+  const content = [lead, answer.content].filter((text) => text).join('\n\n');
+  return { ...answer, content, toolTrace: answer.toolTrace.slice(0, -1) };
 }
 
 /** @param {TurnAnswer} answer */
@@ -156,7 +203,7 @@ function settleTurn(history, answer, result, { describeError, stopped = false, d
  */
 function settleMessages(history, answer, result, { describeError, stopped }) {
   const trace = (/** @type {unknown} */ list) => (Array.isArray(list)
-    ? list.map((entry) => (entry && typeof entry === 'object' ? traceEntryOf(/** @type {Record<string, unknown>} */ (entry)) : entry))
+    ? keepLeads(list.map((entry) => (entry && typeof entry === 'object' ? traceEntryOf(/** @type {Record<string, unknown>} */ (entry)) : entry)), answer.toolTrace)
     : answer.toolTrace);
   if (stopped) {
     finish(answer);
@@ -183,4 +230,4 @@ function settleMessages(history, answer, result, { describeError, stopped }) {
   return [...history, answer];
 }
 
-module.exports = { createTurnAnswer, applyTurnEvent, answerForCheckpoint, settleTurn, traceEntryOf };
+module.exports = { createTurnAnswer, applyTurnEvent, answerForCheckpoint, settleTurn, traceEntryOf, leadOf };
