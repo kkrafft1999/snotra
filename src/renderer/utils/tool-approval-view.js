@@ -9,7 +9,7 @@
  * übersetzen nur in Wortlaut und Anzeige-Zustände.
  */
 import { describeAllowanceOnCard } from './program-allowance-view.js';
-import { settingsPageName } from './settings-pages.js';
+import { settingsPageName, settingsMenuPath } from './settings-pages.js';
 import contracts from '../generated/contracts.js';
 import { t, tMessage, tPlural } from '../i18n.js';
 
@@ -273,7 +273,13 @@ function describeTarget(target) {
   }
   // A knowledge file (#1319): what it is, and that Snotra reads it in every
   // chat in this folder. Two literal keys per kind, so the key scan sees them.
-  if (target?.knowledge === 'agents') out.notes.push(t('approval.note.knowledge.agents'));
+  // Under ~/.snotra (#1495) it is read in every folder instead.
+  if (target?.knowledgeGlobal === true) {
+    if (target.knowledge === 'agents') out.notes.push(t('approval.note.knowledge.global.agents'));
+    else if (target.knowledge === 'memory') out.notes.push(t('approval.note.knowledge.global.memory'));
+    else if (target.knowledge === 'rules') out.notes.push(t('approval.note.knowledge.global.rules'));
+    else if (target.knowledge === 'skills') out.notes.push(t('approval.note.knowledge.global.skills'));
+  } else if (target?.knowledge === 'agents') out.notes.push(t('approval.note.knowledge.agents'));
   else if (target?.knowledge === 'memory') out.notes.push(t('approval.note.knowledge.memory'));
   else if (target?.knowledge === 'rules') out.notes.push(t('approval.note.knowledge.rules'));
   else if (target?.knowledge === 'skills') out.notes.push(t('approval.note.knowledge.skills'));
@@ -514,6 +520,8 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
     invisibleWarning: '',
     // The chat met a likely injection, or the folder's text a covert signal (#1280).
     knowledgeWarning: dto.knowledge === true && dto.knowledgeWarning === true ? t('approval.warning.knowledge') : '',
+    // A write under ~/.snotra (#1495): the open folder's own instructions apply next to it.
+    knowledgeFolderNote: dto.knowledge === true ? folderBringsNote(dto.knowledgeFolder) : '',
     // A remember card: kind and reader as pills (#1276).
     remember: buildRememberView(dto),
     // A step of a delegated task names its task (#264).
@@ -606,8 +614,15 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
   // A remember card (#1276) says what is remembered in its own rows; the
   // entry is one of them, so the preview would only repeat it.
   if (view.remember) {
-    const headline = t(`approval.remember.headline.${view.remember.card.kind}`);
-    view.title = t('approval.remember.title');
+    // A change or removal of a rules file (#1495) says so in its title and headline.
+    const operation = view.remember.operation;
+    const headline = operation === 'adjust' ? t('approval.remember.headline.adjust')
+      : operation === 'remove-entry' ? t('approval.remember.headline.removeEntry')
+        : operation === 'remove-file' ? t('approval.remember.headline.removeFile')
+          : t(`approval.remember.headline.${view.remember.card.kind}`);
+    view.title = operation === 'adjust' ? t('approval.remember.title.adjust')
+      : operation === 'remove-entry' || operation === 'remove-file' ? t('approval.remember.title.remove')
+        : t('approval.remember.title');
     view.headline = { targetLabel: '', verb: '', tool: view.headline.tool, template: headline, text: headline };
     // A procedure (#1314) shows the new skill, or the diff against the one it replaces.
     const skill = view.remember.card.kind === 'instruction' ? view.remember.card.skill : null;
@@ -623,7 +638,12 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
       }
       : null;
     view.memoryScopeLabel = '';
-    view.actions.once = { ...view.actions.once, label: t('approval.remember.action') };
+    view.actions.once = operation === 'adjust'
+      ? { ...view.actions.once, label: t('approval.remember.action.adjust') }
+      : operation === 'remove-entry' || operation === 'remove-file'
+        // Removing is destructive: black, not blue (ui-design-tokens.md).
+        ? { ...view.actions.once, label: t('approval.remember.action.remove'), destructive: true }
+        : { ...view.actions.once, label: t('approval.remember.action') };
     // Remembering is approved one entry at a time: two buttons, no session.
     view.actionOrder = ['once', 'deny'];
   }
@@ -966,6 +986,88 @@ export function describeKnowledgeChangeOutcome({ response, invalidated, aborted 
 
 const REMEMBER_KINDS = ['fact', 'rule', 'instruction'];
 const REMEMBER_READERS = ['user', 'workspace', 'team'];
+const REMEMBER_OPERATIONS = ['add', 'adjust', 'remove-entry', 'remove-file'];
+
+/**
+ * "This folder brings its own instructions: AGENTS.md, 2 rules files." — or
+ * '' when it brings none (#1276, #1495).
+ *
+ * @param {any} folder  `{ agentsMd, rulesFiles }`
+ */
+function folderBringsNote(folder) {
+  if (!folder || typeof folder !== 'object' || (!folder.agentsMd && !(folder.rulesFiles > 0))) return '';
+  const parts = [];
+  if (folder.agentsMd) parts.push('AGENTS.md');
+  if (folder.rulesFiles > 0) parts.push(t('approval.remember.rulesFiles', { count: folder.rulesFiles }));
+  return t('approval.remember.folderBrings', { what: parts.join(', ') });
+}
+
+/**
+ * What a change or removal of a rules file shows (#1495): the file, who
+ * reads it, when it applies — old → new — and what goes.
+ *
+ * @param {any} card
+ * @param {string} operation
+ */
+function ruleChangeState(card, operation) {
+  const scope = card.scope;
+  const rows = [];
+  const notes = [];
+  rows.push({ term: t('approval.remember.readerLegend'), value: t(`approval.remember.reader.${scope}`) });
+  const old = card.ruleFile?.description || '';
+  const next = operation === 'adjust' ? card.description || '' : '';
+  if (next && next !== old) rows.push({ term: t('approval.remember.appliesWhen'), value: old ? t('approval.remember.oldNew', { old, next }) : next });
+  else if (old) rows.push({ term: t('approval.remember.appliesWhen'), value: old });
+  const wasAlways = card.ruleFile?.always === true;
+  const always = operation === 'adjust' && typeof card.always === 'boolean' ? card.always : wasAlways;
+  const reach = scope === 'user' ? t('approval.remember.always.user') : t('approval.remember.always.folder');
+  if (always !== wasAlways) {
+    rows.push({
+      term: t('approval.remember.always'),
+      value: always ? t('approval.remember.always.turnOn', { reach }) : t('approval.remember.always.turnOff'),
+    });
+    if (always && card.alwaysOverBudget === true) notes.push(t('approval.remember.alwaysOverBudget'));
+  } else if (always) {
+    rows.push({ term: t('approval.remember.always'), value: reach });
+  }
+  if (operation === 'remove-entry' && card.replaced?.text) {
+    rows.push({ term: t('approval.remember.removes'), value: card.replaced.text, old: true });
+  }
+  if (operation === 'remove-file') {
+    const entries = Array.isArray(card.ruleFile?.entries) ? card.ruleFile.entries : [];
+    if (entries.length > 0) {
+      rows.push({
+        term: t('approval.remember.removes'),
+        list: entries,
+        more: card.ruleFile.moreEntries > 0 ? t('approval.remember.moreEntries', { count: card.ruleFile.moreEntries }) : '',
+        old: true,
+      });
+    } else if (card.ruleFile?.text) {
+      rows.push({ term: t('approval.remember.removes'), value: card.ruleFile.text, old: true });
+    }
+  }
+  if (operation === 'adjust' && scope === 'user') {
+    const brings = folderBringsNote(card.folderInstructions);
+    if (brings) notes.push(brings);
+  }
+  if (operation !== 'adjust') notes.push(t('approval.remember.undoNote', { page: settingsMenuPath('memory') }));
+  return {
+    kind: card.kind,
+    scope,
+    proposal: true,
+    sendBack: false,
+    target: card.target,
+    targetTerm: t('approval.remember.file'),
+    readerNote: '',
+    readerEnabled: () => false,
+    rows,
+    notes,
+    replaced: '',
+    entry: false,
+    primaryLabel: operation === 'adjust' ? t('approval.remember.action.adjust') : t('approval.remember.action.remove'),
+    headline: '',
+  };
+}
 
 /**
  * A remember card (#1276), variant A of the mockup: kind and reader as pill
@@ -978,8 +1080,12 @@ const REMEMBER_READERS = ['user', 'workspace', 'team'];
 export function buildRememberView(dto) {
   const card = dto?.knowledgeCard;
   if (!card || typeof card !== 'object') return null;
+  const operation = REMEMBER_OPERATIONS.includes(card.operation) ? card.operation : 'add';
   return {
     card,
+    operation,
+    // A change or removal of a rules file (#1495) has nothing to re-sort: no pills.
+    fixed: operation !== 'add',
     kinds: REMEMBER_KINDS.map((value) => ({ value, label: t(`approval.remember.kind.${value}`) })),
     readers: REMEMBER_READERS.map((value) => ({ value, label: t(`approval.remember.reader.${value}`) })),
   };
@@ -993,6 +1099,7 @@ export function buildRememberView(dto) {
  * @param {string} scope
  */
 export function rememberState(card, kind, scope) {
+  if (REMEMBER_OPERATIONS.includes(card.operation) && card.operation !== 'add') return ruleChangeState(card, card.operation);
   const proposal = kind === card.kind && scope === card.scope;
   // A rule or a procedure the model did not propose needs its wording: the
   // card sends it back instead of writing it (#1276).
@@ -1014,11 +1121,9 @@ export function rememberState(card, kind, scope) {
       else if (hint === 'looksLikeEpisode') notes.push(t('approval.remember.hint.looksLikeEpisode'));
     }
   }
-  if (!sendBack && scope === 'user' && (card.folderInstructions?.agentsMd || card.folderInstructions?.rulesFiles > 0)) {
-    const parts = [];
-    if (card.folderInstructions.agentsMd) parts.push('AGENTS.md');
-    if (card.folderInstructions.rulesFiles > 0) parts.push(t('approval.remember.rulesFiles', { count: card.folderInstructions.rulesFiles }));
-    notes.push(t('approval.remember.folderBrings', { what: parts.join(', ') }));
+  if (!sendBack && scope === 'user') {
+    const brings = folderBringsNote(card.folderInstructions);
+    if (brings) notes.push(brings);
   }
   const rows = [];
   if (!sendBack && kind === 'rule' && proposal && card.kind === 'rule') {
@@ -1026,12 +1131,15 @@ export function rememberState(card, kind, scope) {
     const next = card.description || '';
     if (next && old && next !== old) rows.push({ term: t('approval.remember.appliesWhen'), value: t('approval.remember.oldNew', { old, next }) });
     else if (next || old) rows.push({ term: t('approval.remember.appliesWhen'), value: next || old });
-    const always = card.ruleFile ? card.ruleFile.always === true : card.always === true;
-    if (always) {
-      rows.push({
-        term: t('approval.remember.always'),
-        value: scope === 'user' ? t('approval.remember.always.user') : t('approval.remember.always.folder'),
-      });
+    const wasAlways = card.ruleFile ? card.ruleFile.always === true : false;
+    const always = typeof card.always === 'boolean' ? card.always : wasAlways;
+    const reach = scope === 'user' ? t('approval.remember.always.user') : t('approval.remember.always.folder');
+    // An existing file whose `always` changes with the entry says so (#1495).
+    if (card.ruleFile && always !== wasAlways) {
+      rows.push({ term: t('approval.remember.always'), value: always ? t('approval.remember.always.turnOn', { reach }) : t('approval.remember.always.turnOff') });
+      if (always && card.alwaysOverBudget === true) notes.push(t('approval.remember.alwaysOverBudget'));
+    } else if (always) {
+      rows.push({ term: t('approval.remember.always'), value: reach });
       if (card.alwaysOverBudget === true) notes.push(t('approval.remember.alwaysOverBudget'));
     }
   }

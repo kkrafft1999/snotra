@@ -95,6 +95,8 @@ function abortReason(signal) {
 function offeredKnowledgeChoice(request, choice) {
   const card = request?.knowledgeCard;
   if (!card || !choice || typeof choice !== 'object') return null;
+  // A change or removal of a rules file (#1495) offers nothing to re-sort.
+  if (card.operation && card.operation !== 'add') return null;
   const { kind, scope } = /** @type {{ kind?: unknown, scope?: unknown }} */ (choice);
   if (typeof kind !== 'string' || typeof scope !== 'string') return null;
   if (kind === 'instruction') return scope === 'team' ? null : { kind, scope };

@@ -11845,6 +11845,21 @@ select.modal-input {
   text-decoration: line-through;
 }
 
+/* What goes with a whole rules file (#1495): every entry, one per line. */
+.chat-approval-card__remember-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.chat-approval-card__remember-list li + li {
+  margin-top: 2px;
+}
+
+.chat-approval-card__remember-more {
+  margin: 4px 0 0;
+  color: var(--text-muted-strong);
+}
+
 .chat-approval-card__choice {
   margin: 10px 0 0;
   padding: 0;

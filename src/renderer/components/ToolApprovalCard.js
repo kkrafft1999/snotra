@@ -253,7 +253,8 @@ export function initToolApprovalCards({
     const hintId = domId(requestId, 'session-hint');
     for (const key of view.actionOrder) {
       const action = view.actions[key];
-      const button = el('button', key === 'once' ? 'btn-primary' : 'btn-secondary', action.label);
+      // A removal (#1495) is destructive: black instead of blue.
+      const button = el('button', key === 'once' ? (action.destructive ? 'btn-destructive' : 'btn-primary') : 'btn-secondary', action.label);
       button.type = 'button';
       button.dataset.response = action.response;
       button.disabled = !action.enabled;
@@ -680,7 +681,20 @@ export function initToolApprovalCards({
     // The fieldset's legend names the group for a screen reader; the visible
     // label beside it would only say the same word twice.
     for (const node of [kindRow, readerRow]) node.querySelector('dt')?.setAttribute('aria-hidden', 'true');
-    facts.append(kindRow, readerRow);
+    // A change or removal of a rules file (#1495) has nothing to re-sort:
+    // no pills, its rows start right away.
+    if (!remember.fixed) facts.append(kindRow, readerRow);
+
+    /** What goes with a removal (#1495): struck through, a list for a whole file. */
+    const removed = (entry) => {
+      if (!Array.isArray(entry.list)) return el('span', 'chat-approval-card__remember-old', entry.value);
+      const box = el('div');
+      const list = el('ul', 'chat-approval-card__remember-list');
+      for (const item of entry.list) list.appendChild(el('li', 'chat-approval-card__remember-old', item));
+      box.appendChild(list);
+      if (entry.more) box.appendChild(el('p', 'chat-approval-card__remember-more', entry.more));
+      return box;
+    };
 
     const draw = () => {
       const state = rememberState(card, kind, scope);
@@ -693,15 +707,16 @@ export function initToolApprovalCards({
       if (state.target) {
         const value = el('span');
         value.appendChild(code(state.target.path));
-        value.append(` · ${state.target.exists ? '' : `${t('approval.remember.new')} · `}${state.readerNote}`);
-        dynamicRows.push(row(t('approval.remember.target'), value));
+        if (state.readerNote) value.append(` · ${state.target.exists ? '' : `${t('approval.remember.new')} · `}${state.readerNote}`);
+        dynamicRows.push(row(state.targetTerm || t('approval.remember.target'), value));
       }
-      for (const entry of state.rows) dynamicRows.push(row(entry.term, entry.value));
-      if (!state.sendBack && !(state.kind === 'instruction' && state.proposal)) {
+      for (const entry of state.rows) dynamicRows.push(row(entry.term, entry.old ? removed(entry) : entry.value));
+      if (state.entry !== false && !state.sendBack && !(state.kind === 'instruction' && state.proposal)) {
         dynamicRows.push(row(t('approval.remember.entry'), el('span', 'chat-approval-card__remember-entry', card.entry)));
         if (state.replaced) dynamicRows.push(row(t('approval.remember.replaces'), el('span', 'chat-approval-card__remember-old', state.replaced)));
       }
-      readerRow.after(...dynamicRows);
+      if (remember.fixed) facts.prepend(...dynamicRows);
+      else readerRow.after(...dynamicRows);
       notes.replaceChildren(...state.notes.map((note) => el('p', 'chat-approval-card__note', note)));
       if (primary) primary.textContent = state.primaryLabel;
     };
@@ -727,7 +742,7 @@ export function initToolApprovalCards({
         primary = actions.querySelector('button[data-response="allow-once"]');
         draw();
       },
-      choice: () => (kind === card.kind && scope === card.scope ? null : { kind, scope }),
+      choice: () => (remember.fixed || (kind === card.kind && scope === card.scope) ? null : { kind, scope }),
     };
   }
 
@@ -845,6 +860,8 @@ export function initToolApprovalCards({
       note.append(view.knowledgeWarning);
       card.appendChild(note);
     }
+    // A knowledge file under ~/.snotra (#1495): the open folder's own instructions apply next to it.
+    if (view.knowledgeFolderNote) card.appendChild(el('p', 'chat-approval-card__note', view.knowledgeFolderNote));
 
     // Invisible characters in what the model chose (CR-B13-01): marked where
     // they sit, and said once here, above the preview most of them are in.

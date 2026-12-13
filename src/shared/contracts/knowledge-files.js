@@ -56,15 +56,37 @@ function globalKnowledgeKind(relPath) {
   if (rel === '.snotra/memory.md') return KNOWLEDGE_FILE_KINDS.MEMORY;
   if (rel === '.snotra/AGENTS.md' || rel === '.agents/AGENTS.md') return KNOWLEDGE_FILE_KINDS.AGENTS;
   for (const base of ['.snotra', '.agents']) {
-    if (rel.startsWith(`${base}/rules/`)) return KNOWLEDGE_FILE_KINDS.RULES;
-    if (rel.startsWith(`${base}/skills/`)) return KNOWLEDGE_FILE_KINDS.SKILLS;
+    // The folder itself too: creating or removing it creates or removes its files (#1495).
+    if (rel === `${base}/rules` || rel.startsWith(`${base}/rules/`)) return KNOWLEDGE_FILE_KINDS.RULES;
+    if (rel === `${base}/skills` || rel.startsWith(`${base}/skills/`)) return KNOWLEDGE_FILE_KINDS.SKILLS;
   }
   return null;
 }
 
 /**
- * The knowledge paths of the global level, under the home folder: files and
- * folders no tool may write — only `remember` does, through its card.
+ * The knowledge paths under `~/.snotra` (#1495): the file tools write them
+ * only behind a knowledge card, one call at a time — never in Auto, never
+ * through a stored allowance. Commands still cannot write there.
+ *
+ * @param {{ join: (...parts: string[]) => string }} path
+ * @param {string} home
+ * @returns {string[]}
+ */
+function snotraKnowledgePaths(path, home) {
+  if (typeof home !== 'string' || !home) return [];
+  return [
+    path.join(home, '.snotra', 'memory.md'),
+    path.join(home, '.snotra', 'AGENTS.md'),
+    path.join(home, '.snotra', 'rules'),
+    path.join(home, '.snotra', 'skills'),
+  ];
+}
+
+/**
+ * The knowledge paths of the global level, under the home folder: closed to
+ * shell and Python commands, and to every grant a card may offer outside the
+ * open folder. The ones under `~/.agents` are read-only for every tool; the
+ * ones under `~/.snotra` the file tools write behind a knowledge card (#1495).
  *
  * @param {{ join: (...parts: string[]) => string }} path
  * @param {string} home
@@ -73,10 +95,7 @@ function globalKnowledgeKind(relPath) {
 function globalKnowledgePaths(path, home) {
   if (typeof home !== 'string' || !home) return [];
   return [
-    path.join(home, '.snotra', 'memory.md'),
-    path.join(home, '.snotra', 'AGENTS.md'),
-    path.join(home, '.snotra', 'rules'),
-    path.join(home, '.snotra', 'skills'),
+    ...snotraKnowledgePaths(path, home),
     path.join(home, '.agents', 'AGENTS.md'),
     path.join(home, '.agents', 'rules'),
     path.join(home, '.agents', 'skills'),
@@ -98,5 +117,6 @@ module.exports = {
   workspaceKnowledgeKind,
   globalKnowledgeKind,
   globalKnowledgePaths,
+  snotraKnowledgePaths,
   writtenRuleIsAlways,
 };

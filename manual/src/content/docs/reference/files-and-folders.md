@@ -78,7 +78,7 @@ When Snotra overwrites a file in a project, a copy of the old version goes to th
 | Your own rules | `~/.snotra/rules/<name>.md`, and `~/.agents/rules/<name>.md` |
 | Your own skills | `~/.snotra/skills/<name>/`, and `~/.agents/skills/<name>/` |
 
-These files are read-only for the file tools, and a sandboxed command cannot reach them: you change your own instructions and skills yourself, in your file manager or editor, or with the buttons under *Settings › Knowledge*. From a chat, Snotra writes here only when you ask it to remember something for every folder — a fact into `~/.snotra/memory.md`, [since 1.30] a rule into `~/.snotra/rules/`, a procedure as a skill of one `SKILL.md` into `~/.snotra/skills/` — and every such write asks first, on a card that shows it. `~/.agents/` belongs to the other tools and is never written.
+A sandboxed command cannot reach these files: you change your own instructions and skills yourself, in your file manager or editor, or with the buttons under *Settings › Knowledge*. From a chat, Snotra writes here when you ask it to remember something for every folder — a fact into `~/.snotra/memory.md`, [since 1.30] a rule into `~/.snotra/rules/`, a procedure as a skill of one `SKILL.md` into `~/.snotra/skills/` — [since 1.37] to change or remove a rule, or with its file tools; every such write asks first, in every mode, on a card that shows it. `~/.agents/` belongs to the other tools and is never written.
 
 ## If it doesn't work
 

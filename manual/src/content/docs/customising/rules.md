@@ -35,6 +35,20 @@ From the next message on, the rule applies.
 
 You don't have to write the file yourself: ask Snotra to remember a rule — *remember: when you write a commit message, write it in English* — and it proposes the rules file, its description and whether it applies always, on a card you approve. See [Let Snotra remember](../memory/).
 
+## Change or remove a rule from the chat
+
+[since 1.37] A rule fired in the wrong situation, or is no longer wanted: tell Snotra in the chat. It changes your own rules (`~/.snotra/rules/`) and the project's (`.agents/rules/`), never the ones in `~/.agents/rules/`.
+
+1. Say what should change — *the rule github-ssh should only apply when I am on the VPN*, *make the language rule apply always*, *drop the rule about ~/.ssh/config*, *remove the rules file github-ssh*.
+2. Snotra shows a card:
+   - *Confirm change* names the rules file and who reads it, and shows *Applies when* and *Always* as old → new. Nothing else in the file changes.
+   - *Confirm removal* names the rules file and shows what goes, struck through: the one rule, or for a whole file its description and every rule in it.
+3. Choose *Change* or *Remove* — or *Deny*, and nothing is written.
+
+The card appears in every mode, *Auto* included. Every change and removal is listed under *Settings › Knowledge › Last changes*, where *Undo* puts the file back — a removed file included.
+
+[since 1.37] Snotra can also edit a rules file under `~/.snotra/rules/` directly with its file tools — for a larger rewrite, say. Each such write shows a card too, in every mode, with the file and what it will hold. Commands cannot write there at all.
+
 ## What happens
 
 - A rule with `always: true` goes along with every message in full.
@@ -73,6 +87,8 @@ Switches and new files take effect with the next message.
 Memory, `always` rules, `AGENTS.md` and the list of rules together take at most a quarter of the room a request has. When they need more, the list of rules first shows names only, then the project's `always` rules are fetched when they apply, then `AGENTS.md` is shortened, and last your own `always` rules are fetched when they apply. Your memory always goes along in full. The breakdown behind the token count in the input field shows each step — see [Write a message](../../chatting/write-a-message/#see-what-a-request-costs).
 
 ## If it doesn't work
+
+- **Snotra says there is no such rules file.** A change needs a file that exists, at the level you mean: your own rules or the project's. A new rules file starts with a first rule — ask Snotra to remember one.
 
 - **Snotra ignores the file.** Check its name: lower case, no spaces, ending in `.md`, directly in the `rules` folder. Files in subfolders are not read.
 - **Snotra does not follow an on-demand rule.** Make the description name the situation: *When you open a pull request* rather than *Pull requests*.

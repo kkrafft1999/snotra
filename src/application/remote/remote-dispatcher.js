@@ -488,6 +488,19 @@ function createRemoteDispatcher({
   }
 
   /**
+   * Whether a connection shows all of a knowledge card (#1319). A rules file
+   * changed or removed without an entry, or a file under ~/.snotra (#1495),
+   * is not part of what `knowledge-cards` promised: the phone may deny it,
+   * and the desktop answers it.
+   *
+   * @param {Open} entry
+   * @param {Record<string, any>} dto
+   */
+  const showsKnowledgeCard = (entry, dto) => entry.knowledgeCards
+    && !(dto.knowledgeCard?.operation && dto.knowledgeCard.operation !== 'add')
+    && !(Array.isArray(dto.targets) && dto.targets.some((target) => target?.knowledgeGlobal === true));
+
+  /**
    * A card in the shape a connection sees it, with the answers it may give.
    * @param {Open} entry
    * @param {Record<string, unknown>} dto
@@ -498,7 +511,7 @@ function createRemoteDispatcher({
     word: (message) => word(entry.connection.locale, message),
     // A card about a knowledge file (#1319) is answered as proposed, and only
     // by a client that shows all of it; any other may only deny it.
-    options: !entry.approvals ? [] : dto.knowledge === true && !entry.knowledgeCards ? ['deny'] : [...APPROVAL_RESPONSES],
+    options: !entry.approvals ? [] : dto.knowledge === true && !showsKnowledgeCard(entry, dto) ? ['deny'] : [...APPROVAL_RESPONSES],
   });
 
   /**
@@ -654,7 +667,7 @@ function createRemoteDispatcher({
         const card = desktop.pendingApprovals().find((dto) => dto.requestId === requestId);
         const root = card && typeof card.chatId === 'string' ? entry.subscriptions.get(card.chatId) : undefined;
         if (!card || root === undefined) throw new Refusal('not-found');
-        if (card.knowledge === true && !entry.knowledgeCards && response !== 'deny') throw new Refusal('refused');
+        if (card.knowledge === true && !showsKnowledgeCard(entry, card) && response !== 'deny') throw new Refusal('refused');
         // A sandbox card's offers are named as the connection saw them: relative inside the workspace.
         const chosen = Array.isArray(sandboxPaths) ? sandboxPaths.map((p, i) => fromShown(card, i, p, root)) : undefined;
         const answered = desktop.respondToApproval(requestId, { response, sandboxPaths: chosen }, {

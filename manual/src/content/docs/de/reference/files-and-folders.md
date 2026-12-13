@@ -78,7 +78,7 @@ API-Schlüssel, geheime Umgebungsvariablen, der Suchschlüssel und deine Chats s
 | Deine eigenen Regeln | `~/.snotra/rules/<name>.md` und `~/.agents/rules/<name>.md` |
 | Deine eigenen Skills | `~/.snotra/skills/<name>/` und `~/.agents/skills/<name>/` |
 
-Diese Dateien sind für die Datei-Tools schreibgeschützt, und ein Befehl in der Sandbox erreicht sie nicht: Deine eigenen Anweisungen und Skills änderst du selbst, im Dateimanager oder Editor, oder mit den Knöpfen unter *Einstellungen › Wissen*. Aus einem Chat schreibt Snotra hier nur, wenn du es bittest, sich etwas für jeden Ordner zu merken — einen Fakt in `~/.snotra/memory.md`, [seit 1.30] eine Regel nach `~/.snotra/rules/`, einen Ablauf als Skill aus einer `SKILL.md` nach `~/.snotra/skills/` —, und jedes dieser Schreiben fragt vorher, auf einer Karte, die es zeigt. `~/.agents/` gehört den anderen Werkzeugen und wird nie beschrieben.
+Ein Befehl in der Sandbox erreicht diese Dateien nicht: Deine eigenen Anweisungen und Skills änderst du selbst, im Dateimanager oder Editor, oder mit den Knöpfen unter *Einstellungen › Wissen*. Aus einem Chat schreibt Snotra hier, wenn du es bittest, sich etwas für jeden Ordner zu merken — einen Fakt in `~/.snotra/memory.md`, [seit 1.30] eine Regel nach `~/.snotra/rules/`, einen Ablauf als Skill aus einer `SKILL.md` nach `~/.snotra/skills/` —, [seit 1.37] eine Regel zu ändern oder zu entfernen, oder mit seinen Datei-Tools; jedes dieser Schreiben fragt vorher, in jedem Modus, auf einer Karte, die es zeigt. `~/.agents/` gehört den anderen Werkzeugen und wird nie beschrieben.
 
 ## Wenn es nicht klappt
 

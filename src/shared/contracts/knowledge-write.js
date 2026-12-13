@@ -26,9 +26,11 @@ const { RULE_LIMITS } = require('./rules');
  * @property {string} origin
  * @property {string} [topic]
  * @property {string} [description]  a new description, for a rule
- * @property {boolean} [always]
+ * @property {boolean} [always]  for an existing rules file `false` too: it turns `always` off (#1495)
+ * @property {'add'|'adjust'|'remove-entry'|'remove-file'} [operation]  what the call does to a rules file (#1495)
  * @property {{ path: string, exists: boolean, file: string }|null} target
- * @property {{ description: string, always: boolean }} [ruleFile]  the existing rules file
+ * @property {{ description: string, always: boolean, entries?: string[], moreEntries?: number, text?: string }} [ruleFile]
+ *   the existing rules file; for one that is removed, what goes with it (#1495)
  * @property {{ text: string, where: string, count: number }} [replaced]
  * @property {{ description: string, kind: string, text: string, truncated: boolean }} [skill]  a procedure (#1314)
  * @property {string[]} [hints]  KNOWLEDGE_HINTS values (#1277)
@@ -52,6 +54,19 @@ const KNOWLEDGE_READERS = Object.freeze({
 });
 
 /** @type {readonly KnowledgeKind[]} */
+/**
+ * What a `remember` call does to a rules file (#1495): add an entry — the
+ * only operation for facts and procedures — or, for a rules file of the user
+ * or the folder, change its front matter alone, remove one entry, or remove
+ * the whole file.
+ */
+const KNOWLEDGE_OPERATIONS = Object.freeze({
+  ADD: 'add',
+  ADJUST: 'adjust',
+  REMOVE_ENTRY: 'remove-entry',
+  REMOVE_FILE: 'remove-file',
+});
+
 const KNOWLEDGE_KIND_ORDER = Object.freeze([KNOWLEDGE_KINDS.FACT, KNOWLEDGE_KINDS.RULE, KNOWLEDGE_KINDS.INSTRUCTION]);
 /** @type {readonly KnowledgeReader[]} */
 const KNOWLEDGE_READER_ORDER = Object.freeze([KNOWLEDGE_READERS.USER, KNOWLEDGE_READERS.WORKSPACE, KNOWLEDGE_READERS.TEAM]);
@@ -123,27 +138,40 @@ function newRuleFileText({ description, always = false, line }) {
 }
 
 /**
- * A rules file with one more entry, and — when given — a new description in
- * its front matter. `always` is not changed: an existing file keeps it.
+ * A rules file with a changed front matter (#1495): a new `description`
+ * and/or `always` set or taken out. The body after the front matter stays as
+ * it is, byte for byte; a file without front matter gets one.
  *
  * @param {string} currentText
- * @param {{ line: string, description?: string }} change
+ * @param {{ description?: string, always?: boolean }} change
  */
-function appendRuleEntry(currentText, { line, description }) {
-  let text = currentText.replace(/\s+$/, '');
-  if (description) {
-    const fence = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
-    const value = description.replace(/\s+/g, ' ').trim();
-    if (fence) {
-      const head = fence[1].split(/\r?\n/);
-      const at = head.findIndex((entry) => /^description\s*:/.test(entry));
-      if (at === -1) head.unshift(`description: ${value}`);
-      else head[at] = `description: ${value}`;
-      text = `---\n${head.join('\n')}\n---${text.slice(fence[0].length)}`;
-    } else {
-      text = `---\ndescription: ${value}\n---\n\n${text}`;
-    }
+function adjustRuleFrontmatter(currentText, { description, always } = {}) {
+  const value = typeof description === 'string' ? description.replace(/\s+/g, ' ').trim() : '';
+  if (!value && typeof always !== 'boolean') return currentText;
+  const fence = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/.exec(currentText);
+  let head = fence ? fence[1].split(/\r?\n/) : [];
+  const rest = fence ? currentText.slice(fence[0].length) : `\n\n${currentText.replace(/^\uFEFF/, '')}`;
+  if (value) {
+    const at = head.findIndex((entry) => /^description\s*:/.test(entry));
+    if (at === -1) head.unshift(`description: ${value}`);
+    else head[at] = `description: ${value}`;
   }
+  if (typeof always === 'boolean') {
+    head = head.filter((entry) => !/^always\s*:/.test(entry));
+    if (always) head.splice(head.findIndex((entry) => /^description\s*:/.test(entry)) + 1, 0, 'always: true');
+  }
+  return `---\n${head.join('\n')}\n---${rest}`;
+}
+
+/**
+ * A rules file with one more entry, and — when given — a new description in
+ * its front matter, or `always` changed (#1495).
+ *
+ * @param {string} currentText
+ * @param {{ line: string, description?: string, always?: boolean }} change
+ */
+function appendRuleEntry(currentText, { line, description, always }) {
+  const text = adjustRuleFrontmatter(currentText, { description, always }).replace(/\s+$/, '');
   return `${text}\n${line}\n`;
 }
 
@@ -217,6 +245,7 @@ const formatKnowledgeLine = formatMemoryEntryLine;
 
 module.exports = {
   KNOWLEDGE_KINDS,
+  KNOWLEDGE_OPERATIONS,
   KNOWLEDGE_READERS,
   KNOWLEDGE_KIND_ORDER,
   KNOWLEDGE_READER_ORDER,
@@ -227,6 +256,7 @@ module.exports = {
   appendToSnotraSection,
   newRuleFileText,
   appendRuleEntry,
+  adjustRuleFrontmatter,
   removeEntriesByText,
   countEntries,
   formatKnowledgeLine,

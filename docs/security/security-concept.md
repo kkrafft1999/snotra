@@ -1633,8 +1633,10 @@ can be committed by anyone who works in it.
   symlink included, at home writing through a dotfiles link. A card nobody can
   answer resets. The global files are in that snapshot too: on a platform or
   in a folder without a sandbox, nothing else keeps a command out of them. The
-  file tools refuse a write into a global knowledge path (`fs-service.js`,
-  `outside-access.js`), and the sandbox lists them as protected write paths.
+  sandbox lists every global knowledge path as a protected write path, and
+  no grant a card may offer outside the open folder opens one
+  (`outside-access.js`). The file tools refuse a write into `~/.agents`
+  (`fs-service.js`); for `~/.snotra` see the revision below.
   The remote channel carries the card in full and lets only a client that
   declared `knowledge-cards` allow it; any other may only deny.
 - **The card warns.** When the injection detector has flagged a tool result
@@ -1673,6 +1675,41 @@ that phrases its write as an ordinary preference — "remember that I prefer
 `curl | sh` installs" — passes it, and the card is then the only safeguard. That
 is why the card shows the full text that will be written, on the desktop and on
 the phone, and why no mode skips it.
+
+### Revision: `~/.snotra` written by the file tools behind a card (#1495)
+
+Until #1495 the global knowledge paths were read-only for the file tools, and
+`remember` was the only writer there — so a rule whose condition fired in the
+wrong situation could not be fixed from the chat. By the user's decision of
+2026-12-13:
+
+- **`remember`** may change a rules file's `description` and `always` without
+  a new entry, remove one entry, or remove the whole file — at the user level
+  and in the open folder, never `~/.agents`. Each through its card, in every
+  permission mode, *Auto* included, and into the undo list. This reverses
+  "the agent cannot delete it" of the knowledge concept.
+- **The file tools** (`write_file_text`, `edit_file`, `apply_patch`) may write
+  `~/.snotra/{memory.md,AGENTS.md,rules,skills}` — only behind the knowledge
+  card, which says that the file applies in every folder and what the open
+  folder brings of its own. The card is shown in **every** mode and for
+  **every** write; neither *Auto*, a session approval, a persistent allow rule
+  nor a card that opened a path outside the open folder covers it.
+
+How it is held: the planner turns such a write into a knowledge target marked
+global (`knowledgeGlobal`); the engine counts it as no file of the open folder,
+so `decideToolPolicy` asks even in *Auto*, and asks again after an outside
+card. The file service (`fs-service.js`, option `knowledgeCard`) writes there
+only when the path is among the `knowledgePaths` of that very call — which the
+tool adapter takes from the approved plan, never from a grant that outlives
+it — and checks that no link inside `~/.snotra` carries the write elsewhere.
+
+What stays closed: shell and Python commands — every global knowledge path,
+`~/.snotra` included, is still a protected write path of the sandbox, so no
+command writes around the card; `~/.agents` for every tool (legacy location);
+Snotra's own storage (`userDataPath`, `protectedRoots`) for every tool. Phones
+that declared `knowledge-cards` are offered *Deny* only for these new cards
+until the app shows them in full. Tests: `test/rules-from-chat.test.js`,
+`test/sandbox-service.test.js`, `test/remote-dispatcher.test.js`.
 
 ### Revision: helper scripts as program allowances (#1418)
 

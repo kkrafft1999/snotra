@@ -59,7 +59,7 @@ test('das Tool nimmt keinen Pfad entgegen — nur Art, Leser, Text und Herkunft 
   const registry = registryWith(makeMemoryStub());
   const def = registry.getDefinition('remember');
   assert.deepEqual(Object.keys(def.parameters.properties).sort(),
-    ['always', 'body', 'description', 'kind', 'origin', 'replaces', 'replaces_in', 'scope', 'text', 'topic']);
+    ['always', 'body', 'description', 'kind', 'origin', 'remove', 'replaces', 'replaces_in', 'scope', 'text', 'topic']);
   assert.deepEqual(def.parameters.required.sort(), ['kind', 'origin', 'scope']);
   // Kein Pfad heisst auch: nichts, was der Pfad-Freigabe vorzulegen waere.
   assert.deepEqual(def.targets({ scope: 'workspace', text: 'x' }), []);
