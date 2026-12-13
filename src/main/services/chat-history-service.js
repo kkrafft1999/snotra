@@ -194,14 +194,33 @@ function createChatHistoryService({
     const all = await chatHistoryStore.listSessions();
     const own = all.filter((s) => chatHistoryStore.sessionMatchesWorkspace(s, wsRoot));
     const toRow = (/** @type {import('../ports/chat-history-store-port').SessionMeta} */ s) => chatHistoryStore.normalizeSessionMetaForList(s);
-    const sessions = own.map(toRow).filter(Boolean);
-    const orphaned = (await orphanedChats(all, wsRoot)).map(toRow).filter(Boolean);
+    // Archived chats are put away, not gone (#1508): they leave the column
+    // and the folder's count, and come back through `listArchived`.
+    const sessions = own.filter((s) => s.archived !== true).map(toRow).filter(Boolean);
+    const orphaned = (await orphanedChats(all, wsRoot)).filter((s) => s.archived !== true).map(toRow).filter(Boolean);
     const activeChatId = await chatHistoryStore.getActiveChatId(chatHistoryStore.workspaceBucketKey(wsRoot));
     const limits = {
-      folder: { count: own.filter((s) => s.keep !== true).length, max: chatHistoryStore.MAX_CHAT_SESSIONS_PER_FOLDER },
+      folder: {
+        count: own.filter((s) => s.keep !== true && s.archived !== true).length,
+        max: chatHistoryStore.MAX_CHAT_SESSIONS_PER_FOLDER,
+      },
       overall: { count: all.length, max: chatHistoryStore.MAX_CHAT_SESSIONS, reached: all.length >= chatHistoryStore.MAX_CHAT_SESSIONS },
     };
-    return { sessions, orphaned, activeChatId, workspaceRoot: wsRoot, limits };
+    return { sessions, orphaned, activeChatId, workspaceRoot: wsRoot, limits, archivedCount: own.filter((s) => s.archived === true).length };
+  }
+
+  /**
+   * The archive (#1508): the open folder's archived chats, newest first and
+   * without messages, as the dialog lists them. Only the open folder's, as
+   * every other reader here (#68).
+   */
+  async function listArchived() {
+    const wsRoot = chatHistoryStore.normalizeWorkspaceRoot(getActiveWorkspaceRoot());
+    const sessions = (await chatHistoryStore.listSessions())
+      .filter((s) => s.archived === true && chatHistoryStore.sessionMatchesWorkspace(s, wsRoot))
+      .map((s) => chatHistoryStore.normalizeSessionMetaForList(s))
+      .filter(Boolean);
+    return { sessions, workspaceRoot: wsRoot };
   }
 
   /**
@@ -233,7 +252,9 @@ function createChatHistoryService({
       .filter((root) => root !== null);
     if (wanted.length === 0) return [];
     return (await chatHistoryStore.listSessions())
-      .filter((s) => wanted.some((root) => chatHistoryStore.sessionMatchesWorkspace(s, root)))
+      // Archived chats are out of the list here too (#1508): a remote front
+      // end sees what the column shows, and the archive lives on the desktop.
+      .filter((s) => s.archived !== true && wanted.some((root) => chatHistoryStore.sessionMatchesWorkspace(s, root)))
       .map((s) => chatHistoryStore.normalizeSessionMetaForList(s))
       .filter(Boolean);
   }
@@ -301,6 +322,8 @@ function createChatHistoryService({
           taskKind: existing?.taskKind,
           // *Keep* likewise (#1320): set by `setKeep` alone.
           keep: existing?.keep,
+          // Archived likewise (#1508): set by `setArchived` alone.
+          archived: existing?.archived,
           // Where its turns ran (#1315): `local` from the first save, `cloud`
           // from `markCloudTurn` alone. A chat from before keeps having none.
           locality: existing
@@ -393,6 +416,37 @@ function createChatHistoryService({
       if ((meta.keep === true) === keep) return { ok: true, keep };
       const written = await chatHistoryStore.patchSession(id, { keep: keep ? true : undefined }, { withFile: true });
       return written ? { ok: true, keep } : { ok: false };
+    }));
+  }
+
+  /**
+   * Archives a chat or takes it back out (#1508). The same shape as *Keep*:
+   * the flag goes to the index and the chat's file, so putting a chat away
+   * survives the loss of the index. One click, no question — nothing is
+   * lost, and `setArchived(id, false)` is the way back.
+   *
+   * @param {unknown} rawId
+   * @param {unknown} archived
+   */
+  function setArchived(rawId, archived) {
+    return skipWhenUnreadable(() => chatHistoryStore.withChatHistoryLock(async () => {
+      const id = sanitizeChatId(rawId);
+      if (!id || typeof archived !== 'boolean') return { ok: false };
+      const wsRoot = chatHistoryStore.normalizeWorkspaceRoot(getActiveWorkspaceRoot());
+      const meta = await chatHistoryStore.getSessionMeta(id);
+      // Only the open folder's chats, as the list hands them out (#68).
+      if (!meta || !chatHistoryStore.sessionMatchesWorkspace(meta, wsRoot)) return { ok: false };
+      if ((meta.archived === true) === archived) return { ok: true, archived };
+      const written = await chatHistoryStore.patchSession(id, { archived: archived ? true : undefined }, { withFile: true });
+      if (!written) return { ok: false };
+      // An archived chat is no folder's open chat any more: the pointer would
+      // bring it back on the next start, out of a column that no longer
+      // shows it.
+      if (archived) {
+        const bucket = chatHistoryStore.workspaceBucketKey(chatHistoryStore.normalizeWorkspaceRoot(meta.workspaceRoot));
+        if ((await chatHistoryStore.getActiveChatId(bucket)) === id) await chatHistoryStore.setActiveChatId(bucket, null);
+      }
+      return { ok: true, archived };
     }));
   }
 
@@ -608,6 +662,7 @@ function createChatHistoryService({
 
   return {
     listForActiveFolder,
+    listArchived,
     getSession,
     listForRoots,
     loadForDisplay,
@@ -615,6 +670,7 @@ function createChatHistoryService({
     deleteSession,
     setActive,
     setKeep,
+    setArchived,
     assignToActiveFolder,
     assignFolderToActiveFolder,
     activate,

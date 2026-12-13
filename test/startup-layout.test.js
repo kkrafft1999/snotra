@@ -211,12 +211,23 @@ test('die vier Spalten-Schalter stehen in der Titelzeile und melden ihren Zustan
   assert.match(historyHeader, /id="btn-chat-new"/);
   // Since #318 the button says what it does instead of showing a bare plus.
   // The visible label is its accessible name, so no aria-label to drift from it.
+  const newChatStart = historyHeader.indexOf('id="btn-chat-new"');
   const newChatButton = historyHeader.slice(
-    historyHeader.indexOf('id="btn-chat-new"'),
-    historyHeader.indexOf('</button>')
+    newChatStart,
+    historyHeader.indexOf('</button>', newChatStart)
   );
   assert.match(newChatButton, /class="btn-chat-new-label" data-i18n="history\.new"/);
   assert.doesNotMatch(newChatButton, /aria-label=/);
+
+  // *Archive* stands next to it (#1508), icon only: the header has room for
+  // one label, and it belongs to the action used every day. So this one needs
+  // an aria-label, and opens a dialog rather than toggling anything.
+  const archiveStart = historyHeader.indexOf('id="btn-chat-archive"');
+  assert.ok(archiveStart >= 0, 'der Archiv-Knopf muss in der Kopfzeile stehen');
+  const archiveButton = historyHeader.slice(archiveStart, historyHeader.indexOf('</button>', archiveStart));
+  assert.match(archiveButton, /aria-label="[^"]+"/);
+  assert.match(archiveButton, /aria-haspopup="dialog"/);
+  assert.doesNotMatch(archiveButton, /btn-chat-new-label/);
 });
 
 test('the chat header has its own New chat, always there (#1363)', () => {

@@ -78,7 +78,8 @@ async function setup(t, { locale = 'en', sessions = SESSIONS, orphaned = ORPHANS
 test('the bookmark sits between the open button and the bin, named, with its state in aria-pressed', async (t) => {
   const { row, keep } = await setup(t);
   const buttons = [...row('plain').children].map((el) => el.className);
-  assert.deepEqual(buttons, ['chat-history-row-main', 'chat-history-row-keep', 'chat-history-row-delete']);
+  // The archive box joined them between the bookmark and the bin (#1508).
+  assert.deepEqual(buttons, ['chat-history-row-main', 'chat-history-row-keep', 'chat-history-row-archive', 'chat-history-row-delete']);
   assert.equal(keep('kept').getAttribute('aria-pressed'), 'true');
   assert.equal(keep('plain').getAttribute('aria-pressed'), 'false');
   assert.equal(keep('plain').getAttribute('aria-label'), 'Keep chat', 'one name; the state is aria-pressed');

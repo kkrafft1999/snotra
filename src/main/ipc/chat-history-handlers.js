@@ -32,6 +32,11 @@ function registerChatHistoryHandlers({ ipcMain, chatHistory, REQ }) {
   // *Keep* and *Assign to this folder* (#1320): the chat's id, and for *Keep* a boolean.
   ipcMain.handle(REQ.CHAT_HISTORY_SET_KEEP, async (_event, chatId, keep) => chatHistory.setKeep(chatId, keep));
 
+  // The archive (#1508): put a chat away, list what is in there, take one back.
+  ipcMain.handle(REQ.CHAT_HISTORY_SET_ARCHIVED, async (_event, chatId, archived) => chatHistory.setArchived(chatId, archived));
+
+  ipcMain.handle(REQ.CHAT_HISTORY_LIST_ARCHIVED, async () => chatHistory.listArchived());
+
   ipcMain.handle(REQ.CHAT_HISTORY_ASSIGN_TO_FOLDER, async (_event, chatId) => chatHistory.assignToActiveFolder(chatId));
 
   ipcMain.handle(REQ.CHAT_HISTORY_ASSIGN_ALL_TO_FOLDER, async (_event, oldRoot) => chatHistory.assignFolderToActiveFolder(oldRoot));

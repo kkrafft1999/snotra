@@ -320,6 +320,8 @@ const REQUEST_CHANNELS = Object.freeze({
    * and a boolean; only a chat of the open folder is marked.
    */
   CHAT_HISTORY_SET_KEEP: 'chatHistory:setKeep',
+  CHAT_HISTORY_SET_ARCHIVED: 'chatHistory:setArchived',
+  CHAT_HISTORY_LIST_ARCHIVED: 'chatHistory:listArchived',
   /**
    * A chat whose folder is gone moves into the open folder (#1320). The
    * renderer names the chat alone; the target is main's word.
