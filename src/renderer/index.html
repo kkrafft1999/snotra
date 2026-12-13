@@ -417,6 +417,8 @@
         <!-- The list is redrawn as a whole; announcing it would read the conversation out again (#592). A turn's outcome is said here. -->
         <p id="chat-announcer" class="sr-only" role="status" aria-live="polite"></p>
         <div id="chat-hint" class="hidden"></div>
+        <!-- Tasks in the background (#1475): filled by BackgroundTasksBar.js while the chat on screen has one going. -->
+        <div id="chat-tasks-bar" class="chat-tasks-bar" hidden></div>
         <div id="chat-input-row">
           <ul id="chat-mention-menu" class="chat-mention-menu hidden" role="listbox" aria-label="Files and folders in the project" data-i18n-attr="aria-label:chat.mentionMenu"></ul>
           <ul id="chat-skill-menu" class="chat-mention-menu hidden" role="listbox" aria-label="Available skills" data-i18n-attr="aria-label:chat.skillMenu"></ul>

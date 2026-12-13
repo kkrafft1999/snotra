@@ -303,6 +303,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on(channel, listener);
     return () => ipcRenderer.removeListener(channel, listener);
   },
+  // A delegated task in the background changed (#1475).
+  onChatTask: (callback) => {
+    const channel = PUSH.CHAT_TASK;
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on(channel, listener);
+    return () => ipcRenderer.removeListener(channel, listener);
+  },
   // A phone set a chat's reasoning level (#1304): the model button follows.
   onChatReasoningChanged: (callback) => {
     const channel = PUSH.CHAT_REASONING_CHANGED;

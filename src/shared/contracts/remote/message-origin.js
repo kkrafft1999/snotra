@@ -17,8 +17,12 @@
 
 const { isRecord } = require('../../runtime/is-record');
 
-/** The kinds that leave a mark. A `local` front end has no listener yet. */
-const MESSAGE_ORIGIN_KINDS = Object.freeze({ RELAY: 'relay' });
+/**
+ * The kinds that leave a mark. A `local` front end has no listener yet.
+ * `task` is the message that hands a task's answer on (#1475): Snotra wrote
+ * it, not the user, and `client` holds the task's title.
+ */
+const MESSAGE_ORIGIN_KINDS = Object.freeze({ RELAY: 'relay', TASK: 'task' });
 
 /** As long as `session.hello` lets a client name be (§8.1). */
 const MESSAGE_ORIGIN_CLIENT_MAX = 64;

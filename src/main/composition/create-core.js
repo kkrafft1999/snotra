@@ -87,6 +87,7 @@ const { createChatHistoryService } = require('../services/chat-history-service')
 const { createUsageReportService } = require('../services/usage-report-service');
 const { createToolPermissionService } = require('../services/tool-permission-service');
 const { createConversationService } = require('../../application/chat/conversation-service');
+const { createBackgroundTaskFollower } = require('../services/background-task-follower');
 const { translateMessage } = require('../../shared/i18n');
 const { createChatHistoryAdapter } = require('../adapters/chat-history-adapter');
 const { createChatSessionSettings } = require('../../application/chat/chat-session-settings');
@@ -262,6 +263,8 @@ function createCore({
   let runningChatIds = () => [];
   // And nobody follows them before the remote bridge is built (#1196).
   let onRunsChanged = () => {};
+  /** Tasks in the background report here once the conversation service is built (#1475). @type {(event: any) => void} */
+  let onBackgroundTask = () => {};
 
   /**
    * Open cards and session approvals belong to a chat (concept §7, #320). They
@@ -655,6 +658,8 @@ function createCore({
     },
     // A turn about to go to a cloud model: the chat is no longer local (#1315).
     onCloudTurn: (chatId) => lookups.cloudTurn(chatId),
+    // A delegated task in the background reports to main (#1475), see below.
+    onBackgroundTask: (event) => onBackgroundTask(event),
     // The chat's own skills and tools, and the card that changes them (#774).
     configProposals: createConfigProposalAdapter({
       chatSessionSettings,
@@ -768,6 +773,15 @@ function createCore({
     history: createChatHistoryAdapter(chatHistory),
     // An error is kept in the chat as the interface says it, like the renderer did.
     describeError: (error) => translateMessage(getAppLocale(), error),
+  });
+  // A task in the background (#1475): card, saved end, hand-over turn.
+  onBackgroundTask = createBackgroundTaskFollower({
+    conversation,
+    push: pushToWindow, PUSH,
+    followInWindow: createWindowFollower({ push: pushToWindow, PUSH }),
+    chatFolder: async (chatId) => (await chatHistory.load(chatId))?.workspaceRoot ?? null,
+    getActiveWorkspaceRoot: workspaceState.getActiveWorkspaceRoot,
+    normalizeRoot: storage.normalizeWorkspaceRoot,
   });
   // Skill-Vorschlag durch das Modell (Issue #125, Modus `model`). Its round is
   // paid by the chat the question is typed in (#1266).

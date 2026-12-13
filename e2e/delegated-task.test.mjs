@@ -77,6 +77,12 @@ test('a delegated task shows on its card, and its stop ends only the task', { ti
   const running = (await cards(page))[1];
   assert.equal(running.pill, 'Running');
   assert.equal(running.stopVisible, true);
+  // Stopped once the sub-agent asks: a stop before its first request would
+  // hand the chat a body that still names SUB-2, and the answers would cross.
+  await poll(() => model.requests.some((request) => {
+    const body = JSON.stringify(request.body);
+    return body.includes('SUB-2') && !body.includes('ASK-2');
+  }), { what: 'the sub-agent\'s request', explain });
   await page.evaluate(() => document.querySelectorAll('.chat-task')[1].querySelector('.chat-task-stop').click());
   await poll(async () => (await cards(page))[1]?.status === 'stopped', { what: 'the stopped task card', explain });
   await poll(() => page.evaluate(() => document.querySelector('.chat-msg.assistant:last-of-type')?.textContent.includes('You stopped the task')), { what: 'the chat going on after the stop', explain });

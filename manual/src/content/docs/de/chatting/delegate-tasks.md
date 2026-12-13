@@ -41,6 +41,24 @@ Jede Karte trägt eine Nummer – 1, 2, 3 –, und die Freigabekarten einer Aufg
 - **Eine Antwort, eine Karte.** Erlauben oder Ablehnen beantwortet nur diese Karte. Die andere Aufgabe wartet weiter, bis du ihre eigene Karte beantwortest; die Aufgaben, die nichts brauchen, laufen derweil weiter.
 - **Aufgabe stoppen** geht auch bei einer wartenden Aufgabe: Sie startet dann gar nicht, und das Modell erfährt, dass du sie gestoppt hast.
 
+## Eine Aufgabe im Hintergrund laufen lassen
+
+[seit 1.36] Eine lange Aufgabe – etwa einen ganzen Ordner durchgehen – würde den Chat warten lassen, bis sie fertig ist. Das Modell kann so eine Aufgabe stattdessen **im Hintergrund** laufen lassen: Der Chat antwortet sofort, und du kannst weiterschreiben, während die Aufgabe arbeitet. Bitte in deiner Nachricht darum, etwa *Mach das im Hintergrund*, oder lass das Modell entscheiden.
+
+- **Die Karte** der Aufgabe bleibt in der Antwort, die sie gestartet hat, mit *Im Hintergrund* in ihrer Zeile, und folgt dort den Schritten der Aufgabe.
+- **Die Leiste über dem Eingabefeld** sagt, wie viele Aufgaben im Hintergrund laufen und wie viele auf dich warten. *Anzeigen* öffnet die Liste: jede Aufgabe mit ihrem Stand und ihrer Zeit, *Stoppen* für eine laufende, *Zur Freigabe ↓* für eine, die auf deine Antwort wartet. Ein Klick auf einen Titel bringt dich zur Karte der Aufgabe.
+
+![Die Antwort „Beides läuft im Hintergrund“, darunter die Leiste „2 Aufgaben im Hintergrund · 1 wartet auf dich“, geöffnet: 1 „Beete sichten“ läuft, mit Stoppen, und 2 „Notizen abhaken“ mit der Pill „Wartet auf dich“ und dem Link „Zur Freigabe ↓“. Unter der Leiste das Eingabefeld.](screenshots/background-tasks.webp)
+
+Ist eine Aufgabe fertig, übergibt Snotra ihre Antwort dem Modell, und das Modell antwortet von selbst noch einmal – nach der Antwort, die es gerade schreibt, wenn es beschäftigt ist. Die Übergabe steht als stille Zeile im Chat; klapp sie auf, um zu lesen, was die Aufgabe zurückgegeben hat:
+
+![Die Zeile „Antwort der Aufgabe „Maiaussaat finden“, ans Modell übergeben“, aufgeklappt: „Bohne und Basilikum werden zuerst im Mai gesät; die anderen drei Pflanzen früher.“ Darunter die Antwort des Modells: Die Aufgabe ist fertig, Bohne und Basilikum sind die Maiaussaat.](screenshots/background-task-handover.webp)
+
+- Eine Aufgabe, die du **stoppst**, übergibt nichts: Ihre Karte sagt *Gestoppt*, und das Modell wird nicht noch einmal gefragt.
+- Eine Aufgabe, die **fehlschlägt**, übergibt ihren Fehler, damit das Modell dir sagen kann, was schiefging.
+- Aufgaben im Hintergrund laufen weiter, wenn du **in einen anderen Chat wechselst**. Braucht eine dort deine Freigabe, ist der Chat im Verlauf markiert, und eine Benachrichtigung sagt es dir. Sie **stoppen, wenn das Fenster schließt oder neu lädt**, und überleben keinen Neustart von Snotra: Ihre Karten sagen dann *Gestoppt*.
+- **Öffnest du einen anderen Ordner**, während eine Aufgabe läuft, wird sie in ihrem eigenen Ordner fertig, und ihre Antwort bleibt auf ihrer Karte: In einem anderen Ordner als dem des Chats startet keine neue Antwort.
+
 ## Das Modell für Aufgaben wählen
 
 [seit 1.36] Eine Aufgabe läuft auf dem Modell des Chats, solange du kein anderes wählst. Das meiste, was abgegeben wird – einen Ordner durchsuchen, ein Dutzend Dateien lesen, Seiten zusammenfassen –, braucht kein Spitzenmodell, und in den Runden des Sub-Agenten entstehen die Kosten.
@@ -64,7 +82,7 @@ Ein Sub-Agent hat nie mehr Rechte als der Chat, aus dem er kommt:
 
 ## Was passiert
 
-- Der Chat wartet, während seine Aufgaben laufen, wie bei jedem anderen Tool-Schritt. Mehrere Aufgaben einer Antwort laufen nebeneinander, drei auf einmal [seit 1.36]; die anderen Tool-Schritte dieser Antwort behalten ihre Reihenfolge drumherum.
+- Der Chat wartet, während seine Aufgaben laufen, wie bei jedem anderen Tool-Schritt – außer eine Aufgabe läuft im Hintergrund [seit 1.36]. Mehrere Aufgaben einer Antwort laufen nebeneinander, drei auf einmal [seit 1.36]; die anderen Tool-Schritte dieser Antwort behalten ihre Reihenfolge drumherum. Aufgaben im Hintergrund teilen sich ebenfalls drei Plätze, übers ganze Fenster.
 - Die Antwort des Sub-Agenten kommt beim Modell auf 8.000 Zeichen gekürzt an; deshalb bittet das Modell um ein kurzes Ergebnis.
 - Was die Aufgabe gekostet hat, zählt zum Chat, berechnet für das Modell, auf dem sie lief: Die Schätzung in der Eingabeleiste enthält es, und die Karte zeigt den Anteil der Aufgabe. Mehr unter [Was ein Chat kostet](../chat-cost/).
 - Die Karte bleibt bei der Antwort, auch im Chatverlauf. Eine Aufgabe, die noch lief – oder noch auf ihren Start wartete –, als Snotra geschlossen wurde, steht dort als *Gestoppt*.

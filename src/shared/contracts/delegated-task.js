@@ -73,6 +73,7 @@ const STATUS_VALUES = new Set(Object.values(DELEGATED_TASK_STATUS));
  * @property {string} [model]              the model the task ran on (#1477)
  * @property {number} [number]             its place in a round of several tasks, from 1 (#1476)
  * @property {true} [awaiting]             a card below waits for the user's answer (#1476)
+ * @property {true} [background]           runs in the background: the turn did not wait for it (#1475)
  * @property {string} [current]            the step running right now
  * @property {number} [startedAt]          epoch ms
  * @property {number} [durationMs]         once it ended
@@ -138,6 +139,7 @@ function normalizeDelegatedTask(value) {
     task.number = /** @type {number} */ (number);
   }
   if (raw.awaiting === true && task.status === DELEGATED_TASK_STATUS.RUNNING) task.awaiting = true;
+  if (raw.background === true) task.background = true;
   const current = cleanText(raw.current, DELEGATED_TASK_LIMITS.STEP_CHARS);
   if (current && task.status === DELEGATED_TASK_STATUS.RUNNING) task.current = current;
   const startedAt = nonNegative(raw.startedAt);

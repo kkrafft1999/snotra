@@ -36,3 +36,11 @@ test('an approval card of a task carries its id and number, and only with its ti
   assert.equal(bad.taskId, undefined);
   assert.equal(bad.taskNumber, undefined);
 });
+
+test('a task in the background keeps its mark; the hand-over message has an origin of its own (#1475)', () => {
+  const { normalizeMessageOrigin, MESSAGE_ORIGIN_KINDS } = require('../src/shared/contracts/remote/message-origin');
+  assert.equal(normalizeDelegatedTask({ ...base, status: 'running', background: true }).background, true);
+  assert.equal(normalizeDelegatedTask({ ...base, status: 'running', background: 'yes' }).background, undefined);
+  assert.deepEqual(normalizeMessageOrigin({ kind: MESSAGE_ORIGIN_KINDS.TASK, client: 'Survey the beds' }), { kind: 'task', client: 'Survey the beds' });
+  assert.equal(normalizeMessageOrigin({ kind: 'other', client: 'x' }), null);
+});

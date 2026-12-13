@@ -11236,6 +11236,214 @@ select.modal-input {
   color: var(--text-muted-strong);
 }
 
+/* ── Tasks in the background (#1475) ─────────────────────────────────────────
+ * A bar right above the composer while the chat on screen has a task going;
+ * opened, the list of its tasks. Flat, like every chat surface but the
+ * composer: it sits in the flow, not over the conversation. */
+.chat-tasks-bar {
+  margin: 0 var(--chat-gutter-outer) 6px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface);
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-primary);
+}
+
+.chat-tasks-bar[hidden] {
+  display: none;
+}
+
+.chat-tasks-bar[data-awaiting="true"] {
+  /* A card waits for the user: the edge says so, with the words. */
+  border-color: var(--ds-blue);
+}
+
+.chat-tasks-bar-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--ds-touch-min);
+  padding: 4px 12px;
+  border: none;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-tasks-bar-toggle:hover {
+  background: var(--ds-blue-soft);
+}
+
+.chat-tasks-bar-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ds-blue);
+}
+
+.chat-tasks-bar-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.chat-tasks-bar-action {
+  flex-shrink: 0;
+  color: var(--ds-blue-strong);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.chat-tasks-bar-list {
+  margin: 0;
+  padding: 0 12px 6px;
+  list-style: none;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.chat-tasks-bar-list[hidden] {
+  display: none;
+}
+
+.chat-tasks-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ds-touch-min);
+  padding: 4px 0;
+}
+
+.chat-tasks-bar-row + .chat-tasks-bar-row {
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.chat-tasks-bar-row .chat-task-pill {
+  margin-top: 0;
+}
+
+.chat-tasks-bar-row[data-status="running"] .chat-task-pill {
+  border-color: var(--ds-btn-primary-bg);
+  background: var(--ds-btn-primary-bg);
+  color: var(--ds-btn-primary-fg);
+}
+
+.chat-tasks-bar-row[data-status="failed"] .chat-task-pill {
+  border-color: var(--ds-error-border);
+  background: var(--ds-error-bg);
+  color: var(--ds-error);
+}
+
+.chat-tasks-bar-row .chat-task-number {
+  margin-top: 0;
+}
+
+.chat-tasks-bar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--ds-touch-min);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: var(--ds-radius-sm);
+}
+
+.chat-tasks-bar-title:hover {
+  text-decoration: underline;
+}
+
+.chat-tasks-bar-time {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-tasks-bar-do {
+  flex-shrink: 0;
+  min-height: var(--ds-touch-min);
+  padding: 0 12px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: var(--ds-font-weight-medium);
+  cursor: pointer;
+  transition: border-color var(--ds-motion-fast);
+}
+
+.chat-tasks-bar-do:hover:not(:disabled) {
+  border-color: var(--ds-grey-muted);
+}
+
+.chat-tasks-bar-do:disabled {
+  cursor: default;
+  color: var(--text-muted);
+}
+
+.chat-tasks-bar-do--link {
+  padding: 0;
+  border: none;
+  color: var(--ds-blue);
+  border-radius: var(--ds-radius-sm);
+}
+
+.chat-tasks-bar-do--link:hover {
+  text-decoration: underline;
+}
+
+.chat-task-background {
+  color: var(--text-muted);
+}
+
+/* The answer of a task, handed to the model (#1475): a quiet note, not a bubble. */
+.chat-msg.user.chat-msg--task-handover {
+  align-self: stretch;
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  white-space: normal;
+}
+
+.chat-task-handover {
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+}
+
+.chat-task-handover-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--ds-touch-min);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--ds-radius-sm);
+}
+
+.chat-task-handover-summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-task-handover[open] .chat-task-chevron {
+  transform: rotate(90deg);
+}
+
+.chat-task-handover .chat-msg-text {
+  margin: 4px 0 0 20px;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+
 /* Which delegated task asks (#264, #1476): its number and title, on top. */
 .chat-approval-card__task {
   display: inline-flex;

@@ -44,6 +44,7 @@ const { createOwnSecretsAdapter } = require('../adapters/own-secrets-adapter');
  * @param {import('../../application/ports/config-proposal-port').ConfigProposalPort|null} [deps.configProposals]
  * @param {Parameters<typeof createProviderLlmAdapter>[0]['modelPrices']} [deps.modelPrices]
  * @param {(chatId: string) => Promise<unknown>} [deps.onCloudTurn]  a turn goes to a cloud model (#1315)
+ * @param {((event: import('../../application/chat/chat-engine').BackgroundTaskEvent) => void) | null} [deps.onBackgroundTask]  a task in the background reports (#1475)
  */
 function createChatApplication({
   llmConfigStore,
@@ -80,6 +81,7 @@ function createChatApplication({
   modelPrices = null,
   // The chat is no longer local (#1315): marked before the turn is sent.
   onCloudTurn = async () => {},
+  onBackgroundTask = null,
 }) {
   const llm = createProviderLlmAdapter({
     providerRuntime,
@@ -120,6 +122,7 @@ function createChatApplication({
     onRunSettled,
     configProposals,
     onCloudTurn,
+    onBackgroundTask,
   });
 
   return {
