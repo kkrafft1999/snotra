@@ -674,6 +674,7 @@ function parsePermissionDeniedToolResult(output) {
  * @property {string} [skillPath]
  * @property {string} [knowledge]  a knowledge file of the open folder (#1319)
  * @property {boolean} [knowledgeAlways]
+ * @property {boolean} [knowledgeGlobal]  under `~/.snotra`: read in every folder (#1495)
  *
  * @param {unknown} raw
  * @returns {ApprovalTarget|null}
@@ -706,6 +707,7 @@ function normalizeApprovalTarget(raw) {
   if (KNOWLEDGE_TARGET_KINDS.has(/** @type {string} */ (raw.knowledge))) {
     out.knowledge = /** @type {string} */ (raw.knowledge);
     if (raw.knowledgeAlways === true) out.knowledgeAlways = true;
+    if (raw.knowledgeGlobal === true) out.knowledgeGlobal = true;
   }
   return out;
 }
@@ -713,6 +715,10 @@ function normalizeApprovalTarget(raw) {
 /** What a `remember` card may say a kind or a reader is (#1276), see contracts/knowledge-write.js. */
 const CARD_KINDS = ['fact', 'rule', 'instruction'];
 const CARD_READERS = ['user', 'workspace', 'team'];
+/** What a `remember` card may say the call does to a rules file (#1495), see contracts/knowledge-write.js. */
+const CARD_OPERATIONS = ['add', 'adjust', 'remove-entry', 'remove-file'];
+/** How many entries of a rules file that is removed the card lists (#1495). */
+const CARD_MAX_ENTRIES = 100;
 
 /**
  * One target as a `remember` card shows it, or null.
@@ -761,8 +767,21 @@ function sanitizeKnowledgeCard(raw) {
   };
   if (typeof raw.topic === 'string' && raw.topic) out.topic = raw.topic.slice(0, 64);
   if (typeof raw.description === 'string' && raw.description) out.description = raw.description.slice(0, 200);
-  if (raw.always === true) out.always = true;
-  if (isRecord(raw.ruleFile)) out.ruleFile = { description: cardText(raw.ruleFile.description, 200), always: raw.ruleFile.always === true };
+  // `false` only for an existing rules file, where it turns `always` off (#1495).
+  if (raw.always === true || (raw.always === false && isRecord(raw.ruleFile))) out.always = raw.always;
+  if (CARD_OPERATIONS.includes(/** @type {string} */ (raw.operation))) out.operation = raw.operation;
+  if (isRecord(raw.ruleFile)) {
+    /** @type {{ description: string, always: boolean, entries?: string[], moreEntries?: number, text?: string }} */
+    const ruleFile = { description: cardText(raw.ruleFile.description, 200), always: raw.ruleFile.always === true };
+    // A rules file that is removed (#1495): what goes with it, bounded.
+    if (Array.isArray(raw.ruleFile.entries)) {
+      const entries = raw.ruleFile.entries.filter((entry) => typeof entry === 'string');
+      ruleFile.entries = entries.slice(0, CARD_MAX_ENTRIES).map((entry) => entry.slice(0, 600));
+      if (entries.length > CARD_MAX_ENTRIES) ruleFile.moreEntries = entries.length - CARD_MAX_ENTRIES;
+    }
+    if (typeof raw.ruleFile.text === 'string' && raw.ruleFile.text) ruleFile.text = raw.ruleFile.text.slice(0, 4000);
+    out.ruleFile = ruleFile;
+  }
   if (isRecord(raw.replaced) && typeof raw.replaced.text === 'string') {
     out.replaced = { text: raw.replaced.text.slice(0, 600), where: cardText(raw.replaced.where, 64), count: Number.isInteger(raw.replaced.count) ? raw.replaced.count : 1 };
   }
@@ -848,6 +867,7 @@ function sanitizeKnowledgeChange(raw) {
  * @property {number} [taskNumber]  its number in a round of several tasks (#1476)
  * @property {{ files: Array<{ path: string, status: string }> }} [knowledgeChange]
  * @property {Record<string, unknown>} [knowledgeCard]  a `remember` card (#1276)
+ * @property {{ agentsMd: boolean, rulesFiles: number }} [knowledgeFolder]  a file under `~/.snotra`: what the folder brings (#1495)
  * @property {true} [alwaysAllowed]
  * @property {CommandRuleUnavailableReason} [alwaysUnavailableReason]
  * @property {string} [sessionScopeLabel]
@@ -880,6 +900,7 @@ function sanitizeKnowledgeChange(raw) {
  * @param {boolean} [request.knowledgeWarning]  with the warning of #1280
  * @param {unknown} [request.knowledgeChange]  `knowledge` checkpoint: what a command changed
  * @param {unknown} [request.knowledgeCard]  a `remember` card (#1276)
+ * @param {unknown} [request.knowledgeFolder]  a file under `~/.snotra`: what the open folder brings (#1495)
  * @param {unknown} [request.task]  the title of the delegated task that asks (#264)
  * @param {unknown} [request.taskId]  that task's id, which ties the card to the task's card (#1476)
  * @param {unknown} [request.taskNumber]  its number in a round of several tasks (#1476)
@@ -911,6 +932,7 @@ function createToolApprovalRequestDto({
   knowledgeWarning,
   knowledgeChange,
   knowledgeCard,
+  knowledgeFolder,
   task,
   taskId,
   taskNumber,
@@ -966,6 +988,12 @@ function createToolApprovalRequestDto({
     if (knowledgeWarning === true) dto.knowledgeWarning = true;
     const card = sanitizeKnowledgeCard(knowledgeCard);
     if (card) dto.knowledgeCard = card;
+    if (isRecord(knowledgeFolder)) {
+      dto.knowledgeFolder = {
+        agentsMd: knowledgeFolder.agentsMd === true,
+        rulesFiles: Number.isInteger(knowledgeFolder.rulesFiles) ? Math.max(0, Math.min(999, /** @type {number} */ (knowledgeFolder.rulesFiles))) : 0,
+      };
+    }
   }
   // A step of a delegated task says which task asks (#264).
   if (typeof task === 'string' && task.trim()) {

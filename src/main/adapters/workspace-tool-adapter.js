@@ -314,6 +314,11 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
         // What a card opened outside the open folder (#792, step 4), checked
         // again and turned into the roots fs-service resolves against.
         outsideRoots: planner ? await planner.outsideRoots(context.outsideGrants) : [],
+        // The knowledge files under ~/.snotra the card of this very call
+        // approved (#1495) — from its plan, never from a grant that outlives it.
+        knowledgePaths: context.approved === true && plan
+          ? plan.targets.filter((target) => target.knowledgeGlobal === true && typeof target.absPath === 'string').map((target) => /** @type {string} */ (target.absPath))
+          : [],
         onWritten: writesFiles(definition) && fileChangeRecorder ? (written) => writes.push(written) : undefined,
         onSandboxBlocked: (summary) => { sandboxBlocked = summary; },
         sensitivity: definition?.broadListing === true ? buildSensitivity(context.sensitivePathPatterns || plan?.sensitivePathPatterns) : undefined,

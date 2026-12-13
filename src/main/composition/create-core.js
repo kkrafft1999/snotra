@@ -345,7 +345,7 @@ function createCore({
     readUIPrefs: () => uiPrefsStore.readUIPrefs(),
   });
 
-  // Global skill folders and knowledge files: read-only for every tool, even inside the folder (#548, #650, #1319).
+  // Global skills and knowledge: closed to commands and outside grants (#548, #650, #1319); ~/.snotra behind a card (#1495).
   const globalSkillRoots = [path.join(os.homedir(), '.snotra', 'skills'), path.join(os.homedir(), '.agents', 'skills')];
   const globalKnowledge = globalKnowledgePaths(path, os.homedir());
   const fsService = createFsService({
@@ -354,7 +354,7 @@ function createCore({
     maxReadFileBytes: LIMITS.MAX_READ_FILE_BYTES,
     maxWriteFileBytes: LIMITS.MAX_WRITE_FILE_BYTES,
     globalSkillRoots,
-    globalKnowledgePaths: globalKnowledge,
+    globalKnowledgePaths: globalKnowledge, knowledgeCard: true,
     // Nur für die Wege, die beim Nutzer enden — Baum, Vorschau, Drag & Drop
     // (#292). Was an das Modell zurückgeht, bleibt englisch.
     getLocale: getAppLocale,

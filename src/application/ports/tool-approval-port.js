@@ -47,6 +47,8 @@
  * @property {boolean} [knowledgeWarning]  the chat met a likely injection, or the folder's text a covert signal (#1280)
  * @property {import('../../shared/contracts/knowledge-write').KnowledgeCard} [knowledgeCard]  a `remember` card: what it
  *   proposes and what the writer found (#1276)
+ * @property {{ agentsMd: boolean, rulesFiles: number }} [knowledgeFolder]  a write to a knowledge file under `~/.snotra`:
+ *   what the open folder brings along (#1495)
  * @property {{ files: Array<{ path: string, status: string }> }} [knowledgeChange]  `knowledge` checkpoint: what a
  *   command changed in the folder's knowledge files — keep or reset (#1319)
  */

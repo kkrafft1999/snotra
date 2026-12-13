@@ -930,3 +930,21 @@ test('a knowledge card goes to the phone in full, and only a client that shows i
   assert.deepEqual(offered.options, ['allow-once', 'deny']);
   assert.equal((await full.call('approval.respond', { requestId: 'r1', response: 'allow-once' })).result.response, 'allow-once');
 });
+
+test('a rules file changed or removed from the chat, or a file under ~/.snotra, is only denied on the phone (#1495)', async () => {
+  const removal = card('r1', 'a1', ALPHA, {
+    tool: 'remember', knowledge: true, targets: [],
+    knowledgeCard: { kind: 'rule', scope: 'user', entry: '', origin: 'requested', operation: 'remove-file', target: { path: '~/.snotra/rules/x.md', exists: true, file: 'rules' }, alternatives: {} },
+  });
+  const global = card('r2', 'a1', ALPHA, {
+    knowledge: true,
+    targets: [{ path: '~/.snotra/rules/x.md', kind: 'file', exists: true, sensitive: false, knowledge: 'rules', knowledgeGlobal: true }],
+  });
+  const desktop = fakeDesktop({ chats: turnChats() });
+  desktop.state.cards = [removal, global];
+  const full = await setup({ desktop, capabilities: ['approvals', 'knowledge-cards'] });
+  const shown = (await full.call('chat.open', { chatId: 'a1' })).result.pendingApprovals;
+  assert.deepEqual(shown.map((entry) => entry.options), [['deny'], ['deny']]);
+  assertError(await full.call('approval.respond', { requestId: 'r1', response: 'allow-once' }), 'refused');
+  assertError(await full.call('approval.respond', { requestId: 'r2', response: 'allow-once' }), 'refused');
+});

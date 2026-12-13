@@ -11,6 +11,12 @@
 const OUTSIDE_WORKSPACE = 'outside_workspace';
 
 /**
+ * What resolving a write path reports for a knowledge file under `~/.snotra`
+ * no card has approved for this call yet (#1495): the knowledge card may.
+ */
+const GLOBAL_KNOWLEDGE_CARD = 'global_knowledge_card';
+
+/**
  * The roots the file tools may use outside the open folder, from grants:
  * a folder grant is its folder, a file grant the file's folder with that one
  * name. Malformed entries are dropped.
@@ -36,4 +42,4 @@ function outsideRootsFrom(grants, path) {
   return out;
 }
 
-module.exports = { outsideRootsFrom, OUTSIDE_WORKSPACE };
+module.exports = { outsideRootsFrom, OUTSIDE_WORKSPACE, GLOBAL_KNOWLEDGE_CARD };

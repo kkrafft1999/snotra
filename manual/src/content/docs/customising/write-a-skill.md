@@ -26,7 +26,7 @@ When you have explained a way of working once — how you want protocols written
 
 ## Use it in every folder
 
-[since 1.30] Ask Snotra to remember the procedure *for you, in every folder*. It writes a skill of one `SKILL.md` to `~/.snotra/skills/` — on a card that shows the whole skill, or for a skill that already exists, the changes against the version it replaces. Nothing else writes there: the file tools and commands cannot reach your own skills or the system skills, so no instruction hidden in some project can plant a skill that turns up everywhere.
+[since 1.30] Ask Snotra to remember the procedure *for you, in every folder*. It writes a skill of one `SKILL.md` to `~/.snotra/skills/` — on a card that shows the whole skill, or for a skill that already exists, the changes against the version it replaces. Commands cannot reach your own skills or the system skills, and [since 1.37] the file tools write under `~/.snotra/skills/` only behind a card in every mode, so no instruction hidden in some project can plant a skill that turns up everywhere without you seeing it.
 
 A skill of several files — with `references/` or `scripts/` — stays in the open folder. To use one in every folder, move its folder from `.agents/skills/` to `~/.snotra/skills/` yourself, in your file manager. Either way, tick the skill under *Settings › Knowledge* before it applies.
 

@@ -5,8 +5,12 @@ const { MAX_SKILL_BODY_CHARS, SKILL_DATA_DIR, SKILL_FOLDER_READ_ONLY, WORKSPACE_
 
 /** The answer to a file-tool write into a global knowledge file (#1319). */
 const GLOBAL_KNOWLEDGE_READ_ONLY =
-  'The global memory, AGENTS.md and rules files under ~/.snotra and ~/.agents are not written with the file tools. '
-  + 'Use the tool "remember"; the user approves every entry on a card.';
+  'The global AGENTS.md, rules files and skills under ~/.agents are not written with the file tools. '
+  + 'Write the ones under ~/.snotra by their path there, or use the tool "remember"; the user approves every write on a card.';
+
+/** A knowledge file under ~/.snotra the call has no approved card for yet (#1495). */
+const GLOBAL_KNOWLEDGE_NEEDS_CARD =
+  'This is a knowledge file Snotra reads in every folder: the user approves every write on a card.';
 
 /** Dateiname der Skill-Anleitung — gespiegelt aus `skills-service.js`. */
 const SKILL_FILE = 'SKILL.md';
@@ -24,6 +28,8 @@ const { createHash, randomBytes } = require('crypto');
 const { readRegularFile, NOT_A_REGULAR_FILE_ERROR } = require('./read-regular-file');
 const { renameWithRetry } = require('./rename-with-retry');
 const { OUTSIDE_WORKSPACE } = require('./outside-access');
+const { GLOBAL_KNOWLEDGE_CARD } = require('../../application/tools/outside-roots');
+const { snotraKnowledgePaths, globalKnowledgeKind } = require('../../shared/contracts/knowledge-files');
 const { LIST_DIRECTORY_MAX_ENTRIES } = require('../../shared/contracts/list-directory');
 const {
   ITEM_FAILURE_REASONS,
@@ -70,7 +76,9 @@ const { compileGitignore, compileGlob } = require('./glob-match');
 
 /**
  * What resolving a tool path reads from the options of a tool call.
- * @typedef {{ access?: 'read' | 'write', skillRoots?: SkillRoot[], outsideRoots?: OutsideRoot[] }} PathOptions
+ * `knowledgePaths`: knowledge files under `~/.snotra` a card approved for
+ * this one call (#1495), as absolute paths.
+ * @typedef {{ access?: 'read' | 'write', skillRoots?: SkillRoot[], outsideRoots?: OutsideRoot[], knowledgePaths?: string[] }} PathOptions
  */
 
 /**
@@ -168,6 +176,7 @@ const { compileGitignore, compileGlob } = require('./glob-match');
  *   error: string,
  *   code?: string,
  *   absPath?: string,
+ *   knowledge?: string,
  *   root?: undefined,
  *   prefix?: undefined,
  *   skillName?: undefined,
@@ -1542,7 +1551,8 @@ function isIncrementalUpdate(current, next) {
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.randomSuffix]
  * @param {string[]} [deps.globalSkillRoots]
- * @param {string[]} [deps.globalKnowledgePaths]  global knowledge files and folders, written only by `remember` (#1319)
+ * @param {string[]} [deps.globalKnowledgePaths]  global knowledge files and folders, not written directly (#1319)
+ * @param {boolean} [deps.knowledgeCard]  the ones under `~/.snotra` are written behind a knowledge card (#1495)
  * @param {() => string | undefined} [deps.getLocale]
  * @param {string} [deps.homeDir]
  */
@@ -1566,6 +1576,12 @@ function createFsService({
    */
   globalSkillRoots = [],
   globalKnowledgePaths = [],
+  /**
+   * Whether the knowledge files under `~/.snotra` (`homeDir`) are written
+   * behind a knowledge card instead of not at all (#1495). The card is the
+   * planner's; here a write needs the path among the call's `knowledgePaths`.
+   */
+  knowledgeCard = false,
   /**
    * Sprache der Oberfläche (#292). Sie gilt nur für die Wege, die beim Nutzer
    * enden — Baum, Vorschau, Drag & Drop. Was ein Tool dem Modell zurückgibt,
@@ -1939,6 +1955,58 @@ function createFsService({
     return isInAnyOf(globalKnowledgePaths, absPath);
   }
 
+  const snotraHome = knowledgeCard && typeof homeDir === 'string' && homeDir ? path.resolve(homeDir, '.snotra') : null;
+  const snotraKnowledge = snotraHome ? snotraKnowledgePaths(path, path.resolve(homeDir)) : [];
+
+  /**
+   * A write to a knowledge file under `~/.snotra` (#1495): resolved against
+   * `~/.snotra` when a card approved exactly this path for the call, reported
+   * as needing one otherwise — or null when the path is no such file. Judged
+   * by the path as given: one that reaches ~/.snotra only through a link
+   * elsewhere stays read-only, see `isGlobalKnowledgePath`.
+   *
+   * @param {string | null | undefined} workspaceRoot
+   * @param {unknown} given  the path, `~` expanded
+   * @param {unknown} approved
+   * @returns {Promise<ResolvedToolPath | null>}
+   */
+  async function snotraKnowledgeWrite(workspaceRoot, given, approved) {
+    if (!snotraHome || typeof given !== 'string' || !given || parseSkillPath(given)) return null;
+    const base = typeof workspaceRoot === 'string' && workspaceRoot.trim() ? workspaceRoot : null;
+    if (!path.isAbsolute(given) && !base) return null;
+    const target = path.isAbsolute(given) ? path.resolve(given) : path.resolve(/** @type {string} */ (base), given);
+    if (!containsPath(foldCase(snotraHome), foldCase(target)) || !(await isInAnyOf(snotraKnowledge, target))) return null;
+    const rel = path.relative(snotraHome, target).split(path.sep).join('/');
+    const kind = globalKnowledgeKind(`.snotra/${rel}`);
+    if (!kind) return null;
+    const ok = Array.isArray(approved) && approved.some((entry) => typeof entry === 'string' && path.resolve(entry) === target);
+    if (!ok) return { error: GLOBAL_KNOWLEDGE_NEEDS_CARD, code: GLOBAL_KNOWLEDGE_CARD, absPath: target, knowledge: kind };
+    // A link inside ~/.snotra must not carry the write elsewhere. Without the
+    // folder there is no link below it either.
+    let realRoot = null;
+    try {
+      realRoot = await fs.realpath(snotraHome);
+    } catch {
+      // ~/.snotra does not exist yet: nothing below it can be a link.
+      realRoot = null;
+    }
+    if (realRoot) {
+      let realTarget = target;
+      try {
+        realTarget = await resolveExistingRealPath(target);
+      } catch (e) {
+        return { error: e.message, code: e.code };
+      }
+      if (!containsPath(realRoot, realTarget)) return { error: `"${given}" leads outside ~/.snotra (symlink); nothing was written.` };
+    }
+    return {
+      absPath: target,
+      root: snotraHome,
+      prefix: `${snotraHome.split(path.sep).join('/')}/`,
+      skillName: null,
+    };
+  }
+
   /**
    * Whether a path is one of the given ones or lies inside one, compared as
    * given and by real path.
@@ -2033,6 +2101,12 @@ function createFsService({
   async function resolveToolPath(workspaceRoot, relativePath, options = {}) {
     const access = options.access === 'write' ? 'write' : 'read';
     const expanded = expandHome(typeof relativePath === 'string' ? relativePath.trim() : relativePath);
+    // A knowledge file under ~/.snotra (#1495): written only with the card
+    // of this call, before any other root is looked at.
+    if (access === 'write') {
+      const knowledge = await snotraKnowledgeWrite(workspaceRoot, expanded, options.knowledgePaths);
+      if (knowledge) return knowledge;
+    }
     // A skill of the open folder is part of it (#1371): written through its
     // skill path, it lands in `.agents/skills/<name>/` like any other file there.
     const given = (access === 'write' && (await workspaceSkillSpelling(workspaceRoot, expanded, options.skillRoots))) || expanded;
@@ -2095,7 +2169,7 @@ function createFsService({
    * @param {PathOptions} [options]
    */
   async function resolveWorkspacePathForAccess(workspaceRoot, relativePath, options = {}) {
-    return resolveToolPath(workspaceRoot, relativePath, { access: 'write', outsideRoots: options.outsideRoots });
+    return resolveToolPath(workspaceRoot, relativePath, { access: 'write', outsideRoots: options.outsideRoots, knowledgePaths: options.knowledgePaths });
   }
 
   /**

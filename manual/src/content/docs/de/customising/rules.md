@@ -35,6 +35,20 @@ Ab der nächsten Nachricht gilt die Regel.
 
 Du musst die Datei nicht selbst schreiben: Bitte Snotra, sich eine Regel zu merken — *merk dir: wenn du eine Commit-Nachricht schreibst, schreib sie auf Englisch* —, und es schlägt die Regeldatei, ihre Beschreibung und ob sie immer gilt auf einer Karte vor, die du freigibst. Siehe [Snotra etwas merken lassen](../memory/).
 
+## Eine Regel aus dem Chat ändern oder entfernen
+
+[seit 1.37] Eine Regel hat in der falschen Situation gegriffen oder wird nicht mehr gebraucht: Sag es Snotra im Chat. Es ändert deine eigenen Regeln (`~/.snotra/rules/`) und die des Projekts (`.agents/rules/`), nie die in `~/.agents/rules/`.
+
+1. Sag, was sich ändern soll — *die Regel github-ssh soll nur gelten, wenn ich im VPN bin*, *lass die Sprachregel immer gelten*, *streich die Regel zu ~/.ssh/config*, *entfern die Regeldatei github-ssh*.
+2. Snotra zeigt eine Karte:
+   - *Änderung bestätigen* nennt die Regeldatei und wer sie liest und zeigt *Gilt* und *Immer* als bisher → neu. Sonst ändert sich nichts an der Datei.
+   - *Entfernen bestätigen* nennt die Regeldatei und zeigt durchgestrichen, was wegfällt: die eine Regel oder bei einer ganzen Datei ihre Beschreibung und jede Regel darin.
+3. Wähl *Ändern* oder *Entfernen* — oder *Ablehnen*, dann wird nichts geschrieben.
+
+Die Karte kommt in jedem Modus, auch in *Auto*. Jede Änderung und jedes Entfernen steht unter *Einstellungen › Wissen › Letzte Änderungen*, wo *Rückgängig* die Datei zurückholt — auch eine entfernte.
+
+[seit 1.37] Snotra kann eine Regeldatei unter `~/.snotra/rules/` auch direkt mit seinen Datei-Tools bearbeiten — etwa für eine größere Überarbeitung. Auch dann zeigt jedes Schreiben eine Karte, in jedem Modus, mit der Datei und dem, was sie danach enthält. Befehle können dort gar nicht schreiben.
+
 ## Was dann passiert
 
 - Eine Regel mit `always: true` geht mit jeder Nachricht vollständig mit.
@@ -73,6 +87,8 @@ Schalter und neue Dateien wirken ab der nächsten Nachricht.
 Gedächtnis, `always`-Regeln, `AGENTS.md` und die Liste der Regeln nehmen zusammen höchstens ein Viertel des Platzes ein, den eine Anfrage hat. Brauchen sie mehr, zeigt die Liste der Regeln zuerst nur noch Namen, dann werden die `always`-Regeln des Projekts erst geholt, wenn sie greifen, dann wird `AGENTS.md` gekürzt, und zuletzt werden deine eigenen `always`-Regeln erst geholt, wenn sie greifen. Dein Gedächtnis geht immer vollständig mit. Die Aufschlüsselung hinter der Token-Anzeige im Eingabefeld zeigt jeden Schritt — siehe [Eine Nachricht schreiben](../../chatting/write-a-message/#sehen-was-eine-anfrage-kostet).
 
 ## Wenn es nicht klappt
+
+- **Snotra sagt, es gebe diese Regeldatei nicht.** Eine Änderung braucht eine Datei, die es gibt, auf der Ebene, die du meinst: deine eigenen Regeln oder die des Projekts. Eine neue Regeldatei beginnt mit einer ersten Regel — bitte Snotra, sich eine zu merken.
 
 - **Snotra beachtet die Datei nicht.** Prüf ihren Namen: Kleinbuchstaben, keine Leerzeichen, Endung `.md`, direkt im Ordner `rules`. Dateien in Unterordnern werden nicht gelesen.
 - **Snotra befolgt eine Regel auf Abruf nicht.** Lass die Beschreibung die Situation nennen: *Wenn du einen Pull Request öffnest* statt *Pull Requests*.

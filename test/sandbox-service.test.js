@@ -638,6 +638,21 @@ test('the global skill folders are denied for writing when the open folder conta
   assert.equal(skills.some((dir) => denied.includes(dir)), false);
 });
 
+test('commands still cannot write the global knowledge files, those under ~/.snotra included (#1495)', posixOnly, async () => {
+  const { globalKnowledgePaths, snotraKnowledgePaths } = require('../src/shared/contracts/knowledge-files');
+  const { service, calls } = makeService({ deps: { protectedWritePaths: globalKnowledgePaths(path.posix, '/home/u') } });
+  await service.prepare({ command: 'ls', workspaceRoot: '/home/u', runTmp: '/tmp/snotra-sh-1495', commandId: 'k', commandText: 'ls' });
+  const denied = calls.updateConfig.at(-1).filesystem.denyWrite;
+  for (const p of [...snotraKnowledgePaths(path.posix, '/home/u'), '/home/u/.agents/rules']) {
+    assert.ok(denied.includes(p), `${p} stays closed to shell and Python`);
+  }
+  // Snotra's own storage is not even readable for a run.
+  assert.ok(calls.updateConfig.at(-1).filesystem.denyRead.includes('/home/u/.config/Snotra AI'));
+  // The composition still hands them to the sandbox: the file tools' card does not open them for commands.
+  const core = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main', 'composition', 'create-core.js'), 'utf8');
+  assert.match(core, /protectedWritePaths: \[\.\.\.globalSkillRoots, \.\.\.globalKnowledge\]/);
+});
+
 test('a program allowance that names a skill folder keeps it writable', posixOnly, async () => {
   const { service, calls } = makeService({ deps: { protectedWritePaths: ['/home/u/.agents/skills', '/home/u/.snotra/skills'] } });
   await service.prepare({

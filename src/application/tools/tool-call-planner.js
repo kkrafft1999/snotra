@@ -34,7 +34,7 @@ const { APP_LOCALES, createTranslator } = require('../../shared/i18n');
 const { isPathInside } = require('../../shared/runtime/path-inside');
 const { TOOL_EXECUTION_KINDS, normalizeToolPresentation } = require('../../shared/contracts/tool-presentation');
 const { TOOL_PREVIEW_KINDS } = require('./tool-descriptor');
-const { outsideRootsFrom, OUTSIDE_WORKSPACE } = require('./outside-roots');
+const { outsideRootsFrom, OUTSIDE_WORKSPACE, GLOBAL_KNOWLEDGE_CARD } = require('./outside-roots');
 
 /**
  * How much of a preview reaches the card (#551). "Show in full" on the card
@@ -268,7 +268,7 @@ function stableStringify(value) {
  * this where the tool adapter hands it in.
  * @typedef {{ access?: 'read' | 'write', skillRoots?: Array<{ name: string, dir: string }>,
  *   outsideRoots?: Array<{ root: string, only: string | null, access: 'read' | 'write' }> }} ToolPathOptions
- * @typedef {{ error: string, code?: string, absPath?: string, root?: undefined, prefix?: undefined,
+ * @typedef {{ error: string, code?: string, absPath?: string, knowledge?: string, root?: undefined, prefix?: undefined,
  *     skillName?: undefined, outside?: undefined }
  *   | { error?: undefined, absPath: string, root: string, prefix: string, skillName: string | null,
  *     outside?: true }} ToolPathResolution
@@ -318,7 +318,10 @@ function knowledgeCardOf(args, described) {
     origin: args?.origin === 'requested' ? 'requested' : 'self',
     ...(text(args?.topic) ? { topic: text(args.topic) } : {}),
     ...(text(args?.description) ? { description: text(args.description) } : {}),
-    ...(args?.always === true ? { always: true } : {}),
+    // Given or not matters for an existing rules file (#1495): false turns `always` off.
+    ...(typeof args?.always === 'boolean' && (args.always || described.ruleFile) ? { always: args.always } : {}),
+    // What the call does to a rules file (#1495): add, change, remove an entry or the file.
+    ...(described.operation ? { operation: described.operation } : {}),
     target: described.target,
     ...(described.ruleFile ? { ruleFile: described.ruleFile } : {}),
     ...(described.replaced ? { replaced: described.replaced } : {}),
@@ -481,6 +484,78 @@ function createToolCallPlanner({
   }
 
   /**
+   * A knowledge file under `~/.snotra` a file tool would write (#1495): the
+   * knowledge card asks for it, in every mode, and its approval holds for
+   * this one call. Null when the path leads into Snotra's own storage.
+   *
+   * @param {{ rawPath: string, absPath: string, knowledge: import('../../shared/contracts/knowledge-files').KnowledgeFileKind, descriptor: TargetDescriptor, args: any }} input
+   * @returns {Promise<import('../../application/ports/tool-port').ToolPlanTarget | null>}
+   */
+  async function globalKnowledgeTarget({ rawPath, absPath, knowledge, descriptor, args }) {
+    const stat = await statTarget(absPath);
+    let realAbs = absPath;
+    try {
+      realAbs = await fsService.resolveExistingRealPath(absPath);
+    } catch {
+      /* the lexical path, then */
+    }
+    if (isProtected(absPath) || isProtected(realAbs)) return null;
+    /** @type {import('../../application/ports/tool-port').ToolPlanTarget} */
+    const target = {
+      path: rawPath.trim(),
+      // Absolute, so that no rule of the open folder reads it as one of its paths.
+      rulePaths: [...new Set([absPath, realAbs].map((p) => p.split(path.sep).join('/')))],
+      kind: descriptor.kind === 'tree' ? 'tree' : stat.exists ? (stat.isDirectory ? 'directory' : 'file') : 'file',
+      access: 'write',
+      exists: stat.exists,
+      version: stat.version,
+      sensitive: false,
+      absPath,
+      skillName: null,
+      knowledge,
+      knowledgeGlobal: true,
+    };
+    if (knowledge === KNOWLEDGE_FILE_KINDS.RULES && writtenRuleIsAlways(args?.content)) target.knowledgeAlways = true;
+    return target;
+  }
+
+  /**
+   * The kind fs-service named for a file under ~/.snotra, checked.
+   * @param {unknown} kind
+   * @returns {import('../../shared/contracts/knowledge-files').KnowledgeFileKind}
+   */
+  function globalKind(kind) {
+    const known = /** @type {string[]} */ (Object.values(KNOWLEDGE_FILE_KINDS));
+    return /** @type {any} */ (known.includes(/** @type {string} */ (kind)) ? kind : KNOWLEDGE_FILE_KINDS.RULES);
+  }
+
+  /**
+   * What the open folder brings along (#1495): the card of a write to a
+   * knowledge file under `~/.snotra` says so — the folder's own
+   * instructions apply next to the global ones.
+   *
+   * @param {string} workspaceRoot
+   */
+  async function folderInstructionsOf(workspaceRoot) {
+    if (!workspaceRoot || !fs) return { agentsMd: false, rulesFiles: 0 };
+    let agentsMd = false;
+    try {
+      agentsMd = (await fs.stat(path.join(workspaceRoot, 'AGENTS.md'))).isFile();
+    } catch {
+      // No AGENTS.md: the folder brings none.
+      agentsMd = false;
+    }
+    let rulesFiles = 0;
+    try {
+      rulesFiles = (await fs.readdir(path.join(workspaceRoot, '.agents', 'rules'))).filter((name) => /^[a-z0-9-]+\.md$/.test(name)).length;
+    } catch {
+      // No rules folder: no rules files.
+      rulesFiles = 0;
+    }
+    return { agentsMd, rulesFiles };
+  }
+
+  /**
    * @param {PlannedTool | null | undefined} definition
    * @param {import('../../application/ports/tool-port').ToolArguments} args
    * @param {Partial<import('../../application/ports/tool-port').ToolPlanContext>} [context]
@@ -625,6 +700,18 @@ function createToolCallPlanner({
         targets.push(outside);
         continue;
       }
+      if (isRefused(resolved) && resolved.code === GLOBAL_KNOWLEDGE_CARD && resolved.absPath) {
+        // A knowledge file under ~/.snotra (#1495): the knowledge card asks.
+        const knowledgeTarget = await globalKnowledgeTarget({
+          rawPath, absPath: resolved.absPath, knowledge: globalKind(resolved.knowledge), descriptor, args,
+        });
+        if (!knowledgeTarget) {
+          return { tool: toolName, error: 'Snotra\'s own storage is not written by any tool.', reason: PERMISSION_DENIAL_REASONS.HARD_LIMIT, riskClasses: [...classes], targets: [] };
+        }
+        applyOverwrite(knowledgeTarget, descriptor);
+        targets.push(knowledgeTarget);
+        continue;
+      }
       if (isRefused(resolved)) {
         // Ausbruch aus der Wurzel oder unbekannter Skill: harte Grenze, kein
         // „ask“. Fehlender Arbeitsordner ebenso.
@@ -738,6 +825,8 @@ function createToolCallPlanner({
     if (targets.some((target) => target.outside)) result.outside = true;
     // A write to a knowledge file: a card in every mode, no stored allowance (#1319).
     if (targets.some((target) => target.knowledge)) result.knowledge = true;
+    // …under ~/.snotra (#1495): the card also says what the open folder brings.
+    if (targets.some((target) => target.knowledgeGlobal)) result.knowledgeFolder = await folderInstructionsOf(workspaceRoot);
     // A tool that writes knowledge without a path (`remember`, #1276): the
     // same, and the card shows what its writer will do — or the call is
     // refused before anyone is asked, when there is nothing it could write.

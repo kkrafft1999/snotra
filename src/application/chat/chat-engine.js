@@ -2261,10 +2261,15 @@ function createChatEngine({
               && uiPrefs.disabledRules.includes(ruleSwitchKey({ source: user ? RULE_SOURCES.USER_SNOTRA : RULE_SOURCES.WORKSPACE, name: card.topic }, workspaceRoot)));
         } else off = (user ? uiPrefs.memoryUserEnabled : uiPrefs.memoryWorkspaceEnabled) === false;
         if (off) facts.switchedOff = true;
-        if (card.kind === 'rule' && card.scope !== 'team' && card.always === true && !card.ruleFile) {
+        // A new `always` rule, or an existing file turned to `always` (#1495): does it still fit?
+        const ruleFile = /** @type {{ always?: boolean }|undefined} */ (card.ruleFile);
+        if (card.kind === 'rule' && card.scope !== 'team' && card.always === true && ruleFile?.always !== true) {
           const level = user ? RULE_LEVELS.USER : RULE_LEVELS.WORKSPACE;
           const used = ruleFiles.filter((file) => file.always && file.level === level).reduce((sum, file) => sum + file.body.length, 0);
-          if (used + (card.entry || '').length + 40 > RULE_LIMITS.ALWAYS_CHARS_PER_LEVEL) facts.alwaysOverBudget = true;
+          const own = ruleFile
+            ? ruleFiles.find((file) => file.level === level && file.name === card.topic && !file.shadowed)?.body.length || 0
+            : 0;
+          if (used + own + (card.entry || '').length + 40 > RULE_LIMITS.ALWAYS_CHARS_PER_LEVEL) facts.alwaysOverBudget = true;
         }
         return facts;
       }
@@ -3571,11 +3576,14 @@ function createChatEngine({
             knowledgeWrite: plan.knowledge === true,
             // A knowledge file of the open folder passes in Auto (#1371);
             // `remember` for every folder (`~/.snotra/…`) keeps its card.
+            // A change or removal of a rules file without a new entry (#1495) keeps its card in Auto as well.
             knowledgeKinds: plan.knowledgeCard
               ? (plan.knowledgeCard.target && !plan.knowledgeCard.target.path.startsWith('~/')
+                && (!plan.knowledgeCard.operation || plan.knowledgeCard.operation === 'add')
                 ? [plan.knowledgeCard.target.file]
                 : [])
-              : (plan.targets || []).map((target) => target.knowledge).filter(Boolean),
+              // A file under ~/.snotra (#1495) is no file of the open folder: it keeps its card in Auto.
+              : (plan.targets || []).filter((target) => target.knowledge).map((target) => (target.knowledgeGlobal ? 'global' : target.knowledge)),
             knowledgeWarning: plan.knowledge === true && knowledgeWarningApplies(),
           });
           // Written without a card: the model has to say so (#1371).
@@ -3616,12 +3624,15 @@ function createChatEngine({
 
           let source = verdict.source;
           let ruleId = verdict.ruleId;
+          // A knowledge file under ~/.snotra (#1495) has its own card, even
+          // after a card that opened another target outside the open folder.
+          const globalKnowledge = (plan.targets || []).some((target) => target && target.knowledgeGlobal === true);
           // The card before the call was its approval, whatever the mode would
           // have asked; what runs must be what it showed.
-          if (outsideApproval) {
-            if (outsideApprovalKey(plan) !== outsideApproval.key) {
-              return endRunDenied(entry, { reason: PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED, riskClasses, mode: policy.mode, targets: plan.targets }, PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED);
-            }
+          if (outsideApproval && outsideApprovalKey(plan) !== outsideApproval.key) {
+            return endRunDenied(entry, { reason: PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED, riskClasses, mode: policy.mode, targets: plan.targets }, PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED);
+          }
+          if (outsideApproval && !(globalKnowledge && verdict.decision === POLICY_DECISIONS.ASK)) {
             source = outsideApproval.source;
             ruleId = undefined;
           } else if (verdict.decision === POLICY_DECISIONS.ASK && knowledgeApproved !== null && knowledgeApproved === stableKnowledgeKey(args)) {
@@ -3636,7 +3647,8 @@ function createChatEngine({
             // a fact instead of a rule, the card can do itself: the call goes on
             // with that, and the card counts as its approval. A rule or a
             // procedure needs wording the card cannot invent — back to the model.
-            const choice = answer.knowledgeChoice;
+            // A change or removal of a rules file (#1495) has nothing to re-sort.
+            const choice = plan.knowledgeCard?.operation && plan.knowledgeCard.operation !== 'add' ? null : answer.knowledgeChoice;
             if (choice && plan.knowledgeCard && (choice.kind !== plan.knowledgeCard.kind || choice.scope !== plan.knowledgeCard.scope)) {
               if (choice.kind !== plan.knowledgeCard.kind && choice.kind !== 'fact') {
                 return permissionDenied(entry, {

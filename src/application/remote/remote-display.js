@@ -206,6 +206,7 @@ function approvalRequest(dto, { root, word, options }) {
       // What the knowledge file is, and an `always` rule (#1319).
       ...(typeof target.knowledge === 'string' ? { knowledge: target.knowledge } : {}),
       ...(target.knowledgeAlways === true ? { knowledgeAlways: true } : {}),
+      ...(target.knowledgeGlobal === true ? { knowledgeGlobal: true } : {}),
     })),
     reason: parts.length ? parts.map((part) => word(part)).join(' ') : text(dto.reason),
     ...(parts.length ? { reasonParts: parts } : {}),
@@ -240,6 +241,7 @@ function approvalRequest(dto, { root, word, options }) {
   if (dto.knowledge === true) {
     out.knowledge = true;
     if (dto.knowledgeWarning === true) out.knowledgeWarning = true;
+    if (isRecord(dto.knowledgeFolder)) out.knowledgeFolder = dto.knowledgeFolder;
   }
   if (isRecord(dto.knowledgeChange)) out.knowledgeChange = dto.knowledgeChange;
   // A `remember` card (#1276): kind, reader, target, entry — the phone shows

@@ -5,7 +5,7 @@ const { LIST_DIRECTORY_MAX_ENTRIES } = require('../../shared/contracts/list-dire
 const { formatSkillPath } = require('../../shared/runtime/skill-path');
 const { LOAD_SKILL_TOOL, MAX_SKILL_BODY_CHARS } = require('../../shared/contracts/skills');
 const { LOAD_RULE_TOOL, RULE_LEVELS, RULE_LEVEL_PROMPT_LABELS, RULE_LIMITS } = require('../../shared/contracts/rules');
-const { KNOWLEDGE_KINDS, KNOWLEDGE_READERS } = require('../../shared/contracts/knowledge-write');
+const { KNOWLEDGE_KINDS, KNOWLEDGE_READERS, KNOWLEDGE_OPERATIONS } = require('../../shared/contracts/knowledge-write');
 const { knowledgeHints, KNOWLEDGE_HINT_SENTENCES } = require('../../shared/contracts/knowledge-hints');
 const {
   LOAD_MCP_TOOLS_TOOL,
@@ -942,7 +942,9 @@ function rememberRequest(args, workspaceRoot) {
     body: typeof args?.body === 'string' ? args.body : undefined,
     topic: text(args?.topic),
     description: text(args?.description),
-    always: args?.always === true,
+    // Given or not makes a difference for an existing rules file (#1495).
+    always: typeof args?.always === 'boolean' ? args.always : undefined,
+    remove: args?.remove === true,
     origin: args?.origin === MEMORY_ORIGINS.REQUESTED ? MEMORY_ORIGINS.REQUESTED : MEMORY_ORIGINS.SELF,
     replaces: text(args?.replaces),
     replacesIn: text(args?.replaces_in),
@@ -1715,8 +1717,8 @@ function createWorkspaceToolRegistry({
         required: ['relative_path', 'content'],
       },
       riskClass: TOOL_RISK_CLASSES.WRITE,
-      handler: (args, { workspaceRoot, outsideRoots, recovery, onWritten }) =>
-        fsService.runWriteFileTextTool(args, workspaceRoot, { outsideRoots, recovery, onWritten }),
+      handler: (args, { workspaceRoot, outsideRoots, knowledgePaths, recovery, onWritten }) =>
+        fsService.runWriteFileTextTool(args, workspaceRoot, { outsideRoots, knowledgePaths, recovery, onWritten }),
     },
     {
       name: 'edit_file',
@@ -1760,8 +1762,8 @@ function createWorkspaceToolRegistry({
         required: ['relative_path', 'old_string', 'new_string'],
       },
       riskClass: TOOL_RISK_CLASSES.WRITE,
-      handler: (args, { workspaceRoot, outsideRoots, onWritten }) =>
-        fsService.runEditFileTool(args, workspaceRoot, { outsideRoots, onWritten }),
+      handler: (args, { workspaceRoot, outsideRoots, knowledgePaths, onWritten }) =>
+        fsService.runEditFileTool(args, workspaceRoot, { outsideRoots, knowledgePaths, onWritten }),
     },
     {
       name: 'apply_patch',
@@ -1847,8 +1849,8 @@ function createWorkspaceToolRegistry({
         },
       },
       riskClass: TOOL_RISK_CLASSES.WRITE,
-      handler: (args, { workspaceRoot, outsideRoots, onWritten }) =>
-        fsService.runApplyPatchTool(args, workspaceRoot, { outsideRoots, onWritten }),
+      handler: (args, { workspaceRoot, outsideRoots, knowledgePaths, onWritten }) =>
+        fsService.runApplyPatchTool(args, workspaceRoot, { outsideRoots, knowledgePaths, onWritten }),
     },
     {
       name: 'run_python',
@@ -2270,7 +2272,8 @@ function createWorkspaceToolRegistry({
         + 'procedure: the whole skill in body, with topic and description). scope = who reads it: '
         + '"user" (only the user, every folder), "workspace" (Snotra in this folder), "team" (every tool here, '
         + 'via AGENTS.md). Ask the user who should read it before the call, unless they said so or no folder is '
-        + 'open. Never passwords or keys. Load the skill "snotra-memory" before first use.',
+        + 'open. A rule without text changes its file: description/always, replaces removes an entry, remove the '
+        + 'file. Never passwords or keys. Load the skill "snotra-memory" before first use.',
       shortDescriptionKey: 'tools.short.remember',
       parameters: {
         type: 'object',
@@ -2292,14 +2295,15 @@ function createWorkspaceToolRegistry({
           },
           topic: { type: 'string', description: 'rule: the rules file name (a-z, 0-9, -); instruction: the skill name.' },
           body: { type: 'string', maxLength: MAX_SKILL_BODY_CHARS, description: 'instruction: the whole skill as it should read — it replaces the version before it.' },
-          description: { type: 'string', maxLength: RULE_LIMITS.DESCRIPTION_CHARS, description: 'rule: when the file applies; required for a new file.' },
-          always: { type: 'boolean', description: 'rule, new file only: it applies in every turn.' },
+          description: { type: 'string', maxLength: RULE_LIMITS.DESCRIPTION_CHARS, description: 'rule: when the file applies; required for a new file, changes an existing one.' },
+          always: { type: 'boolean', description: 'rule: it applies in every turn; for an existing file, give it only to change it.' },
+          remove: { type: 'boolean', description: 'rule, without text: removes the whole rules file named by topic.' },
           origin: {
             type: 'string',
             enum: ['requested', 'self'],
             description: 'Truthfully: "requested" when the user asked for it, otherwise "self".',
           },
-          replaces: { type: 'string', description: 'Optional: exact text of an entry at this level that this one replaces.' },
+          replaces: { type: 'string', description: 'Optional: exact text of an entry at this level that this one replaces; a rule without text removes it.' },
           replaces_in: { type: 'string', description: 'With replaces: "memory", "agents" or a rules file topic.' },
         },
         // `text` for a fact or a rule, `body` for a procedure: the writer checks which.
@@ -2319,6 +2323,17 @@ function createWorkspaceToolRegistry({
         }
         try {
           const saved = await writer.write(request);
+          // A rules file changed or removed without a new entry (#1495): say what happened, not "remembered".
+          if (saved.operation && saved.operation !== KNOWLEDGE_OPERATIONS.ADD) {
+            return JSON.stringify({
+              ok: true,
+              kind: saved.kind,
+              scope: saved.scope,
+              file: saved.file,
+              changed: saved.operation,
+              ...(saved.text ? { removed_entry: saved.text } : {}),
+            });
+          }
           const hints = knowledgeHints({ kind: request.kind, text: request.text }).map((id) => KNOWLEDGE_HINT_SENTENCES[id]);
           // The file goes back with the result, so that the chat says *where*
           // it went — that is the difference between this folder and all.

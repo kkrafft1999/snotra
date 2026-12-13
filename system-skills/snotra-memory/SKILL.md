@@ -76,14 +76,26 @@ kind — re-sort it if the hint is right, and say why not if it is wrong.
 
 To change an entry, remember the new one with `replaces` (the exact old text)
 and, if it is ambiguous, `replaces_in`. It is written first and removed second.
-You cannot simply delete; point the user to **{menu:settings.memory}**, or to
-the file itself.
+
+A rules file of `user` or `workspace` can be changed without a new entry —
+always `kind: "rule"`, its `topic`, no `text`:
+
+- **When it applies:** a new `description`, and/or `always` true or false.
+  The way to fix a rule that fired in the wrong situation; do not send the
+  user to the settings for it.
+- **Remove one entry:** `replaces` with the entry's exact text.
+- **Remove the whole file:** `remove: true`, nothing else.
+
+Each shows a card in every mode, and the user can undo it in
+**{menu:settings.memory}**. A fact in memory or a line in `AGENTS.md` is not
+removed from the chat; point the user to **{menu:settings.memory}** for that.
 
 **On request only — never offered by you, not even at the end of a run:**
 
 - **Review** ("review my memory"): read the memory and the rules files of
   both levels; move a fact that is a rule into a rules file, merge
-  duplicates, drop what is stale — with `replaces`.
+  duplicates, drop what is stale — with `replaces`, or remove a rule or a
+  rules file as one step of its own.
 - **Distil** ("what do we take away from this?"): go through the chat — with
   `search_chats` also an earlier one, never a local one from a cloud chat —
   for facts, rules and procedures that outlast it. Never an episode.

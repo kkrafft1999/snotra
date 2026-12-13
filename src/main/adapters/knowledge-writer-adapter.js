@@ -16,6 +16,10 @@
  *   system skill, never `~/.agents/skills`, and never for `team`.
  * - `replaces` writes first and removes second: when the removal fails, both
  *   entries remain and the result says so — a duplicate, never a loss.
+ * - A rules file of the user or the folder can also be **changed without a
+ *   new entry** (#1495): its `description` and `always` alone, an entry
+ *   removed (`replaces` without `text`), or the whole file removed
+ *   (`remove`). Never in `~/.agents/`, never `AGENTS.md`.
  *
  * The folder's files are written contained, like `AGENTS.md` and memory (#534).
  */
@@ -23,11 +27,13 @@
 const {
   KNOWLEDGE_KINDS,
   KNOWLEDGE_READERS,
+  KNOWLEDGE_OPERATIONS,
   isKnowledgeKind,
   isKnowledgeReader,
   appendToSnotraSection,
   newRuleFileText,
   appendRuleEntry,
+  adjustRuleFrontmatter,
   removeEntriesByText,
   countEntries,
   formatKnowledgeLine,
@@ -37,7 +43,8 @@ const {
 const { MAX_SKILL_BODY_CHARS, isValidSkillName } = require('../../shared/contracts/skills');
 const { parseSkillDocument } = require('../../shared/runtime/skill-frontmatter');
 const { splitLines, diffLines } = require('../services/line-diff');
-const { RULES_DIR, RULE_LIMITS, isValidRuleName, parseRuleFile, ruleNameOfFile } = require('../../shared/contracts/rules');
+const { RULES_DIR, RULE_LIMITS, isValidRuleName, parseRuleFile, parseRuleEntries, ruleNameOfFile } = require('../../shared/contracts/rules');
+const { isPathInside } = require('../../shared/runtime/path-inside');
 const { MEMORY_FILE, MEMORY_ORIGINS, MAX_MEMORY_ENTRY_CHARS, formatMemoryDate } = require('../../shared/contracts/memory');
 const { PROJECT_INSTRUCTIONS_FILE } = require('../../shared/contracts/project-instructions');
 const { createEmbeddedTextFiles } = require('../services/embedded-text-file');
@@ -174,10 +181,11 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
    *
    * @param {import('../../application/ports/knowledge-writer-port').KnowledgeWriteRequest} request
    */
-  async function findReplaced(request) {
+  async function findReplaced(request, { rulesOnly = false } = {}) {
     const wanted = typeof request.replaces === 'string' ? request.replaces.replace(/\s+/g, ' ').trim() : '';
     if (!wanted) return null;
     const files = (await filesOfLevel(request.scope, request.workspaceRoot))
+      .filter((entry) => !rulesOnly || entry.target.kind === 'rules')
       .filter((entry) => !request.replacesIn || entry.where === request.replacesIn);
     const hits = [];
     for (const entry of files) {
@@ -190,6 +198,113 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
         + 'Name the file with replaces_in. Nothing was written.' };
     }
     return { text: wanted, where: hits[0].where, count: hits[0].count, target: hits[0].target };
+  }
+
+  /** @param {unknown} value */
+  const trimmed = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '');
+
+  /**
+   * What the call does (#1495): a rule without a new entry changes or
+   * removes a rules file instead of adding to one.
+   *
+   * @param {import('../../application/ports/knowledge-writer-port').KnowledgeWriteRequest} request
+   */
+  function operationOf(request) {
+    if (request.kind !== KNOWLEDGE_KINDS.RULE) return KNOWLEDGE_OPERATIONS.ADD;
+    if (request.remove === true) return KNOWLEDGE_OPERATIONS.REMOVE_FILE;
+    if (trimmed(request.text)) return KNOWLEDGE_OPERATIONS.ADD;
+    if (trimmed(request.replaces)) return KNOWLEDGE_OPERATIONS.REMOVE_ENTRY;
+    if (trimmed(request.description) || typeof request.always === 'boolean') return KNOWLEDGE_OPERATIONS.ADJUST;
+    return KNOWLEDGE_OPERATIONS.ADD;
+  }
+
+  /**
+   * Why a change or removal of a rules file cannot be made, before any file
+   * is read (#1495).
+   *
+   * @param {import('../../application/ports/knowledge-writer-port').KnowledgeWriteRequest} request
+   * @param {string} operation
+   */
+  function changeRefusalOf(request, operation) {
+    if (request.scope === KNOWLEDGE_READERS.TEAM) {
+      return 'Only rules files of the user or the folder can be changed or removed this way; a rule for "team" is an entry in AGENTS.md. Nothing was written.';
+    }
+    if (request.scope === KNOWLEDGE_READERS.WORKSPACE && !folderOf(request.workspaceRoot)) {
+      return 'Without an open folder there is no "workspace" reader; only "user" is possible.';
+    }
+    const description = trimmed(request.description);
+    if (operation === KNOWLEDGE_OPERATIONS.REMOVE_FILE) {
+      if (trimmed(request.text) || trimmed(request.replaces) || description || typeof request.always === 'boolean') {
+        return 'Removing a rules file takes only its topic — no text, replaces, description or always. Nothing was removed.';
+      }
+      if (!isValidRuleName(request.topic)) return 'Name the rules file to remove in topic.';
+      return '';
+    }
+    if (operation === KNOWLEDGE_OPERATIONS.REMOVE_ENTRY) {
+      if (description || typeof request.always === 'boolean') {
+        return 'To remove an entry, give replaces alone; change the description or always in a call of its own. Nothing was written.';
+      }
+      const file = request.replacesIn || request.topic;
+      if (file === 'memory' || file === 'agents') {
+        return 'Only an entry of a rules file can be removed from the chat; memory and AGENTS.md are edited in Settings › Knowledge. Nothing was written.';
+      }
+      if (file !== undefined && !isValidRuleName(file)) return 'Name the rules file the entry is in with topic or replaces_in.';
+      return '';
+    }
+    if (!isValidRuleName(request.topic)) return 'Name the rules file to change in topic.';
+    if (description.length > RULE_LIMITS.DESCRIPTION_CHARS) {
+      return `A description may be at most ${RULE_LIMITS.DESCRIPTION_CHARS} characters (here: ${description.length}). Nothing was written.`;
+    }
+    return '';
+  }
+
+  /**
+   * The rules file a change or removal reaches, as it is now — or why there
+   * is none (#1495).
+   *
+   * @param {import('../../application/ports/knowledge-writer-port').KnowledgeWriteRequest} request
+   * @param {string} operation
+   */
+  async function ruleChangeOf(request, operation) {
+    if (operation === KNOWLEDGE_OPERATIONS.REMOVE_ENTRY) {
+      const found = await findReplaced({ ...request, replacesIn: request.replacesIn || request.topic }, { rulesOnly: true });
+      if (!found) return { error: 'Name the entry to remove in replaces. Nothing was written.' };
+      if ('error' in found) return { error: /** @type {string} */ (found.error).replace('to replace', 'to remove').replace('was not found at this level', 'was not found in a rules file at this level') };
+      const current = await read(found.target);
+      return { target: found.target, current, parsed: parseRuleFile(current), entry: found };
+    }
+    const target = targetOf(KNOWLEDGE_KINDS.RULE, request.scope, request.workspaceRoot, request.topic);
+    if (!target) return { error: 'There is no place for this rules file.' };
+    const current = await read(target);
+    if (current === null) {
+      return { error: `There is no rules file "${request.topic}" at this level (${target.path}). `
+        + (operation === KNOWLEDGE_OPERATIONS.REMOVE_FILE ? 'Nothing was removed.' : 'A new rules file needs an entry in text. Nothing was written.') };
+    }
+    const parsed = parseRuleFile(current);
+    if (operation === KNOWLEDGE_OPERATIONS.ADJUST) {
+      const description = trimmed(request.description);
+      const sameDescription = !description || (parsed !== null && !parsed.descriptionDerived && parsed.description === description);
+      const sameAlways = typeof request.always !== 'boolean' || request.always === (parsed?.always === true);
+      if (sameDescription && sameAlways) return { error: `The rules file "${request.topic}" already says this. Nothing was written.` };
+    }
+    return { target, current, parsed };
+  }
+
+  /**
+   * Removes a rules file — contained like every write: a file that leads out
+   * of the open folder is refused (#1495).
+   *
+   * @param {{ file: string, root: string|null, path: string }} target
+   */
+  async function removeFile(target) {
+    if (target.root) {
+      const realRoot = await fs.realpath(target.root);
+      const real = await fs.realpath(target.file);
+      if (!isPathInside(path, realRoot, real)) throw new Error(`"${target.path}" leads outside the open folder (symlink); nothing was removed.`);
+    }
+    const stat = await fs.lstat(target.file);
+    if (!stat.isFile() && !stat.isSymbolicLink()) throw new Error(`"${target.path}" is not a regular file; nothing was removed.`);
+    await fs.unlink(target.file);
   }
 
   /** @param {import('../../application/ports/knowledge-writer-port').KnowledgeWriteRequest} request */
@@ -208,14 +323,25 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
       if (steps.length > MAX_SKILL_BODY_CHARS) return `A skill may be at most ${MAX_SKILL_BODY_CHARS} characters (here: ${steps.length}). Nothing was written.`;
       return '';
     }
+    const operation = operationOf(request);
+    if (operation !== KNOWLEDGE_OPERATIONS.ADD) return changeRefusalOf(request, operation);
     const body = typeof request.text === 'string' ? request.text.replace(/\s+/g, ' ').trim() : '';
-    if (!body) return 'An empty entry cannot be remembered.';
+    if (!body) {
+      return request.kind === KNOWLEDGE_KINDS.RULE
+        ? 'An empty entry cannot be remembered. To change an existing rules file, give its topic with a new description or always; '
+          + 'to remove an entry, give replaces; to remove the file, give remove.'
+        : 'An empty entry cannot be remembered.';
+    }
     if (body.length > MAX_MEMORY_ENTRY_CHARS) return `An entry may be at most ${MAX_MEMORY_ENTRY_CHARS} characters (here: ${body.length}).`;
     if (request.scope !== KNOWLEDGE_READERS.USER && !folderOf(request.workspaceRoot)) {
       return `Without an open folder there is no "${request.scope}" reader; only "user" is possible.`;
     }
     if (request.kind === KNOWLEDGE_KINDS.RULE && request.scope !== KNOWLEDGE_READERS.TEAM && !isValidRuleName(request.topic)) {
       return `A rule needs a topic: lower case letters, digits and dashes, at most ${RULE_LIMITS.NAME_CHARS} characters.`;
+    }
+    const description = trimmed(request.description);
+    if (request.kind === KNOWLEDGE_KINDS.RULE && description.length > RULE_LIMITS.DESCRIPTION_CHARS) {
+      return `A description may be at most ${RULE_LIMITS.DESCRIPTION_CHARS} characters (here: ${description.length}). Nothing was written.`;
     }
     return '';
   }
@@ -307,6 +433,49 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
     return { kind: 'diff', text: text.slice(0, 40_000), truncated: text.length > 40_000 };
   }
 
+  /**
+   * Changes or removes a rules file (#1495), after its card.
+   *
+   * @param {import('../../application/ports/knowledge-writer-port').KnowledgeWriteRequest} request
+   * @param {string} operation
+   * @param {string} source
+   */
+  async function writeRuleChange(request, operation, source) {
+    const origin = request.origin === MEMORY_ORIGINS.REQUESTED ? MEMORY_ORIGINS.REQUESTED : MEMORY_ORIGINS.SELF;
+    if (origin === MEMORY_ORIGINS.SELF && typeof isSelfMemoryAllowed === 'function' && (await isSelfMemoryAllowed()) === false) {
+      throw new Error('Unprompted remembering is switched off. Only what the user explicitly asks for is changed.');
+    }
+    const change = await ruleChangeOf(request, operation);
+    if ('error' in change) throw new Error(change.error);
+    const { target } = change;
+    /** @type {Awaited<ReturnType<import('../../application/ports/knowledge-writer-port').KnowledgeWriterPort['write']>>} */
+    const result = { kind: request.kind, scope: request.scope, file: target.file, text: '', operation };
+    await serialize(target.file, async () => {
+      const current = await read(target);
+      if (current === null) throw new Error(`The rules file ${target.path} is gone. Nothing was written.`);
+      if (operation === KNOWLEDGE_OPERATIONS.ADJUST) {
+        const next = adjustRuleFrontmatter(current, {
+          description: trimmed(request.description) || undefined,
+          ...(typeof request.always === 'boolean' ? { always: request.always } : {}),
+        });
+        await textFiles.write({ file: target.file, root: target.root, text: next });
+        await note(target, current, next, source);
+      } else if (operation === KNOWLEDGE_OPERATIONS.REMOVE_ENTRY) {
+        const wanted = change.entry?.text || '';
+        const removal = removeEntriesByText(current, wanted);
+        if (removal.removed === 0) throw new Error(`The entry to remove is no longer in ${target.path}. Nothing was written.`);
+        await textFiles.write({ file: target.file, root: target.root, text: removal.text });
+        await note(target, current, removal.text, source);
+        result.text = wanted;
+        result.removed = removal.removed;
+      } else {
+        await removeFile(target);
+        await note(target, current, null, source);
+      }
+    });
+    return result;
+  }
+
   return {
     async describe(request) {
       /** @type {Record<string, Record<string, any>>} */
@@ -319,10 +488,33 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
       }
       const base = { alternatives, folderInstructions: await folderInstructions(request.workspaceRoot) };
       const refusal = refusalOf(request);
+      const operation = operationOf(request);
+      if (!refusal && operation !== KNOWLEDGE_OPERATIONS.ADD) {
+        // A change or removal of a rules file (#1495): the file as it is, and what goes.
+        const change = await ruleChangeOf(request, operation);
+        if ('error' in change) return { ...base, target: null, refusal: change.error };
+        /** @type {import('../../application/ports/knowledge-writer-port').KnowledgeDescription} */
+        const changed = {
+          ...base,
+          operation,
+          target: await shown(change.target),
+          ruleFile: { description: change.parsed?.descriptionDerived ? '' : change.parsed?.description || '', always: change.parsed?.always === true },
+        };
+        if (operation === KNOWLEDGE_OPERATIONS.REMOVE_ENTRY && change.entry) {
+          changed.replaced = { text: change.entry.text, where: change.entry.where, count: change.entry.count };
+        }
+        if (operation === KNOWLEDGE_OPERATIONS.REMOVE_FILE && changed.ruleFile) {
+          const entries = parseRuleEntries(change.parsed?.body || '').map((item) => item.text);
+          changed.ruleFile.entries = entries;
+          // A hand-written file without list items: its text is what goes.
+          if (entries.length === 0) changed.ruleFile.text = change.parsed?.body || '';
+        }
+        return changed;
+      }
       const target = refusal ? null : targetOf(request.kind, request.scope, request.workspaceRoot, request.topic);
       if (refusal || !target) return { ...base, target: null, refusal: refusal || 'There is no place for this entry.' };
       /** @type {import('../../application/ports/knowledge-writer-port').KnowledgeDescription} */
-      const out = { ...base, target: await shown(target) };
+      const out = { ...base, operation, target: await shown(target) };
       if (target.kind === 'skills') {
         const current = await read(target);
         const parsed = current === null ? null : parseSkillDocument(current);
@@ -355,6 +547,8 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
       const source = request.source === 'settings' ? 'settings' : 'remember';
       const refusal = refusalOf(request);
       if (refusal) throw new Error(refusal);
+      const operation = operationOf(request);
+      if (operation !== KNOWLEDGE_OPERATIONS.ADD) return writeRuleChange(request, operation, source);
       const replaced = await findReplaced(request);
       if (replaced && 'error' in replaced) throw new Error(replaced.error);
       const body = typeof request.text === 'string' ? request.text.replace(/\s+/g, ' ').trim() : '';
@@ -408,7 +602,8 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
             next = newRuleFileText({ description, always: request.always === true, line });
           } else {
             const description = typeof request.description === 'string' ? request.description.trim() : '';
-            next = appendRuleEntry(current, { line, description });
+            // `always` changes an existing file only when given (#1495).
+            next = appendRuleEntry(current, { line, description, ...(typeof request.always === 'boolean' ? { always: request.always } : {}) });
           }
           if (target.kind === 'rules' && next.length > RULE_LIMITS.BODY_CHARS) {
             throw new RangeError(`The rules file "${request.topic}" would exceed ${RULE_LIMITS.BODY_CHARS} characters. Nothing was written.`);

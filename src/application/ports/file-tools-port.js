@@ -27,7 +27,7 @@
 /**
  * A tool path resolved against its root, or refused (#792).
  *
- * @typedef {{ error: string, code?: string, absPath?: string, root?: undefined, prefix?: undefined,
+ * @typedef {{ error: string, code?: string, absPath?: string, knowledge?: string, root?: undefined, prefix?: undefined,
  *     skillName?: undefined, outside?: undefined }
  *   | { error?: undefined, absPath: string, root: string, prefix: string, skillName: string | null,
  *     outside?: true }} ResolvedToolPath

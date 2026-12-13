@@ -202,16 +202,18 @@ overridden at the next disagreement.
 | Home | User | Agent |
 | --- | --- | --- |
 | Memory, both levels | edits the file or removes entries in *Settings › Knowledge* | `remember` `kind: fact` |
-| Rules files, project and `~/.snotra` | edits the files, creates them from *Settings › Knowledge* | `remember` `kind: rule` |
-| Skills, project and `~/.snotra` | edits the files | `remember` `kind: instruction` (whole versions, text only); in the open folder also the file tools, with a card for every write |
+| Rules files, project and `~/.snotra` | edits the files, creates them from *Settings › Knowledge* | `remember` `kind: rule` — adds entries, changes `description` and `always`, removes an entry or the whole file (#1495); the file tools, with a card for every write |
+| Skills, project and `~/.snotra` | edits the files | `remember` `kind: instruction` (whole versions, text only); the file tools, with a card for every write |
 | `AGENTS.md` in the open folder | edits the file | `remember` with `scope: team`, into a section of its own |
-| `~/.snotra/AGENTS.md` | edits the file | never |
+| `~/.snotra/AGENTS.md`, `~/.snotra/memory.md` | edits the files | the file tools, with a card for every write (#1495); memory also `remember` `kind: fact` |
 | `~/.agents/…` (rules, skills, `AGENTS.md`) | edits the files | never (legacy location, read only) |
 
 Every write to a knowledge file shows a card, in every permission mode,
 whichever tool makes it; see *Knowledge files written by other tools*. The
 exception since #1371: a knowledge file of the open folder in *Auto*, without
-an injection warning in the chat (decision 6).
+an injection warning in the chat (decision 6). A file under `~/.snotra`, and a
+rules file changed or removed by `remember` without a new entry (#1495), keep
+their card in *Auto* as well.
 
 ## Rules files
 
@@ -405,11 +407,12 @@ needs it — a topic or a name, never a path.
 | --- | --- |
 | `kind` | `fact`, `rule` or `instruction` — the agent's proposal |
 | `scope` | `user`, `workspace` or `team` — who should read it. The agent asks before the call, as #416 asks for the level today; `team` needs an open folder and takes facts and rules only |
-| `text` | `fact` and `rule`: the entry, one thought, at most 500 characters |
+| `text` | `fact` and `rule`: the entry, one thought, at most 500 characters. A rule without `text` changes or removes a rules file instead (#1495), see below |
 | `body` | `instruction` only: the complete body of the skill, at most 20,000 characters |
 | `topic` | `rule`: the rules file's name; `instruction`: the skill's name. A new file is created when it does not exist |
-| `description` | required when a new rules file or skill is created; for an existing one an optional new description, shown on the card as old → new |
-| `always` | `rule` only, and only for a new file; an existing file keeps its setting |
+| `description` | required when a new rules file or skill is created; for an existing one an optional new description, shown on the card as old → new. At most 200 characters for a rules file |
+| `always` | `rule` only. For a new file whether it goes along with every turn; for an existing file it changes the setting only when given, shown on the card as old → new (#1495) |
+| `remove` | `rule` only, with `topic` and nothing else: removes the whole rules file (#1495) |
 | `origin` | `requested` or `self`, truthfully (#553); the switch for unprompted remembering applies to every kind. An entry proposed in a review or a distillation the user asked for counts as `requested` |
 | `replaces` | optional: the exact text of an existing entry at the same level — a memory line or a list item in the body of a rules file, never a frontmatter line or a heading — removed once the new entry is written. Across kinds, so a memory entry can become a rule |
 | `replaces_in` | optional: where that entry is — `memory` or a rules file's topic. Without it the text must be unambiguous: matches in more than one file are refused; identical copies in one file are removed together |
@@ -435,6 +438,24 @@ needs it — a topic or a name, never a path.
 `replaces` writes first and removes second. When the removal fails, both
 entries remain and the result says so: a duplicate, never a loss.
 
+**Changing a rules file without a new entry** (#1495). A rule fires in the
+wrong situation, or should go: that is fixed in the chat, not by a detour
+through the settings. `kind: rule` without `text`, at the levels `user`
+(`~/.snotra/rules`) and `workspace` (`.agents/rules`) — never `team`, never
+`~/.agents/rules`:
+
+- **The condition and `always`:** `topic` of an existing file with a new
+  `description` and/or `always`. Only the frontmatter is written; the body
+  stays byte for byte. A new file still needs an entry.
+- **One entry:** `replaces` with the entry's exact text, and `replaces_in` or
+  `topic` when it is ambiguous. Only list items of rules files — a memory line
+  or a line of `AGENTS.md` is not removed from the chat.
+- **The whole file:** `topic` and `remove: true`, nothing else.
+
+Each goes through the same card, in every permission mode — *Auto* included,
+at both levels — and into the undo list. Refused: a file that does not exist,
+a description over 200 characters, a change that changes nothing, `team`,
+and a removal combined with anything else (nothing is written).
 **The card** is shown for every call, in every permission mode. Auto mode does
 not approve it, and no persistent allow rule covers it. It shows:
 
@@ -452,8 +473,14 @@ not approve it, and no persistent allow rule covers it. It shows:
   longer fits the `always` budget, that it will be offered on demand instead;
 - for a procedure: the diff against the current version, and at the user level
   that the skill is offered in every folder;
-- the description, as old → new when the call changes it;
+- the description, as old → new when the call changes it, and `always` as
+  old → new when a call changes it on an existing file (#1495);
 - the entry itself, and the entry `replaces` would remove, as old → new;
+- for a change or removal of a rules file (#1495): no pills — there is
+  nothing to re-sort — but the file, who reads it, when it applies, and what
+  goes: the entry, struck through, or for a whole file every entry. The
+  button says *Change* or *Remove*, the latter in the destructive style, and
+  the card points to the undo list;
 - when the target section or file is switched off: that the entry will not
   take effect until it is switched on — written all the same;
 - a warning when a tool result anywhere in this chat has been flagged by the
@@ -500,9 +527,22 @@ the tool, not the files: an injection that wants to persist would simply use
   command Snotra records the state of the knowledge files; when a command
   changed one, a card follows with the diff and *Keep* / *Reset*. Until the
   user has answered, the changed file is not put into the prompt.
-- **Global level.** The file tools cannot reach it, as today. Every global
-  knowledge path becomes a protected write path of the sandbox; no legitimate
-  command needs to write there, so `remember` is the only writer.
+- **Global level, `~/.snotra`.** Since #1495 the file tools write
+  `~/.snotra/{memory.md,AGENTS.md,rules,skills}` — behind the same card, in
+  **every** permission mode: *Auto* does not approve it, and neither a
+  session approval, a persistent allow rule nor a card that opened a path
+  outside the open folder covers it. The card says what the open folder does:
+  the file, its kind, the diff, "applies in every folder, in every
+  conversation", what the open folder brings of its own, the injection
+  warning, and for a rules file the `always` marker. The approval holds for
+  that one call and that one path: the file service writes there only with
+  the path the card approved, checked again against links leading out of
+  `~/.snotra`. Every approved write lands in the undo list.
+- **Global level, closed.** `~/.agents/{AGENTS.md,rules,skills}` stays read
+  only for every tool (legacy location). Every global knowledge path — the
+  ones under `~/.snotra` included — stays a protected write path of the
+  sandbox: shell and Python cannot write there, so no command writes around
+  the card. Snotra's own storage stays a hard boundary for every tool.
 
 ### Approvals on the phone
 
@@ -515,6 +555,9 @@ announces a capability for knowledge cards when it connects; a phone that does
 not — an older app — is offered *Deny* only, with "answer on the desktop". The
 desktop side belongs to #1276 and #1319, the app side to
 [snotra-mobile#92](https://github.com/kkrafft1999/snotra-mobile/issues/92).
+A rules file changed or removed without a new entry, and a write under
+`~/.snotra` (#1495), are not part of what that capability promised: the phone
+is offered *Deny* only for them, until the app shows them in full.
 
 ### `snotra-memory`
 
@@ -608,8 +651,11 @@ duplicates, contradictions in meaning, snapshots that have gone stale, entries
 of the wrong kind or for the wrong reader — and proposes **one change at a
 time**, each as `remember` with `replaces` and the fitting kind. The proposals
 count as `requested`: the user asked for the review, so the switch for
-unprompted remembering does not stop it. An entry that should simply go is
-named, with a pointer to *Settings › Knowledge*; the agent cannot delete it.
+unprompted remembering does not stop it. A rule or a rules file that should
+simply go is removed as one step of its own (`replaces` without `text`, or
+`remove`), behind its card (#1495, reversing "the agent cannot delete it"). A
+memory entry that should go is still named, with a pointer to *Settings ›
+Knowledge*.
 
 The agent does not start a review on its own. When memory is close to the
 limit it may mention once that a review would help.
@@ -619,8 +665,9 @@ limit it may mention once that a review would help.
 *Settings › Knowledge* lists the agent's recent changes to knowledge files —
 date, kind, file, old → new — with *Undo*. The previous versions are kept in
 the app's own storage, not in the folder: the last 50 changes. It covers
-`remember`, including what `replaces` removed, and the cards of
-*Knowledge files written by other tools*.
+`remember`, including what `replaces` removed, a rules file changed or
+removed without a new entry (#1495), and the cards of *Knowledge files written
+by other tools* — a write under `~/.snotra` included.
 
 ### Existing entries
 

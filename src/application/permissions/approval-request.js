@@ -206,7 +206,12 @@ function buildApprovalRequest({
       // A target in a skill folder (#427/#429): the card names the skill.
       ...(target.skillName ? { skillName: target.skillName, skillPath: target.skillPath } : {}),
       // A knowledge file (#1319): the card says what it is, and an `always` rule.
-      ...(target.knowledge ? { knowledge: target.knowledge, ...(target.knowledgeAlways ? { knowledgeAlways: true } : {}) } : {}),
+      ...(target.knowledge ? {
+        knowledge: target.knowledge,
+        ...(target.knowledgeAlways ? { knowledgeAlways: true } : {}),
+        // …and one under ~/.snotra is read in every folder (#1495).
+        ...(target.knowledgeGlobal ? { knowledgeGlobal: true } : {}),
+      } : {}),
     })),
     reasonParts: describeApprovalReason({
       mode,
@@ -236,10 +241,15 @@ function buildApprovalRequest({
   if (typeof chatId === 'string' && chatId) request.chatId = chatId;
   if (knowledge) {
     // The reason is the file, not the mode: it asks in every mode (#1319).
-    request.reasonParts = [createMessage('approval.reason.knowledge')];
+    // …in every folder for a file under ~/.snotra (#1495).
+    const global = targets.some((target) => target.knowledgeGlobal === true)
+      || (typeof plan?.knowledgeCard?.target?.path === 'string' && plan.knowledgeCard.target.path.startsWith('~/'));
+    request.reasonParts = [createMessage(global ? 'approval.reason.knowledgeGlobal' : 'approval.reason.knowledge')];
     request.knowledge = true;
     // A `remember` card (#1276): the proposal and what the writer found.
     if (plan?.knowledgeCard) request.knowledgeCard = { ...plan.knowledgeCard };
+    // A file under ~/.snotra (#1495): what the open folder brings along.
+    if (plan?.knowledgeFolder) request.knowledgeFolder = { ...plan.knowledgeFolder };
     request.alwaysAllowed = false;
     return request;
   }

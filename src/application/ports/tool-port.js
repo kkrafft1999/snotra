@@ -20,6 +20,7 @@
  * @property {string} [skillPath]  the path inside that skill's folder
  * @property {import('../../shared/contracts/knowledge-files').KnowledgeFileKind} [knowledge]  a knowledge file of the open folder is written (#1319)
  * @property {boolean} [knowledgeAlways]  the rules file written says `always: true` (#1319)
+ * @property {boolean} [knowledgeGlobal]  the knowledge file lies under `~/.snotra`: read in every folder (#1495)
  * @property {string} [absPath]  the resolved absolute path
  * @property {string|null} [root]  the folder the path resolved in: the open folder or a skill's; `null` for a target outside both
  * @property {string[]} [rulePaths]  the spellings a permission rule is matched against, lexical and real
@@ -65,6 +66,8 @@
  * @property {string} [reason]  PERMISSION_DENIAL_REASONS-Wert zu `error`
  * @property {boolean} [outside]  a target lies outside the open folder and no card has opened it (#792)
  * @property {boolean} [knowledge]  a target is a knowledge file: a card in every mode, no stored allowance (#1319)
+ * @property {{ agentsMd: boolean, rulesFiles: number }} [knowledgeFolder]  for a knowledge file under `~/.snotra`:
+ *   what the open folder brings along (#1495)
  * @property {import('../../shared/contracts/knowledge-write').KnowledgeCard} [knowledgeCard]  what a `remember` card shows (#1276)
  * @property {string[]} [sensitivePathPatterns]  the user's patterns the plan was made with
  */
@@ -100,6 +103,7 @@
  *   => Promise<{ outcome: string, pattern?: string }>} [onSandboxNetworkAsk]
  *   asks about a connection the sandbox holds while the command waits (#792); never throws
  * @property {OutsideGrant[]} [outsideGrants]  what cards opened outside the open folder (#792, step 4)
+ * @property {string[]} [knowledgePaths]  knowledge files under `~/.snotra` the card of this call approved (#1495)
  * @property {import('../../shared/contracts/chat-configuration').ChatConfigOverrides|null} [configOverrides]
  *   what this chat switched on a card, for `get_configuration` (#774)
  * @property {string|null} [chatId]  the chat the call runs in; `search_chats` leaves it out (#1315)
