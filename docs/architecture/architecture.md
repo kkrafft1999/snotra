@@ -2252,6 +2252,21 @@ had come, the running step included; `abandon` writes nothing more. The
 renderer has no channel to write a chat: `chatHistory:upsert` and `chat:title`
 are gone.
 
+**What the model gets back of earlier turns (#1496).** Earlier turns go out as
+plain messages, never as replayed tool calls: arguments and results are not
+stored, and providers differ in how they take old tool messages. An answer's
+stored text is only what it wrote after its last step, so on its own a later
+turn would not know which tools it ran or which tasks it delegated.
+`messagesForModel` therefore puts a note in front of every earlier answer
+that ran steps (`application/chat/history-steps.js`): the text written before
+each step (its `lead`, #1488), one line per step (tool name and display
+line), and for a delegated task its title, its outcome and the first 500
+characters of its answer, marked as data. A task answer flagged as a likely
+injection (#1011) stays out. A note is at most 2,000 characters; further
+steps are counted, not listed. It goes into the message's content, so the
+history budget (`trimHistoryMessages`) and the context view count it like the
+rest. The stored chat is not changed; the note exists only on the way out.
+
 **Still here, and why.** The renderer draws a run: it builds the answer on
 screen from the events (`onChatDelta`, `onChatToolLine`), settles what it shows
 (`settleRunMessages`) once the reply *and* the run-end marker are in (#721),
