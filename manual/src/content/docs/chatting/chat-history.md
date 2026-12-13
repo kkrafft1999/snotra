@@ -21,7 +21,7 @@ Click the rightmost button in the title bar, *Show chat history*. The history ap
 
 - **Start a new chat:** *New chat* at the top of the history, the pencil at the top right of the chat itself [since 1.31] — there also while the history is hidden — *File › New Chat*, or `Cmd+N` / `Ctrl+N`.
 - **Go back to a chat:** click it in the history. It comes back with its messages, its model, its reasoning level and its mode.
-- **Delete a chat:** click the bin next to it and confirm *Delete this chat?* with *Delete*. Images you attached to it go with it.
+- **Delete a chat:** point at it and click the bin, the last of the three buttons, and confirm *Delete this chat?* with *Delete*. Images you attached to it go with it.
 - [since 1.30] **Keep a chat:** point at it and click the bookmark next to the bin, *Keep chat*. The bookmark stays filled; a kept chat is never removed to make room. Click it again to take the mark off.
 - [since 1.36.3] **Archive a chat:** point at it and click the box between the bookmark and the bin, *Archive chat*. The chat leaves the history at once — no question is asked, because nothing is lost.
 - [since 1.36.3] **Get a chat back out of the archive:** *Archive* at the top of the history, next to *New chat*, opens the archive. Click *Restore* next to a chat and it is back in the history, with everything it had.
