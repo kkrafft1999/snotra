@@ -377,23 +377,25 @@
                focus stay while it cannot run; the reason is its description.
                In a narrow panel only the icon shows, the name stays the same. -->
           <div class="chat-header-actions">
-            <button type="button" id="btn-chat-distil" class="chat-distil" aria-describedby="chat-distil-reason">
+            <button type="button" id="btn-chat-distil" class="chat-distil chat-header-action" aria-describedby="chat-distil-reason">
               <svg class="chat-distil-icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M2.5 3h11L9.2 8.2v4.3l-2.4 1V8.2z"/>
               </svg>
               <span class="chat-distil-label" data-i18n="chat.distil.label">Distil into knowledge…</span>
             </button>
             <!-- New chat from the chat itself (#1363), also while the history
-                 column is hidden. Always shown, as a round icon button with the
-                 history button's pencil; the aria-label is its name, the title
-                 the tooltip. Same action as #btn-chat-new. -->
-            <button type="button" id="btn-chat-new-header" class="chat-new-header"
-                    title="New chat" aria-label="New chat"
-                    data-i18n-attr="title:history.new;aria-label:history.new">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                 column is hidden. Always shown. Since #1517 it says its name
+                 instead of only showing the pencil: this header is where the
+                 words are, while the history column keeps the bare symbols.
+                 The visible label is the accessible name, the title is the
+                 tooltip for the narrow panel. Same action as #btn-chat-new. -->
+            <button type="button" id="btn-chat-new-header" class="chat-new-header chat-header-action"
+                    title="New chat" data-i18n-attr="title:history.new">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"/>
               </svg>
+              <span class="chat-new-header-label" data-i18n="history.new">New chat</span>
             </button>
           </div>
           <span id="chat-distil-reason" hidden></span>
@@ -601,13 +603,13 @@
           <!-- Gegenstueck zu "Ordner oeffnen" in der Kopfzeile des Baums: Die
                Aktion, die der Spalte neue Eintraege verschafft, steht in der
                Spalte. Weggeschaltet wird sie ueber die Titelzeile.
-               Icon plus label since #318: a bare plus said nothing about what
-               gets added. The visible text is the accessible name; the title
-               stays for the narrow column, where CSS hides the label. -->
+               Symbols only since #1517: the words for both of these actions
+               stand in the chat header next door, which has the room for them
+               and says them for the whole window. Each button therefore needs
+               an aria-label of its own, and the title carries the name for
+               sighted users. -->
           <div class="icon-btn-row">
-            <!-- The archive (#1508): what the bin's neighbour put away. Icon
-                 only — the column's header has room for one label, and that
-                 one belongs to the action you reach for every day. -->
+            <!-- The archive (#1508): what the bin's neighbour put away. -->
             <button type="button" id="btn-chat-archive" title="Archive" aria-label="Open the archive" aria-haspopup="dialog" data-i18n-attr="title:history.archive.open;aria-label:history.archive.open.label">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="2" y="3" width="20" height="5" rx="1"/>
@@ -615,12 +617,12 @@
                 <line x1="10" y1="12" x2="14" y2="12"/>
               </svg>
             </button>
-            <button type="button" id="btn-chat-new" title="New chat" data-i18n-attr="title:history.new">
+            <button type="button" id="btn-chat-new" title="New chat" aria-label="New chat"
+                    data-i18n-attr="title:history.new;aria-label:history.new">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"/>
               </svg>
-              <span class="btn-chat-new-label" data-i18n="history.new">New chat</span>
             </button>
           </div>
         </div>

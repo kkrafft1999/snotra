@@ -209,25 +209,30 @@ test('die vier Spalten-Schalter stehen in der Titelzeile und melden ihren Zustan
     html.indexOf('id="chat-history-empty"')
   );
   assert.match(historyHeader, /id="btn-chat-new"/);
-  // Since #318 the button says what it does instead of showing a bare plus.
-  // The visible label is its accessible name, so no aria-label to drift from it.
+  // Symbols only since #1517: the words for both actions stand in the chat
+  // header next door, so neither button here carries visible text — and each
+  // needs an aria-label of its own, translated along with the tooltip.
   const newChatStart = historyHeader.indexOf('id="btn-chat-new"');
   const newChatButton = historyHeader.slice(
     newChatStart,
     historyHeader.indexOf('</button>', newChatStart)
   );
-  assert.match(newChatButton, /class="btn-chat-new-label" data-i18n="history\.new"/);
-  assert.doesNotMatch(newChatButton, /aria-label=/);
+  assert.match(newChatButton, /aria-label="[^"]+"/);
+  assert.match(newChatButton, /data-i18n-attr="[^"]*aria-label:history\.new/);
+  assert.doesNotMatch(newChatButton, /<span/, 'kein sichtbares Label mehr (#1517)');
 
-  // *Archive* stands next to it (#1508), icon only: the header has room for
-  // one label, and it belongs to the action used every day. So this one needs
-  // an aria-label, and opens a dialog rather than toggling anything.
+  // *Archive* stands next to it (#1508), the same shape, and opens a dialog
+  // rather than toggling anything.
   const archiveStart = historyHeader.indexOf('id="btn-chat-archive"');
   assert.ok(archiveStart >= 0, 'der Archiv-Knopf muss in der Kopfzeile stehen');
   const archiveButton = historyHeader.slice(archiveStart, historyHeader.indexOf('</button>', archiveStart));
   assert.match(archiveButton, /aria-label="[^"]+"/);
   assert.match(archiveButton, /aria-haspopup="dialog"/);
-  assert.doesNotMatch(archiveButton, /btn-chat-new-label/);
+  assert.doesNotMatch(archiveButton, /<span/, 'kein sichtbares Label mehr (#1517)');
+
+  // The label class is gone with the label — no leftover rule, no leftover
+  // markup anywhere in the page.
+  assert.doesNotMatch(html, /btn-chat-new-label/);
 });
 
 test('the chat header has its own New chat, always there (#1363)', () => {
@@ -247,8 +252,20 @@ test('the chat header has its own New chat, always there (#1363)', () => {
     actions.indexOf('<button type="button" id="btn-chat-new-header"'),
     actions.indexOf('</button>', actions.indexOf('id="btn-chat-new-header"'))
   );
-  // Icon only, so the name comes from aria-label, translated with the title.
-  assert.match(button, /data-i18n-attr="title:history\.new;aria-label:history\.new"/);
+  // Icon plus label since #1517: this header is where the words are, so the
+  // visible text is the accessible name and no aria-label may drift from it.
+  // The title stays for the narrow panel, where CSS hides the label.
+  assert.match(button, /class="chat-new-header-label" data-i18n="history\.new"/);
+  assert.match(button, /data-i18n-attr="title:history\.new"/);
+  assert.doesNotMatch(button, /aria-label=/);
+  // Both actions of the group wear the same quiet text-button shape (#1517).
+  const distil = actions.slice(
+    actions.indexOf('<button type="button" id="btn-chat-distil"'),
+    actions.indexOf('</button>', actions.indexOf('id="btn-chat-distil"'))
+  );
+  for (const [name, markup] of [['Distil', distil], ['New chat', button]]) {
+    assert.match(markup, /class="[^"]*\bchat-header-action\b/, `${name} teilt die Knopfform`);
+  }
   const openTag = button.slice(0, button.indexOf('>') + 1);
   assert.doesNotMatch(openTag, /\shidden\b|class="[^"]*\bhidden\b/, 'shown whether or not the history column is');
 });

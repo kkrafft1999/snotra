@@ -14,12 +14,24 @@ import { onLocaleChange, t } from '../i18n.js';
  *
  * 130 until New chat joined the header (#1363). Its 36 px left the widest
  * column of a 1280 px window 116 px for the title in English and 104 px in
- * German, so the label would never show there any more.
+ * German, so the label would never show there any more. 100 until #1517 put
+ * the labels of both actions in this header and set them one step larger, at
+ * the size the history column used: the widest column a 1280 px window allows
+ * is 640 px, and in German that was a handful of pixels short of carrying even
+ * the first label. 80 px still shows nine or ten characters of the title, and
+ * the title is written out in full one column over.
  */
-export const DISTIL_MIN_TITLE_ROOM_PX = 100;
+export const DISTIL_MIN_TITLE_ROOM_PX = 80;
 
-/** Icon, gap and the button's own padding and border around the label. */
-const LABELLED_CHROME_PX = 14 + 6 + 10 + 12 + 2;
+/**
+ * Icon, gap and the button's own padding around the label. Both buttons of the
+ * group are built the same way (.chat-header-action), so one number covers
+ * both. No border since #1517 took it off the distil button.
+ */
+const LABELLED_CHROME_PX = 14 + 6 + 10 + 12;
+
+/** What either button shrinks to once its label steps aside: a round icon. */
+const ICON_ONLY_PX = 32;
 
 /**
  * "Distil into knowledge…" in the chat header (#1317, mockup variant A).
@@ -42,6 +54,9 @@ export function initChatDistilAction({ appStore, send, modelReady = () => true }
   const header = document.getElementById('chat-header');
   if (!button || !reason) return { sync() {}, state: () => 'missing' };
   const label = button.querySelector('.chat-distil-label');
+  // New chat sits in the same group and wears the same label (#1517), so the
+  // two step back to their icons together.
+  const newChat = document.getElementById('btn-chat-new-header');
 
   /** 'running', 'noModel', 'empty' or 'ready' — all but the last say why it cannot run. */
   function state() {
@@ -54,14 +69,25 @@ export function initChatDistilAction({ appStore, send, modelReady = () => true }
   }
 
   /**
-   * Whether the title would keep less than DISTIL_MIN_TITLE_ROOM_PX beside the
-   * labelled button. Read from the header as it stands; the label's
-   * scrollWidth is its full width even while it is clipped.
+   * What the title would keep beside the two buttons, with the labels asked
+   * for showing. Read from the header as it stands; a label's scrollWidth is
+   * its full width even while it is clipped, so the answer does not depend on
+   * the state the header is in while it is measured.
+   *
+   * Since #1517 New chat carries a label too, and the two do not fall away
+   * together: its own is the shorter word, so it is the one that can still be
+   * afforded when the longer one no longer is. Three forms, in order of room
+   * (the middle one is what the header looked like before #1517):
+   *
+   *   both labels → Distil's label and New chat as an icon → both icons
+   *
+   * @param {{ distilLabel: boolean, newChatLabel: boolean }} show
+   * @returns {number} pixels left for the title, or Infinity when unmeasurable
    */
-  function tooNarrow() {
-    if (!header || !label) return false;
+  function titleRoom({ distilLabel, newChatLabel }) {
+    if (!header || !label) return Infinity;
     const width = header.clientWidth;
-    if (!width) return false;
+    if (!width) return Infinity;
     const style = getComputedStyle(header);
     const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
     const gap = parseFloat(style.columnGap) || 0;
@@ -79,6 +105,10 @@ export function initChatDistilAction({ appStore, send, modelReady = () => true }
       ? kindPill.scrollWidth + 2 + metaGap + (kindLabel ? kindLabel.scrollWidth - kindLabel.clientWidth : 0)
       : 0;
     // Whatever else sits in the actions group beside it (New chat, #1363).
+    // A labelled neighbour counts with the width it would have with its label
+    // showing, never with the 32 px it has while hidden: measuring the narrow
+    // state would say there is room, the label would come back, and the next
+    // measurement would send it away again.
     const actions = button.parentElement?.classList.contains('chat-header-actions')
       ? button.parentElement
       : null;
@@ -87,13 +117,15 @@ export function initChatDistilAction({ appStore, send, modelReady = () => true }
       const actionsGap = parseFloat(getComputedStyle(actions).columnGap) || 0;
       for (const el of actions.children) {
         if (el === button) continue;
-        const w = el.getBoundingClientRect().width;
+        const elLabel = el.querySelector?.('.chat-new-header-label');
+        const w = elLabel
+          ? (newChatLabel ? elLabel.scrollWidth + LABELLED_CHROME_PX : ICON_ONLY_PX)
+          : el.getBoundingClientRect().width;
         if (w) siblings += w + actionsGap;
       }
     }
-    const labelled = label.scrollWidth + LABELLED_CHROME_PX;
-    const room = width - padding - gap - labelled - siblings - dotWidth - kindWidth;
-    return room < DISTIL_MIN_TITLE_ROOM_PX;
+    const labelled = distilLabel ? label.scrollWidth + LABELLED_CHROME_PX : ICON_ONLY_PX;
+    return width - padding - gap - labelled - siblings - dotWidth - kindWidth;
   }
 
   function sync() {
@@ -107,8 +139,12 @@ export function initChatDistilAction({ appStore, send, modelReady = () => true }
     else button.setAttribute('aria-disabled', 'true');
     button.dataset.state = current;
     reason.textContent = text;
-    const compact = tooNarrow();
+    const fits = (show) => titleRoom(show) >= DISTIL_MIN_TITLE_ROOM_PX;
+    const bothLabels = fits({ distilLabel: true, newChatLabel: true });
+    const distilLabelOnly = !bothLabels && fits({ distilLabel: true, newChatLabel: false });
+    const compact = !bothLabels && !distilLabelOnly;
     button.classList.toggle('chat-distil--compact', compact);
+    newChat?.classList.toggle('chat-new-header--compact', !bothLabels);
     // Without its label the tooltip has to name the action as well.
     button.title = compact ? `${t('chat.distil.label')}\n${text}` : text;
   }
@@ -128,7 +164,7 @@ export function initChatDistilAction({ appStore, send, modelReady = () => true }
     const kindWrap = document.getElementById('chat-kind-wrap');
     if (kindWrap) observer.observe(kindWrap);
   }
-  // After applyTranslations has put the new label in: its width changes too.
+  // After applyTranslations has put the new labels in: their widths change too.
   onLocaleChange(() => {
     sync();
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => sync());

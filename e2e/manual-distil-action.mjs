@@ -2,7 +2,8 @@
 // header — in an empty chat, ready, with keyboard focus, while an answer is on
 // its way, and icon-only in a narrow panel. Also measures how much room the
 // chat title keeps beside the labelled button (the numbers behind
-// DISTIL_MIN_TITLE_ROOM_PX), and where the icon-only form takes over.
+// DISTIL_MIN_TITLE_ROOM_PX), and where each of the three
+// forms takes over: both labels, Distil's label alone, two icons (#1517).
 // Not a test — a look.
 //
 //   node e2e/manual-distil-action.mjs [en|de]
@@ -119,11 +120,13 @@ try {
     for (let w = 300; w <= 720; w += 20) {
       document.getElementById('chat-panel').style.width = `${w}px`;
       await new Promise((r) => setTimeout(r, 60));
-      out.push(`${w}:${document.getElementById('btn-chat-distil').classList.contains('chat-distil--compact') ? 'icon' : 'label'}`);
+      const distilIcon = document.getElementById('btn-chat-distil').classList.contains('chat-distil--compact');
+      const newChatIcon = document.getElementById('btn-chat-new-header').classList.contains('chat-new-header--compact');
+      out.push(`${w}:${distilIcon ? 'icons' : newChatIcon ? 'distil' : 'both'}`);
     }
     return out.join(' ');
   });
-  console.log('form by panel width:', forms);
+  console.log('form by panel width (both | distil | icons):', forms);
   await setWidth(WIDE);
 
   // While an answer is on its way.

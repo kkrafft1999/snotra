@@ -1042,7 +1042,10 @@ const MOTIFS = {
    * enough for the button's label in both languages (German needs ~620 px).
    */
   'distil-chat': {
-    prefs: { chatPanelWidth: 680 },
+    // The history column is folded away so the chat column can take the half
+    // of the window the resizer allows it: with both labels in the header
+    // (#1517) a German chat column needs every pixel of it.
+    prefs: { chatPanelWidth: 680, chatHistoryVisible: false },
     text: {
       en: {
         title: 'Width of the bean bed\nplanning',
