@@ -14,9 +14,14 @@ import { onLocaleChange, t } from '../i18n.js';
  *
  * 130 until New chat joined the header (#1363). Its 36 px left the widest
  * column of a 1280 px window 116 px for the title in English and 104 px in
- * German, so the label would never show there any more.
+ * German, so the label would never show there any more. 100 until #1517 put
+ * the labels of both actions in this header and set them one step larger, at
+ * the size the history column used: the widest column a 1280 px window allows
+ * is 640 px, and in German that was a handful of pixels short of carrying even
+ * the first label. 80 px still shows nine or ten characters of the title, and
+ * the title is written out in full one column over.
  */
-export const DISTIL_MIN_TITLE_ROOM_PX = 100;
+export const DISTIL_MIN_TITLE_ROOM_PX = 80;
 
 /**
  * Icon, gap and the button's own padding around the label. Both buttons of the
