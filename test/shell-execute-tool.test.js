@@ -80,6 +80,15 @@ test('shell_execute erscheint dem Modell nur, wenn es erlaubt und eine Shell da 
   assert.equal(an.getTools().some((t) => t.function.name === 'shell_execute'), true);
 });
 
+test('shell_execute tells the model which browser runs in the macOS sandbox, and how (#1474)', () => {
+  const { registry } = makeRegistry();
+  const shell = registry.getTools().find((t) => t.function.name === 'shell_execute');
+  const description = shell?.function.description ?? '';
+  assert.match(description, /On macOS Google Chrome and the other browser apps cannot run in the sandbox/);
+  assert.match(description, /chrome-headless-shell \(Playwright keeps it under ~\/Library\/Caches\/ms-playwright, Puppeteer under ~\/\.cache\/puppeteer\) can, for files in the project folder and without network/);
+  assert.match(description, /MAC_CHROMIUM_TMPDIR="\$TMPDIR" <it> --no-sandbox --use-mock-keychain --user-data-dir="\$TMPDIR\/chrome" --screenshot=out\.png or --print-to-pdf=out\.pdf file:\/\/<absolute path>\./);
+});
+
 test('shell_execute trägt die höchste Risikoklasse und ist damit nie dauerhaft freigebbar', () => {
   const { registry } = makeRegistry();
   const {
