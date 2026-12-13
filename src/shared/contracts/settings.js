@@ -744,6 +744,21 @@ function normalizeInterpreterPath(raw) {
 const IMAGE_MODEL_PATTERN = /^(?:gpt-image|chatgpt-image)-[a-z0-9.-]+$/i;
 const MAX_IMAGE_MODEL_CHARS = 80;
 
+/** Longest model entry id a delegated-task setting keeps (#1477). */
+const MAX_DELEGATE_PRESET_ID_CHARS = 200;
+
+/**
+ * The model entry delegated tasks run on (#1477); '' is the chat's own model.
+ *
+ * @param {unknown} raw
+ * @returns {string}
+ */
+function normalizeDelegatePresetId(raw) {
+  if (typeof raw !== 'string') return '';
+  const value = raw.trim();
+  return value.length > MAX_DELEGATE_PRESET_ID_CHARS ? '' : value;
+}
+
 /**
  * @param {unknown} raw
  * @returns {string}
@@ -852,6 +867,10 @@ function normalizeUiPrefs(raw) {
   const pythonExecutionEnabled = data.pythonExecutionEnabled === true;
   const pythonInterpreterPath = normalizeInterpreterPath(data.pythonInterpreterPath);
   const imageModel = normalizeImageModel(data.imageModel);
+  // Delegated tasks (#1477): the chat's model unless an entry is named, and
+  // the chat's model may pick another one per task only when allowed.
+  const delegatePresetId = normalizeDelegatePresetId(data.delegatePresetId);
+  const delegateModelChoice = data.delegateModelChoice === true;
   // Shell-Ausfuehrung (Issue #102) ebenso: ein Befehl kann alles, was der
   // angemeldete Nutzer kann — das wird bewusst eingeschaltet.
   const shellExecutionEnabled = data.shellExecutionEnabled === true;
@@ -944,6 +963,8 @@ function normalizeUiPrefs(raw) {
     pythonExecutionEnabled,
     ...(pythonInterpreterPath ? { pythonInterpreterPath } : {}),
     ...(imageModel ? { imageModel } : {}),
+    ...(delegatePresetId ? { delegatePresetId } : {}),
+    delegateModelChoice,
     shellExecutionEnabled,
     environmentInfoEnabled,
     projectInstructionsEnabled,
@@ -1042,6 +1063,13 @@ function normalizeUiPrefsPatch(raw) {
   // '' goes through: it means "back to the default model".
   if (typeof patch.imageModel === 'string') {
     out.imageModel = normalizeImageModel(patch.imageModel);
+  }
+  // '' goes through as well: back to the chat's model (#1477).
+  if (typeof patch.delegatePresetId === 'string') {
+    out.delegatePresetId = normalizeDelegatePresetId(patch.delegatePresetId);
+  }
+  if (typeof patch.delegateModelChoice === 'boolean') {
+    out.delegateModelChoice = patch.delegateModelChoice;
   }
   if (typeof patch.environmentInfoEnabled === 'boolean') {
     out.environmentInfoEnabled = patch.environmentInfoEnabled;

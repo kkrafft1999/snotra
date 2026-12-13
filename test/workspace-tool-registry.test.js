@@ -350,6 +350,10 @@ test('workspace registry declares all built-in tools with their minimum risk cla
     'write_file_text',
     'edit_file',
     'apply_patch',
+    // Offered while nothing says the model takes no images (#1478).
+    'view_image',
+    // A sub-agent needs no folder of its own (#264): it gets the chat's.
+    'delegate_task',
   ]);
   // Kein Schreib-Vorbehalt mehr im Block (#268) — der Schutz haengt an der
   // Freigabe je Aufruf, nicht an einer Bitte im Prompt.
@@ -388,6 +392,8 @@ test('workspace registry declares all built-in tools with their minimum risk cla
     'stat_path',
     'outline_file',
     'list_directory_tree',
+    // Shows the model an image; it reads like the others (#1478).
+    'view_image',
   ];
   for (const name of readTools) assert.equal(classes[name], 'read', name);
   // `remember` schreibt eine Datei wie die drei anderen — dass sie der App
@@ -427,9 +433,11 @@ test('workspace registry declares all built-in tools with their minimum risk cla
   // Reads the folder's earlier chats (#1315); without the search, nothing to read.
   assert.equal(names.includes('search_chats'), false);
   assert.equal(classes.search_chats, 'read');
-  // 25 registered tools minus the two essential ones, list_directory and
+  // A delegated task's start asks nothing (#264); its steps do.
+  assert.equal(classes.delegate_task, 'read');
+  // 27 registered tools minus the two essential ones, list_directory and
   // load_skill, which nobody deselects (#195).
-  assert.equal(Object.keys(classes).length, 23);
+  assert.equal(Object.keys(classes).length, 25);
   assert.equal(Object.hasOwn(classes, 'list_directory'), false);
   assert.equal(Object.hasOwn(classes, 'load_skill'), false);
 });
@@ -776,10 +784,11 @@ test('workspace registry bindet alle Datei-Tools an den Ordner, web_search nicht
 
   const withoutWorkspace = registry.getTools({ workspaceOpen: false }).map((tool) => tool.function.name);
   // load_skill haengt nicht am Ordner, sondern an eingeschalteten Skills (#173).
-  assert.deepEqual(withoutWorkspace, ['load_skill', 'web_search', 'fetch_url']);
+  // A task works with whatever the chat has, folder or not (#264).
+  assert.deepEqual(withoutWorkspace, ['load_skill', 'web_search', 'fetch_url', 'delegate_task']);
   assert.deepEqual(
     registry.getTools({ workspaceOpen: false, skillNames: [] }).map((tool) => tool.function.name),
-    ['web_search', 'fetch_url'],
+    ['web_search', 'fetch_url', 'delegate_task'],
     'ohne eingeschalteten Skill faellt load_skill weg'
   );
 
@@ -950,4 +959,16 @@ test('the prompt explains Markdown comments only where the agent can edit files 
     definition('edit_file', { riskClass: TOOL_RISK_CLASSES.WRITE }),
   ]);
   assert.match(editor.buildSystemPrompt(), COMMENT);
+});
+
+test('delegate_task names a model only where the user allowed a choice (#1477)', () => {
+  const registry = createWorkspaceToolRegistry({ fsService: makeFsServiceStub() });
+  const schema = (options) => registry.getTools(options)
+    .find((tool) => tool.function.name === 'delegate_task').function.parameters;
+
+  assert.equal(schema({}).properties.model, undefined);
+  assert.equal(schema({ delegateModels: [] }).properties.model, undefined);
+  const withChoice = schema({ delegateModels: ['gpt-5', 'gpt-5-mini', 'gpt-5', ''] });
+  assert.deepEqual(withChoice.properties.model.enum, ['gpt-5', 'gpt-5-mini']);
+  assert.deepEqual(withChoice.required, ['title', 'prompt']);
 });

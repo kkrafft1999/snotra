@@ -544,3 +544,26 @@ test('a turn\'s duration and its stop are stored and loaded; anything else in th
     ['Before #1254', undefined, undefined],
   ]);
 });
+
+test('what view_image showed stays on its step as references, never as image data (#1478)', () => {
+  const file = `${'c'.repeat(64)}.png`;
+  const [answer] = sanitizeChatMessagesForStore([{
+    role: 'assistant',
+    content: '',
+    toolTrace: [{
+      line: 'Image shots/page.png viewed',
+      tool: 'view_image',
+      category: 'view',
+      images: [
+        { kind: 'image', mediaType: 'image/png', path: 'shots/page.png', file, width: 323, height: 1568, region: { x: 0, y: 0, width: 1440, height: 7000 }, dataBase64: 'AAAA' },
+        { kind: 'image', mediaType: 'image/png', path: 'x.png', file: '../../etc/passwd' },
+        { kind: 'image', mediaType: 'text/html', path: 'y.png' },
+      ],
+    }],
+  }]);
+  assert.deepEqual(answer.toolTrace[0].images, [
+    { kind: 'image', mediaType: 'image/png', path: 'shots/page.png', file, width: 323, height: 1568, region: { x: 0, y: 0, width: 1440, height: 7000 } },
+    { kind: 'image', mediaType: 'image/png', path: 'x.png' },
+  ]);
+  assert.deepEqual(normalizeLoadedMessages([answer])[0].toolTrace[0].images, answer.toolTrace[0].images);
+});

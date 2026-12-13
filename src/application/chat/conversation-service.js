@@ -19,7 +19,8 @@ const { createTurnAnswer, applyTurnEvent, answerForCheckpoint, settleTurn } = re
  * @typedef {import('../ports/chat-history-port').StoredChat} StoredChat
  * @typedef {import('../../shared/contracts/cost').SessionCost} SessionCost
  * @typedef {import('../../shared/contracts/task-kind').TaskKind} TaskKind
- * @typedef {Pick<ReturnType<typeof import('./chat-engine').createChatEngine>, 'send' | 'generateTitle' | 'classifyTaskKind' | 'abort'>} ConversationEngine
+ * @typedef {Pick<ReturnType<typeof import('./chat-engine').createChatEngine>, 'send' | 'generateTitle' | 'classifyTaskKind' | 'abort'>
+ *   & { stopTask?: (sessionId: string|number, taskId: string) => boolean, stopBackgroundTasks?: (sessionId: string|number) => void }} ConversationEngine
  * @typedef {import('./turn-messages').EngineEvent} EngineEvent
  * @typedef {import('./turn-messages').ChatMessage} ChatMessage
  *
@@ -32,6 +33,7 @@ const { createTurnAnswer, applyTurnEvent, answerForCheckpoint, settleTurn } = re
  * @property {string|null} [selectedPath]
  * @property {boolean} [selectedIsDirectory]
  * @property {(event: EngineEvent) => void} [onEvent]
+ * @property {boolean} [waitForPrevious]  waits for a turn still going in the chat instead of stopping it (#1475)
  *
  * @typedef {Object} RunningTurn
  * @property {boolean} stopped    the user stopped it: it settles as far as it had come
@@ -102,6 +104,36 @@ function createConversationService({ engine, history, describeError = (error) =>
   const lastTurn = new Map();
   /** @type {Map<string, RunningTurn>} the turns under way, by front end and chat */
   const running = new Map();
+  /**
+   * Tasks in the background that ended (#1475), by task id: their last state
+   * goes into every save of their chat from now on, so that a turn that was
+   * running meanwhile, and wrote its own copy of the chat, does not bring
+   * the running task back.
+   *
+   * @type {Map<string, { chatId: string, task: Record<string, unknown> }>}
+   */
+  const taskPatches = new Map();
+
+  /**
+   * The chat's messages with every ended task in its last state.
+   *
+   * @param {string} chatId
+   * @param {ChatMessage[]} messages
+   * @returns {ChatMessage[]}
+   */
+  function withTaskPatches(chatId, messages) {
+    const patches = [...taskPatches.values()].filter((patch) => patch.chatId === chatId);
+    if (patches.length === 0) return messages;
+    const byId = new Map(patches.map((patch) => [patch.task.id, patch.task]));
+    return messages.map((message) => {
+      const trace = /** @type {any} */ (message)?.toolTrace;
+      if (!Array.isArray(trace) || !trace.some((step) => step && typeof step === 'object' && byId.has(step.task?.id))) return message;
+      return {
+        ...message,
+        toolTrace: trace.map((step) => (step && typeof step === 'object' && byId.has(step.task?.id) ? { ...step, task: byId.get(step.task.id) } : step)),
+      };
+    });
+  }
   /** @param {string|number} sessionId @param {string} chatId */
   const runKey = (sessionId, chatId) => `${sessionId}\u0000${chatId}`;
 
@@ -181,8 +213,9 @@ function createConversationService({ engine, history, describeError = (error) =>
       if (previous) {
         // A new turn in the same chat replaces one still going, as the engine
         // does: it is stopped and saved first, and this one goes on from what
-        // it left — not from an older copy on disk.
-        if (!previous.done) {
+        // it left — not from an older copy on disk. A turn that hands on a
+        // task's answer (#1475) waits for it instead.
+        if (!previous.done && input.waitForPrevious !== true) {
           previous.turn.stopped = true;
           engine.abort(previous.sessionId, chatId);
         }
@@ -226,6 +259,7 @@ function createConversationService({ engine, history, describeError = (error) =>
       /** @type {{ ok: boolean, problem: 'unreadable'|'failed'|null }} */
       let saved;
       try {
+        messages = withTaskPatches(chatId, messages);
         const outcome = await history.save({ ...base, messages, ...(options.tokenUsage ? { tokenUsage: options.tokenUsage } : {}) }, { markActive: options.markActive === true });
         saved = { ok: outcome?.ok === true, problem: outcome?.unreadable ? 'unreadable' : null };
       } catch (error) {
@@ -355,6 +389,8 @@ function createConversationService({ engine, history, describeError = (error) =>
       if (key.startsWith(`${sessionId}\u0000`)) turn.abandoned = true;
     }
     engine.abort(sessionId);
+    // Its tasks in the background go with it (#1475, decision 3).
+    stopBackgroundTasks(sessionId);
   }
 
   /**
@@ -433,7 +469,55 @@ function createConversationService({ engine, history, describeError = (error) =>
     while (background.size > 0) await Promise.all([...background]);
   }
 
-  return { runTurn, stop, stopChat, abandon, nameChat, bookCost: addTurnCost, settled };
+  /**
+   * Stops one delegated task (#264): its sub-agent, not the turn.
+   *
+   * @param {string|number} sessionId
+   * @param {string} taskId
+   * @returns {boolean}
+   */
+  function stopTask(sessionId, taskId) {
+    return typeof engine.stopTask === 'function' ? engine.stopTask(sessionId, taskId) === true : false;
+  }
+
+  /**
+   * A task in the background ended (#1475): its card's last state goes into
+   * the stored chat — now, when no turn of the chat is running, else with
+   * that turn's saves.
+   *
+   * @param {string} chatId
+   * @param {Record<string, unknown>} task  in its checked form
+   * @returns {Promise<boolean>} whether it was written now
+   */
+  async function patchTask(chatId, task) {
+    if (typeof chatId !== 'string' || !chatId || !task || typeof task.id !== 'string') return false;
+    taskPatches.set(task.id, { chatId, task });
+    const last = lastTurn.get(chatId);
+    if (last && !last.done) return false;
+    try {
+      const stored = await history.load(chatId);
+      if (!stored) return false;
+      const messages = withTaskPatches(chatId, unsaved.get(chatId) || stored.messages || []);
+      const outcome = await history.save({ id: chatId, workspaceRoot: stored.workspaceRoot ?? null, messages, ...(stored.tokenUsage ? { tokenUsage: stored.tokenUsage } : {}) }, { markActive: false });
+      if (outcome?.ok === true) unsaved.delete(chatId);
+      return outcome?.ok === true;
+    } catch (error) {
+      console.error('[conversation] the task was not saved:', error);
+      return false;
+    }
+  }
+
+  /**
+   * The front end went away (#1475, decision 3): its tasks in the
+   * background stop with its turns.
+   *
+   * @param {string|number} sessionId
+   */
+  function stopBackgroundTasks(sessionId) {
+    if (typeof engine.stopBackgroundTasks === 'function') engine.stopBackgroundTasks(sessionId);
+  }
+
+  return { runTurn, stop, stopChat, stopTask, abandon, nameChat, bookCost: addTurnCost, settled, patchTask, stopBackgroundTasks };
 }
 
 module.exports = { createConversationService, titleSource };

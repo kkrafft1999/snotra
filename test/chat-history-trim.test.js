@@ -12,7 +12,10 @@ const {
   estimateTokens,
   trimHistoryMessages,
   truncateStaleToolOutputs,
+  limitToolImages,
 } = require('../src/application/chat/chat-history-trim');
+const { IMAGE_ATTACHMENT_CHAR_COST } = require('../src/shared/contracts/attachments');
+const { redactSensitiveToolMessages } = require('../src/application/permissions/sensitive-redaction');
 
 test('clampHistoryCharLimit clamps to bounds and rejects non-numbers', () => {
   assert.equal(clampHistoryCharLimit(100), HISTORY_CHAR_LIMIT_MIN);
@@ -217,4 +220,58 @@ test('toolOutputRoom counts older tool outputs at placeholder size', () => {
   // An output of the current round counts in full.
   messages.push({ role: 'tool', tool_call_id: 'b', content: big });
   assert.ok(toolOutputRoom(messages, 40_000) < 10_000);
+});
+
+
+// ── Images in tool results (#1478) ───────────────────────────────────────────
+
+function toolImage(name) {
+  return { kind: 'image', mediaType: 'image/png', dataBase64: 'iVBORw0KGgo=', bytes: 8, name };
+}
+
+function viewRound(index) {
+  return [
+    { role: 'assistant', content: '', tool_calls: [{ id: `c${index}`, type: 'function', function: { name: 'view_image', arguments: '{}' } }] },
+    { role: 'tool', tool_call_id: `c${index}`, content: `{"n":${index}}`, attachments: [toolImage(`shot-${index}.png`)] },
+  ];
+}
+
+test('a tool image counts in the estimate like a pasted one', () => {
+  const plain = estimateMessageChars({ role: 'tool', content: '{}' });
+  const withImage = estimateMessageChars({ role: 'tool', content: '{}', attachments: [toolImage('a.png')] });
+  assert.equal(withImage - plain, IMAGE_ATTACHMENT_CHAR_COST);
+});
+
+test('limitToolImages keeps the newest eight and names the older ones', () => {
+  const messages = [{ role: 'user', content: 'go', attachments: [toolImage('pasted.png')] }];
+  for (let i = 1; i <= 10; i += 1) messages.push(...viewRound(i));
+  assert.equal(limitToolImages(messages), 2);
+  const tools = messages.filter((m) => m.role === 'tool');
+  assert.equal(tools[0].attachments, undefined);
+  assert.equal(tools[1].attachments, undefined);
+  assert.equal(tools[0].content, '{"n":1}\n[image viewed: shot-1.png — no longer attached; call view_image again to look at it]');
+  assert.ok(tools.slice(2).every((m) => m.attachments.length === 1));
+  // The image the user pasted is theirs, and stays.
+  assert.equal(messages[0].attachments.length, 1);
+  // Nothing left to do on a second pass.
+  assert.equal(limitToolImages(messages), 0);
+});
+
+test('over budget, stale tool images go first and leave their line', () => {
+  const messages = [{ role: 'user', content: 'go' }, ...viewRound(1), ...viewRound(2), { role: 'assistant', content: 'next' }];
+  const limit = estimateMessageChars(messages[0]) + 2000;
+  truncateStaleToolOutputs(messages, limit + IMAGE_ATTACHMENT_CHAR_COST);
+  const tools = messages.filter((m) => m.role === 'tool');
+  assert.equal(tools[0].attachments, undefined);
+  assert.match(tools[0].content, /\[image viewed: shot-1\.png/);
+  assert.equal(tools[1].attachments.length, 1, 'one image fits, the newer one stays');
+});
+
+test('a tool result held back for another provider loses its image too', () => {
+  const messages = [{
+    role: 'tool', tool_call_id: 'c1', content: '{}', attachments: [toolImage('secret.png')],
+    sensitiveMarker: { sensitive: true, providerKey: 'other' },
+  }];
+  assert.equal(redactSensitiveToolMessages(messages, 'this'), 1);
+  assert.equal(messages[0].attachments, undefined);
 });

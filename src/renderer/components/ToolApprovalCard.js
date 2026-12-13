@@ -3,7 +3,9 @@ import { buildApprovalCardView,
   buildRememberView, rememberState } from '../utils/tool-approval-view.js';
 import {
   buildSandboxCardView, describeSandboxOutcome, describeLiveRun, describeLiveWaited, sandboxAnswerRecorded,
+  describeWorkspaceKeep,
 } from '../utils/sandbox-approval-view.js';
+import { SANDBOX_SETTINGS_EVENT } from '../chat/sandboxBlocked.js';
 import { buildConfigProposalCardView, describeConfigProposalOutcome } from '../utils/config-proposal-view.js';
 import contracts from '../generated/contracts.js';
 import { createToolApprovalQueue, APPROVAL_ENTRY_STATES } from '../utils/tool-approval-queue.js';
@@ -478,6 +480,52 @@ export function initToolApprovalCards({
       card.appendChild(radioGroup(requestId, `scope-${i}`, legend, item.options.map((option) => ({ ...option, code: true }))));
     });
     if (view.durations.length) card.appendChild(radioGroup(requestId, 'duration', t('approval.sandbox.duration.legend'), view.durations));
+    if (view.keep) appendKeepNote(card, requestId, view);
+  }
+
+  /**
+   * What "for this workspace" keeps, and where (#1471): a note under the
+   * durations, shown while that duration is picked and kept current with the
+   * chosen paths and hosts. The workspace option points to it.
+   */
+  function appendKeepNote(card, requestId, view) {
+    const note = el('div', 'chat-approval-card__keep');
+    note.id = domId(requestId, 'keep');
+    note.hidden = true;
+    // Read from the inputs themselves: a `:checked` query here would be the
+    // same selector the answer reads later, and happy-dom caches it.
+    const chosen = (name) => [...card.querySelectorAll(`input[name="${domId(requestId, name)}"]`)].find((input) => input.checked)?.value;
+    const draw = () => {
+      const keep = describeWorkspaceKeep(view, view.entries.map((_, i) => chosen(`scope-${i}`)), { homeDir: readHomeDir() });
+      note.replaceChildren();
+      note.hidden = chosen('duration') !== 'workspace' || !keep;
+      if (!keep) return;
+      const lead = el('p', 'chat-approval-card__keep-lead');
+      for (const part of keep.lead.split(/(\{program\})/)) {
+        if (part === '{program}') lead.appendChild(code(keep.program, APP_LOCALES.EN));
+        else if (part) lead.append(part);
+      }
+      const list = el('ul', 'chat-approval-card__keep-list');
+      for (const item of keep.items) list.appendChild(el('li', null, item));
+      const remove = el('p', 'chat-approval-card__keep-remove');
+      for (const part of keep.remove.split(/(\{link\})/)) {
+        if (part === '{link}') {
+          const link = el('button', 'chat-approval-card__keep-link', keep.link);
+          link.type = 'button';
+          link.addEventListener('click', () => {
+            link.dispatchEvent(new CustomEvent(SANDBOX_SETTINGS_EVENT, { bubbles: true }));
+          });
+          remove.appendChild(link);
+        } else if (part) remove.append(part);
+      }
+      note.append(lead, list, remove);
+    };
+    card.appendChild(note);
+    card.querySelector(`input[name="${domId(requestId, 'duration')}"][value="workspace"]`)?.setAttribute('aria-describedby', note.id);
+    card.addEventListener('change', (e) => {
+      if (e.target?.matches?.('input[type="radio"]')) draw();
+    });
+    draw();
   }
 
   /** The answer: the chosen path per resource, once, for the session or the workspace. */
@@ -667,6 +715,12 @@ export function initToolApprovalCards({
   }
 
   function buildCard(entry, view) {
+    const card = buildCardBody(entry, view);
+    markTask(card, entry.dto);
+    return card;
+  }
+
+  function buildCardBody(entry, view) {
     if (view.kind === 'config') return buildConfigCard(entry, view);
     if (view.kind === 'sandbox') return buildSandboxCard(entry, view);
     const requestId = entry.dto.requestId;
@@ -827,7 +881,11 @@ export function initToolApprovalCards({
   function applyOutcome(card, entry) {
     const resolved = { ...(entry.outcome || {}), aborted: entry.aborted === true && entry.outcome?.invalidated === true };
     const outcome = (entry.dto?.checkpoint === 'sandbox'
-      && describeSandboxOutcome(resolved, { live: entry.dto.sandbox?.live === true, before: entry.dto.sandbox?.before === true }))
+      && describeSandboxOutcome(resolved, {
+        live: entry.dto.sandbox?.live === true,
+        before: entry.dto.sandbox?.before === true,
+        program: entry.dto.workspaceProgram?.name || '',
+      }))
       || (entry.dto?.checkpoint === 'config'
         && describeConfigProposalOutcome(resolved, { enable: entry.dto.config?.enable === true }))
       || (entry.dto?.checkpoint === 'knowledge' && describeKnowledgeChangeOutcome(resolved))
@@ -964,6 +1022,29 @@ export function initToolApprovalCards({
         current.querySelector(`.chat-approval-card__actions button[data-response="${response}"]`)?.focus();
       }
     }
+  }
+
+  /**
+   * A card of a delegated task says which task asks, on top (#264, #1476):
+   * the task's number — the same as on its task card — and its title. The
+   * task card finds its waiting card by the task's id.
+   */
+  function markTask(card, dto) {
+    const title = typeof dto?.task === 'string' ? dto.task.trim() : '';
+    if (!title) return;
+    if (typeof dto.taskId === 'string' && dto.taskId) card.dataset.taskId = dto.taskId;
+    const tag = el('p', 'chat-approval-card__task');
+    tag.id = domId(dto.requestId, 'task');
+    if (Number.isInteger(dto.taskNumber)) {
+      const number = el('span', 'chat-approval-card__task-number', String(dto.taskNumber));
+      number.setAttribute('aria-hidden', 'true');
+      tag.append(number);
+      tag.append(el('span', 'visually-hidden', t('approval.task.numberLabel', { number: dto.taskNumber })));
+    }
+    tag.append(el('span', 'chat-approval-card__task-title', t('approval.task.tag', { title })));
+    card.prepend(tag);
+    const labelledBy = card.getAttribute('aria-labelledby');
+    card.setAttribute('aria-labelledby', labelledBy ? `${tag.id} ${labelledBy}` : tag.id);
   }
 
   function onRequest(dto) {

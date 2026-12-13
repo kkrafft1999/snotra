@@ -313,8 +313,8 @@ status tokens**, so that nobody repurposes them as a general accent by accident.
 
 A second status colour next to red, for exactly one meaning: **a run happens
 without isolation** — the sandbox is switched off for the workspace, or the
-system has none (#396). That is a risk the user accepted or cannot avoid, not a
-malfunction. Red would read as "error", and on a permission control as
+system has none (#396), or a local MCP server runs outside it (#1272). That
+is a risk the user accepted or cannot avoid, not a malfunction. Red would read as "error", and on a permission control as
 "blocked" — the opposite of a state in which everything runs. Decided by the
 user on 2026-09-26 from a mockup with four variants (red with words, black with
 words, amber, today's red).
@@ -325,7 +325,9 @@ The same state carries the same colour everywhere:
   menu,
 - the "Not isolated" badge on the approval card,
 - the shield next to the folder name (#398),
-- the "Not isolated" lines in Settings › Tools & security.
+- the "Not isolated" lines in Settings › Tools & security,
+- the "Not isolated · reason" pill on a local MCP server's row and the
+  not-isolated line in its dialog's Sandbox section (#1272).
 
 Rules:
 

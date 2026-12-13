@@ -335,6 +335,8 @@ const REQUEST_CHANNELS = Object.freeze({
   CHAT_SEND: 'chat:send',
   /** Renderer → Main (ipcRenderer.send), bricht laufenden CHAT_SEND ab. */
   CHAT_ABORT: 'chat:abort',
+  /** Renderer → Main (ipcRenderer.send): stops one delegated task, not the chat's run (#264). */
+  CHAT_STOP_TASK: 'chat:stop-task',
   /** What one or more writing calls changed in a file (#348). */
   CHAT_FILE_CHANGES: 'chat:file-changes',
 
@@ -366,6 +368,12 @@ const PUSH_CHANNELS = Object.freeze({
    * channels above, under that `runId`, up to its `run-end`.
    */
   CHAT_TURN_STARTED: 'chat:turn-started',
+  /**
+   * A delegated task in the background changed (#1475): `{ chatId, task }`,
+   * and `chatCost` once it ended and its cost was booked to the chat. Its
+   * turn may be over; the task's card and the bar above the input follow it.
+   */
+  CHAT_TASK: 'chat:task',
   /** A phone set a chat's reasoning level (#1304): `{ chatId }`. The window reads its state again. */
   CHAT_REASONING_CHANGED: 'chat:reasoning-changed',
   /** Developer mode was switched (#1213): `{ on }`. */

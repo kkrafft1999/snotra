@@ -68,6 +68,29 @@ const PACKAGE_INSTALLS = Object.freeze([
 ]);
 
 /**
+ * The package registry a local MCP server's launcher fetches from (#1272):
+ * `npx` the npm registry, `uvx` and `uv run` PyPI. Its own proxy lets these
+ * through without an entry in the dialog — a server started with `npx` that
+ * may not reach npm does not start at all.
+ *
+ * @param {string} command
+ * @param {string[]} [args]
+ * @returns {string[]}
+ */
+function registryHostsFor(command, args = []) {
+  const name = String(command || '').trim().split(/[\\/]/).pop()?.toLowerCase().replace(/\.(?:cmd|exe)$/, '') || '';
+  const first = Array.isArray(args) && typeof args[0] === 'string' ? args[0] : '';
+  if (name === 'npx' || name === 'pnpx' || (name === 'pnpm' && first === 'dlx') || (name === 'npm' && first === 'exec')) {
+    return ['registry.npmjs.org'];
+  }
+  if (name === 'bunx') return ['registry.npmjs.org'];
+  if (name === 'uvx' || (name === 'uv' && (first === 'run' || first === 'tool')) || name === 'pipx') {
+    return ['pypi.org', 'files.pythonhosted.org'];
+  }
+  return [];
+}
+
+/**
  * @param {unknown} command
  * @returns {string[]}
  */
@@ -114,6 +137,7 @@ function resolveRunDomains(execution, args, allowance) {
 }
 
 module.exports = {
+  registryHostsFor,
   normalizeDomains,
   suggestDomains,
   resolveNetworkDomains,

@@ -4,9 +4,22 @@ const { isAbortError, createChatAbortError } = require('../../shared/runtime/abo
 const { extractStringFromPartialJson } = require('../../shared/runtime/partial-json');
 const { mergeUsage, normalizeUsage } = require('../../shared/contracts/usage');
 const { mergeSessionCost } = require('../../shared/contracts/cost');
+const {
+  DELEGATE_TASK_TOOL,
+  DELEGATED_TASK_LIMITS,
+  DELEGATED_TASK_STATUS,
+  normalizeDelegatedTask,
+} = require('../../shared/contracts/delegated-task');
+const { APP_LOCALES, createTranslator } = require('../../shared/i18n');
 const { roundCost } = require('../round-cost');
 const { parseTaskKindAnswer, taskKindPromptList } = require('../../shared/contracts/task-kind');
-const { normalizeAttachments, attachmentsCharCost, providerImageMediaTypes, imageFormatNames } = require('../../shared/contracts/attachments');
+const {
+  normalizeAttachments,
+  attachmentsCharCost,
+  providerImageMediaTypes,
+  imageFormatNames,
+  normalizeViewedImages,
+} = require('../../shared/contracts/attachments');
 const { extractInvokedSkillNames } = require('../../shared/contracts/skill-invocation');
 const { LOAD_SKILL_TOOL, SKILL_SOURCES } = require('../../shared/contracts/skills');
 const {
@@ -37,6 +50,7 @@ const {
   createDeltaEvent,
   createToolLineEvent,
   createPhaseEvent,
+  createTaskProgressEvent,
   createReasoningEvent,
   createPermissionProgressEvent,
   sanitizeChatTitle,
@@ -81,16 +95,26 @@ const {
   resolveHistoryCharLimit,
   trimHistoryMessages,
   truncateStaleToolOutputs,
+  limitToolImages,
   estimateMessagesChars,
   estimateToolDefsChars,
   toolOutputRoom,
   capToolOutput,
 } = require('./chat-history-trim');
+
+/** Room a tool image leaves for the text of its result, in characters (#1478). */
+const MIN_TOOL_TEXT_ROOM = 2000;
 const { decideToolPolicy, workspaceKnowledgePassesInAuto } = require('../permissions/tool-policy');
 const { createSessionGrants } = require('../permissions/session-grants');
 const { buildApprovalRequest } = require('../permissions/approval-request');
 const { createBuiltinInjectionDetector } = require('./injection-detector');
 const { flagToolResult } = require('./injection-flagging');
+const { createTaskSlots } = require('./task-slots');
+
+/**
+ * A delegated task's place in a round of several (#1476).
+ * @typedef {{ number?: number, slots: ReturnType<typeof createTaskSlots>, backgroundNumber?: number }} TaskSlot
+ */
 const { normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
 const {
   createSensitiveMarker,
@@ -132,7 +156,7 @@ const {
  *
  * What a card's answer comes to (`askUser`): an answer, or a lapse.
  * @typedef {{ response?: string, reason?: string, invalidated?: boolean, ruleId?: string,
- *   sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string } }} CardAnswer
+ *   sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string }, keptProgram?: string }} CardAnswer
  *
  * Why a call was refused, for the audit entry and the message to the model.
  * @typedef {{ reason?: string, ruleId?: string, riskClasses?: string[]|null, mode?: string,
@@ -149,6 +173,7 @@ const {
  * @property {Array<object>} [fileChanges]
  * @property {import('../ports/tool-port').SandboxRefusal} [sandboxBlocked]
  * @property {LlmMessage['sensitiveMarker']|null} [sensitiveMarker]
+ * @property {import('../ports/tool-port').ToolImage[]} [images]  what `view_image` showed (#1478)
  *
  * The folders, paths and hosts the shell and Python runs of a chat may use beyond the default.
  * @typedef {{ writePaths: string[], readPaths: string[], hosts: string[] }} SandboxGrants
@@ -652,6 +677,8 @@ function buildHistoryContextParts(messages) {
     if (message.role === 'tool') {
       toolChars += messageContentChars(message);
       toolCount += 1;
+      // What view_image showed (#1478) counts with the images, not the text.
+      imageChars += attachmentsCharCost(message);
       continue;
     }
     messageChars += messageContentChars(message);
@@ -1165,6 +1192,18 @@ function mergeSandboxGrants(session, chosen) {
  * @property {import('../ports/config-proposal-port').ConfigProposalPort|null} [configProposals]
  * @property {ReadonlyArray<import('../ports/injection-flag-port').InjectionFlagPort>} [injectionFlags]
  * @property {(chatId: string) => Promise<unknown>} [onCloudTurn]  a turn of the chat goes to a cloud model (#1315)
+ * @property {((event: BackgroundTaskEvent) => void) | null} [onBackgroundTask]
+ *   where a task that runs in the background reports (#1475); without it, every task runs in the turn
+ */
+
+/**
+ * What a delegated task in the background reports (#1475): every change of
+ * its card while it runs, and once its end — with what the model is to hear
+ * of it, and its cost, which no turn carries any more.
+ *
+ * @typedef {{ type: 'update', sessionId: string|number, chatId: string, task: import('../../shared/contracts/delegated-task').DelegatedTask }
+ *   | { type: 'end', sessionId: string|number, chatId: string, task: import('../../shared/contracts/delegated-task').DelegatedTask,
+ *       content: string, cost: unknown, abandoned: boolean }} BackgroundTaskEvent
  */
 
 /**
@@ -1202,6 +1241,8 @@ function createChatEngine({
   // A turn is about to go to a model that does not run on this computer
   // (#1315, decision 13): the chat stops being local, for good.
   onCloudTurn = async () => {},
+  // Where delegated tasks in the background report (#1475).
+  onBackgroundTask = null,
 }) {
   /**
    * One run per window *and* chat (#320). Until then a window had exactly one
@@ -1209,6 +1250,30 @@ function createChatEngine({
    * @type {Map<string, { sessionId: string|number, chatId: string|null, controller: AbortController }>}
    */
   const activeRuns = new Map();
+  /**
+   * The delegated tasks running right now (#264), by task id: the stop on a
+   * task's card aborts its sub-agent and nothing else.
+   * @type {Map<string, { sessionId: string|number, chatId: string|null, controller: AbortController }>}
+   */
+  const taskStops = new Map();
+  let taskSequence = 0;
+  /**
+   * Delegated tasks that run in the background (#1475), by task id. They
+   * outlive the turn that started them, not the window: its end aborts
+   * `life`. Their chats count as running, so that their cards stay.
+   * @type {Map<string, { sessionId: string|number, chatId: string, life: AbortController }>}
+   */
+  const backgroundTasks = new Map();
+  /** The slots background tasks share, per window: three at a time. @type {Map<string|number, ReturnType<typeof createTaskSlots>>} */
+  const backgroundSlots = new Map();
+  /** The next number of a background task, per chat: 1, 2, 3 for as long as the app runs. @type {Map<string, number>} */
+  const backgroundNumbers = new Map();
+  /** @param {string} chatId */
+  const nextBackgroundNumber = (chatId) => {
+    const number = (backgroundNumbers.get(chatId) || 0) + 1;
+    backgroundNumbers.set(chatId, number);
+    return number;
+  };
 
   /**
    * @param {string|number|null|undefined} sessionId
@@ -1348,9 +1413,12 @@ function createChatEngine({
    *
    * @param {boolean} forSend
    * @param {string|null} [chatId]
+   * @param {string|null} [presetId]  the entry a delegated task runs on (#1477)
    */
-  async function resolveTarget(forSend, chatId) {
-    const target = await llm.resolveChatTarget(chatId ? { chatId } : undefined);
+  async function resolveTarget(forSend, chatId, presetId = null) {
+    const target = await llm.resolveChatTarget(
+      chatId || presetId ? { ...(chatId ? { chatId } : {}), ...(presetId ? { presetId } : {}) } : undefined
+    );
     if ('error' in target) return { error: target };
     const validation = await llm.validateTarget(target, { forSend });
     if (validation) return { error: validation };
@@ -1426,9 +1494,43 @@ function createChatEngine({
     }
   }
 
-  /** Chats with a run going right now — main keeps their approvals alive (#320). */
+  /**
+   * Stops one delegated task (#264) — its sub-agent, not the chat's run: the
+   * model gets told that the user stopped it and carries on. Only the window
+   * that runs the task can stop it.
+   *
+   * @param {string|number} sessionId
+   * @param {unknown} taskId
+   * @returns {boolean} whether a running task was stopped
+   */
+  function stopTask(sessionId, taskId) {
+    const task = typeof taskId === 'string' ? taskStops.get(taskId) : undefined;
+    if (!task || task.sessionId !== sessionId || task.controller.signal.aborted) return false;
+    task.controller.abort(createChatAbortError());
+    return true;
+  }
+
+  /**
+   * Chats with a run going right now — main keeps their approvals alive
+   * (#320) — and chats with a task in the background (#1475).
+   */
   function runningChatIds() {
-    return new Set([...activeRuns.values()].map((run) => run.chatId));
+    return new Set([
+      ...[...activeRuns.values()].map((run) => run.chatId),
+      ...[...backgroundTasks.values()].map((task) => task.chatId),
+    ]);
+  }
+
+  /**
+   * The window went away (#1475, decision 3): its tasks in the background
+   * stop with it. Their cards end as stopped; no turn follows them.
+   *
+   * @param {string|number} sessionId
+   */
+  function stopBackgroundTasks(sessionId) {
+    for (const task of backgroundTasks.values()) {
+      if (task.sessionId === sessionId && !task.life.signal.aborted) task.life.abort(createChatAbortError());
+    }
   }
 
   /**
@@ -1449,22 +1551,45 @@ function createChatEngine({
   /**
    * @param {{ sessionId: string|number, payload?: ChatSendPayload, onEvent?: ChatEventSink }} args
    * @param {{ value: ReturnType<typeof mergeSessionCost> }} turnCost
+   * @param {{ parentSignal: AbortSignal, stopSignal: AbortSignal, title: string, presetId?: string|null,
+   *   taskId?: string, number?: number, onAwait?: (waiting: boolean) => void } | null} [sub]
+   *   set when this run is a delegated task (#264): it belongs to the run that
+   *   started it, ends with it, and is not a run of the chat of its own.
+   *   `presetId` is the model entry it runs on, when not the chat's (#1477).
+   *   `taskId` and `number` go onto its approval cards, and `onAwait` hears
+   *   when one of them waits for the user (#1476).
    */
-  async function runSend({ sessionId, payload, onEvent }, turnCost) {
+  async function runSend({ sessionId, payload, onEvent }, turnCost, sub = null) {
     const abortController = new AbortController();
     const abortSignal = abortController.signal;
     const chatId = sanitizeChatId(payload?.chatId);
     const key = runKey(sessionId, chatId);
-    // A new turn in the same chat replaces its run; another chat's run goes on.
-    const previous = activeRuns.get(key);
-    if (previous && previous.controller !== abortController && !previous.controller.signal.aborted) {
-      previous.controller.abort(createChatAbortError());
-    }
-    activeRuns.set(key, { sessionId, chatId, controller: abortController });
-    try {
-      onRunStarted({ sessionId, chatId });
-    } catch {
-      // Whoever follows the runs never holds one up.
+    /** @type {(() => void) | null} */
+    let releaseSub = null;
+    if (sub) {
+      // The parent's stop and the task's own both end the sub-agent.
+      const stopSub = () => {
+        if (!abortSignal.aborted) abortController.abort(createChatAbortError());
+      };
+      if (sub.parentSignal.aborted || sub.stopSignal.aborted) stopSub();
+      sub.parentSignal.addEventListener('abort', stopSub, { once: true });
+      sub.stopSignal.addEventListener('abort', stopSub, { once: true });
+      releaseSub = () => {
+        sub.parentSignal.removeEventListener('abort', stopSub);
+        sub.stopSignal.removeEventListener('abort', stopSub);
+      };
+    } else {
+      // A new turn in the same chat replaces its run; another chat's run goes on.
+      const previous = activeRuns.get(key);
+      if (previous && previous.controller !== abortController && !previous.controller.signal.aborted) {
+        previous.controller.abort(createChatAbortError());
+      }
+      activeRuns.set(key, { sessionId, chatId, controller: abortController });
+      try {
+        onRunStarted({ sessionId, chatId });
+      } catch {
+        // Whoever follows the runs never holds one up.
+      }
     }
 
     /** @type {import('../ports/tool-port').ToolTraceEntry[]} */
@@ -1521,7 +1646,7 @@ function createChatEngine({
         return createChatErrorResult({ error: createMessage('chat.error.noMessages'), code: CHAT_ERROR_CODES.INVALID });
       }
 
-      const resolved = await resolveTarget(true, chatId);
+      const resolved = await resolveTarget(true, chatId, sub?.presetId || null);
       if (resolved.error) return resolved.error;
       const { target } = resolved;
       awaitingProvider = true;
@@ -1530,7 +1655,13 @@ function createChatEngine({
       // Whether this turn stays on this computer (#193, #996). Marked before
       // anything is sent: the whole history goes along with this turn.
       const runsLocally = sendBundle?.traits?.runsLocally === true;
-      if (!runsLocally && chatId) {
+      // Whether this turn's model takes images, and which formats (#1478):
+      // `view_image` is offered and fed by it.
+      const modelTakesImages = sendBundle?.capabilities?.images === true;
+      const modelImageTypes = modelTakesImages ? providerImageMediaTypes(sendBundle.capabilities) : [];
+      // A task on the chat's model adds nothing to what the chat's turn
+      // marked; one on another entry may be the first to leave this computer (#1477).
+      if (!runsLocally && chatId && (!sub || sub.presetId)) {
         try {
           await onCloudTurn(chatId);
         } catch (error) {
@@ -1641,6 +1772,25 @@ function createChatEngine({
       }
       const ruleNames = ruleFiles.map((file) => ({ name: file.name, level: file.level }));
 
+      // The entries of the model menu (#1477): what a delegated task runs on
+      // and, where the user allowed it, what the chat's model may name for one.
+      // Read once per run; a sub-agent starts no tasks and needs none.
+      /** @type {Array<{ presetId: string, model: string }>} */
+      let menuModels = [];
+      if (!sub && typeof llm.listMenuModels === 'function') {
+        try {
+          const listed = await llm.listMenuModels();
+          menuModels = Array.isArray(listed) ? listed : [];
+        } catch {
+          // Without the list a task runs on the chat's model.
+          menuModels = [];
+        }
+      }
+      // One entry per model name: the name is what the model picks by.
+      const delegateModels = uiPrefs.delegateModelChoice === true
+        ? menuModels.filter((entry, index) => menuModels.findIndex((other) => other.model === entry.model) === index)
+        : [];
+
       /**
        * The run's skills and tools, and the prompt parts that name them.
        * Worked out when the run starts and again when a card in it switched
@@ -1697,13 +1847,24 @@ function createChatEngine({
           // where there is a rules port, as `skillNames` is.
           ...(rules ? { ruleNames } : {}),
           ...(revealedToolNames.size > 0 ? { revealedNames: [...revealedToolNames] } : {}),
+          // `view_image` only for a model that takes images (#1478).
+          imagesAccepted: modelTakesImages,
+          // The models a task may name (#1477) — only where the user allowed it.
+          ...(delegateModels.length > 0 ? { delegateModels: delegateModels.map((entry) => entry.model) } : {}),
         };
         // Tools, die erst zur Laufzeit feststehen, einmal je Lauf auffrischen
         // (Issue #107). Danach ist die Liste fuer diesen Lauf fest — ein Server,
         // der mittendrin dazukommt, wirkt ab der naechsten Nachricht.
         if (!refresh && typeof tools.prepare === 'function') await tools.prepare(toolOptions);
+        // A sub-agent starts no tasks of its own (#264): one level is what
+        // the user can follow, and what the limits are set for.
+        if (sub && !disabledNames.includes(DELEGATE_TASK_TOOL)) {
+          disabledNames = [...disabledNames, DELEGATE_TASK_TOOL];
+          toolOptions.disabledNames = disabledNames;
+        }
         toolsPrompt = tools.buildSystemPrompt(toolOptions);
         availableToolDefs = tools.getTools(toolOptions);
+        if (sub) availableToolDefs = availableToolDefs.filter((definition) => definition?.function?.name !== DELEGATE_TASK_TOOL);
         // Gibt es keinen Weg zur Anleitung, fällt der Prompt auf das alte
         // Verhalten zurück, statt Skills still wirkungslos zu lassen (#173).
         // Über die Einstellungen passiert das nicht mehr — `load_skill` ist
@@ -2188,7 +2349,7 @@ function createChatEngine({
         if (approvals && typeof approvals.requestApproval === 'function' && approvals.isAvailable?.(sessionId, chatId)) {
           emit(onEvent, CHAT_ENGINE_EVENTS.PROGRESS, createPermissionProgressEvent(PERMISSION_PROGRESS_EVENTS.AWAITING, { callIndex, tool: toolName }));
           try {
-            outcome = await approvals.requestApproval({ sessionId, request, abortSignal });
+            outcome = await requestCard({ sessionId, request, abortSignal });
           } catch (error) {
             if (isAbortError(error)) throw error;
             outcome = { invalidated: true, reason: PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED };
@@ -2219,6 +2380,28 @@ function createChatEngine({
         return reset.ok
           ? `The command changed ${files}. ${how}: the files hold what they held before the command. Do not change them again without asking.`
           : `The command changed ${files}. ${how}, but not all of it could be put back: ${reset.failed.join('; ')}.`;
+      }
+
+      /**
+       * Puts a card in front of the user. A card of a delegated task says
+       * which task asks (#264) — with its number when the round ran several —
+       * and the task's own card shows that it waits for an answer (#1476).
+       *
+       * @param {{ sessionId: string|number, request: Record<string, any>, abortSignal?: AbortSignal }} ask
+       * @returns {Promise<import('../ports/tool-approval-port').ToolApprovalOutcome>}
+       */
+      async function requestCard(ask) {
+        if (!approvals) throw new Error('No approval port');
+        if (!sub) return approvals.requestApproval(/** @type {any} */ (ask));
+        ask.request.task = sub.title;
+        if (sub.taskId) ask.request.taskId = sub.taskId;
+        if (sub.number) ask.request.taskNumber = sub.number;
+        sub.onAwait?.(true);
+        try {
+          return await approvals.requestApproval(/** @type {any} */ (ask));
+        } finally {
+          sub.onAwait?.(false);
+        }
       }
 
       /**
@@ -2277,16 +2460,30 @@ function createChatEngine({
           // Since #1461 also on the card before reading outside the open
           // folder — reading only, and nothing that may hold credentials:
           // writing there stays an exception for the call or the session.
+          //
+          // Since #1471 also after a run that needed room to write: kept as a
+          // program allowance for this workspace, bound to the program's file
+          // (or a helper script's content), never to the folder alone — and
+          // only where an allowance could apply at all, one program on its
+          // own. Its connections go into the same allowance. A blocked read
+          // after a run is always a location with credentials, which is never
+          // kept (#1461), so such a card keeps run and session only.
           const entries = Array.isArray(sandbox.entries) ? sandbox.entries : [];
+          const candidate = plan.sandbox?.allowanceCandidate || null;
+          const keepsProgram = sandbox.before !== true
+            && !!candidate
+            && entries.some((e) => e.kind === 'write')
+            && entries.every((e) => e.kind === 'write' || e.kind === 'network');
           const keepable = sandbox.before === true
             ? entries.every((e) => e.kind === 'read' && e.sensitive !== true)
-            : entries.every((e) => e.kind === 'network');
+            : entries.every((e) => e.kind === 'network') || keepsProgram;
           request.workspaceAllowed = request.sessionAllowed
             && !!workspaceRoot
             && policy.encryptionAvailable === true
             && entries.length > 0
             && keepable;
           if (request.workspaceAllowed && workspaceRoot) request.workspaceRoot = workspaceRoot;
+          if (request.workspaceAllowed && keepsProgram && candidate) request.workspaceProgram = candidate;
         }
         entry.permission = createPermissionAuditEntry({
           decision: POLICY_DECISIONS.ASK,
@@ -2304,7 +2501,7 @@ function createChatEngine({
         let outcome;
         try {
           // A card about a waiting connection (#792) also ends when its command does.
-          outcome = await approvals.requestApproval({ sessionId, request, abortSignal: signal || abortSignal });
+          outcome = await requestCard({ sessionId, request, abortSignal: signal || abortSignal });
         } catch (error) {
           if (isAbortError(error)) throw error;
           outcome = { invalidated: true, reason: PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED };
@@ -2352,6 +2549,10 @@ function createChatEngine({
           return {
             response,
             sandboxPaths: Array.isArray(outcome.sandboxPaths) ? outcome.sandboxPaths : [],
+            // Kept as a program allowance (#1471): for which program.
+            ...(response === APPROVAL_RESPONSES.ALLOW_WORKSPACE && request.workspaceProgram
+              ? { keptProgram: request.workspaceProgram.name }
+              : {}),
           };
         }
         if (outcome.response === APPROVAL_RESPONSES.ALLOW_SESSION && request.sessionAllowed) {
@@ -2387,6 +2588,295 @@ function createChatEngine({
           return { response: APPROVAL_RESPONSES.ALLOW_ONCE };
         }
         return { invalidated: true, reason: PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED };
+      }
+
+      /**
+       * Runs a delegated task (#264): a second loop of this engine with the
+       * prompt as its only message — the chat's tools, mode and cards, but not
+       * its history, on the model set for tasks or the chat's own (#1477). Its steps show on the task's card, not in the
+       * chat's context; only its answer comes back, as this call's result.
+       * Its cost is the chat's cost. The chat's stop ends it; the card's stop
+       * ends only the task, and the model hears that the user stopped it.
+       *
+       * Several tasks of one round run side by side (#1476): `slot` carries
+       * the task's number in the round and the slots it shares with the
+       * others; without a free one it waits, shown as such on its card.
+       *
+       * @param {{ entry: ToolTraceEntry, callIndex: number, args: ToolArguments, slot?: TaskSlot | null }} call
+       * @returns {Promise<ToolCallOutcome>}
+       */
+      async function runDelegatedTask({ entry, callIndex, args, slot = null }) {
+        const title = typeof args?.title === 'string' ? args.title.replace(/\s+/g, ' ').trim() : '';
+        const prompt = typeof args?.prompt === 'string' ? args.prompt.trim() : '';
+        if (!title || !prompt) {
+          return { content: JSON.stringify({ error: 'A task needs a title and a prompt.' }) };
+        }
+        if (prompt.length > DELEGATED_TASK_LIMITS.PROMPT_CHARS) {
+          return {
+            content: JSON.stringify({
+              error: `The prompt has more than ${DELEGATED_TASK_LIMITS.PROMPT_CHARS} characters; shorten it.`,
+            }),
+          };
+        }
+        // The model the task runs on (#1477): one the chat's model named, where
+        // the user allowed that, else the entry set for tasks, else the chat's.
+        const hint = typeof args?.model === 'string' ? args.model.trim() : '';
+        /** @type {{ presetId: string, model: string } | null} */
+        let chosen = null;
+        if (hint && delegateModels.length > 0) {
+          chosen = delegateModels.find((option) => option.model === hint) || null;
+          if (!chosen) {
+            return {
+              content: JSON.stringify({
+                error: `"${hint}" is not one of the models a task may run on: `
+                  + `${delegateModels.map((option) => option.model).join(', ')}. `
+                  + 'Leave model out to use the one the user set for tasks.',
+              }),
+            };
+          }
+        }
+        if (!chosen && typeof uiPrefs.delegatePresetId === 'string' && uiPrefs.delegatePresetId) {
+          chosen = menuModels.find((option) => option.presetId === uiPrefs.delegatePresetId) || null;
+        }
+        // The chat's own entry is the chat's model, with the chat's level.
+        const taskPresetId = chosen && chosen.presetId !== target.presetId ? chosen.presetId : null;
+        const taskModel = chosen ? chosen.model : (typeof target.model === 'string' ? target.model : '');
+        // In the background (#1475) only where main follows such a task, and
+        // only in a chat: its result comes back as a turn of that chat.
+        const background = args?.background === true && typeof onBackgroundTask === 'function' && !!chatId;
+        // Unique within this process, which is all a stop needs: the window
+        // that asks must be the one running the task (`stopTask`).
+        taskSequence += 1;
+        const taskId = `task-${Date.now().toString(36)}-${taskSequence}`;
+        const stop = new AbortController();
+        taskStops.set(taskId, { sessionId, chatId, controller: stop });
+        // A task in the background lives as long as its window, not its turn.
+        const life = background ? new AbortController() : null;
+        /** @type {string} */
+        const taskChatId = chatId || '';
+        let number = slot?.number || 0;
+        if (life) {
+          backgroundTasks.set(taskId, { sessionId, chatId: taskChatId, life });
+          number = slot?.backgroundNumber || nextBackgroundNumber(taskChatId);
+        }
+        const parentSignal = life ? life.signal : abortSignal;
+        /** @type {Record<string, any>} */
+        const task = {
+          id: taskId,
+          title,
+          status: DELEGATED_TASK_STATUS.RUNNING,
+          steps: [],
+          stepCount: 0,
+          ...(taskModel ? { model: taskModel } : {}),
+          ...(number ? { number } : {}),
+          ...(life ? { background: true } : {}),
+        };
+        // The first state goes onto the call's row, as for every task; after
+        // that a task in the background reports through main, since the
+        // turn that started it may be over.
+        let onRow = true;
+        const publish = () => {
+          const shown = normalizeDelegatedTask(task);
+          if (!shown) return;
+          if (onRow) {
+            entry.task = shown;
+            emit(onEvent, CHAT_ENGINE_EVENTS.PROGRESS, createTaskProgressEvent({ callIndex, task: shown }));
+            if (!life) return;
+            onRow = false;
+          }
+          try {
+            onBackgroundTask?.({ type: 'update', sessionId, chatId: taskChatId, task: shown });
+          } catch {
+            // Reporting a step must not end the task.
+          }
+        };
+        const slots = life
+          ? (backgroundSlots.get(sessionId) || backgroundSlots.set(sessionId, createTaskSlots(DELEGATED_TASK_LIMITS.PARALLEL)).get(sessionId))
+          : slot?.slots || null;
+
+        /**
+         * The task from its slot to its end; what the model is to hear of it.
+         * @returns {Promise<{ content: string, cost: ReturnType<typeof mergeSessionCost>, usage?: unknown }>}
+         */
+        const runTask = async () => {
+          // A task without a free slot waits for one; its stop and the chat's
+          // end the wait, and a task that never ran tells the model so.
+          if (slots && !slots.tryTake()) {
+            task.status = DELEGATED_TASK_STATUS.QUEUED;
+            publish();
+            const took = await slots.take([parentSignal, stop.signal]);
+            if (!took) {
+              task.status = DELEGATED_TASK_STATUS.STOPPED;
+              publish();
+              if (parentSignal.aborted) throw createChatAbortError();
+              return {
+                cost: null,
+                content: JSON.stringify({
+                  stopped: true,
+                  message: 'The user stopped this task before it started. Do not start it again unless the user asks for it.',
+                }),
+              };
+            }
+            task.status = DELEGATED_TASK_STATUS.RUNNING;
+          }
+          const startedAt = Date.now();
+          task.startedAt = startedAt;
+          publish();
+          // Cards of the task's steps that wait for the user show on its card.
+          let awaiting = 0;
+          const onAwait = (/** @type {boolean} */ waiting) => {
+            awaiting = Math.max(0, awaiting + (waiting ? 1 : -1));
+            if (awaiting > 0) task.awaiting = true;
+            else delete task.awaiting;
+            publish();
+          };
+          // Of the sub-agent's events only its tool lines reach the card; its
+          // text, phases and the rest stay with it.
+          /** @type {ChatEventSink} */
+          const onTaskEvent = (event) => {
+            if (event?.type !== CHAT_ENGINE_EVENTS.TOOL_LINE) return;
+            const line = /** @type {any} */ (event.payload);
+            if (!line || typeof line.line !== 'string' || !line.line) return;
+            if (line.phase === TOOL_LINE_PHASES.START) {
+              task.current = line.line;
+              task.stepCount += 1;
+              publish();
+            } else if (line.phase === TOOL_LINE_PHASES.DONE) {
+              task.steps.push(typeof line.tool === 'string' && line.tool ? { line: line.line, tool: line.tool } : { line: line.line });
+              if (task.steps.length > DELEGATED_TASK_LIMITS.STEPS) task.steps.shift();
+              delete task.current;
+              publish();
+            }
+          };
+          /** @type {{ value: ReturnType<typeof mergeSessionCost> }} */
+          const taskCost = { value: null };
+          /** @type {any} */
+          let result;
+          try {
+            result = await runSend(
+              {
+                sessionId,
+                payload: {
+                  chatId,
+                  workspaceRoot: payload?.workspaceRoot,
+                  selectedPath: payload?.selectedPath,
+                  selectedIsDirectory: payload?.selectedIsDirectory,
+                  messages: [{ role: 'user', content: prompt }],
+                },
+                onEvent: onTaskEvent,
+              },
+              taskCost,
+              {
+                parentSignal,
+                stopSignal: stop.signal,
+                title,
+                presetId: taskPresetId,
+                taskId,
+                ...(number ? { number } : {}),
+                onAwait,
+              }
+            );
+          } finally {
+            if (slots) slots.give();
+            delete task.awaiting;
+          }
+          if (taskCost.value) task.cost = taskCost.value;
+          delete task.current;
+          task.durationMs = Date.now() - startedAt;
+          if (parentSignal.aborted) {
+            task.status = DELEGATED_TASK_STATUS.STOPPED;
+            publish();
+            throw createChatAbortError();
+          }
+          /** @type {string} */
+          let content;
+          if (stop.signal.aborted || result?.cancelled) {
+            task.status = DELEGATED_TASK_STATUS.STOPPED;
+            content = JSON.stringify({
+              stopped: true,
+              message: 'The user stopped this task before it finished. Do not start it again unless the user asks for it.',
+            });
+          } else if (result?.error) {
+            task.status = DELEGATED_TASK_STATUS.FAILED;
+            const error = result.error;
+            const say = (/** @type {string} */ locale) => (typeof error === 'string'
+              ? error
+              : createTranslator(locale)(error?.key, error?.params));
+            task.error = say(appLocale);
+            content = JSON.stringify({ error: `The task failed: ${say(APP_LOCALES.EN)}` });
+          } else {
+            task.status = DELEGATED_TASK_STATUS.DONE;
+            const answer = typeof result?.content === 'string' ? result.content.trim() : '';
+            const cut = answer.length > DELEGATED_TASK_LIMITS.RESULT_CHARS;
+            const kept = cut ? answer.slice(0, DELEGATED_TASK_LIMITS.RESULT_CHARS) : answer;
+            task.result = kept;
+            content = kept
+              ? (cut ? `${kept}\n\n[The task's answer was cut to ${DELEGATED_TASK_LIMITS.RESULT_CHARS} characters.]` : kept)
+              : JSON.stringify({ error: 'The task ended without an answer.' });
+          }
+          publish();
+          return { content, cost: taskCost.value, usage: result?.usage };
+        };
+
+        if (life) {
+          // The call returns at once; the task reports its end to main, which
+          // books its cost and starts the turn that hands its answer on.
+          void (async () => {
+            /** @type {{ content: string, cost: unknown }} */
+            let ended = { content: '', cost: null };
+            let abandoned = false;
+            try {
+              ended = await runTask();
+            } catch (error) {
+              abandoned = true;
+              if (!isAbortError(error)) console.error('[chat] a task in the background failed:', error);
+              if (task.status === DELEGATED_TASK_STATUS.RUNNING || task.status === DELEGATED_TASK_STATUS.QUEUED) {
+                task.status = DELEGATED_TASK_STATUS.STOPPED;
+              }
+            } finally {
+              taskStops.delete(taskId);
+              backgroundTasks.delete(taskId);
+            }
+            const shown = normalizeDelegatedTask(task);
+            try {
+              if (shown) {
+                onBackgroundTask?.({
+                  type: 'end', sessionId, chatId: taskChatId, task: shown, content: ended.content, cost: ended.cost, abandoned,
+                });
+              }
+            } catch (error) {
+              console.error('[chat] the end of a task in the background was not reported:', error);
+            }
+            try {
+              onRunSettled({ sessionId, chatId: taskChatId });
+            } catch {
+              // Tidying up after a task must not disturb anything else.
+            }
+          })();
+          try {
+            onRunStarted({ sessionId, chatId: taskChatId });
+          } catch {
+            // As for a run: the start of a task is not undone by a listener.
+          }
+          return {
+            content: JSON.stringify({
+              started: true,
+              task_id: taskId,
+              message: 'The task runs in the background. Its answer arrives later as a message of its own, and you '
+                + 'answer it then; do not wait for it, check on it or start it again. Tell the user in a sentence '
+                + 'what you started, then go on with the conversation.',
+            }),
+          };
+        }
+
+        try {
+          const ended = await runTask();
+          if (ended.cost) turnCost.value = mergeSessionCost(turnCost.value, ended.cost);
+          if (ended.usage) requestUsage = mergeUsage(requestUsage, /** @type {any} */ (ended.usage));
+          return { content: ended.content };
+        } finally {
+          taskStops.delete(taskId);
+        }
       }
 
       /**
@@ -2450,7 +2940,7 @@ function createChatEngine({
         /** @type {import('../ports/tool-approval-port').ToolApprovalOutcome} */
         let outcome;
         try {
-          outcome = await approvals.requestApproval({
+          outcome = await requestCard({
             sessionId,
             abortSignal,
             request: {
@@ -2947,17 +3437,22 @@ function createChatEngine({
         const retry = await executeWith(grants);
         const retried = parseToolOutput(retry?.output);
         const retryBlocked = normalizeSandboxBlocked(retry?.sandboxBlocked);
+        const keptProgram = duration === 'workspace' && typeof answer.keptProgram === 'string' ? answer.keptProgram : '';
         entry.sandboxDecision = {
           outcome: 'allowed',
           duration,
           paths: chosen,
+          ...(keptProgram ? { program: keptProgram } : {}),
           retry: {
             exitCode: integerOrNull(retried?.exit_code),
             ...(retryBlocked ? { blocked: retryBlocked } : {}),
           },
         };
         const allowedWhat = describeSandboxEntries(chosen.map((c) => ({ kind: c.kind, target: c.path })));
-        const note = `The user allowed ${allowedWhat} ${SANDBOX_DURATION_TEXT[duration]}, `
+        const how = keptProgram
+          ? `for every run of ${keptProgram} in this workspace (kept as a program allowance)`
+          : SANDBOX_DURATION_TEXT[duration];
+        const note = `The user allowed ${allowedWhat} ${how}, `
           + 'and the command ran a second time. This is the result of that second run'
           + (retryBlocked ? '; the sandbox refused something again, see <sandbox_blocked>.' : '.');
         // The first refusal is on the entry; the retry's goes with the decision.
@@ -2969,10 +3464,10 @@ function createChatEngine({
        * Tool-Nachricht fürs Modell; `endRun` beendet den Lauf ohne weiteren
        * Provider-Request (verfallene Freigabe, Konzept §6).
        *
-       * @param {{ entry: ToolTraceEntry, callIndex: number, toolName: string, args: ToolArguments }} call
+       * @param {{ entry: ToolTraceEntry, callIndex: number, toolName: string, args: ToolArguments, slot?: TaskSlot | null }} call
        * @returns {Promise<ToolCallOutcome>}
        */
-      async function runToolCall({ entry, callIndex, toolName, args }) {
+      async function runToolCall({ entry, callIndex, toolName, args, slot = null }) {
         const policy = await readPolicySnapshot(chatId);
         if (policy.unreadable) {
           return {
@@ -2993,6 +3488,14 @@ function createChatEngine({
         // refused like any other tool below.
         if (toolName === PROPOSE_CONFIG_CHANGE_TOOL && !toolDisabled && configProposals) {
           return proposeConfigChange({ entry, callIndex, args, policy });
+        }
+        // A delegated task runs a second loop of this engine (#264); its
+        // steps go through this function one by one, under the same policy.
+        if (toolName === DELEGATE_TASK_TOOL && !toolDisabled && !sub) {
+          return runDelegatedTask({ entry, callIndex, args, slot });
+        }
+        if (toolName === DELEGATE_TASK_TOOL && sub) {
+          return { content: JSON.stringify({ error: 'A task cannot start tasks of its own; do the work yourself.' }) };
         }
         /** @type {ToolRiskClass[]} */
         let forcedClasses = [];
@@ -3232,6 +3735,8 @@ function createChatEngine({
             // For search_chats (#1315): which chat asks, and whether its turn stays local.
             chatId,
             runsLocally,
+            // The formats `view_image` may hand this model (#1478).
+            imageMediaTypes: modelImageTypes,
           });
           // A command may change a knowledge file of the folder (#1319): what
           // they held before it, to compare once it has run.
@@ -3389,6 +3894,7 @@ function createChatEngine({
             progressEvents: execution.progressEvents,
             fileChanges: execution.fileChanges,
             sandboxBlocked: execution.sandboxBlocked,
+            images: Array.isArray(execution.images) ? execution.images : undefined,
             sensitiveMarker,
           };
         }
@@ -3408,6 +3914,8 @@ function createChatEngine({
 
         emitPhase(onEvent, CHAT_PHASES.WAITING);
         callbacks.reset();
+        // The newest tool images go out, the older ones as a line (#1478).
+        limitToolImages(apiMessages);
         truncateStaleToolOutputs(apiMessages, messageCharLimit);
         // Provider-Bindung sensibler Tool-Nachrichten (Konzept §4): fremder
         // Endpunkt → Inhalt zurückhalten und den Nutzer darauf hinweisen.
@@ -3499,11 +4007,17 @@ function createChatEngine({
           });
         }
 
-        for (let callIndex = 0; callIndex < toolCalls.length; callIndex += 1) {
+        /**
+         * A call of this round, from its tool line to the message the model
+         * gets: started (`prepareCall`), run (`executeCall`) and handed back
+         * (`finishCall`). The steps are apart so that the delegated tasks of a
+         * round can run side by side while their results still go back in
+         * the order the model asked (#1476).
+         *
+         * @param {number} callIndex
+         */
+        const prepareCall = (callIndex) => {
           const toolCall = toolCalls[callIndex];
-          if (abortSignal.aborted) {
-            return returnCancelledChat(onEvent, toolTrace, '', requestUsage, contextUsage, contextBreakdown);
-          }
           const toolName = toolCall.function?.name || 'tool';
           const args = parseToolArguments(toolCall.function?.arguments);
           const entry = tools.buildTraceEntry(toolName, args, traceExtraFor(toolName));
@@ -3517,58 +4031,59 @@ function createChatEngine({
           if (schemaViolations) entry.schema = schemaViolations;
           toolTrace.push(entry);
           emitToolLine(TOOL_LINE_PHASES.START, entry, { callIndex });
-
+          /** @type {string | null} */
+          let refused = null;
           if (!workspaceRoot && needsWorkspace(toolName)) {
-            emitToolLine(TOOL_LINE_PHASES.DONE, entry, { callIndex });
-            apiMessages.push({
-              role: 'tool',
-              tool_call_id: toolCall.id,
-              content: JSON.stringify({
-                error: `No workspace folder open; ${toolName} is unavailable without one.`,
-              }),
+            refused = JSON.stringify({
+              error: `No workspace folder open; ${toolName} is unavailable without one.`,
             });
-            continue;
+          } else if (isUnloadedTool(toolName)) {
+            // Without its schema the model guessed the arguments (#188). Refused
+            // before the policy, so no card asks about a call that cannot run.
+            refused = JSON.stringify({ error: mcpToolNotLoadedError(toolName) });
           }
-          // Without its schema the model guessed the arguments (#188). Refused
-          // before the policy, so no card asks about a call that cannot run.
-          if (isUnloadedTool(toolName)) {
-            emitToolLine(TOOL_LINE_PHASES.DONE, entry, { callIndex });
-            apiMessages.push({
-              role: 'tool',
-              tool_call_id: toolCall.id,
-              content: JSON.stringify({ error: mcpToolNotLoadedError(toolName) }),
-            });
-            continue;
-          }
+          return { toolCall, toolName, args, entry, callIndex, refused };
+        };
 
-          let outcome;
-          try {
-            outcome = await runToolCall({ entry, callIndex, toolName, args });
-            emitProgressPayloads(outcome.progressEvents);
-            // What the call changed (#348): summaries only, the content stays
-            // in main. The done line carries them to the chat's tool row.
-            if (Array.isArray(outcome.fileChanges) && outcome.fileChanges.length) {
-              entry.changes = outcome.fileChanges;
-            }
-            // What the sandbox refused (#792) travels the same way, and what
-            // the user decided on its card.
-            const blocked = normalizeSandboxBlocked(outcome.sandboxBlocked ?? entry.sandboxBlocked);
-            if (blocked) entry.sandboxBlocked = blocked;
-            else delete entry.sandboxBlocked;
-            const decision = normalizeSandboxDecision(entry.sandboxDecision);
-            if (decision) entry.sandboxDecision = decision;
-            else delete entry.sandboxDecision;
-            const liveDecisions = normalizeSandboxLive(entry.sandboxLive);
-            if (liveDecisions) entry.sandboxLive = liveDecisions;
-            else delete entry.sandboxLive;
-            const outsideDecisions = normalizeSandboxOutside(entry.sandboxOutside);
-            if (outsideDecisions) entry.sandboxOutside = outsideDecisions;
-            else delete entry.sandboxOutside;
-          } catch (error) {
-            if (isAbortError(error)) {
-              return returnCancelledChat(onEvent, toolTrace, '', requestUsage, contextUsage, contextBreakdown);
-            }
-            throw error;
+        /**
+         * @param {ReturnType<typeof prepareCall>} prepared
+         * @param {TaskSlot | null} slot
+         * @returns {Promise<ToolCallOutcome>}
+         */
+        const executeCall = async ({ entry, callIndex, toolName, args }, slot) => {
+          const outcome = await runToolCall({ entry, callIndex, toolName, args, slot });
+          emitProgressPayloads(outcome.progressEvents);
+          // What the call changed (#348): summaries only, the content stays
+          // in main. The done line carries them to the chat's tool row.
+          if (Array.isArray(outcome.fileChanges) && outcome.fileChanges.length) {
+            entry.changes = outcome.fileChanges;
+          }
+          // What the sandbox refused (#792) travels the same way, and what
+          // the user decided on its card.
+          const blocked = normalizeSandboxBlocked(outcome.sandboxBlocked ?? entry.sandboxBlocked);
+          if (blocked) entry.sandboxBlocked = blocked;
+          else delete entry.sandboxBlocked;
+          const decision = normalizeSandboxDecision(entry.sandboxDecision);
+          if (decision) entry.sandboxDecision = decision;
+          else delete entry.sandboxDecision;
+          const liveDecisions = normalizeSandboxLive(entry.sandboxLive);
+          if (liveDecisions) entry.sandboxLive = liveDecisions;
+          else delete entry.sandboxLive;
+          const outsideDecisions = normalizeSandboxOutside(entry.sandboxOutside);
+          if (outsideDecisions) entry.sandboxOutside = outsideDecisions;
+          else delete entry.sandboxOutside;
+          return outcome;
+        };
+
+        /**
+         * @param {ReturnType<typeof prepareCall>} prepared
+         * @param {ToolCallOutcome | null} outcome  null for a call refused before it ran
+         */
+        const finishCall = async ({ toolCall, toolName, args, entry, callIndex, refused }, outcome) => {
+          if (refused !== null || !outcome) {
+            emitToolLine(TOOL_LINE_PHASES.DONE, entry, { callIndex });
+            apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: refused ?? '' });
+            return null;
           }
           let content = localizeSystemSkillResult(toolName, args, outcome.content);
           // A best-effort warning for the user (#1011, SEC-4): what the
@@ -3584,11 +4099,26 @@ function createChatEngine({
           if (injectionFlag) entry.injectionFlag = injectionFlag;
           // Cut to the room left in the budget now, not once the total has
           // overflowed (#169); the tool line says so.
-          const capped = capToolOutput(content, toolOutputRoom(apiMessages, messageCharLimit));
+          // What view_image showed (#1478): the image goes with the tool
+          // message, the reference onto the tool line. One that does not fit
+          // the budget stays behind, and the model is told so.
+          const toolImages = Array.isArray(outcome.images) ? outcome.images : [];
+          let imageAttachments = toolImages.map((image) => image.attachment);
+          const room = toolOutputRoom(apiMessages, messageCharLimit);
+          const imageCost = attachmentsCharCost({ attachments: imageAttachments });
+          if (imageCost > 0 && imageCost > room - MIN_TOOL_TEXT_ROOM) {
+            imageAttachments = [];
+            if (typeof content === 'string') {
+              content = `${content}\n[The image was not attached: the context budget of this chat is used up. Start a new chat or look at a smaller region.]`;
+            }
+          }
+          const capped = capToolOutput(content, room - attachmentsCharCost({ attachments: imageAttachments }));
           if (capped) {
             content = capped.content;
             entry.shortened = { originalChars: capped.originalChars, keptChars: capped.keptChars };
           }
+          const viewedImages = normalizeViewedImages(toolImages.map((image) => image.viewed));
+          if (viewedImages.length > 0) entry.images = viewedImages;
           emitToolLine(TOOL_LINE_PHASES.DONE, entry, { callIndex });
           /** @type {LlmMessage} */
           const toolMessage = {
@@ -3596,6 +4126,7 @@ function createChatEngine({
             tool_call_id: toolCall.id,
             content,
           };
+          if (imageAttachments.length > 0) toolMessage.attachments = imageAttachments;
           if (outcome.sensitiveMarker) toolMessage.sensitiveMarker = outcome.sensitiveMarker;
           apiMessages.push(toolMessage);
           if (toolName === LOAD_MCP_TOOLS_TOOL && !outcome.denied) revealTools(args);
@@ -3609,6 +4140,62 @@ function createChatEngine({
               CHAT_ERROR_CODES.PERMISSION
             );
           }
+          return null;
+        };
+
+        // The delegated tasks the model asked for one after another in this
+        // round run side by side, at most PARALLEL at a time (#1476); every
+        // other call runs on its own, in the order it came.
+        const taskSwitchedOff = typeof tools.isSwitchedOff === 'function'
+          ? tools.isSwitchedOff(DELEGATE_TASK_TOOL, disabledNames) === true
+          : disabledNames.includes(DELEGATE_TASK_TOOL);
+        /** @param {number} index */
+        const isTaskCall = (index) => !sub && !taskSwitchedOff
+          && (toolCalls[index]?.function?.name || '') === DELEGATE_TASK_TOOL;
+
+        for (let callIndex = 0; callIndex < toolCalls.length;) {
+          if (abortSignal.aborted) {
+            return returnCancelledChat(onEvent, toolTrace, '', requestUsage, contextUsage, contextBreakdown);
+          }
+          let batchEnd = callIndex + 1;
+          if (isTaskCall(callIndex)) {
+            while (batchEnd < toolCalls.length && isTaskCall(batchEnd)) batchEnd += 1;
+          }
+          const batch = [];
+          for (let index = callIndex; index < batchEnd; index += 1) batch.push(prepareCall(index));
+          /** @type {Array<ToolCallOutcome | null>} */
+          let outcomes;
+          try {
+            if (batch.length === 1) {
+              outcomes = [batch[0].refused !== null ? null : await executeCall(batch[0], null)];
+            } else {
+              const slots = createTaskSlots(DELEGATED_TASK_LIMITS.PARALLEL);
+              // Tasks in the background take their numbers in the order asked,
+              // before their calls run side by side (#1475).
+              const inBackground = typeof onBackgroundTask === 'function' && !!chatId;
+              const settled = await Promise.allSettled(batch.map((prepared, index) => (prepared.refused !== null
+                ? Promise.resolve(null)
+                : executeCall(prepared, {
+                  number: index + 1,
+                  slots,
+                  ...(inBackground && prepared.args?.background === true ? { backgroundNumber: nextBackgroundNumber(chatId || '') } : {}),
+                }))));
+              const failed = settled.find((one) => one.status === 'rejected' && isAbortError(one.reason))
+                || settled.find((one) => one.status === 'rejected');
+              if (failed && failed.status === 'rejected') throw failed.reason;
+              outcomes = settled.map((one) => (one.status === 'fulfilled' ? one.value : null));
+            }
+          } catch (error) {
+            if (isAbortError(error)) {
+              return returnCancelledChat(onEvent, toolTrace, '', requestUsage, contextUsage, contextBreakdown);
+            }
+            throw error;
+          }
+          for (let index = 0; index < batch.length; index += 1) {
+            const ended = await finishCall(batch[index], outcomes[index]);
+            if (ended) return ended;
+          }
+          callIndex = batchEnd;
         }
       }
 
@@ -3624,7 +4211,8 @@ function createChatEngine({
         CHAT_ERROR_CODES.INTERNAL
       );
     } finally {
-      if (activeRuns.get(key)?.controller === abortController) {
+      releaseSub?.();
+      if (!sub && activeRuns.get(key)?.controller === abortController) {
         activeRuns.delete(key);
         try {
           onRunSettled({ sessionId, chatId });
@@ -3768,7 +4356,7 @@ function createChatEngine({
     return { taskKind, ...rest };
   }
 
-  return { send, abort, runningChatIds, generateTitle, classifyTaskKind, sessionGrants };
+  return { send, abort, stopTask, stopBackgroundTasks, runningChatIds, generateTitle, classifyTaskKind, sessionGrants };
 }
 
 module.exports = {

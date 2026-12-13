@@ -137,10 +137,16 @@ function createProviderLlmAdapter({
    * `chatId`: the chat the round is for; without it, the chat on screen.
    * @type {LlmPort['resolveChatTarget']}
    */
-  async function resolveChatTarget({ chatId } = {}) {
+  async function resolveChatTarget({ chatId, presetId } = {}) {
     const config = await llmConfigStore.readLLMConfig();
+    // A delegated task may run on another entry of the menu (#1477); one
+    // that is gone or switched off leaves the task on the chat's model.
+    const chosen = typeof presetId === 'string' && presetId
+      && menuEntries(config).some((entry) => entry.presetId === presetId)
+      ? presetId
+      : null;
     // A chat off screen keeps its own model rather than the screen's (§7.3).
-    const own = await readOwnPreset(chatId);
+    const own = chosen || await readOwnPreset(chatId);
     const raw = llmConfigStore.resolveChatModelTarget(own ? { ...config, activePresetId: own } : config);
     const provider = providerRuntime.getProvider(raw.providerId);
     if (!provider) {
@@ -149,7 +155,35 @@ function createProviderLlmAdapter({
         code: CHAT_ERROR_CODES.INVALID,
       });
     }
-    return toTarget(raw, await readOwnLevel(chatId), storedConnectionFor(config, raw, provider));
+    // The chat's own reasoning level belongs to the chat's model, not to another entry.
+    const level = chosen ? null : await readOwnLevel(chatId);
+    return toTarget(raw, level, storedConnectionFor(config, raw, provider));
+  }
+
+  /**
+   * The entries switched on for the chat's model menu, each with the model it
+   * runs (#1477). Entries of an unknown provider are left out.
+   *
+   * @param {Record<string, any>} config
+   * @returns {Array<{ presetId: string, model: string }>}
+   */
+  function menuEntries(config) {
+    const presets = Array.isArray(config?.presets) ? config.presets : [];
+    /** @type {Array<{ presetId: string, model: string }>} */
+    const out = [];
+    for (const preset of presets) {
+      if (!preset || typeof preset.id !== 'string' || !preset.id || preset.menuVisible === false) continue;
+      const provider = providerRuntime.getProvider(preset.providerId);
+      if (!provider) continue;
+      const model = (typeof preset.model === 'string' ? preset.model.trim() : '') || provider.defaultModel || '';
+      if (model) out.push({ presetId: preset.id, model });
+    }
+    return out;
+  }
+
+  /** @type {NonNullable<LlmPort['listMenuModels']>} */
+  async function listMenuModels() {
+    return menuEntries(await llmConfigStore.readLLMConfig());
   }
 
   /**
@@ -339,6 +373,7 @@ function createProviderLlmAdapter({
 
   return {
     resolveChatTarget,
+    listMenuModels,
     reasoningLevelsFor: reasoningLevelsForChat,
     describePreset,
     validateTarget,

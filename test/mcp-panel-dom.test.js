@@ -966,3 +966,88 @@ test('the import preview shows a remote server by its address and flags its secr
   assert.equal(row.querySelector('.mcp-import__cmd').textContent, 'https://mcp.example.com/mcp');
   assert.match(row.textContent, /Authorization will be stored encrypted/);
 });
+
+// --- The sandbox of a local server (#1272) ---
+
+test('every local row says whether it is isolated, in words and with the shield (#1272)', async () => {
+  const daten = katalog();
+  daten.servers.push({
+    id: 'pg', label: 'Postgres', command: 'docker', args: ['run', '-i', 'mcp/postgres'], cwd: null, enabled: true, disabledTools: [], env: [],
+  });
+  daten.connections[0].isolation = { isolated: true, reason: '', refusedHosts: [], refusedFiles: [] };
+  daten.connections[1].isolation = { isolated: false, reason: 'off', refusedHosts: [], refusedFiles: [] };
+  await mount({}, daten);
+  const [github, files, pg] = rows().map((row) => row.querySelector('.mcp-isolation'));
+  assert.equal(github.textContent, 'Isolated');
+  assert.ok(!github.classList.contains('mcp-isolation--off'));
+  assert.equal(files.textContent, 'Not isolated · switched off for this server');
+  assert.ok(files.classList.contains('mcp-isolation--off'));
+  assert.equal(files.querySelectorAll('svg path').length, 2, 'the struck-through shield');
+  // No status from main yet: the settings decide.
+  assert.equal(pg.textContent, 'Not isolated · runs in a container');
+});
+
+test('a refused host is named on the row, and "Allow host…" puts it into the dialog, unsaved (#1272)', async () => {
+  const daten = katalog();
+  daten.connections[0].isolation = { isolated: true, reason: '', refusedHosts: ['api.github.com:443'], refusedFiles: [] };
+  const { calls } = await mount({}, daten);
+  const box = rows()[0].querySelector('.mcp-row__refused');
+  assert.match(box.textContent, /refused a connection to api\.github\.com\./);
+  box.querySelector('[data-mcp-action="allow-host"]').click();
+  await flush();
+  assert.ok(dialogOffen());
+  const hosts = [...document.querySelectorAll('#mcp-host-list code')].map((c) => c.textContent);
+  assert.deepEqual(hosts, ['registry.npmjs.org', 'api.github.com']);
+  document.getElementById('btn-mcp-server-save').click();
+  await flush();
+  const [, payload] = calls.find(([kind]) => kind === 'save');
+  assert.deepEqual(payload.sandbox, { enabled: true, hosts: ['api.github.com'], folders: [] });
+});
+
+test('switching the sandbox off says what that means; a host that is none is refused by name (#1272)', async () => {
+  const { calls } = await mount();
+  rows()[0].querySelector('[data-mcp-action="edit"]').click();
+  await flush();
+  const state = document.getElementById('mcp-sandbox-state');
+  assert.doesNotMatch(state.textContent, /Not isolated/);
+  const host = document.getElementById('mcp-field-host');
+  host.value = 'not a host';
+  document.getElementById('btn-mcp-host-add').click();
+  assert.match(document.getElementById('mcp-host-error').textContent, /“not a host” is not a host name/);
+
+  const sw = document.getElementById('mcp-field-sandbox');
+  sw.checked = false;
+  sw.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.match(state.textContent, /^Not isolated: the server runs with your full rights/);
+  assert.ok(state.querySelector('.mcp-sandbox__warning svg'));
+  assert.equal(host.disabled, true);
+  document.getElementById('btn-mcp-server-save').click();
+  await flush();
+  const [, payload] = calls.find(([kind]) => kind === 'save');
+  assert.equal(payload.sandbox.enabled, false);
+});
+
+test('the server switch sends the stored sandbox along, so a switch never narrows it (#1272)', async () => {
+  const daten = katalog();
+  daten.servers[0].sandbox = { enabled: true, hosts: ['api.github.com'], folders: ['/srv/data'] };
+  const { calls } = await mount({}, daten);
+  const toggle = rows()[0].querySelector('[data-mcp-action="switch"]');
+  toggle.checked = false;
+  toggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await flush();
+  const [, payload] = calls.find(([kind]) => kind === 'save');
+  assert.deepEqual(payload.sandbox, { enabled: true, hosts: ['api.github.com'], folders: ['/srv/data'] });
+});
+
+test('a folder comes from the native picker and is checked in main (#1272)', async () => {
+  const { calls } = await mount({ chooseAllowanceFolder: async () => ({ ok: true, path: '/srv/data' }) });
+  rows()[0].querySelector('[data-mcp-action="edit"]').click();
+  await flush();
+  document.getElementById('btn-mcp-folder-add').click();
+  await flush();
+  assert.deepEqual([...document.querySelectorAll('#mcp-folder-list code')].map((c) => c.textContent), ['/srv/data']);
+  document.getElementById('btn-mcp-server-save').click();
+  await flush();
+  const [, payload] = calls.find(([kind]) => kind === 'save');
+  assert.deepEqual(payload.sandbox.folders, ['/srv/data']);
+});

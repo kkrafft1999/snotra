@@ -417,6 +417,8 @@
         <!-- The list is redrawn as a whole; announcing it would read the conversation out again (#592). A turn's outcome is said here. -->
         <p id="chat-announcer" class="sr-only" role="status" aria-live="polite"></p>
         <div id="chat-hint" class="hidden"></div>
+        <!-- Tasks in the background (#1475): filled by BackgroundTasksBar.js while the chat on screen has one going. -->
+        <div id="chat-tasks-bar" class="chat-tasks-bar" hidden></div>
         <div id="chat-input-row">
           <ul id="chat-mention-menu" class="chat-mention-menu hidden" role="listbox" aria-label="Files and folders in the project" data-i18n-attr="aria-label:chat.mentionMenu"></ul>
           <ul id="chat-skill-menu" class="chat-mention-menu hidden" role="listbox" aria-label="Available skills" data-i18n-attr="aria-label:chat.skillMenu"></ul>
@@ -718,6 +720,24 @@
             <ul id="pref-model-list" class="settings-pref-list" aria-labelledby="heading-pref-models"></ul>
 
             <p id="pref-list-empty" class="settings-empty-hint hidden" data-i18n="settings.models.empty">No entries yet &ndash; open &ldquo;Add model&rdquo;.</p>
+
+            <!-- The model delegated tasks run on (#1477). -->
+            <div class="settings-tools-card delegate-model" id="settings-delegate-model-card">
+              <div class="settings-help-heading">
+                <h3 class="settings-subsection-title" id="heading-delegate-model" data-i18n="settings.delegateModel.heading">Delegated tasks</h3>
+                <button type="button" class="settings-help" data-manual-help="delegateModel" aria-label="Help">?</button>
+              </div>
+              <p class="modal-hint" id="delegate-model-hint" data-i18n="settings.delegateModel.hint">Tasks the chat hands to a sub-agent run on this model. A smaller one is often enough for searching and reading, and costs less.</p>
+              <div class="modal-field-group">
+                <label for="select-delegate-model" class="modal-field-label eyebrow-row" data-i18n="settings.delegateModel.label">Model</label>
+                <select id="select-delegate-model" class="modal-input" aria-describedby="delegate-model-hint"></select>
+              </div>
+              <div class="settings-switch-row">
+                <label for="input-delegate-model-choice" class="settings-switch-row__label" data-i18n="settings.delegateModel.choice">Let the chat pick another model per task</label>
+                <input type="checkbox" role="switch" class="ds-switch" id="input-delegate-model-choice" aria-describedby="delegate-model-choice-hint">
+              </div>
+              <p class="modal-hint" id="delegate-model-choice-hint" data-i18n="settings.delegateModel.choice.hint">Only from the models switched on above. Off: every task runs on the model chosen here.</p>
+            </div>
 
             <div class="settings-tools-card model-prices" id="settings-model-prices-card">
               <div class="settings-help-heading">
@@ -1073,9 +1093,10 @@
               <div class="settings-mcp-warning">
                 <span class="settings-mcp-warning__mark" aria-hidden="true">!</span>
                 <p data-i18n-html="settings.mcp.warning">
-                  <strong>An MCP server is somebody else&rsquo;s code.</strong> A local one is started on your
-                  machine and runs with your full rights, outside the sandbox; a remote one receives whatever the model sends it. Out of
-                  the box none is entered &mdash; nothing runs by itself. Only enter servers whose origin you know.
+                  <strong>An MCP server is somebody else&rsquo;s code.</strong> On macOS and Linux a local one runs in
+                  the sandbox: it reaches only the hosts in its dialog and writes only to its own folder. On Windows, in a container,
+                  or with the sandbox switched off for it, it runs with your full rights. A remote one receives whatever the model
+                  sends it. Out of the box none is entered &mdash; nothing runs by itself. Only enter servers whose origin you know.
                 </p>
               </div>
               <p id="settings-mcp-error" class="modal-warning hidden" role="alert"></p>
@@ -1517,6 +1538,32 @@
                   To rename it or store it in plain text, enter the value again.
                 </p>
               </div>
+              <!-- Where the server runs (#1272): the switch, the hosts its own proxy lets
+                   through, the folders it may write besides its own. -->
+              <fieldset id="mcp-sandbox" class="mcp-sandbox">
+                <legend class="modal-field-label" data-i18n="mcpDialog.sandbox.legend">Sandbox</legend>
+                <div class="settings-switch-row mcp-sandbox__switch">
+                  <label for="mcp-field-sandbox" class="settings-switch-row__label" data-i18n="mcpDialog.sandbox.switch">Run in the sandbox</label>
+                  <input type="checkbox" role="switch" id="mcp-field-sandbox" class="ds-switch" aria-describedby="mcp-sandbox-state">
+                </div>
+                <div id="mcp-sandbox-state" class="mcp-sandbox__state"></div>
+                <div id="mcp-sandbox-details" class="mcp-sandbox__details">
+                  <span class="modal-field-label" id="heading-mcp-hosts" data-i18n="mcpDialog.sandbox.hosts">Allowed hosts</span>
+                  <ul id="mcp-host-list" class="mcp-sandbox__list" aria-labelledby="heading-mcp-hosts"></ul>
+                  <div class="mcp-sandbox__add">
+                    <input type="text" id="mcp-field-host" class="modal-input modal-input--mono" placeholder="api.example.com"
+                      data-i18n-attr="aria-label:mcpDialog.sandbox.hostInput"
+                      aria-label="Host to allow" autocomplete="off" spellcheck="false">
+                    <button type="button" id="btn-mcp-host-add" class="btn-secondary btn-compact" data-i18n="mcpDialog.sandbox.addHost">Add host</button>
+                  </div>
+                  <p id="mcp-host-error" class="modal-warning hidden" role="alert"></p>
+                  <span class="modal-field-label" id="heading-mcp-folders" data-i18n="mcpDialog.sandbox.folders">Extra folders</span>
+                  <ul id="mcp-folder-list" class="mcp-sandbox__list" aria-labelledby="heading-mcp-folders"></ul>
+                  <button type="button" id="btn-mcp-folder-add" class="btn-secondary btn-compact mcp-sandbox__folder-add" data-i18n="mcpDialog.sandbox.addFolder">Add folder…</button>
+                  <p id="mcp-folder-error" class="modal-warning hidden" role="alert"></p>
+                  <p class="modal-hint" data-i18n="mcpDialog.sandbox.widenHint">Adding a host or a folder asks for your confirmation. A refused host shows up in the server&rsquo;s status.</p>
+                </div>
+              </fieldset>
             </div>
             <!-- Filled only while a save would switch the server off (#341); a live
                  region announces what is put into it, not what is unhidden. -->

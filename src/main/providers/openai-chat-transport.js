@@ -50,6 +50,7 @@
  */
 
 const { imageAttachmentsOf, toDataUrl } = require('../../shared/contracts/attachments');
+const { liftToolImages } = require('./tool-images');
 const { createMessage } = require('../../shared/contracts/message');
 const { FINISH_REASONS, finishReasonOf } = require('../../shared/contracts/finish-reason');
 const { isMaxOutputTokens } = require('../../shared/contracts/settings');
@@ -82,7 +83,9 @@ const {
 function translateMessagesToChatCompletions(messages, { supportsImages = false } = {}) {
   /** @type {Array<Record<string, unknown>>} */
   const out = [];
-  for (const m of messages) {
+  // A tool message takes only text here: an image view_image read goes out
+  // as a user message after the tool results (#1478).
+  for (const m of supportsImages ? liftToolImages(messages) : messages) {
     if (m.role === 'system' || m.role === 'user') {
       const textContent = typeof m.content === 'string' ? m.content : '';
       const images = supportsImages && m.role === 'user' ? imageAttachmentsOf(m) : [];

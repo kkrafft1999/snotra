@@ -41,6 +41,9 @@ Streamable HTTP) · built-in workspace tools · any CLI on your machine
 - **The folder is the workspace.** You open one folder; the file tree stays in
   view, and the chat works inside it. Files the agent writes show up as it
   writes them.
+- **It checks its own visual work.** With a model that understands images, it
+  can look at a screenshot it took, an image it generated or a diagram in the
+  folder — and fix what it sees, without you pasting the picture back.
 - **It asks before it acts.** In the default mode, *Smart*, reading runs without
   asking; changing a file or touching a sensitive one asks first. Running
   commands is switched off until you switch it on, and then every command gets
@@ -55,6 +58,15 @@ Streamable HTTP) · built-in workspace tools · any CLI on your machine
   guessing. When a skill or tool that is off would help, it can suggest
   switching it on for the chat — on a card you accept or decline; your
   settings stay as they are.
+- **Big jobs go to a sub-agent.** For a self-contained job — reading through a
+  set of files, say — the model can hand the work to a sub-agent with its own
+  conversation. Only the result comes back into the chat, so long reads don't
+  fill its context. The job gets a card of its own with its current step, time
+  and cost; *Stop task* ends only the job, not the chat. Several jobs run side
+  by side, and a long one can run in the background while you go on chatting —
+  its answer comes back on its own once it is done. The sub-agent has the
+  chat's tools, mode and approval cards
+  ([manual](https://docs.snotra-ai.dev/chatting/delegate-tasks/)).
 - **Your models, your keys.** Cloud and local models sit side by side in one
   list; you switch per conversation. Keys are stored with the operating
   system's encryption. Next to the token counter, each chat shows what it has

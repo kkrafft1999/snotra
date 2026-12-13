@@ -89,6 +89,7 @@ const ATTACHMENT_FILE_RE = /^[0-9a-f]{32,64}\.(?:png|jpg|gif|webp)$/;
 const MAX_IMAGE_ATTACHMENT_BYTES = LIMITS.MAX_IMAGE_ATTACHMENT_BYTES;
 const MAX_IMAGES_PER_MESSAGE = LIMITS.MAX_IMAGES_PER_MESSAGE;
 const MAX_IMAGE_EDGE_PX = LIMITS.MAX_IMAGE_EDGE_PX;
+const MAX_TOOL_IMAGES_PER_REQUEST = LIMITS.MAX_TOOL_IMAGES_PER_REQUEST;
 
 /**
  * Grobe Kosten eines Bildes fuer die Verlaufs-Fensterung. Die Fensterung
@@ -314,6 +315,98 @@ function imageFormatNames(mediaTypes) {
 }
 
 /**
+ * An image a tool handed the model (#1478), as the tool line keeps it: the
+ * file in the chat's attachment store (absent when it could not be stored),
+ * the workspace path it came from, the size that was sent and the part of the
+ * original that was shown. Everything else is dropped — a trace entry is
+ * written by main but read back from a file on disk.
+ *
+ * @typedef {Object} ViewedImage
+ * @property {'image'} kind
+ * @property {string} mediaType
+ * @property {string} path  the path the model asked for, as it wrote it
+ * @property {string} [file]  name of the file in the attachment store
+ * @property {number} [bytes]
+ * @property {number} [width]  of what was sent
+ * @property {number} [height]
+ * @property {{ x: number, y: number, width: number, height: number }} [region]  of the original
+ */
+
+/** @param {unknown} value */
+function positiveInt(value) {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 && n <= 1_000_000 ? n : 0;
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {ViewedImage|null}
+ */
+function normalizeViewedImage(raw) {
+  if (!isRecord(raw)) return null;
+  if (raw.kind !== undefined && raw.kind !== ATTACHMENT_KINDS.IMAGE) return null;
+  const mediaType = typeof raw.mediaType === 'string' ? raw.mediaType.trim().toLowerCase() : '';
+  const imagePath = typeof raw.path === 'string' ? raw.path.trim().slice(0, 1024) : '';
+  if (!isImageMediaType(mediaType) || !imagePath) return null;
+  /** @type {ViewedImage} */
+  const out = { kind: ATTACHMENT_KINDS.IMAGE, mediaType, path: imagePath };
+  if (isAttachmentFileName(raw.file) && attachmentMediaTypeForFile(raw.file) === mediaType) out.file = raw.file;
+  const bytes = positiveInt(raw.bytes);
+  if (bytes) out.bytes = bytes;
+  const width = positiveInt(raw.width);
+  const height = positiveInt(raw.height);
+  if (width && height) {
+    out.width = width;
+    out.height = height;
+  }
+  if (isRecord(raw.region)) {
+    const region = raw.region;
+    const x = Number(region.x);
+    const y = Number(region.y);
+    const w = positiveInt(region.width);
+    const h = positiveInt(region.height);
+    if (Number.isInteger(x) && x >= 0 && Number.isInteger(y) && y >= 0 && w && h) out.region = { x, y, width: w, height: h };
+  }
+  return out;
+}
+
+/**
+ * The images of one tool call, at most as many as one request may carry.
+ *
+ * @param {unknown} list
+ * @returns {ViewedImage[]}
+ */
+function normalizeViewedImages(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(normalizeViewedImage).filter((image) => image !== null).slice(0, LIMITS.MAX_TOOL_IMAGES_PER_REQUEST);
+}
+
+/**
+ * "shots/page.png, region x=0 y=0 1440×2000" — how a viewed image is named to
+ * the model, in the line next to it and in the placeholder that replaces it.
+ *
+ * @param {{ path?: unknown, region?: { x: number, y: number, width: number, height: number } }} image
+ */
+function viewedImageLabel(image) {
+  const imagePath = typeof image?.path === 'string' ? image.path : '';
+  const region = image?.region;
+  if (!region) return imagePath;
+  return `${imagePath}, region x=${region.x} y=${region.y} ${region.width}×${region.height}`;
+}
+
+/**
+ * What stands in for a tool image that no longer goes out with the request
+ * (#1478): older than the newest MAX_TOOL_IMAGES_PER_REQUEST, or pushed out by
+ * the context budget. Model channel, so English (#276).
+ *
+ * @param {unknown} label  the attachment's `name`
+ */
+function toolImagePlaceholder(label) {
+  const name = typeof label === 'string' && label.trim() ? label.trim() : 'an image';
+  return `[image viewed: ${name} — no longer attached; call view_image again to look at it]`;
+}
+
+/**
  * Data-URL zur Anzeige im Renderer bzw. fuer die OpenAI-Responses-API.
  *
  * @param {{ mediaType?: string, dataBase64?: string }|null|undefined} attachment
@@ -328,6 +421,7 @@ module.exports = {
   MAX_IMAGE_ATTACHMENT_BYTES,
   MAX_IMAGES_PER_MESSAGE,
   MAX_IMAGE_EDGE_PX,
+  MAX_TOOL_IMAGES_PER_REQUEST,
   IMAGE_ATTACHMENT_MEDIA_TYPES,
   IMAGE_ATTACHMENT_CHAR_COST,
   ATTACHMENT_FILE_RE,
@@ -346,5 +440,9 @@ module.exports = {
   IMAGE_ATTACHMENT_FORMAT_NAMES,
   providerImageMediaTypes,
   imageFormatNames,
+  normalizeViewedImage,
+  normalizeViewedImages,
+  viewedImageLabel,
+  toolImagePlaceholder,
   toDataUrl,
 };

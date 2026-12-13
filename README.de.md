@@ -41,6 +41,10 @@ Streamable HTTP) · eingebauten Workspace-Werkzeugen · jedem CLI auf deinem Rec
 - **Der Ordner ist der Arbeitsplatz.** Du öffnest einen Ordner; der Dateibaum
   bleibt im Blick, und der Chat arbeitet darin. Dateien, die der Agent
   schreibt, erscheinen, während er sie schreibt.
+- **Er prüft seine Arbeit am Bild selbst.** Mit einem Modell, das Bilder
+  versteht, sieht er sich einen Screenshot, den er gemacht hat, ein erzeugtes
+  Bild oder ein Diagramm im Ordner an – und korrigiert, was er sieht, ohne dass
+  du das Bild zurückkopierst.
 - **Er fragt, bevor er handelt.** Im Standardmodus *Intelligent* liest er, ohne zu
   fragen; eine Datei ändern oder eine sensible anfassen fragt vorher. Befehle
   ausführen ist aus, bis du es einschaltest, und dann bekommt jeder Befehl
@@ -55,6 +59,16 @@ Streamable HTTP) · eingebauten Workspace-Werkzeugen · jedem CLI auf deinem Rec
   statt zu raten. Würde ein ausgeschalteter Skill oder ein Tool helfen, kann es
   vorschlagen, ihn für den Chat einzuschalten – auf einer Karte, die du annimmst
   oder ablehnst; deine Einstellungen bleiben, wie sie sind.
+- **Große Aufgaben gehen an einen Sub-Agenten.** Eine abgeschlossene Aufgabe –
+  etwa eine Reihe von Dateien durchzulesen – kann das Modell an einen
+  Sub-Agenten mit eigenem Gesprächsverlauf abgeben. In den Chat kommt nur das
+  Ergebnis zurück, lange Lesestrecken füllen also nicht seinen Kontext. Die
+  Aufgabe bekommt eine eigene Karte mit aktuellem Schritt, Zeit und Kosten;
+  *Aufgabe stoppen* beendet nur die Aufgabe, nicht den Chat. Mehrere Aufgaben
+  laufen nebeneinander, und eine lange kann im Hintergrund laufen, während du
+  weiterchattest – ihre Antwort kommt von selbst zurück, sobald sie fertig ist.
+  Der Sub-Agent hat die Tools, den Modus und die Freigabekarten des Chats
+  ([Handbuch](https://docs.snotra-ai.dev/de/chatting/delegate-tasks/)).
 - **Deine Modelle, deine Schlüssel.** Cloud- und lokale Modelle stehen in einer
   Liste nebeneinander; du wechselst je Unterhaltung. Schlüssel liegen in der
   Verschlüsselung des Betriebssystems. Neben dem Token-Zähler zeigt jeder Chat,

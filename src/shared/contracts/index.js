@@ -145,6 +145,7 @@ const {
   createDeltaEvent,
   createToolLineEvent,
   createPhaseEvent,
+  createTaskProgressEvent,
   createReasoningEvent,
   createRunEndEvent,
   createWorkspaceFileWrittenEvent,
@@ -164,6 +165,12 @@ const {
   INJECTION_FLAG_SOURCES,
   normalizeInjectionFlag,
 } = require('./injection-flag');
+const {
+  DELEGATE_TASK_TOOL,
+  DELEGATED_TASK_LIMITS,
+  DELEGATED_TASK_STATUS,
+  normalizeDelegatedTask,
+} = require('./delegated-task');
 const {
   createWorkspaceTreeChangedEvent,
   MAX_TREE_CHANGED_DIRECTORIES,
@@ -255,6 +262,8 @@ const {
   IMAGE_ATTACHMENT_FORMAT_NAMES,
   providerImageMediaTypes,
   imageFormatNames,
+  normalizeViewedImages,
+  viewedImageLabel,
   toDataUrl,
 } = require('./attachments');
 const {
@@ -319,7 +328,11 @@ const {
   normalizeMcpToolCatalogEntry,
   normalizeMcpToolCatalog,
   createMcpConnectionStatus,
+  normalizeMcpSandbox,
+  MCP_ISOLATION_REASONS,
+  isMcpContainerCommand,
 } = require('./mcp');
+const { registryHostsFor } = require('../runtime/sandbox-domains');
 const {
   MCP_IMPORT_MAX_SERVERS,
   parseMcpServersBlock,
@@ -515,6 +528,7 @@ module.exports = {
   createDeltaEvent,
   createToolLineEvent,
   createPhaseEvent,
+  createTaskProgressEvent,
   createReasoningEvent,
   createRunEndEvent,
   createWorkspaceFileWrittenEvent,
@@ -527,6 +541,10 @@ module.exports = {
   INJECTION_SIGNAL_KINDS,
   INJECTION_FLAG_SOURCES,
   normalizeInjectionFlag,
+  DELEGATE_TASK_TOOL,
+  DELEGATED_TASK_LIMITS,
+  DELEGATED_TASK_STATUS,
+  normalizeDelegatedTask,
   createPermissionProgressEvent,
   isChatErrorCode,
   isChatPhase,
@@ -600,6 +618,8 @@ module.exports = {
   IMAGE_ATTACHMENT_FORMAT_NAMES,
   providerImageMediaTypes,
   imageFormatNames,
+  normalizeViewedImages,
+  viewedImageLabel,
   toDataUrl,
   PROVIDER_CAPABILITIES,
   CAPABILITY_LIMITS,
@@ -651,6 +671,10 @@ module.exports = {
   MCP_TIMEOUTS,
   isValidMcpServerId,
   isMcpTransport,
+  normalizeMcpSandbox,
+  MCP_ISOLATION_REASONS,
+  isMcpContainerCommand,
+  registryHostsFor,
   isMcpConnectionState,
   validateMcpServerConfig,
   normalizeMcpServerConfig,

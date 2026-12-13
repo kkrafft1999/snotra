@@ -23,6 +23,7 @@ const {
   isConfigToolGroup,
 } = require('../../shared/contracts/chat-configuration');
 const { TOOL_CATEGORIES, isToolCategory } = require('../../shared/contracts/tool-categories');
+const { DELEGATE_TASK_TOOL, DELEGATED_TASK_LIMITS } = require('../../shared/contracts/delegated-task');
 const {
   TOOL_APPROVAL_VERBS,
   TOOL_APPROVAL_WARNINGS,
@@ -63,6 +64,7 @@ const {
 const { LOCALES, createTranslator, normalizeLocale } = require('../../shared/i18n');
 const { fillUiQuotes } = require('../../shared/i18n/ui-quotes');
 const { createGenerateImageTool } = require('./generate-image-tool');
+const { createViewImageTool } = require('./view-image-tool');
 const { createSearchChatsTool } = require('./search-chats-tool');
 const {
   TOOL_RISK_CLASSES,
@@ -103,7 +105,11 @@ function toDisabledNameSet(disabledNames) {
  * are the MCP tools whose schema the run has loaded with `load_tools` (#188).
  * @typedef {{ allowedNames?: string[] | null, disabledNames?: string[] | null, workspaceOpen?: boolean,
  *   skillNames?: string[] | null, ruleNames?: Array<{ name: string, level: string }> | null,
- *   revealedNames?: string[] | null }} OfferOptions
+ *   revealedNames?: string[] | null, imagesAccepted?: boolean | null,
+ *   delegateModels?: string[] | null }} OfferOptions
+ *
+ * `delegateModels`: the models `delegate_task` may name for one task (#1477),
+ * only where the user allowed the chat's model to pick one.
  */
 
 /** Longest catalog line text for a deferred MCP tool, in characters (#188). */
@@ -206,6 +212,9 @@ function createToolRegistry(initialDefinitions = []) {
       requiresSkills: definition.requiresSkills === true,
       // Standard false: `load_rule` has nothing to load without a rules file (#1275).
       requiresRules: definition.requiresRules === true,
+      // Standard false: `view_image` hands the model an image, so it is only
+      // offered while the chat's model takes images (#1478).
+      requiresImageInput: definition.requiresImageInput === true,
       // Standard false: a read tool that also takes `skill:<name>/…` paths
       // (#429). Without an open folder it is still offered while a skill is
       // switched on — it then reaches the skill folders and nothing else. No
@@ -340,6 +349,7 @@ function createToolRegistry(initialDefinitions = []) {
     workspaceOpen = true,
     skillNames = null,
     ruleNames = null,
+    imagesAccepted = null,
   } = {}) {
     // Kein `skillNames` heisst „nicht gesagt" und nicht „keine" — sonst waeren
     // alle Aufrufer ohne Skill-Kontext (Tests, Katalog) ploetzlich skilllos.
@@ -369,6 +379,11 @@ function createToolRegistry(initialDefinitions = []) {
     // The same for `load_rule` (#1275): no `ruleNames` means "not said".
     if (Array.isArray(ruleNames) && ruleNames.length === 0 && definition.requiresRules === true) {
       return TOOL_OFFER_REASONS.NO_RULE;
+    }
+    // A text-only model has no use for an image (#1478). No `imagesAccepted`
+    // means "not said", as with `skillNames`: the catalog and the tests.
+    if (imagesAccepted === false && definition.requiresImageInput === true) {
+      return TOOL_OFFER_REASONS.NO_IMAGE_INPUT;
     }
     return null;
   }
@@ -979,6 +994,8 @@ function rememberRequest(args, workspaceRoot) {
  *   documentText?: { runExtractDocumentTextTool: (args: import('../ports/tool-port').ToolArguments,
  *     workspaceRoot: string | null | undefined, options: object) => Promise<string> } | null,
  *   imageGeneration?: import('../ports/image-generation-port').ImageGenerationPort | null,
+ *   imageProcessing?: import('../ports/image-processing-port').ImageProcessingPort | null,
+ *   imageStore?: import('../ports/tool-image-store-port').ToolImageStorePort | null,
  *   configuration?: { describeForModel: (input: { workspaceRoot?: string | null, chatSkillNames: string[],
  *     overrides?: import('../../shared/contracts/chat-configuration').ChatConfigOverrides | null,
  *     canPropose: boolean }) => Promise<unknown> } | null,
@@ -1000,6 +1017,10 @@ function createWorkspaceToolRegistry({
   rules = null,
   documentText = null,
   imageGeneration = null,
+  /** Cuts and scales an image for `view_image` (#1478), see image-processing-adapter.js. */
+  imageProcessing = null,
+  /** Keeps the image `view_image` showed with the chat (#1478), see chat-attachment-store.js. */
+  imageStore = null,
   /** Reads the chat's skills and tools for `get_configuration` (#773). */
   configuration = null,
   /** Searches and reads the bundled user manual (#947), see manual-lookup.js. */
@@ -2212,6 +2233,7 @@ function createWorkspaceToolRegistry({
       },
     },
     createGenerateImageTool({ fsService, imageGeneration }),
+    createViewImageTool({ fsService, imageProcessing, imageStore }),
     {
       name: 'remember',
       // Descriptor (#1008): see tool-descriptor.js.
@@ -2553,6 +2575,105 @@ function createWorkspaceToolRegistry({
       // run's tool list, none of which a handler has. Reached only where no
       // engine stands in between.
       handler: async () => JSON.stringify({ error: 'A change can only be proposed in a chat.' }),
+    },
+    {
+      name: DELEGATE_TASK_TOOL,
+      // Descriptor (#1008): see tool-descriptor.js.
+      category: TOOL_CATEGORIES.OTHER,
+      configGroup: CONFIG_TOOL_GROUPS.OTHER,
+      display: { key: 'tools.line.delegateTask', target: TOOL_LINE_TARGETS.TASK_TITLE },
+      // Starting a sub-agent touches nothing by itself (#264): every step it
+      // takes goes through the chat's policy as its own call, with its own
+      // card where one is due. So the start itself asks nothing.
+      riskClass: TOOL_RISK_CLASSES.READ,
+      requiresWorkspace: false,
+      targets: () => [],
+      descriptionKey: 'tools.desc.delegate_task',
+      modelDescription:
+        'Hands a self-contained job to a sub-agent and returns only its final answer. The sub-agent '
+        + 'works in the same folder with the same tools and permissions as you, but it does not see '
+        + 'this conversation: the prompt has to say everything it needs — the goal, the files or '
+        + 'places to look at, what to leave alone, and what its answer should contain. Use it for '
+        + 'broad work whose intermediate results you do not need yourself — searching many files, '
+        + 'reading a dozen documents to find the relevant one, collecting facts from several pages — '
+        + 'so that their output stays out of this conversation. Do not use it for a single read or '
+        + 'a quick question, and not for a change the user should follow step by step. Several '
+        + 'delegate_task calls in one answer run at the same time, '
+        + `${DELEGATED_TASK_LIMITS.PARALLEL} at most, the rest as soon as one ends — so split `
+        + 'independent work into separate tasks and ask for them together; work that needs another '
+        + 'task\'s result goes into a later answer. With background set, a long task runs on while the '
+        + 'conversation goes on, and its answer comes back later. A sub-agent cannot start tasks of its own. Its answer is cut to '
+        + `${DELEGATED_TASK_LIMITS.RESULT_CHARS} characters, so ask for a concise result.`,
+      shortDescriptionKey: 'tools.short.delegate_task',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: {
+            type: 'string',
+            maxLength: DELEGATED_TASK_LIMITS.TITLE_CHARS,
+            description: 'A short name for the task, shown to the user, e.g. "Find calls of fetch_url without a timeout".',
+          },
+          prompt: {
+            type: 'string',
+            maxLength: DELEGATED_TASK_LIMITS.PROMPT_CHARS,
+            description: 'The complete job for the sub-agent, including what its answer should contain.',
+          },
+          background: {
+            type: 'boolean',
+            description: 'Optional: true runs the task in the background. The call then returns at once, the '
+              + 'user can go on chatting, and the answer arrives later as a message of its own. Use it for '
+              + 'long jobs whose result is not needed for your next reply; leave it out when you need the '
+              + 'answer to go on.',
+          },
+        },
+        required: ['title', 'prompt'],
+      },
+      // The models the user allowed a task to pick (#1477), as an enum; the
+      // parameter is not there at all while they allowed none.
+      /** @param {{ delegateModels?: unknown }} [context] */
+      parametersFor: ({ delegateModels } = {}) => {
+        const names = Array.isArray(delegateModels)
+          ? [...new Set(delegateModels.filter((name) => typeof name === 'string' && name))]
+          : [];
+        return {
+          type: 'object',
+          properties: {
+            title: {
+              type: 'string',
+              maxLength: DELEGATED_TASK_LIMITS.TITLE_CHARS,
+              description: 'A short name for the task, shown to the user, e.g. "Find calls of fetch_url without a timeout".',
+            },
+            prompt: {
+              type: 'string',
+              maxLength: DELEGATED_TASK_LIMITS.PROMPT_CHARS,
+              description: 'The complete job for the sub-agent, including what its answer should contain.',
+            },
+            background: {
+              type: 'boolean',
+              description: 'Optional: true runs the task in the background. The call then returns at once, the '
+                + 'user can go on chatting, and the answer arrives later as a message of its own. Use it for '
+                + 'long jobs whose result is not needed for your next reply; leave it out when you need the '
+                + 'answer to go on.',
+            },
+            ...(names.length > 0
+              ? {
+                  model: {
+                    type: 'string',
+                    enum: names,
+                    description: 'Optional: the model this task runs on. Leave it out to use the one the '
+                      + 'user set for tasks. Pick a smaller model for simple searching and reading, a '
+                      + 'stronger one for a task that needs careful judgement.',
+                  },
+                }
+              : {}),
+          },
+          required: ['title', 'prompt'],
+        };
+      },
+      // The chat engine runs the sub-agent: it needs the chat, its model and
+      // its policy, none of which a handler has. Reached only where no engine
+      // stands in between — or inside a sub-agent, which may not nest.
+      handler: async () => JSON.stringify({ error: 'A task can only be delegated from a chat.' }),
     },
   ];
   // A built-in tool registers only with a complete descriptor (#1008): its

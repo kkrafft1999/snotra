@@ -35,6 +35,7 @@ const { createWorkspaceTreeChangedEvent } = require('../../shared/contracts/work
 const { TOOL_SETUPS } = require('../../shared/contracts/chat-configuration');
 const { createWorkspaceToolRegistry } = require('../../application/tools/workspace-tool-registry');
 const { createFileToolsAdapter } = require('../adapters/file-tools-adapter');
+const { createToolImageStoreAdapter } = require('../adapters/tool-image-store-adapter');
 const { createLookupTools } = require('./create-lookup-tools');
 const { createMcpService } = require('../services/mcp-service');
 const { createMcpAdapter } = require('../adapters/mcp-adapter');
@@ -86,6 +87,7 @@ const { createChatHistoryService } = require('../services/chat-history-service')
 const { createUsageReportService } = require('../services/usage-report-service');
 const { createToolPermissionService } = require('../services/tool-permission-service');
 const { createConversationService } = require('../../application/chat/conversation-service');
+const { createBackgroundTaskFollower } = require('../services/background-task-follower');
 const { translateMessage } = require('../../shared/i18n');
 const { createChatHistoryAdapter } = require('../adapters/chat-history-adapter');
 const { createChatSessionSettings } = require('../../application/chat/chat-session-settings');
@@ -133,6 +135,7 @@ function createCore({
   notifications = null,
   eventPush = { push: () => false },
   trashItem = null,
+  imageProcessing = null,
   platformCapabilities = resolveRunningPlatform({ secretStore }),
   defaultProviderId = 'openai',
   speechProviderId = 'openai',
@@ -260,6 +263,8 @@ function createCore({
   let runningChatIds = () => [];
   // And nobody follows them before the remote bridge is built (#1196).
   let onRunsChanged = () => {};
+  /** Tasks in the background report here once the conversation service is built (#1475). @type {(event: any) => void} */
+  let onBackgroundTask = () => {};
 
   /**
    * Open cards and session approvals belong to a chat (concept §7, #320). They
@@ -497,6 +502,8 @@ function createCore({
     knowledgeWriter: knowledge.knowledgeWriter,
     documentText,
     imageGeneration: imageGenerationSettings.adapter,
+    imageProcessing,
+    imageStore: createToolImageStoreAdapter(chatAttachments),
     // Built further down: it needs the skills and the MCP servers (#773).
     configuration: { describeForModel: (input) => chatConfiguration.describeForModel(input) },
     manual: lookups.manual,
@@ -513,9 +520,9 @@ function createCore({
     spawn: childProcess.spawn,
     readShellPath: async () => (await shellRunnerService.detect()).path || '',
     clientInfo: { name: APP_NAME, version: getAppVersion() },
-    // Der Tool-Katalog wird mitgeschrieben, damit die Einstellungen ihn auch
-    // dann zeigen, wenn der Server nicht laeuft (Issue #170).
+    // The catalogue is kept so Settings can show it while the server is off (#170).
     rememberTools: (id, names) => mcpConfigStore.updateMcpServerKnownTools(id, names),
+    ...require('../services/mcp-sandbox-network').mcpSandboxDeps({ sandbox: sandboxService, os, path, userDataPath }), // #1272
   });
   const mcpAdapter = createMcpAdapter({ mcpService });
   const mcpSecrets = createMcpSecretsPort(storage);
@@ -532,7 +539,7 @@ function createCore({
 
   // What Settings › MCP reads and does, and the take-over of the saved
   // servers (#108); statuses go out masked (CR-B14-01).
-  const mcpSettings = createMcpSettings({ mcpService, mcpAdapter, mcpConfigStore, mcpSecrets, ownSecrets, uiPrefsStore });
+  const mcpSettings = createMcpSettings({ mcpService, mcpAdapter, mcpConfigStore, mcpSecrets, ownSecrets, uiPrefsStore, platform: process.platform });
 
   // Folder skills come from the workspace and the home folder.
   const skillsService = createSkillsService({ fs, path, os, systemSkillsDir });
@@ -651,6 +658,8 @@ function createCore({
     },
     // A turn about to go to a cloud model: the chat is no longer local (#1315).
     onCloudTurn: (chatId) => lookups.cloudTurn(chatId),
+    // A delegated task in the background reports to main (#1475), see below.
+    onBackgroundTask: (event) => onBackgroundTask(event),
     // The chat's own skills and tools, and the card that changes them (#774).
     configProposals: createConfigProposalAdapter({
       chatSessionSettings,
@@ -674,10 +683,11 @@ function createCore({
         await shellRunnerService.detect();
         return sandboxService.detect();
       },
-      // The user's per-workspace opt-out (#357), from the signed policy file.
+      // The per-workspace opt-out (#357) and program allowances (#408), from the signed policy file;
+      // what a sandbox card could keep as one (#1471).
       isSandboxDisabled: (workspaceRoot) => toolPolicyStore.isWorkspaceSandboxDisabled(workspaceRoot),
-      // Program allowances (#408), from the same file.
       matchProgramAllowance: (request) => programAllowances.match(request),
+      programAllowanceCandidate: (request) => programAllowances.candidateFor(request),
       readProgramAllowances: (workspaceRoot) => toolPolicyStore.readProgramAllowances(workspaceRoot),
       fingerprintScript: (filePath) => programAllowances.fingerprint(filePath),
       maxScanBytes: LIMITS.MAX_READ_FILE_BYTES,
@@ -763,6 +773,15 @@ function createCore({
     history: createChatHistoryAdapter(chatHistory),
     // An error is kept in the chat as the interface says it, like the renderer did.
     describeError: (error) => translateMessage(getAppLocale(), error),
+  });
+  // A task in the background (#1475): card, saved end, hand-over turn.
+  onBackgroundTask = createBackgroundTaskFollower({
+    conversation,
+    push: pushToWindow, PUSH,
+    followInWindow: createWindowFollower({ push: pushToWindow, PUSH }),
+    chatFolder: async (chatId) => (await chatHistory.load(chatId))?.workspaceRoot ?? null,
+    getActiveWorkspaceRoot: workspaceState.getActiveWorkspaceRoot,
+    normalizeRoot: storage.normalizeWorkspaceRoot,
   });
   // Skill-Vorschlag durch das Modell (Issue #125, Modus `model`). Its round is
   // paid by the chat the question is typed in (#1266).

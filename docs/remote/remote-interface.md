@@ -600,6 +600,7 @@ listed together where they share their class.
 | `chatHistory:get`, `chatHistory:getSession` | mapped: `chats.list`, `chat.open`, `chat.more` | Read only; display DTOs instead of stored rows |
 | `chat:delta`, `chat:tool-line`, `chat:progress` (push) | mapped: `chat.delta`, `chat.tool-line`, `chat.progress` | Published by chat to subscribers, without raw tool arguments |
 | `chat:turn-started` (push) | desktop | The window following a turn another front end started (#1194, step 2b); the remote side hears of it as `chat.message` |
+| `chat:task` (push) | desktop | The window following a delegated task in the background (#1475): its card and the bar above the input; the remote side has no task view yet |
 | `chat:reasoning-changed` (push) | desktop | The window's model button following a level a front end set with `chat.setReasoning` (#1304) |
 | `workspace:switch-requested` (push), `workspace:switch-answer` | desktop | The window opening the folder `workspace.activate` asked for, and its outcome (#1194, step 2c) |
 | `settings:getFolderHistory`, `settings:getLastFolder` | mapped: `workspaces.list` | Names and ids, never paths |
@@ -607,6 +608,7 @@ listed together where they share their class.
 | `settings:activateFolder` | mapped in step 2: `workspace.activate` | By id, and refused during a run (R6) |
 | `chat:send` | after #981: `message.send` | The client sends a message, not the history, and the core keeps the turn |
 | `chat:abort` | after #981: `run.abort` | Runs are keyed by window today; a remote client could not reach a run the window started |
+| `chat:stop-task` | desktop | The stop on a delegated task's card (#264); a task belongs to the window's run. A phone stops the whole run with `run.abort` |
 | `chat:getConfiguration` | after #981: `chat.configuration` | Answers for main's chat on screen today, not for a given chat |
 | `settings:setReasoningEffort` | mapped: `chat.setReasoning` (#1304) | For the chat on screen at the desktop; the method names its chat |
 | `toolApproval:subscribe`, `toolApproval:listPending`, `toolApproval:respond` | after #980: `session.hello` capability with `chat.open`, `approval.list`, `approval.respond` | Answers only *allow once* and *deny*; loosening stays with the confirmation port |

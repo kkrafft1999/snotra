@@ -3475,6 +3475,104 @@ button.chat-change-file:hover {
   flex-basis: 100%;
 }
 
+/* ── Images the model looked at, under the changed files (#1478) ──────────────
+ * Chosen on 2026-12-12 from three variants: chips like the changed files, so
+ * a run that checks several screenshots stays calm. The thumbnail is what was
+ * sent — cropped and scaled — and the chip opens the file in the preview.
+ * A container radius, not a pill: the thumbnail is a picture, and a picture
+ * in a pill would lose its corners. */
+.chat-viewed {
+  /* The thumbnail sets the height of a chip; the lead keeps to its middle. */
+  --chat-viewed-thumb-height: 30px;
+  --chat-viewed-chip-height: calc(var(--chat-viewed-thumb-height) + 8px);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0 8px;
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+}
+
+.chat-viewed-lead {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--chat-viewed-chip-height);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+/* A second row of chips starts under the first chip, not under the lead. */
+.chat-viewed-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chat-viewed-image {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: max(var(--ds-touch-min), var(--chat-viewed-chip-height));
+  padding: 3px 12px 3px 3px;
+  border: 1px solid var(--chat-chip-border);
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--ds-font-tool);
+  font-size: var(--ds-font-size-sm);
+  cursor: zoom-in;
+  transition: border-color var(--ds-motion-fast), background var(--ds-motion-fast);
+}
+
+.chat-viewed-image:hover {
+  border-color: var(--ds-blue);
+  background: var(--ds-blue-soft);
+}
+
+.chat-viewed-thumb {
+  flex-shrink: 0;
+  display: block;
+  width: 44px;
+  height: var(--chat-viewed-thumb-height);
+  object-fit: cover;
+  object-position: top;
+  border-radius: calc(var(--ds-radius-md) - 3px);
+}
+
+.chat-viewed-thumb--none {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ds-grey-card);
+  color: var(--text-muted-strong);
+}
+
+.chat-viewed-thumb--none svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-viewed-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-viewed-meta {
+  flex-shrink: 0;
+  color: var(--text-muted-strong);
+  font-variant-numeric: var(--ds-font-numeric-tabular);
+  white-space: nowrap;
+}
+
 /* ── What the sandbox blocked, right under the tool log (#792) ──────────────
  * A box rather than a line: chosen on 2026-10-08 from three variants, because
  * a refusal is the reason a run failed and should be read without unfolding
@@ -3748,6 +3846,262 @@ button.chat-change-file:hover {
  * neutral for the same reason: amber means "runs without isolation", red a
  * real error, and a best-effort hint is neither. The icon and the words carry
  * the warning; the excerpt shows what was found, as a quote. */
+/* ── Delegated tasks (#264) ───────────────────────────────────────────────────
+ * One card per task right under the tool log: status pill, title, stop; then
+ * the step running now, the count, the time and the cost; folded, the steps
+ * and the answer. Flat like every chat surface; the running pill is the one
+ * accent, and a failed task carries red text with the word "Failed". */
+.chat-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+
+.chat-task {
+  padding: 10px 14px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface);
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+.chat-task-head {
+  display: flex;
+  /* A long title wraps; pill and stop stay level with its first line. */
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chat-task-pill {
+  flex-shrink: 0;
+  margin-top: 1px;
+  padding: 3px 9px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-font-size-xs);
+  font-weight: var(--ds-font-weight-bold);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.chat-task[data-status="running"] .chat-task-pill {
+  /* The primary pair: white on blue in light, dark ink on the lighter blue in dark. */
+  border-color: var(--ds-btn-primary-bg);
+  background: var(--ds-btn-primary-bg);
+  color: var(--ds-btn-primary-fg);
+}
+
+.chat-task[data-status="failed"] .chat-task-pill {
+  border-color: var(--ds-error-border);
+  background: var(--ds-error-bg);
+  color: var(--ds-error);
+}
+
+.chat-task[data-awaiting="true"] {
+  /* A card of this task waits below (#1476): the edge says so, with the pill's words. */
+  border-color: var(--ds-blue);
+}
+
+/* The task's number in a round of several (#1476), as on its approval cards. */
+.chat-task-number {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--ds-grey-card);
+  color: var(--text-primary);
+  font-size: var(--ds-font-size-xs);
+  font-weight: var(--ds-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-task-to-approval {
+  flex-shrink: 0;
+  /* At the end of the line, also when it wraps onto a line of its own. */
+  margin-left: auto;
+  padding: 0 0 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--ds-blue);
+  font: inherit;
+  font-weight: var(--ds-font-weight-medium);
+  cursor: pointer;
+  border-radius: var(--ds-radius-sm);
+  /* The line's own height is too low for a target: grow it, not the line. */
+  min-height: var(--ds-touch-min);
+  margin-block: calc((var(--ds-touch-min) - 1.5em) / -2);
+}
+
+/* While it waits, the way to the card stays on the line: the step shortens. */
+.chat-task[data-awaiting="true"] .chat-task-meta {
+  flex-wrap: nowrap;
+}
+
+.chat-task-to-approval:hover {
+  text-decoration: underline;
+}
+
+.chat-task-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 2px;
+  font-weight: var(--ds-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.chat-task-stop {
+  flex-shrink: 0;
+  min-height: var(--ds-touch-min);
+  padding: 0 12px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: var(--ds-font-weight-medium);
+  cursor: pointer;
+  transition: border-color var(--ds-motion-fast);
+}
+
+.chat-task-stop:hover:not(:disabled) {
+  border-color: var(--ds-grey-muted);
+}
+
+.chat-task-stop:disabled {
+  cursor: default;
+  color: var(--text-muted);
+}
+
+.chat-task-stop[hidden] {
+  display: none;
+}
+
+.chat-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+.chat-task-current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-task-facts {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.chat-task-elapsed,
+.chat-task-cost {
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-task-error {
+  margin: 6px 0 0;
+  color: var(--ds-error);
+  overflow-wrap: anywhere;
+}
+
+.chat-task-details {
+  margin-top: 6px;
+}
+
+.chat-task-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--ds-touch-min);
+  list-style: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.chat-task-summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-task-summary:hover {
+  color: var(--text-primary);
+}
+
+.chat-task-chevron {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--ds-motion-medium) ease-out;
+}
+
+.chat-task-details[open] .chat-task-chevron {
+  transform: rotate(90deg);
+}
+
+.chat-task-earlier {
+  margin: 2px 0 0 18px;
+  color: var(--text-muted);
+}
+
+.chat-task-steps {
+  margin: 2px 0 0 6px;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-left: 1px solid var(--ds-grey-divider);
+}
+
+.chat-task-step {
+  padding: 2px 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.chat-task-result {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-grey-card);
+}
+
+.chat-task-result-label {
+  margin: 0 0 2px;
+  font-weight: var(--ds-font-weight-bold);
+  color: var(--text-muted-strong);
+}
+
+.chat-task-result-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+
+.chat-task [hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-task-chevron {
+    transition: none;
+  }
+}
+
 .chat-injection-flag {
   margin: 2px 0 8px;
   padding: 10px 12px;
@@ -10882,6 +11236,251 @@ select.modal-input {
   color: var(--text-muted-strong);
 }
 
+/* ── Tasks in the background (#1475) ─────────────────────────────────────────
+ * A bar right above the composer while the chat on screen has a task going;
+ * opened, the list of its tasks. Flat, like every chat surface but the
+ * composer: it sits in the flow, not over the conversation. */
+.chat-tasks-bar {
+  margin: 0 var(--chat-gutter-outer) 6px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface);
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-primary);
+}
+
+.chat-tasks-bar[hidden] {
+  display: none;
+}
+
+.chat-tasks-bar[data-awaiting="true"] {
+  /* A card waits for the user: the edge says so, with the words. */
+  border-color: var(--ds-blue);
+}
+
+.chat-tasks-bar-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--ds-touch-min);
+  padding: 4px 12px;
+  border: none;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-tasks-bar-toggle:hover {
+  background: var(--ds-blue-soft);
+}
+
+.chat-tasks-bar-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ds-blue);
+}
+
+.chat-tasks-bar-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.chat-tasks-bar-action {
+  flex-shrink: 0;
+  color: var(--ds-blue-strong);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.chat-tasks-bar-list {
+  margin: 0;
+  padding: 0 12px 6px;
+  list-style: none;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.chat-tasks-bar-list[hidden] {
+  display: none;
+}
+
+.chat-tasks-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ds-touch-min);
+  padding: 4px 0;
+}
+
+.chat-tasks-bar-row + .chat-tasks-bar-row {
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.chat-tasks-bar-row .chat-task-pill {
+  margin-top: 0;
+}
+
+.chat-tasks-bar-row[data-status="running"] .chat-task-pill {
+  border-color: var(--ds-btn-primary-bg);
+  background: var(--ds-btn-primary-bg);
+  color: var(--ds-btn-primary-fg);
+}
+
+.chat-tasks-bar-row[data-status="failed"] .chat-task-pill {
+  border-color: var(--ds-error-border);
+  background: var(--ds-error-bg);
+  color: var(--ds-error);
+}
+
+.chat-tasks-bar-row .chat-task-number {
+  margin-top: 0;
+}
+
+.chat-tasks-bar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--ds-touch-min);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: var(--ds-radius-sm);
+}
+
+.chat-tasks-bar-title:hover {
+  text-decoration: underline;
+}
+
+.chat-tasks-bar-time {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-tasks-bar-do {
+  flex-shrink: 0;
+  min-height: var(--ds-touch-min);
+  padding: 0 12px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: var(--ds-font-weight-medium);
+  cursor: pointer;
+  transition: border-color var(--ds-motion-fast);
+}
+
+.chat-tasks-bar-do:hover:not(:disabled) {
+  border-color: var(--ds-grey-muted);
+}
+
+.chat-tasks-bar-do:disabled {
+  cursor: default;
+  color: var(--text-muted);
+}
+
+.chat-tasks-bar-do--link {
+  padding: 0;
+  border: none;
+  color: var(--ds-blue);
+  border-radius: var(--ds-radius-sm);
+}
+
+.chat-tasks-bar-do--link:hover {
+  text-decoration: underline;
+}
+
+.chat-task-background {
+  color: var(--text-muted);
+}
+
+/* The answer of a task, handed to the model (#1475): a quiet note, not a bubble. */
+.chat-msg.user.chat-msg--task-handover {
+  align-self: stretch;
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  white-space: normal;
+}
+
+.chat-task-handover {
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+}
+
+.chat-task-handover-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--ds-touch-min);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--ds-radius-sm);
+}
+
+.chat-task-handover-summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-task-handover[open] .chat-task-chevron {
+  transform: rotate(90deg);
+}
+
+.chat-task-handover .chat-msg-text {
+  margin: 4px 0 0 20px;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+
+/* Which delegated task asks (#264, #1476): its number and title, on top. */
+.chat-approval-card__task {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 0 8px;
+  padding: 2px 10px 2px 3px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-grey-card);
+  color: var(--text-primary);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.chat-approval-card__task:not(:has(.chat-approval-card__task-number)) {
+  padding-left: 10px;
+}
+
+.chat-approval-card__task-number {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ds-surface);
+  font-size: var(--ds-font-size-xs);
+  font-weight: var(--ds-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-approval-card__task-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .chat-approval-card__title {
   margin: 0 0 4px;
   font-size: var(--ds-font-size-md);
@@ -12161,6 +12760,158 @@ select.modal-input {
   word-break: break-word;
   max-height: 140px;
   overflow: auto;
+}
+
+/* Where a local server runs (#1272, variant A): every row says it. Isolated
+   is quiet; not isolated takes the warning colour with words and the
+   struck-through shield — the one meaning amber has (#396). */
+.mcp-row__isolation {
+  display: flex;
+  margin-top: 6px;
+}
+
+.mcp-isolation {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ds-grey-strong);
+}
+
+.mcp-isolation svg {
+  flex: none;
+}
+
+.mcp-isolation--off {
+  border-color: var(--ds-warning-border);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
+}
+
+.mcp-row__refused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.mcp-row__refused p {
+  flex: 1 1 260px;
+}
+
+.mcp-row__refused code {
+  font-family: var(--ds-font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  overflow-wrap: anywhere;
+}
+
+/* The Sandbox section of the server dialog (#1272). */
+.mcp-sandbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 4px 0 12px;
+  padding: 10px 14px 14px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: 6px;
+}
+
+.mcp-sandbox legend {
+  padding: 0 4px;
+}
+
+.mcp-sandbox__state .modal-hint {
+  margin: 0;
+}
+
+.mcp-sandbox__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--ds-warning);
+}
+
+.mcp-sandbox__warning svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.mcp-sandbox__details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mcp-sandbox__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mcp-sandbox__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 6px;
+  background: var(--ds-grey-card);
+  font-size: 13px;
+}
+
+.mcp-sandbox__item code {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--ds-font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  overflow-wrap: anywhere;
+}
+
+/* On the grey entry the divider-coloured border alone would vanish. */
+.mcp-sandbox__item .btn-secondary {
+  flex: none;
+  background: var(--ds-surface);
+}
+
+.mcp-sandbox__from {
+  flex: none;
+  padding-right: 6px;
+  font-size: 12px;
+  color: var(--text-muted-strong);
+}
+
+.mcp-sandbox__empty {
+  font-size: 12px;
+  color: var(--ds-grey-strong);
+}
+
+.mcp-sandbox__add {
+  display: flex;
+  gap: 8px;
+}
+
+.mcp-sandbox__add .modal-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mcp-sandbox__folder-add {
+  align-self: flex-start;
+}
+
+/* With the sandbox off the lists stay visible — what comes back when it is
+   switched on again — but read as inactive. */
+.mcp-sandbox__details--off .mcp-sandbox__list,
+.mcp-sandbox__details--off .mcp-sandbox__empty {
+  opacity: 0.6;
 }
 
 /* Status traegt seine Aussage in Form und Text, nicht in Farbe. */
@@ -13520,6 +14271,49 @@ select.modal-input {
 }
 
 .chat-sandbox-blocked-settings-link:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-offset);
+}
+
+/* What "for this workspace" keeps on a sandbox card, and where (#1471). */
+.chat-approval-card__keep {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-grey-card);
+  font-size: var(--ds-font-size-md);
+}
+
+.chat-approval-card__keep[hidden] {
+  display: none;
+}
+
+.chat-approval-card__keep-lead,
+.chat-approval-card__keep-remove {
+  margin: 0;
+}
+
+.chat-approval-card__keep-list {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.chat-approval-card__keep code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.chat-approval-card__keep-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ds-blue);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.chat-approval-card__keep-link:focus-visible {
   outline: var(--ds-focus-ring);
   outline-offset: var(--ds-focus-offset);
 }

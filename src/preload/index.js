@@ -248,6 +248,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Stops the run of this chat only; the other chats keep theirs (#320).
   abortChat: (chatId) =>
     ipcRenderer.send(REQ.CHAT_ABORT, { chatId: typeof chatId === 'string' ? chatId : null }),
+  // Stops one delegated task; the chat's run goes on (#264).
+  stopChatTask: (taskId) =>
+    ipcRenderer.send(REQ.CHAT_STOP_TASK, { taskId: typeof taskId === 'string' ? taskId : null }),
   onChatDelta: (callback) => {
     const channel = PUSH.CHAT_DELTA;
     const listener = (_event, payload) => callback(payload);
@@ -296,6 +299,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // A turn another front end started, a phone's (#1194): the window follows it.
   onChatTurnStarted: (callback) => {
     const channel = PUSH.CHAT_TURN_STARTED;
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on(channel, listener);
+    return () => ipcRenderer.removeListener(channel, listener);
+  },
+  // A delegated task in the background changed (#1475).
+  onChatTask: (callback) => {
+    const channel = PUSH.CHAT_TASK;
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on(channel, listener);
     return () => ipcRenderer.removeListener(channel, listener);

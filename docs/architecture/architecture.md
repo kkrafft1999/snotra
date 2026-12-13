@@ -470,6 +470,13 @@ the port it returns, so `npm run typecheck` fails when the two disagree — see
   `main/adapters/openai-image-generation-adapter.js` and the port stays narrow
   on purpose, because the services differ more than they look. Consumed by
   `application/tools/generate-image-tool.js`
+- `image-processing-port` — cutting and scaling an image (#1478) for
+  `view_image`; Electron's `nativeImage` does it in
+  `main/electron/image-processing-adapter.js`, the core decides what to cut
+  and how far to scale. Consumed by `application/tools/view-image-tool.js`
+- `tool-image-store-port` — keeps the image `view_image` showed the model
+  with the chat (#1478), so the tool line can show it again; the chat
+  attachment store of #94 sits behind `main/adapters/tool-image-store-adapter.js`
 - `web-search-port` — searching the internet (issue #63); the provider sits in
   the adapter alone (`main/adapters/tavily-web-search-adapter.js`), and the tool
   handler does not know it
@@ -1595,6 +1602,85 @@ threw a run's result away as soon as another chat was opened.
   [`security-concept.md`](../security/security-concept.md) §7.
 - **History:** a running row shows "Working…" or "Needs your approval" in place
   of its time (`ChatHistoryPanel.syncRunMarkers`).
+
+### Delegated tasks ([#264](https://github.com/kkrafft1999/snotra/issues/264))
+
+The model can hand a self-contained job to a sub-agent with the built-in tool
+`delegate_task` (`{ title, prompt, background? }`). The chat's run waits for
+its tasks like for any other tool call, unless a task runs in the background.
+
+- **In the background ([#1475](https://github.com/kkrafft1999/snotra/issues/1475)):**
+  with `background: true` and an `onBackgroundTask` listener in main,
+  `runDelegatedTask` returns at once (`{ started, task_id }`) and runs the
+  task detached. Its life is its own `AbortController`, not the turn's:
+  a new turn, the chat's stop or `engine.abort` leave it alone; only its
+  card's stop and `stopBackgroundTasks(sessionId)` — called by
+  `conversation.abandon` when the window reloads or closes (decision 3) —
+  end it. Its chat counts in `runningChatIds`, so its cards survive
+  `pruneChatScopedPermissions`; `onRunStarted`/`onRunSettled` fire for it.
+  Tasks in the background share three slots per window and are numbered per
+  chat. Every change goes to `onBackgroundTask` (`update`), and its end
+  (`end`, with the model's text, the cost, `abandoned`).
+  `src/main/services/background-task-follower.js` pushes changes to the window
+  (`chat:task`), books the cost, writes the card's last state with
+  `conversation.patchTask` (applied to every later save of the chat, so a
+  turn that ran meanwhile cannot bring the running task back) and — for a
+  task that finished or failed, whose window is there and whose chat is in
+  the open folder — starts the hand-over turn (decision 1): `runTurn` with
+  `waitForPrevious`, a user message with `origin: { kind: 'task' }` that says
+  it is not from the user, followed in the window like a phone's turn
+  (`turn-started`, then the turn's events, `run-end`). The renderer keeps
+  the live states (`setLiveTask` in `taskCards.js`), draws cards from them
+  over what a turn saved, and shows the bar above the input
+  (`BackgroundTasksBar.js`, decision 2).
+
+- **Several at once ([#1476](https://github.com/kkrafft1999/snotra/issues/1476)):**
+  the tool-call loop is split into `prepareCall` (trace row, start line,
+  refusals), `executeCall` and `finishCall` (budget cut, tool message). A run
+  of consecutive `delegate_task` calls in one round is one batch: all start
+  lines go out first, the calls run concurrently through `task-slots.js`
+  (`DELEGATED_TASK_LIMITS.PARALLEL`, 3; a fourth task is `queued` until a slot
+  frees, and a stop or the chat's abort ends the wait), and the tool messages
+  are appended in the model's order once all are settled. Every other call
+  runs alone, in order. Each task of a batch carries `number`; its sub-run
+  passes `taskId` and `taskNumber` onto its approval requests (`requestCard`)
+  and sets `awaiting` on the task while a card waits. The renderer files
+  done lines and task events by call index (`callRows` in `ChatStream.js`)
+  instead of taking the last row, and the approval card carries
+  `data-task-id`, which the task card's *Go to approval* looks up.
+
+- **Engine:** `runToolCall` answers the call itself, like
+  `propose_config_change`, and starts a second `runSend` with the prompt as
+  the only message. The sub-run is not a run of the chat: it is not in
+  `activeRuns`, fires no `onRunStarted`/`onRunSettled`, and its abort
+  follows the parent's signal and a stop of its own (`taskStops`,
+  `stopTask(sessionId, taskId)`). It uses the chat's tools, mode, rules and
+  cards, so it never has more rights than the chat; `delegate_task` is taken out of its tool list and refused inside it,
+  so there is one level only.
+- **Model ([#1477](https://github.com/kkrafft1999/snotra/issues/1477)):** the
+  UI preference `delegatePresetId` names an entry of the model menu
+  (`LlmPort.listMenuModels`, entries with `menuVisible`); empty, or an entry
+  no longer switched on, means the chat's target. With `delegateModelChoice`
+  on, `delegate_task` carries an optional `model` enum of the menu's model
+  names (`OfferOptions.delegateModels`), and a named one wins; a name outside
+  the list is refused. The sub-run resolves its target with
+  `resolveChatTarget({ chatId, presetId })`, which leaves out the chat's own
+  reasoning level. A sub-run on another entry fires `onCloudTurn` when that
+  entry is not local, so a local chat is marked once a task leaves the
+  computer. The task carries `model` for its card; its cost entries are priced
+  for that model as usual.
+- **Result:** only the sub-agent's closing text comes back as the tool
+  result, cut to `DELEGATED_TASK_LIMITS.RESULT_CHARS`. A stop, a failure or a
+  bad call come back as a JSON `error`/`stopped` the model can read. The
+  task's cost and usage are merged into the turn's.
+- **Display:** the task travels on its tool row as `task`
+  (`shared/contracts/delegated-task.js`: status, steps, current step, result,
+  error, cost). While it runs, `chat:progress` events of type `task` carry the
+  whole task; the done line carries it as it ended, and the history keeps it
+  (a task stored as running loads as stopped). `renderer/chat/taskCards.js`
+  draws one card per task under the tool log and updates it in place; its
+  stop sends `chat:stop-task`. A card of the sub-agent names the task in its
+  facts (`task` on the approval DTO).
 
 ### Recording what the agent changed (#348)
 

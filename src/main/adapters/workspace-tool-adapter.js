@@ -15,6 +15,7 @@ const { LOAD_SKILL_TOOL, workspaceSkillOfPath } = require('../../shared/contract
 const { checkSkillDocument } = require('../../shared/runtime/skill-frontmatter');
 const { APP_LOCALES, translate, normalizeLocale } = require('../../shared/i18n');
 const { menuPath } = require('../../shared/i18n/ui-quotes');
+const { LIMITS } = require('../../shared/limits');
 const { createSensitivePathMatcher } = require('../../shared/runtime/sensitive-paths');
 const { scanSensitiveContent, containsOwnSecret } = require('../../shared/runtime/sensitive-content');
 const { createToolCallPlanner } = require('../../application/tools/tool-call-planner');
@@ -74,6 +75,7 @@ const { readRegularFile } = require('../services/read-regular-file');
  *   isolation state for the card (#329)
  * @param {((workspaceRoot: string) => Promise<boolean>) | null} [deps.isSandboxDisabled]  per-workspace opt-out (#357)
  * @param {import('../../application/tools/tool-call-planner').ProgramAllowanceMatcher | null} [deps.matchProgramAllowance]  (#408)
+ * @param {import('../../application/tools/tool-call-planner').ProgramAllowanceCandidate | null} [deps.programAllowanceCandidate]  (#1471)
  * @param {((workspaceRoot: string | null) => Promise<object[]>) | null} [deps.readProgramAllowances]  (#408)
  * @param {((filePath: string) => Promise<string | null>) | null} [deps.fingerprintScript]  (#1418)
  * @param {number} [deps.maxScanBytes]
@@ -96,6 +98,7 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
     describeSandbox = null,
     isSandboxDisabled = null,
     matchProgramAllowance = null,
+    programAllowanceCandidate = null,
     readProgramAllowances = null,
     fingerprintScript = null,
     refreshDynamicTools = null,
@@ -118,6 +121,7 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
           describeSandbox,
           isSandboxDisabled,
           matchProgramAllowance,
+          programAllowanceCandidate,
           readProgramAllowances,
           fingerprintScript,
           outsideAccess,
@@ -299,9 +303,14 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
       // What the sandbox refused during a shell or Python run (#792).
       /** @type {object | null} */
       let sandboxBlocked = null;
+      /** @type {import('../../application/ports/tool-port').ToolImage[]} */
+      const images = [];
       /** @type {import('../../application/ports/tool-port').ToolHandlerContext} */
       const handlerContext = {
         ...context,
+        // What `view_image` showed (#1478): the image for the model and the
+        // reference for the tool line, apart from the text output.
+        onImage: (image) => { if (image && images.length < LIMITS.MAX_TOOL_IMAGES_PER_REQUEST) images.push(image); },
         // What a card opened outside the open folder (#792, step 4), checked
         // again and turned into the roots fs-service resolves against.
         outsideRoots: planner ? await planner.outsideRoots(context.outsideGrants) : [],
@@ -402,6 +411,7 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
       if (fileChanges.length) result.fileChanges = fileChanges;
       if (sandboxBlocked) result.sandboxBlocked = sandboxBlocked;
       if (sensitive) result.sensitive = true;
+      if (images.length && !(parsed && parsed.error)) result.images = images;
       return result;
     },
   };

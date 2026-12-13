@@ -46,6 +46,10 @@ export const SETTINGS_HELP = Object.freeze({
     slug: 'chatting/chat-cost',
     section: { en: 'Prices of your own', de: 'Eigene Preise' },
   },
+  delegateModel: {
+    slug: 'chatting/delegate-tasks',
+    section: { en: 'Choose the model for tasks', de: 'Das Modell für Aufgaben wählen' },
+  },
   preferredModels: {
     slug: 'customising/models',
     section: { en: 'The list', de: 'Die Liste' },

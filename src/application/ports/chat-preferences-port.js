@@ -18,6 +18,8 @@
  * @property {boolean} [rulesWorkspaceEnabled]  false leaves the folder's rules files out (#1275)
  * @property {boolean} [rulesUserEnabled]  false leaves the user's rules files out (#1275)
  * @property {string[]} [disabledRules]  rules files switched off one by one, by `ruleSwitchKey` (#1275)
+ * @property {string} [delegatePresetId]  the model entry delegated tasks run on; unset means the chat's (#1477)
+ * @property {boolean} [delegateModelChoice]  true lets the chat's model name another entry per task (#1477)
  */
 
 /**

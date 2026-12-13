@@ -239,18 +239,22 @@ async function switchToAuto(app, page) {
  * the chat draws itself again after a run — a chat name, a switch.
  */
 async function pinTurnDurations(page, locale) {
-  await page.evaluate((time) => {
+  await page.evaluate(([time, taskTime]) => {
     const pin = () => {
       for (const span of document.querySelectorAll('.chat-turn-duration > span')) {
         const pinned = span.textContent.replace(/\d[\d.,:]*\s+\S+$/, time);
         if (pinned !== span.textContent) span.textContent = pinned;
+      }
+      // The run time on a delegated task's card (#264), for the same reason.
+      for (const span of document.querySelectorAll('.chat-task-elapsed')) {
+        if (span.textContent !== taskTime) span.textContent = taskTime;
       }
     };
     pin();
     if (window.__pinnedTurnDurations) return;
     window.__pinnedTurnDurations = new MutationObserver(pin);
     window.__pinnedTurnDurations.observe(document.body, { childList: true, subtree: true, characterData: true });
-  }, locale === 'de' ? '4,2 Sek.' : '4.2 sec');
+  }, locale === 'de' ? ['4,2 Sek.', '3,1 Sek.'] : ['4.2 sec', '3.1 sec']);
 }
 
 /** Marks the last answer in the chat, so that clipAround() can find it. */
@@ -1237,6 +1241,52 @@ const MOTIFS = {
     },
   },
 
+  /** The model looks at an image in the folder, whole and a region: the chips under the tool log (#1478). */
+  'view-image': {
+    prefs: { chatPanelWidth: WIDE_CHAT },
+    configure(config) {
+      // The fake model takes images: view_image is offered only then.
+      config.presets[0].connection.supportsImages = true;
+    },
+    text: {
+      en: {
+        question: 'Does the plan in images/garden-plan.png show all three beds? Check the herb spiral closely.',
+        path: 'images/garden-plan.png',
+        answer: 'Yes: the two long beds and the herb spiral are all there. In the close-up the spiral is drawn in full, but it has no label yet.',
+      },
+      de: {
+        question: 'Zeigt der Plan in bilder/gartenplan.png alle drei Beete? Schau dir die Kräuterspirale genau an.',
+        path: 'bilder/gartenplan.png',
+        answer: 'Ja: Die zwei langen Beete und die Kräuterspirale sind alle da. In der Nahaufnahme ist die Spirale vollständig gezeichnet, nur eine Beschriftung fehlt noch.',
+      },
+    },
+    async setUp({ page, model, text, workspace }) {
+      await mkdir(path.dirname(path.join(workspace, text.path)), { recursive: true });
+      await writeFile(path.join(workspace, text.path), await gardenPlan());
+      model.queueAnswer({
+        match: text.question,
+        toolCalls: [{ name: 'view_image', arguments: { relative_path: text.path } }],
+      });
+      model.queueAnswer({
+        match: `${text.path} (call`,
+        toolCalls: [{ name: 'view_image', arguments: { relative_path: text.path, region: { x: 950, y: 380, width: 520, height: 520 } } }],
+      });
+      model.queueAnswer({ match: 'region x=950', text: text.answer });
+      await send(page, text.question);
+      await approveUntilDone(page, () => model.requestFor('region x=950'));
+      await markLastAnswer(page);
+      await poll(() => page.evaluate(() =>
+        document.querySelectorAll('[data-motif="answer"] .chat-viewed img.chat-viewed-thumb').length === 2),
+      { what: 'two viewed-image chips with thumbnails' });
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => {
+        const list = document.getElementById('chat-messages');
+        list.scrollTop = list.scrollHeight;
+      });
+      return clipAround(page, '[data-motif="answer"]', 16);
+    },
+  },
+
   /** A read file that tells the agent what to do: the box under the tool log (#1011). */
   'injection-flag': {
     prefs: { chatPanelWidth: WIDE_CHAT },
@@ -1267,6 +1317,223 @@ const MOTIFS = {
         list.scrollTop = list.scrollHeight;
       });
       return clipAround(page, '[data-motif="answer"]', 16);
+    },
+  },
+
+  /**
+   * A task the model handed to a sub-agent (#264): its card, unfolded. It
+   * runs on a smaller model than the chat (#1477) — a second entry on the
+   * same fake server — so the card names it.
+   */
+  'delegated-task': {
+    prefs: { chatPanelWidth: WIDE_CHAT, delegatePresetId: 'fake-mini' },
+    configure(config) {
+      config.presets.push({ ...structuredClone(config.presets[0]), id: 'fake-mini', model: 'gpt-5-mini' });
+    },
+    text: {
+      en: {
+        question: 'Which plants does the sowing calendar leave out for a season that ends in April?',
+        title: 'Trace which plants reach the calendar',
+        prompt: 'TASK-264 Read plants.csv, src/plants.js and src/calendar.js. Work out which plants of plants.csv end up in the sowing calendar for a season whose last month is April, and why the others are left out. Answer in three short sentences.',
+        files: ['plants.csv', 'src/plants.js', 'src/calendar.js'],
+        result: 'src/plants.js reads all five plants from plants.csv. src/calendar.js keeps a plant only if its first sowing day falls in or before the season\'s last month. With April as the last month, Bean and Basil are left out — both are first sown in May.',
+        answer: 'The calendar leaves out the **bean** and the **basil**: both are first sown in May, after a season that ends in April. Carrot, lettuce and radish stay in. The filter is the first step of `buildCalendar` in `src/calendar.js`.',
+      },
+      de: {
+        question: 'Welche Pflanzen lässt der Aussaatkalender für eine Saison weg, die im April endet?',
+        title: 'Verfolgen, welche Pflanzen in den Kalender kommen',
+        prompt: 'TASK-264 Lies pflanzen.csv, src/pflanzen.js und src/kalender.js. Finde heraus, welche Pflanzen aus pflanzen.csv im Aussaatkalender einer Saison landen, deren letzter Monat April ist, und warum die anderen fehlen. Antworte in drei kurzen Sätzen.',
+        files: ['pflanzen.csv', 'src/pflanzen.js', 'src/kalender.js'],
+        result: 'src/pflanzen.js liest alle fünf Pflanzen aus pflanzen.csv. src/kalender.js behält eine Pflanze nur, wenn ihr erster Aussaattag im letzten Monat der Saison oder davor liegt. Mit April als letztem Monat fallen Bohne und Basilikum heraus – beide werden erst im Mai gesät.',
+        answer: 'Der Kalender lässt **Bohne** und **Basilikum** weg: Beide werden erst im Mai gesät, nach einer Saison, die im April endet. Möhre, Salat und Radieschen bleiben drin. Der Filter ist der erste Schritt von `erstelleKalender` in `src/kalender.js`.',
+      },
+    },
+    async setUp({ page, model, text }) {
+      model.queueAnswer({ match: text.question, toolCalls: [{ name: 'delegate_task', arguments: { title: text.title, prompt: text.prompt } }] });
+      // The sub-agent's requests carry the prompt and not the question.
+      for (const file of text.files) {
+        model.queueAnswer({ match: 'TASK-264', toolCalls: [{ name: 'read_file_text', arguments: { relative_path: file } }] });
+      }
+      model.queueAnswer({ match: 'TASK-264', text: text.result });
+      model.queueAnswer({ match: text.result.slice(0, 40), text: text.answer });
+      await send(page, text.question);
+      await approveUntilDone(page, () => model.pendingAnswers().length === 0);
+      await poll(() => page.evaluate(() => document.querySelector('.chat-task')?.dataset.status === 'done'), { what: 'the finished task card' });
+      await page.evaluate(() => {
+        document.querySelector('.chat-task-details').open = true;
+      });
+      await markLastAnswer(page);
+      await page.evaluate(() => {
+        const list = document.getElementById('chat-messages');
+        list.scrollTop = list.scrollHeight;
+      });
+      return clipAround(page, '[data-motif="answer"]', 16);
+    },
+  },
+
+  /**
+   * Two tasks of one answer run side by side (#1476), and both wait for an
+   * approval: the task cards carry their numbers and "Needs you", the cards
+   * below name their task by the same number.
+   */
+  'parallel-tasks': {
+    // As wide as the column goes: two task cards and a whole card have to fit.
+    prefs: { chatPanelWidth: 740 },
+    text: {
+      en: {
+        question: 'Extend the sowing calendar to summer and tick it off in my spring notes — do both at once.',
+        tasks: [
+          { marker: 'TASK-1476-A', title: 'Extend the calendar', prompt: 'TASK-1476-A In src/calendar.js let buildCalendar default to a season that ends in August.', key: 'calendar' },
+          { marker: 'TASK-1476-B', title: 'Tick off the notes', prompt: 'TASK-1476-B In notes/spring-2026.md mark the summer sowings as done.', key: 'notes' },
+        ],
+      },
+      de: {
+        question: 'Erweitere den Aussaatkalender auf den Sommer und hak das in meinen Frühjahrsnotizen ab – beides gleichzeitig.',
+        tasks: [
+          { marker: 'TASK-1476-A', title: 'Kalender erweitern', prompt: 'TASK-1476-A Lass erstelleKalender in src/kalender.js standardmäßig mit einer Saison bis August rechnen.', key: 'calendar' },
+          { marker: 'TASK-1476-B', title: 'Notizen abhaken', prompt: 'TASK-1476-B Markiere in notizen/fruehjahr-2026.md die Sommeraussaat als erledigt.', key: 'notes' },
+        ],
+      },
+    },
+    async setUp({ page, model, text, locale }) {
+      const summer = SUMMER[locale];
+      model.queueAnswer({
+        match: text.question,
+        toolCalls: text.tasks.map((task) => ({ name: 'delegate_task', arguments: { title: task.title, prompt: task.prompt } })),
+      });
+      for (const task of text.tasks) {
+        const edit = task.key === 'calendar'
+          ? { relative_path: summer.calendar, old_string: summer.calendarOld, new_string: summer.calendarNew }
+          : { relative_path: summer.notes, old_string: summer.notesOld, new_string: summer.notesNew };
+        // Task 2 asks a moment later, so that the card of task 1 comes first.
+        model.queueAnswer({ match: task.marker, toolCalls: [{ name: 'edit_file', arguments: edit }], ...(task.key === 'notes' ? { delayMs: 600 } : {}) });
+      }
+      // "Always ask" offers no session approval: the cards are shorter, and
+      // two task cards and a whole one of them fit the window.
+      await page.evaluate(() => window.electronAPI.setToolPermissionMode('ask-all'));
+      await poll(() => page.evaluate(() => document.getElementById('chat-tool-mode-wrap').dataset.mode === 'ask-all'),
+        { what: 'chat on "Always ask"' });
+      await send(page, text.question);
+      await poll(() => page.evaluate((selector) => document.querySelectorAll(selector).length === 2
+        && document.querySelectorAll('.chat-task[data-awaiting="true"]').length === 2, PENDING_CARD),
+      { timeoutMs: 30000, what: 'two tasks waiting on their cards' });
+      // Both task cards and the card of task 1 below: the other one is the
+      // same with the number 2. The previews stay folded, so that it fits.
+      await page.evaluate((selector) => {
+        for (const details of document.querySelectorAll(`${selector} details`)) details.open = false;
+        const first = [...document.querySelectorAll(selector)]
+          .find((card) => card.querySelector('.chat-approval-card__task-number')?.textContent === '1');
+        first.dataset.motif = 'first-card';
+        // The card ends right above the composer; the task cards sit above it.
+        first.scrollIntoView({ block: 'end' });
+      }, PENDING_CARD);
+      await page.mouse.move(0, 0);
+      return clipAround(page, ['.chat-tasks', '[data-motif="first-card"]'], 10);
+    },
+  },
+
+  /**
+   * Two tasks in the background (#1475): the bar above the input, opened.
+   * One runs on, the other waits for an approval.
+   */
+  'background-tasks': {
+    prefs: { chatPanelWidth: WIDE_CHAT },
+    text: {
+      en: {
+        question: 'Survey the beds and tick off summer sowings in my notes — in the background, please.',
+        started: 'Both run in the background; I will tell you what they find. What else can I do meanwhile?',
+        tasks: [
+          { marker: 'TASK-1475-A', title: 'Survey the beds', prompt: 'TASK-1475-A Read every file about the beds and sum up what grows where.' },
+          { marker: 'TASK-1475-B', title: 'Tick off the notes', prompt: 'TASK-1475-B In the spring notes, mark the summer sowings as done.', edits: true },
+        ],
+      },
+      de: {
+        question: 'Verschaff dir einen Überblick über die Beete und hak die Sommeraussaat in meinen Notizen ab – im Hintergrund, bitte.',
+        started: 'Beides läuft im Hintergrund; ich sage dir, was dabei herauskommt. Was kann ich solange für dich tun?',
+        tasks: [
+          { marker: 'TASK-1475-A', title: 'Beete sichten', prompt: 'TASK-1475-A Lies alle Dateien zu den Beeten und fasse zusammen, was wo wächst.' },
+          { marker: 'TASK-1475-B', title: 'Notizen abhaken', prompt: 'TASK-1475-B Markiere in den Frühjahrsnotizen die Sommeraussaat als erledigt.', edits: true },
+        ],
+      },
+    },
+    async setUp({ page, model, text, locale }) {
+      const summer = SUMMER[locale];
+      model.queueAnswer({
+        match: text.question,
+        toolCalls: text.tasks.map((task) => ({ name: 'delegate_task', arguments: { title: task.title, prompt: task.prompt, background: true } })),
+      });
+      model.queueAnswer({ match: 'runs in the background', text: text.started });
+      for (const task of text.tasks) {
+        model.queueAnswer(task.edits
+          ? { match: task.marker, delayMs: 400, toolCalls: [{ name: 'edit_file', arguments: { relative_path: summer.notes, old_string: summer.notesOld, new_string: summer.notesNew } }] }
+          // Runs on for as long as the picture takes.
+          : { match: task.marker, holdUntil: new Promise(() => {}), text: 'never' });
+      }
+      await send(page, text.question);
+      await poll(() => page.evaluate(() => {
+        const bar = document.getElementById('chat-tasks-bar');
+        return bar && !bar.hidden && bar.dataset.awaiting === 'true';
+      }), { timeoutMs: 30000, what: 'the bar with a task that needs the user' });
+      await page.click('#chat-tasks-bar .chat-tasks-bar-toggle');
+      await pause(300);
+      await page.evaluate(() => {
+        // Opened by a click, not shown with the keyboard's focus ring.
+        document.activeElement?.blur();
+        const list = document.getElementById('chat-messages');
+        list.scrollTop = list.scrollHeight;
+      });
+      await page.mouse.move(0, 0);
+      await markLastAnswer(page);
+      return clipAround(page, ['[data-motif="answer"] .chat-md', '#chat-tasks-bar', '#chat-input-row'], 10);
+    },
+  },
+
+  /**
+   * A task in the background ended (#1475): its answer, handed to the model
+   * as a note of its own, unfolded, and the answer that turn gave.
+   */
+  'background-task-handover': {
+    prefs: { chatPanelWidth: WIDE_CHAT },
+    text: {
+      en: {
+        question: 'In the background, please: which plants in plants.csv are sown in May?',
+        started: 'I started it in the background and will tell you once it is done.',
+        title: 'Find the May sowings',
+        prompt: 'TASK-1475-H Read plants.csv and list the plants first sown in May.',
+        result: 'Bean and basil are first sown in May; the other three plants earlier.',
+        answer: 'The task is done: **bean** and **basil** are the May sowings. Carrot, lettuce and radish go in earlier.',
+      },
+      de: {
+        question: 'Bitte im Hintergrund: Welche Pflanzen in pflanzen.csv werden im Mai gesät?',
+        started: 'Ich habe es im Hintergrund gestartet und sage dir Bescheid, sobald es fertig ist.',
+        title: 'Maiaussaat finden',
+        prompt: 'TASK-1475-H Lies pflanzen.csv und nenne die Pflanzen, die zuerst im Mai gesät werden.',
+        result: 'Bohne und Basilikum werden zuerst im Mai gesät; die anderen drei Pflanzen früher.',
+        answer: 'Die Aufgabe ist fertig: **Bohne** und **Basilikum** sind die Maiaussaat. Möhre, Salat und Radieschen kommen früher in die Erde.',
+      },
+    },
+    async setUp({ page, model, text }) {
+      model.queueAnswer({
+        match: text.question,
+        toolCalls: [{ name: 'delegate_task', arguments: { title: text.title, prompt: text.prompt, background: true } }],
+      });
+      model.queueAnswer({ match: 'runs in the background', text: text.started });
+      model.queueAnswer({ match: 'TASK-1475-H', delayMs: 600, text: text.result });
+      model.queueAnswer({ match: 'not from the user', text: text.answer });
+      await send(page, text.question);
+      await approveUntilDone(page, () => model.pendingAnswers().length === 0);
+      await poll(() => page.evaluate(() => document.querySelectorAll('.chat-msg--task-handover').length === 1
+        && !document.querySelector('.chat-msg.assistant:last-of-type')?.classList.contains('streaming')
+        && document.getElementById('chat-tasks-bar')?.hidden === true), { timeoutMs: 30000, what: 'the answer after the task' });
+      await pause(500);
+      await page.evaluate(() => {
+        document.querySelector('.chat-task-handover').open = true;
+        document.querySelector('.chat-msg--task-handover').dataset.motif = 'handover';
+        const list = document.getElementById('chat-messages');
+        list.scrollTop = list.scrollHeight;
+      });
+      await markLastAnswer(page);
+      return clipAround(page, ['[data-motif="handover"]', '[data-motif="answer"]'], 16);
     },
   },
 
@@ -1949,6 +2216,8 @@ const MOTIFS = {
           command: 'npx',
           args: ['-y', '@modelcontextprotocol/server-github'],
           enabled: false,
+          // The registry comes with npx; the API is the one host of its own (#1272).
+          sandbox: { enabled: true, hosts: ['api.github.com'], folders: [] },
         }],
       }), 'utf8');
     },
@@ -1984,6 +2253,59 @@ const MOTIFS = {
       await pause(200);
       await page.mouse.move(0, 0);
       return clipAround(page, '#settings-web-search-card', 16);
+    },
+  },
+
+  /** The list of MCP servers (#1272): each local row says whether it runs in the sandbox. */
+  'mcp-servers': {
+    async prepare({ userDataDir }) {
+      // Never started: where each one runs is read from its settings.
+      await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
+        servers: [
+          { id: 'github', label: 'GitHub', command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'], enabled: false },
+          { id: 'postgres', label: 'Postgres', command: 'docker', args: ['run', '-i', '--rm', 'mcp/postgres'], enabled: false },
+          {
+            id: 'legacy', label: 'Legacy tool', command: '/usr/local/bin/legacy-mcp', args: [], enabled: false,
+            sandbox: { enabled: false, hosts: [], folders: [] },
+          },
+        ],
+      }), 'utf8');
+    },
+    async setUp({ app, page }) {
+      await openSettingsPanel(app, page, 'tools');
+      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-mcp-list .mcp-isolation').length >= 3),
+        { what: 'the isolation of each MCP server row' });
+      await page.evaluate(() => document.getElementById('settings-mcp-list').scrollIntoView({ block: 'center' }));
+      await pause(200);
+      await page.mouse.move(0, 0);
+      return clipAround(page, '#settings-mcp-list', 12);
+    },
+  },
+
+  /** The Sandbox section of a local server's dialog (#1272): the switch, the hosts, the folders. */
+  'mcp-server-sandbox': {
+    async prepare({ userDataDir }) {
+      await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
+        servers: [{
+          id: 'github',
+          label: 'GitHub',
+          command: 'npx',
+          args: ['-y', '@modelcontextprotocol/server-github'],
+          enabled: false,
+          sandbox: { enabled: true, hosts: ['api.github.com'], folders: [] },
+        }],
+      }), 'utf8');
+    },
+    async setUp({ app, page }) {
+      await openSettingsPanel(app, page, 'tools');
+      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-mcp-list .mcp-row').length > 0),
+        { what: 'MCP server row' });
+      await page.evaluate(() => document.querySelector('#settings-mcp-list .mcp-row .btn-compact').click());
+      await poll(() => shown(page, 'mcp-server-overlay'), { what: 'MCP server dialog' });
+      await page.evaluate(() => document.getElementById('mcp-sandbox').scrollIntoView({ block: 'center' }));
+      await pause(200);
+      await page.mouse.move(0, 0);
+      return clipAround(page, '#mcp-sandbox', 12);
     },
   },
 

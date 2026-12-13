@@ -1,6 +1,6 @@
 const {
   app, BrowserWindow, ipcMain, dialog, safeStorage, Menu, shell, clipboard, protocol, session, WebContentsView,
-  Notification, powerSaveBlocker,
+  Notification, powerSaveBlocker, nativeImage,
 } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
@@ -226,6 +226,8 @@ function start() {
       Notification,
       // Awake while the phone follows a working run (#1196).
       powerSaveBlocker,
+      // Cuts and scales what view_image shows the model (#1478).
+      nativeImage,
       REQ,
       PUSH,
       LIMITS,
