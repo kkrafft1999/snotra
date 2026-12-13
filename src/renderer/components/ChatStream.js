@@ -57,6 +57,7 @@ import { initImageLightbox } from './ImageLightbox.js';
 // per IPC und werden nach dem Sanitizing auf den fertigen <img>-Knoten gesetzt.
 import { applyWorkspaceImages, clearWorkspaceImageCache } from '../chat/workspaceImages.js';
 import { prepareChatTables } from '../chat/chatTables.js';
+import { addCodeBlockCopyButtons } from '../chat/codeBlockCopy.js';
 import { generatedImagesOf, syncGeneratedImages } from '../chat/generatedImages.js';
 import { syncViewedImages, viewedImagesOf } from '../chat/viewedImages.js';
 import { resolveNative } from '../utils/nativePath.js';
@@ -636,8 +637,15 @@ export function initChatStream({
     }
     // The cached nodes belong to the inert document of `inertHtmlFragment` and
     // never go on screen themselves; only a copy does, and nothing that is done
-    // to it — images filled in, tables framed — reaches the cache.
-    return document.importNode(rendered, true);
+    // to it — images filled in, tables framed — reaches the cache. The copy
+    // buttons of its code blocks (#1493) go on the copy too: their listeners
+    // and words belong to this document and this language.
+    return addCodeBlockCopyButtons(document.importNode(rendered, true), {
+      writeClipboardText: typeof api.writeClipboardText === 'function'
+        ? (text) => api.writeClipboardText(text)
+        : undefined,
+      announce,
+    });
   }
 
   // The answer that is streaming (#998). The blocks above its open one are

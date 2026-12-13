@@ -50,6 +50,8 @@ Kopiert wird die Nachricht so, wie sie geschrieben wurde, nicht so, wie sie auf 
 
 ![Die Frage „Wann kann ich die Bohnen draußen säen?“ und darunter die Antwort, eine kurze Liste mit drei Aussaatterminen. Die Maus steht auf der Antwort, und darunter steht der Kopieren-Button vor „Antwort in 4,2 Sek.“.](screenshots/copy-message.webp)
 
+[seit 1.37] Ein Codeblock in einer Antwort hat einen eigenen Kopieren-Button, oben rechts in seiner Ecke. Er erscheint, wenn die Maus auf dem Block steht oder *Tab* ihn erreicht. Ein Klick legt genau den Text dieses Blocks in die Zwischenablage — ohne die Markdown-Zäune drumherum —, praktisch für einen Befehl, eine Commit-Message oder einen Entwurf, den du woanders einfügen willst. Scrollt ein breiter Block zur Seite, bleibt der Button in seiner Ecke.
+
 ## Was dann passiert
 
 Das Tool-Protokoll bleibt bei der Antwort, auch im Chat-Verlauf. Dateien, die Snotra gelesen oder geändert hat, sind außerdem im Dateibaum markiert, und die Zeile *Geändert:* unter dem Protokoll führt zu jeder Änderung: [Sehen, was Snotra geändert hat](../review-changes/).

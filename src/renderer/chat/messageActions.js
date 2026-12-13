@@ -17,11 +17,19 @@ export const COPY_DONE_MS = 2000;
 export const COPY_FAILED_MS = 5000;
 
 // The two glyphs of the copy button in the file info dialog, at 16 px.
-const COPY_ICON_HTML = '<svg class="chat-msg-copy__icon" viewBox="0 0 16 16" aria-hidden="true">'
+const copyIconHtml = (base) => `<svg class="${base}__icon" viewBox="0 0 16 16" aria-hidden="true">`
   + '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>'
   + '<path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg>';
-const CHECK_ICON_HTML = '<svg class="chat-msg-copy__check" viewBox="0 0 16 16" aria-hidden="true">'
+const checkIconHtml = (base) => `<svg class="${base}__check" viewBox="0 0 16 16" aria-hidden="true">`
   + '<path d="M3 8.5l3 3 7-7"/></svg>';
+
+/** The words of the message button; a code block's button has its own (#1493). */
+const MESSAGE_LABELS = Object.freeze({
+  label: 'chat.copy.label',
+  done: 'chat.copy.done',
+  failed: 'chat.copy.failed',
+  failedShort: 'chat.copy.failedShort',
+});
 
 /**
  * What Copy puts on the clipboard for a message, or null when it offers none:
@@ -39,34 +47,40 @@ export function copyTextOf(message) {
 }
 
 /**
- * The Copy button for one message.
+ * The Copy button for one message — or, with `className` and `labels`, for
+ * one code block in an answer (#1493).
  * @param {string} text what goes on the clipboard
  * @param {{
  *   writeClipboardText: (text: string) => Promise<{ ok?: boolean }|undefined>,
  *   announce?: (text: string) => void,
+ *   className?: string,
+ *   labels?: { label: string, done: string, failed: string, failedShort: string },
  * }} deps
  * @returns {HTMLButtonElement}
  */
-export function buildCopyButton(text, { writeClipboardText, announce }) {
+export function buildCopyButton(text, {
+  writeClipboardText, announce, className = 'chat-msg-copy', labels = MESSAGE_LABELS,
+}) {
+  const base = className;
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'chat-msg-copy';
-  button.insertAdjacentHTML('afterbegin', COPY_ICON_HTML + CHECK_ICON_HTML);
+  button.className = base;
+  button.insertAdjacentHTML('afterbegin', copyIconHtml(base) + checkIconHtml(base));
   // A failure is said in words next to the glyph, not by its tooltip alone.
   const note = document.createElement('span');
-  note.className = 'chat-msg-copy__note';
+  note.className = `${base}__note`;
   note.setAttribute('aria-hidden', 'true');
   button.appendChild(note);
   let timer = 0;
 
   /** @param {null|'done'|'failed'} state */
   function show(state) {
-    button.classList.toggle('chat-msg-copy--done', state === 'done');
-    button.classList.toggle('chat-msg-copy--failed', state === 'failed');
-    const key = state === 'done' ? 'chat.copy.done' : state === 'failed' ? 'chat.copy.failed' : 'chat.copy.label';
+    button.classList.toggle(`${base}--done`, state === 'done');
+    button.classList.toggle(`${base}--failed`, state === 'failed');
+    const key = state === 'done' ? labels.done : state === 'failed' ? labels.failed : labels.label;
     button.setAttribute('aria-label', t(key));
     button.title = t(key);
-    note.textContent = state === 'failed' ? t('chat.copy.failedShort') : '';
+    note.textContent = state === 'failed' ? t(labels.failedShort) : '';
   }
 
   button.addEventListener('click', async () => {
@@ -81,7 +95,7 @@ export function buildCopyButton(text, { writeClipboardText, announce }) {
     }
     clearTimeout(timer);
     show(ok ? 'done' : 'failed');
-    announce?.(t(ok ? 'chat.copy.done' : 'chat.copy.failed'));
+    announce?.(t(ok ? labels.done : labels.failed));
     timer = setTimeout(() => show(null), ok ? COPY_DONE_MS : COPY_FAILED_MS);
   });
 

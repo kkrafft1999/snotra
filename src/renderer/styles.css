@@ -4587,6 +4587,111 @@ button.chat-image-open:hover {
   font-size: inherit;
 }
 
+/* A code block with its copy button (#1493). The frame holds the button in
+ * the block's top right corner; the block inside it scrolls sideways under
+ * it. The button keeps the block's own background, so the line it covers
+ * stays out of the way rather than showing through. */
+.chat-code-block {
+  position: relative;
+  margin: 0.5em 0;
+}
+
+.chat-code-block > pre {
+  margin: 0;
+}
+
+.chat-code-copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+  background: var(--bg-primary);
+  color: var(--text-muted-strong);
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--ds-font-weight-medium);
+  cursor: pointer;
+  user-select: none;
+  opacity: 0;
+  transition:
+    opacity var(--ds-motion-fast) ease,
+    background var(--ds-motion-fast) ease,
+    color var(--ds-motion-fast) ease;
+}
+
+.chat-code-block:hover > .chat-code-copy,
+.chat-code-block:focus-within > .chat-code-copy,
+.chat-code-copy--done,
+.chat-code-copy--failed {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .chat-code-copy {
+    opacity: 1;
+  }
+}
+
+.chat-code-copy:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.chat-code-copy:active {
+  box-shadow: var(--ds-icon-btn-active-shadow);
+}
+
+.chat-code-copy:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-offset);
+}
+
+.chat-code-copy svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-code-copy__check {
+  display: none;
+  stroke-width: 1.8;
+}
+
+.chat-code-copy--done,
+.chat-code-copy--done:hover {
+  color: var(--ds-blue);
+}
+
+.chat-code-copy--done .chat-code-copy__icon {
+  display: none;
+}
+
+.chat-code-copy--done .chat-code-copy__check {
+  display: block;
+}
+
+.chat-code-copy--failed,
+.chat-code-copy--failed:hover {
+  color: var(--ds-error);
+}
+
+.chat-code-copy__note:empty {
+  display: none;
+}
+
 
 /* Tables (#961): no grid, a divider between the rows and a stronger line
  * under the head, so that a table reads like part of the answer rather than a

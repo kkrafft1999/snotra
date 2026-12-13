@@ -888,6 +888,60 @@ test('Copy puts an answer\'s Markdown on the clipboard, not its rendered text (#
   assert.equal(document.getElementById('chat-announcer').textContent, 'Copied');
 });
 
+test('each code block of an answer copies exactly its own text (#1493)', async (t) => {
+  const clipboard = fakeClipboard();
+  const env = await mount({ writeClipboardText: clipboard.write });
+  t.after(env.cleanup);
+  const { list, chat, appStore } = env;
+  const markdown = '## Title\n\n```\nMy post title\n```\n\nBody:\n\n```text\nLine one.\n\nLine **two**.\n```\n\nInline `code` gets none.';
+  appStore.chatMessages = [
+    { role: 'user', content: 'Draft it.' },
+    { role: 'assistant', content: markdown, toolTrace: [] },
+  ];
+  chat.renderChatMessages();
+  const answer = list.querySelector('.chat-msg.assistant:last-of-type');
+  const frames = [...answer.querySelectorAll('.chat-md .chat-code-block')];
+  assert.equal(frames.length, 2, 'one frame per fenced block, none for inline code');
+  const buttons = frames.map((frame) => frame.querySelector(':scope > .chat-code-copy'));
+  assert.ok(buttons.every(Boolean), 'each frame has its button');
+  assert.ok(frames.every((frame) => frame.querySelector(':scope > pre')), 'the block stays inside its frame');
+  assert.equal(buttons[0].getAttribute('type'), 'button');
+  assert.equal(buttons[0].getAttribute('aria-label'), 'Copy code');
+  assert.equal(copyButton(answer).getAttribute('aria-label'), 'Copy message', 'the message button keeps its own words');
+
+  buttons[1].click();
+  await until(() => buttons[1].classList.contains('chat-code-copy--done'), 'the check mark');
+  assert.deepEqual(clipboard.written, ['Line one.\n\nLine **two**.']);
+  assert.equal(buttons[1].getAttribute('aria-label'), 'Code copied');
+  assert.equal(document.getElementById('chat-announcer').textContent, 'Code copied');
+  assert.ok(!buttons[0].classList.contains('chat-code-copy--done'), 'only the clicked block');
+
+  buttons[0].click();
+  await until(() => clipboard.written.length === 2, 'the second write');
+  assert.equal(clipboard.written[1], 'My post title');
+
+  chat.renderChatMessages();
+  const again = list.querySelector('.chat-msg.assistant:last-of-type');
+  assert.equal(again.querySelectorAll('.chat-code-copy').length, 2, 'a redraw from the cache brings one button per block, not two');
+});
+
+test('a failed code copy says so in the code button\'s words (#1493)', async (t) => {
+  const clipboard = fakeClipboard({ ok: false });
+  const env = await mount({ writeClipboardText: clipboard.write });
+  t.after(env.cleanup);
+  const { list, chat, appStore } = env;
+  appStore.chatMessages = [
+    { role: 'user', content: 'Show it.' },
+    { role: 'assistant', content: '```\nnpm test\n```', toolTrace: [] },
+  ];
+  chat.renderChatMessages();
+  const button = list.querySelector('.chat-code-copy');
+  button.click();
+  await until(() => button.classList.contains('chat-code-copy--failed'), 'the failure');
+  assert.equal(button.getAttribute('aria-label'), 'The code could not be copied.');
+  assert.equal(button.querySelector('.chat-code-copy__note').textContent, 'Not copied');
+});
+
 test('Copy puts a question on the clipboard as it was typed (#1255)', async (t) => {
   const clipboard = fakeClipboard();
   const env = await mount({ writeClipboardText: clipboard.write });
