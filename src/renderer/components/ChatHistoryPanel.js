@@ -3,6 +3,7 @@ import { t, tMessage, tPlural, onLocaleChange } from '../i18n.js';
 import contracts from '../generated/contracts.js';
 import { formatCostAmount } from './CostPanel.js';
 import { formatCount } from '../utils/helpers.js';
+import { initChatArchiveDialog } from './ChatArchiveDialog.js';
 
 const { CHAT_ACTIVATION, normalizeSessionCost, summarizeSessionCost } = contracts;
 
@@ -45,6 +46,10 @@ const BIN_ICON_HTML =
 // A bookmark: outlined while a chat is not kept, filled once it is (#1320).
 const KEEP_ICON_HTML =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+
+// An archive box: a lid, a body and the handle in the middle (#1508).
+const ARCHIVE_ICON_HTML =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>';
 
 const CHEVRON_ICON_HTML =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
@@ -97,6 +102,16 @@ export function initChatHistoryPanel({
   let orphansRoot = null;
   // The chats a folder keeps, for the bookmark's tooltip.
   let folderLimit = null;
+
+  // The way back from the archive (#1508). It redraws the column itself once
+  // a chat is restored — the row has to appear there again. Always, not only
+  // while the column is open: the dialog can be reached from a folded column
+  // too, and the list behind it must not keep the old rows.
+  const archiveDialog = initChatArchiveDialog({
+    api,
+    onRestored: () => renderHistoryList(),
+  });
+  const btnChatArchive = document.getElementById('btn-chat-archive');
 
   function isHistoryOpen() {
     return !appRoot.classList.contains('app--no-history');
@@ -379,6 +394,34 @@ export function initChatHistoryPanel({
   }
 
   /**
+   * *Archive* (#1508): a box between the bookmark and the bin. One click, no
+   * question — the chat is put away, not lost, and *Archive* in the header
+   * is the way back. Asking first would cost more than the action is worth.
+   */
+  function buildArchiveButton(s, title) {
+    const archive = document.createElement('button');
+    archive.type = 'button';
+    archive.className = 'chat-history-row-archive';
+    archive.title = t('history.entry.archive.hint');
+    archive.setAttribute('aria-label', t('history.entry.archive'));
+    archive.innerHTML = ARCHIVE_ICON_HTML;
+    archive.addEventListener('click', async () => {
+      // First the run, as the bin does (#320): a chat put away does not keep
+      // working out of sight.
+      runs.discard(s.id);
+      const result = await whileBusy(archive, () => api.setChatArchived(s.id, true));
+      if (result === undefined) return;
+      if (!result?.ok) {
+        announce(t('history.entry.archive.failed'));
+        return;
+      }
+      await afterChatLeftTheColumn(s.id);
+      announce(t('history.entry.archive.done', { title }));
+    });
+    return archive;
+  }
+
+  /**
    * One row: the button that opens the chat and the bin next to it, as
    * siblings (#582). Nested inside a `role="button"`, the bin was presentational
    * for screen readers, and its Enter bubbled up and opened the chat instead.
@@ -428,6 +471,7 @@ export function initChatHistoryPanel({
     del.innerHTML = BIN_ICON_HTML;
     row.appendChild(open);
     row.appendChild(buildKeepToggle(s, title));
+    row.appendChild(buildArchiveButton(s, title));
     row.appendChild(del);
     row.dataset.chatId = s.id;
     applyRunState(row, runs.stateOf(s.id));
@@ -435,7 +479,7 @@ export function initChatHistoryPanel({
     // The padding around the button opens the chat as well; the bookmark, the
     // bin and the confirmation are excluded.
     row.addEventListener('click', (e) => {
-      if (e.target.closest('.chat-history-row-keep, .chat-history-row-delete, .chat-history-row-confirm')) return;
+      if (e.target.closest('.chat-history-row-keep, .chat-history-row-archive, .chat-history-row-delete, .chat-history-row-confirm')) return;
       void openChatSession(s.id);
     });
     del.addEventListener('click', () => askToRemove(row, s.id));
@@ -627,6 +671,19 @@ export function initChatHistoryPanel({
       runs.afterSwitch();
       return { ok: false };
     }
+    await afterChatLeftTheColumn(id);
+    if (restoreFocus) focusAfterRemoval(Math.max(0, index));
+    return { ok: true };
+  }
+
+  /**
+   * A chat is no longer in the column — deleted (#582) or archived
+   * (#1508). Was it the one on screen, an empty new chat takes its place;
+   * either way the list is redrawn.
+   *
+   * @param {string} id
+   */
+  async function afterChatLeftTheColumn(id) {
     if (id === appStore.currentChatId) {
       stopChatVoiceListening();
       appStore.chatSessionId += 1;
@@ -646,8 +703,6 @@ export function initChatHistoryPanel({
     }
     runs.afterSwitch();
     await renderHistoryList();
-    if (restoreFocus) focusAfterRemoval(Math.max(0, index));
-    return { ok: true };
   }
 
   /**
@@ -690,6 +745,12 @@ export function initChatHistoryPanel({
     await renderHistoryList();
   }
 
+  // *Archive* in the header, next to *New chat* (#1508). The column shows
+  // what is current; the archive is a door, not a second list.
+  btnChatArchive?.addEventListener('click', async () => {
+    await archiveDialog.open();
+  });
+
   btnChatHistory?.addEventListener('click', async () => {
     const open = !isHistoryOpen();
     if (open) await renderHistoryList();
@@ -712,5 +773,6 @@ export function initChatHistoryPanel({
     removeChatFromHistory,
     startNewChatWithHistory,
     syncRunMarkers,
+    openArchive: () => archiveDialog.open(),
   };
 }

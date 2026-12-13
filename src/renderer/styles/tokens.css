@@ -233,7 +233,7 @@
   --ds-font-size-h3: 17px;     /* AI-Antwort */
   --ds-font-size-h2: 24px;     /* Empty-State Headline (mobile) */
   --ds-font-size-h1: 32px;     /* Empty-State Headline (desktop) */
-  --ds-font-size-chat: 16px;   /* chat question, answer and input alike (#1362) */
+  --ds-font-size-chat: 17px;   /* chat question, answer and input alike (#1362), a step up for readability (#1507) */
 
   --ds-font-weight-regular: 400;
   --ds-font-weight-medium: 500;     /* Phase 5 F: CTA, Chip-Cmd, btn-secondary */

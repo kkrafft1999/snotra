@@ -130,6 +130,7 @@ const { normalizeMessageOrigin } = require('../../shared/contracts/remote/messag
  * @property {import('../../shared/contracts/cost').SessionCost} [cost]
  * @property {import('../../shared/contracts/task-kind').TaskKind} [taskKind]
  * @property {true} [keep]  marked *Keep*: exempt from every limit of the history (#1320)
+ * @property {true} [archived]  put away (#1508): out of the history column, out of the folder's limit, back with *Restore*
  * @property {ChatLocality} [locality]  where its turns ran (#1315); absent for a chat saved before
  */
 
@@ -187,6 +188,7 @@ const CHAT_LOCALITY = Object.freeze({ LOCAL: 'local', CLOUD: 'cloud' });
  * @property {number} messageCount
  * @property {import('../../shared/contracts/cost').SessionCost} [cost]
  * @property {true} [keep]  marked *Keep* (#1320)
+ * @property {true} [archived]  put away (#1508)
  */
 
 /** @typedef {(toolName: string) => (string|null)} ToolCategoryOf  the descriptor's category (#1008) */
@@ -210,6 +212,7 @@ const CHAT_LOCALITY = Object.freeze({ LOCAL: 'local', CLOUD: 'cloud' });
  * @property {unknown} [cost]
  * @property {unknown} [taskKind]
  * @property {unknown} [keep]
+ * @property {unknown} [archived]
  * @property {unknown} [locality]
  */
 
@@ -699,6 +702,7 @@ function copyChatSettings(from, out) {
   const taskKind = normalizeTaskKind(from.taskKind);
   if (taskKind) out.taskKind = taskKind;
   if (from.keep === true) out.keep = true;
+  if (from.archived === true) out.archived = true;
   if (from.locality === CHAT_LOCALITY.LOCAL || from.locality === CHAT_LOCALITY.CLOUD) out.locality = from.locality;
   return out;
 }
@@ -821,6 +825,7 @@ function normalizeSessionMetaForList(meta) {
     out.cost = sum;
   }
   if (meta.keep === true) out.keep = true;
+  if (meta.archived === true) out.archived = true;
   return out;
 }
 

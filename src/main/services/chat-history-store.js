@@ -982,8 +982,10 @@ function createChatHistoryStore({
   /**
    * The limit holds per folder (#1320): what happens in other folders never
    * pushes this folder's chats out, and chats without a folder are a bucket
-   * of their own. A chat marked *Keep* is never dropped and does not count.
-   * Only the saved chat's folder is looked at — the others did not grow.
+   * of their own. A chat marked *Keep* is never dropped and does not count,
+   * and neither is an archived one (#1508) — archiving is a promise that the
+   * chat stays. Only the saved chat's folder is looked at — the others did
+   * not grow.
    *
    * @param {HistoryState} s
    * @param {string|null} workspaceRoot
@@ -991,7 +993,7 @@ function createChatHistoryStore({
    */
   async function dropBeyondLimit(s, workspaceRoot) {
     const bucket = workspaceRoot || noWorkspaceKey;
-    const counted = sortedMetas(s).filter((meta) => meta.keep !== true && (meta.workspaceRoot || noWorkspaceKey) === bucket);
+    const counted = sortedMetas(s).filter((meta) => meta.keep !== true && meta.archived !== true && (meta.workspaceRoot || noWorkspaceKey) === bucket);
     if (counted.length <= maxChatSessionsPerFolder) return [];
     const dropped = counted.slice(maxChatSessionsPerFolder).map((meta) => meta.id);
     for (const id of dropped) {

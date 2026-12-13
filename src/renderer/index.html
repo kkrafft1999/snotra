@@ -605,6 +605,16 @@
                gets added. The visible text is the accessible name; the title
                stays for the narrow column, where CSS hides the label. -->
           <div class="icon-btn-row">
+            <!-- The archive (#1508): what the bin's neighbour put away. Icon
+                 only — the column's header has room for one label, and that
+                 one belongs to the action you reach for every day. -->
+            <button type="button" id="btn-chat-archive" title="Archive" aria-label="Open the archive" aria-haspopup="dialog" data-i18n-attr="title:history.archive.open;aria-label:history.archive.open.label">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="5" rx="1"/>
+                <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/>
+                <line x1="10" y1="12" x2="14" y2="12"/>
+              </svg>
+            </button>
             <button type="button" id="btn-chat-new" title="New chat" data-i18n-attr="title:history.new">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
@@ -1935,6 +1945,37 @@
        the facts and pushes them already worded (fs:show-info); this only
        draws them: a header card with name, type and size, the path with a
        copy button, the remaining fields as a list. -->
+  <!-- The archive (#1508): the chats put away from the history column. One
+       click archives, without a question — this is the way back. -->
+  <div id="modal-chat-archive" class="modal modal-chat-archive hidden" aria-hidden="true">
+    <div class="modal-backdrop" id="modal-chat-archive-backdrop"></div>
+    <div
+      class="modal-dialog chat-archive-dialog"
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-chat-archive-title"
+      aria-describedby="modal-chat-archive-intro">
+      <header class="modal-dialog__header">
+        <h2 id="modal-chat-archive-title" data-i18n="history.archive.title">Archive</h2>
+        <button type="button" id="modal-chat-archive-close" class="modal-dialog__close" aria-label="Close" data-i18n-attr="aria-label:history.archive.close">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/>
+          </svg>
+        </button>
+      </header>
+      <div class="modal-dialog__body chat-archive-dialog__body">
+        <p id="modal-chat-archive-intro" class="chat-archive-dialog__intro" data-i18n="history.archive.intro">Archived chats are kept but not shown in the history. Restore one to go on with it.</p>
+        <p id="modal-chat-archive-empty" class="chat-archive-dialog__empty hidden" data-i18n="history.archive.empty">Nothing is archived.</p>
+        <ul id="modal-chat-archive-list" class="chat-archive-dialog__list"></ul>
+      </div>
+      <footer class="modal-dialog__footer chat-archive-dialog__footer">
+        <p id="modal-chat-archive-status" class="chat-archive-dialog__status" role="status" aria-live="polite"></p>
+        <button type="button" id="modal-chat-archive-done" class="btn-primary" data-i18n="history.archive.close">Close</button>
+      </footer>
+    </div>
+  </div>
+
   <div id="modal-file-info" class="modal modal-file-info hidden" aria-hidden="true">
     <div class="modal-backdrop" id="modal-file-info-backdrop"></div>
     <div
