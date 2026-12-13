@@ -1136,6 +1136,7 @@ const MOTIFS = {
   /** A question and its answer, the pointer resting on the answer: Copy shows under it (#1255). */
   'copy-message': {
     prefs: { chatPanelWidth: WIDE_CHAT },
+    hover: '[data-motif="answer"] .chat-msg-actions',
     text: {
       en: {
         question: 'When can I sow the beans outside?',
@@ -1158,7 +1159,10 @@ const MOTIFS = {
         const list = document.getElementById('chat-messages');
         list.scrollTop = list.scrollHeight;
       });
-      await page.hover('[data-motif="answer"] .chat-md');
+      // The row under the answer, not the middle of the text: a taller answer
+      // puts its middle under the composer card, which then takes the pointer
+      // (#1498).
+      await page.hover('[data-motif="answer"] .chat-msg-actions');
       await poll(() => page.evaluate(() => getComputedStyle(document.querySelector('[data-motif="answer"] .chat-msg-copy')).opacity === '1'),
         { what: 'Copy shown on hover' });
       return clipAround(page, ['[data-motif="question"]', '[data-motif="answer"]'], 16);
@@ -2662,6 +2666,13 @@ async function shootMotif(name, motif, locale, model) {
 
     for (const theme of THEMES) {
       await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
+      // A motif that shows a hover state points at its element again for every
+      // shot: Chromium drops :hover when what lies under a resting pointer is
+      // drawn anew, and only a move brings it back (#1498).
+      if (motif.hover) {
+        await page.mouse.move(0, 0);
+        await page.hover(motif.hover);
+      }
       // Two frames for the theme's transitions to settle before the shot.
       await pause(400);
       let png = await page.screenshot(clip ? { clip } : {});

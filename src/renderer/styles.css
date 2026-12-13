@@ -4499,15 +4499,19 @@ button.chat-image-open:hover {
   margin-bottom: 0;
 }
 
+/* Spacing for long answers (#1498, variant B of four, picked by the user on
+ * 2026-12-13): a heading sits well clear of the paragraph before it, so it
+ * opens a section; list items with several lines stay apart; a list is
+ * indented far enough to read as a block of its own. */
 .chat-md p {
-  margin: 0.5em 0;
+  margin: 0.7em 0;
 }
 
 .chat-md h1,
 .chat-md h2,
 .chat-md h3,
 .chat-md h4 {
-  margin: 0.65em 0 0.35em;
+  margin: 1.6em 0 0.45em;
   font-weight: 600;
   line-height: 1.25;
 }
@@ -4527,12 +4531,23 @@ button.chat-image-open:hover {
 
 .chat-md ul,
 .chat-md ol {
-  margin: 0.4em 0;
-  padding-left: 1.35em;
+  margin: 0.75em 0;
+  padding-left: 2.1em;
 }
 
 .chat-md li {
-  margin: 0.2em 0;
+  margin: 0.6em 0;
+  padding-left: 0.15em;
+}
+
+.chat-md li > ul,
+.chat-md li > ol {
+  margin: 0.4em 0;
+}
+
+.chat-md li > ul > li,
+.chat-md li > ol > li {
+  margin: 0.3em 0;
 }
 
 .chat-md blockquote {
