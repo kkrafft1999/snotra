@@ -111,6 +111,7 @@
  *   cacheKey?: string,
  * }) => Promise<LlmRoundResult>} streamRound
  * @property {(err: unknown) => string | import('../../shared/contracts/message').Message} formatRoundError
+ * @property {(cacheKey: string) => void} [forgetChat]  a run's key is spent; let go of what is held for it (#1552)
  */
 
 module.exports = {};

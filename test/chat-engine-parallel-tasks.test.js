@@ -60,8 +60,10 @@ const delegate = (id, name) => [id, DELEGATE_TASK_TOOL, { title: `Task ${name}`,
 function makeEngine({ parent, task, approvals = null, toolPolicy = null }) {
   const log = [];
   const requests = [];
+  const forgotten = [];
   const counters = new Map();
   const llm = {
+    forgetChat: (cacheKey) => { forgotten.push(cacheKey); },
     async resolveChatTarget() { return { providerId: 'openai', model: 'gpt-x' }; },
     async validateTarget() { return null; },
     async prepareSendBundle(target) { return { config: {}, model: target.model, providerName: 'Test', capabilities: {} }; },
@@ -87,7 +89,7 @@ function makeEngine({ parent, task, approvals = null, toolPolicy = null }) {
     approvals,
     maxToolRounds: 5,
   });
-  return { engine, log, requests };
+  return { engine, log, requests, forgotten };
 }
 
 function send(engine, events = []) {
@@ -111,6 +113,30 @@ async function until(check, what) {
   }
   assert.fail(`timed out waiting for ${what}`);
 }
+
+test('a task runs on a cache key of its own and gives it up when it ends (#1552)', async () => {
+  const { engine, requests, forgotten } = makeEngine({
+    parent: (index) => (index === 0
+      ? calls([delegate('d1', 'alpha'), delegate('d2', 'beta')])
+      : text('Both done.')),
+    task: (name) => text(`${name} done`),
+  });
+  await send(engine);
+
+  const keyOf = (params) => params.cacheKey;
+  const chatKeys = requests.filter((params) => !taskOf(params)).map(keyOf);
+  const taskKeys = requests.filter((params) => taskOf(params)).map(keyOf);
+
+  assert.deepEqual([...new Set(chatKeys)], ['chat-1'], 'the chat keeps its own key');
+  assert.equal(taskKeys.length, 2, 'both tasks asked the model');
+  assert.equal(new Set(taskKeys).size, 2, 'and neither borrowed the other\u2019s key');
+  for (const key of taskKeys) {
+    assert.ok(key.startsWith('chat-1#'), `${key} says which chat it belongs to`);
+  }
+  // A key that is given up frees what a provider held for it; the chat's own
+  // key stays, because the chat goes on.
+  assert.deepEqual([...forgotten].sort(), [...taskKeys].sort());
+});
 
 test('four tasks of one round: three run at once, the fourth waits, results come back in order (#1476)', async () => {
   let running = 0;
