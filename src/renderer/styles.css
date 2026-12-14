@@ -3205,7 +3205,12 @@ body {
   /* Zwei Drittel der Lesespalte. Ein zusaetzlicher linker Einzug ist dadurch
    * hinfaellig — die Bubble erreicht die linke Spaltenkante nie. */
   max-width: var(--ds-chat-user-max-width);
-  padding: 9px 13px;
+  /* The padding measured in Claude's chat (#1531): the bubble wraps the
+   * question instead of sitting tight around it. With the line height at 1.5
+   * (#1528) that makes a one-line question 53.5px tall — the height measured
+   * there. The error bubble keeps its own 9px 13px: it carries a border and a
+   * status prefix and is a different kind of message. */
+  padding: 14px 20px;
   border-radius: var(--ds-radius-bubble);
   white-space: pre-wrap;
   font-family: var(--ds-font-chat);
