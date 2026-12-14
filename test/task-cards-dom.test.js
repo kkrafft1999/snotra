@@ -273,3 +273,59 @@ test('a task saved while it waited comes back as stopped (#1476)', () => {
   const asking = toolTraceEntryForStore(row({ ...BASE, status: 'running', awaiting: true }));
   assert.equal(asking.task.awaiting, undefined);
 });
+
+test('the files a task changed stand on its card, with the ones not kept counted (#1525)', async () => {
+  await withDom(({ view }) => {
+    const li = message();
+    view.syncTaskCards(li, [row({
+      ...BASE,
+      status: 'running',
+      stepCount: 2,
+      files: ['notes.md', 'src/web.js'],
+      fileCount: 2,
+    })]);
+    const card = li.querySelector('.chat-task');
+    assert.equal(card.querySelector('.chat-task-details').hidden, false, 'the files alone open the details');
+    const files = card.querySelector('.chat-task-files');
+    assert.equal(files.hidden, false);
+    assert.equal(card.querySelector('.chat-task-files-label').textContent, 'Changed files (2)');
+    assert.deepEqual(
+      [...card.querySelectorAll('.chat-task-file')].map((item) => item.textContent),
+      ['notes.md', 'src/web.js']
+    );
+    assert.equal(card.querySelector('.chat-task-files-more').hidden, true);
+
+    // More paths than the card keeps: the rest is counted, in the same card.
+    view.syncTaskCards(li, [row({
+      ...BASE,
+      status: 'done',
+      stepCount: 9,
+      files: ['notes.md', 'src/web.js'],
+      fileCount: 7,
+      result: 'Tidied up.',
+    })]);
+    assert.equal(card.querySelector('.chat-task-files-label').textContent, 'Changed files (7)');
+    const more = card.querySelector('.chat-task-files-more');
+    assert.equal(more.hidden, false);
+    assert.equal(more.textContent, 'and 5 more files');
+  });
+});
+
+test('a task that changed nothing shows no file block (#1525)', async () => {
+  await withDom(({ view }) => {
+    const li = message();
+    view.syncTaskCards(li, [row({ ...BASE, status: 'done', stepCount: 1, result: 'Nothing to do.' })]);
+    const card = li.querySelector('.chat-task');
+    assert.equal(card.querySelector('.chat-task-files').hidden, true);
+    assert.equal(card.querySelector('.chat-task-files-list').children.length, 0);
+  });
+});
+
+test('one changed file is named in the singular (#1525)', async () => {
+  await withDom(({ view }) => {
+    const li = message();
+    view.syncTaskCards(li, [row({ ...BASE, status: 'done', files: ['notes.md'], fileCount: 1, result: 'Done.' })]);
+    const card = li.querySelector('.chat-task');
+    assert.equal(card.querySelector('.chat-task-files-label').textContent, 'Changed file');
+  });
+});

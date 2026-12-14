@@ -143,11 +143,18 @@ function buildCard(task) {
   summary.append(el('span', 'chat-task-summary-text'));
   const steps = el('ol', 'chat-task-steps');
   const earlier = el('p', 'chat-task-earlier');
+  // What the task changed (#1525), between its steps and its answer: the
+  // files are the part of a task that outlives it in the folder.
+  const files = el('div', 'chat-task-files');
+  const filesLabel = el('p', 'chat-task-files-label');
+  const filesList = el('ul', 'chat-task-files-list');
+  const filesMore = el('p', 'chat-task-files-more');
+  files.append(filesLabel, filesList, filesMore);
   const result = el('div', 'chat-task-result');
   const resultLabel = el('p', 'chat-task-result-label');
   const resultText = el('p', 'chat-task-result-text');
   result.append(resultLabel, resultText);
-  details.append(summary, earlier, steps, result);
+  details.append(summary, earlier, steps, files, result);
 
   card.append(head, meta, error, details);
   return card;
@@ -233,7 +240,9 @@ export function updateCard(card, task, now = Date.now()) {
   const details = card.querySelector('.chat-task-details');
   const hasSteps = task.steps.length > 0;
   const hasResult = typeof task.result === 'string' && task.result.length > 0;
-  details.hidden = !hasSteps && !hasResult;
+  const shownFiles = Array.isArray(task.files) ? task.files : [];
+  const hasFiles = shownFiles.length > 0;
+  details.hidden = !hasSteps && !hasResult && !hasFiles;
   card.querySelector('.chat-task-summary-text').textContent = hasResult
     ? t('chat.task.details.withResult')
     : t('chat.task.details.steps');
@@ -256,6 +265,26 @@ export function updateCard(card, task, now = Date.now()) {
     }
   }
   list.hidden = !hasSteps;
+
+  // The files the task changed (#1525). They only ever come in, like steps,
+  // but a path can be written twice, so the list is compared as a whole.
+  const files = card.querySelector('.chat-task-files');
+  files.hidden = !hasFiles;
+  const fileCount = Math.max(typeof task.fileCount === 'number' ? Math.round(task.fileCount) : 0, shownFiles.length);
+  card.querySelector('.chat-task-files-label').textContent = hasFiles
+    ? (fileCount === 1 ? t('chat.task.files.one') : t('chat.task.files.other', { count: fileCount }))
+    : '';
+  const fileList = card.querySelector('.chat-task-files-list');
+  if ([...fileList.children].length !== shownFiles.length
+    || [...fileList.children].some((item, index) => item.textContent !== shownFiles[index])) {
+    fileList.replaceChildren(...shownFiles.map((path) => el('li', 'chat-task-file', path)));
+  }
+  const notShown = Math.max(0, fileCount - shownFiles.length);
+  const filesMore = card.querySelector('.chat-task-files-more');
+  filesMore.textContent = notShown > 0
+    ? (notShown === 1 ? t('chat.task.files.more.one', { count: notShown }) : t('chat.task.files.more.other', { count: notShown }))
+    : '';
+  filesMore.hidden = notShown === 0;
 
   const result = card.querySelector('.chat-task-result');
   result.hidden = !hasResult;

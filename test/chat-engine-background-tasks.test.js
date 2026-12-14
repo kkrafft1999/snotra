@@ -243,3 +243,66 @@ test('tasks in the background are numbered per chat, and share three slots per w
   await until(() => reports.filter((event) => event.type === 'end').length === 4, 'four ends');
   assert.equal(most, 3);
 });
+
+test('while a task runs, the next turn of its chat is told about it (#1525)', async () => {
+  const reports = [];
+  let release = null;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const { engine, requests } = makeEngine({
+    parent: (index) => {
+      if (index === 0) return calls([background('c1', 'A')]);
+      if (index === 1) return text('started it');
+      return text(`turn ${index}`);
+    },
+    task: async (_name, index) => {
+      if (index === 0) await gate;
+      return text('answer A');
+    },
+    onBackgroundTask: (event) => reports.push(event),
+  });
+  const parentRequests = () => requests.filter((params) => !taskOf(params));
+  const systemOf = (params) => params.messages.find((message) => message.role === 'system')?.content || '';
+
+  await send(engine);
+  // The turn that started the task is over; the task itself is not.
+  await send(engine);
+  const whileRunning = systemOf(parentRequests().at(-1));
+  assert.match(whileRunning, /Background tasks running right now/);
+  assert.match(whileRunning, /One task you started earlier is still running/);
+  assert.match(whileRunning, /Task 1: “Task A”/);
+  assert.match(whileRunning, /not another chat, not another agent, not the user/);
+
+  // The sub-agent is not told about itself: it is the task.
+  const taskSystem = requests.filter((params) => taskOf(params)).map(systemOf);
+  assert.ok(taskSystem.every((text) => !text.includes('Background tasks running right now')));
+
+  release();
+  await until(() => reports.some((event) => event.type === 'end'), 'the end report');
+  // Once it has ended, the block is gone again.
+  await send(engine);
+  assert.doesNotMatch(systemOf(parentRequests().at(-1)), /Background tasks running right now/);
+});
+
+test('a task of another chat is not named in this one (#1525)', async () => {
+  const reports = [];
+  let release = null;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const { engine, requests } = makeEngine({
+    parent: (index) => (index === 0 ? calls([background('c1', 'A')]) : text(`turn ${index}`)),
+    task: async (_name, index) => {
+      if (index === 0) await gate;
+      return text('answer A');
+    },
+    onBackgroundTask: (event) => reports.push(event),
+  });
+  await send(engine);
+  await engine.send({
+    sessionId: 'w1',
+    payload: { chatId: 'chat-2', workspaceRoot: ROOT, messages: [{ role: 'user', content: 'Something else.' }] },
+    onEvent: () => {},
+  });
+  const last = requests.filter((params) => !taskOf(params)).at(-1);
+  assert.doesNotMatch(last.messages.find((message) => message.role === 'system')?.content || '', /Background tasks/);
+  release();
+  await until(() => reports.some((event) => event.type === 'end'), 'the end report');
+});

@@ -1,7 +1,9 @@
 // The checked forms of a delegated task and of a task's approval card (#1476).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeDelegatedTask, DELEGATED_TASK_STATUS } = require('../src/shared/contracts/delegated-task');
+const {
+  normalizeDelegatedTask, DELEGATED_TASK_STATUS, DELEGATED_TASK_LIMITS, describeTaskFiles,
+} = require('../src/shared/contracts/delegated-task');
 const { createToolApprovalRequestDto } = require('../src/shared/contracts/tool-permissions');
 
 const base = { id: 'task-1', title: 'A task', steps: [], stepCount: 0 };
@@ -43,4 +45,33 @@ test('a task in the background keeps its mark; the hand-over message has an orig
   assert.equal(normalizeDelegatedTask({ ...base, status: 'running', background: 'yes' }).background, undefined);
   assert.deepEqual(normalizeMessageOrigin({ kind: MESSAGE_ORIGIN_KINDS.TASK, client: 'Survey the beds' }), { kind: 'task', client: 'Survey the beds' });
   assert.equal(normalizeMessageOrigin({ kind: 'other', client: 'x' }), null);
+});
+
+test('the files a task changed are kept once each, capped and counted (#1525)', () => {
+  const many = Array.from({ length: DELEGATED_TASK_LIMITS.FILES + 5 }, (_, index) => `file-${index}.md`);
+  const task = normalizeDelegatedTask({
+    id: 't', title: 'T', status: DELEGATED_TASK_STATUS.DONE, steps: [], files: many, fileCount: many.length,
+  });
+  assert.equal(task.files.length, DELEGATED_TASK_LIMITS.FILES);
+  assert.equal(task.fileCount, many.length);
+  assert.equal(task.files[0], 'file-0.md');
+
+  const twice = normalizeDelegatedTask({
+    id: 't', title: 'T', status: DELEGATED_TASK_STATUS.DONE, steps: [], files: ['a.md', ' a.md ', 'b.md', 7, ''],
+  });
+  assert.deepEqual(twice.files, ['a.md', 'b.md']);
+  assert.equal(twice.fileCount, 2, 'without a count of its own, what is kept is the count');
+
+  const none = normalizeDelegatedTask({ id: 't', title: 'T', status: DELEGATED_TASK_STATUS.DONE, steps: [] });
+  assert.equal('files' in none, false);
+  assert.equal('fileCount' in none, false);
+});
+
+test('describeTaskFiles says what a task changed, or nothing (#1525)', () => {
+  assert.equal(describeTaskFiles({}), '');
+  assert.equal(describeTaskFiles({ files: [] }), '');
+  assert.match(describeTaskFiles({ files: ['a.md'] }), /^\[This task changed 1 file: a\.md\./);
+  const many = describeTaskFiles({ files: ['a.md', 'b.md'], fileCount: 6 });
+  assert.match(many, /changed 6 files: a\.md, b\.md, and 4 more\./);
+  assert.match(many, /not the user's, and not another agent's\.\]$/);
 });

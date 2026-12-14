@@ -291,3 +291,85 @@ test('a failed task, a long answer and a bad call each come back to the model (#
   assert.equal(result.toolTrace[2].task.status, DELEGATED_TASK_STATUS.FAILED);
   assert.equal(result.toolTrace[2].task.error, 'provider down');
 });
+
+test('what a task changed travels with its answer and onto its card (#1525)', async () => {
+  // The sub-agent's writing calls report their paths (#348); the task gathers
+  // them, so the run that started it can place the changes in its folder.
+  const tools = makeTools();
+  const plain = tools.execute;
+  tools.execute = async (toolName, args, context) => {
+    const outcome = await plain(toolName, args, context);
+    if (toolName !== 'shell_execute') return outcome;
+    const touched = String(args.command).split(' ').slice(1);
+    return { ...outcome, fileChanges: touched.map((relativePath) => ({ relativePath })) };
+  };
+  const { engine, requests } = makeEngine({
+    parent: (index) => (index === 0
+      ? call('c1', DELEGATE_TASK_TOOL, { title: 'Tidy the notes', prompt: TASK_PROMPT })
+      : text('Done.')),
+    task: (index) => {
+      if (index === 0) return call('t1', 'shell_execute', { command: 'patch notes.md src/web.js' });
+      if (index === 1) return call('t2', 'shell_execute', { command: 'patch notes.md docs/readme.md' });
+      return text('Tidied up.');
+    },
+  }, {
+    tools,
+    approvals: { isAvailable: () => true, async requestApproval() { return { response: 'allow-once' }; } },
+    toolPolicy: { async read() { return { mode: 'smart', rules: [], policyVersion: '1' }; } },
+  });
+  const events = [];
+  const result = await send(engine, events);
+
+  // Every path once, in the order it was first touched; the count is exact.
+  const { task } = result.toolTrace[0];
+  assert.deepEqual(task.files, ['notes.md', 'src/web.js', 'docs/readme.md']);
+  assert.equal(task.fileCount, 3);
+  // The card had them while the task ran, not only at its end.
+  assert.ok(taskEvents(events).some((entry) => entry.status === DELEGATED_TASK_STATUS.RUNNING
+    && Array.isArray(entry.files) && entry.files.includes('notes.md')));
+  // The answer stays the sub-agent's own text; the files follow it as a line
+  // of their own, which is what the chat's model gets as the tool result.
+  assert.equal(task.result, 'Tidied up.');
+  const toolMessage = requests.filter((params) => !isTaskRequest(params))[1]
+    .messages.filter((message) => message.role === 'tool')[0];
+  assert.match(toolMessage.content, /^Tidied up\.\n\n\[This task changed 3 files: notes\.md, src\/web\.js, docs\/readme\.md\./);
+  assert.match(toolMessage.content, /not the user's, and not another agent's/);
+});
+
+test('a task that was stopped still says what it changed (#1525)', async () => {
+  // Half-finished work is the kind a run is most likely to stumble over, so
+  // the stop carries the paths as well.
+  let engineRef = null;
+  const events = [];
+  const tools = makeTools();
+  const plain = tools.execute;
+  tools.execute = async (toolName, args, context) => {
+    const outcome = await plain(toolName, args, context);
+    if (toolName !== 'shell_execute') return outcome;
+    const taskId = taskEvents(events)[0]?.id;
+    assert.ok(taskId);
+    assert.equal(engineRef.stopTask('w1', taskId), true);
+    return { ...outcome, fileChanges: [{ relativePath: 'half-done.md' }] };
+  };
+  const { engine, requests } = makeEngine({
+    parent: (index) => (index === 0
+      ? call('c1', DELEGATE_TASK_TOOL, { title: 'Half a job', prompt: TASK_PROMPT })
+      : text('Stopped, understood.')),
+    task: () => call('t1', 'shell_execute', { command: 'patch half-done.md' }),
+  }, {
+    tools,
+    approvals: { isAvailable: () => true, async requestApproval() { return { response: 'allow-once' }; } },
+    toolPolicy: { async read() { return { mode: 'smart', rules: [], policyVersion: '1' }; } },
+  });
+  engineRef = engine;
+  const result = await send(engine, events);
+
+  const { task } = result.toolTrace[0];
+  assert.equal(task.status, DELEGATED_TASK_STATUS.STOPPED);
+  assert.deepEqual(task.files, ['half-done.md']);
+  const toolMessage = requests.filter((params) => !isTaskRequest(params))[1]
+    .messages.find((message) => message.role === 'tool');
+  const reported = JSON.parse(toolMessage.content);
+  assert.equal(reported.stopped, true);
+  assert.deepEqual(reported.changed_files, ['half-done.md']);
+});
