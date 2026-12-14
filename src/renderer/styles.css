@@ -4117,6 +4117,36 @@ button.chat-change-file:hover {
   overflow-wrap: anywhere;
 }
 
+.chat-task-files {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-grey-card);
+}
+
+.chat-task-files-label {
+  margin: 0 0 2px;
+  font-weight: var(--ds-font-weight-bold);
+  color: var(--text-muted-strong);
+}
+
+.chat-task-files-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-task-file {
+  font-family: var(--ds-font-mono);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.chat-task-files-more {
+  margin: 2px 0 0;
+  color: var(--text-muted-strong);
+}
+
 .chat-task-result {
   margin-top: 8px;
   padding: 8px 10px;
