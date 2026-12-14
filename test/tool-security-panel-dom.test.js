@@ -528,6 +528,7 @@ test('adding: This workspace is preselected; the program is looked up, bad hosts
     program: 'ms-todo-cli',
     domains: ['graph.microsoft.com', 'login.microsoftonline.com'],
     writePaths: [CACHE],
+    readPaths: [],
     trustd: true,
     credentials: [],
     script: false,

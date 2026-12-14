@@ -289,7 +289,7 @@ function stableStringify(value) {
  *
  * What a program allowance match says (#408): the allowance a shell command
  * gets, or why it does not.
- * @typedef {{ allowance: { path: string, program: string, writePaths?: string[], trustd?: boolean,
+ * @typedef {{ allowance: { path: string, program: string, writePaths?: string[], readPaths?: string[], trustd?: boolean,
  *     credentials?: Array<{ name: string, id: string }>, [field: string]: any },
  *     command: string, entry: object, skipped?: undefined }
  *   | { skipped: { program: string, reason: string }, allowance?: undefined, command?: undefined, entry?: undefined }} ProgramAllowanceMatch
@@ -919,6 +919,8 @@ function createToolCallPlanner({
           program: granted.program,
           path: granted.path,
           writePaths: granted.writePaths,
+          // The folders it may read outside the open folder (#1538).
+          readPaths: Array.isArray(granted.readPaths) ? granted.readPaths : [],
           trustd: granted.trustd === true,
           // The variables the run gets (#1262) — their names, for the card.
           credentials: (Array.isArray(granted.credentials) ? granted.credentials : []).map((credential) => credential.name),

@@ -1706,6 +1706,14 @@
               <p id="allowance-folders-none" class="modal-hint" data-i18n="allowanceDialog.folders.none">Only the project folder, as for every run.</p>
               <button type="button" id="btn-allowance-folder-add" class="btn-secondary" data-i18n="allowanceDialog.folders.add">Add folder…</button>
             </div>
+            <div class="modal-field-group">
+              <span class="modal-field-label" id="heading-allowance-reads" data-i18n="allowanceDialog.reads.label">Folders and files it may read</span>
+              <ul id="allowance-read-list" class="allowance-folders" aria-labelledby="heading-allowance-reads"></ul>
+              <p id="allowance-reads-none" class="modal-hint" data-i18n="allowanceDialog.reads.none">Only what every run may read.</p>
+              <p id="allowance-reads-hint" class="modal-hint" data-i18n="allowanceDialog.reads.hint">This is where a place the sandbox otherwise keeps shut can be opened — a keychain, a program’s own configuration. It is opened for this program alone; every other run still stops at the same door.</p>
+              <button type="button" id="btn-allowance-read-add" class="btn-secondary" data-i18n="allowanceDialog.reads.add">Add folder…</button>
+              <button type="button" id="btn-allowance-read-add-file" class="btn-secondary" data-i18n="allowanceDialog.reads.addFile">Add file…</button>
+            </div>
             <div class="modal-field-group" id="allowance-trustd-group">
               <div class="settings-switch-row">
                 <label for="allowance-field-trustd" class="settings-switch-row__label" data-i18n="allowanceDialog.trustd.label">Check certificates through macOS</label>

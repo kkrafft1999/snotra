@@ -408,7 +408,7 @@ const TODO_PATH = '/Users/u/.ai-workplace/bin/ms-todo-cli';
 const TODO_CACHE = '/Users/u/Library/Application Support/ms-todo';
 
 /** A stand-in for main's service: what the dialog sends becomes an entry as is. */
-function fakeAllowances({ folderOk = true } = {}) {
+function fakeAllowances({ folderOk = true, readOk = true } = {}) {
   return {
     async prepareEntry(raw) {
       if (raw.program !== 'ms-todo-cli' && raw.program !== TODO_PATH) {
@@ -416,7 +416,13 @@ function fakeAllowances({ folderOk = true } = {}) {
       }
       return {
         ok: true,
-        entry: { path: TODO_PATH, domains: [...raw.domains].sort(), writePaths: [...raw.writePaths].sort(), trustd: raw.trustd === true },
+        entry: {
+          path: TODO_PATH,
+          domains: [...raw.domains].sort(),
+          writePaths: [...raw.writePaths].sort(),
+          readPaths: [...(raw.readPaths || [])].sort(),
+          trustd: raw.trustd === true,
+        },
       };
     },
     async resolveProgram(text) {
@@ -426,6 +432,10 @@ function fakeAllowances({ folderOk = true } = {}) {
     },
     async validateWritePath(folder) {
       return folderOk ? { ok: true, path: folder } : { ok: false, error: { key: 'permissions.allowance.error.folderTooBroad', params: { folder } } };
+    },
+    // A read folder (#1538) is held to its own lines, so it has its own check.
+    async validateReadPath(folder) {
+      return readOk ? { ok: true, path: folder } : { ok: false, error: { key: 'permissions.allowance.error.readProtected', params: { folder } } };
     },
   };
 }
@@ -469,6 +479,7 @@ test('a confirmed allowance is stored, voids open cards and shows up in the stat
     path: TODO_PATH,
     domains: ['graph.microsoft.com', 'login.microsoftonline.com'],
     writePaths: [TODO_CACHE],
+    readPaths: [],
     trustd: true,
     credentials: [],
   }]);
@@ -1065,6 +1076,52 @@ test('program allowance: the card learns the program\'s name, never its file', a
   assert.equal(dto.workspaceAllowed, true);
   assert.deepEqual(dto.workspaceProgram, { name: 'prisma', script: false });
   assert.equal(JSON.stringify(dto).includes(PRISMA_PATH), false);
+  approvals.invalidateAll('request_invalidated');
+  await pending;
+});
+
+/** A card after a run the sandbox refused a read in (#1538). */
+function readCard(overrides = {}) {
+  return connectionCard({
+    riskClasses: ['read-sensitive'],
+    workspaceProgram: { path: PRISMA_PATH, name: 'prisma' },
+    sandbox: {
+      command: 'prisma generate',
+      run: { exitCode: 1, durationMs: 900, timedOut: false },
+      output: 'EPERM',
+      entries: [
+        { kind: 'read', target: '/home/u/Library/Keychains/x', count: 2, allow: ['/home/u/Library/Keychains/x', '/home/u/Library/Keychains'] },
+      ],
+      others: [],
+      raw: [],
+    },
+    ...overrides,
+  });
+}
+
+test('program allowance: a refused read is kept for the program, and the dialog says it is a read', async (t) => {
+  const { invoke, approvals, dialogCalls, toolPolicyStore } = await setup(t, { locale: 'en', programAllowances: fakeAllowances() });
+  const { sender, pending, dto } = await openCard(invoke, approvals, readCard());
+  assert.equal(dto.workspaceAllowed, true, 'a read may be kept now that a program carries it');
+  const result = await invoke(REQ.TOOL_APPROVAL_RESPOND, sender,
+    { requestId: dto.requestId, response: 'allow-workspace', sandboxPaths: ['/home/u/Library/Keychains'] });
+  assert.equal(result.ok, true);
+  assert.equal((await pending).response, 'allow-workspace');
+  assert.match(dialogCalls[0].detail, /may read \/home\/u\/Library\/Keychains/);
+  const state = await toolPolicyStore.read();
+  const [kept] = state.workspaceProgramAllowances['/work/run-root'];
+  assert.deepEqual(kept.readPaths, ['/home/u/Library/Keychains']);
+  assert.deepEqual(kept.writePaths, [], 'reading is not writing');
+  assert.deepEqual(state.workspaceReadFolders, {}, 'not opened for every run of the workspace');
+});
+
+test('program allowance: a read folder the check refuses stores nothing', async (t) => {
+  const { invoke, approvals, toolPolicyStore } = await setup(t, { programAllowances: fakeAllowances({ readOk: false }) });
+  const { sender, pending, dto } = await openCard(invoke, approvals, readCard());
+  const result = await invoke(REQ.TOOL_APPROVAL_RESPOND, sender,
+    { requestId: dto.requestId, response: 'allow-workspace', sandboxPaths: ['/home/u/Library/Keychains'] });
+  assert.equal(result.ok, false);
+  assert.deepEqual((await toolPolicyStore.read()).workspaceProgramAllowances, {});
   approvals.invalidateAll('request_invalidated');
   await pending;
 });

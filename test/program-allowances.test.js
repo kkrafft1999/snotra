@@ -35,12 +35,14 @@ test('an entry keeps only an absolute program path, host names and absolute fold
       path: '/Users/u/.ai-workplace/bin//ms-todo-cli/',
       domains: ['Graph.Microsoft.com', 'https://login.microsoftonline.com/common', '10.0.0.1', '*'],
       writePaths: ['/Users/u/Library/Application Support/ms-todo', 'relative/dir', '/', '/a/../b'],
+      readPaths: ['/Users/u/Library/Keychains', 'relative/dir', '/', '/a/../b'],
       trustd: 'yes',
     }),
     {
       path: '/Users/u/.ai-workplace/bin/ms-todo-cli',
       domains: ['graph.microsoft.com', 'login.microsoftonline.com'],
       writePaths: ['/Users/u/Library/Application Support/ms-todo'],
+      readPaths: ['/Users/u/Library/Keychains'],
       trustd: false,
       credentials: [],
     },
@@ -61,6 +63,8 @@ test('the list holds each program once and no more than the limit', () => {
   );
   assert.equal(grantsSomething(normalizeProgramAllowance({ path: '/bin/gh' })), false);
   assert.equal(grantsSomething(normalizeProgramAllowance({ path: '/bin/gh', trustd: true })), true);
+  // A read folder on its own is a right as well (#1538).
+  assert.equal(grantsSomething(normalizeProgramAllowance({ path: '/bin/gh', readPaths: ['/opt/certs'] })), true);
 });
 
 test('the domain field splits on lines, spaces and commas and names what it refuses', () => {
@@ -74,9 +78,12 @@ test('the domain field splits on lines, spaces and commas and names what it refu
 });
 
 test('only an edit that takes rights away counts as narrowing', () => {
-  const base = normalizeProgramAllowance({ path: '/bin/gh', domains: ['a.example.com', 'b.example.com'], writePaths: ['/x'], trustd: true });
-  const fewer = normalizeProgramAllowance({ path: '/bin/gh', domains: ['a.example.com'], writePaths: [], trustd: false });
+  const base = normalizeProgramAllowance({ path: '/bin/gh', domains: ['a.example.com', 'b.example.com'], writePaths: ['/x'], readPaths: ['/r'], trustd: true });
+  const fewer = normalizeProgramAllowance({ path: '/bin/gh', domains: ['a.example.com'], writePaths: [], readPaths: [], trustd: false });
   assert.equal(isNarrowing(base, fewer), true);
+  // A read folder that was not there before is a new right, not a narrowing.
+  assert.equal(isNarrowing(base, { ...fewer, readPaths: ['/other'] }), false);
+  assert.equal(isNarrowing(base, { ...fewer, readPaths: ['/r'] }), true);
   assert.equal(isNarrowing(base, base), true);
   assert.equal(isNarrowing(fewer, base), false);
   assert.equal(isNarrowing(base, { ...fewer, domains: ['c.example.com'] }), false);
@@ -270,6 +277,7 @@ test('an entry from the dialog is checked in full; trustd only exists on macOS',
       path: fx.tool,
       domains: ['graph.microsoft.com', 'login.microsoftonline.com'],
       writePaths: [fx.cache],
+      readPaths: [],
       trustd: true,
       credentials: [],
     });
@@ -277,8 +285,43 @@ test('an entry from the dialog is checked in full; trustd only exists on macOS',
     const error = async (patch) => (await makeService(fx).prepareEntry({ ...raw, ...patch })).error?.key;
     assert.equal(await error({ domains: ['bad_host'] }), 'permissions.allowance.error.invalidDomains');
     assert.equal(await error({ writePaths: ['~'] }), 'permissions.allowance.error.folderTooBroad');
-    assert.equal(await error({ domains: [], writePaths: [], trustd: false }), 'permissions.allowance.error.empty');
+    // A read folder has lines of its own (#1538): the home folder stays shut,
+    // Snotra's own storage too, but a location with credentials is the point.
+    assert.equal(await error({ readPaths: ['~'] }), 'permissions.allowance.error.readTooBroad');
+    assert.equal(await error({ readPaths: ['/nope/not/here'] }), 'permissions.allowance.error.readMissing');
+    assert.equal(await error({ domains: [], writePaths: [], readPaths: [], trustd: false }), 'permissions.allowance.error.empty');
     assert.equal(await error({ program: 'nope' }), 'permissions.allowance.error.programNotFound');
+  } finally {
+    await removeTempDir(fx.root);
+  }
+});
+
+// The read folders of an allowance (#1538) are held to their own lines. A
+// place the sandbox otherwise keeps shut is exactly what they are for — the
+// program is named, so the opening is the user's decision about it — while
+// the home folder and Snotra's own storage stay closed at every level.
+test('a read folder may be a place with credentials, never the home folder or Snotra\'s own storage', posixOnly, async () => {
+  const fx = await makeFixture();
+  try {
+    const service = makeService(fx);
+    const keychains = path.join(fx.home, 'Library', 'Keychains');
+    await fs.mkdir(keychains, { recursive: true });
+    assert.deepEqual(await service.validateReadPath(keychains), { ok: true, path: keychains });
+    // The same path for writing stays refused: that line does not move.
+    assert.equal((await service.validateWritePath(keychains)).error.key, 'permissions.allowance.error.folderProtected');
+
+    // A single file is allowed as well, and is narrower than its folder.
+    const file = path.join(keychains, 'login.keychain-db');
+    await fs.writeFile(file, 'x');
+    assert.deepEqual(await service.validateReadPath(file), { ok: true, path: file });
+    // A write folder is a folder: a file is turned away before anything else.
+    assert.equal((await service.validateWritePath(file)).error.key, 'permissions.allowance.error.folderMissing');
+
+    assert.equal((await service.validateReadPath(fx.home)).error.key, 'permissions.allowance.error.readTooBroad');
+    assert.equal((await service.validateReadPath('/')).error.key, 'permissions.allowance.error.readTooBroad');
+    assert.equal((await service.validateReadPath(fx.userData)).error.key, 'permissions.allowance.error.readProtected');
+    assert.equal((await service.validateReadPath(path.join(fx.root, 'nope'))).error.key, 'permissions.allowance.error.readMissing');
+    assert.equal((await service.validateReadPath('relative/dir')).error.key, 'permissions.allowance.error.readInvalid');
   } finally {
     await removeTempDir(fx.root);
   }
@@ -287,12 +330,12 @@ test('an entry from the dialog is checked in full; trustd only exists on macOS',
 test('a command that runs the allowed file on its own gets the allowance and its absolute path', posixOnly, async () => {
   const fx = await makeFixture();
   try {
-    const entry = { path: fx.tool, domains: ['graph.microsoft.com'], writePaths: [fx.cache], trustd: true, credentials: [] };
+    const entry = { path: fx.tool, domains: ['graph.microsoft.com'], writePaths: [fx.cache], readPaths: [], trustd: true, credentials: [] };
     const service = makeService(fx, { allowances: [entry] });
 
     const byName = await service.match({ command: 'ms-todo-cli tasks "Arbeit"', cwd: fx.project });
     assert.deepEqual(byName.allowance, {
-      path: fx.tool, program: 'ms-todo-cli', domains: ['graph.microsoft.com'], writePaths: [fx.cache], trustd: true, credentials: [],
+      path: fx.tool, program: 'ms-todo-cli', domains: ['graph.microsoft.com'], writePaths: [fx.cache], readPaths: [], trustd: true, credentials: [],
     });
     // What runs is the allowed file — not whatever the shell would find first.
     assert.equal(byName.command, `${fx.tool} tasks "Arbeit"`);

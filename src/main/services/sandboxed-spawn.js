@@ -27,6 +27,7 @@ const { quoteArgv, SANDBOX_REASONS } = require('./sandbox-service');
  * @property {NodeJS.ProcessEnv} env
  * @property {string[]} domains
  * @property {string[]} [writePaths]  what a program allowance added
+ * @property {string[]} [readPaths]  its read folders (#1538)
  * @property {boolean} [trustd]
  * @property {(stderr: string) => string} annotate
  * @property {(options?: { failed?: boolean, output?: string }) => Promise<object|null>} [blocked]
@@ -38,6 +39,7 @@ const { quoteArgv, SANDBOX_REASONS } = require('./sandbox-service');
  * @property {string} [runTmp]
  * @property {string[]} [allowedDomains]
  * @property {string[]} [extraWritePaths]
+ * @property {string[]} [extraReadPaths]
  * @property {boolean} [weakerNetworkIsolation]
  * @property {object|null} [grants]
  * @property {string} [commandId]
@@ -78,7 +80,7 @@ const PASSTHROUGH = Object.freeze({
  * @param {string} [request.workspaceRoot]
  * @param {string} request.runTmp
  * @param {string[]} [request.domains]
- * @param {{writePaths?: string[], trustd?: boolean}|null} [request.allowance]  a program allowance (#408)
+ * @param {{writePaths?: string[], readPaths?: string[], trustd?: boolean}|null} [request.allowance]  a program allowance (#408)
  * @param {Object|null} [request.grants]     what the user allowed on a sandbox card (#792)
  * @param {string} [request.commandId]
  * @param {string} [request.commandText]
@@ -123,6 +125,8 @@ async function planSpawn({
     runTmp,
     allowedDomains: domains,
     extraWritePaths: Array.isArray(allowance?.writePaths) ? allowance.writePaths : [],
+    // What this one program may read outside the open folder (#1538).
+    extraReadPaths: Array.isArray(allowance?.readPaths) ? allowance.readPaths : [],
     weakerNetworkIsolation: allowance?.trustd === true,
     grants,
     commandId,
@@ -152,6 +156,7 @@ async function planSpawn({
       isolated: true,
       domains: prepared.domains,
       ...(Array.isArray(prepared.writePaths) && prepared.writePaths.length > 0 ? { writePaths: prepared.writePaths } : {}),
+      ...(Array.isArray(prepared.readPaths) && prepared.readPaths.length > 0 ? { readPaths: prepared.readPaths } : {}),
       ...(prepared.trustd === true ? { trustd: true } : {}),
     },
     annotate: prepared.annotate,

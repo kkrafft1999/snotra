@@ -9,6 +9,11 @@
  * - `domains`    hosts it may reach, on top of what the model declares;
  * - `writePaths` folders it may write in besides the project folder, such as
  *                a tool's own token cache;
+ * - `readPaths`  folders and files it may read outside the project folder
+ *                (#1538), including the locations the sandbox otherwise keeps
+ *                shut — `git` and its keychain, a CLI's own configuration, a
+ *                toolchain next to it. The opening is tied to this one
+ *                program: every other run still stops at the same door;
  * - `trustd`     whether it may check certificates through the macOS trust
  *                service. Programs written in Go need that for any TLS
  *                connection; the sandbox keeps it closed because the service
@@ -46,6 +51,7 @@ const { isRecord } = require('../runtime/is-record');
  * @property {string} path
  * @property {string[]} domains
  * @property {string[]} writePaths
+ * @property {string[]} readPaths   folders and files it may read (#1538)
  * @property {boolean} trustd
  * @property {AllowanceCredential[]} credentials
  * @property {AllowanceScript} [script]  only for a helper script (#1418)
@@ -55,6 +61,7 @@ const PROGRAM_ALLOWANCE_LIMITS = Object.freeze({
   MAX_ENTRIES: 20,
   MAX_DOMAINS: 20,
   MAX_WRITE_PATHS: 10,
+  MAX_READ_PATHS: 10,
   MAX_PATH_CHARS: 1024,
   MAX_INPUT_CHARS: 4000,
   MAX_CREDENTIALS: 5,
@@ -291,19 +298,41 @@ function normalizeAllowanceDomains(value) {
 }
 
 /**
+ * A list of allowance paths: each one plain and absolute, each once, sorted,
+ * at most `max` of them.
+ *
  * @param {unknown} value
+ * @param {number} max
  * @returns {string[]}
  */
-function normalizeWritePaths(value) {
+function normalizePathList(value, max) {
   /** @type {string[]} */
   const out = [];
   for (const entry of Array.isArray(value) ? value : []) {
     const normalized = normalizeAllowancePath(entry);
     if (!normalized || normalized === '/' || out.includes(normalized)) continue;
     out.push(normalized);
-    if (out.length >= PROGRAM_ALLOWANCE_LIMITS.MAX_WRITE_PATHS) break;
+    if (out.length >= max) break;
   }
   return out.sort();
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+function normalizeWritePaths(value) {
+  return normalizePathList(value, PROGRAM_ALLOWANCE_LIMITS.MAX_WRITE_PATHS);
+}
+
+/**
+ * The folders and files one program may read (#1538).
+ *
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+function normalizeReadPaths(value) {
+  return normalizePathList(value, PROGRAM_ALLOWANCE_LIMITS.MAX_READ_PATHS);
 }
 
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -337,6 +366,7 @@ function normalizeProgramAllowance(raw) {
     path,
     domains: normalizeAllowanceDomains(raw.domains),
     writePaths: normalizeWritePaths(raw.writePaths),
+    readPaths: normalizeReadPaths(raw.readPaths),
     trustd: raw.trustd === true,
     credentials: normalizeCredentials(raw.credentials),
   };
@@ -407,8 +437,10 @@ function combinationTooLarge(a, b) {
   if (!a || !b || a.path !== b.path || !sameScript(a, b)) return false;
   const domains = new Set([...a.domains, ...b.domains]);
   const folders = new Set([...a.writePaths, ...b.writePaths]);
+  const reads = new Set([...(a.readPaths || []), ...(b.readPaths || [])]);
   return domains.size > PROGRAM_ALLOWANCE_LIMITS.MAX_DOMAINS
     || folders.size > PROGRAM_ALLOWANCE_LIMITS.MAX_WRITE_PATHS
+    || reads.size > PROGRAM_ALLOWANCE_LIMITS.MAX_READ_PATHS
     || combineCredentials(a.credentials, b.credentials).length > PROGRAM_ALLOWANCE_LIMITS.MAX_CREDENTIALS;
 }
 
@@ -443,6 +475,7 @@ function combineProgramAllowances(globalList, workspaceList) {
       path: base.path,
       domains: [...base.domains, ...own.domains],
       writePaths: [...base.writePaths, ...own.writePaths],
+      readPaths: [...(base.readPaths || []), ...(own.readPaths || [])],
       trustd: base.trustd || own.trustd,
       credentials: combineCredentials(base.credentials, own.credentials),
       ...(own.script ? { script: own.script } : {}),
@@ -458,7 +491,8 @@ function combineProgramAllowances(globalList, workspaceList) {
  * @returns {boolean}
  */
 function grantsSomething(entry) {
-  return !!entry && (entry.domains.length > 0 || entry.writePaths.length > 0 || entry.trustd === true
+  return !!entry && (entry.domains.length > 0 || entry.writePaths.length > 0
+    || (entry.readPaths?.length ?? 0) > 0 || entry.trustd === true
     || (entry.credentials?.length ?? 0) > 0);
 }
 
@@ -490,7 +524,7 @@ function parseDomainInput(text) {
 
 /**
  * Whether `next` only takes rights away from `previous`: same program, no new
- * domain, no new folder, trustd not newly on, no credential that `previous`
+ * domain, no new folder to write in or read, trustd not newly on, no credential that `previous`
  * did not hand over under the same name with the same value (#1262). Such a
  * change needs no confirmation — like switching the sandbox back on.
  *
@@ -509,6 +543,9 @@ function isNarrowing(previous, next) {
   if (!(next.credentials || []).every((entry) => before.some((other) => other.id === entry.id && other.name === entry.name))) {
     return false;
   }
+  // An entry written before #1538 has no read folders.
+  const readBefore = previous.readPaths || [];
+  if (!(next.readPaths || []).every((entry) => readBefore.includes(entry))) return false;
   return next.writePaths.every((entry) => previous.writePaths.includes(entry));
 }
 
@@ -524,6 +561,7 @@ module.exports = {
   lockedConfigDirVariable,
   lockedConfigDirs,
   normalizeCredentials,
+  normalizeReadPaths,
   normalizeAllowancePath,
   normalizeAllowanceScript,
   normalizeProgramAllowance,

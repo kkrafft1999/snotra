@@ -390,6 +390,15 @@ function programAllowanceDialog(entry, t, homeDir = '', root = null) {
       folders: entry.writePaths.map((folder) => tildePath(folder, homeDir)).join(', '),
     }));
   }
+  // What it may read outside the open folder (#1538), named on its own line:
+  // a read folder may be a location the sandbox otherwise keeps shut, so it
+  // is never folded into the writable ones.
+  const readPaths = Array.isArray(entry.readPaths) ? entry.readPaths : [];
+  if (readPaths.length > 0) {
+    lines.push(t('permissionDialog.allowance.reads', {
+      folders: readPaths.map((folder) => tildePath(folder, homeDir)).join(', '),
+    }));
+  }
   if (entry.trustd) lines.push(t('permissionDialog.allowance.trustd'));
   const credentials = Array.isArray(entry.credentials) ? entry.credentials : [];
   if (credentials.length > 0) {

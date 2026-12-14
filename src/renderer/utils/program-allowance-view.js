@@ -57,6 +57,14 @@ export function describeAllowanceRow(entry, { homeDir = '' } = {}) {
       mono: true,
     });
   }
+  // What it may read outside the open folder (#1538).
+  if (Array.isArray(entry?.readPaths) && entry.readPaths.length > 0) {
+    facts.push({
+      label: t('settings.allowances.fact.reads'),
+      values: entry.readPaths.map((folder) => tildePath(folder, homeDir)),
+      mono: true,
+    });
+  }
   if (entry?.trustd === true) {
     facts.push({
       label: t('settings.allowances.fact.certificates'),
@@ -111,9 +119,15 @@ export function describeAllowanceOnCard(isolation, { homeDir = '' } = {}) {
     else if (granted.trustd) key = 'approval.allowance.trustdOnly';
     // The run gets these variables from the allowance (#1262).
     const credentials = Array.isArray(granted.credentials) ? granted.credentials.filter((name) => typeof name === 'string' && name) : [];
-    const text = credentials.length > 0
-      ? `${t(key, params)} ${t('approval.allowance.credentials', { names: credentials.join(', ') })}`
-      : t(key, params);
+    // What it may read (#1538) gets a sentence of its own: reading and
+    // writing are never folded into one phrase.
+    const reads = (Array.isArray(granted.readPaths) ? granted.readPaths : [])
+      .map((folder) => tildePath(folder, homeDir));
+    const text = [
+      t(key, params),
+      ...(reads.length > 0 ? [t('approval.allowance.reads', { folders: reads.join(', ') })] : []),
+      ...(credentials.length > 0 ? [t('approval.allowance.credentials', { names: credentials.join(', ') })] : []),
+    ].join(' ');
     return {
       kind: 'applied',
       prefix: granted.script === true

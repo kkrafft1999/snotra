@@ -121,6 +121,7 @@ test('program allowances: a global and a workspace allowance for the same progra
     path: GH.path,
     domains: ['api.github.com', 'uploads.github.com'],
     writePaths: ['/home/u/.config/gh'],
+    readPaths: [],
     trustd: true,
     credentials: [],
   });

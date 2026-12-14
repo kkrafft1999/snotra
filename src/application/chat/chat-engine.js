@@ -2514,15 +2514,19 @@ function createChatEngine({
           // program allowance for this workspace, bound to the program's file
           // (or a helper script's content), never to the folder alone — and
           // only where an allowance could apply at all, one program on its
-          // own. Its connections go into the same allowance. A blocked read
-          // after a run is always a location with credentials, which is never
-          // kept (#1461), so such a card keeps run and session only.
+          // own. Its connections go into the same allowance.
+          //
+          // Since #1538 a blocked read goes the same way. It is usually a
+          // location with credentials, which is never kept for the whole
+          // workspace (#1461) — every run would get it. In an allowance it is
+          // open to that one program, so the card may keep it, and the path
+          // lands there without the user copying it into the settings.
           const entries = Array.isArray(sandbox.entries) ? sandbox.entries : [];
           const candidate = plan.sandbox?.allowanceCandidate || null;
           const keepsProgram = sandbox.before !== true
             && !!candidate
-            && entries.some((e) => e.kind === 'write')
-            && entries.every((e) => e.kind === 'write' || e.kind === 'network');
+            && entries.some((e) => e.kind === 'write' || e.kind === 'read')
+            && entries.every((e) => e.kind === 'write' || e.kind === 'read' || e.kind === 'network');
           const keepable = sandbox.before === true
             ? entries.every((e) => e.kind === 'read' && e.sensitive !== true) || entries.every((e) => e.kind === 'write')
             : entries.every((e) => e.kind === 'network') || keepsProgram;

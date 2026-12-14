@@ -776,7 +776,21 @@ function createSandboxService({
       const offered = (p, i, all) => !!p && isGrantableWritePath(p) && all.indexOf(p) === i;
       return [target, wider].filter(offered);
     }
-    if (entry.kind === 'read') return isGrantableReadPath(entry.target) ? [entry.target] : [];
+    if (entry.kind === 'read') {
+      // The folder one level up as well (#1538), as a write already has it:
+      // the exact file is often no use as a lasting entry — a keychain file
+      // is named afresh each time — while its folder is.
+      const wider = widerFolder(entry.target, os.homedir());
+      return [entry.target, wider].filter(
+        /**
+         * @param {string | null} p
+         * @param {number} i
+         * @param {Array<string | null>} all
+         * @returns {p is string}
+         */
+        (p, i, all) => !!p && isGrantableReadPath(p) && all.indexOf(p) === i
+      );
+    }
     // A connection nobody could be asked about while it waited (#792); one
     // the user turned down is not offered again.
     if (entry.kind === 'network' && entry.reason === NETWORK_REASONS.NOT_ALLOWED) {
@@ -823,11 +837,13 @@ function createSandboxService({
 
   /**
    * The complete runtime configuration for one run. A program allowance
-   * (#408) adds its folders to the writable ones and, on macOS only, opens
-   * the trust service for certificate checks.
+   * (#408) adds its folders to the writable ones, its read folders to the
+   * readable ones (#1538) and, on macOS only, opens the trust service for
+   * certificate checks.
    *
    * @param {{ workspaceRoot?: string, runTmp?: string, allowedDomains?: string[], extraWritePaths?: string[],
-   *   weakerNetworkIsolation?: boolean, grants?: { writePaths?: string[], readPaths?: string[], hosts?: string[] } | null,
+   *   extraReadPaths?: string[], weakerNetworkIsolation?: boolean,
+   *   grants?: { writePaths?: string[], readPaths?: string[], hosts?: string[] } | null,
    *   scriptPaths?: string[] }} [request]
    */
   function buildConfig({
@@ -835,6 +851,7 @@ function createSandboxService({
     runTmp = '',
     allowedDomains = [],
     extraWritePaths = [],
+    extraReadPaths = [],
     weakerNetworkIsolation = false,
     grants = null,
     scriptPaths = [],
@@ -843,6 +860,11 @@ function createSandboxService({
     // card offered only grantable paths, and nothing else gets through.
     const grantedWrites = (Array.isArray(grants?.writePaths) ? grants.writePaths : []).filter(isGrantableWritePath);
     const grantedReads = (Array.isArray(grants?.readPaths) ? grants.readPaths : []).filter(isGrantableReadPath);
+    // A program allowance's read folders (#1538), held to the same line as a
+    // card's: a location with credentials may be opened for this one program,
+    // the home folder and Snotra's own storage never. The store checks them
+    // when they are saved; this is the second line, as for the card's.
+    const allowanceReads = (Array.isArray(extraReadPaths) ? extraReadPaths : []).filter(isGrantableReadPath);
     const allowWrite = [workspaceRoot, runTmp, ...(Array.isArray(extraWritePaths) ? extraWritePaths : []), ...grantedWrites]
       .filter((p, index, all) => typeof p === 'string' && p && all.indexOf(p) === index);
     // A protected folder is denied only where a writable folder contains it —
@@ -868,6 +890,7 @@ function createSandboxService({
     const trustServices = platform === 'darwin' && weakerNetworkIsolation === true;
     const allowRead = [
       ...grantedReads,
+      ...allowanceReads,
       // Without an agent too: an unknown host is then not what SSH reports.
       ...(platformSupports(platform, PLATFORM_CAPABILITIES.SANDBOX_GIT_SSH) ? sshReadPaths(os.homedir()) : []),
       ...hiddenSocket,
@@ -1091,6 +1114,7 @@ function createSandboxService({
    * @param {string} [request.runTmp]    the run's own temp directory
    * @param {string[]} [request.allowedDomains]
    * @param {string[]} [request.extraWritePaths]  a program allowance's folders (#408)
+   * @param {string[]} [request.extraReadPaths]  a program allowance's read folders (#1538)
    * @param {boolean} [request.weakerNetworkIsolation]  a program allowance's trustd (#408)
    * @param {{writePaths?: string[], readPaths?: string[], hosts?: string[]} | null} [request.grants]  allowed on a sandbox card (#792)
    * @param {string} [request.commandId]
@@ -1107,6 +1131,7 @@ function createSandboxService({
     runTmp,
     allowedDomains = [],
     extraWritePaths = [],
+    extraReadPaths = [],
     weakerNetworkIsolation = false,
     grants = null,
     commandId,
@@ -1127,7 +1152,9 @@ function createSandboxService({
     await makeGrantedFolders(grants);
     // Unreadable allowances grant nothing, so there is no script to guard either.
     const scriptPaths = await readScriptPaths(workspaceRoot).catch(() => /* see above */ []);
-    const config = buildConfig({ workspaceRoot, runTmp, allowedDomains: domains, extraWritePaths, weakerNetworkIsolation, grants, scriptPaths });
+    const config = buildConfig({
+      workspaceRoot, runTmp, allowedDomains: domains, extraWritePaths, extraReadPaths, weakerNetworkIsolation, grants, scriptPaths,
+    });
     const trustd = config.enableWeakerNetworkIsolation === true;
     // The runtime sets TMPDIR to its own /tmp/claude, a directory every run
     // (and Claude Code) shares and Snotra keeps closed. The run's temp dir
@@ -1198,6 +1225,8 @@ function createSandboxService({
       domains,
       // What a program allowance added (#408), as the run actually got it.
       writePaths: config.filesystem.allowWrite.filter((p) => p !== workspaceRoot && p !== runTmp),
+      // The read folders of that allowance (#1538), likewise as the run got them.
+      readPaths: (Array.isArray(extraReadPaths) ? extraReadPaths : []).filter(isGrantableReadPath),
       trustd,
       release() {
         if (released) return;

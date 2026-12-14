@@ -365,6 +365,60 @@ function createProgramAllowances({
   }
 
   /**
+   * A folder or a file the user wants the program to read (#1538). The lines
+   * are deliberately not those of `validateWritePath`: opening a place the
+   * sandbox otherwise keeps shut is the point of a read folder — `git` and
+   * the keychain, a CLI's own configuration — so `sensitivePaths` are
+   * allowed here. What stays refused is what no program may be handed: a
+   * path that does not exist, the file system root, the home folder and what
+   * lies above it, and Snotra's own storage, where the providers' keys are.
+   *
+   * A single file is accepted as well as a folder: a certificate bundle or
+   * one configuration file is often all a program needs, and naming it
+   * exactly is narrower than naming the folder around it.
+   *
+   * @param {unknown} raw
+   * @returns {Promise<{ok: true, path: string}|{ok: false, error: Message}>}
+   */
+  async function validateReadPath(raw) {
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    const absolute = normalizeAllowancePath(expandHome(text));
+    if (!absolute) return { ok: false, error: createMessage('permissions.allowance.error.readInvalid', { folder: text.slice(0, 200) }) };
+    /** @type {import('fs').Stats|null} */
+    let stat;
+    try {
+      stat = await fs.stat(absolute);
+    } catch {
+      // A probe: whatever keeps the path from being read here — it is gone,
+      // or the app may not look — the answer is the same, and the refusal
+      // below says it in the user's words.
+      stat = null;
+    }
+    if (!stat) return { ok: false, error: createMessage('permissions.allowance.error.readMissing', { folder: absolute }) };
+    const real = (await realpathOrNull(absolute)) || absolute;
+    const realHome = (await realpathOrNull(home)) || home;
+    for (const candidate of new Set([absolute, real])) {
+      if (candidate === '/' || contains(candidate, realHome) || contains(candidate, home)) {
+        return { ok: false, error: createMessage('permissions.allowance.error.readTooBroad', { folder: absolute }) };
+      }
+    }
+    const own = protectedRoots
+      .filter((entry) => typeof entry === 'string' && entry)
+      .map((entry) => path.resolve(expandHome(entry)));
+    for (const root of own) {
+      const realRoot = (await realpathOrNull(root)) || root;
+      for (const candidate of new Set([absolute, real])) {
+        for (const guard of new Set([root, realRoot])) {
+          if (contains(guard, candidate) || contains(candidate, guard)) {
+            return { ok: false, error: createMessage('permissions.allowance.error.readProtected', { folder: absolute }) };
+          }
+        }
+      }
+    }
+    return { ok: true, path: absolute };
+  }
+
+  /**
    * The credentials the dialog sends (#1262): each a variable name and
    * either a new value or the id of the value the edited entry already has —
    * the store checks that the id is really that entry's. A new value gets a
@@ -462,12 +516,24 @@ function createProgramAllowances({
       if (!checked.ok) return checked;
       writePaths.push(checked.path);
     }
+    const reads = Array.isArray(data.readPaths) ? data.readPaths : [];
+    if (reads.length > PROGRAM_ALLOWANCE_LIMITS.MAX_READ_PATHS) {
+      return { ok: false, error: createMessage('permissions.allowance.error.tooManyReadFolders', { max: PROGRAM_ALLOWANCE_LIMITS.MAX_READ_PATHS }) };
+    }
+    /** @type {string[]} */
+    const readPaths = [];
+    for (const folder of reads) {
+      const checked = await validateReadPath(folder);
+      if (!checked.ok) return checked;
+      readPaths.push(checked.path);
+    }
     const credentials = prepareCredentials(data.credentials);
     if (!credentials.ok) return credentials;
     const entry = normalizeProgramAllowance({
       path: program.path,
       domains: parsed.domains,
       writePaths,
+      readPaths,
       trustd: platform === 'darwin' && data.trustd === true,
       credentials: credentials.credentials,
       ...(program.script ? { script: program.script } : {}),
@@ -576,7 +642,7 @@ function createProgramAllowances({
     return { path: scriptPath, name: programName(scriptPath), script: { interpreter, sha256 } };
   }
 
-  return { resolveProgram, validateWritePath, prepareEntry, match, locate, fingerprint, scriptPaths, candidateFor };
+  return { resolveProgram, validateWritePath, validateReadPath, prepareEntry, match, locate, fingerprint, scriptPaths, candidateFor };
 }
 
 module.exports = { createProgramAllowances };

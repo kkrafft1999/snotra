@@ -1226,7 +1226,7 @@ const ALLOWANCE_SKIP_REASONS = new Set(['compound', 'expansion', 'otherFile', 'r
  * the program allowance that applies; or why it is not isolated.
  *
  * @typedef {{ isolated: true, domains: string[],
- *   allowance?: { program: string, path: string, writePaths: string[], trustd: boolean, credentials: string[] },
+ *   allowance?: { program: string, path: string, writePaths: string[], readPaths: string[], trustd: boolean, credentials: string[] },
  *   allowanceSkipped?: { program: string, reason: string } }
  *   | { isolated: false, reason: string, missing: string[] }} ApprovalIsolation
  */
@@ -1246,6 +1246,8 @@ function sanitizeIsolation(isolation) {
         program: allowance.program.slice(0, 255),
         path: typeof allowance.path === 'string' ? allowance.path.slice(0, 1024) : '',
         writePaths: stringList(allowance.writePaths, 10, 1024),
+        // What it may read outside the open folder (#1538).
+        readPaths: stringList(allowance.readPaths, 10, 1024),
         trustd: allowance.trustd === true,
         // The variables the run gets, by name (#1262); never a value.
         credentials: stringList(allowance.credentials, 5, 64),

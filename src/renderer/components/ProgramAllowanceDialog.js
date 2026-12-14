@@ -66,6 +66,11 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   const folderList = document.getElementById('allowance-folder-list');
   const foldersNone = document.getElementById('allowance-folders-none');
   const btnFolderAdd = document.getElementById('btn-allowance-folder-add');
+  // The folders and files the program may read (#1538).
+  const readList = document.getElementById('allowance-read-list');
+  const readsNone = document.getElementById('allowance-reads-none');
+  const btnReadAdd = document.getElementById('btn-allowance-read-add');
+  const btnReadAddFile = document.getElementById('btn-allowance-read-add-file');
   const trustdGroup = document.getElementById('allowance-trustd-group');
   const fieldTrustd = document.getElementById('allowance-field-trustd');
   const credentialList = document.getElementById('allowance-credential-list');
@@ -83,6 +88,8 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   /** The workspace "This workspace" means here, or null when there is none. */
   let workspace = null;
   let folders = [];
+  /** What the program may read outside the open folder (#1538). */
+  let reads = [];
   /**
    * The credential rows: `id` is set for one that is saved, `replacing` while
    * a saved one gets a new value, `value` is what was typed.
@@ -155,27 +162,64 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     setText(scriptChanged, changed ? t('allowanceDialog.script.changed') : '');
   }
 
-  function renderFolders() {
-    folderList.replaceChildren();
-    for (const folder of folders) {
+  /**
+   * One list of paths with a remove button each: the folders the program may
+   * write in, and since #1538 the ones it may read. Both lists look and
+   * behave the same; only the label of the remove button says which it is.
+   *
+   * @param {{ list: Element|null, none: Element|null, add: Element|null,
+   *   paths: string[], removeKey: string, set: (next: string[]) => void }} view
+   */
+  function renderPathList({ list, none, add, paths, removeKey, set }) {
+    if (!list) return;
+    list.replaceChildren();
+    for (const folder of paths) {
       const item = el('li', 'allowance-folder');
       const label = el('span', 'allowance-folder__path', tildePath(folder, homeDir()));
       label.title = folder;
       const remove = el('button', 'allowance-folder__remove');
       remove.type = 'button';
       remove.innerHTML = REMOVE_ICON;
-      remove.setAttribute('aria-label', t('allowanceDialog.folders.remove', { folder: tildePath(folder, homeDir()) }));
+      remove.setAttribute('aria-label', t(removeKey, { folder: tildePath(folder, homeDir()) }));
       remove.addEventListener('click', () => {
-        const at = folders.indexOf(folder);
-        folders = folders.filter((other) => other !== folder);
-        renderFolders();
-        const buttons = folderList.querySelectorAll('.allowance-folder__remove');
-        (buttons[Math.min(at, buttons.length - 1)] || btnFolderAdd)?.focus();
+        const at = paths.indexOf(folder);
+        set(paths.filter((other) => other !== folder));
+        const buttons = list.querySelectorAll('.allowance-folder__remove');
+        (buttons[Math.min(at, buttons.length - 1)] || add)?.focus();
       });
       item.append(label, remove);
-      folderList.append(item);
+      list.append(item);
     }
-    if (foldersNone) foldersNone.hidden = folders.length > 0;
+    if (none) none.hidden = paths.length > 0;
+  }
+
+  function renderFolders() {
+    renderPathList({
+      list: folderList,
+      none: foldersNone,
+      add: btnFolderAdd,
+      paths: folders,
+      removeKey: 'allowanceDialog.folders.remove',
+      set: (next) => {
+        folders = next;
+        renderFolders();
+      },
+    });
+  }
+
+  /** The folders and files the program may read (#1538). */
+  function renderReads() {
+    renderPathList({
+      list: readList,
+      none: readsNone,
+      add: btnReadAdd,
+      paths: reads,
+      removeKey: 'allowanceDialog.reads.remove',
+      set: (next) => {
+        reads = next;
+        renderReads();
+      },
+    });
   }
 
   function credentialRowLabel(row) {
@@ -400,6 +444,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
       : t('allowanceDialog.title.add');
     renderProgramStatus();
     renderFolders();
+    renderReads();
     renderCredentials();
     renderScope();
     showInvalidDomains(false);
@@ -471,6 +516,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     fieldProgram.value = entry ? entry.path : '';
     fieldDomains.value = entry ? entry.domains.join('\n') : '';
     folders = entry ? [...entry.writePaths] : [];
+    reads = entry && Array.isArray(entry.readPaths) ? [...entry.readPaths] : [];
     credentials = (Array.isArray(entry?.credentials) ? entry.credentials : []).map((credential) => {
       credentialKey += 1;
       return { key: credentialKey, name: credential.name, id: credential.id, replacing: false, value: '' };
@@ -516,27 +562,62 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     }
   }
 
-  async function addFolder() {
+  /**
+   * One path picked natively and checked by main before it joins a list
+   * (#408, #1538). Main decides what may be picked; the dialog only says
+   * which list asked and whether it wants a file.
+   *
+   * @param {{ access: 'read'|'write', file?: boolean, button: Element|null,
+   *   has: (p: string) => boolean, add: (p: string) => void }} request
+   */
+  async function pickPath({ access, file = false, button, has, add }) {
     setText(formError, '');
     let result = null;
     try {
-      result = typeof api?.chooseAllowanceFolder === 'function' ? await api.chooseAllowanceFolder() : null;
+      result = typeof api?.chooseAllowanceFolder === 'function'
+        ? await api.chooseAllowanceFolder({ access, file })
+        : null;
     } catch {
       // Drawn below as the form's error: the picker is unavailable.
       result = null;
     }
     if (isCancelledResult(result)) {
-      btnFolderAdd.focus();
+      button?.focus();
       return;
     }
     if (!result?.ok) {
       setText(formError, tMessage(result?.error) || t('permissions.allowance.error.unavailable'));
-      btnFolderAdd.focus();
+      button?.focus();
       return;
     }
-    if (!folders.includes(result.path)) folders = [...folders, result.path];
-    renderFolders();
-    btnFolderAdd.focus();
+    if (!has(result.path)) add(result.path);
+    button?.focus();
+  }
+
+  /** A folder the program may read, or a single file (#1538). */
+  async function addRead(file) {
+    await pickPath({
+      access: 'read',
+      file,
+      button: file ? btnReadAddFile : btnReadAdd,
+      has: (p) => reads.includes(p),
+      add: (p) => {
+        reads = [...reads, p];
+        renderReads();
+      },
+    });
+  }
+
+  async function addFolder() {
+    await pickPath({
+      access: 'write',
+      button: btnFolderAdd,
+      has: (p) => folders.includes(p),
+      add: (p) => {
+        folders = [...folders, p];
+        renderFolders();
+      },
+    });
   }
 
   function chosenScope() {
@@ -571,6 +652,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
       program,
       domains: parsed.domains,
       writePaths: folders,
+      readPaths: reads,
       trustd: isMac() && fieldTrustd.checked,
       credentials: collected.credentials,
       script: fieldScript?.checked === true,
@@ -612,6 +694,8 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   btnCancel?.addEventListener('click', () => close());
   btnSave?.addEventListener('click', () => save().catch(showFailure));
   btnFolderAdd?.addEventListener('click', () => addFolder().catch(showFailure));
+  btnReadAdd?.addEventListener('click', () => addRead(false).catch(showFailure));
+  btnReadAddFile?.addEventListener('click', () => addRead(true).catch(showFailure));
   btnCredentialAdd?.addEventListener('click', addCredential);
   fieldProgram?.addEventListener('input', scheduleResolve);
   fieldDomains?.addEventListener('input', () => showInvalidDomains(false));
