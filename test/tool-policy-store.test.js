@@ -656,8 +656,13 @@ test('a policy key the keychain wants re-encrypted is written again, unchanged (
   });
   assert.equal((await restarted.read()).integrity, 'ok');
 
+  // The write happens in the background, after read() has returned. Poll
+  // against a wall-clock deadline rather than a count of sleeps: a loaded
+  // Windows runner stretches setTimeout(…, 10) far past 10 ms, and a budget
+  // counted in iterations then runs out in well under a second (#1511).
   let after = before;
-  for (let i = 0; i < 100 && after === before; i += 1) {
+  const deadline = Date.now() + 15000;
+  while (after === before && Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 10));
     after = Buffer.from(await fs.readFile(keyFile, 'utf8'), 'base64').toString('utf8');
   }
