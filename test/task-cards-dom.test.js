@@ -12,7 +12,10 @@ const BASE = {
   title: 'Find fetch_url calls without a timeout',
   steps: [],
   stepCount: 0,
-  startedAt: Date.now() - 14000,
+  // Read when a row is built, not when this file is loaded. As a plain
+  // value it aged between the import and the test: on a slow runner the
+  // card said 15 sec and the running task's assertion failed (#1545).
+  get startedAt() { return Date.now() - 14000; },
 };
 const row = (task) => ({ line: 'Task running …', tool: 'delegate_task', task });
 
