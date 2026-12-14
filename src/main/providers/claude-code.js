@@ -309,7 +309,8 @@ async function streamChatRound({ config, model, messages, tools, callbacks, abor
     drop(key);
     proc = null;
   }
-  let transcript = '';
+  /** @type {Array<Record<string, unknown>>} */
+  let transcript = [];
   if (!proc) {
     const path = await cli.locate();
     if (!path) return { error: createMessage('provider.claudeCode.error.notFound') };

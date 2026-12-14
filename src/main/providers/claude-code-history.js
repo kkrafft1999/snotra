@@ -11,6 +11,7 @@
 
 const crypto = require('node:crypto');
 const { imageAttachmentsOf } = require('../../shared/contracts/attachments');
+const { LIMITS } = require('../../shared/limits');
 
 /** The MCP server name Snotra's tools are listed under in the CLI. */
 const MCP_SERVER_NAME = 'snotra';
@@ -110,48 +111,122 @@ function historyKey(turns) {
 }
 
 /**
- * The earlier turns as text, for a process that starts in the middle of a
- * chat (decision of 2026-12-08 on #428: the history comes from Snotra).
+ * One image as the CLI's stream-json takes it.
+ *
+ * @param {import('../../shared/contracts/attachments').ImageAttachment} image
+ * @returns {Record<string, unknown>}
+ */
+function imageBlock(image) {
+  return {
+    type: 'image',
+    source: { type: 'base64', media_type: image.mediaType.toLowerCase(), data: image.dataBase64 },
+  };
+}
+
+/**
+ * Which images of the earlier turns travel along: the newest `max`, counted
+ * backwards over the turns and within a turn (#1527). The window of the engine
+ * already prices an image, but the whole transcript leaves in a single
+ * message, so a chat full of screenshots gets a second bound here. What does
+ * not fit keeps the note it had.
+ *
+ * @param {Array<{ images: import('../../shared/contracts/attachments').ImageAttachment[] }>} rows
+ * @param {number} max
+ * @returns {Array<import('../../shared/contracts/attachments').ImageAttachment[]>}
+ */
+function imagesToPass(rows, max) {
+  let room = Math.max(0, Math.floor(max));
+  /** @type {Array<import('../../shared/contracts/attachments').ImageAttachment[]>} */
+  const kept = rows.map(() => []);
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const own = rows[i].images;
+    const take = Math.min(room, own.length);
+    if (take > 0) kept[i] = own.slice(own.length - take);
+    room -= take;
+  }
+  return kept;
+}
+
+/**
+ * Neighbouring lines as one text block, an image as one of its own.
+ *
+ * @param {Array<string|Record<string, unknown>>} parts
+ * @returns {Array<Record<string, unknown>>}
+ */
+function contentBlocksOf(parts) {
+  /** @type {Array<Record<string, unknown>>} */
+  const out = [];
+  /** @type {string[]} */
+  let lines = [];
+  const flush = () => {
+    if (lines.length === 0) return;
+    out.push({ type: 'text', text: lines.join('\n') });
+    lines = [];
+  };
+  for (const part of parts) {
+    if (typeof part === 'string') {
+      lines.push(part);
+      continue;
+    }
+    flush();
+    out.push(part);
+  }
+  flush();
+  return out;
+}
+
+/**
+ * The earlier turns for a process that starts in the middle of a chat
+ * (decision of 2026-12-08 on #428: the history comes from Snotra). The roles
+ * as tags, and an image the user attached in the place it was sent, as an
+ * image block (#1527): a screenshot belongs to the chat for as long as the
+ * chat lasts, and the process taking over has never seen it. Before #1527
+ * every image was a line of text here, so a restart of the app left the model
+ * with a note about a picture it could no longer look at.
  *
  * @param {LlmMessage[]} earlier
+ * @param {number} [maxImages]
+ * @returns {Array<Record<string, unknown>>}  content blocks; empty without turns
  */
-function transcriptOf(earlier) {
+function transcriptOf(earlier, maxImages = LIMITS.MAX_TRANSCRIPT_IMAGES) {
+  const rows = (Array.isArray(earlier) ? earlier : [])
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
+    .map((m) => ({ role: m.role, text: textOf(m.content).trim(), images: imageAttachmentsOf(m) }));
+  const passed = imagesToPass(rows, maxImages);
+  /** @type {Array<string|Record<string, unknown>>} */
   const parts = [];
-  for (const m of earlier) {
-    const text = textOf(m.content).trim();
-    const images = imageAttachmentsOf(m).length;
-    const imageNote = images > 0 ? `[${images} image${images === 1 ? '' : 's'} attached]` : '';
-    const body = [imageNote, text].filter(Boolean).join('\n');
-    if (!body) continue;
-    parts.push(`<${m.role}>\n${body}\n</${m.role}>`);
+  for (let i = 0; i < rows.length; i += 1) {
+    const { role, text, images } = rows[i];
+    const left = images.length - passed[i].length;
+    const note = left > 0 ? `[${left} image${left === 1 ? '' : 's'} attached]` : '';
+    if (!text && !note && passed[i].length === 0) continue;
+    parts.push(`<${role}>`);
+    for (const image of passed[i]) parts.push(imageBlock(image));
+    const body = [note, text].filter(Boolean).join('\n');
+    if (body) parts.push(body);
+    parts.push(`</${role}>`);
   }
-  if (parts.length === 0) return '';
-  return [
+  if (parts.length === 0) return [];
+  return contentBlocksOf([
     'The conversation so far, for context. Continue it with the message after this block.',
     '<conversation>',
     ...parts,
     '</conversation>',
-  ].join('\n');
+  ]);
 }
 
 /**
- * The content of the stream-json user message: the question with its images,
- * and the transcript in front of it when the process has not seen the chat.
+ * The content of the stream-json user message: the transcript when the process
+ * has not seen the chat, then the question with its images.
  *
  * @param {LlmMessage} question
- * @param {string} [transcript]
+ * @param {Array<Record<string, unknown>>} [transcript]
  * @returns {Array<Record<string, unknown>>}
  */
-function userContentOf(question, transcript = '') {
+function userContentOf(question, transcript = []) {
   /** @type {Array<Record<string, unknown>>} */
-  const content = [];
-  if (transcript) content.push({ type: 'text', text: transcript });
-  for (const image of imageAttachmentsOf(question)) {
-    content.push({
-      type: 'image',
-      source: { type: 'base64', media_type: image.mediaType.toLowerCase(), data: image.dataBase64 },
-    });
-  }
+  const content = Array.isArray(transcript) ? [...transcript] : [];
+  for (const image of imageAttachmentsOf(question)) content.push(imageBlock(image));
   const text = textOf(question.content);
   // An empty text block is refused; a screenshot without a question is fine.
   if (text) content.push({ type: 'text', text });
