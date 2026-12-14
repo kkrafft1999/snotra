@@ -572,7 +572,13 @@ export const htmlView = {
       sourceMessageEl.hidden = true;
       sourceTextEl.hidden = false;
       if (sourceInstance) sourceInstance.update({ content: result.content });
-      else sourceInstance = plainTextView.mount(sourceTextEl, { ...context, content: result.content });
+      else {
+        // Read-only, as for the SVG source of the image view: an edit
+        // toggle of its own would take the header's tool area from the
+        // "Preview | Source" switch, and this view is a viewer — the
+        // host tracks no unsaved text for it (#1547).
+        sourceInstance = plainTextView.mount(sourceTextEl, { ...context, content: result.content, editable: false });
+      }
     }
 
     function renderSourceFailure() {
