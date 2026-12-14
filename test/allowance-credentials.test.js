@@ -399,7 +399,7 @@ test('registry: the run gets the plan\'s credentials by name and id; the model l
   });
   const plan = { sandbox: { disabled: false, root: WS, allowance: { path: GH, program: 'gh', domains: ['api.github.com'], writePaths: [], trustd: true, credentials: [{ name: 'GH_TOKEN', id: ID_A }], command: `${GH} api user` } } };
   const out = JSON.parse(await registry.execute('shell_execute', { command: 'gh api user' }, { approved: true, workspaceRoot: WS, plan }));
-  assert.deepEqual(calls[0].programAllowance, { writePaths: [], trustd: true, path: GH, root: WS, credentials: [{ name: 'GH_TOKEN', id: ID_A }] });
+  assert.deepEqual(calls[0].programAllowance, { writePaths: [], readPaths: [], trustd: true, path: GH, root: WS, credentials: [{ name: 'GH_TOKEN', id: ID_A }] });
   assert.deepEqual(out.sandbox.program_allowance.environment_variables, ['GH_TOKEN']);
   assert.match(out.sandbox.program_allowance.credential_note, /masked/);
 });

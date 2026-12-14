@@ -22,8 +22,11 @@ const loadRenderer = (file) =>
 const WORKSPACE = nodePath.resolve('/tmp/projekt');
 const TOOL = '/Users/u/.ai-workplace/bin/ms-todo-cli';
 const CACHE = '/Users/u/Library/Application Support/ms-todo';
-const ENTRY = { path: TOOL, domains: ['graph.microsoft.com', 'login.microsoftonline.com'], writePaths: [CACHE], readPaths: [], trustd: true, credentials: [] };
-const GRANTED = { path: TOOL, program: 'ms-todo-cli', domains: ENTRY.domains, writePaths: [CACHE], readPaths: [], trustd: true, credentials: [] };
+// A read folder the sandbox denies by itself (#1538), so the test fails where
+// a layer drops it rather than where it would have been readable anyway (#1549).
+const KEYCHAIN = '/Users/u/Library/Keychains/login.keychain-db';
+const ENTRY = { path: TOOL, domains: ['graph.microsoft.com', 'login.microsoftonline.com'], writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, credentials: [] };
+const GRANTED = { path: TOOL, program: 'ms-todo-cli', domains: ENTRY.domains, writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, credentials: [] };
 
 function makeFsServiceStub() {
   return {
@@ -71,7 +74,7 @@ function makePlanner({ stored = () => [ENTRY], sandbox = { isolated: true } } = 
       if (!entry || !request.command.includes('ms-todo-cli')) return null;
       if (/[|;&]/.test(request.command)) return { skipped: { program: 'ms-todo-cli', reason: 'compound' } };
       return {
-        allowance: { ...GRANTED, domains: entry.domains, writePaths: entry.writePaths, trustd: entry.trustd },
+        allowance: { ...GRANTED, domains: entry.domains, writePaths: entry.writePaths, readPaths: entry.readPaths, trustd: entry.trustd },
         command: `${TOOL}${request.command.slice('ms-todo-cli'.length)}`,
         entry,
       };
@@ -98,7 +101,7 @@ test('planner: the allowance goes into the plan, its key and the card, with its 
   assert.deepEqual(plan.preview.isolation, {
     isolated: true,
     domains: ['graph.microsoft.com', 'login.microsoftonline.com', 'example.com'],
-    allowance: { program: 'ms-todo-cli', path: TOOL, writePaths: [CACHE], readPaths: [], trustd: true, credentials: [] },
+    allowance: { program: 'ms-todo-cli', path: TOOL, writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, credentials: [] },
   });
 
   // Same call without the allowance: a different key, so an approval cannot carry over.
@@ -188,7 +191,9 @@ test('handler: an approved allowance runs the allowed file with its domains, fol
   });
   assert.equal(calls[0].command, `${TOOL} lists`);
   assert.deepEqual(calls[0].networkDomains, ['graph.microsoft.com', 'login.microsoftonline.com', 'example.com']);
-  assert.deepEqual(calls[0].programAllowance, { writePaths: [CACHE], trustd: true, path: TOOL, root: WORKSPACE, credentials: [] });
+  assert.deepEqual(calls[0].programAllowance, {
+    writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, path: TOOL, root: WORKSPACE, credentials: [],
+  });
 
   // Without a plan there is no allowance, whatever the arguments say.
   await registry.execute('shell_execute', { command: 'ms-todo-cli lists' }, { approved: true, workspaceRoot: WORKSPACE });
@@ -199,14 +204,16 @@ test('handler: an approved allowance runs the allowed file with its domains, fol
 test('handler: the model learns which extra rights the run had, or why the allowance did not apply', async () => {
   const isolated = {
     stdout: '', stderr: '', exitCode: 0, timedOut: false, aborted: false, truncated: false, durationMs: 1, shell: 'zsh',
-    isolation: { isolated: true, domains: ENTRY.domains, writePaths: [CACHE], trustd: true },
+    isolation: { isolated: true, domains: ENTRY.domains, writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true },
   };
   const { registry } = makeRegistry(() => isolated);
   const granted = { sandbox: { disabled: false, root: WORKSPACE, allowance: { ...GRANTED, command: `${TOOL} lists` } } };
   const out = JSON.parse(await registry.execute('shell_execute', { command: 'ms-todo-cli lists' }, {
     approved: true, workspaceRoot: WORKSPACE, plan: granted,
   }));
-  assert.deepEqual(out.sandbox.program_allowance, { program: 'ms-todo-cli', write_paths: [CACHE], macos_certificate_check: true });
+  assert.deepEqual(out.sandbox.program_allowance, {
+    program: 'ms-todo-cli', write_paths: [CACHE], read_paths: [KEYCHAIN], macos_certificate_check: true,
+  });
 
   const skipped = { sandbox: { disabled: false, root: WORKSPACE, allowanceSkipped: { program: 'ms-todo-cli', reason: 'compound' } } };
   const out2 = JSON.parse(await registry.execute('shell_execute', { command: 'ms-todo-cli lists | head' }, {
@@ -218,7 +225,7 @@ test('handler: the model learns which extra rights the run had, or why the allow
 
 // ── Spawn ──────────────────────────────────────────────────────────────────
 
-test('planSpawn: the allowance\'s folders and trustd reach the sandbox and come back in the isolation', async () => {
+test('planSpawn: the allowance\'s folders, read folders and trustd reach the sandbox and come back in the isolation', async () => {
   const requests = [];
   const sandbox = {
     describe: () => ({ isolated: true }),
@@ -226,21 +233,25 @@ test('planSpawn: the allowance\'s folders and trustd reach the sandbox and come 
       requests.push(request);
       return {
         command: '/bin/sh', args: ['-c', request.command], env: {}, domains: request.allowedDomains,
-        writePaths: request.extraWritePaths, trustd: request.weakerNetworkIsolation,
+        writePaths: request.extraWritePaths, readPaths: request.extraReadPaths, trustd: request.weakerNetworkIsolation,
         annotate: (s) => s, release: () => {},
       };
     },
   };
   const target = await planSpawn({
     sandbox, argv: ['/bin/zsh', '-c', `${TOOL} lists`], runTmp: '/tmp/x',
-    domains: ENTRY.domains, allowance: { writePaths: [CACHE], trustd: true },
+    domains: ENTRY.domains, allowance: { writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true },
   });
   assert.deepEqual(requests[0].extraWritePaths, [CACHE]);
+  assert.deepEqual(requests[0].extraReadPaths, [KEYCHAIN]);
   assert.equal(requests[0].weakerNetworkIsolation, true);
-  assert.deepEqual(target.isolation, { isolated: true, domains: ENTRY.domains, writePaths: [CACHE], trustd: true });
+  assert.deepEqual(target.isolation, {
+    isolated: true, domains: ENTRY.domains, writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true,
+  });
 
   const plain = await planSpawn({ sandbox, argv: ['/bin/zsh', '-c', 'ls'], runTmp: '/tmp/x', domains: [] });
   assert.deepEqual(requests[1].extraWritePaths, []);
+  assert.deepEqual(requests[1].extraReadPaths, []);
   assert.equal(requests[1].weakerNetworkIsolation, false);
   assert.deepEqual(plain.isolation, { isolated: true, domains: [] });
 });
@@ -316,6 +327,7 @@ test('settings: a row lists only the rights the program has, trustd with its tag
   assert.deepEqual(row.facts, [
     { label: 'Network', values: ENTRY.domains, mono: true },
     { label: 'Also writes in', values: ['~/Library/Application Support/ms-todo'], mono: true },
+    { label: 'Also reads', values: ['~/Library/Keychains/login.keychain-db'], mono: true },
     { label: 'Certificates', values: ['through macOS'], mono: false, tag: 'weaker isolation' },
   ]);
   assert.deepEqual(describeAllowanceRow({ path: '/opt/gh', domains: ['api.github.com'], writePaths: [], trustd: false }).facts.length, 1);
