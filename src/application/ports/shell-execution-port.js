@@ -41,9 +41,9 @@
  * @property {string} [cwd]
  * @property {string} [workspaceRoot]
  * @property {string[]} [networkDomains]
- * @property {{writePaths?: string[], trustd?: boolean, path?: string, root?: string|null,
+ * @property {{writePaths?: string[], readPaths?: string[], trustd?: boolean, path?: string, root?: string|null,
  *   credentials?: Array<{name: string, id: string}>, script?: boolean}|null} [programAllowance]  a program
- *   allowance's folders and trustd (#408); its domains are part of `networkDomains`. Its
+ *   allowance's folders and trustd (#408), its read folders (#1538); its domains are part of `networkDomains`. Its
  *   credentials (#1262) come as names and ids — the runner reads the values itself, for
  *   the allowance of `path` in workspace `root`, and masks them in what it returns.
  * @property {Object|null} [sandboxGrants]  what the user allowed on a sandbox card (#792)

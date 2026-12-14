@@ -865,7 +865,7 @@ const ALLOWANCE_SKIP_TEXT = Object.freeze({
  * program allowance of the approved plan (#408): which extra rights the run
  * had, or why the one for its program did not apply.
  *
- * @param {{ isolated?: boolean, domains?: string[], writePaths?: string[], trustd?: boolean, reason?: string } | null | undefined} isolation
+ * @param {{ isolated?: boolean, domains?: string[], writePaths?: string[], readPaths?: string[], trustd?: boolean, reason?: string } | null | undefined} isolation
  * @param {import('../ports/tool-port').ToolPlan['sandbox'] | null} [sandboxPlan]
  * @param {{ set?: string[], unavailable?: string[] } | null} [credentials]  the allowance's
  *   variables the run got, by name (#1262)
@@ -884,6 +884,9 @@ function describeIsolationForModel(isolation, sandboxPlan = null, credentials = 
         // A helper script (#1418): what it starts shares these rights.
         ...(granted.script ? { helper_script: true } : {}),
         write_paths: Array.isArray(isolation.writePaths) ? isolation.writePaths : [],
+        // What it may read outside the open folder (#1538): named here so a
+        // run shows whether the allowance's read folders took effect (#1549).
+        read_paths: Array.isArray(isolation.readPaths) ? isolation.readPaths : [],
         macos_certificate_check: isolation.trustd === true,
       };
       // The model should use the token, not try to sign in or print it (#1262).
@@ -2062,6 +2065,9 @@ function createWorkspaceToolRegistry({
           programAllowance: allowance
             ? {
               writePaths: allowance.writePaths,
+              // What it may read outside the open folder (#1538). Dropped here
+              // until #1549, so no allowance ever opened a protected read.
+              readPaths: Array.isArray(allowance.readPaths) ? allowance.readPaths : [],
               trustd: allowance.trustd === true,
               // Names and ids of its credentials (#1262); the runner reads the values.
               path: allowance.path,
