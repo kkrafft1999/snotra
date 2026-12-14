@@ -8,7 +8,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 function cards(page) {
   return page.evaluate(() => [...document.querySelectorAll('.chat-task')].map((card) => ({
@@ -40,6 +40,12 @@ test('a delegated task shows on its card, and its stop ends only the task', { ti
     `main:\n${snotra.mainOutput()}`,
   ].join('\n');
   await waitForFolderChat(page, { explain });
+  // A task's start and its end are written into the chat, and on a fresh
+  // Windows profile those writes are held until the encryption key has
+  // reached Local State (#1060). The key took 11.6 s there once, which is
+  // longer than the wait for the first card, and the test then saw no task
+  // at all (#1452 again, in the task tests this time).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
 
   // 1. A task that runs through: one read, then its answer.
   model.queueAnswer({ match: 'ASK-1', toolCalls: [{ name: 'delegate_task', arguments: { title: 'Read the readme', prompt: 'SUB-1 Read README.md and quote its last line.' } }] });
