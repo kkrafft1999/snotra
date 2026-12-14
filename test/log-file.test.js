@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createLogFile, teeConsole, formatLine } = require('../src/main/services/log-file');
+const { EventEmitter } = require('node:events');
+
+const { createLogFile, teeConsole, ignoreBrokenPipe, formatLine } = require('../src/main/services/log-file');
 const { removeTempDirSync } = require('./helpers/temp-dir');
 
 /** The local log file (#978): written, rotated, read back, and never a reason to throw. */
@@ -109,4 +111,16 @@ test('a terminal that fails to print (EPIPE) does not throw out of console.error
   teeConsole(target, { write: (level, ...args) => written.push(args) });
   assert.doesNotThrow(() => target.error('still logged'));
   assert.deepEqual(written, [['still logged']]);
+});
+
+// The case teeConsole's try/catch cannot reach (#1535): a pipe reports the
+// break on the stream, after the write has long returned.
+test('a pipe that breaks after the write raises no uncaught error, and other errors still do', () => {
+  const stream = new EventEmitter();
+  ignoreBrokenPipe([stream]);
+  assert.doesNotThrow(() => stream.emit('error', Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })));
+  assert.throws(
+    () => stream.emit('error', Object.assign(new Error('write ENOSPC'), { code: 'ENOSPC' })),
+    /ENOSPC/,
+  );
 });

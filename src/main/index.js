@@ -23,7 +23,7 @@ const { HTML_PREVIEW_SCHEME_PRIVILEGES } = require('./electron/html-preview-serv
 const { APP_SCHEME_PRIVILEGES, registerAppProtocol } = require('./app-protocol');
 const { createManualService } = require('./services/manual-service');
 const { createManualWindowController, registerManualOpenHandler } = require('./manual-window');
-const { createLogFile, teeConsole } = require('./services/log-file');
+const { createLogFile, teeConsole, ignoreBrokenPipe } = require('./services/log-file');
 const { createErrorReporter, installProcessErrorHandlers } = require('./services/error-reporter');
 const { createAppNotices } = require('./services/app-notices');
 const { createDiagnostics } = require('./electron/diagnostics');
@@ -109,6 +109,7 @@ function start() {
   // towards one notice in the window. The notices are made here for that
   // reason and handed to the application below.
   const logFile = createLogFile({ fs: require('fs'), path, dir: path.join(app.getPath('userData'), 'logs') });
+  ignoreBrokenPipe([process.stdout, process.stderr]);
   teeConsole(console, logFile);
   logFile.write('info', `${APP_NAME} ${app.getVersion()} started (${process.platform} ${process.arch})`);
   const notices = createAppNotices();
