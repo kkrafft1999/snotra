@@ -4382,11 +4382,17 @@ button.chat-image-open:hover {
   gap: 6px;
   font-size: var(--ds-font-size-tool);
   line-height: 1.5;
-  font-family: var(--ds-font-tool);
+  /* The face of the answer, not the monospace one (#1533): a tool line says
+   * what the assistant did, it is not machine output pasted into the
+   * conversation. Size and colour keep it the second level. The monospace
+   * stays where values have to line up — the file-change line with its diff
+   * counts, a sandbox run's blocked command, approval card entries. The
+   * letter spacing was tuned for the monospace and goes back to normal. */
+  font-family: var(--ds-font-chat);
   color: var(--text-muted-strong);
   margin: 0;
   padding: 4px 0;
-  letter-spacing: -0.02em;
+  letter-spacing: normal;
   border: none;
   border-radius: 0;
   background: transparent;

@@ -112,8 +112,13 @@ contrast headroom.
   #1528), the same for all three so you type in the size the message is shown
   in. Inter reads like UI; long answers read better in a face made for running
   text.
-  Everything around the text — tool lines, cards, buttons, the composer bar —
-  stays Inter.
+  The **tool lines in the chat share that face** (#1533), at
+  `--ds-font-size-tool` / `--ds-font-size-tool-sm` (15px / 14px, #1532): a
+  tool line says what the assistant did and belongs to the answer. Everything
+  else around the text — cards, buttons, the composer bar — stays Inter, and
+  the monospace stays where values line up: the file-change line with its diff
+  counts, a sandbox run's blocked command, approval card entries, knowledge
+  rows.
 - Links in chat text carry a 1.5px underline, 0.22em below the baseline, in
   a 38% tint of the accent that turns full on hover; inline code has a grey
   ground and no border.
