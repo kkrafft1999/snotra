@@ -99,19 +99,25 @@ function registerToolPermissionHandlers({
   ipcMain.handle(REQ.TOOL_PERMISSIONS_RESOLVE_PROGRAM, async (_event, text, asScript) => permissions.resolveProgram(text, asScript === true));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_RESET_ALL, async (event) => permissions.resetAll(notifier(event.sender)));
 
-  // A folder for the allowance, picked natively and checked at once.
-  ipcMain.handle(REQ.TOOL_PERMISSIONS_CHOOSE_ALLOWANCE_FOLDER, async () => {
+  // A folder for the allowance, picked natively and checked at once. Since
+  // #1538 also a read folder, and for one a single file as well.
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_CHOOSE_ALLOWANCE_FOLDER, async (_event, request) => {
     if (!permissions.canCheckAllowanceFolders() || !dialog || typeof dialog.showOpenDialog !== 'function') {
       return createSettingsError(createMessage('permissions.allowance.error.unavailable'));
     }
+    const read = request?.access === 'read';
+    const file = read && request?.file === true;
     const t = createTranslator(getLocale());
+    const titleKey = file
+      ? 'permissionDialog.allowance.readFileTitle'
+      : read ? 'permissionDialog.allowance.readTitle' : 'permissionDialog.allowance.folderTitle';
     /** @type {import('electron').OpenDialogOptions} */
     const options = {
-      title: t('permissionDialog.allowance.folderTitle'),
-      message: t('permissionDialog.allowance.folderTitle'),
-      buttonLabel: t('permissionDialog.allowance.folderButton'),
+      title: t(titleKey),
+      message: t(titleKey),
+      buttonLabel: t(read ? 'permissionDialog.allowance.readButton' : 'permissionDialog.allowance.folderButton'),
       // Tool caches live in hidden folders more often than not.
-      properties: ['openDirectory', 'showHiddenFiles'],
+      properties: [file ? 'openFile' : 'openDirectory', 'showHiddenFiles'],
       ...(homeDir ? { defaultPath: homeDir } : {}),
     };
     const win = getMainWindow();
@@ -121,7 +127,7 @@ function registerToolPermissionHandlers({
     if (result?.canceled || !Array.isArray(result?.filePaths) || result.filePaths.length === 0) {
       return createSettingsError(createMessage('permissions.allowance.error.noFolder'), 'cancelled');
     }
-    return permissions.checkAllowanceFolder(result.filePaths[0]);
+    return permissions.checkAllowanceFolder(result.filePaths[0], { access: read ? 'read' : 'write' });
   });
 
   // A folder outside the open folder kept readable (#1461) or writable

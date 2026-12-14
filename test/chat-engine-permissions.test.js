@@ -1199,11 +1199,9 @@ test('program allowance: a write card offers "always for this workspace" when th
   assert.equal(request.workspaceRoot, path.resolve(ROOT));
 });
 
-test('program allowance: not offered without a program, for a blocked read, without encryption or in "Always ask"', async () => {
+test('program allowance: not offered without a program, without encryption or in "Always ask"', async () => {
   const cases = [
     { plan: planWithCandidate(null), execute: () => blockedRun(), toolPolicy: policy() },
-    // A read the sandbox refused is a location with credentials: never kept (#1461).
-    { plan: planWithCandidate(), execute: () => blockedRun({ kind: 'read', target: '/home/u/.aws', allow: ['/home/u/.aws'] }), toolPolicy: policy() },
     { plan: planWithCandidate(), execute: () => blockedRun(), toolPolicy: policy({ encryptionAvailable: false }) },
     { plan: planWithCandidate(), execute: () => blockedRun(), toolPolicy: policy({ mode: 'ask-all' }) },
   ];
@@ -1217,6 +1215,28 @@ test('program allowance: not offered without a program, for a blocked read, with
     assert.equal(request.workspaceAllowed, false, `case ${i}`);
     assert.equal(request.workspaceProgram, undefined, `case ${i}`);
   }
+});
+
+// A refused read is kept as a program allowance too (#1538). For the whole
+// workspace it never could be — a location with credentials is open to every
+// run then (#1461) — but bound to one program the user may decide it, and the
+// path goes into the allowance from the card instead of being copied into the
+// settings by hand.
+test('program allowance: a refused read is offered for the workspace and kept for the program', async () => {
+  const approvals = makeApprovals({ response: 'allow-workspace', sandboxPaths: ['/home/u/Library/Keychains'] });
+  const read = () => blockedRun({ kind: 'read', target: '/home/u/Library/Keychains/x', allow: ['/home/u/Library/Keychains/x', '/home/u/Library/Keychains'] });
+  const tools = makeToolPort({ plan: planWithCandidate(), execute: (name, args, ctx, n) => (n === 1 ? read() : okRun()) });
+  const llm = makeLlmPort([assistantToolCall('c1', 'shell_execute', { command: 'prisma generate' }), assistantText('ok')]);
+  const { engine } = makeEngine(null, { tools, approvals, llm, toolPolicy: policy() });
+
+  const result = await send(engine, { chatId: 'chat-1' });
+
+  const [request] = sandboxRequests(approvals);
+  assert.equal(request.workspaceAllowed, true, 'the card may keep it');
+  assert.equal(request.workspaceProgram?.name, 'prisma', 'bound to the program, not the workspace');
+  assert.equal(tools.calls.length, 2, 'ran again');
+  assert.deepEqual(tools.calls[1].context.sandboxGrants.readPaths, ['/home/u/Library/Keychains'], 'the wider folder the card offered');
+  assert.equal(result.toolTrace[0].sandboxDecision.program, 'prisma');
 });
 
 test('program allowance: "always for this workspace" runs again, keeps no session grant and names the program', async () => {

@@ -581,7 +581,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   resetWorkspaceSandbox: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX, root ?? null),
   resetSandboxEverywhere: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE),
   resolveAllowanceProgram: (text, asScript = false) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESOLVE_PROGRAM, String(text ?? ''), asScript === true),
-  chooseAllowanceFolder: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_CHOOSE_ALLOWANCE_FOLDER),
+  // `access: 'read'` picks a read folder of an allowance (#1538); with
+  // `file: true` a single file instead of a folder.
+  chooseAllowanceFolder: (request = {}) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_CHOOSE_ALLOWANCE_FOLDER, {
+    access: request?.access === 'read' ? 'read' : 'write',
+    file: request?.file === true,
+  }),
   onToolPermissionsChanged: (callback) => {
     const channel = PUSH.TOOL_PERMISSIONS_CHANGED;
     const listener = (_event, payload) => callback(payload);

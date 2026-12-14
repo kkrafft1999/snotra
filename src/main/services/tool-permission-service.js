@@ -111,7 +111,7 @@ const {
  * @param {() => unknown} [deps.getLocale]
  * @param {SecurityPageData['describeExecutionTools']|null} [deps.describeExecutionTools]
  * @param {Pick<ReturnType<typeof import('./program-allowances-service').createProgramAllowances>,
- *   'prepareEntry' | 'resolveProgram' | 'validateWritePath'>|null} [deps.programAllowances]
+ *   'prepareEntry' | 'resolveProgram' | 'validateWritePath' | 'validateReadPath'>|null} [deps.programAllowances]
  * @param {SecurityPageData['describeChats']} [deps.describeChats]
  * @param {SecurityPageData['describeTools']} [deps.describeTools]
  * @param {SecurityPageData['describeWorkspaceChats']} [deps.describeWorkspaceChats]
@@ -1069,12 +1069,18 @@ function createToolPermissionService({
 
   /**
    * "Always for this workspace" on the sandbox card after a run that needed
-   * room to write (#1471): a program allowance for this workspace, bound to
-   * the program the run started — or the helper script, by its content — as
-   * main found it when the card was made. It takes the chosen folders and
-   * hosts; an allowance the program already has here is extended, never
-   * replaced. Confirmed natively like the one from Settings; cancelling
-   * leaves the card open.
+   * room to write (#1471) or something to read (#1538): a program allowance
+   * for this workspace, bound to the program the run started — or the helper
+   * script, by its content — as main found it when the card was made. It
+   * takes the chosen folders, read folders and hosts; an allowance the
+   * program already has here is extended, never replaced. Confirmed natively
+   * like the one from Settings; cancelling leaves the card open.
+   *
+   * A refused read goes in here rather than into the folders kept for the
+   * workspace (#1461): those are open to every run, and a location with
+   * credentials is not to be. Bound to one program it is the user's decision
+   * about that program, and the path lands in the allowance straight from
+   * the card — nothing to copy, nothing to look up in the settings.
    *
    * @param {number} sessionId  the window's id
    * @param {Notify} notify
@@ -1091,11 +1097,13 @@ function createToolPermissionService({
     const program = request.workspaceProgram;
     if (request.workspaceAllowed !== true || !root || !program || typeof program.path !== 'string'
       || !Array.isArray(entries) || entries.length === 0
-      || entries.some((entry) => entry.kind !== 'write' && entry.kind !== 'network')) {
+      || entries.some((entry) => entry.kind !== 'write' && entry.kind !== 'read' && entry.kind !== 'network')) {
       return { stored: false };
     }
     /** @type {string[]} */
     const writePaths = [];
+    /** @type {string[]} */
+    const readPaths = [];
     /** @type {string[]} */
     const domains = [];
     for (const [i, entry] of entries.entries()) {
@@ -1105,6 +1113,10 @@ function createToolPermissionService({
         const checked = await programAllowances.validateWritePath(chosen);
         if (!checked.ok) return { error: checked.error };
         if (!writePaths.includes(checked.path)) writePaths.push(checked.path);
+      } else if (entry.kind === 'read') {
+        const checked = await programAllowances.validateReadPath(chosen);
+        if (!checked.ok) return { error: checked.error };
+        if (!readPaths.includes(checked.path)) readPaths.push(checked.path);
       } else {
         // An allowance names hosts, not ports: `host:443` keeps `host`.
         const host = chosen.replace(/:\d{1,5}$/, '');
@@ -1118,6 +1130,7 @@ function createToolPermissionService({
       path: program.path,
       domains: union(own?.domains || [], domains),
       writePaths: union(own?.writePaths || [], writePaths),
+      readPaths: union(own?.readPaths || [], readPaths),
       trustd: own?.trustd === true,
       credentials: own?.credentials || [],
       // The script as the card found it: changed since, it is new code (#1418).
@@ -1129,6 +1142,9 @@ function createToolPermissionService({
     }
     if (entry.writePaths.length > PROGRAM_ALLOWANCE_LIMITS.MAX_WRITE_PATHS) {
       return { error: createMessage('permissions.allowance.error.tooManyFolders', { max: PROGRAM_ALLOWANCE_LIMITS.MAX_WRITE_PATHS }) };
+    }
+    if (entry.readPaths.length > PROGRAM_ALLOWANCE_LIMITS.MAX_READ_PATHS) {
+      return { error: createMessage('permissions.allowance.error.tooManyReadFolders', { max: PROGRAM_ALLOWANCE_LIMITS.MAX_READ_PATHS }) };
     }
     if (!(await canStoreLoosening())) return { error: createMessage('permissions.allowance.error.needsEncryption') };
     const confirmation = await confirmLoosening(
@@ -1298,7 +1314,8 @@ function createToolPermissionService({
       /** @type {SandboxCardView|undefined} */
       const card = approvals.getPendingRequest?.(sessionId, response.requestId)?.sandbox;
       const before = card?.before === true;
-      // After a run that needed room to write, a program allowance (#1471).
+      // After a run that needed room to write (#1471) or something to read
+      // (#1538), a program allowance.
       const kept = before
         ? await keepReadFoldersForWorkspace(sessionId, notify, response)
         : approvals.getPendingRequest?.(sessionId, response.requestId)?.workspaceProgram
@@ -1320,13 +1337,18 @@ function createToolPermissionService({
   }
 
   /**
-   * A folder picked for an allowance, checked at once (#408).
+   * A folder or file picked for an allowance, checked at once (#408). A read
+   * folder (#1538) is held to its own lines: a location with credentials may
+   * be opened for one program, so `validateReadPath` decides there.
    *
    * @param {string} folderPath
+   * @param {{ access?: 'read'|'write' }} [options]
    */
-  async function checkAllowanceFolder(folderPath) {
+  async function checkAllowanceFolder(folderPath, { access = 'write' } = {}) {
     if (!programAllowances) return createSettingsError(createMessage('permissions.allowance.error.unavailable'));
-    const checked = await programAllowances.validateWritePath(folderPath);
+    const checked = access === 'read'
+      ? await programAllowances.validateReadPath(folderPath)
+      : await programAllowances.validateWritePath(folderPath);
     if (!checked.ok) return createSettingsError(checked.error);
     return { ...createSettingsOk(), path: checked.path };
   }

@@ -109,14 +109,23 @@ test('nothing in or around the protected locations, Snotra\'s storage or the hom
   for (const entry of blocked.entries) assert.deepEqual(entry.allow, [], entry.target);
 });
 
-test('a protected read is offered as exactly that path, Snotra\'s own storage never', posixOnly, async () => {
+// Since #1538 a refused read is offered one level wider as well, as a write
+// already is: the exact file is often no use as a lasting entry — a keychain
+// file is named afresh each time — while its folder is. Snotra's own storage
+// stays out at every level.
+test('a protected read is offered as that path and the folder above it, Snotra\'s own storage never', posixOnly, async () => {
   const blocked = await blockedOf([
     `git(1) deny(1) file-read-data ${HOME}/.ssh/known_hosts`,
     `x(1) deny(1) file-read-data ${HOME}/.config/Snotra AI/llm-config.json`,
   ], { platform: 'darwin' });
   const allow = Object.fromEntries(blocked.entries.map((e) => [e.target, e.allow]));
-  assert.deepEqual(allow[`${HOME}/.ssh/known_hosts`], [`${HOME}/.ssh/known_hosts`]);
+  assert.deepEqual(allow[`${HOME}/.ssh/known_hosts`], [`${HOME}/.ssh/known_hosts`, `${HOME}/.ssh`]);
   assert.deepEqual(allow[`${HOME}/.config/Snotra AI/llm-config.json`], []);
+});
+
+test('a refused read directly in a folder many programs share is offered as itself only', posixOnly, async () => {
+  const blocked = await blockedOf([`git(1) deny(1) file-read-data ${HOME}/Library/secret.txt`], { platform: 'darwin' });
+  assert.deepEqual(blocked.entries[0].allow, [`${HOME}/Library/secret.txt`]);
 });
 
 test('Linux: a file that does not exist yet is offered as its folder, a folder being made as itself', posixOnly, async () => {
@@ -153,6 +162,21 @@ test('granted folders become writable and granted paths readable — what may no
   // Next to what SSH always gets on macOS (#932).
   assert.deepEqual(filesystem.allowRead, [`${HOME}/.aws/config`, ...sshReadPaths(HOME)]);
   assert.ok(filesystem.denyRead.includes('~/.aws'), 'the protected list itself stays as it is');
+});
+
+// A program allowance's read folders (#1538) go the same way a card's grant
+// does — and they are the one way a location with credentials opens at all,
+// because they are tied to the program that asked.
+test('a program allowance\'s read folders become readable, the home folder never', posixOnly, async () => {
+  const { service, configs } = makeService({ platform: 'darwin' });
+  await service.detect();
+  await service.prepare({
+    command: 'x', workspaceRoot: `${HOME}/project`, runTmp: '/tmp/r', commandId: 'c', skipDetect: true,
+    extraReadPaths: [`${HOME}/Library/Keychains`, HOME, '/'],
+  });
+  const { filesystem } = configs.at(-1);
+  assert.deepEqual(filesystem.allowRead, [`${HOME}/Library/Keychains`, ...sshReadPaths(HOME)]);
+  assert.ok(filesystem.denyRead.includes('~/Library/Keychains'), 'closed for every other run');
 });
 
 test('without grants the run config allows only what SSH needs to read (#932, #1155)', posixOnly, async () => {

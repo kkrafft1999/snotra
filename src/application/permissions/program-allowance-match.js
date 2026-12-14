@@ -123,6 +123,8 @@ function createProgramAllowanceMatcher({
       program: name,
       domains: entry.domains,
       writePaths: entry.writePaths,
+      // What the program may read outside the open folder (#1538).
+      readPaths: entry.readPaths || [],
       trustd: trustdApplies && entry.trustd,
       credentials: entry.credentials.map(({ name: variable, id }) => ({ name: variable, id })),
       ...(entry.script ? { script: { interpreter: entry.script.interpreter, sha256: entry.script.sha256 } } : {}),
@@ -203,7 +205,7 @@ function createProgramAllowanceMatcher({
    *
    * @param {{ command?: unknown, cwd?: string|null, workspaceRoot?: string|null }} [params]
    * @returns {Promise<null
-   *   | {allowance: {path: string, program: string, domains: string[], writePaths: string[], trustd: boolean,
+   *   | {allowance: {path: string, program: string, domains: string[], writePaths: string[], readPaths: string[], trustd: boolean,
    *      credentials: Array<{name: string, id: string}>, script?: {interpreter: string, sha256: string}},
    *      command: string, entry: ProgramAllowance}
    *   | {skipped: {program: string, reason: string}}>}
