@@ -19,10 +19,13 @@ Gibt das Modell eine Aufgabe ab, erscheint unter dem Tool-Protokoll eine Karte:
 - **Der Titel** ist der Kurzname, den das Modell der Aufgabe gegeben hat. Gibt das Modell mehrere Aufgaben auf einmal ab, steht vor jeder eine Nummer.
 - **Die Zeile darunter** nennt das Modell, auf dem die Aufgabe läuft, den Schritt, den der Sub-Agent gerade macht, wie viele Schritte er gemacht hat, wie lange er schon läuft und was das bisher gekostet hat.
 - **Schritte und Ergebnis** klappt die Schritte des Sub-Agenten auf, je eine Zeile wie im Tool-Protokoll, und die Antwort, die er zurückgegeben hat.
+- **Geänderte Dateien** [seit 1.37] steht zwischen den Schritten und der Antwort und listet, was die Aufgabe im Ordner geschrieben hat – jede Datei einmal, höchstens zwanzig, der Rest gezählt als *und N weitere Dateien*. Eine Aufgabe, die nur gelesen hat, hat keine solche Liste. Sie erscheint, während die Aufgabe läuft: Du siehst also schon vorher, was sie angefasst hat.
 
 ![Eine Antwort mit dem Tool-Protokoll „Aufgabe „Verfolgen, welche Pflanzen in den Kalender kommen“ beendet“. Darunter die Aufgabenkarte: die Pill „Fertig“, der Titel, die Zeile „gpt-5-mini · 3 Schritte · 3,1 Sek. · ~0,00 $“ und aufgeklappt die drei Dateien, die der Sub-Agent gelesen hat – pflanzen.csv, src/pflanzen.js, src/kalender.js – und sein Ergebnis. Unter der Karte die Antwort: Der Kalender lässt Bohne und Basilikum weg.](screenshots/delegated-task.webp)
 
 Die Antwort im Chat stützt sich auf die Antwort des Sub-Agenten. Willst du sie prüfen, klapp *Schritte und Ergebnis* auf und sieh nach, was er gelesen hat.
+
+Dieselbe Dateiliste bekommt das Modell mit der Antwort der Aufgabe – auch dann, wenn du die Aufgabe mittendrin stoppst oder sie fehlschlägt, nachdem sie schon etwas geschrieben hat [seit 1.37]. Ohne sie findet das Modell Änderungen im Ordner, die es nicht zuordnen kann, und fragt dich, wer sie gemacht hat.
 
 ## Eine Aufgabe stoppen
 
@@ -46,6 +49,7 @@ Jede Karte trägt eine Nummer – 1, 2, 3 –, und die Freigabekarten einer Aufg
 [seit 1.36] Eine lange Aufgabe – etwa einen ganzen Ordner durchgehen – würde den Chat warten lassen, bis sie fertig ist. Das Modell kann so eine Aufgabe stattdessen **im Hintergrund** laufen lassen: Der Chat antwortet sofort, und du kannst weiterschreiben, während die Aufgabe arbeitet. Bitte in deiner Nachricht darum, etwa *Mach das im Hintergrund*, oder lass das Modell entscheiden.
 
 - **Die Karte** der Aufgabe bleibt in der Antwort, die sie gestartet hat, mit *Im Hintergrund* in ihrer Zeile, und folgt dort den Schritten der Aufgabe.
+- **Das Modell weiß, dass sie läuft** [seit 1.37]: Solange eine Aufgabe dieses Chats im Hintergrund arbeitet, erfährt das Modell mit jeder Nachricht, welche Aufgaben gerade im Ordner werkeln. Änderungen, über die es stolpert, sind dann die der Aufgabe und kein Rätsel.
 - **Die Leiste über dem Eingabefeld** sagt, wie viele Aufgaben im Hintergrund laufen und wie viele auf dich warten. *Anzeigen* öffnet die Liste: jede Aufgabe mit ihrem Stand und ihrer Zeit, *Stoppen* für eine laufende, *Zur Freigabe ↓* für eine, die auf deine Antwort wartet. Ein Klick auf einen Titel bringt dich zur Karte der Aufgabe.
 
 ![Die Antwort „Beides läuft im Hintergrund“, darunter die Leiste „2 Aufgaben im Hintergrund · 1 wartet auf dich“, geöffnet: 1 „Beete sichten“ läuft, mit Stoppen, und 2 „Notizen abhaken“ mit der Pill „Wartet auf dich“ und dem Link „Zur Freigabe ↓“. Unter der Leiste das Eingabefeld.](screenshots/background-tasks.webp)

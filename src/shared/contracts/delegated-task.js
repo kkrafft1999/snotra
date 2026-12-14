@@ -40,6 +40,10 @@ const DELEGATED_TASK_LIMITS = Object.freeze({
   RESULT_CHARS: 8000,
   /** Steps kept on the card and in the history; the count stays exact. */
   STEPS: 60,
+  /** Paths of changed files kept on the card and in the history (#1525); the count stays exact. */
+  FILES: 20,
+  /** Characters of one path. */
+  FILE_CHARS: 240,
   /** Characters of one step line. */
   STEP_CHARS: 240,
   /** Characters of an error message. */
@@ -70,6 +74,8 @@ const STATUS_VALUES = new Set(Object.values(DELEGATED_TASK_STATUS));
  * @property {DelegatedTaskStatus} status
  * @property {DelegatedTaskStep[]} steps   at most `STEPS`, the latest ones
  * @property {number} stepCount            every step, also those not kept
+ * @property {string[]} [files]            paths the task changed, at most `FILES` (#1525)
+ * @property {number} [fileCount]          every path it changed, also those not kept
  * @property {string} [model]              the model the task ran on (#1477)
  * @property {number} [number]             its place in a round of several tasks, from 1 (#1476)
  * @property {true} [awaiting]             a card below waits for the user's answer (#1476)
@@ -132,6 +138,19 @@ function normalizeDelegatedTask(value) {
     steps: /** @type {DelegatedTaskStep[]} */ (steps),
     stepCount: Math.max(nonNegative(raw.stepCount) ?? 0, steps.length),
   };
+  // What the task changed (#1525): the paths its writing tools reported, in
+  // the order they were first touched, each one only once.
+  /** @type {string[]} */
+  const files = [];
+  for (const value of (Array.isArray(raw.files) ? raw.files : [])) {
+    const path = cleanText(value, DELEGATED_TASK_LIMITS.FILE_CHARS);
+    if (path && !files.includes(path)) files.push(path);
+    if (files.length >= DELEGATED_TASK_LIMITS.FILES) break;
+  }
+  if (files.length > 0) {
+    task.files = files;
+    task.fileCount = Math.max(nonNegative(raw.fileCount) ?? 0, files.length);
+  }
   const model = cleanText(raw.model, DELEGATED_TASK_LIMITS.MODEL_CHARS);
   if (model) task.model = model;
   const number = raw.number;
@@ -156,8 +175,31 @@ function normalizeDelegatedTask(value) {
   return task;
 }
 
+/**
+ * The line that tells the model which files a task changed (#1525), or '' when
+ * it changed none. It travels with the task's answer — as the tool result of a
+ * task the turn waited for, and in the hand-over turn of one that ran in the
+ * background — so that the run which started the task can place the changes it
+ * finds in the folder.
+ *
+ * @param {{ files?: string[], fileCount?: number }} task
+ * @returns {string}
+ */
+function describeTaskFiles(task) {
+  const files = Array.isArray(task?.files) ? task.files : [];
+  if (files.length === 0) return '';
+  const counted = typeof task?.fileCount === 'number' && task.fileCount > files.length
+    ? Math.round(task.fileCount)
+    : files.length;
+  const more = counted - files.length;
+  return `[This task changed ${counted} ${counted === 1 ? 'file' : 'files'}: `
+    + `${files.join(', ')}${more > 0 ? `, and ${more} more` : ''}. `
+    + 'This is the task\'s own work — not the user\'s, and not another agent\'s.]';
+}
+
 module.exports = {
   DELEGATE_TASK_TOOL,
+  describeTaskFiles,
   DELEGATED_TASK_LIMITS,
   DELEGATED_TASK_STATUS,
   normalizeDelegatedTask,

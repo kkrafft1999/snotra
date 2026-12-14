@@ -19,10 +19,13 @@ When the model hands over a task, a card appears under the tool log:
 - **The title** is the short name the model gave the task. When the model hands over several tasks at once, each one has a number in front of it.
 - **The line below** names the model the task runs on, the step the sub-agent is taking right now, how many steps it took, how long it has been running and what it cost so far.
 - **Steps and result** unfolds the sub-agent's steps, one line each, as in the tool log, and the answer it gave back.
+- **Changed files** [since 1.37] stands between the steps and the answer and lists what the task wrote in the folder — every file once, up to twenty, the rest counted as *and N more files*. A task that only read something has no such list. It appears while the task runs, so you can see what it has touched before it is done.
 
 ![An answer with its tool log "Task “Trace which plants reach the calendar” finished". Below it the task card: the pill "Done", the title, the line "gpt-5-mini · 3 steps · 3.1 sec · ~$0.00", and unfolded the three files the sub-agent read — plants.csv, src/plants.js, src/calendar.js — and its result. Under the card, the answer: the calendar leaves out the bean and the basil.](screenshots/delegated-task.webp)
 
 The answer in the chat rests on the sub-agent's answer. If you want to check it, unfold *Steps and result* and look at what it read.
+
+The model gets that same list of files with the task's answer — also when you stop the task halfway, or it fails after writing something [since 1.37]. Without it the model finds changes in the folder that it cannot place, and asks you who made them.
 
 ## Stop a task
 
@@ -46,6 +49,7 @@ Each card carries a number — 1, 2, 3 — and the approval cards of a task carr
 [since 1.36] A long task — going through a whole folder, say — would keep the chat waiting until it is done. The model can run such a task **in the background** instead: the chat answers right away and you can go on writing while the task works. Ask for it in your message, for example *Do that in the background*, or let the model decide.
 
 - **The card** of the task stays in the answer that started it, with *In the background* in its line, and follows the task's steps there.
+- **The model knows it is running** [since 1.37]: for as long as a task of this chat is in the background, every message you send tells the model which tasks are at work in the folder. Changes it comes across are then the task's, not a riddle.
 - **The bar above the input** says how many tasks are in the background and how many need you. *Show* opens the list: each task with its state and its time, *Stop* for a running one, *Go to approval ↓* for one that waits for your answer. A click on a title takes you to the task's card.
 
 ![The answer "Both run in the background", under it the bar "2 tasks in the background · 1 needs you", opened: 1 "Survey the beds" running, with Stop, and 2 "Tick off the notes" with the pill "Needs you" and the link "Go to approval ↓". Below the bar, the input.](screenshots/background-tasks.webp)

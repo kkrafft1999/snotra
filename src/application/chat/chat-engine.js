@@ -9,6 +9,7 @@ const {
   DELEGATED_TASK_LIMITS,
   DELEGATED_TASK_STATUS,
   normalizeDelegatedTask,
+  describeTaskFiles,
 } = require('../../shared/contracts/delegated-task');
 const { APP_LOCALES, createTranslator } = require('../../shared/i18n');
 const { roundCost } = require('../round-cost');
@@ -73,6 +74,7 @@ const {
   createPermissionAuditEntry,
 } = require('../../shared/contracts/tool-permissions');
 const { buildEnvironmentSystemPrompt } = require('./environment-prompt');
+const { buildBackgroundTasksSystemPrompt } = require('./background-tasks-prompt');
 const { normalizeLocale } = require('../../shared/i18n');
 const { createMessage } = require('../../shared/contracts/message');
 const {
@@ -786,6 +788,7 @@ function shortenForBudget(files, room) {
  * @param {ContextPart[]} [input.rulesParts]
  * @param {ContextPart[]} [input.folderMemoryParts]
  * @param {string} [input.workspaceSystem]
+ * @param {string} [input.backgroundTasksSystem]  the chat's running background tasks (#1525)
  * @param {string} [input.toolsPrompt]
  * @param {LlmToolDefinition[]} [input.toolDefs]
  * @returns {ContextPart[]}
@@ -799,6 +802,7 @@ function buildStaticContextParts({
   rulesParts,
   folderMemoryParts,
   workspaceSystem,
+  backgroundTasksSystem,
   toolsPrompt,
   toolDefs,
 }) {
@@ -848,6 +852,20 @@ function buildStaticContextParts({
         labelKey: 'context.part.system.workspace',
         detailKey: 'context.detail.workspace',
         chars: workspaceChars,
+        contentKind: CONTEXT_CONTENT_KINDS.PROSE,
+      })
+    );
+  }
+  // The tasks running in the background (#1525); they stand right behind the
+  // folder in the prompt and do so here.
+  if (backgroundTasksSystem) {
+    parts.push(
+      createContextPart({
+        id: 'system:background-tasks',
+        group: CONTEXT_PART_GROUPS.SYSTEM,
+        labelKey: 'context.part.system.backgroundTasks',
+        detailKey: 'context.detail.backgroundTasks',
+        chars: backgroundTasksSystem.length,
         contentKind: CONTEXT_CONTENT_KINDS.PROSE,
       })
     );
@@ -1261,9 +1279,21 @@ function createChatEngine({
    * Delegated tasks that run in the background (#1475), by task id. They
    * outlive the turn that started them, not the window: its end aborts
    * `life`. Their chats count as running, so that their cards stay.
-   * @type {Map<string, { sessionId: string|number, chatId: string, life: AbortController }>}
+   * @type {Map<string, { sessionId: string|number, chatId: string, life: AbortController, title: string, number: number }>}
    */
   const backgroundTasks = new Map();
+  /**
+   * The background tasks of one chat that are running right now (#1525), in
+   * the order they started: what a run of that chat is told about them.
+   *
+   * @param {string|null} chatId
+   * @returns {Array<{ title: string, number: number }>}
+   */
+  const runningBackgroundTasks = (chatId) => (chatId
+    ? [...backgroundTasks.values()]
+      .filter((entry) => entry.chatId === chatId)
+      .map((entry) => ({ title: entry.title, number: entry.number }))
+    : []);
   /** The slots background tasks share, per window: three at a time. @type {Map<string|number, ReturnType<typeof createTaskSlots>>} */
   const backgroundSlots = new Map();
   /** The next number of a background task, per chat: 1, 2, 3 for as long as the app runs. @type {Map<string, number>} */
@@ -2009,8 +2039,17 @@ function createChatEngine({
       let combinedSystem = '';
       /** @type {ContextPart[]} */
       let staticContextParts = [];
+      /**
+       * What this chat's background tasks are doing while the run works
+       * (#1525). Read afresh on every compose: a task this very run started
+       * is in it from the next round on. A sub-agent is left out — it *is*
+       * such a task, and its own run is the one the folder belongs to.
+       * @type {string}
+       */
+      let backgroundTasksSystem = '';
       // The system message and what it is made of, again after a card (#774).
       const composeSystem = () => {
+        backgroundTasksSystem = sub ? '' : buildBackgroundTasksSystemPrompt(runningBackgroundTasks(chatId));
         combinedSystem = [
           systemPrompt,
           memorySystem,
@@ -2020,6 +2059,9 @@ function createChatEngine({
           rulesSystem,
           folderMemorySystem,
           workspaceSystem,
+          // Right behind the folder: what is happening in it while the run
+          // works (#1525).
+          backgroundTasksSystem,
           // Nur wenn die App selbst englisches Geruest beisteuert (Ordner-/Tool-
           // Block oder Skill-Rahmen). Steht im Prompt ausschliesslich, was der
           // Nutzer geschrieben hat, gibt es nichts, was die Antwortsprache
@@ -2040,6 +2082,7 @@ function createChatEngine({
           rulesParts,
           folderMemoryParts,
           workspaceSystem,
+          backgroundTasksSystem,
           toolsPrompt,
           toolDefs: availableToolDefs,
         });
@@ -2662,8 +2705,10 @@ function createChatEngine({
         const taskChatId = chatId || '';
         let number = slot?.number || 0;
         if (life) {
-          backgroundTasks.set(taskId, { sessionId, chatId: taskChatId, life });
           number = slot?.backgroundNumber || nextBackgroundNumber(taskChatId);
+          // Title and number travel with it (#1525): the next run of this chat
+          // is told which tasks are still writing in its folder.
+          backgroundTasks.set(taskId, { sessionId, chatId: taskChatId, life, title, number });
         }
         const parentSignal = life ? life.signal : abortSignal;
         /** @type {Record<string, any>} */
@@ -2677,6 +2722,8 @@ function createChatEngine({
           ...(number ? { number } : {}),
           ...(life ? { background: true } : {}),
         };
+        /** The paths the task's writing tools reported (#1525). @type {string[]} */
+        const changedFiles = [];
         // The first state goes onto the call's row, as for every task; after
         // that a task in the background reports through main, since the
         // turn that started it may be over.
@@ -2736,6 +2783,28 @@ function createChatEngine({
             else delete task.awaiting;
             publish();
           };
+          /**
+           * What the task changed (#1525): the paths its writing tools
+           * reported, in the order they were first touched. The card shows
+           * them while the task runs, and its answer carries them to the run
+           * that started it — a run that finds them in the folder can place
+           * them instead of taking them for somebody else's work.
+           *
+           * @param {unknown} changes  `entry.changes` of a finished call (#348)
+           */
+          const noteChanges = (changes) => {
+            if (!Array.isArray(changes)) return;
+            for (const change of changes) {
+              const path = typeof (/** @type {any} */ (change)?.relativePath) === 'string'
+                ? /** @type {any} */ (change).relativePath.trim()
+                : '';
+              if (!path || changedFiles.includes(path)) continue;
+              changedFiles.push(path);
+            }
+            if (changedFiles.length === 0) return;
+            task.files = changedFiles.slice(0, DELEGATED_TASK_LIMITS.FILES);
+            task.fileCount = changedFiles.length;
+          };
           // Of the sub-agent's events only its tool lines reach the card; its
           // text, phases and the rest stay with it.
           /** @type {ChatEventSink} */
@@ -2750,6 +2819,7 @@ function createChatEngine({
             } else if (line.phase === TOOL_LINE_PHASES.DONE) {
               task.steps.push(typeof line.tool === 'string' && line.tool ? { line: line.line, tool: line.tool } : { line: line.line });
               if (task.steps.length > DELEGATED_TASK_LIMITS.STEPS) task.steps.shift();
+              noteChanges(line.changes);
               delete task.current;
               publish();
             }
@@ -2796,11 +2866,23 @@ function createChatEngine({
           }
           /** @type {string} */
           let content;
+          // What it changed goes with every outcome (#1525) — a task stopped
+          // or failed halfway has written files just the same, and those are
+          // the ones a run is most likely to stumble over.
+          const changed = changedFiles.length > 0
+            ? {
+              changed_files: changedFiles.slice(0, DELEGATED_TASK_LIMITS.FILES),
+              ...(changedFiles.length > DELEGATED_TASK_LIMITS.FILES
+                ? { changed_files_more: changedFiles.length - DELEGATED_TASK_LIMITS.FILES }
+                : {}),
+            }
+            : {};
           if (stop.signal.aborted || result?.cancelled) {
             task.status = DELEGATED_TASK_STATUS.STOPPED;
             content = JSON.stringify({
               stopped: true,
               message: 'The user stopped this task before it finished. Do not start it again unless the user asks for it.',
+              ...changed,
             });
           } else if (result?.error) {
             task.status = DELEGATED_TASK_STATUS.FAILED;
@@ -2809,7 +2891,7 @@ function createChatEngine({
               ? error
               : createTranslator(locale)(error?.key, error?.params));
             task.error = say(appLocale);
-            content = JSON.stringify({ error: `The task failed: ${say(APP_LOCALES.EN)}` });
+            content = JSON.stringify({ error: `The task failed: ${say(APP_LOCALES.EN)}`, ...changed });
           } else {
             task.status = DELEGATED_TASK_STATUS.DONE;
             const answer = typeof result?.content === 'string' ? result.content.trim() : '';
@@ -2818,7 +2900,12 @@ function createChatEngine({
             task.result = kept;
             content = kept
               ? (cut ? `${kept}\n\n[The task's answer was cut to ${DELEGATED_TASK_LIMITS.RESULT_CHARS} characters.]` : kept)
-              : JSON.stringify({ error: 'The task ended without an answer.' });
+              : JSON.stringify({ error: 'The task ended without an answer.', ...changed });
+            // The answer is prose, so the files follow it as a line of their
+            // own. A task in the background hands this very text on, so the
+            // hand-over turn carries them too.
+            const files = kept ? describeTaskFiles(task) : '';
+            if (files) content = `${content}\n\n${files}`;
           }
           publish();
           return { content, cost: taskCost.value, usage: result?.usage };
