@@ -3205,7 +3205,12 @@ body {
   /* Zwei Drittel der Lesespalte. Ein zusaetzlicher linker Einzug ist dadurch
    * hinfaellig — die Bubble erreicht die linke Spaltenkante nie. */
   max-width: var(--ds-chat-user-max-width);
-  padding: 9px 13px;
+  /* The padding measured in Claude's chat (#1531): the bubble wraps the
+   * question instead of sitting tight around it. With the line height at 1.5
+   * (#1528) that makes a one-line question 53.5px tall — the height measured
+   * there. The error bubble keeps its own 9px 13px: it carries a border and a
+   * status prefix and is a different kind of message. */
+  padding: 14px 20px;
   border-radius: var(--ds-radius-bubble);
   white-space: pre-wrap;
   font-family: var(--ds-font-chat);
@@ -3284,7 +3289,7 @@ body {
   vertical-align: -2px;
 }
 
-/* The answer in the chat type: system face, 16px / 1.6 (#1362). */
+/* The answer in the chat type: system face, 17px / 1.5 (#1362, #1507, #1528). */
 .chat-msg.assistant {
   align-self: stretch;
   background: transparent;
@@ -3381,7 +3386,7 @@ body {
 
 .chat-tool-summary-extra {
   flex-shrink: 0;
-  font-size: var(--ds-font-size-sm);
+  font-size: var(--ds-font-size-tool-sm);
   color: var(--text-muted);
 }
 
@@ -3389,7 +3394,7 @@ body {
    Ziffernbreite, damit die Zeile nicht zittert; für Screenreader ausgeblendet. */
 .chat-tool-summary-elapsed {
   flex-shrink: 0;
-  font-size: var(--ds-font-size-sm);
+  font-size: var(--ds-font-size-tool-sm);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -3433,7 +3438,7 @@ body {
 }
 
 .chat-tool-lines .chat-tool-line {
-  font-size: var(--ds-font-size-sm);
+  font-size: var(--ds-font-size-tool-sm);
   padding: 2px 0;
 }
 
@@ -3465,7 +3470,10 @@ body {
   align-items: center;
   gap: 6px;
   margin: 2px 0 8px;
-  font-size: var(--ds-font-size-sm);
+  /* The row follows the tool lines it sits under (#1534): same size, same
+   * face. While they were 13px monospace it belonged with them; since #1532
+   * and #1533 it would be the odd one out. */
+  font-size: var(--ds-font-size-tool-sm);
   color: var(--text-muted);
 }
 
@@ -3484,8 +3492,8 @@ body {
   border-radius: var(--ds-radius-pill);
   background: transparent;
   color: var(--text-primary);
-  font-family: var(--ds-font-tool);
-  font-size: var(--ds-font-size-sm);
+  font-family: var(--ds-font-chat);
+  font-size: var(--ds-font-size-tool-sm);
   cursor: pointer;
   transition: border-color var(--ds-motion-fast), background var(--ds-motion-fast);
 }
@@ -3502,9 +3510,11 @@ button.chat-change-file:hover {
   white-space: nowrap;
 }
 
+/* Tabular figures carry what the monospace used to: the counts line up under
+ * each other even in the text face (#1534). */
 .chat-change-stat {
   flex-shrink: 0;
-  font-family: var(--ds-font-tool);
+  font-family: var(--ds-font-chat);
   font-variant-numeric: var(--ds-font-numeric-tabular);
   color: var(--text-muted-strong);
   white-space: nowrap;
@@ -4375,13 +4385,19 @@ button.chat-image-open:hover {
   justify-content: flex-start;
   flex-wrap: nowrap;
   gap: 6px;
-  font-size: var(--ds-font-size-md);
+  font-size: var(--ds-font-size-tool);
   line-height: 1.5;
-  font-family: var(--ds-font-tool);
+  /* The face of the answer, not the monospace one (#1533): a tool line says
+   * what the assistant did, it is not machine output pasted into the
+   * conversation. Size and colour keep it the second level. The monospace
+   * stays where values have to line up — the file-change line with its diff
+   * counts, a sandbox run's blocked command, approval card entries. The
+   * letter spacing was tuned for the monospace and goes back to normal. */
+  font-family: var(--ds-font-chat);
   color: var(--text-muted-strong);
   margin: 0;
   padding: 4px 0;
-  letter-spacing: -0.02em;
+  letter-spacing: normal;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -4560,9 +4576,16 @@ button.chat-image-open:hover {
 /* Spacing for long answers (#1498, variant B of four, picked by the user on
  * 2026-12-13): a heading sits well clear of the paragraph before it, so it
  * opens a section; list items with several lines stay apart; a list is
- * indented far enough to read as a block of its own. */
+ * indented far enough to read as a block of its own.
+ *
+ * Measured against Claude's chat on 2026-12-14 (#1528): the type size is the
+ * same there, the air is distributed differently — less of it between the
+ * lines and between list items, more of it at the paragraph edges. The values
+ * below are the middle road the user picked from a four-variant mockup, and
+ * they belong together with --ds-line-height-chat: 1.5. A list reads as one
+ * block again instead of as a stack of paragraphs. */
 .chat-md p {
-  margin: 0.7em 0;
+  margin: 0.75em 0;
 }
 
 .chat-md h1,
@@ -4593,19 +4616,29 @@ button.chat-image-open:hover {
   padding-left: 2.1em;
 }
 
+/* The same filled dot on every level (#1529): from the second level on the
+ * browser switches to a hollow circle, which reads as a different kind of
+ * item rather than as a deeper one. The indent already carries the depth.
+ * An author declaration beats the user agent's `ul ul` rule whatever its
+ * specificity, so this one line covers every level. Ordered lists keep their
+ * numbering, which says something a disc cannot. */
+.chat-md ul {
+  list-style-type: disc;
+}
+
 .chat-md li {
-  margin: 0.6em 0;
+  margin: 0.4em 0;
   padding-left: 0.15em;
 }
 
 .chat-md li > ul,
 .chat-md li > ol {
-  margin: 0.4em 0;
+  margin: 0.25em 0;
 }
 
 .chat-md li > ul > li,
 .chat-md li > ol > li {
-  margin: 0.3em 0;
+  margin: 0.2em 0;
 }
 
 .chat-md blockquote {
@@ -8743,6 +8776,11 @@ select.modal-input {
 .md-doc ol {
   margin: 0 0 0.9em;
   padding-left: 1.5em;
+}
+
+/* The same dot on every level as in the chat (#1529). */
+.md-doc ul {
+  list-style-type: disc;
 }
 
 .md-doc li {

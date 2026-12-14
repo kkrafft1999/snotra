@@ -234,6 +234,13 @@
   --ds-font-size-h2: 24px;     /* Empty-State Headline (mobile) */
   --ds-font-size-h1: 32px;     /* Empty-State Headline (desktop) */
   --ds-font-size-chat: 17px;   /* chat question, answer and input alike (#1362), a step up for readability (#1507) */
+  /* The chat's tool output (#1532). Its own pair, so it no longer rides on
+   * the generic UI sizes: those never tracked the chat, and the gap grew
+   * unnoticed when the chat text went to 17px in #1507. One step under the
+   * chat text, not level with it — the lines are monospace and carry long
+   * paths, so at the chat size they weigh as much as the answer. */
+  --ds-font-size-tool: 15px;      /* the summary line of a tool log */
+  --ds-font-size-tool-sm: 14px;   /* its detail lines, counter and elapsed time */
 
   --ds-font-weight-regular: 400;
   --ds-font-weight-medium: 500;     /* Phase 5 F: CTA, Chip-Cmd, btn-secondary */
@@ -243,7 +250,7 @@
   --ds-line-height-tight: 1.15;
   --ds-line-height-base: 1.5;
   --ds-line-height-prose: 1.55;
-  --ds-line-height-chat: 1.6;
+  --ds-line-height-chat: 1.5;  /* #1528: down from 1.6, air moved to the block edges */
 
   /* ── Abstaende & Radien ───────────────────────────────────────────────── */
   --ds-radius-sm: 4px;         /* Fokus-Ring Radius */
