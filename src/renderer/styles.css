@@ -3284,7 +3284,7 @@ body {
   vertical-align: -2px;
 }
 
-/* The answer in the chat type: system face, 16px / 1.6 (#1362). */
+/* The answer in the chat type: system face, 17px / 1.5 (#1362, #1507, #1528). */
 .chat-msg.assistant {
   align-self: stretch;
   background: transparent;
@@ -4530,9 +4530,16 @@ button.chat-image-open:hover {
 /* Spacing for long answers (#1498, variant B of four, picked by the user on
  * 2026-12-13): a heading sits well clear of the paragraph before it, so it
  * opens a section; list items with several lines stay apart; a list is
- * indented far enough to read as a block of its own. */
+ * indented far enough to read as a block of its own.
+ *
+ * Measured against Claude's chat on 2026-12-14 (#1528): the type size is the
+ * same there, the air is distributed differently — less of it between the
+ * lines and between list items, more of it at the paragraph edges. The values
+ * below are the middle road the user picked from a four-variant mockup, and
+ * they belong together with --ds-line-height-chat: 1.5. A list reads as one
+ * block again instead of as a stack of paragraphs. */
 .chat-md p {
-  margin: 0.7em 0;
+  margin: 0.75em 0;
 }
 
 .chat-md h1,
@@ -4563,19 +4570,29 @@ button.chat-image-open:hover {
   padding-left: 2.1em;
 }
 
+/* The same filled dot on every level (#1529): from the second level on the
+ * browser switches to a hollow circle, which reads as a different kind of
+ * item rather than as a deeper one. The indent already carries the depth.
+ * An author declaration beats the user agent's `ul ul` rule whatever its
+ * specificity, so this one line covers every level. Ordered lists keep their
+ * numbering, which says something a disc cannot. */
+.chat-md ul {
+  list-style-type: disc;
+}
+
 .chat-md li {
-  margin: 0.6em 0;
+  margin: 0.4em 0;
   padding-left: 0.15em;
 }
 
 .chat-md li > ul,
 .chat-md li > ol {
-  margin: 0.4em 0;
+  margin: 0.25em 0;
 }
 
 .chat-md li > ul > li,
 .chat-md li > ol > li {
-  margin: 0.3em 0;
+  margin: 0.2em 0;
 }
 
 .chat-md blockquote {
@@ -8713,6 +8730,11 @@ select.modal-input {
 .md-doc ol {
   margin: 0 0 0.9em;
   padding-left: 1.5em;
+}
+
+/* The same dot on every level as in the chat (#1529). */
+.md-doc ul {
+  list-style-type: disc;
 }
 
 .md-doc li {

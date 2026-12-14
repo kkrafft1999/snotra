@@ -243,7 +243,7 @@
   --ds-line-height-tight: 1.15;
   --ds-line-height-base: 1.5;
   --ds-line-height-prose: 1.55;
-  --ds-line-height-chat: 1.6;
+  --ds-line-height-chat: 1.5;  /* #1528: down from 1.6, air moved to the block edges */
 
   /* ── Abstaende & Radien ───────────────────────────────────────────────── */
   --ds-radius-sm: 4px;         /* Fokus-Ring Radius */

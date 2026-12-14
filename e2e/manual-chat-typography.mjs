@@ -20,6 +20,8 @@ const ANSWER = [
   'So the board picks up new issues by itself now. Two things follow:',
   '',
   '- adjust the rule in `task-management.md`,',
+  '  - the workflow *Auto-add to project* files the issue,',
+  '  - *Item added to project* puts it into `Backlog`,',
   '- set the column only with `gh project item-edit`.',
 ].join('\n');
 const DRAFT = 'Good, then please adjust the rule right away';
