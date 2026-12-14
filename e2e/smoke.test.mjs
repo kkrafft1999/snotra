@@ -926,14 +926,27 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   const lineY = lineBox.top + lineBox.height / 2;
   await page.mouse.move(lineBox.left + 1, lineY);
   await page.mouse.down();
-  await page.mouse.move(lineBox.left + lineBox.width * 0.5, lineY, { steps: 8 });
+  // To the far end of the line, not to its middle. How much text a stretch of
+  // the line covers is nothing the renderer promises: the standard font is
+  // substituted and the span is scaled to the width the PDF asks for, so the
+  // characters are not spread evenly over the box. Half the width stopped one
+  // character short of `Helvetica is` on a Windows runner (#1491, the symptom
+  // of #1428 again). The mouse drag stays what is being tested; dragging the
+  // whole line gives the assertion the margin of a line instead of a letter.
+  await page.mouse.move(lineBox.left + lineBox.width - 2, lineY, { steps: 8 });
   await page.mouse.up();
   const dragged = await page.evaluate(() => {
     const span = [...document.querySelectorAll('.pdf-page[data-page="1"] .pdf-text-layer span')]
       .find((s) => s.textContent.startsWith('Helvetica is not'));
-    return { selected: String(document.getSelection()), spot: span?.dataset.smokeSpot ?? 'replaced' };
+    return {
+      selected: String(document.getSelection()),
+      line: span?.textContent ?? '',
+      spot: span?.dataset.smokeSpot ?? 'replaced',
+    };
   });
-  assert.match(dragged.selected, /^Helvetica is/, `selection after the drag; the line then: ${dragged.spot}`);
+  const draggedWhere = `the line then: ${dragged.spot}, its text: ${JSON.stringify(dragged.line)}`;
+  assert.match(dragged.selected, /^Helvetica is/, `selection after the drag; ${draggedWhere}`);
+  assert.ok(dragged.line.startsWith(dragged.selected), `the drag stayed inside the line; ${draggedWhere}`);
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Alt+KeyM' : 'Control+Alt+KeyM');
   await poll(() => page.evaluate(() => document.activeElement?.classList.contains('pdf-compose__field')),
     { what: 'Kommentarfeld' });
