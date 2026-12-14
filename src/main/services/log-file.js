@@ -120,6 +120,26 @@ function createLogFile({ fs, path, dir, maxBytes = DEFAULT_MAX_BYTES, now = () =
 }
 
 /**
+ * Swallows EPIPE on the process's own output streams (#1535). When stdout is a
+ * pipe — started from a script, `npm run`, the screenshot generator, a test
+ * runner — it is a socket, and `write()` does not throw: it queues, and the
+ * broken pipe comes back later as an `error` on the stream, long after
+ * `console.error` returned. teeConsole's `try`/`catch` cannot see that, so
+ * every further log line became an uncaught exception, a hundred of them until
+ * the error counter gave up, and the diagnostics report held nothing else.
+ * Anything that is not EPIPE is left to the normal handling.
+ *
+ * @param {{ on: (event: string, listener: (err: Error) => void) => unknown }[]} streams
+ */
+function ignoreBrokenPipe(streams) {
+  for (const stream of streams) {
+    stream.on('error', (err) => {
+      if (/** @type {NodeJS.ErrnoException} */ (err).code !== 'EPIPE') throw err;
+    });
+  }
+}
+
+/**
  * Lets `console.warn` and `console.error` write to the log as well, and still
  * to the terminal as before. Every place in main that logs — directly or
  * through an injected `log = console` — reaches the file without a change,
@@ -145,4 +165,4 @@ function teeConsole(target, logFile) {
   return () => Object.assign(target, originals);
 }
 
-module.exports = { createLogFile, teeConsole, formatLine, DEFAULT_MAX_BYTES };
+module.exports = { createLogFile, teeConsole, ignoreBrokenPipe, formatLine, DEFAULT_MAX_BYTES };
