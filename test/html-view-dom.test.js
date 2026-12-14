@@ -49,6 +49,9 @@ async function mountPane(t, { preview = fakePreview(), files = {}, openFile } = 
   const api = {
     htmlPreview: preview,
     readFile: async (p) => (p in files ? { content: files[p], size: files[p].length, modified: 1 } : { error: 'gone', reason: 'missing' }),
+    // A write channel the host offers every view: the source must stay
+    // read-only all the same (#1547).
+    writeFile: async () => ({ ok: true, size: 0, modified: 1 }),
   };
   const host = createFileViewHost({
     api,
@@ -291,6 +294,19 @@ test('Source shows the text and hides the page; the shortcut switches back', asy
   await pane.settle();
   assert.equal(pane.$('.html-view').hidden, false);
   assert.ok(pane.preview.lastBounds());
+});
+
+test('the source is read-only: the switch keeps its place, no Edit toggle', async (t) => {
+  const files = { '/ws/index.html': '<!doctype html>\n<p>Hi</p>' };
+  const pane = await mountPane(t, { files });
+  await pane.host.open(item('index.html'));
+  await pane.settle();
+  pane.$('.file-view-mode-switch input[value="source"]').click();
+  await pane.settle();
+  const tools = pane.$('#preview-tools');
+  assert.ok(tools.querySelector('.file-view-mode-switch'), 'the way back to the page stays');
+  assert.equal(tools.querySelector('.file-edit-toggle'), null);
+  assert.equal(pane.$('#preview-status').hidden, true);
 });
 
 test('a source that cannot be read says why', async (t) => {
