@@ -3470,7 +3470,10 @@ body {
   align-items: center;
   gap: 6px;
   margin: 2px 0 8px;
-  font-size: var(--ds-font-size-sm);
+  /* The row follows the tool lines it sits under (#1534): same size, same
+   * face. While they were 13px monospace it belonged with them; since #1532
+   * and #1533 it would be the odd one out. */
+  font-size: var(--ds-font-size-tool-sm);
   color: var(--text-muted);
 }
 
@@ -3489,8 +3492,8 @@ body {
   border-radius: var(--ds-radius-pill);
   background: transparent;
   color: var(--text-primary);
-  font-family: var(--ds-font-tool);
-  font-size: var(--ds-font-size-sm);
+  font-family: var(--ds-font-chat);
+  font-size: var(--ds-font-size-tool-sm);
   cursor: pointer;
   transition: border-color var(--ds-motion-fast), background var(--ds-motion-fast);
 }
@@ -3507,9 +3510,11 @@ button.chat-change-file:hover {
   white-space: nowrap;
 }
 
+/* Tabular figures carry what the monospace used to: the counts line up under
+ * each other even in the text face (#1534). */
 .chat-change-stat {
   flex-shrink: 0;
-  font-family: var(--ds-font-tool);
+  font-family: var(--ds-font-chat);
   font-variant-numeric: var(--ds-font-numeric-tabular);
   color: var(--text-muted-strong);
   white-space: nowrap;
