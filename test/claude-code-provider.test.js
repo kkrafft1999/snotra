@@ -97,19 +97,34 @@ test('the next question of a chat goes to the same process; another history star
   installFake(t);
   const r1 = await round({ messages: [SYSTEM, { role: 'user', content: 'hello' }] });
   const pid = r1.message.content.match(/pid=(\d+)/)[1];
-  assert.match(r1.message.content, /transcript=no echo=hello$/);
+  assert.match(r1.message.content, /transcript=no images=0 echo=hello$/);
 
   const history = [{ role: 'user', content: 'hello' }, { role: 'assistant', content: r1.message.content }];
   const r2 = await round({ messages: [SYSTEM, ...history, { role: 'user', content: 'again' }] });
   assert.equal(r2.message.content.match(/pid=(\d+)/)[1], pid, 'same process');
-  assert.match(r2.message.content, /transcript=no echo=again$/);
+  assert.match(r2.message.content, /transcript=no images=0 echo=again$/);
 
   // An edited history is not what the process saw: a new one, with the transcript.
   const edited = [{ role: 'user', content: 'something else' }, { role: 'assistant', content: 'ok' }];
   const r3 = await round({ messages: [SYSTEM, ...edited, { role: 'user', content: 'third' }] });
   assert.notEqual(r3.message.content.match(/pid=(\d+)/)[1], pid, 'new process');
-  assert.match(r3.message.content, /transcript=yes echo=third$/);
+  assert.match(r3.message.content, /transcript=yes images=0 echo=third$/);
   assert.equal(provider.processCount(), 1);
+});
+
+test('a fresh process gets the images of the earlier turns, not a note about them (#1527)', async (t) => {
+  installFake(t);
+  const IMAGE = { kind: 'image', mediaType: 'image/png', dataBase64: 'AAAA', name: 'shot.png' };
+  const r1 = await round({ messages: [SYSTEM, { role: 'user', content: 'look', attachments: [IMAGE] }] });
+  assert.match(r1.message.content, /transcript=no images=1 echo=look$/);
+
+  // A history the process has not seen: it is replayed — with the screenshot.
+  const earlier = [
+    { role: 'user', content: 'look', attachments: [IMAGE] },
+    { role: 'assistant', content: 'a cat' },
+  ];
+  const r2 = await round({ messages: [SYSTEM, ...earlier, { role: 'user', content: 'what colour?' }] });
+  assert.match(r2.message.content, /transcript=yes images=1 echo=what colour\?$/);
 });
 
 test('the CLI is started without its own tools, settings or sessions', async (t) => {

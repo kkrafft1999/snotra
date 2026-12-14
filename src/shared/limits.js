@@ -26,6 +26,10 @@ const LIMITS = Object.freeze({
   // Images `view_image` handed the model (#1478) that one request carries at
   // most; older ones go out as a line of text naming what was looked at.
   MAX_TOOL_IMAGES_PER_REQUEST: 8,
+  // Images of earlier turns that the replayed transcript of a chat carries
+  // (#1527). They travel once, when a provider has to hand a fresh process the
+  // chat so far; what is left over is named in a line instead.
+  MAX_TRANSCRIPT_IMAGES: 8,
   // Import per Drag & Drop von außen (Issue #101). Wie bei den Verzeichnis-
   // grenzen aus #76 gilt: Überschreitung lehnt den **ganzen** Drop ab, statt
   // halb zu kopieren.

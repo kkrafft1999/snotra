@@ -8,7 +8,7 @@
  *   FAIL  — ends the turn with an error result
  *   LIMIT — reports the plan's limit as reached, then fails
  *   SLOW  — streams text until it is stopped
- *   else  — answers "pid=<pid> transcript=<yes|no> echo=<text>"
+ *   else  — answers "pid=<pid> transcript=<yes|no> images=<n> echo=<text>"
  * `--version` and `auth status` answer as the real CLI does;
  * FAKE_CLAUDE_TOOL and FAKE_CLAUDE_TOOL_ARGS choose the tool TOOL calls;
  * FAKE_CLAUDE_LOGGED_IN=0 makes it signed out, FAKE_CLAUDE_ARGS_FILE records
@@ -63,6 +63,9 @@ async function answer(content) {
   const texts = content.filter((b) => b.type === 'text').map((b) => b.text || '');
   const question = texts[texts.length - 1] || '';
   const transcript = texts.length > 1 && texts[0].includes('<conversation>');
+  // How many images the message carries (#1527): the question's and the ones
+  // a replayed transcript brings along.
+  const images = content.filter((b) => b.type === 'image').length;
   if (question.includes('TOOL')) {
     await rpc('initialize', { protocolVersion: '2025-06-18' });
     const listed = await rpc('tools/list');
@@ -91,7 +94,7 @@ async function answer(content) {
     setInterval(() => emit({ type: 'stream_event', event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'more ' } } }), 20);
     return;
   }
-  streamText(`pid=${process.pid} transcript=${transcript ? 'yes' : 'no'} echo=${question}`);
+  streamText(`pid=${process.pid} transcript=${transcript ? 'yes' : 'no'} images=${images} echo=${question}`);
   emit({ type: 'result', subtype: 'success', is_error: false, stop_reason: 'end_turn', result: 'done' });
 }
 
