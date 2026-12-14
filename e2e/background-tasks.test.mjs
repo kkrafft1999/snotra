@@ -9,7 +9,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 function state(page) {
   return page.evaluate(() => ({
@@ -48,6 +48,12 @@ test('a task in the background: the chat goes on, and its answer comes back as a
     `main:\n${snotra.mainOutput()}`,
   ].join('\n');
   await waitForFolderChat(page, { explain });
+  // A task's start and its end are written into the chat, and on a fresh
+  // Windows profile those writes are held until the encryption key has
+  // reached Local State (#1060). The key took 11.6 s there once, which is
+  // longer than the wait for the first card, and the test then saw no task
+  // at all (#1452 again, in the task tests this time).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
 
   let release = () => {};
   const held = new Promise((resolve) => { release = resolve; });
