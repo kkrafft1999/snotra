@@ -60,7 +60,7 @@ function demoBreakdown(promptTokens = 10000) {
   });
 }
 
-async function mount(state = {}, { onOpenSkillSettings } = {}) {
+async function mount(state = {}, { onOpenSkillSettings, onSetBudget } = {}) {
   const dom = setupRendererDom();
   const { initTokenBreakdownPanel } = await importRenderer('components', 'TokenBreakdownPanel.js');
   const trigger = dom.document.getElementById('chat-token-usage');
@@ -76,6 +76,7 @@ async function mount(state = {}, { onOpenSkillSettings } = {}) {
     panel,
     getState: () => current,
     onOpenSkillSettings,
+    onSetBudget,
   });
   return { dom, api, trigger, panel, current };
 }
@@ -440,4 +441,87 @@ test('a folder file with a covert signal carries a warning in its row (#1280)', 
   assert.equal(warnings.length, 1, 'only the marked row warns');
   assert.match(warnings[0].textContent, /Check this file: it may hide instructions from you/);
   assert.match(warnings[0].textContent, /act without you or to keep something from you · Holds text you cannot see/);
+});
+
+// Das Budget des Verlaufs sitzt in derselben Flaeche (#1555): der Zaehler
+// zeigt, wie voll es ist, das Panel laesst es stellen.
+
+const BUDGET_SETTING = { chars: null, prefChars: null, steps: [40_000, 200_000, 500_000, 2_000_000] };
+
+function budgetSteps(panel) {
+  return [...panel.querySelectorAll('.token-breakdown__budget-step')];
+}
+
+test('das Budget steht unter der Aufschluesselung und zeigt den Fuellstand (#1555)', async () => {
+  const breakdown = createContextBreakdown({
+    promptTokens: 10000,
+    parts: demoBreakdown().parts.map((part) => ({ ...part })),
+    budget: { chars: 200_000, usedChars: 100_000, dropped: 0, shortened: 0 },
+  });
+  const { trigger, panel } = await mount(
+    {
+      breakdown,
+      usage: { prompt: 10000, completion: 200, total: 10200 },
+      budget: { ...BUDGET_SETTING, chars: 200_000 },
+    },
+    { onSetBudget: async () => true }
+  );
+  click(trigger);
+
+  const fill = panel.querySelector('.token-breakdown__budget-fill');
+  assert.ok(fill, 'ein Balken fuer den Fuellstand');
+  assert.equal(fill.style.width, '50%');
+  assert.equal(fill.className.includes('--ok'), true);
+  const steps = budgetSteps(panel);
+  assert.equal(steps.length, 4);
+  // Die laufende Stufe ist gedrueckt, und zwar genau eine.
+  assert.deepEqual(steps.map((b) => b.getAttribute('aria-pressed')), ['false', 'true', 'false', 'false']);
+  // Jede Stufe traegt einen eigenen Namen, nicht nur eine Zahl.
+  assert.ok(steps[0].getAttribute('aria-label'));
+  assert.equal(panel.querySelector('.token-breakdown__budget-steps').getAttribute('role'), 'group');
+});
+
+test('ein volles Budget faerbt den Balken und sagt, was wegblieb (#1555)', async () => {
+  const breakdown = createContextBreakdown({
+    promptTokens: 10000,
+    parts: demoBreakdown().parts.map((part) => ({ ...part })),
+    budget: { chars: 200_000, usedChars: 195_000, dropped: 4, shortened: 2 },
+  });
+  const { trigger, panel } = await mount({ breakdown, budget: BUDGET_SETTING }, { onSetBudget: async () => true });
+  click(trigger);
+
+  assert.equal(panel.querySelector('.token-breakdown__budget-fill').className.includes('--critical'), true);
+  const left = [...panel.querySelectorAll('.token-breakdown__budget-left')].map((n) => n.textContent);
+  assert.equal(left.length, 2, 'weggelassene Nachrichten und gekuerzte Ergebnisse');
+  assert.ok(left.every((line) => line.trim().length > 0));
+});
+
+test('eine Stufe gilt sofort; abgelehnt sagt die Flaeche das (#1555)', async () => {
+  const chosen = [];
+  const { trigger, panel } = await mount(
+    { breakdown: demoBreakdown(), budget: BUDGET_SETTING },
+    { onSetBudget: async (chars) => { chosen.push(chars); return chars !== 2_000_000; } }
+  );
+  click(trigger);
+
+  click(budgetSteps(panel)[2]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(chosen, [500_000]);
+  assert.equal(panel.querySelector('.token-breakdown__budget-status').hidden, true);
+
+  click(budgetSteps(panel)[3]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const status = panel.querySelector('.token-breakdown__budget-status');
+  assert.equal(status.hidden, false);
+  assert.equal(status.getAttribute('role'), 'status');
+  assert.ok(status.textContent.trim().length > 0);
+});
+
+test('vor der ersten Anfrage laesst sich das Budget schon stellen (#1555)', async () => {
+  const { trigger, panel } = await mount({ breakdown: null, budget: BUDGET_SETTING }, { onSetBudget: async () => true });
+  click(trigger);
+
+  assert.ok(panel.querySelector('.token-breakdown__empty'), 'der leere Zustand bleibt');
+  assert.equal(budgetSteps(panel).length, 4);
+  assert.equal(panel.querySelector('.token-breakdown__budget-fill'), null, 'ohne Anfrage kein Fuellstand');
 });

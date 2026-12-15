@@ -10,6 +10,7 @@ const {
   resolveHistoryCharLimit,
   estimateMessageChars,
   estimateTokens,
+  HISTORY_BUDGET_STEPS,
   trimHistoryMessages,
   truncateStaleToolOutputs,
   limitToolImages,
@@ -42,6 +43,31 @@ test('resolveHistoryCharLimit uses a tighter default for local models', () => {
 
 test('an explicit setting outranks the local default', () => {
   assert.equal(resolveHistoryCharLimit({ historyCharLimit: 150_000 }, true), 150_000);
+});
+
+test("the chat's own budget outranks the setting and the default (#1555)", () => {
+  assert.equal(resolveHistoryCharLimit({ historyCharLimit: 300_000 }, false, 500_000), 500_000);
+  assert.equal(resolveHistoryCharLimit({}, true, 500_000), 500_000);
+  // Clamped like the setting: a chat cannot carry a budget the settings refuse.
+  assert.equal(resolveHistoryCharLimit({}, false, 10), HISTORY_CHAR_LIMIT_MIN);
+  assert.equal(resolveHistoryCharLimit({}, false, 10_000_000), HISTORY_CHAR_LIMIT_MAX);
+});
+
+test('a chat without its own budget keeps behaving as before (#1555)', () => {
+  assert.equal(resolveHistoryCharLimit({ historyCharLimit: 300_000 }, false, null), 300_000);
+  assert.equal(resolveHistoryCharLimit({}, false, undefined), DEFAULT_HISTORY_CHAR_LIMIT);
+  assert.equal(resolveHistoryCharLimit({}, true, 'a lot'), DEFAULT_LOCAL_HISTORY_CHAR_LIMIT);
+});
+
+test('the budget steps stay inside the bounds and rise (#1555)', () => {
+  assert.ok(HISTORY_BUDGET_STEPS.length >= 2);
+  assert.equal(HISTORY_BUDGET_STEPS[0], DEFAULT_LOCAL_HISTORY_CHAR_LIMIT);
+  assert.ok(HISTORY_BUDGET_STEPS.includes(DEFAULT_HISTORY_CHAR_LIMIT));
+  for (const step of HISTORY_BUDGET_STEPS) {
+    assert.equal(clampHistoryCharLimit(step), step);
+  }
+  const sorted = [...HISTORY_BUDGET_STEPS].sort((a, b) => a - b);
+  assert.deepEqual([...HISTORY_BUDGET_STEPS], sorted);
 });
 
 test('estimateMessageChars counts content and tool_calls arguments', () => {

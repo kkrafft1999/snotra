@@ -246,3 +246,69 @@ test('a tool schema is counted as it is sent and estimated as JSON (#1219)', () 
   circular.self = circular;
   assert.equal(toolDefinitionChars(circular), 0);
 });
+
+// Das Budget des Verlaufs (#1555): Die Anfrage traegt mit, wie voll es war
+// und was dafuer wegbleiben musste.
+const {
+  HISTORY_BUDGET_CHARS_PER_TOKEN,
+  historyBudgetTokens,
+  historyBudgetLevel,
+  normalizeContextBudget,
+} = require('../src/shared/contracts/context-breakdown');
+
+const budgetPart = {
+  id: 'history',
+  group: CONTEXT_PART_GROUPS.HISTORY,
+  label: 'Verlauf',
+  chars: 400,
+  contentKind: CONTEXT_CONTENT_KINDS.PROSE,
+};
+
+test('historyBudgetLevel warnt ab 75 % und wird ab 90 % kritisch (#1555)', () => {
+  assert.equal(historyBudgetLevel(0, 50_000), 'ok');
+  assert.equal(historyBudgetLevel(37_499, 50_000), 'ok');
+  assert.equal(historyBudgetLevel(37_500, 50_000), 'warn');
+  assert.equal(historyBudgetLevel(44_999, 50_000), 'warn');
+  assert.equal(historyBudgetLevel(45_000, 50_000), 'critical');
+  assert.equal(historyBudgetLevel(60_000, 50_000), 'critical');
+});
+
+test('ohne brauchbares Budget gibt es keine Stufe (#1555)', () => {
+  assert.equal(historyBudgetLevel(100, 0), 'ok');
+  assert.equal(historyBudgetLevel('viel', 50_000), 'ok');
+  assert.equal(normalizeContextBudget(null), null);
+  assert.equal(normalizeContextBudget({ usedChars: 10 }), null);
+});
+
+test('der Anteil deckelt bei 1, die Zahlen bleiben Zeichen (#1555)', () => {
+  const budget = normalizeContextBudget({ chars: 1000, usedChars: 2500, dropped: 2, shortened: 1 });
+  assert.equal(budget.share, 1);
+  assert.equal(budget.usedChars, 2500);
+  assert.equal(budget.level, 'critical');
+  assert.equal(budget.dropped, 2);
+  assert.equal(budget.shortened, 1);
+});
+
+test('vier Zeichen stehen fuer ein Token, ueberall gleich (#1555)', () => {
+  assert.equal(HISTORY_BUDGET_CHARS_PER_TOKEN, 4);
+  assert.equal(historyBudgetTokens(200_000), 50_000);
+  assert.equal(historyBudgetTokens(0), 0);
+  assert.equal(historyBudgetTokens('x'), 0);
+});
+
+test('das Budget reist mit der Aufschluesselung ueber IPC (#1555)', () => {
+  const made = createContextBreakdown({
+    parts: [budgetPart],
+    promptTokens: 120,
+    budget: { chars: 200_000, usedChars: 190_000, dropped: 3, shortened: 4 },
+  });
+  assert.equal(made.budget.level, 'critical');
+  const overWire = normalizeContextBreakdown(JSON.parse(JSON.stringify(made)));
+  assert.deepEqual(overWire.budget, made.budget);
+});
+
+test('eine Runde ohne Budget traegt keines (#1555)', () => {
+  const made = createContextBreakdown({ parts: [budgetPart], promptTokens: 120 });
+  assert.equal(made.budget, null);
+  assert.equal(normalizeContextBreakdown(JSON.parse(JSON.stringify(made))).budget, null);
+});

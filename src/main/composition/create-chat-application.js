@@ -38,6 +38,7 @@ const { createOwnSecretsAdapter } = require('../adapters/own-secrets-adapter');
  * @param {NonNullable<Parameters<typeof createWorkspaceToolAdapter>[1]>} [deps.toolAdapterDeps]
  * @param {(chatId: string) => string|null|Promise<string|null>} [deps.resolveChatMode]
  * @param {(chatId?: string) => Promise<string|null>} [deps.resolveReasoningLevel]
+ * @param {(chatId: string|null) => Promise<number|null>} [deps.resolveHistoryBudget]  the chat's own budget (#1555)
  * @param {(chatId?: string) => Promise<string|null>} [deps.resolveChatPreset]  the model entry of a chat off screen (#1194)
  * @param {(run: { sessionId: string|number, chatId: string|null }) => void} [deps.onRunStarted]
  * @param {(run: { sessionId: string|number, chatId: string|null }) => void} [deps.onRunSettled]
@@ -71,6 +72,7 @@ function createChatApplication({
   resolveChatMode = () => null,
   // The chat's own reasoning level (#725); `null` when it has none.
   resolveReasoningLevel = async () => null,
+  resolveHistoryBudget = async () => null,
   resolveChatPreset = async () => null,
   // Called when a run ends, so that main can drop what only lived for it.
   onRunStarted = () => {},
@@ -101,6 +103,7 @@ function createChatApplication({
     llm,
     tools,
     preferences,
+    resolveHistoryBudget,
     workspacePaths,
     skills,
     environment,

@@ -611,3 +611,57 @@ test('a refused mode that already is "smart" is not tried twice (#419)', async (
 
   assert.deepEqual(modes, ['smart']);
 });
+
+// Das Budget des Verlaufs gehoert zum Chat (#1555) — wie Modell, Modus und
+// Reasoning-Level, und mit denselben zwei Wegen: gemerkt im Lauf, gesichert
+// im Verlauf.
+
+test('das Budget gilt fuer den Chat auf dem Schirm und steht danach im Verlauf (#1555)', async () => {
+  const { settings, history } = setup({ sessions: [{ id: 'chat-1', title: 'A' }] });
+  await settings.activate('chat-1');
+
+  assert.equal(await settings.historyBudgetFor(), null);
+  assert.equal(await settings.rememberHistoryBudget(500_000), true);
+  assert.equal(await settings.historyBudgetFor(), 500_000);
+  assert.equal(await settings.historyBudgetFor('chat-1'), 500_000);
+  assert.equal(history.store.sessions[0].historyBudgetChars, 500_000);
+});
+
+test('ein Budget ausserhalb der Grenzen wird eingefangen, Unsinn abgelehnt (#1555)', async () => {
+  const { settings } = setup({ sessions: [{ id: 'chat-1', title: 'A' }] });
+  await settings.activate('chat-1');
+
+  assert.equal(await settings.rememberHistoryBudget(10), true);
+  assert.equal(await settings.historyBudgetFor(), 4000);
+  assert.equal(await settings.rememberHistoryBudget('viel'), false);
+  // Der abgelehnte Wert laesst den gueltigen stehen.
+  assert.equal(await settings.historyBudgetFor(), 4000);
+});
+
+test('ohne offenen Chat gibt es nichts zu merken (#1555)', async () => {
+  const { settings } = setup();
+  assert.equal(await settings.rememberHistoryBudget(200_000), false);
+  assert.equal(await settings.historyBudgetFor(), null);
+});
+
+test('ein Chat im Hintergrund antwortet mit seinem eigenen Budget (#1555)', async () => {
+  const { settings } = setup({
+    sessions: [
+      { id: 'chat-1', title: 'A', historyBudgetChars: 500_000 },
+      { id: 'chat-2', title: 'B' },
+    ],
+  });
+  await settings.activate('chat-2');
+  assert.equal(await settings.historyBudgetFor('chat-1'), 500_000);
+  assert.equal(await settings.historyBudgetFor('chat-2'), null);
+  assert.equal(await settings.historyBudgetFor(), null);
+});
+
+test('ein Budget fuer einen Chat, der nicht auf dem Schirm ist (#1555)', async () => {
+  const { settings, history } = setup({ sessions: [{ id: 'chat-1', title: 'A' }, { id: 'chat-2', title: 'B' }] });
+  await settings.activate('chat-2');
+  assert.equal(await settings.rememberHistoryBudgetFor('chat-1', 500_000), true);
+  assert.equal(await settings.historyBudgetFor('chat-1'), 500_000);
+  assert.equal(history.store.sessions[0].historyBudgetChars, 500_000);
+  assert.equal(await settings.historyBudgetFor('chat-2'), null);
+});

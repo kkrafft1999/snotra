@@ -147,6 +147,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setActivePreset: (presetId) => ipcRenderer.invoke(REQ.SETTINGS_SET_ACTIVE_PRESET, presetId),
   // The reasoning level of the chat on screen (#725); main checks it.
   setReasoningEffort: (level) => ipcRenderer.invoke(REQ.SETTINGS_SET_REASONING_EFFORT, level),
+  // How much history the chat on screen sends per request (#1555); main clamps it.
+  setHistoryBudget: (chars) => ipcRenderer.invoke(REQ.SETTINGS_SET_HISTORY_BUDGET, chars),
   commitSettings: (payload) => ipcRenderer.invoke(REQ.SETTINGS_COMMIT_SETTINGS, payload),
   cancelModelListing: () => ipcRenderer.invoke(REQ.SETTINGS_CANCEL_MODELS),
   listModels: (payload) => ipcRenderer.invoke(REQ.SETTINGS_LIST_MODELS, payload),

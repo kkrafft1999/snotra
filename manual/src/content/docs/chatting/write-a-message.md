@@ -58,6 +58,20 @@ If the live text can't be had — a network that blocks the connection, say — 
 
 Next to the send button, the input field shows the size of the last request in tokens: everything the model received — the conversation, the instructions, the descriptions of the tools. Click it to see what it consists of: every skill, the tools, the rest of the instructions and the conversation. The total is the provider's own figure; the parts are estimates.
 
+## Decide how much of the conversation travels
+
+[since 1.38] Not every message of a long chat goes out with every request. Snotra keeps a budget for the conversation, and once it is full the oldest messages stay behind — the chat itself keeps every one of them, only the request is smaller.
+
+The counter says how full the budget is: *25 K / 50 K*. From three quarters it changes colour and says the room is running short; from nine tenths it says the oldest messages are dropping out.
+
+1. Click the counter. Under the breakdown sits *Budget for the history*, with a bar for the last request.
+2. Pick a step. Small is for a model on your own machine, which reads a long prompt slowly; the larger steps are for a long session with a cloud model.
+3. The step applies to this chat, from the next request on. Nothing already sent is sent again.
+
+A chat you never set a budget for follows the default: a smaller one for a model that runs on your own machine, a larger one for a provider on the network. You can set a number of your own for every chat in `ui-preferences.json`; see [Files and folders](../../reference/files-and-folders/).
+
+A larger budget means a larger prompt, and a larger prompt costs more with a cloud provider: [See what a chat costs](../chat-cost/).
+
 ## If it doesn't work
 
 - **The send button stays disabled.** No model is connected, or the connected one is missing its key: see [Connect a model](../../getting-started/connect-a-model/).

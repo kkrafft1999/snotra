@@ -644,11 +644,11 @@ function createCore({
     toolPolicyStore,
     approvals,
     sessionGrants,
-    // A run off screen keeps the mode and the model of its own chat (#320),
-    // also one a phone started in a chat not opened since launch (#1194).
+    // A run off screen keeps its own chat's mode, model, level and history budget — a phone's too (#320, #1194, #1555).
     resolveChatMode: (chatId) => chatSessionSettings.runModeFor(chatId),
     resolveChatPreset: (chatId) => chatSessionSettings.presetFor(chatId),
     resolveReasoningLevel: (chatId) => chatSessionSettings.reasoningEffortFor(chatId),
+    resolveHistoryBudget: (chatId) => chatSessionSettings.historyBudgetFor(chatId),
     modelPrices,
     // A run that ended off screen takes its approvals with it.
     onRunStarted: () => onRunsChanged(),

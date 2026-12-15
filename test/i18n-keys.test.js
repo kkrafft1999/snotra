@@ -68,6 +68,9 @@ const IDENTICAL_ON_PURPOSE = new Set([
   'chat.mic.withShortcut',
   // A link's name, an arrow and its target: placeholders only (#945).
   'tree.link.title.inside',
+  // The counter against its budget: two figures and a slash (#1555). The two
+  // steps that add words to it are worded in each language.
+  'chat.tokens.budget',
 ]);
 
 test('no value is empty, and none was left identical in both languages by accident', () => {

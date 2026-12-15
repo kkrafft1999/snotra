@@ -304,6 +304,12 @@ Red is **not forbidden outright**, but only use it when the meaning visually
 - **A destructive confirmation** (e.g. "delete data irreversibly"): only when
   the black destructive variant is too quiet; when in doubt, **try black
   first**.
+- **The token counter from 90 % of the history budget** (#1555): from there on
+  the oldest messages stop travelling with the request. Not an error, but the
+  top step of a scale whose middle step is the warning colour below — and a
+  second amber next to that one would say less, not more. Ink and border only,
+  no tint: red on its own tint over the composer ground reaches 4.28:1 in dark
+  (`test/token-contrast.test.js`).
 
 Not permitted: red for non-critical notes, for validation hints without an
 actual error, or as a general accent. A run without isolation is not red
@@ -317,15 +323,24 @@ status tokens**, so that nobody repurposes them as a general accent by accident.
 
 ## Warning status colour (exception, since 2026-09-26)
 
-A second status colour next to red, for exactly one meaning: **a run happens
-without isolation** — the sandbox is switched off for the workspace, or the
-system has none (#396), or a local MCP server runs outside it (#1272). That
-is a risk the user accepted or cannot avoid, not a malfunction. Red would read as "error", and on a permission control as
+A second status colour next to red, for two meanings and no others.
+
+The first: **a run happens without isolation** — the sandbox is switched off
+for the workspace, or the system has none (#396), or a local MCP server runs
+outside it (#1272). That is a risk the user accepted or cannot avoid, not a
+malfunction. Red would read as "error", and on a permission control as
 "blocked" — the opposite of a state in which everything runs. Decided by the
 user on 2026-09-26 from a mockup with four variants (red with words, black with
 words, amber, today's red).
 
-The same state carries the same colour everywhere:
+The second, since 2026-12-15: **the history budget is filling up** — the token
+counter under the chat input from 75 % of what a request may carry (#1555).
+The same reading as the first: nothing is broken, something is about to be
+given up, and the user can act before it is. It is the middle step of a scale
+that ends in red above, so a colour of its own would have had to differ
+visibly from this one to mean anything at all.
+
+Each state carries the same colour everywhere it is shown:
 
 - the mode pill in "Auto" ("Auto · not isolated") and the notice on top of its
   menu,
@@ -333,16 +348,23 @@ The same state carries the same colour everywhere:
 - the shield next to the folder name (#398),
 - the "Not isolated" lines in Settings › Tools & security,
 - the "Not isolated · reason" pill on a local MCP server's row and the
-  not-isolated line in its dialog's Sandbox section (#1272).
+  not-isolated line in its dialog's Sandbox section (#1272),
+- the token counter under the chat input from 75 % of the history budget
+  (#1555), ink and border only.
 
 Rules:
 
 - **Never the colour alone:** the words "not isolated" and the struck-through
-  shield go with it. A composer bar too narrow for the words puts the pills on
-  a row of their own (#400) instead of dropping them.
+  shield go with it; the counter says what is happening to the history next to
+  its two figures. A composer bar too narrow for the words puts the pills on a
+  row of their own (#400) instead of dropping them. Where even that is not
+  enough — the counter's words in a 260 px chat column — the words go and the
+  two figures carry the state, since `9,3 K / 10 K` is a reading, not an
+  accent; the button keeps the full sentence as its accessible name.
 - **Nothing else is amber** — no general caution, no validation hint, no
   accent. An action that failed stays red, even when it concerns the sandbox
-  (the switch could not be flipped, say).
+  (the switch could not be flipped, say). A third meaning needs the case these
+  two made, written down here — not an appeal to them.
 - Tokens: `--ds-warning` (text, icon, pill border), `--ds-warning-bg` (tint),
   `--ds-warning-border` (badge border). Light `#915B00`: 5.5:1 on
   `--ds-surface`, 4.8:1 on its own tint. Dark `#F2B45A`: 4.8:1 on its tint over

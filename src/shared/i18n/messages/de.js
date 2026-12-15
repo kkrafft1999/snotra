@@ -576,6 +576,18 @@ module.exports = {
   'chat.send': 'Senden',
   'chat.tokens.thousands': '{count} K Tokens',
   'chat.tokens.title': 'Kontextfenster der letzten Anfrage: {prompt} Tokens (Antwort: {completion} Tokens). Klicken für die Aufschlüsselung.',
+  // Der Zähler gegen das Budget, unter dem die Anfrage lief (#1555). Beide
+  // Zahlen sind das eigene Maß der App (vier Zeichen je Token), das die
+  // Fensterung benutzt — die echte Zahl des Anbieters steht im Titel und in
+  // der Aufschlüsselung, dort als geschätzt gekennzeichnet.
+  'chat.tokens.budget': '{used} / {budget}',
+  'chat.tokens.budget.note.warn': 'wird knapp',
+  'chat.tokens.budget.note.critical': 'Ältestes fällt weg',
+  'chat.tokens.budget.title': 'Kontextfenster der letzten Anfrage: {prompt} Tokens (Antwort: {completion} Tokens). {used} des Budgets von {budget} sind belegt — ist es voll, bleiben die ältesten Nachrichten zurück. Klicken für die Aufschlüsselung.',
+  'chat.tokens.trimmed.one': '{count} ältere Nachricht blieb zurück',
+  'chat.tokens.trimmed.other': '{count} ältere Nachrichten blieben zurück',
+  'chat.tokens.trimmed.outputs.one': '{count} früheres Tool-Ergebnis gekürzt',
+  'chat.tokens.trimmed.outputs.other': '{count} frühere Tool-Ergebnisse gekürzt',
   'chat.send.abort': 'Antwort abbrechen',
   'chat.reasoning.title': 'Zwischenschritte (Modell)',
   'chat.greeting': 'Wir sind im Ordner **„{name}“**. Was möchtest du tun?',
@@ -2189,6 +2201,8 @@ module.exports = {
   'settings.error.encryptionUnavailable': 'Verschlüsselter Speicher ist auf diesem System nicht verfügbar.',
   'settings.error.accessIncomplete': 'Der Zugang für „{label}“ ist unvollständig (z. B. API-Schlüssel oder Server-URL).',
   'settings.error.modelsNotSaved': 'Anbieter und Modell-Einträge konnten nicht gespeichert werden. Die UI-Einstellungen wurden nicht geändert.',
+  'settings.error.historyBudget': '„{value}“ ist kein Budget zwischen 4.000 und 2.000.000 Zeichen.',
+  'settings.error.historyBudgetNoChat': 'Das Budget ließ sich nicht setzen: Es ist kein Chat offen.',
   'settings.error.reasoningLevel': 'Das aktuelle Modell nimmt das Reasoning-Level „{level}“ nicht.',
   'settings.error.reasoningNoChat': 'Das Reasoning-Level ließ sich nicht setzen: Es ist kein Chat offen.',
   'settings.error.uiNotSaved.rollbackFailed': 'Die UI-Einstellungen konnten nicht gespeichert werden. Anbieter und Modell-Einträge waren bereits gespeichert; ihre Rücknahme ist fehlgeschlagen oder wurde wegen zwischenzeitlicher Änderungen ausgelassen. Öffne die Einstellungen erneut und prüfe sie.',
@@ -2486,6 +2500,17 @@ module.exports = {
   'usage.taskKind.failed': 'Die Art ließ sich nicht speichern. Versuch es noch einmal.',
 
   // ── Context breakdown (token panel) ────────────────────────────────────────
+  'context.budget.heading': 'Budget für den Verlauf',
+  'context.budget.meter': '{used} von {budget}',
+  'context.budget.meter.label': 'Budget für den Verlauf: {used} von {budget} belegt',
+  'context.budget.steps.label': 'Budget für den Verlauf',
+  'context.budget.step.label': '{tokens} für den Verlauf',
+  'context.budget.hint': 'Gilt für diesen Chat, ab der nächsten Anfrage. Ist das Budget voll, bleiben die ältesten Nachrichten zurück — der Chat selbst behält jede von ihnen.',
+  'context.budget.left.one': '{count} Nachricht blieb in der letzten Anfrage zurück.',
+  'context.budget.left.other': '{count} Nachrichten blieben in der letzten Anfrage zurück.',
+  'context.budget.shortened.one': '{count} früheres Tool-Ergebnis wurde gekürzt.',
+  'context.budget.shortened.other': '{count} frühere Tool-Ergebnisse wurden gekürzt.',
+  'context.budget.failed': 'Das Budget ließ sich nicht setzen.',
   'context.title': 'Kontextfenster der letzten Anfrage',
   'context.sum': '{prompt} Tokens Prompt · {completion} Tokens Antwort',
   'context.cached': 'davon {count} aus dem Cache',

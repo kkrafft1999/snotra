@@ -13,10 +13,10 @@
 import contracts from '../generated/contracts.js';
 import { dismissOnFocusLeave, dismissOnOutsideClick } from '../utils/helpers.js';
 import { getLocale, onLocaleChange, t } from '../i18n.js';
-import { formatTokensShort } from '../utils/token-format.js';
+import { formatTokensCompact, formatTokensShort } from '../utils/token-format.js';
 import { INJECTION_ICON_HTML } from '../chat/injectionFlags.js';
 
-const { normalizeContextBreakdown, groupContextParts } = contracts;
+const { normalizeContextBreakdown, groupContextParts, historyBudgetTokens } = contracts;
 
 // Separators and the space before the percent sign differ between the two
 // languages, so the formatters follow the interface language (#290).
@@ -129,6 +129,7 @@ export function initTokenBreakdownPanel({
   getState,
   onOpenSkillSettings,
   onOpen,
+  onSetBudget,
 } = {}) {
   let open = false;
   // True while render() rebuilds the panel: the focused node goes away for a
@@ -301,6 +302,9 @@ export function initTokenBreakdownPanel({
       renderEmpty(
         usage.prompt > 0 ? t('context.empty.noBreakdown') : t('context.empty.noRequest')
       );
+      // The budget can be set before the first request as well — that is when
+      // a long session is worth preparing for (#1555).
+      panel.appendChild(renderBudget(null, state?.budget));
       return;
     }
 
@@ -316,6 +320,108 @@ export function initTokenBreakdownPanel({
         breakdown.scaled ? t('context.note.scaled') : t('context.note.estimated')
       )
     );
+
+    panel.appendChild(renderBudget(breakdown.budget, state?.budget));
+  }
+
+  /**
+   * How much history goes out per request, and the steps to change it
+   * (#1555). The meter describes the last request, the steps the chat: a step
+   * chosen here applies to the next one.
+   *
+   * @param {{ chars: number, usedChars: number, share: number, level: string,
+   *   dropped: number, shortened: number }|null|undefined} fill
+   * @param {{ chars?: number|null, prefChars?: number|null, steps?: number[] }|null|undefined} setting
+   */
+  function renderBudget(fill, setting) {
+    const box = el('div', 'token-breakdown__budget');
+    const head = el('h3', 'token-breakdown__budget-head', t('context.budget.heading'));
+    head.id = 'chat-token-budget-head';
+    box.appendChild(head);
+
+    const room = Number(setting?.chars) || Number(fill?.chars) || Number(setting?.prefChars) || 0;
+    if (fill) {
+      const track = el('span', 'token-breakdown__budget-track');
+      const bar = el('i', `token-breakdown__budget-fill token-breakdown__budget-fill--${fill.level}`);
+      // A sliver even for a nearly empty budget: a bar of zero width reads as
+      // "no bar", and the figure below it would stand without its picture.
+      bar.style.width = `${Math.max(2, Math.round(fill.share * 100))}%`;
+      track.appendChild(bar);
+      const meter = el('div', 'token-breakdown__budget-meter');
+      meter.appendChild(track);
+      box.appendChild(meter);
+      const legend = el('p', 'token-breakdown__budget-legend', t('context.budget.meter', {
+        used: formatTokensCompact(historyBudgetTokens(fill.usedChars)),
+        budget: formatTokensCompact(historyBudgetTokens(fill.chars)),
+      }));
+      box.appendChild(legend);
+    }
+
+    const steps = Array.isArray(setting?.steps) ? setting.steps : [];
+    if (steps.length > 0 && typeof onSetBudget === 'function') {
+      const group = el('div', 'token-breakdown__budget-steps');
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-labelledby', head.id);
+      for (const chars of steps) {
+        const tokens = formatTokensCompact(historyBudgetTokens(chars));
+        const button = el('button', 'token-breakdown__budget-step', tokens);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', room === chars ? 'true' : 'false');
+        button.setAttribute('aria-label', t('context.budget.step.label', { tokens }));
+        button.addEventListener('click', () => void chooseBudget(chars).catch(() => {
+          // chooseBudget answers in the panel itself; a rejection reaching
+          // here would be a fault in it, and there is no second place to say it.
+        }));
+        group.appendChild(button);
+      }
+      box.appendChild(group);
+    }
+
+    box.appendChild(el('p', 'token-breakdown__budget-hint', t('context.budget.hint')));
+    if (fill?.dropped > 0) {
+      box.appendChild(el('p', 'token-breakdown__budget-left', t(
+        fill.dropped === 1 ? 'context.budget.left.one' : 'context.budget.left.other',
+        { count: tokenFormatter().format(fill.dropped) }
+      )));
+    }
+    if (fill?.shortened > 0) {
+      box.appendChild(el('p', 'token-breakdown__budget-left', t(
+        fill.shortened === 1 ? 'context.budget.shortened.one' : 'context.budget.shortened.other',
+        { count: tokenFormatter().format(fill.shortened) }
+      )));
+    }
+    const status = el('p', 'token-breakdown__budget-status');
+    status.id = 'chat-token-budget-status';
+    status.setAttribute('role', 'status');
+    status.hidden = true;
+    box.appendChild(status);
+    return box;
+  }
+
+  /**
+   * A step applies at once. Refused, the panel says so and stays as it is —
+   * no choice without an answer, like the reasoning level (#727).
+   *
+   * @param {number} chars
+   */
+  async function chooseBudget(chars) {
+    let ok = false;
+    try {
+      ok = await onSetBudget?.(chars);
+    } catch {
+      // Every way of not getting through reads the same from here, and the
+      // line below says so; main has the reason.
+      ok = false;
+    }
+    if (ok) {
+      render();
+      return;
+    }
+    const status = panel.querySelector('#chat-token-budget-status');
+    if (status) {
+      status.textContent = t('context.budget.failed');
+      status.hidden = false;
+    }
   }
 
   function openPanel() {

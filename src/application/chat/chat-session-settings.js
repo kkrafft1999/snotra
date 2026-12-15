@@ -50,6 +50,7 @@ const {
   DEFAULT_TOOL_PERMISSION_MODE,
 } = require('../../shared/contracts/tool-permissions');
 const {
+  chatHistoryBudgetForStore,
   chatModelPresetIdForStore,
   chatToolPermissionModeForStore,
   chatReasoningEffortForStore,
@@ -68,6 +69,7 @@ const {
  * @property {string} [modelPresetId]
  * @property {string} [toolPermissionMode]
  * @property {string} [reasoningEffort]
+ * @property {number} [historyBudgetChars]
  * @property {import('../../shared/contracts/chat-configuration').ChatConfigOverrides|null} [configOverrides]
  */
 
@@ -97,7 +99,8 @@ const MAX_REMEMBERED_CHATS = 500;
  * @property {(fn: () => Promise<unknown>) => Promise<unknown>} withChatHistoryLock
  * @property {(id: string, patch: Record<string, unknown>) => Promise<boolean>} patchSession
  * @property {(id: string) => Promise<{ modelPresetId?: unknown, toolPermissionMode?: unknown,
- *   reasoningEffort?: unknown, configOverrides?: unknown } | null>} getSessionMeta
+ *   reasoningEffort?: unknown, historyBudgetChars?: unknown,
+ *   configOverrides?: unknown } | null>} getSessionMeta
  */
 
 /**
@@ -148,6 +151,12 @@ function createChatSessionSettings({
   let currentChatId = null;
   /** @type {Map<string, RememberedSettings>} */
   const remembered = new Map();
+  /**
+   * The budget a chat has in the store, `null` for one that has none (#1555).
+   * Read once per chat instead of on every send.
+   * @type {Map<string, number|null>}
+   */
+  const storedBudgets = new Map();
   /**
    * The mode a chat had when it left the screen (#320). The store only ever
    * holds the visible chat's mode; a run that goes on in the background keeps
@@ -256,6 +265,8 @@ function createChatSessionSettings({
       if (mode) out.toolPermissionMode = mode;
       const level = chatReasoningEffortForStore(session.reasoningEffort);
       if (level) out.reasoningEffort = level;
+      const budget = chatHistoryBudgetForStore(session.historyBudgetChars);
+      if (budget) out.historyBudgetChars = budget;
       return out;
     } catch {
       return {};
@@ -515,6 +526,57 @@ function createChatSessionSettings({
   }
 
   /**
+   * The budget chosen for the chat on screen (#1555). Main has clamped it to
+   * the bounds the preference has; here it is only kept.
+   *
+   * @param {unknown} rawChars
+   */
+  async function rememberHistoryBudget(rawChars) {
+    return currentChatId ? rememberHistoryBudgetFor(currentChatId, rawChars) : false;
+  }
+
+  /**
+   * The budget for one chat, on screen or not — one not saved yet included:
+   * its first save takes the budget along.
+   *
+   * @param {unknown} rawChatId
+   * @param {unknown} rawChars
+   */
+  async function rememberHistoryBudgetFor(rawChatId, rawChars) {
+    const chatId = normalizeChatId(rawChatId);
+    const chars = chatHistoryBudgetForStore(rawChars);
+    if (!chatId || !chars) return false;
+    rememberLocal(chatId, { historyBudgetChars: chars });
+    storedBudgets.delete(chatId);
+    storedBudgets.set(chatId, chars);
+    dropOldest(storedBudgets, MAX_REMEMBERED_CHATS);
+    await persist(chatId, { historyBudgetChars: chars });
+    return true;
+  }
+
+  /**
+   * The chat's own budget in characters, or `null` when it has none; without
+   * `chatId`, the chat on screen's. A run that goes on in the background
+   * answers with its own, like the reasoning level.
+   *
+   * @param {unknown} [rawChatId]
+   * @returns {Promise<number|null>}
+   */
+  async function historyBudgetFor(rawChatId) {
+    const chatId = normalizeChatId(rawChatId) || currentChatId;
+    if (!chatId) return null;
+    const local = remembered.get(chatId)?.historyBudgetChars;
+    if (local) return local;
+    const known = storedBudgets.get(chatId);
+    if (known !== undefined) return known;
+    const stored = (await readStoredValues(chatId)).historyBudgetChars ?? null;
+    storedBudgets.delete(chatId);
+    storedBudgets.set(chatId, stored);
+    dropOldest(storedBudgets, MAX_REMEMBERED_CHATS);
+    return stored;
+  }
+
+  /**
    * @param {string} chatId
    * @param {string|null} level
    */
@@ -658,6 +720,7 @@ function createChatSessionSettings({
     remembered.delete(chatId);
     backgroundModes.delete(chatId);
     storedLevels.delete(chatId);
+    storedBudgets.delete(chatId);
     storedOverrides.delete(chatId);
     if (currentChatId === chatId) currentChatId = null;
   }
@@ -669,6 +732,9 @@ function createChatSessionSettings({
     rememberReasoningEffort,
     rememberReasoningEffortFor,
     reasoningEffortFor,
+    rememberHistoryBudget,
+    rememberHistoryBudgetFor,
+    historyBudgetFor,
     configOverridesFor,
     acceptConfigProposal,
     declineConfigProposal: declineConfigProposalFor,

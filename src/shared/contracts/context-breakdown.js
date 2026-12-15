@@ -57,6 +57,7 @@ const { normalizeCovertSignals } = require('./injection-flag');
  * @property {number} estimatedTokens  the sum of the estimates
  * @property {boolean} scaled  whether the rows were scaled to `promptTokens`
  * @property {number} total
+ * @property {ContextBudget|null} budget  what it cost against its budget (#1555)
  * @property {ContextPartRow[]} parts
  */
 
@@ -335,6 +336,90 @@ function createContextPart({
 }
 
 /**
+ * The yardstick the history budget is kept in (#169, #1555): it is counted in
+ * characters, and four of them stand for a token wherever a figure is shown.
+ * Deliberately not one of the tokenizer profiles above — those weigh what a
+ * provider charges for a prompt, this one is the app's own measure of how
+ * much history fits, and the windowing uses it for every provider alike.
+ */
+const HISTORY_BUDGET_CHARS_PER_TOKEN = 4;
+
+/**
+ * Tokens of a figure the budget is counted in.
+ *
+ * @param {unknown} chars
+ */
+function historyBudgetTokens(chars) {
+  const value = Number(chars);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.round(value / HISTORY_BUDGET_CHARS_PER_TOKEN);
+}
+
+/**
+ * From where on the counter says the budget is filling up (#1555). The share
+ * is measured in characters — the yardstick the windowing itself uses — not
+ * in the provider's tokens, which count the same prompt differently.
+ */
+const HISTORY_BUDGET_WARN_SHARE = 0.75;
+const HISTORY_BUDGET_CRITICAL_SHARE = 0.9;
+
+/**
+ * Which step a fill belongs to (#1555): `ok`, `warn` from 75 %, `critical`
+ * from 90 %. One place for it, so the counter, its accessible name and the
+ * panel's meter never disagree.
+ *
+ * @param {unknown} usedChars
+ * @param {unknown} budgetChars
+ * @returns {'ok'|'warn'|'critical'}
+ */
+function historyBudgetLevel(usedChars, budgetChars) {
+  const used = Number(usedChars);
+  const budget = Number(budgetChars);
+  if (!Number.isFinite(used) || !Number.isFinite(budget) || budget <= 0) return 'ok';
+  const share = used / budget;
+  if (share >= HISTORY_BUDGET_CRITICAL_SHARE) return 'critical';
+  if (share >= HISTORY_BUDGET_WARN_SHARE) return 'warn';
+  return 'ok';
+}
+
+/**
+ * What a request cost against the budget it ran under (#1555), in characters:
+ * how much room there was and how much of it the request filled.
+ *
+ * `dropped` and `shortened` say what the windowing had to leave out for the
+ * turn this request belongs to — messages cut from the front when it was put
+ * together, tool outputs of earlier rounds replaced by their placeholder as
+ * the rounds went on. They describe the turn, not only its last round, which
+ * is what someone wondering where the conversation went is asking about.
+ * `null` for a round that reports none of it.
+ *
+ * @typedef {Object} ContextBudget
+ * @property {number} chars
+ * @property {number} usedChars
+ * @property {number} share       usedChars / chars, capped at 1
+ * @property {'ok'|'warn'|'critical'} level
+ * @property {number} dropped     messages left out when the turn was built
+ * @property {number} shortened   tool outputs replaced during the turn
+ *
+ * @param {unknown} raw
+ * @returns {ContextBudget|null}
+ */
+function normalizeContextBudget(raw) {
+  if (!isRecord(raw)) return null;
+  const chars = toCount(raw.chars);
+  if (chars === 0) return null;
+  const usedChars = toCount(raw.usedChars);
+  return {
+    chars,
+    usedChars,
+    share: Math.min(1, usedChars / chars),
+    level: historyBudgetLevel(usedChars, chars),
+    dropped: toCount(raw.dropped),
+    shortened: toCount(raw.shortened),
+  };
+}
+
+/**
  * Verteilt die echte Gesamtzahl auf die Bausteine.
  *
  * Ohne echte Zahl (`promptTokens === 0`, etwa bei einem Anbieter ohne Usage)
@@ -349,10 +434,11 @@ function createContextPart({
  * Block „Tool-Definitionen" bei OpenAI rund 80 % zu viel Gewicht, und Verlauf
  * und Skills entsprechend zu wenig.
  *
- * @param {{ parts?: Array<ContextPartInput>, promptTokens?: number, tokenizerProfile?: string }} [input]
+ * @param {{ parts?: Array<ContextPartInput>, promptTokens?: number, tokenizerProfile?: string,
+ *   budget?: unknown }} [input]
  * @returns {ContextBreakdown}
  */
-function createContextBreakdown({ parts = [], promptTokens = 0, tokenizerProfile = '' } = {}) {
+function createContextBreakdown({ parts = [], promptTokens = 0, tokenizerProfile = '', budget = null } = {}) {
   const usable = (Array.isArray(parts) ? parts : [])
     .map((part) => createContextPart(part))
     .filter((part) => part.chars > 0);
@@ -399,6 +485,7 @@ function createContextBreakdown({ parts = [], promptTokens = 0, tokenizerProfile
     estimatedTokens: estimatedTotal,
     scaled,
     total,
+    budget: normalizeContextBudget(budget),
     parts: rows.map((part) => ({
       ...part,
       share: total > 0 ? part.tokens / total : 0,
@@ -436,6 +523,7 @@ function normalizeContextBreakdown(raw) {
     estimatedTokens,
     scaled,
     total,
+    budget: normalizeContextBudget(raw.budget),
     parts: rows,
   };
 }
@@ -473,6 +561,12 @@ module.exports = {
   CONTEXT_CONTENT_KINDS,
   CHARS_PER_TOKEN,
   CHARS_PER_TOKEN_PROFILES,
+  HISTORY_BUDGET_CHARS_PER_TOKEN,
+  HISTORY_BUDGET_WARN_SHARE,
+  HISTORY_BUDGET_CRITICAL_SHARE,
+  historyBudgetTokens,
+  historyBudgetLevel,
+  normalizeContextBudget,
   DEFAULT_CHARS_PER_TOKEN_PROFILE,
   charsPerTokenProfile,
   estimateTokensFromChars,

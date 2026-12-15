@@ -303,6 +303,7 @@ function createSettingsPresentationService({ providerCatalog, defaultProviderId,
    *   apiKeyDecryptable?: ApiKeyDecryptable,
    *   locale?: unknown,
    *   reasoning?: { level?: string|null, levels?: string[], defaultLevel?: string|null }|null,
+   *   historyBudget?: { chars?: number|null, prefChars?: number|null, steps?: number[] }|null,
    * }} input
    */
   function buildLlmStateDto({
@@ -312,6 +313,7 @@ function createSettingsPresentationService({ providerCatalog, defaultProviderId,
     apiKeyDecryptable,
     locale,
     reasoning,
+    historyBudget,
   }) {
     const say = createTranslator(locale).message;
     const active = config.activeProvider || defaultProviderId;
@@ -341,6 +343,14 @@ function createSettingsPresentationService({ providerCatalog, defaultProviderId,
         level: reasoning?.level || null,
         levels: Array.isArray(reasoning?.levels) ? [...reasoning.levels] : [],
         defaultLevel: reasoning?.defaultLevel || null,
+      },
+      // How much history the chat on screen sends per request, and the steps
+      // the panel at the token counter offers (#1555). Without steps there is
+      // nothing to choose from, and the panel draws none.
+      historyBudget: {
+        chars: Number(historyBudget?.chars) || null,
+        prefChars: Number(historyBudget?.prefChars) || null,
+        steps: Array.isArray(historyBudget?.steps) ? [...historyBudget.steps] : [],
       },
       presets,
       providers: providerViews,

@@ -497,6 +497,7 @@ const chatStream = initChatStream({
   activeImageFormats: () => modelPicker.activeImageFormats(),
   syncLiveDot: () => modelPicker.syncLiveDot(),
   syncChatTitle: () => modelPicker.syncChatTitle(),
+  refreshLlmState: () => modelPicker.refreshLLMState(),
   onWorkspaceFileWritten: (relativePath, chatId, change) => {
     mentionAutocomplete.invalidate();
     // Marked before the redraw, so the new row is drawn with its mark (#347),

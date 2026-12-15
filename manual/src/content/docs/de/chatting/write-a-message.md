@@ -58,6 +58,20 @@ Ist der Live-Text nicht zu haben — weil ein Netzwerk die Verbindung sperrt, zu
 
 Neben dem Senden-Knopf zeigt das Eingabefeld die Größe der letzten Anfrage in Tokens: alles, was das Modell bekommen hat — das Gespräch, die Anweisungen, die Beschreibungen der Tools. Ein Klick darauf zeigt, woraus sie besteht: jeden Skill, die Tools, den Rest der Anweisungen und das Gespräch. Die Summe ist die Zahl des Anbieters; die Teile sind geschätzt.
 
+## Entscheiden, wie viel vom Gespräch mitreist
+
+[seit 1.38] Nicht jede Nachricht eines langen Chats geht mit jeder Anfrage hinaus. Snotra hält dafür ein Budget, und ist es voll, bleiben die ältesten Nachrichten zurück — der Chat selbst behält jede von ihnen, nur die Anfrage wird kleiner.
+
+Der Zähler sagt, wie voll das Budget ist: *25 K / 50 K*. Ab drei Vierteln wechselt er die Farbe und sagt, dass es knapp wird; ab neun Zehnteln sagt er, dass die ältesten Nachrichten wegfallen.
+
+1. Klick auf den Zähler. Unter der Aufschlüsselung steht *Budget für den Verlauf*, mit einem Balken für die letzte Anfrage.
+2. Wähl eine Stufe. Klein ist für ein Modell auf deinem eigenen Rechner, das einen langen Prompt langsam liest; die größeren Stufen sind für eine lange Sitzung mit einem Cloud-Modell.
+3. Die Stufe gilt für diesen Chat, ab der nächsten Anfrage. Nichts, was schon draußen war, geht noch einmal hinaus.
+
+Ein Chat, für den du nie ein Budget gesetzt hast, folgt dem Standard: einem kleineren für ein Modell auf dem eigenen Rechner, einem größeren für einen Anbieter im Netz. Eine eigene Zahl für alle Chats setzt du in `ui-preferences.json`; siehe [Dateien und Ordner](../../reference/files-and-folders/).
+
+Ein größeres Budget heißt ein größerer Prompt, und ein größerer Prompt kostet bei einem Cloud-Anbieter mehr: [Sehen, was ein Chat kostet](../chat-cost/).
+
 ## Wenn es nicht klappt
 
 - **Der Senden-Knopf bleibt gesperrt.** Es ist kein Modell angebunden, oder dem angebundenen fehlt sein Schlüssel: siehe [Ein Modell anbinden](../../getting-started/connect-a-model/).
