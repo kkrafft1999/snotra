@@ -482,6 +482,7 @@ test('a confirmed allowance is stored, voids open cards and shows up in the stat
     readPaths: [],
     trustd: true,
     credentials: [],
+    variables: [],
   }]);
   assert.equal(state.platform, 'darwin');
   assert.equal(state.homeDir, '/Users/u');

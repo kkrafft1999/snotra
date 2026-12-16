@@ -23,6 +23,14 @@
  *                name and the id its value is stored under — never the
  *                value, which main keeps encrypted next to the allowances
  *                and decrypts only for a run that matches.
+ * - `variables`  environment variables whose values are no secret (#1554):
+ *                name and value, both in plain sight, set for a run this
+ *                allowance applies to. They exist to point a program at a
+ *                path it needs — `TMPDIR` into the project folder, a cache
+ *                or configuration directory into a folder the allowance
+ *                grants — which a run cannot do for itself: written in front
+ *                of the command, the assignment makes the line a compound
+ *                one and the allowance stops applying.
  * - `script`     set when the allowed file is a helper script rather than a
  *                program (#1418): the interpreter that runs it and the
  *                SHA-256 of the file as the user confirmed it. A run of the
@@ -43,6 +51,10 @@ const { isRecord } = require('../runtime/is-record');
  * @property {string} name  the environment variable, e.g. `GH_TOKEN`
  * @property {string} id    where its value is stored; a new value gets a new id
  *
+ * @typedef {Object} AllowanceVariable
+ * @property {string} name   the environment variable, e.g. `TMPDIR`
+ * @property {string} value  what it is set to; `./…` means the project folder (#1554)
+ *
  * @typedef {Object} AllowanceScript
  * @property {string} interpreter  absolute path of the program that runs the script
  * @property {string} sha256       the file's fingerprint as confirmed, lower-case hex
@@ -54,6 +66,7 @@ const { isRecord } = require('../runtime/is-record');
  * @property {string[]} readPaths   folders and files it may read (#1538)
  * @property {boolean} trustd
  * @property {AllowanceCredential[]} credentials
+ * @property {AllowanceVariable[]} variables  plain environment variables (#1554)
  * @property {AllowanceScript} [script]  only for a helper script (#1418)
  */
 
@@ -66,6 +79,10 @@ const PROGRAM_ALLOWANCE_LIMITS = Object.freeze({
   MAX_INPUT_CHARS: 4000,
   MAX_CREDENTIALS: 5,
   MAX_CREDENTIAL_NAME_CHARS: 64,
+  // Plain variables (#1554): as many as there are credentials, and a value
+  // long enough for a path but not for a file's worth of content.
+  MAX_VARIABLES: 5,
+  MAX_VARIABLE_VALUE_CHARS: 1024,
   // The same lower bound as the masking of Snotra's own secrets: a shorter
   // value turns up in any output by chance and could not be masked.
   MIN_SECRET_CHARS: 8,
@@ -91,22 +108,47 @@ const CREDENTIAL_VALUE_PROBLEMS = Object.freeze({
   INVALID: 'invalid',
 });
 
+/** Why a plain variable's value is refused (#1554). */
+const VARIABLE_VALUE_PROBLEMS = Object.freeze({
+  EMPTY: 'empty',
+  LONG: 'long',
+  /** A line break or a NUL: no environment variable can carry it. */
+  INVALID: 'invalid',
+});
+
 const CREDENTIAL_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const CREDENTIAL_ID = /^[A-Za-z0-9-]{8,64}$/;
 
 /**
- * Variables a credential must not replace, compared in upper case: what the
- * shell and the sandbox set for every run, and what decides how a shell
- * starts. The sandbox's own variables win anyway; refusing them here says so
- * before the user wonders why a run did not get the value.
+ * Variables no allowance may set, compared in upper case: what decides which
+ * program a line starts, where it finds its libraries, who it is, and which
+ * proxy it goes through. Snotra's own sandbox variables are not among them —
+ * see `REDIRECTABLE_NAMES` below.
  */
-const RESERVED_CREDENTIAL_NAMES = new Set([
-  'PATH', 'HOME', 'SHELL', 'USER', 'LOGNAME', 'PWD', 'OLDPWD', 'TMPDIR', 'TMP', 'TEMP',
+const RESERVED_ALLOWANCE_NAMES = new Set([
+  'PATH', 'HOME', 'SHELL', 'USER', 'LOGNAME', 'PWD', 'OLDPWD',
   'IFS', 'ENV', 'BASH_ENV', 'ZDOTDIR', 'CDPATH',
   'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'FTP_PROXY', 'GRPC_PROXY',
-  'SSH_AUTH_SOCK', 'XDG_CACHE_HOME', 'PIP_CACHE_DIR', 'NPM_CONFIG_CACHE',
+  'SSH_AUTH_SOCK',
 ]);
 const RESERVED_CREDENTIAL_PREFIXES = ['DYLD_', 'LD_', 'SNOTRA_'];
+
+/**
+ * What the sandbox sets for every run and a plain variable may point
+ * somewhere else (#1554): the run's temp directory and the caches redirected
+ * into it. A redirect is the point of the whole feature — `TMPDIR` into the
+ * project folder, a cache into a folder the allowance grants — so these are
+ * allowed as a variable, with the dialog saying what it means. As a
+ * *credential* they stay refused: a path is not a secret, and a secret that
+ * replaced the run's temp directory would be masked out of every message
+ * that mentions it.
+ */
+const REDIRECTABLE_NAMES = new Set([
+  'TMPDIR', 'TMP', 'TEMP', 'TMPPREFIX', 'XDG_CACHE_HOME', 'PIP_CACHE_DIR', 'NPM_CONFIG_CACHE',
+]);
+
+/** Every name a credential must not carry: the hard list and the redirects. */
+const RESERVED_CREDENTIAL_NAMES = new Set([...RESERVED_ALLOWANCE_NAMES, ...REDIRECTABLE_NAMES]);
 
 /**
  * The variable a program's own documentation names for a token. Anything
@@ -216,6 +258,76 @@ function credentialNameProblem(value) {
     return CREDENTIAL_NAME_PROBLEMS.RESERVED;
   }
   return null;
+}
+
+/**
+ * Whether a plain variable's name can be used, and why not (#1554). Same
+ * shape as a credential's, but the names the sandbox sets itself are open:
+ * pointing one somewhere else is what the variable is for.
+ *
+ * @param {unknown} value
+ * @returns {string|null}  one of CREDENTIAL_NAME_PROBLEMS, or null
+ */
+function variableNameProblem(value) {
+  const name = typeof value === 'string' ? value.trim() : '';
+  if (!name) return CREDENTIAL_NAME_PROBLEMS.EMPTY;
+  if (name.length > PROGRAM_ALLOWANCE_LIMITS.MAX_CREDENTIAL_NAME_CHARS || !CREDENTIAL_NAME.test(name)) {
+    return CREDENTIAL_NAME_PROBLEMS.INVALID;
+  }
+  const upper = name.toUpperCase();
+  if (RESERVED_ALLOWANCE_NAMES.has(upper) || RESERVED_CREDENTIAL_PREFIXES.some((prefix) => upper.startsWith(prefix))) {
+    return CREDENTIAL_NAME_PROBLEMS.RESERVED;
+  }
+  return null;
+}
+
+/**
+ * Whether setting this variable takes something the sandbox set for the run
+ * out of its place (#1554) — the dialog says so next to the row.
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isRedirectVariable(value) {
+  return typeof value === 'string' && REDIRECTABLE_NAMES.has(value.trim().toUpperCase());
+}
+
+/**
+ * Whether a plain variable's value can be stored, and why not (#1554).
+ * Spaces around it are not part of it; an empty value is no setting, and a
+ * line break cannot travel in an environment variable.
+ *
+ * @param {unknown} value
+ * @returns {string|null}  one of VARIABLE_VALUE_PROBLEMS, or null
+ */
+function variableValueProblem(value) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) return VARIABLE_VALUE_PROBLEMS.EMPTY;
+  if (/[\0\r\n]/.test(text)) return VARIABLE_VALUE_PROBLEMS.INVALID;
+  if (text.length > PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLE_VALUE_CHARS) return VARIABLE_VALUE_PROBLEMS.LONG;
+  return null;
+}
+
+/**
+ * An allowance's plain variables: valid name and value, each name once, at
+ * most MAX_VARIABLES, sorted by name.
+ *
+ * @param {unknown} value
+ * @returns {AllowanceVariable[]}
+ */
+function normalizeVariables(value) {
+  /** @type {AllowanceVariable[]} */
+  const out = [];
+  for (const raw of Array.isArray(value) ? value : []) {
+    if (!isRecord(raw) || typeof raw.name !== 'string' || typeof raw.value !== 'string') continue;
+    const name = raw.name.trim();
+    const text = raw.value.trim();
+    if (variableNameProblem(name) !== null || variableValueProblem(text) !== null) continue;
+    if (out.some((other) => other.name === name)) continue;
+    out.push({ name, value: text });
+    if (out.length >= PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLES) break;
+  }
+  return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
 /**
@@ -369,6 +481,8 @@ function normalizeProgramAllowance(raw) {
     readPaths: normalizeReadPaths(raw.readPaths),
     trustd: raw.trustd === true,
     credentials: normalizeCredentials(raw.credentials),
+    // Plain variables (#1554): an entry written before them has none.
+    variables: normalizeVariables(raw.variables),
   };
   // A script entry without a usable fingerprint is dropped, never widened (#1418).
   if (raw.script !== undefined && raw.script !== null) {
@@ -402,6 +516,19 @@ function sameScript(a, b) {
  * @returns {AllowanceCredential[]}
  */
 function combineCredentials(base, own) {
+  return [...base.filter((entry) => !own.some((other) => other.name === entry.name)), ...own];
+}
+
+/**
+ * The plain variables of two allowances for one program, added up (#1554):
+ * every variable of either; where both set the same name, the one of `own` —
+ * the workspace's — wins.
+ *
+ * @param {AllowanceVariable[]} base
+ * @param {AllowanceVariable[]} own
+ * @returns {AllowanceVariable[]}
+ */
+function combineVariables(base, own) {
   return [...base.filter((entry) => !own.some((other) => other.name === entry.name)), ...own];
 }
 
@@ -441,7 +568,8 @@ function combinationTooLarge(a, b) {
   return domains.size > PROGRAM_ALLOWANCE_LIMITS.MAX_DOMAINS
     || folders.size > PROGRAM_ALLOWANCE_LIMITS.MAX_WRITE_PATHS
     || reads.size > PROGRAM_ALLOWANCE_LIMITS.MAX_READ_PATHS
-    || combineCredentials(a.credentials, b.credentials).length > PROGRAM_ALLOWANCE_LIMITS.MAX_CREDENTIALS;
+    || combineCredentials(a.credentials, b.credentials).length > PROGRAM_ALLOWANCE_LIMITS.MAX_CREDENTIALS
+    || combineVariables(a.variables || [], b.variables || []).length > PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLES;
 }
 
 /**
@@ -478,6 +606,7 @@ function combineProgramAllowances(globalList, workspaceList) {
       readPaths: [...(base.readPaths || []), ...(own.readPaths || [])],
       trustd: base.trustd || own.trustd,
       credentials: combineCredentials(base.credentials, own.credentials),
+      variables: combineVariables(base.variables || [], own.variables || []),
       ...(own.script ? { script: own.script } : {}),
     }) ?? base;
   }
@@ -493,7 +622,7 @@ function combineProgramAllowances(globalList, workspaceList) {
 function grantsSomething(entry) {
   return !!entry && (entry.domains.length > 0 || entry.writePaths.length > 0
     || (entry.readPaths?.length ?? 0) > 0 || entry.trustd === true
-    || (entry.credentials?.length ?? 0) > 0);
+    || (entry.credentials?.length ?? 0) > 0 || (entry.variables?.length ?? 0) > 0);
 }
 
 /**
@@ -546,6 +675,12 @@ function isNarrowing(previous, next) {
   // An entry written before #1538 has no read folders.
   const readBefore = previous.readPaths || [];
   if (!(next.readPaths || []).every((entry) => readBefore.includes(entry))) return false;
+  // A variable is a value the run gets (#1554): a new one, or another value
+  // under the same name, is as much a widening as a new folder.
+  const variablesBefore = previous.variables || [];
+  if (!(next.variables || []).every((entry) => variablesBefore.some((other) => other.name === entry.name && other.value === entry.value))) {
+    return false;
+  }
   return next.writePaths.every((entry) => previous.writePaths.includes(entry));
 }
 
@@ -554,9 +689,14 @@ module.exports = {
   PROGRAM_ALLOWANCE_SKIP_REASONS,
   CREDENTIAL_NAME_PROBLEMS,
   CREDENTIAL_VALUE_PROBLEMS,
+  VARIABLE_VALUE_PROBLEMS,
   programName,
   credentialNameProblem,
   credentialValueProblem,
+  variableNameProblem,
+  variableValueProblem,
+  isRedirectVariable,
+  normalizeVariables,
   suggestedCredentialName,
   lockedConfigDirVariable,
   lockedConfigDirs,

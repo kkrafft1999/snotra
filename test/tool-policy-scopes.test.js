@@ -124,6 +124,7 @@ test('program allowances: a global and a workspace allowance for the same progra
     readPaths: [],
     trustd: true,
     credentials: [],
+    variables: [],
   });
   const [elsewhere] = await store.readProgramAllowances(OTHER);
   assert.deepEqual(elsewhere.domains, ['api.github.com']);

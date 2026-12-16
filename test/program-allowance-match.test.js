@@ -25,7 +25,7 @@ function make({ sandboxSupported = true, trustdApplies = true, located = '/opt/b
 test('a simple command running the allowed file gets the allowance, with the file\'s absolute path', async () => {
   const result = await make().match({ command: 'gh pr list', cwd: '/ws' });
   assert.equal(result.command, '/opt/bin/gh pr list');
-  assert.deepEqual(result.allowance, { path: '/opt/bin/gh', program: 'gh', domains: ['api.github.com'], writePaths: [], readPaths: [], trustd: true, credentials: [] });
+  assert.deepEqual(result.allowance, { path: '/opt/bin/gh', program: 'gh', domains: ['api.github.com'], writePaths: [], readPaths: [], trustd: true, credentials: [], variables: [] });
 });
 
 test('without a sandbox there is nothing to widen; trustd only where it applies', async () => {

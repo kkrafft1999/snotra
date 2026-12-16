@@ -157,12 +157,13 @@ Often it is a single program that needs more — a tool whose login has to be re
 3. [since 1.26] Under *Applies to*, keep *This workspace* — the usual choice — or choose *All workspaces* for a tool you trust in every folder. Without an open folder, only *All workspaces* is possible; from *All workspaces*, it is chosen already.
 4. Add the *Domains it may reach*, one per line, and under *Folders it may also write in* any folder it keeps its data in. [since 1.37] Under *Folders and files it may read*, add what it has to read outside the project — with *Add folder…* or, for a single file such as a certificate bundle, *Add file…*.
 5. On macOS, tick *Check certificates through macOS* for programs written in Go, such as `gh` and `terraform`, and for `git` and `curl` when they reach a server whose certificate your Mac trusts only through the keychain. It weakens the isolation a little; the dialog says how.
-6. [since 1.28] If the program signs in with a token, add it under *Credentials* — see [Give a program a token](#give-a-program-a-token).
-7. Click *Save* and confirm in the system dialog, which names the folder or says *in any workspace*.
+6. [since 1.38] If the program has to be pointed at a path — its temporary folder, a cache, its configuration — add it under *Environment variables*, see [Point a program at a path](#point-a-program-at-a-path).
+7. [since 1.28] If the program signs in with a token, add it under *Credentials* — see [Give a program a token](#give-a-program-a-token).
+8. Click *Save* and confirm in the system dialog, which names the folder or says *in any workspace*.
 
 Read folders are the one place where a location the sandbox otherwise keeps shut can be opened: a keychain, a tool's own configuration under `~/.config`, a certificate store. Writing there stays refused, and so does reading it for every other run — the opening belongs to this one program. Your home folder and Snotra's own storage, where the keys of your providers are kept, stay closed either way.
 
-The allowance applies only when a command runs that program on its own — without chaining or pipes — and only to the very file you chose, not to a file of the same name in a project. The command may send the program's output into a file at the end of the line, such as `> result.json` or `2> errors.txt`, as long as the file lies in the open folder or is `/dev/null`. That keeps a large output out of the conversation. An allowance that hands over credentials does not apply to a command that redirects into a file: in the conversation Snotra masks them, a file would keep them as they are. The card names the allowance, or says why it does not apply. Where a program has an allowance for all workspaces and one for this workspace, they add up there: every domain, folder to write in, folder to read and credential of either — where both set the same variable, this workspace's.
+The allowance applies only when a command runs that program on its own — without chaining or pipes — and only to the very file you chose, not to a file of the same name in a project. The command may send the program's output into a file at the end of the line, such as `> result.json` or `2> errors.txt`, as long as the file lies in the open folder or is `/dev/null`. That keeps a large output out of the conversation. An allowance that hands over credentials does not apply to a command that redirects into a file: in the conversation Snotra masks them, a file would keep them as they are. The card names the allowance, or says why it does not apply. Where a program has an allowance for all workspaces and one for this workspace, they add up there: every domain, folder to write in, folder to read, credential and environment variable of either — where both set the same variable, this workspace's.
 
 Program allowances made before 1.26 apply in all workspaces, as they did; move one to a single workspace with *Edit* under *All workspaces* and *Applies to*.
 
@@ -232,6 +233,36 @@ The program itself still sees the token, and so does whatever it starts. That is
 - **The answer says the stored token could not be read.** The encrypted storage on this computer no longer opens it, for example after moving your settings to another computer. Enter the token again with *Replace*.
 - **`gh` reaches GitHub, but GitHub refuses.** The token lacks the permission for that repository or action. Widen the token on GitHub, not the allowance.
 - **The dialog refuses the variable.** Names such as `PATH`, `HOME` or the proxy settings are set by the shell or the sandbox and cannot carry a token. Use the name the program documents.
+
+## Point a program at a path
+
+[since 1.38] Some programs need an environment variable to work in the sandbox: a tool that wants its temporary files in the project rather than in the run's own temporary folder, a CLI that looks for its configuration wherever `GLAB_CONFIG_DIR` says, a build that keeps its cache in `CARGO_HOME`. Written in front of the command — `TMPDIR=.agents/tmp glab mr list` — the variable makes the line more than the program, and the allowance no longer applies. Set it on the allowance instead.
+
+### What you need
+
+- A [program allowance](#give-one-program-more-room) for the program.
+- If the variable points outside the project folder: that folder under *Folders it may also write in* of the same allowance, or the sandbox refuses the program's writes there.
+
+### Steps
+
+1. In *Settings › Tools › Security*, open the program's allowance with *Edit*, or add one with *Add program*.
+2. Under *Environment variables*, click *Add variable*.
+3. Type the variable's name under *Variable* and its value under *Value*. A value that starts with `./` means the project folder: `./.agents/tmp` is the folder `.agents/tmp` in whichever workspace the run is in, which is what an allowance for all workspaces needs.
+4. Click *Save* and confirm in the system dialog, which names each variable with its value.
+
+### What happens
+
+- **Only for runs of that program.** A run gets the variables when the allowance applies to it — the same rule as for its folders and credentials. The approval card says which: *It runs with TMPDIR=~/project/.agents/tmp.*
+- **Your value wins.** The sandbox gives every run its own temporary folder in `TMPDIR` and redirects the caches of `pip` and `npm` there. A variable on the allowance takes its place for that program. The dialog says so under the row when you set one of these: `TMPDIR`, `TMP`, `TEMP`, `TMPPREFIX`, `XDG_CACHE_HOME`, `PIP_CACHE_DIR`, `NPM_CONFIG_CACHE`.
+- **Folders are made for you.** A variable whose name says it is a folder — one of those above, or a name ending in `_DIR` or `_HOME` — gets its folder created before the run, as long as it lies in the project folder or in one of the allowance's write folders. Anywhere else nothing is created.
+- **The value is taken as written.** `$HOME` or `~` is not expanded; write the full path, or `./` for the project folder.
+- **Not for secrets.** The value is stored and shown in plain text — in the dialog, in the settings and on the card. A token belongs under [*Credentials*](#give-a-program-a-token).
+
+### If it doesn't work
+
+- **The program cannot write to the folder.** The folder lies outside the project folder and is not one of the allowance's write folders. Add it under *Folders it may also write in*, or point the variable into the project with `./`.
+- **The variable is missing in the run.** The command did more than run the program — a pipe, `&&`, a variable in front — so the allowance did not apply, and the card says so. A `./` value is also left out when no folder is open.
+- **The dialog refuses the variable.** `PATH`, `HOME`, `SHELL`, the proxy settings and every name starting with `DYLD_`, `LD_` or `SNOTRA_` decide how a program starts or where it connects, and cannot be set on an allowance.
 
 ## Keep a host open
 

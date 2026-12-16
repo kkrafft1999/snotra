@@ -404,6 +404,14 @@ function programAllowanceDialog(entry, t, homeDir = '', root = null) {
   if (credentials.length > 0) {
     lines.push(t('permissionDialog.allowance.credentials', { names: credentials.map((credential) => credential.name).join(', ') }));
   }
+  // Plain variables (#1554): with their values — there is nothing secret in
+  // a path, and what it points at is the whole of the decision.
+  const variables = Array.isArray(entry.variables) ? entry.variables : [];
+  if (variables.length > 0) {
+    lines.push(t('permissionDialog.allowance.variables', {
+      variables: variables.map((variable) => `${variable.name}=${tildePath(String(variable.value ?? ''), homeDir)}`).join(', '),
+    }));
+  }
   // A helper script (#1418): what it starts shares the rights, and its content is what was confirmed.
   if (entry.script) lines.push(t('permissionDialog.allowance.script'));
   const program = entry.path.split('/').pop();

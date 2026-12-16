@@ -127,6 +127,8 @@ function createProgramAllowanceMatcher({
       readPaths: entry.readPaths || [],
       trustd: trustdApplies && entry.trustd,
       credentials: entry.credentials.map(({ name: variable, id }) => ({ name: variable, id })),
+      // Plain variables (#1554): name and value, both in plain sight.
+      variables: (entry.variables || []).map(({ name: variable, value }) => ({ name: variable, value })),
       ...(entry.script ? { script: { interpreter: entry.script.interpreter, sha256: entry.script.sha256 } } : {}),
     };
   }
@@ -206,7 +208,8 @@ function createProgramAllowanceMatcher({
    * @param {{ command?: unknown, cwd?: string|null, workspaceRoot?: string|null }} [params]
    * @returns {Promise<null
    *   | {allowance: {path: string, program: string, domains: string[], writePaths: string[], readPaths: string[], trustd: boolean,
-   *      credentials: Array<{name: string, id: string}>, script?: {interpreter: string, sha256: string}},
+   *      credentials: Array<{name: string, id: string}>, variables: Array<{name: string, value: string}>,
+   *      script?: {interpreter: string, sha256: string}},
    *      command: string, entry: ProgramAllowance}
    *   | {skipped: {program: string, reason: string}}>}
    */

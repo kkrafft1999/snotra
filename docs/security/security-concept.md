@@ -1517,6 +1517,40 @@ as `GH_TOKEN` whose value Snotra keeps and hands to the run.
   runs the real `gh` outside the sandbox, so that the token never enters it, is
   the stronger and more expensive alternative named in #1262.
 
+### Revision: plain variables on a program allowance (#1554)
+
+A program sometimes needs a variable to work in the sandbox — `TMPDIR` into
+the project folder, `GLAB_CONFIG_DIR` into a folder the allowance grants. A
+run cannot set one for itself: `TMPDIR=… glab …` is a compound line, and the
+allowance stops applying. An allowance can now carry plain variables, a name
+and a value with nothing secret in them.
+
+- **What may be set.** The hard list of credentials stays refused — `PATH`,
+  `HOME`, `SHELL`, `IFS`, `ENV`, `BASH_ENV`, `ZDOTDIR`, `CDPATH`, the proxy
+  variables, `SSH_AUTH_SOCK`, `DYLD_*`, `LD_*`, `SNOTRA_*`: what decides which
+  program starts, what it loads, and where it connects. What the sandbox sets
+  for every run (`TMPDIR`, `TMP`, `TEMP`, `TMPPREFIX`, `XDG_CACHE_HOME`,
+  `PIP_CACHE_DIR`, `NPM_CONFIG_CACHE`) may be redirected; the dialog says so at
+  the row. As a credential those stay refused.
+- **Where it lands.** Exported inside the sandbox wrapper, after the run's own
+  `TMPDIR`/`TMPPREFIX` and before Snotra's SSH wiring, quoted like every other
+  export: a value is never expanded by the shell, and the SSH route stays
+  Snotra's. A run without isolation gets them in the child's environment.
+- **Paths.** `./…` is resolved against the open folder and dropped when it
+  would climb out of it. A directory variable (the redirect names, `*_DIR`,
+  `*_HOME`) gets its folder created only where the run may write anyway — the
+  project folder, the allowance's own write folders. The write rules are not
+  touched: a variable pointing elsewhere is refused by the sandbox like any
+  other write there.
+- **Visible and confirmed.** A new variable or another value is a widening
+  (`isNarrowing`), confirmed natively with name and value; the card and the
+  settings row show both. The plan's entry key covers them, so a change
+  between card and run voids the approval.
+- **Not covered.** macOS's `mktemp` without a template asks
+  `confstr(_CS_DARWIN_USER_TEMP_DIR)` before it looks at `TMPDIR`, so it writes
+  to `/var/folders/…/T/` whatever `TMPDIR` says — and the sandbox refuses that,
+  as it did before this change.
+
 ### Revision: Git over SSH in the Linux sandbox (#1155)
 
 On macOS the sandbox opens the ssh-agent's socket to a run, so git's SSH can

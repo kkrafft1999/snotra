@@ -844,6 +844,7 @@ function createToolPolicyStore({
             maxDomains: PROGRAM_ALLOWANCE_LIMITS.MAX_DOMAINS,
             maxFolders: PROGRAM_ALLOWANCE_LIMITS.MAX_WRITE_PATHS,
             maxCredentials: PROGRAM_ALLOWANCE_LIMITS.MAX_CREDENTIALS,
+            maxVariables: PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLES,
           }),
         };
       }

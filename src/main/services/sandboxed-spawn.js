@@ -41,6 +41,7 @@ const { quoteArgv, SANDBOX_REASONS } = require('./sandbox-service');
  * @property {string[]} [extraWritePaths]
  * @property {string[]} [extraReadPaths]
  * @property {boolean} [weakerNetworkIsolation]
+ * @property {Record<string, string>} [extraEnv]
  * @property {object|null} [grants]
  * @property {string} [commandId]
  * @property {string} [commandText]
@@ -81,6 +82,7 @@ const PASSTHROUGH = Object.freeze({
  * @param {string} request.runTmp
  * @param {string[]} [request.domains]
  * @param {{writePaths?: string[], readPaths?: string[], trustd?: boolean}|null} [request.allowance]  a program allowance (#408)
+ * @param {Record<string, string>} [request.variables]  its plain variables, resolved for this run (#1554)
  * @param {Object|null} [request.grants]     what the user allowed on a sandbox card (#792)
  * @param {string} [request.commandId]
  * @param {string} [request.commandText]
@@ -98,6 +100,7 @@ async function planSpawn({
   runTmp,
   domains,
   allowance = null,
+  variables = {},
   // What the user allowed on a sandbox card (#792): writable folders and
   // protected paths opened for this run.
   grants = null,
@@ -128,6 +131,9 @@ async function planSpawn({
     // What this one program may read outside the open folder (#1538).
     extraReadPaths: Array.isArray(allowance?.readPaths) ? allowance.readPaths : [],
     weakerNetworkIsolation: allowance?.trustd === true,
+    // Its plain variables (#1554), exported inside the wrapper so they are
+    // not overwritten by what the sandbox sets for every run.
+    extraEnv: variables,
     grants,
     commandId,
     commandText,

@@ -26,8 +26,11 @@ const {
   grantsSomething,
   credentialNameProblem,
   credentialValueProblem,
+  variableNameProblem,
+  variableValueProblem,
   CREDENTIAL_NAME_PROBLEMS,
   CREDENTIAL_VALUE_PROBLEMS,
+  VARIABLE_VALUE_PROBLEMS,
   PROGRAM_ALLOWANCE_LIMITS,
 } = require('../../shared/contracts/program-allowances');
 const { createMessage } = require('../../shared/contracts/message');
@@ -484,6 +487,54 @@ function createProgramAllowances({
   }
 
   /**
+   * The plain variables the dialog sends (#1554): a name and a value, both
+   * checked here the way the dialog checks them, so a refusal names the row
+   * rather than failing the whole save with "invalid".
+   *
+   * @param {unknown} list
+   * @returns {{ok: true, variables: Array<{name: string, value: string}>} | {ok: false, error: Message}}
+   */
+  function prepareVariables(list) {
+    const rows = Array.isArray(list) ? list : [];
+    if (rows.length > PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLES) {
+      return { ok: false, error: createMessage('permissions.allowance.error.tooManyVariables', { max: PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLES }) };
+    }
+    /** @type {Array<{name: string, value: string}>} */
+    const variables = [];
+    for (const raw of rows) {
+      const row = isRecord(raw) ? raw : {};
+      const name = typeof row.name === 'string' ? row.name.trim() : '';
+      const nameProblem = variableNameProblem(name);
+      if (nameProblem === CREDENTIAL_NAME_PROBLEMS.EMPTY) {
+        return { ok: false, error: createMessage('permissions.allowance.error.variableNameEmpty') };
+      }
+      if (nameProblem === CREDENTIAL_NAME_PROBLEMS.RESERVED) {
+        return { ok: false, error: createMessage('permissions.allowance.error.variableNameReserved', { name }) };
+      }
+      if (nameProblem) {
+        return { ok: false, error: createMessage('permissions.allowance.error.credentialNameInvalid', { name: name.slice(0, 80) }) };
+      }
+      if (variables.some((other) => other.name === name)) {
+        return { ok: false, error: createMessage('permissions.allowance.error.credentialNameTwice', { name }) };
+      }
+      const value = typeof row.value === 'string' ? row.value.trim() : '';
+      const valueProblem = variableValueProblem(value);
+      if (valueProblem === VARIABLE_VALUE_PROBLEMS.EMPTY) {
+        return { ok: false, error: createMessage('permissions.allowance.error.variableValueEmpty', { name }) };
+      }
+      if (valueProblem === VARIABLE_VALUE_PROBLEMS.LONG) {
+        return {
+          ok: false,
+          error: createMessage('permissions.allowance.error.variableValueLong', { name, max: PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLE_VALUE_CHARS }),
+        };
+      }
+      if (valueProblem) return { ok: false, error: createMessage('permissions.allowance.error.variableValueInvalid', { name }) };
+      variables.push({ name, value });
+    }
+    return { ok: true, variables };
+  }
+
+  /**
    * The entry the settings dialog wants to store, checked the way main sees
    * the machine: program resolved, every domain a host name, every folder
    * allowed, every credential named and filled (#1262). trustd only exists
@@ -529,6 +580,8 @@ function createProgramAllowances({
     }
     const credentials = prepareCredentials(data.credentials);
     if (!credentials.ok) return credentials;
+    const variables = prepareVariables(data.variables);
+    if (!variables.ok) return variables;
     const entry = normalizeProgramAllowance({
       path: program.path,
       domains: parsed.domains,
@@ -536,11 +589,16 @@ function createProgramAllowances({
       readPaths,
       trustd: platform === 'darwin' && data.trustd === true,
       credentials: credentials.credentials,
+      variables: variables.variables,
       ...(program.script ? { script: program.script } : {}),
     });
     if (!entry) return { ok: false, error: createMessage('permissions.allowance.error.programNotFound', { program: program.path }) };
     // An id the contract does not take would drop a credential quietly.
     if (entry.credentials.length !== credentials.credentials.length) {
+      return { ok: false, error: createMessage('permissions.allowance.error.invalid') };
+    }
+    // The same for a variable the contract refuses (#1554).
+    if (entry.variables.length !== variables.variables.length) {
       return { ok: false, error: createMessage('permissions.allowance.error.invalid') };
     }
     if (!grantsSomething(entry)) {

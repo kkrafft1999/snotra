@@ -1116,6 +1116,7 @@ function createSandboxService({
    * @param {string[]} [request.extraWritePaths]  a program allowance's folders (#408)
    * @param {string[]} [request.extraReadPaths]  a program allowance's read folders (#1538)
    * @param {boolean} [request.weakerNetworkIsolation]  a program allowance's trustd (#408)
+   * @param {Record<string, string>} [request.extraEnv]  a program allowance's plain variables (#1554)
    * @param {{writePaths?: string[], readPaths?: string[], hosts?: string[]} | null} [request.grants]  allowed on a sandbox card (#792)
    * @param {string} [request.commandId]
    * @param {string} [request.commandText]  what the user sees, for violations
@@ -1133,6 +1134,7 @@ function createSandboxService({
     extraWritePaths = [],
     extraReadPaths = [],
     weakerNetworkIsolation = false,
+    extraEnv = {},
     grants = null,
     commandId,
     commandText,
@@ -1172,6 +1174,13 @@ function createSandboxService({
       // zsh writes a here-document's helper file under TMPPREFIX, /tmp/zsh by
       // default, outside anything the run may write (#1418).
       ...(runTmp ? [`export TMPDIR=${quoteArgv([runTmp])}`, `export TMPPREFIX=${quoteArgv([path.join(runTmp, 'zsh')])}`] : []),
+      // A program allowance's own variables (#1554), after the run's temp
+      // directory so a deliberate redirect wins over it, and before the SSH
+      // wiring below, which is Snotra's and stays Snotra's. Quoted like
+      // every other export: a value is a value, never a shell expansion.
+      ...Object.entries(extraEnv || {})
+        .filter(([name, value]) => typeof name === 'string' && name && typeof value === 'string')
+        .map(([name, value]) => `export ${name}=${quoteArgv([value])}`),
       ...(ssh ? [sshEnvExports(ssh)] : []),
       ...(relay ? [sshRelayExports(relay.client)] : []),
       command,

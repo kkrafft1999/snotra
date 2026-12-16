@@ -44,6 +44,7 @@ const { planSpawn } = require('./sandboxed-spawn');
 const { createMessage } = require('../../shared/contracts/message');
 const { expandSecrets } = require('./own-secrets');
 const { lockedConfigDirs } = require('../../shared/contracts/program-allowances');
+const { resolveAllowanceVariables } = require('../../shared/runtime/allowance-variables');
 const { redactOwnSecrets } = require('../../shared/runtime/sensitive-content');
 
 /** @typedef {import('./sandboxed-spawn').SandboxForSpawn} SandboxForSpawn */
@@ -421,6 +422,24 @@ function createShellRunnerService({
       }
     }
     const removeRunTmp = () => (runTmp && fs ? fs.rm(runTmp, { recursive: true, force: true }).catch(() => {}) : undefined);
+    // The allowance's plain variables (#1554): `./…` against the open folder,
+    // and a directory the run may write in exists before it starts — a
+    // `TMPDIR` that is not there is worse than none.
+    const variables = path
+      ? resolveAllowanceVariables(path, {
+        variables: Array.isArray(programAllowance?.variables) ? programAllowance.variables : [],
+        workspaceRoot: typeof workspaceRoot === 'string' ? workspaceRoot : '',
+        writePaths: Array.isArray(programAllowance?.writePaths) ? programAllowance.writePaths : [],
+      })
+      : { env: {}, folders: [], dropped: [] };
+    for (const folder of variables.folders) {
+      try {
+        await fs?.mkdir(folder, { recursive: true });
+      } catch {
+        // Unmade, the variable still points there: the program says what it
+        // could not do, and the sandbox says whether it was refused.
+      }
+    }
     // Every form of the run's credential values (#1262), to mask its output.
     /** @type {string[]} */
     let secrets = [];
@@ -445,6 +464,8 @@ function createShellRunnerService({
         // A program allowance's folders and trustd (#408); its domains are
         // already part of networkDomains.
         allowance: programAllowance,
+        // Its plain variables (#1554), resolved above.
+        variables: variables.env,
         grants: sandboxGrants,
         commandId: `shell-${startedAt.toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
         commandText: line,
@@ -498,7 +519,10 @@ function createShellRunnerService({
         args: target.args,
         cwd: cwd || os.homedir(),
         // The sandbox's own variables come last and win over a credential.
-        env: { ...childEnv(), ...credentialEnv, ...target.env },
+        // An allowance's plain variables (#1554) are set here for a run
+        // without isolation; an isolated one gets them inside the wrapper,
+        // where nothing of the sandbox's overwrites them afterwards.
+        env: { ...childEnv(), ...variables.env, ...credentialEnv, ...target.env },
         stdin,
         maxStdinChars: SHELL_EXECUTION_LIMITS.MAX_STDIN_CHARS,
         maxOutputBytes: SHELL_EXECUTION_LIMITS.MAX_OUTPUT_BYTES,

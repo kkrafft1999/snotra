@@ -1993,8 +1993,9 @@ function createWorkspaceToolRegistry({
         + 'folder and a temporary directory (caches are redirected there), no access to credential '
         + 'stores, and no network except the domains listed in network_domains — pip and npm installs '
         + 'get their registry automatically. Programs the user has given an allowance in Settings '
-        + '(Program allowances) get its domains, folders and token (such as GH_TOKEN for gh) by themselves, but only when the command '
-        + 'runs the program on its own: no chaining, pipes or $. Its output may be redirected at the end '
+        + '(Program allowances) get its domains, folders, token (such as GH_TOKEN for gh) and environment variables (such as TMPDIR) '
+        + 'by themselves, but only when the command runs the program on its own: no chaining, pipes, $ or a VAR=value in front — '
+        + 'a variable the program needs belongs on its allowance, which the user sets. Its output may be redirected at the end '
         + 'of the line into a file of the project folder (> out.json, 2> out.err, 2>&1), which keeps a '
         + 'large output out of the conversation; read or process the file afterwards. A helper script with an allowance '
         + '(such as a skill script that starts several of those programs) gets it the same way, run as '
@@ -2073,6 +2074,8 @@ function createWorkspaceToolRegistry({
               path: allowance.path,
               root: plan?.sandbox?.root || null,
               credentials: Array.isArray(allowance.credentials) ? allowance.credentials : [],
+              // Its plain variables (#1554), as the card showed them.
+              variables: Array.isArray(allowance.variables) ? allowance.variables : [],
               // A helper script (#1418): what it starts may be gh or glab.
               ...(allowance.script ? { script: true } : {}),
             }

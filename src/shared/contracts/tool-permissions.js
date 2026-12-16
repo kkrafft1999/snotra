@@ -1226,7 +1226,8 @@ const ALLOWANCE_SKIP_REASONS = new Set(['compound', 'expansion', 'otherFile', 'r
  * the program allowance that applies; or why it is not isolated.
  *
  * @typedef {{ isolated: true, domains: string[],
- *   allowance?: { program: string, path: string, writePaths: string[], readPaths: string[], trustd: boolean, credentials: string[] },
+ *   allowance?: { program: string, path: string, writePaths: string[], readPaths: string[], trustd: boolean, credentials: string[],
+ *     variables: Array<{ name: string, value: string }> },
  *   allowanceSkipped?: { program: string, reason: string } }
  *   | { isolated: false, reason: string, missing: string[] }} ApprovalIsolation
  */
@@ -1251,6 +1252,12 @@ function sanitizeIsolation(isolation) {
         trustd: allowance.trustd === true,
         // The variables the run gets, by name (#1262); never a value.
         credentials: stringList(allowance.credentials, 5, 64),
+        // Its plain variables (#1554): name and value — nothing secret in them.
+        variables: (Array.isArray(allowance.variables) ? allowance.variables : [])
+          .filter((variable) => isRecord(variable) && typeof variable.name === 'string' && variable.name
+            && typeof variable.value === 'string')
+          .slice(0, 5)
+          .map((variable) => ({ name: variable.name.slice(0, 64), value: variable.value.slice(0, 1024) })),
       };
     }
     const skipped = isolation.allowanceSkipped;
