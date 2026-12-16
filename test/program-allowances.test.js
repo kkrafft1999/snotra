@@ -19,6 +19,7 @@ const {
   grantsSomething,
   programName,
   PROGRAM_ALLOWANCE_LIMITS,
+  PROGRAM_ALLOWANCE_SKIP_REASONS,
 } = require('../src/shared/contracts/program-allowances');
 const { parseSimpleCommand } = require('../src/shared/runtime/simple-command');
 const { resolveRunDomains } = require('../src/shared/runtime/sandbox-domains');
@@ -45,6 +46,7 @@ test('an entry keeps only an absolute program path, host names and absolute fold
       readPaths: ['/Users/u/Library/Keychains'],
       trustd: false,
       credentials: [],
+      variables: [],
     },
   );
   assert.equal(normalizeProgramAllowance({ path: 'ms-todo-cli' }), null);
@@ -280,6 +282,7 @@ test('an entry from the dialog is checked in full; trustd only exists on macOS',
       readPaths: [],
       trustd: true,
       credentials: [],
+      variables: [],
     });
     assert.equal((await makeService(fx, { platform: 'linux' }).prepareEntry(raw)).entry.trustd, false);
     const error = async (patch) => (await makeService(fx).prepareEntry({ ...raw, ...patch })).error?.key;
@@ -291,6 +294,44 @@ test('an entry from the dialog is checked in full; trustd only exists on macOS',
     assert.equal(await error({ readPaths: ['/nope/not/here'] }), 'permissions.allowance.error.readMissing');
     assert.equal(await error({ domains: [], writePaths: [], readPaths: [], trustd: false }), 'permissions.allowance.error.empty');
     assert.equal(await error({ program: 'nope' }), 'permissions.allowance.error.programNotFound');
+  } finally {
+    await removeTempDir(fx.root);
+  }
+});
+
+test('variables from the dialog are checked row by row and stored with the entry (#1554)', posixOnly, async () => {
+  const fx = await makeFixture();
+  try {
+    const raw = { program: 'ms-todo-cli', domains: ['graph.microsoft.com'], variables: [{ name: ' TMPDIR ', value: ' ./.agents/tmp ' }] };
+    const prepared = await makeService(fx).prepareEntry(raw);
+    assert.deepEqual(prepared.entry.variables, [{ name: 'TMPDIR', value: './.agents/tmp' }]);
+    // A variable alone is enough for an allowance.
+    assert.equal((await makeService(fx).prepareEntry({ program: 'ms-todo-cli', variables: [{ name: 'GOFLAGS', value: '-mod=mod' }] })).ok, true);
+    const error = async (variables) => (await makeService(fx).prepareEntry({ ...raw, variables })).error;
+    assert.equal((await error([{ name: 'PATH', value: '/evil' }])).key, 'permissions.allowance.error.variableNameReserved');
+    assert.equal((await error([{ name: 'DYLD_INSERT_LIBRARIES', value: '/x.dylib' }])).key, 'permissions.allowance.error.variableNameReserved');
+    assert.equal((await error([{ name: '', value: 'x' }])).key, 'permissions.allowance.error.variableNameEmpty');
+    assert.equal((await error([{ name: 'A', value: 'x' }, { name: 'A', value: 'y' }])).key, 'permissions.allowance.error.credentialNameTwice');
+    assert.equal((await error([{ name: 'TMPDIR', value: '  ' }])).key, 'permissions.allowance.error.variableValueEmpty');
+    assert.equal((await error([{ name: 'TMPDIR', value: 'a\nb' }])).key, 'permissions.allowance.error.variableValueInvalid');
+    assert.equal((await error([{ name: 'TMPDIR', value: 'x'.repeat(2000) }])).key, 'permissions.allowance.error.variableValueLong');
+    const many = Array.from({ length: 6 }, (_, i) => ({ name: `V${i}`, value: 'x' }));
+    assert.equal((await error(many)).key, 'permissions.allowance.error.tooManyVariables');
+  } finally {
+    await removeTempDir(fx.root);
+  }
+});
+
+test('a matching command carries the allowance\'s variables to the run (#1554)', posixOnly, async () => {
+  const fx = await makeFixture();
+  try {
+    const variables = [{ name: 'TMPDIR', value: './.agents/tmp' }];
+    const entry = { path: fx.tool, domains: ['graph.microsoft.com'], writePaths: [], readPaths: [], trustd: false, credentials: [], variables };
+    const matched = await makeService(fx, { allowances: [entry] }).match({ command: 'ms-todo-cli lists', cwd: fx.project });
+    assert.deepEqual(matched.allowance.variables, variables);
+    // Written in front of the command, the variable makes the line compound.
+    const inline = await makeService(fx, { allowances: [entry] }).match({ command: 'TMPDIR=x ms-todo-cli lists', cwd: fx.project });
+    assert.equal(inline.skipped?.reason, PROGRAM_ALLOWANCE_SKIP_REASONS.COMPOUND);
   } finally {
     await removeTempDir(fx.root);
   }
@@ -330,12 +371,12 @@ test('a read folder may be a place with credentials, never the home folder or Sn
 test('a command that runs the allowed file on its own gets the allowance and its absolute path', posixOnly, async () => {
   const fx = await makeFixture();
   try {
-    const entry = { path: fx.tool, domains: ['graph.microsoft.com'], writePaths: [fx.cache], readPaths: [], trustd: true, credentials: [] };
+    const entry = { path: fx.tool, domains: ['graph.microsoft.com'], writePaths: [fx.cache], readPaths: [], trustd: true, credentials: [], variables: [] };
     const service = makeService(fx, { allowances: [entry] });
 
     const byName = await service.match({ command: 'ms-todo-cli tasks "Arbeit"', cwd: fx.project });
     assert.deepEqual(byName.allowance, {
-      path: fx.tool, program: 'ms-todo-cli', domains: ['graph.microsoft.com'], writePaths: [fx.cache], readPaths: [], trustd: true, credentials: [],
+      path: fx.tool, program: 'ms-todo-cli', domains: ['graph.microsoft.com'], writePaths: [fx.cache], readPaths: [], trustd: true, credentials: [], variables: [],
     });
     // What runs is the allowed file — not whatever the shell would find first.
     assert.equal(byName.command, `${fx.tool} tasks "Arbeit"`);

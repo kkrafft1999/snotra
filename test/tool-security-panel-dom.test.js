@@ -531,6 +531,7 @@ test('adding: This workspace is preselected; the program is looked up, bad hosts
     readPaths: [],
     trustd: true,
     credentials: [],
+    variables: [],
     script: false,
     scope: 'workspace',
     root: OPEN,
@@ -900,4 +901,89 @@ test('a change made elsewhere — or a phone paired — is drawn at once', async
   const input = page.focus(`phone:${OPEN}`);
   assert.equal(input.checked, true);
   assert.equal(input.getAttribute('aria-describedby').split(' ').length, 1);
+});
+
+test('variables: a redirect is explained at its row, a refused name is pointed at, both sent as typed (#1554)', async (t) => {
+  const page = await mount();
+  t.after(page.dom.cleanup);
+  const { $, dom } = page;
+  const doc = dom.document;
+  const rows = () => [...$('allowance-variable-list').querySelectorAll('.allowance-credential')];
+  const field = (row, name) => row.querySelector(`[data-field="${name}"]`);
+  const typeInto = (input, value) => {
+    input.value = value;
+    input.dispatchEvent(new dom.window.Event('input'));
+  };
+
+  page.focus(`program-add:${OPEN}`).click();
+  await flush();
+  assert.equal(rows().length, 0);
+  assert.equal($('allowance-variables-head').hidden, true);
+  typeInto($('allowance-field-program'), 'glab');
+
+  $('btn-allowance-variable-add').click();
+  const [row] = rows();
+  assert.equal(doc.activeElement, field(row, 'name'), 'a new row starts at its name');
+  assert.equal(field(row, 'value').type, 'text', 'a value is no secret and stays readable');
+  assert.equal($('allowance-variables-head').hidden, false);
+  assert.equal(field(row, 'note'), null);
+
+  // What the sandbox sets itself gets a note under the row, tied to the value.
+  typeInto(field(row, 'name'), 'TMPDIR');
+  assert.match(field(row, 'note').textContent, /^TMPDIR is set by the sandbox for every run\./);
+  assert.equal(field(row, 'value').getAttribute('aria-describedby'), field(row, 'note').id);
+  assert.equal(field(row, 'remove').getAttribute('aria-label'), 'Remove TMPDIR');
+
+  // Refused: said under the rows, the field marked and focused; nothing goes to main.
+  typeInto(field(row, 'name'), 'PATH');
+  assert.equal(field(row, 'note'), null, 'the note follows the name');
+  typeInto(field(row, 'value'), '/evil');
+  $('btn-program-allowance-save').click();
+  await flush();
+  assert.equal(page.sent.length, 0);
+  assert.equal($('allowance-variables-error').textContent, 'PATH decides how a program starts and cannot be set here.');
+  assert.equal(doc.activeElement, field(rows()[0], 'name'));
+  assert.equal(field(rows()[0], 'name').getAttribute('aria-invalid'), 'true');
+  typeInto(field(rows()[0], 'name'), 'TMPDIR');
+  assert.equal($('allowance-variables-error').classList.contains('hidden'), true, 'a fix clears the complaint');
+  typeInto(field(rows()[0], 'value'), ' ');
+  $('btn-program-allowance-save').click();
+  await flush();
+  assert.equal($('allowance-variables-error').textContent, 'Enter the value for TMPDIR.');
+  assert.equal(doc.activeElement, field(rows()[0], 'value'));
+
+  typeInto(field(rows()[0], 'value'), ' ./.agents/tmp ');
+  $('btn-program-allowance-save').click();
+  await wait(5);
+  await flush();
+  assert.deepEqual(page.sent[0][1].variables, [{ name: 'TMPDIR', value: './.agents/tmp' }]);
+});
+
+test('variables: a saved one comes back editable and shows on the settings row (#1554)', async (t) => {
+  const saved = { ...TODO, variables: [{ name: 'TMPDIR', value: './.agents/tmp' }] };
+  const page = await mount({ overview: overviewWith({
+    workspaces: [{ root: OPEN, open: true, missing: false, sandboxOff: false, programs: [saved], hosts: [] }],
+  }) });
+  t.after(page.dom.cleanup);
+  const { $, dom } = page;
+  const rows = () => [...$('allowance-variable-list').querySelectorAll('.allowance-credential')];
+  const field = (row, name) => row.querySelector(`[data-field="${name}"]`);
+
+  assert.match(page.detail().textContent, /VariablesTMPDIR=\.\/\.agents\/tmp/);
+  page.focus(`program-edit:${OPEN}:${TOOL}`).click();
+  await flush();
+  assert.equal(field(rows()[0], 'name').value, 'TMPDIR');
+  assert.equal(field(rows()[0], 'value').value, './.agents/tmp');
+  // Closed on edit, the row says what is set (#1558).
+  assert.equal($('allowance-variables-group').open, false);
+  assert.equal($('allowance-summary-variables').textContent, 'TMPDIR=./.agents/tmp');
+  $('allowance-variables-group').open = true;
+  field(rows()[0], 'remove').click();
+  assert.equal(rows().length, 0);
+  assert.equal($('allowance-summary-variables').textContent, 'None');
+  assert.equal(dom.document.activeElement, $('btn-allowance-variable-add'));
+  $('btn-program-allowance-save').click();
+  await wait(5);
+  await flush();
+  assert.deepEqual(page.sent[0][1].variables, []);
 });

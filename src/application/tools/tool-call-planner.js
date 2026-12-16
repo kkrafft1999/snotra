@@ -290,7 +290,8 @@ function stableStringify(value) {
  * What a program allowance match says (#408): the allowance a shell command
  * gets, or why it does not.
  * @typedef {{ allowance: { path: string, program: string, writePaths?: string[], readPaths?: string[], trustd?: boolean,
- *     credentials?: Array<{ name: string, id: string }>, [field: string]: any },
+ *     credentials?: Array<{ name: string, id: string }>,
+ *     variables?: Array<{ name: string, value: string }>, [field: string]: any },
  *     command: string, entry: object, skipped?: undefined }
  *   | { skipped: { program: string, reason: string }, allowance?: undefined, command?: undefined, entry?: undefined }} ProgramAllowanceMatch
  * @typedef {(request: { command: string, cwd: string, workspaceRoot: string }) => Promise<ProgramAllowanceMatch | null>} ProgramAllowanceMatcher
@@ -924,6 +925,9 @@ function createToolCallPlanner({
           trustd: granted.trustd === true,
           // The variables the run gets (#1262) — their names, for the card.
           credentials: (Array.isArray(granted.credentials) ? granted.credentials : []).map((credential) => credential.name),
+          // Its plain variables (#1554): name and value, nothing to hide.
+          variables: (Array.isArray(granted.variables) ? granted.variables : [])
+            .map((variable) => ({ name: variable.name, value: variable.value })),
           // A helper script (#1418): the card names it and its interpreter.
           ...(granted.script ? { script: true, interpreter: programName(granted.script.interpreter) } : {}),
         };

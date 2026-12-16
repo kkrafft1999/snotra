@@ -1133,6 +1133,8 @@ function createToolPermissionService({
       readPaths: union(own?.readPaths || [], readPaths),
       trustd: own?.trustd === true,
       credentials: own?.credentials || [],
+      // Widening from a card keeps the variables it had (#1554).
+      variables: own?.variables || [],
       // The script as the card found it: changed since, it is new code (#1418).
       ...(program.script ? { script: program.script } : {}),
     });

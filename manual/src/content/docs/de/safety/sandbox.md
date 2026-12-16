@@ -155,17 +155,18 @@ Oft ist es ein einzelnes Programm, das mehr braucht — ein Werkzeug, dessen Anm
 1. Wähle unter *Einstellungen › Tools › Sicherheit* den Ordner — oder *Alle Workspaces* — und klick unter *Programme mit mehr Spielraum* auf *Programm hinzufügen*.
 2. Gib unter *Programm* seinen Namen ein, so wie du ihn im Terminal tippst, oder seinen vollständigen Pfad. Snotra zeigt, welche Datei es gefunden hat.
 3. [seit 1.26] Behalte unter *Gilt für* *Dieser Workspace* — die übliche Wahl — oder wähle *Alle Workspaces* für ein Werkzeug, dem du in jedem Ordner traust. Ohne geöffneten Ordner geht nur *Alle Workspaces*; aus *Alle Workspaces* heraus ist es schon gewählt.
-4. [seit 1.38] Unter *Was es zusätzlich darf* steht je eine Zeile pro Recht: *Netzwerk*, *Schreiben*, *Lesen*, *Zertifikate* und *Zugangsdaten*. Während du ein Programm anlegst, steht jede Zeile offen; später klappst du die Zeile mit einem Klick auf, die du ändern willst.
+4. [seit 1.38] Unter *Was es zusätzlich darf* steht je eine Zeile pro Recht: *Netzwerk*, *Schreiben*, *Lesen*, *Zertifikate*, *Variablen* und *Zugangsdaten*. Während du ein Programm anlegst, steht jede Zeile offen; später klappst du die Zeile mit einem Klick auf, die du ändern willst.
 5. Trag unter *Netzwerk* die Domains ein, die es erreichen darf, eine pro Zeile, und unter *Schreiben* jeden Ordner, in dem es seine Daten hält. [seit 1.37] Unter *Lesen* trägst du ein, was es außerhalb des Projekts lesen muss — mit *Ordner hinzufügen…* oder, für eine einzelne Datei wie ein Zertifikatsbündel, *Datei hinzufügen…*.
 6. Klapp unter macOS *Zertifikate* auf und hak *Zertifikate über macOS prüfen* an, für Programme in Go wie `gh` und `terraform` und für `git` und `curl`, wenn sie einen Server erreichen, dessen Zertifikat dein Mac nur über den Schlüsselbund vertraut. Das schwächt die Isolation etwas ab; die Zeile sagt von da an *Über macOS*, und der Dialog sagt, was das bedeutet.
-7. [seit 1.28] Meldet sich das Programm mit einem Token an, trag ihn unter *Zugangsdaten* ein — siehe [Einem Programm einen Token geben](#einem-programm-einen-token-geben).
-8. Klick auf *Speichern* und bestätige im Systemdialog, der den Ordner nennt oder *in jedem Workspace* sagt.
+7. [seit 1.38] Muss das Programm auf einen Pfad gelenkt werden — seinen temporären Ordner, einen Cache, seine Konfiguration —, trag ihn unter *Variablen* ein, siehe [Ein Programm auf einen Pfad lenken](#ein-programm-auf-einen-pfad-lenken).
+8. [seit 1.28] Meldet sich das Programm mit einem Token an, trag ihn unter *Zugangsdaten* ein — siehe [Einem Programm einen Token geben](#einem-programm-einen-token-geben).
+9. Klick auf *Speichern* und bestätige im Systemdialog, der den Ordner nennt oder *in jedem Workspace* sagt.
 
 [seit 1.38] Öffnest du eine Freigabe wieder, steht sie als Übersicht da: Jede Zeile sagt, was gesetzt ist — der erste Eintrag ausgeschrieben, der Rest als Zähler —, sodass du siehst, was ein Programm hat, ohne eine einzige Zeile aufzuklappen.
 
 Lese-Ordner sind die eine Stelle, an der sich ein Ort öffnen lässt, den die Sandbox sonst zuhält: ein Schlüsselbund, die eigene Konfiguration eines Werkzeugs unter `~/.config`, ein Zertifikatsspeicher. Schreiben bleibt dort verwehrt, und Lesen für jeden anderen Lauf auch — geöffnet ist er für dieses eine Programm. Dein persönlicher Ordner und Snotras eigene Ablage, in der die Schlüssel deiner Anbieter liegen, bleiben in beiden Fällen zu.
 
-Die Freigabe gilt nur, wenn ein Befehl das Programm für sich allein ausführt — ohne Verkettung oder Pipes — und nur für genau die Datei, die du gewählt hast, nicht für eine gleichnamige Datei in einem Projekt. Am Ende der Zeile darf der Befehl die Ausgabe des Programms in eine Datei umleiten, etwa `> ergebnis.json` oder `2> fehler.txt`, solange die Datei im geöffneten Ordner liegt oder `/dev/null` ist. So bleibt eine große Ausgabe aus dem Gespräch heraus. Eine Freigabe, die Zugangsdaten mitgibt, gilt bei einer Umleitung in eine Datei nicht: Im Gespräch maskiert Snotra die Zugangsdaten, eine Datei würde sie unmaskiert festhalten. Die Karte nennt die Freigabe oder sagt, warum sie nicht greift. Hat ein Programm eine Freigabe für alle Workspaces und eine für diesen Workspace, addieren sie sich dort: jede Domain, jeder Schreib-Ordner, jeder Lese-Ordner und alle Zugangsdaten von beiden — setzen beide dieselbe Variable, die dieses Workspaces.
+Die Freigabe gilt nur, wenn ein Befehl das Programm für sich allein ausführt — ohne Verkettung oder Pipes — und nur für genau die Datei, die du gewählt hast, nicht für eine gleichnamige Datei in einem Projekt. Am Ende der Zeile darf der Befehl die Ausgabe des Programms in eine Datei umleiten, etwa `> ergebnis.json` oder `2> fehler.txt`, solange die Datei im geöffneten Ordner liegt oder `/dev/null` ist. So bleibt eine große Ausgabe aus dem Gespräch heraus. Eine Freigabe, die Zugangsdaten mitgibt, gilt bei einer Umleitung in eine Datei nicht: Im Gespräch maskiert Snotra die Zugangsdaten, eine Datei würde sie unmaskiert festhalten. Die Karte nennt die Freigabe oder sagt, warum sie nicht greift. Hat ein Programm eine Freigabe für alle Workspaces und eine für diesen Workspace, addieren sie sich dort: jede Domain, jeder Schreib-Ordner, jeder Lese-Ordner, alle Zugangsdaten und alle Umgebungsvariablen von beiden — setzen beide dieselbe Variable, die dieses Workspaces.
 
 Programmfreigaben von vor 1.26 gelten in allen Workspaces, wie bisher; eine davon verschiebst du mit *Bearbeiten* unter *Alle Workspaces* und *Gilt für* in einen einzelnen Workspace.
 
@@ -235,6 +236,36 @@ Das Programm selbst sieht den Token trotzdem, und ebenso alles, was es startet. 
 - **Die Antwort sagt, der gespeicherte Token sei nicht lesbar.** Der verschlüsselte Speicher dieses Rechners öffnet ihn nicht mehr, etwa nachdem du deine Einstellungen auf einen anderen Rechner gebracht hast. Gib den Token mit *Ersetzen* neu ein.
 - **`gh` erreicht GitHub, aber GitHub lehnt ab.** Dem Token fehlt die Berechtigung für dieses Repository oder diese Aktion. Erweitere den Token bei GitHub, nicht die Freigabe.
 - **Der Dialog lehnt die Variable ab.** Namen wie `PATH`, `HOME` oder die Proxy-Einstellungen setzen die Shell oder die Sandbox; sie können keinen Token tragen. Nimm den Namen, den das Programm dokumentiert.
+
+## Ein Programm auf einen Pfad lenken
+
+[seit 1.38] Manche Programme brauchen in der Sandbox eine Umgebungsvariable: ein Werkzeug, das seine temporären Dateien im Projekt haben will statt im eigenen temporären Ordner des Laufs, eine CLI, die ihre Konfiguration dort sucht, wohin `GLAB_CONFIG_DIR` zeigt, ein Build, der seinen Cache in `CARGO_HOME` hält. Vor den Befehl geschrieben — `TMPDIR=.agents/tmp glab mr list` — macht die Variable die Zeile zu mehr als dem Programm, und die Freigabe greift nicht mehr. Setz sie stattdessen an der Freigabe.
+
+### Was du brauchst
+
+- Eine [Programmfreigabe](#einem-programm-mehr-spielraum-geben) für das Programm.
+- Zeigt die Variable aus dem Projektordner hinaus: diesen Ordner unter *Ordner, in die es zusätzlich schreiben darf* in derselben Freigabe, sonst verweigert die Sandbox dem Programm das Schreiben dort.
+
+### Schritte
+
+1. Öffne unter *Einstellungen › Tools › Sicherheit* die Freigabe des Programms mit *Bearbeiten*, oder leg mit *Programm hinzufügen* eine an.
+2. Klapp die Zeile *Variablen* auf und klick auf *Variable hinzufügen*.
+3. Trag den Namen der Variable unter *Variable* ein und ihren Wert unter *Wert*. Ein Wert, der mit `./` beginnt, meint den Projektordner: `./.agents/tmp` ist der Ordner `.agents/tmp` in dem Workspace, in dem der Lauf gerade stattfindet — genau das braucht eine Freigabe für alle Workspaces.
+4. Klick auf *Speichern* und bestätige im Systemdialog, der jede Variable mit ihrem Wert nennt.
+
+### Was passiert
+
+- **Nur für Läufe dieses Programms.** Ein Lauf bekommt die Variablen, wenn die Freigabe für ihn gilt — dieselbe Regel wie für ihre Ordner und Zugangsdaten. Die Freigabekarte sagt, welche: *Es läuft mit TMPDIR=~/projekt/.agents/tmp.*
+- **Dein Wert gewinnt.** Die Sandbox gibt jedem Lauf in `TMPDIR` einen eigenen temporären Ordner und lenkt die Caches von `pip` und `npm` dorthin. Eine Variable an der Freigabe tritt für dieses Programm an ihre Stelle. Der Dialog sagt das unter der Zeile, wenn du eine davon setzt: `TMPDIR`, `TMP`, `TEMP`, `TMPPREFIX`, `XDG_CACHE_HOME`, `PIP_CACHE_DIR`, `NPM_CONFIG_CACHE`.
+- **Ordner werden angelegt.** Eine Variable, deren Name einen Ordner meint — eine der eben genannten oder ein Name, der auf `_DIR` oder `_HOME` endet —, bekommt ihren Ordner vor dem Lauf angelegt, solange er im Projektordner oder in einem der Schreib-Ordner der Freigabe liegt. Anderswo wird nichts angelegt.
+- **Der Wert gilt, wie er dasteht.** `$HOME` oder `~` werden nicht aufgelöst; schreib den vollständigen Pfad, oder `./` für den Projektordner.
+- **Nicht für Geheimnisse.** Der Wert wird im Klartext gespeichert und gezeigt — im Dialog, in den Einstellungen und auf der Karte. Ein Token gehört unter [*Zugangsdaten*](#einem-programm-einen-token-geben).
+
+### Wenn es nicht klappt
+
+- **Das Programm kann nicht in den Ordner schreiben.** Der Ordner liegt außerhalb des Projektordners und ist keiner der Schreib-Ordner der Freigabe. Trag ihn unter *Ordner, in die es zusätzlich schreiben darf* ein, oder lenk die Variable mit `./` ins Projekt.
+- **Die Variable fehlt im Lauf.** Der Befehl hat mehr getan, als das Programm auszuführen — eine Pipe, `&&`, eine Variable davor —, also griff die Freigabe nicht, und die Karte sagt es. Ein `./`-Wert fällt außerdem weg, wenn kein Ordner geöffnet ist.
+- **Der Dialog lehnt die Variable ab.** `PATH`, `HOME`, `SHELL`, die Proxy-Einstellungen und jeder Name, der mit `DYLD_`, `LD_` oder `SNOTRA_` beginnt, entscheiden, wie ein Programm startet oder wohin es sich verbindet, und lassen sich an einer Freigabe nicht setzen.
 
 ## Einen Host offen halten
 

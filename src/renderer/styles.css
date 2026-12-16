@@ -14055,6 +14055,21 @@ select.modal-input {
   display: none;
 }
 
+/* Plain variables (#1554) share those columns. What the sandbox would have
+   set itself gets a note under its row, across the whole width — it belongs
+   to both fields, not to the value alone. */
+.allowance-variable__note {
+  grid-column: 1 / -1;
+}
+
+.allowance-variable__value {
+  min-width: 0;
+}
+
+#btn-allowance-variable-add[hidden] {
+  display: none;
+}
+
 #allowance-credentials-warning {
   margin-top: 10px;
 }

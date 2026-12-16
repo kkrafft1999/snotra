@@ -25,8 +25,8 @@ const CACHE = '/Users/u/Library/Application Support/ms-todo';
 // A read folder the sandbox denies by itself (#1538), so the test fails where
 // a layer drops it rather than where it would have been readable anyway (#1549).
 const KEYCHAIN = '/Users/u/Library/Keychains/login.keychain-db';
-const ENTRY = { path: TOOL, domains: ['graph.microsoft.com', 'login.microsoftonline.com'], writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, credentials: [] };
-const GRANTED = { path: TOOL, program: 'ms-todo-cli', domains: ENTRY.domains, writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, credentials: [] };
+const ENTRY = { path: TOOL, domains: ['graph.microsoft.com', 'login.microsoftonline.com'], writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, credentials: [], variables: [] };
+const GRANTED = { path: TOOL, program: 'ms-todo-cli', domains: ENTRY.domains, writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, credentials: [], variables: [] };
 
 function makeFsServiceStub() {
   return {
@@ -101,7 +101,7 @@ test('planner: the allowance goes into the plan, its key and the card, with its 
   assert.deepEqual(plan.preview.isolation, {
     isolated: true,
     domains: ['graph.microsoft.com', 'login.microsoftonline.com', 'example.com'],
-    allowance: { program: 'ms-todo-cli', path: TOOL, writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, credentials: [] },
+    allowance: { program: 'ms-todo-cli', path: TOOL, writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, credentials: [], variables: [] },
   });
 
   // Same call without the allowance: a different key, so an approval cannot carry over.
@@ -192,7 +192,7 @@ test('handler: an approved allowance runs the allowed file with its domains, fol
   assert.equal(calls[0].command, `${TOOL} lists`);
   assert.deepEqual(calls[0].networkDomains, ['graph.microsoft.com', 'login.microsoftonline.com', 'example.com']);
   assert.deepEqual(calls[0].programAllowance, {
-    writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, path: TOOL, root: WORKSPACE, credentials: [],
+    writePaths: [CACHE], readPaths: [KEYCHAIN], trustd: true, path: TOOL, root: WORKSPACE, credentials: [], variables: [],
   });
 
   // Without a plan there is no allowance, whatever the arguments say.
@@ -277,7 +277,7 @@ test('card: the contract carries the allowance or the reason, nothing else', () 
   });
   assert.deepEqual(dto.preview.isolation, {
     isolated: true, domains: ENTRY.domains,
-    allowance: { program: 'ms-todo-cli', path: TOOL, writePaths: [CACHE], readPaths: [], trustd: true, credentials: [] },
+    allowance: { program: 'ms-todo-cli', path: TOOL, writePaths: [CACHE], readPaths: [], trustd: true, credentials: [], variables: [] },
   });
   const odd = cardDto({ isolated: true, domains: [], allowanceSkipped: { program: 'x', reason: 'because' } });
   assert.deepEqual(odd.preview.isolation, { isolated: true, domains: [] });

@@ -889,3 +889,40 @@ test('releasing a run stops listening to the store (#792)', posixOnly, async () 
   prepared.release();
   assert.equal(store.listeners(), 0);
 });
+
+// ── An allowance's plain variables (#1554) ──────────────────────────────────
+
+test('an allowance\'s variables are exported after the temp dir and before the SSH wiring, quoted', posixOnly, async () => {
+  const script = '/Applications/Snotra Agent.app/Contents/Resources/app.asar/src/main/services/ssh-proxy.pl';
+  const unpacked = script.replace('app.asar/', 'app.asar.unpacked/');
+  const present = new Set(['/usr/bin/perl', unpacked]);
+  const { service } = makeService({ deps: { platform: 'darwin', sshProxyScript: script, existsSync: (p) => present.has(p), readPythonCommand: noPython } });
+  await service.detect();
+  const prepared = await service.prepare({
+    command: 'glab mr list',
+    runTmp: '/tmp/r',
+    extraEnv: { TMPDIR: '/home/u/project/.agents/tmp', NOTE: 'two words $HOME' },
+  });
+  // A deliberate TMPDIR wins over the run's own, TMPPREFIX stays where the
+  // run may write, and Snotra's SSH route is not the allowance's to replace.
+  assert.equal(prepared.args[1], [
+    'export TMPDIR=/tmp/r',
+    'export TMPPREFIX=/tmp/r/zsh',
+    'export TMPDIR=/home/u/project/.agents/tmp',
+    "export NOTE='two words $HOME'",
+    sshEnvExports(unpacked),
+    'glab mr list',
+  ].join('; '));
+  prepared.release();
+});
+
+test('the exported value reaches the command as written: no expansion, no word splitting', posixOnly, async (t) => {
+  const { service } = makeService();
+  await service.detect();
+  const prepared = await service.prepare({ command: 'printf %s "$NOTE"', runTmp: '/tmp/r', extraEnv: { NOTE: "a 'quote' $HOME `id`" } });
+  const inner = prepared.args[1];
+  prepared.release();
+  const out = require('child_process').spawnSync('/bin/sh', ['-c', inner.replace(/^export TMPDIR=[^;]+; export TMPPREFIX=[^;]+; /, '')], { encoding: 'utf8' });
+  if (out.error) return t.skip('no /bin/sh');
+  assert.equal(out.stdout, "a 'quote' $HOME `id`");
+});

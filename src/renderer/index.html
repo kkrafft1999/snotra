@@ -1762,6 +1762,27 @@
                   <p id="allowance-trustd-warning" class="allowance-warning hidden" data-i18n-html="allowanceDialog.trustd.warning"><strong>Weaker isolation:</strong> programs written in Go need this to reach the network, and so do git and curl when a server’s certificate is trusted only through the macOS keychain. It opens macOS services that run outside the sandbox and can make connections of their own.</p>
                 </div>
               </details>
+              <!-- Plain variables (#1554): a name and a value, both in plain sight. -->
+              <details class="allowance-perm" id="allowance-variables-group">
+                <summary class="allowance-perm__row">
+                  <span class="allowance-perm__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg></span>
+                  <span class="allowance-perm__name" id="heading-allowance-variables" data-i18n="allowanceDialog.variables.short">Variables</span>
+                  <span class="allowance-perm__value" id="allowance-summary-variables"></span>
+                  <span class="allowance-perm__chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+                <div class="allowance-perm__body">
+                  <div id="allowance-variables-head" class="allowance-credentials__head" aria-hidden="true" hidden>
+                    <span data-i18n="allowanceDialog.variables.name">Variable</span>
+                    <span data-i18n="allowanceDialog.variables.value">Value</span>
+                  </div>
+                  <ul id="allowance-variable-list" class="allowance-credentials" aria-labelledby="heading-allowance-variables"></ul>
+                  <p id="allowance-variables-error" class="modal-hint error allowance-credentials__error hidden" role="alert"></p>
+                  <div class="allowance-perm__actions">
+                    <button type="button" id="btn-allowance-variable-add" class="btn-secondary btn-secondary--sm" data-i18n="allowanceDialog.variables.add">Add variable</button>
+                  </div>
+                  <p id="allowance-variables-hint" class="modal-hint allowance-credentials__hint" data-i18n-html="allowanceDialog.variables.hint">Set for runs of this program, so a path can be pointed somewhere else — <code>TMPDIR</code> into the project folder, a cache or configuration directory into a folder above. <code>./…</code> means the project folder; a directory is created before the run. No secrets here, those are credentials.</p>
+                </div>
+              </details>
               <details class="allowance-perm" id="allowance-credentials-group">
                 <summary class="allowance-perm__row">
                   <span class="allowance-perm__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8-8"/><path d="m17 7 2 2"/><path d="m20 4 2 2"/></svg></span>

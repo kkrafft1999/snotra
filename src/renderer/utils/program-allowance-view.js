@@ -83,6 +83,17 @@ export function describeAllowanceRow(entry, { homeDir = '' } = {}) {
       tag: t('settings.allowances.credentials.encrypted'),
     });
   }
+  // Plain variables (#1554): name and value, as they are set.
+  const variables = Array.isArray(entry?.variables)
+    ? entry.variables.filter((variable) => variable?.name).map((variable) => `${variable.name}=${variable.value}`)
+    : [];
+  if (variables.length > 0) {
+    facts.push({
+      label: t('settings.allowances.fact.variables'),
+      values: variables,
+      mono: true,
+    });
+  }
   return {
     name: programLabel(entry?.path),
     pathLabel: tildePath(entry?.path || '', homeDir),
@@ -123,11 +134,21 @@ export function describeAllowanceOnCard(isolation, { homeDir = '' } = {}) {
     // writing are never folded into one phrase.
     const reads = (Array.isArray(granted.readPaths) ? granted.readPaths : [])
       .map((folder) => tildePath(folder, homeDir));
-    const text = [
-      t(key, params),
+    // The variables it sets (#1554), with their values: a path the run is
+    // pointed at is nothing to keep from the person approving it.
+    const variables = (Array.isArray(granted.variables) ? granted.variables : [])
+      .filter((variable) => variable && typeof variable.name === 'string' && variable.name)
+      .map((variable) => `${variable.name}=${tildePath(String(variable.value ?? ''), homeDir)}`);
+    const extras = [
       ...(reads.length > 0 ? [t('approval.allowance.reads', { folders: reads.join(', ') })] : []),
       ...(credentials.length > 0 ? [t('approval.allowance.credentials', { names: credentials.join(', ') })] : []),
-    ].join(' ');
+      ...(variables.length > 0 ? [t('approval.allowance.variables', { variables: variables.join(', ') })] : []),
+    ];
+    // "Its domains are listed under Network" says nothing true for a run
+    // with no domains at all — an allowance that only sets a variable (#1554).
+    const noDomains = !(Array.isArray(isolation.domains) && isolation.domains.length > 0);
+    const lead = key === 'approval.allowance.domainsOnly' && noDomains && extras.length > 0 ? [] : [t(key, params)];
+    const text = [...lead, ...extras].join(' ');
     return {
       kind: 'applied',
       prefix: granted.script === true

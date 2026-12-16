@@ -7,9 +7,13 @@ const {
   parseDomainInput,
   credentialNameProblem,
   credentialValueProblem,
+  variableNameProblem,
+  variableValueProblem,
+  isRedirectVariable,
   suggestedCredentialName,
   CREDENTIAL_NAME_PROBLEMS,
   CREDENTIAL_VALUE_PROBLEMS,
+  VARIABLE_VALUE_PROBLEMS,
   PROGRAM_ALLOWANCE_LIMITS,
 } = contracts;
 
@@ -81,16 +85,23 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   const credentialsWarning = document.getElementById('allowance-credentials-warning');
   const credentialsError = document.getElementById('allowance-credentials-error');
   const btnCredentialAdd = document.getElementById('btn-allowance-credential-add');
+  // Plain variables (#1554): name and value, both visible.
+  const variableList = document.getElementById('allowance-variable-list');
+  const variablesHead = document.getElementById('allowance-variables-head');
+  const variablesError = document.getElementById('allowance-variables-error');
+  const btnVariableAdd = document.getElementById('btn-allowance-variable-add');
   // One row per right (#1558): the <details> that opens it, and the span that
   // says what is set while it is closed.
   const permDomains = document.getElementById('allowance-perm-domains');
   const permFolders = document.getElementById('allowance-perm-folders');
   const permReads = document.getElementById('allowance-perm-reads');
+  const permVariables = document.getElementById('allowance-variables-group');
   const permCredentials = document.getElementById('allowance-credentials-group');
   const summaryDomains = document.getElementById('allowance-summary-domains');
   const summaryFolders = document.getElementById('allowance-summary-folders');
   const summaryReads = document.getElementById('allowance-summary-reads');
   const summaryTrustd = document.getElementById('allowance-summary-trustd');
+  const summaryVariables = document.getElementById('allowance-summary-variables');
   const summaryCredentials = document.getElementById('allowance-summary-credentials');
 
   if (!overlay || !dialog || !toolPermissions) {
@@ -113,6 +124,14 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   let credentialKey = 0;
   /** The row and field that refused the save, marked until it is edited. */
   let credentialError = null;
+  /**
+   * The plain variable rows (#1554): name and value as typed.
+   * @type {Array<{ key: number, name: string, value: string }>}
+   */
+  let variables = [];
+  let variableKey = 0;
+  /** The variable row and field that refused the save. */
+  let variableError = null;
   let lastFocus = null;
   let saving = false;
   let resolveTimer = null;
@@ -237,9 +256,173 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     });
   }
 
+  function focusVariable(key, field) {
+    const node = variableList?.querySelector(`[data-variable="${key}"] [data-field="${field}"]`);
+    node?.focus();
+  }
+
+  function showVariableError(refusal) {
+    variableError = refusal ? { key: refusal.key, field: refusal.field } : null;
+    setText(variablesError, refusal?.error || '');
+  }
+
+  function clearVariableError(key, field, input) {
+    if (variableError?.key !== key || variableError.field !== field) return;
+    showVariableError(null);
+    input.setAttribute('aria-invalid', 'false');
+    input.removeAttribute('aria-describedby');
+  }
+
+  /**
+   * One row per plain variable (#1554): the name, the value, and under both
+   * a note where the sandbox sets that variable itself.
+   */
+  function renderVariables() {
+    if (!variableList) return;
+    variableList.replaceChildren();
+    for (const row of variables) {
+      const item = el('li', 'allowance-credential');
+      item.dataset.variable = String(row.key);
+
+      const nameInput = el('input', 'modal-input modal-input--mono allowance-credential__name');
+      const nameRefused = variableError?.key === row.key && variableError.field === 'name';
+      nameInput.type = 'text';
+      nameInput.value = row.name;
+      nameInput.dataset.field = 'name';
+      nameInput.autocomplete = 'off';
+      nameInput.spellcheck = false;
+      nameInput.placeholder = 'TMPDIR';
+      nameInput.maxLength = PROGRAM_ALLOWANCE_LIMITS.MAX_CREDENTIAL_NAME_CHARS;
+      nameInput.setAttribute('aria-label', t('allowanceDialog.variables.name'));
+      nameInput.setAttribute('aria-invalid', nameRefused ? 'true' : 'false');
+      if (nameRefused) nameInput.setAttribute('aria-describedby', 'allowance-variables-error');
+      nameInput.addEventListener('input', () => {
+        row.name = nameInput.value;
+        clearVariableError(row.key, 'name', nameInput);
+        // The note and the labels follow the name as it is typed.
+        renderVariableNote(item, row);
+        relabelVariable(item, row);
+        renderSummaries();
+      });
+
+      const valueInput = el('input', 'modal-input modal-input--mono allowance-variable__value');
+      const valueRefused = variableError?.key === row.key && variableError.field === 'value';
+      valueInput.type = 'text';
+      valueInput.value = row.value;
+      valueInput.dataset.field = 'value';
+      valueInput.autocomplete = 'off';
+      valueInput.spellcheck = false;
+      valueInput.placeholder = t('allowanceDialog.variables.valuePlaceholder');
+      valueInput.maxLength = PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLE_VALUE_CHARS;
+      valueInput.setAttribute('aria-invalid', valueRefused ? 'true' : 'false');
+      if (valueRefused) valueInput.setAttribute('aria-describedby', 'allowance-variables-error');
+      valueInput.addEventListener('input', () => {
+        row.value = valueInput.value;
+        clearVariableError(row.key, 'value', valueInput);
+        renderSummaries();
+      });
+
+      const remove = el('button', 'allowance-folder__remove allowance-credential__remove');
+      remove.type = 'button';
+      remove.innerHTML = REMOVE_ICON;
+      remove.dataset.field = 'remove';
+      remove.addEventListener('click', () => {
+        const at = variables.indexOf(row);
+        variables = variables.filter((other) => other !== row);
+        if (variableError?.key === row.key) showVariableError(null);
+        renderVariables();
+        const next = variables[Math.min(at, variables.length - 1)];
+        if (next) focusVariable(next.key, 'remove');
+        else btnVariableAdd?.focus();
+      });
+
+      item.append(nameInput, valueInput, remove);
+      renderVariableNote(item, row);
+      relabelVariable(item, row);
+      variableList.append(item);
+    }
+    if (variablesHead) variablesHead.hidden = variables.length === 0;
+    if (btnVariableAdd) btnVariableAdd.hidden = variables.length >= PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLES;
+    renderSummaries();
+  }
+
+  /** What the sandbox sets itself is said under the row it is set in. */
+  function renderVariableNote(item, row) {
+    const existing = item.querySelector('[data-field="note"]');
+    const name = row.name.trim();
+    if (!isRedirectVariable(name)) {
+      existing?.remove();
+      item.querySelector('[data-field="value"]')?.removeAttribute('aria-describedby');
+      return;
+    }
+    const text = t('allowanceDialog.variables.redirect', { name: name.toUpperCase() });
+    const note = existing || el('p', 'modal-hint allowance-credential__note allowance-variable__note');
+    note.dataset.field = 'note';
+    note.id = `allowance-variable-note-${row.key}`;
+    note.textContent = text;
+    if (!existing) item.append(note);
+    item.querySelector('[data-field="value"]')?.setAttribute('aria-describedby', note.id);
+  }
+
+  /** The labels that name the variable, after it was typed. */
+  function relabelVariable(item, row) {
+    const name = row.name.trim();
+    item.querySelector('[data-field="value"]')?.setAttribute('aria-label', name
+      ? `${t('allowanceDialog.variables.value')} ${name}`
+      : t('allowanceDialog.variables.value'));
+    item.querySelector('[data-field="remove"]')?.setAttribute('aria-label', name
+      ? t('allowanceDialog.variables.remove', { name })
+      : t('allowanceDialog.variables.removeUnnamed'));
+  }
+
+  function addVariable() {
+    if (variables.length >= PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLES) return;
+    variableKey += 1;
+    variables = [...variables, { key: variableKey, name: '', value: '' }];
+    renderVariables();
+    focusVariable(variableKey, 'name');
+  }
+
+  /**
+   * What the dialog sends for its variables, or the first row it refuses:
+   * the same checks main makes, so the field can be pointed at.
+   */
+  function collectVariables() {
+    const out = [];
+    const seen = new Set();
+    for (const row of variables) {
+      const name = row.name.trim();
+      const nameProblem = variableNameProblem(name);
+      if (nameProblem === CREDENTIAL_NAME_PROBLEMS.EMPTY) {
+        return { error: t('permissions.allowance.error.variableNameEmpty'), key: row.key, field: 'name' };
+      }
+      if (nameProblem === CREDENTIAL_NAME_PROBLEMS.RESERVED) {
+        return { error: t('permissions.allowance.error.variableNameReserved', { name }), key: row.key, field: 'name' };
+      }
+      if (nameProblem) return { error: t('permissions.allowance.error.credentialNameInvalid', { name }), key: row.key, field: 'name' };
+      if (seen.has(name)) return { error: t('permissions.allowance.error.credentialNameTwice', { name }), key: row.key, field: 'name' };
+      seen.add(name);
+      const value = row.value.trim();
+      const valueProblem = variableValueProblem(value);
+      if (valueProblem) {
+        const key = {
+          [VARIABLE_VALUE_PROBLEMS.EMPTY]: 'permissions.allowance.error.variableValueEmpty',
+          [VARIABLE_VALUE_PROBLEMS.LONG]: 'permissions.allowance.error.variableValueLong',
+        }[valueProblem] || 'permissions.allowance.error.variableValueInvalid';
+        return {
+          error: t(key, { name, max: PROGRAM_ALLOWANCE_LIMITS.MAX_VARIABLE_VALUE_CHARS }),
+          key: row.key,
+          field: 'value',
+        };
+      }
+      out.push({ name, value });
+    }
+    return { variables: out };
+  }
+
   /** The rows of rights, in the order they stand in. */
   function permRows() {
-    return [permDomains, permFolders, permReads, trustdGroup, permCredentials].filter(Boolean);
+    return [permDomains, permFolders, permReads, trustdGroup, permVariables, permCredentials].filter(Boolean);
   }
 
   /**
@@ -288,6 +471,10 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     renderSummary(summaryFolders, folders.map((path) => tildePath(path, homeDir())));
     renderSummary(summaryReads, reads.map((path) => tildePath(path, homeDir())));
     renderTrustdSummary();
+    renderSummary(summaryVariables, variables.map((row) => {
+      const name = row.name.trim() || t('allowanceDialog.variables.name');
+      return row.value.trim() ? `${name}=${row.value.trim()}` : name;
+    }));
     renderSummary(summaryCredentials, credentials.map((row) => row.name.trim() || t('allowanceDialog.credentials.name')));
   }
 
@@ -523,6 +710,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     renderProgramStatus();
     renderFolders();
     renderReads();
+    renderVariables();
     renderCredentials();
     renderScope();
     renderSummaries();
@@ -601,6 +789,11 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
       return { key: credentialKey, name: credential.name, id: credential.id, replacing: false, value: '' };
     });
     showCredentialError(null);
+    variables = (Array.isArray(entry?.variables) ? entry.variables : []).map((variable) => {
+      variableKey += 1;
+      return { key: variableKey, name: variable.name, value: variable.value };
+    });
+    showVariableError(null);
     fieldTrustd.checked = entry?.trustd === true;
     if (trustdGroup) trustdGroup.hidden = !isMac();
     const preselect = editing ? (editing.root ? 'workspace' : 'global') : scope;
@@ -636,6 +829,9 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     credentials = [];
     showCredentialError(null);
     credentialList?.replaceChildren();
+    variables = [];
+    showVariableError(null);
+    variableList?.replaceChildren();
     try {
       const target = focusTarget || lastFocus;
       if (target?.isConnected) target.focus();
@@ -722,6 +918,14 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
       fieldDomains.focus();
       return;
     }
+    const collectedVariables = collectVariables();
+    if (collectedVariables.error) {
+      showVariableError(collectedVariables);
+      renderVariables();
+      if (permVariables) permVariables.open = true;
+      focusVariable(collectedVariables.key, collectedVariables.field);
+      return;
+    }
     const collected = collectCredentials();
     if (collected.error) {
       showCredentialError(collected);
@@ -740,6 +944,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
       readPaths: reads,
       trustd: isMac() && fieldTrustd.checked,
       credentials: collected.credentials,
+      variables: collectedVariables.variables,
       script: fieldScript?.checked === true,
       scope: target.scope,
       root: target.root,
@@ -782,6 +987,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   btnReadAdd?.addEventListener('click', () => addRead(false).catch(showFailure));
   btnReadAddFile?.addEventListener('click', () => addRead(true).catch(showFailure));
   btnCredentialAdd?.addEventListener('click', addCredential);
+  btnVariableAdd?.addEventListener('click', addVariable);
   fieldProgram?.addEventListener('input', scheduleResolve);
   fieldTrustd?.addEventListener('change', renderTrustdSummary);
   scopeWorkspace?.addEventListener('change', renderScope);

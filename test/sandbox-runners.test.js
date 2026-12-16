@@ -12,6 +12,7 @@ const os = require('os');
 
 const { createShellRunnerService } = require('../src/main/services/shell-runner-service');
 const { createPythonRunnerService } = require('../src/main/services/python-runner-service');
+const { removeTempDir } = require('./helpers/temp-dir');
 
 const posixOnly = { skip: process.platform === 'win32' ? 'the sandbox is macOS/Linux only' : false };
 
@@ -200,4 +201,64 @@ test('shell: a temp dir that cannot be made is an error result, not a rejection'
   const result = await shell.run({ command: 'echo hi' });
 
   assert.match(result.error, /temp directory could not be created.*ENOENT/);
+});
+
+// ── An allowance's plain variables (#1554) ──────────────────────────────────
+
+test('shell: an allowance\'s variables go into the wrapper, ./ is the project folder and its directory is made', posixOnly, async (t) => {
+  const sandbox = fakeSandbox();
+  const shell = await shellWith(sandbox);
+  if (!shell) return t.skip('no shell');
+  const project = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-vars-'));
+  try {
+    const result = await shell.run({
+      command: 'true',
+      workspaceRoot: project,
+      cwd: project,
+      programAllowance: {
+        path: '/opt/bin/glab',
+        writePaths: [],
+        variables: [{ name: 'TMPDIR', value: './.agents/tmp' }, { name: 'GOFLAGS', value: '-mod=mod' }],
+      },
+    });
+    assert.equal(result.exitCode, 0);
+    const request = sandbox.calls.prepare[0];
+    assert.deepEqual(request.extraEnv, { TMPDIR: path.join(project, '.agents', 'tmp'), GOFLAGS: '-mod=mod' });
+    assert.equal(await exists(path.join(project, '.agents', 'tmp')), true, 'TMPDIR exists before the run');
+  } finally {
+    await removeTempDir(project);
+  }
+});
+
+test('shell: without isolation an allowance\'s variables still reach the command', posixOnly, async (t) => {
+  const sandbox = fakeSandbox({ available: false, reason: 'dependencies' });
+  const shell = await shellWith(sandbox);
+  if (!shell) return t.skip('no shell');
+  const result = await shell.run({
+    command: 'printf %s "$GOFLAGS"',
+    cwd: os.tmpdir(),
+    programAllowance: { path: '/opt/bin/go', writePaths: [], variables: [{ name: 'GOFLAGS', value: '-mod=mod' }] },
+  });
+  assert.equal(result.stdout, '-mod=mod');
+});
+
+test('shell: a directory outside the project and the allowance\'s folders is not made', posixOnly, async (t) => {
+  const sandbox = fakeSandbox();
+  const shell = await shellWith(sandbox);
+  if (!shell) return t.skip('no shell');
+  const project = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-vars-'));
+  const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-vars-out-'));
+  try {
+    await shell.run({
+      command: 'true',
+      workspaceRoot: project,
+      cwd: project,
+      programAllowance: { path: '/opt/bin/x', writePaths: [], variables: [{ name: 'CACHE_DIR', value: path.join(outside, 'cache') }] },
+    });
+    assert.equal(sandbox.calls.prepare[0].extraEnv.CACHE_DIR, path.join(outside, 'cache'));
+    assert.equal(await exists(path.join(outside, 'cache')), false);
+  } finally {
+    await removeTempDir(project);
+    await removeTempDir(outside);
+  }
 });
