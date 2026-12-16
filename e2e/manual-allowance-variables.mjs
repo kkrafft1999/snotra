@@ -138,6 +138,15 @@ try {
   const row = page.locator('.allowance-row').first();
   console.log('row:', await row.evaluate((el) => el.textContent.replace(/\s+/g, ' ')));
   await themed('row', (file) => row.screenshot({ path: file }));
+  // Opened again, the allowance is an overview (#1558): the rows closed, each saying what is set.
+  await page.evaluate(() => document.querySelector('[data-focus^="program-edit:"]').click());
+  await poll(() => page.evaluate(() => !document.getElementById('program-allowance-overlay').classList.contains('hidden')), { what: 'dialog open again' });
+  await pause(300);
+  console.log('summary:', await page.evaluate(() => document.getElementById('allowance-summary-variables').textContent),
+    '| open:', await page.evaluate(() => document.getElementById('allowance-variables-group').open));
+  await themed('overview', (file) => page.locator('#dialog-program-allowance').screenshot({ path: file }));
+  await page.evaluate(() => document.getElementById('btn-program-allowance-cancel')?.click());
+  await poll(() => page.evaluate(() => document.getElementById('program-allowance-overlay').classList.contains('hidden')), { what: 'dialog closed' });
   await page.evaluate(() => document.getElementById('btn-settings-close')?.click());
   await poll(() => page.evaluate(() => document.getElementById('modal-settings').classList.contains('hidden')), { what: 'settings closed' });
 

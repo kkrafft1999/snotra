@@ -1644,7 +1644,7 @@
 
       <div id="program-allowance-overlay" class="add-model-overlay hidden" aria-hidden="true">
         <div
-          class="add-model-dialog modal-dialog modal-dialog--nested"
+          class="add-model-dialog add-model-dialog--allowance modal-dialog modal-dialog--nested"
           role="dialog"
           aria-modal="true"
           id="dialog-program-allowance"
@@ -1652,99 +1652,158 @@
           <header class="add-model-dialog__header">
             <h2 id="dialog-program-allowance-title" class="add-model-dialog__title" data-i18n="allowanceDialog.title.add">Add program</h2>
             <button type="button" id="btn-program-allowance-close" class="settings-dialog__icon-close" aria-label="Close popup" data-i18n-attr="aria-label:allowanceDialog.close">
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                <path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/>
-              </svg>
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/></svg>
             </button>
           </header>
           <div class="add-model-dialog__body modal-dialog__body">
             <p id="allowance-form-error" class="modal-warning hidden" role="alert"></p>
-            <div class="modal-field-group">
-              <label for="allowance-field-program" class="modal-field-label" data-i18n="allowanceDialog.program.label">Program</label>
-              <input type="text" id="allowance-field-program" class="modal-input modal-input--mono" placeholder="gh" autocomplete="off" spellcheck="false" aria-describedby="allowance-program-status">
-              <p id="allowance-program-status" class="modal-hint" aria-live="polite" data-i18n="allowanceDialog.program.hint">The name you type in the terminal, or a full path — also of a helper script.</p>
+            <!-- Who it is (#1558): the program, and where the allowance applies
+                 (#1119) — side by side in a band, so the rights below get the room. -->
+            <div class="allowance-ident">
+              <div class="allowance-ident__row">
+                <label for="allowance-field-program" class="allowance-ident__label" data-i18n="allowanceDialog.program.label">Program</label>
+                <input type="text" id="allowance-field-program" class="modal-input modal-input--mono allowance-ident__input" placeholder="gh" autocomplete="off" spellcheck="false" aria-describedby="allowance-program-status">
+                <p id="allowance-program-status" class="modal-hint allowance-ident__status" aria-live="polite" data-i18n="allowanceDialog.program.hint">The name you type in the terminal, or a full path — also of a helper script.</p>
+              </div>
+              <div class="allowance-ident__row" id="allowance-scope-group">
+                <span class="allowance-ident__label" id="allowance-scope-label" data-i18n="allowanceDialog.scope.label">Applies to</span>
+                <div class="allowance-scope" role="radiogroup" aria-labelledby="allowance-scope-label">
+                  <label class="allowance-scope__option">
+                    <input type="radio" name="allowance-scope" value="workspace" id="allowance-scope-workspace" aria-describedby="allowance-scope-note">
+                    <span class="allowance-scope__title">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+                      <span data-i18n="allowanceDialog.scope.workspace">This workspace</span>
+                    </span>
+                  </label>
+                  <label class="allowance-scope__option">
+                    <input type="radio" name="allowance-scope" value="global" id="allowance-scope-global" aria-describedby="allowance-scope-note">
+                    <span class="allowance-scope__title">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/></svg>
+                      <span data-i18n="allowanceDialog.scope.all">All workspaces</span>
+                    </span>
+                  </label>
+                </div>
+                <p class="modal-hint allowance-scope__note" id="allowance-scope-note"><code id="allowance-scope-root" class="allowance-scope__root"></code><span id="allowance-scope-desc"></span></p>
+              </div>
               <!-- A helper script (#1418): offered for a script that could also run as a program. -->
-              <div class="settings-switch-row hidden" id="allowance-script-row">
+              <div class="settings-switch-row allowance-ident__script hidden" id="allowance-script-row">
                 <label for="allowance-field-script" class="settings-switch-row__label" data-i18n="allowanceDialog.script.label">Allow it as a helper script</label>
                 <input type="checkbox" role="switch" class="ds-switch" id="allowance-field-script" aria-describedby="allowance-script-warning">
               </div>
               <p id="allowance-script-changed" class="modal-hint hidden" role="status" data-i18n="allowanceDialog.script.changed">The script has changed since you confirmed it. Saving confirms its new content.</p>
               <p id="allowance-script-warning" class="allowance-warning hidden" data-i18n-html="allowanceDialog.script.warning"><strong>Everything the script starts gets these rights.</strong> Snotra keeps a fingerprint of its content: once the file changes, runs get nothing until you save the allowance here again. While the allowance exists, no command can write into the script’s folder.</p>
             </div>
-            <!-- Where the allowance applies (#1119): this workspace, or every one. -->
-            <div class="modal-field-group" id="allowance-scope-group">
-              <span class="modal-field-label" id="allowance-scope-label" data-i18n="allowanceDialog.scope.label">Applies to</span>
-              <div class="allowance-scope" role="radiogroup" aria-labelledby="allowance-scope-label">
-                <label class="allowance-scope__option">
-                  <input type="radio" name="allowance-scope" value="workspace" id="allowance-scope-workspace" aria-describedby="allowance-scope-workspace-desc">
-                  <span class="allowance-scope__title">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
-                    <span data-i18n="allowanceDialog.scope.workspace">This workspace</span>
-                    <code id="allowance-scope-root" class="allowance-scope__root"></code>
-                  </span>
-                  <span class="allowance-scope__desc" id="allowance-scope-workspace-desc"></span>
-                </label>
-                <label class="allowance-scope__option">
-                  <input type="radio" name="allowance-scope" value="global" id="allowance-scope-global" aria-describedby="allowance-scope-global-desc">
-                  <span class="allowance-scope__title">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/></svg>
-                    <span data-i18n="allowanceDialog.scope.all">All workspaces</span>
-                  </span>
-                  <span class="allowance-scope__desc" id="allowance-scope-global-desc" data-i18n="allowanceDialog.scope.allDesc">For every folder, also ones you open later. For tools you trust everywhere.</span>
-                </label>
-              </div>
+
+            <div class="allowance-section">
+              <span class="allowance-section__title" id="heading-allowance-rights" data-i18n="allowanceDialog.rights.label">What it may do on top</span>
+              <span class="allowance-section__line" aria-hidden="true"></span>
             </div>
-            <div class="modal-field-group">
-              <label for="allowance-field-domains" class="modal-field-label" data-i18n="allowanceDialog.domains.label">Domains it may reach</label>
-              <textarea id="allowance-field-domains" class="modal-input modal-input--mono allowance-domains" rows="3" spellcheck="false" autocomplete="off" placeholder="api.github.com" aria-describedby="allowance-domains-hint allowance-domains-invalid"></textarea>
-              <p id="allowance-domains-hint" class="modal-hint" data-i18n-html="allowanceDialog.domains.hint">One per line. <code>*.example.com</code> covers subdomains.</p>
-              <p id="allowance-domains-invalid" class="modal-hint error hidden" aria-live="polite"></p>
-            </div>
-            <div class="modal-field-group">
-              <span class="modal-field-label" id="heading-allowance-folders" data-i18n="allowanceDialog.folders.label">Folders it may also write in</span>
-              <ul id="allowance-folder-list" class="allowance-folders" aria-labelledby="heading-allowance-folders"></ul>
-              <p id="allowance-folders-none" class="modal-hint" data-i18n="allowanceDialog.folders.none">Only the project folder, as for every run.</p>
-              <button type="button" id="btn-allowance-folder-add" class="btn-secondary" data-i18n="allowanceDialog.folders.add">Add folder…</button>
-            </div>
-            <div class="modal-field-group">
-              <span class="modal-field-label" id="heading-allowance-reads" data-i18n="allowanceDialog.reads.label">Folders and files it may read</span>
-              <ul id="allowance-read-list" class="allowance-folders" aria-labelledby="heading-allowance-reads"></ul>
-              <p id="allowance-reads-none" class="modal-hint" data-i18n="allowanceDialog.reads.none">Only what every run may read.</p>
-              <p id="allowance-reads-hint" class="modal-hint" data-i18n="allowanceDialog.reads.hint">This is where a place the sandbox otherwise keeps shut can be opened — a keychain, a program’s own configuration. It is opened for this program alone; every other run still stops at the same door.</p>
-              <button type="button" id="btn-allowance-read-add" class="btn-secondary" data-i18n="allowanceDialog.reads.add">Add folder…</button>
-              <button type="button" id="btn-allowance-read-add-file" class="btn-secondary" data-i18n="allowanceDialog.reads.addFile">Add file…</button>
-            </div>
-            <div class="modal-field-group" id="allowance-trustd-group">
-              <div class="settings-switch-row">
-                <label for="allowance-field-trustd" class="settings-switch-row__label" data-i18n="allowanceDialog.trustd.label">Check certificates through macOS</label>
-                <input type="checkbox" role="switch" class="ds-switch" id="allowance-field-trustd" aria-describedby="allowance-trustd-warning">
-              </div>
-              <p id="allowance-trustd-warning" class="allowance-warning" data-i18n-html="allowanceDialog.trustd.warning"><strong>Weaker isolation:</strong> programs written in Go need this to reach the network, and so do git and curl when a server’s certificate is trusted only through the macOS keychain. It opens macOS services that run outside the sandbox and can make connections of their own.</p>
-            </div>
-            <!-- Plain variables (#1554): a name and a value, both in plain sight. -->
-            <div class="modal-field-group" id="allowance-variables-group">
-              <span class="modal-field-label" id="heading-allowance-variables" data-i18n="allowanceDialog.variables.label">Environment variables</span>
-              <p id="allowance-variables-hint" class="modal-hint allowance-credentials__hint" data-i18n-html="allowanceDialog.variables.hint">Set for runs of this program, so a path can be pointed somewhere else — <code>TMPDIR</code> into the project folder, a cache or configuration directory into a folder above. <code>./…</code> means the project folder; a directory is created before the run. No secrets here, those are credentials.</p>
-              <div id="allowance-variables-head" class="allowance-credentials__head" aria-hidden="true" hidden>
-                <span data-i18n="allowanceDialog.variables.name">Variable</span>
-                <span data-i18n="allowanceDialog.variables.value">Value</span>
-              </div>
-              <ul id="allowance-variable-list" class="allowance-credentials" aria-labelledby="heading-allowance-variables"></ul>
-              <p id="allowance-variables-error" class="modal-hint error allowance-credentials__error hidden" role="alert"></p>
-              <button type="button" id="btn-allowance-variable-add" class="btn-secondary" data-i18n="allowanceDialog.variables.add">Add variable</button>
-            </div>
-            <!-- Credentials (#1262): a variable and a secret value, never shown again once saved. -->
-            <div class="modal-field-group" id="allowance-credentials-group">
-              <span class="modal-field-label" id="heading-allowance-credentials" data-i18n="allowanceDialog.credentials.label">Credentials</span>
-              <p id="allowance-credentials-hint" class="modal-hint allowance-credentials__hint" data-i18n-html="allowanceDialog.credentials.hint">A token the program reads from an environment variable, such as <code>GH_TOKEN</code> for <code>gh</code>. Only runs of this program get it.</p>
-              <div id="allowance-credentials-head" class="allowance-credentials__head" aria-hidden="true" hidden>
-                <span data-i18n="allowanceDialog.credentials.name">Variable</span>
-                <span data-i18n="allowanceDialog.credentials.value">Token</span>
-              </div>
-              <ul id="allowance-credential-list" class="allowance-credentials" aria-labelledby="heading-allowance-credentials"></ul>
-              <p id="allowance-credentials-error" class="modal-hint error allowance-credentials__error hidden" role="alert"></p>
-              <button type="button" id="btn-allowance-credential-add" class="btn-secondary" data-i18n="allowanceDialog.credentials.add">Add credential</button>
-              <p id="allowance-credentials-warning" class="allowance-warning" hidden data-i18n-html="allowanceDialog.credentials.warning"><strong>The run can read it:</strong> the program, and whatever it starts, sees the token. Snotra masks it in the output, but only where it appears as it is. Use a dedicated token with as few rights as possible — a GitHub fine-grained token limited to the repositories it needs, a GitLab project token with minimal scopes — not your everyday one.</p>
+            <!-- One row per right (#1558): what is set is summarised on the
+                 right, the row opens where it has to be changed. -->
+            <div class="allowance-perms">
+              <details class="allowance-perm" id="allowance-perm-domains">
+                <summary class="allowance-perm__row">
+                  <span class="allowance-perm__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/></svg></span>
+                  <span class="allowance-perm__name" id="heading-allowance-domains" data-i18n="allowanceDialog.domains.short">Network</span>
+                  <span class="allowance-perm__value" id="allowance-summary-domains"></span>
+                  <span class="allowance-perm__chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+                <div class="allowance-perm__body">
+                  <textarea id="allowance-field-domains" class="modal-input modal-input--mono allowance-domains" rows="3" spellcheck="false" autocomplete="off" placeholder="api.github.com" aria-labelledby="heading-allowance-domains" aria-describedby="allowance-domains-hint allowance-domains-invalid"></textarea>
+                  <p id="allowance-domains-hint" class="modal-hint" data-i18n-html="allowanceDialog.domains.hint">One per line. <code>*.example.com</code> covers subdomains.</p>
+                  <p id="allowance-domains-invalid" class="modal-hint error hidden" aria-live="polite"></p>
+                </div>
+              </details>
+              <details class="allowance-perm" id="allowance-perm-folders">
+                <summary class="allowance-perm__row">
+                  <span class="allowance-perm__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+                  <span class="allowance-perm__name" id="heading-allowance-folders" data-i18n="allowanceDialog.folders.short">Write</span>
+                  <span class="allowance-perm__value" id="allowance-summary-folders"></span>
+                  <span class="allowance-perm__chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+                <div class="allowance-perm__body">
+                  <ul id="allowance-folder-list" class="allowance-folders" aria-labelledby="heading-allowance-folders"></ul>
+                  <p id="allowance-folders-none" class="modal-hint" data-i18n="allowanceDialog.folders.none">Only the project folder, as for every run.</p>
+                  <div class="allowance-perm__actions">
+                    <button type="button" id="btn-allowance-folder-add" class="btn-secondary btn-secondary--sm" data-i18n="allowanceDialog.folders.add">Add folder…</button>
+                    <p class="modal-hint" data-i18n="allowanceDialog.folders.hint">On top of the project folder, which every run may write in.</p>
+                  </div>
+                </div>
+              </details>
+              <details class="allowance-perm" id="allowance-perm-reads">
+                <summary class="allowance-perm__row">
+                  <span class="allowance-perm__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+                  <span class="allowance-perm__name" id="heading-allowance-reads" data-i18n="allowanceDialog.reads.short">Read</span>
+                  <span class="allowance-perm__value" id="allowance-summary-reads"></span>
+                  <span class="allowance-perm__chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+                <div class="allowance-perm__body">
+                  <ul id="allowance-read-list" class="allowance-folders" aria-labelledby="heading-allowance-reads"></ul>
+                  <p id="allowance-reads-none" class="modal-hint" data-i18n="allowanceDialog.reads.none">Only what every run may read.</p>
+                  <div class="allowance-perm__actions">
+                    <button type="button" id="btn-allowance-read-add" class="btn-secondary btn-secondary--sm" data-i18n="allowanceDialog.reads.add">Add folder…</button>
+                    <button type="button" id="btn-allowance-read-add-file" class="btn-secondary btn-secondary--sm" data-i18n="allowanceDialog.reads.addFile">Add file…</button>
+                  </div>
+                  <p id="allowance-reads-hint" class="modal-hint" data-i18n="allowanceDialog.reads.hint">This is where a place the sandbox otherwise keeps shut can be opened — a keychain, a program’s own configuration. It is opened for this program alone; every other run still stops at the same door.</p>
+                </div>
+              </details>
+              <details class="allowance-perm" id="allowance-trustd-group">
+                <summary class="allowance-perm__row">
+                  <span class="allowance-perm__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6Z"/></svg></span>
+                  <span class="allowance-perm__name" id="heading-allowance-trustd" data-i18n="allowanceDialog.trustd.short">Certificates</span>
+                  <span class="allowance-perm__value" id="allowance-summary-trustd"></span>
+                  <span class="allowance-perm__chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+                <div class="allowance-perm__body">
+                  <div class="settings-switch-row">
+                    <label for="allowance-field-trustd" class="settings-switch-row__label" data-i18n="allowanceDialog.trustd.label">Check certificates through macOS</label>
+                    <input type="checkbox" role="switch" class="ds-switch" id="allowance-field-trustd" aria-describedby="allowance-trustd-warning">
+                  </div>
+                  <p id="allowance-trustd-warning" class="allowance-warning hidden" data-i18n-html="allowanceDialog.trustd.warning"><strong>Weaker isolation:</strong> programs written in Go need this to reach the network, and so do git and curl when a server’s certificate is trusted only through the macOS keychain. It opens macOS services that run outside the sandbox and can make connections of their own.</p>
+                </div>
+              </details>
+              <!-- Plain variables (#1554): a name and a value, both in plain sight. -->
+              <details class="allowance-perm" id="allowance-variables-group">
+                <summary class="allowance-perm__row">
+                  <span class="allowance-perm__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg></span>
+                  <span class="allowance-perm__name" id="heading-allowance-variables" data-i18n="allowanceDialog.variables.short">Variables</span>
+                  <span class="allowance-perm__value" id="allowance-summary-variables"></span>
+                  <span class="allowance-perm__chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+                <div class="allowance-perm__body">
+                  <div id="allowance-variables-head" class="allowance-credentials__head" aria-hidden="true" hidden>
+                    <span data-i18n="allowanceDialog.variables.name">Variable</span>
+                    <span data-i18n="allowanceDialog.variables.value">Value</span>
+                  </div>
+                  <ul id="allowance-variable-list" class="allowance-credentials" aria-labelledby="heading-allowance-variables"></ul>
+                  <p id="allowance-variables-error" class="modal-hint error allowance-credentials__error hidden" role="alert"></p>
+                  <div class="allowance-perm__actions">
+                    <button type="button" id="btn-allowance-variable-add" class="btn-secondary btn-secondary--sm" data-i18n="allowanceDialog.variables.add">Add variable</button>
+                  </div>
+                  <p id="allowance-variables-hint" class="modal-hint allowance-credentials__hint" data-i18n-html="allowanceDialog.variables.hint">Set for runs of this program, so a path can be pointed somewhere else — <code>TMPDIR</code> into the project folder, a cache or configuration directory into a folder above. <code>./…</code> means the project folder; a directory is created before the run. No secrets here, those are credentials.</p>
+                </div>
+              </details>
+              <details class="allowance-perm" id="allowance-credentials-group">
+                <summary class="allowance-perm__row">
+                  <span class="allowance-perm__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8-8"/><path d="m17 7 2 2"/><path d="m20 4 2 2"/></svg></span>
+                  <span class="allowance-perm__name" id="heading-allowance-credentials" data-i18n="allowanceDialog.credentials.label">Credentials</span>
+                  <span class="allowance-perm__value" id="allowance-summary-credentials"></span>
+                  <span class="allowance-perm__chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+                <div class="allowance-perm__body">
+                  <div id="allowance-credentials-head" class="allowance-credentials__head" aria-hidden="true" hidden>
+                    <span data-i18n="allowanceDialog.credentials.name">Variable</span>
+                    <span data-i18n="allowanceDialog.credentials.value">Token</span>
+                  </div>
+                  <ul id="allowance-credential-list" class="allowance-credentials" aria-labelledby="heading-allowance-credentials"></ul>
+                  <p id="allowance-credentials-error" class="modal-hint error allowance-credentials__error hidden" role="alert"></p>
+                  <div class="allowance-perm__actions">
+                    <button type="button" id="btn-allowance-credential-add" class="btn-secondary btn-secondary--sm" data-i18n="allowanceDialog.credentials.add">Add credential</button>
+                  </div>
+                  <p id="allowance-credentials-hint" class="modal-hint allowance-credentials__hint" data-i18n-html="allowanceDialog.credentials.hint">A token the program reads from an environment variable, such as <code>GH_TOKEN</code> for <code>gh</code>. Only runs of this program get it.</p>
+                  <p id="allowance-credentials-warning" class="allowance-warning" hidden data-i18n-html="allowanceDialog.credentials.warning"><strong>The run can read it:</strong> the program, and whatever it starts, sees the token. Snotra masks it in the output, but only where it appears as it is. Use a dedicated token with as few rights as possible — a GitHub fine-grained token limited to the repositories it needs, a GitLab project token with minimal scopes — not your everyday one.</p>
+                </div>
+              </details>
             </div>
           </div>
           <footer class="add-model-dialog__bottom">

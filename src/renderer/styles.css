@@ -14078,6 +14078,239 @@ select.modal-input {
   display: none;
 }
 
+/* ── The program allowance dialog as an overview (#1558) ──────────────────
+   Seven blocks of equal weight became an identity band and one row per
+   right, each summarising what is set. Wider than the other nested dialogs
+   (680 instead of 560) for one reason: a path like
+   ~/Library/Application Support/glab-cli has to stand on one line in a
+   summary, and at 560 it does not. */
+.modal-dialog.modal-dialog--nested.add-model-dialog--allowance {
+  max-width: 680px;
+}
+
+/* Who the allowance is for: the program and where it applies, side by side
+   on the quiet ground the footer uses. */
+.allowance-ident {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: var(--ds-card-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-grey-bg);
+}
+
+.allowance-ident__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.allowance-ident__label {
+  flex: none;
+  width: 74px;
+  font-size: var(--ds-font-size-md);
+  font-weight: 600;
+}
+
+.allowance-ident__input {
+  flex: 1 1 240px;
+  width: auto;
+  min-width: 0;
+}
+
+.allowance-ident__status {
+  flex: 1 1 160px;
+  min-width: 0;
+  margin: 0;
+}
+
+.allowance-ident__script {
+  padding-left: 84px;
+}
+
+.allowance-ident .allowance-warning,
+.allowance-ident #allowance-script-changed {
+  margin-left: 84px;
+}
+
+/* The line that separates who it is from what it may do. */
+.allowance-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+
+.allowance-section__title {
+  font-size: var(--ds-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted-strong);
+  white-space: nowrap;
+}
+
+.allowance-section__line {
+  flex: 1;
+  height: 1px;
+  background: var(--ds-grey-divider);
+}
+
+.allowance-perms {
+  overflow: hidden;
+  border: var(--ds-card-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--bg-primary);
+}
+
+.allowance-perm + .allowance-perm {
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.allowance-perm[hidden] {
+  display: none;
+}
+
+/* The row: name on the left, what is set on the right. 34 px is below the
+   44 px a small control would take, but the whole row is the target — it is
+   680 px wide and 34 px high, far past the 32 px floor of WCAG 2.5.5. */
+.allowance-perm__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 10px 4px 12px;
+  list-style: none;
+  cursor: pointer;
+  transition: background var(--ds-motion-fast);
+}
+
+.allowance-perm__row::-webkit-details-marker {
+  display: none;
+}
+
+.allowance-perm__row:hover {
+  background: var(--ds-blue-soft);
+}
+
+.allowance-perm__row:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: -2px;
+}
+
+.allowance-perm__icon {
+  flex: none;
+  display: flex;
+  color: var(--text-secondary);
+}
+
+.allowance-perm__name {
+  flex: none;
+  width: 112px;
+  font-size: var(--ds-font-size-md);
+  font-weight: 600;
+}
+
+.allowance-perm__value {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+/* The first entry in full; what is set reads as a value, not as a label. */
+.allowance-perm__path {
+  overflow: hidden;
+  font-family: var(--ds-font-mono);
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.allowance-perm__more {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ds-grey-card);
+  color: var(--text-muted-strong);
+  font-size: var(--ds-font-size-xs);
+  font-weight: 600;
+}
+
+/* Certificates checked through macOS: the same warning colour and the same
+   reading as every other place where isolation is weaker — with the words,
+   never the colour alone. */
+.allowance-perm__badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--ds-warning);
+  border-radius: 999px;
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
+  font-size: var(--ds-font-size-xs);
+  font-weight: 600;
+}
+
+.allowance-perm__badge svg {
+  flex: none;
+}
+
+.allowance-perm__chevron {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform var(--ds-motion-fast);
+}
+
+.allowance-perm[open] .allowance-perm__chevron {
+  transform: rotate(90deg);
+}
+
+/* An open row shows what it holds; repeating it in the summary would say the
+   same thing twice. Hidden, not removed — the tests read it either way. */
+.allowance-perm[open] .allowance-perm__value {
+  display: none;
+}
+
+/* Indented to the name, so an opened row stays part of its row. */
+.allowance-perm__body {
+  padding: 2px 12px 12px 44px;
+}
+
+.allowance-perm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.allowance-perm__actions .modal-hint {
+  margin: 0;
+}
+
+/* A button that stands inside a row rather than under a dialog: the same
+   secondary button, one step smaller, so it does not compete with Save. */
+.btn-secondary--sm {
+  padding: 5px 12px;
+  font-size: var(--ds-font-size-md);
+}
+
+@media (max-width: 720px) {
+  .allowance-perm__name {
+    width: auto;
+  }
+}
+
 @media (max-width: 640px) {
   .allowance-row {
     grid-template-columns: minmax(0, 1fr);
@@ -14598,90 +14831,112 @@ select.modal-input {
   white-space: nowrap;
 }
 
-/* The program dialog's "Applies to" (#1119): two radio rows, chosen one with
-   the blue edge and wash; the radio follows the token rule (16 px ring). */
+/* The program dialog's "Applies to" (#1119): since #1558 a segmented control
+   in the identity band, not two cards — the rights below need the room. The
+   radio stays a real radio; only its own box is replaced by the segment. */
 .allowance-scope {
-  display: grid;
-  gap: 8px;
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: 999px;
+  background: var(--ds-grey-bg);
 }
 
 .allowance-scope__option {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  gap: 2px 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--ds-grey-divider);
-  border-radius: var(--ds-radius-md);
-  background: var(--bg-primary);
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
   cursor: pointer;
-  transition: border-color var(--ds-motion-fast), background var(--ds-motion-fast);
+  transition: background var(--ds-motion-fast), border-color var(--ds-motion-fast), color var(--ds-motion-fast);
 }
 
-.allowance-scope__option:hover,
 .allowance-scope__option:has(input:checked) {
-  border-color: var(--ds-blue);
+  border-color: var(--ds-blue-border);
+  background: var(--bg-primary);
+}
+
+.allowance-scope__option:hover:not(:has(input:checked)):not(:has(input:disabled)) {
   background: var(--ds-blue-soft);
 }
 
 .allowance-scope__option:has(input:disabled) {
   cursor: default;
-  border-color: var(--ds-grey-divider);
-  background: transparent;
 }
 
+/* The input carries the state for assistive tech and the keyboard; the
+   segment around it is what is seen. Hidden with clip, not display: none,
+   so it stays focusable and reachable with the arrow keys. */
 .allowance-scope__option input {
-  grid-row: span 2;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  margin: 2px 0 0;
-  padding: 3px;
-  border: 1.5px solid var(--ds-grey-muted);
-  border-radius: 50%;
-  background: transparent;
-  background-clip: content-box;
-  appearance: none;
-  cursor: inherit;
-}
-
-.allowance-scope__option input:checked {
-  border-color: var(--ds-blue);
-  background-color: var(--ds-blue);
-}
-
-.allowance-scope__option input:disabled {
-  border-color: var(--ds-grey-divider);
-}
-
-.allowance-scope__option input:focus-visible {
-  outline: var(--ds-focus-ring);
-  outline-offset: var(--ds-focus-offset);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .allowance-scope__title {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 6px;
-  min-width: 0;
+  padding: 5px 13px;
   font-size: var(--ds-font-size-md);
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.allowance-scope__option:has(input:checked) .allowance-scope__title {
   font-weight: 600;
+  color: var(--text-primary);
 }
 
 .allowance-scope__option:has(input:disabled) .allowance-scope__title {
   color: var(--text-muted-strong);
+  opacity: 0.6;
 }
 
-.allowance-scope__root {
+.allowance-scope__option:has(input:focus-visible) {
+  outline: var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-offset);
+}
+
+.allowance-scope__title svg {
+  flex: none;
+}
+
+/* The folder the allowance belongs to, next to the control. */
+.allowance-scope__note {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
-  font-weight: 400;
-  overflow-wrap: anywhere;
+  margin: 0;
 }
 
-.allowance-scope__desc {
-  grid-column: 2;
+/* One line, whatever the folder is called: a deep path would otherwise push
+   the band to three lines. The whole of it stays in the title. */
+.allowance-scope__root {
+  overflow: hidden;
+  min-width: 0;
+  font-family: var(--ds-font-mono);
   font-size: var(--ds-font-size-sm);
-  color: var(--text-muted-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.allowance-scope__note > span {
+  flex: none;
+  white-space: nowrap;
+}
+
+.allowance-scope__root[hidden] {
+  display: none;
 }
 
 /* The blocked-resource box leads to the sandbox of this folder (#1119). */
