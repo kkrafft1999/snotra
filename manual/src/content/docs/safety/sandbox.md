@@ -118,7 +118,7 @@ To check both, run `ssh-keygen -F gitlab.example.com`: it prints the host's key 
 
 1. Ask for the Git command as usual and approve it on the card.
 2. If the host is not among the network domains of the call, the card *Sandbox · connection waiting* asks about it, for example `gitlab.example.com:22`. Allow it for *Only this run* or *For this session* — see [Allow a connection](#when-the-sandbox-blocks-something).
-3. For a remote you use every day, choose *For this workspace* on that card: from then on Git reaches the host from this folder without asking. If you need it from every folder, give `git` a [program allowance](#give-one-program-more-room) with the host under *Domains it may reach* instead.
+3. For a remote you use every day, choose *For this workspace* on that card: from then on Git reaches the host from this folder without asking. If you need it from every folder, give `git` a [program allowance](#give-one-program-more-room) with the host under *Network* instead.
 
 ### What happens
 
@@ -155,10 +155,13 @@ Often it is a single program that needs more — a tool whose login has to be re
 1. In *Settings › Tools › Security*, choose the folder — or *All workspaces* — and click *Add program* under *Programs with more room*.
 2. Under *Program*, enter its name as you type it in the terminal, or its full path. Snotra shows which file it found.
 3. [since 1.26] Under *Applies to*, keep *This workspace* — the usual choice — or choose *All workspaces* for a tool you trust in every folder. Without an open folder, only *All workspaces* is possible; from *All workspaces*, it is chosen already.
-4. Add the *Domains it may reach*, one per line, and under *Folders it may also write in* any folder it keeps its data in. [since 1.37] Under *Folders and files it may read*, add what it has to read outside the project — with *Add folder…* or, for a single file such as a certificate bundle, *Add file…*.
-5. On macOS, tick *Check certificates through macOS* for programs written in Go, such as `gh` and `terraform`, and for `git` and `curl` when they reach a server whose certificate your Mac trusts only through the keychain. It weakens the isolation a little; the dialog says how.
-6. [since 1.28] If the program signs in with a token, add it under *Credentials* — see [Give a program a token](#give-a-program-a-token).
-7. Click *Save* and confirm in the system dialog, which names the folder or says *in any workspace*.
+4. [since 1.38] Under *What it may do on top* stands one row per right: *Network*, *Write*, *Read*, *Certificates* and *Credentials*. While you are adding a program every row is open; later you open the one you want to change with a click on it.
+5. Under *Network*, add the domains it may reach, one per line, and under *Write* any folder it keeps its data in. [since 1.37] Under *Read*, add what it has to read outside the project — with *Add folder…* or, for a single file such as a certificate bundle, *Add file…*.
+6. On macOS, open *Certificates* and tick *Check certificates through macOS* for programs written in Go, such as `gh` and `terraform`, and for `git` and `curl` when they reach a server whose certificate your Mac trusts only through the keychain. It weakens the isolation a little; the row says *Through macOS* from then on, and the dialog says what that means.
+7. [since 1.28] If the program signs in with a token, add it under *Credentials* — see [Give a program a token](#give-a-program-a-token).
+8. Click *Save* and confirm in the system dialog, which names the folder or says *in any workspace*.
+
+[since 1.38] An allowance you open again shows as an overview: every row says what is set — the first entry in full and a counter for the rest — so you see what a program has without opening a single row.
 
 Read folders are the one place where a location the sandbox otherwise keeps shut can be opened: a keychain, a tool's own configuration under `~/.config`, a certificate store. Writing there stays refused, and so does reading it for every other run — the opening belongs to this one program. Your home folder and Snotra's own storage, where the keys of your providers are kept, stay closed either way.
 
@@ -273,7 +276,7 @@ A single **file** kept writable stays exactly that for the file tools. Commands 
 ## If it doesn't work
 
 - **A command fails, and its output does not say why.** Look under the tool log of the answer: the box *The sandbox blocked …* lists what the run tried to reach and was refused — see [Follow what Snotra does](../../chatting/follow-the-work/). A write, a protected read or a connection through the proxy can be allowed on a card; for anything else, a program allowance or, for this one folder, switching the sandbox off gives it the room.
-- **There is a box, but no card.** [since 1.35] The command succeeded (exit code 0) — some programs touch a protected place they do not need, such as `git` reading the login keychain. Or what was blocked cannot be allowed on a card: a direct connection, Snotra's storage or a file the sandbox always keeps closed — or you denied a connection of the same command while it ran. When a program needs it regularly, give it a program allowance: [since 1.37] a place it has to read goes under *Folders and files it may read*, and you do not have to wait for a card to do it.
+- **There is a box, but no card.** [since 1.35] The command succeeded (exit code 0) — some programs touch a protected place they do not need, such as `git` reading the login keychain. Or what was blocked cannot be allowed on a card: a direct connection, Snotra's storage or a file the sandbox always keeps closed — or you denied a connection of the same command while it ran. When a program needs it regularly, give it a program allowance: [since 1.37] a place it has to read goes under *Read*, and you do not have to wait for a card to do it.
 - **The second run is blocked again.** The box shows what the second run ran into; a program often needs a second place, such as a config file next to its cache. Allow that one on the next run.
 - **Linux: the card says the sandbox needs packages.** Install `bubblewrap`, `socat` and `ripgrep` and restart Snotra.
 - **Linux: *the sandbox does not start on this system*.** Ubuntu 24.04 and later restrict unprivileged user namespaces, which the sandbox needs. Lifting that is a system-wide decision and yours to make:

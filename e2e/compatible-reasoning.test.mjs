@@ -11,7 +11,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForFolderChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForFolderChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const shown = (page, id) => page.evaluate((id) => !document.getElementById(id).classList.contains('hidden'), id);
 
@@ -61,6 +61,11 @@ test('an OpenAI-compatible entry offers and sends a reasoning level only with it
   });
   const { page, app } = snotra;
   await waitForFolderChat(page);
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); the send then produces no request at
+  // all and the wait below times out with "zuletzt: null". The same hold that
+  // #1452 found in the task tests.
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
 
   // Off by default: no section, no field.
   await openMenu(page);

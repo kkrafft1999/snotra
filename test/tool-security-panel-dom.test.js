@@ -495,7 +495,7 @@ test('adding: This workspace is preselected; the program is looked up, bad hosts
   assert.equal(dom.document.activeElement, $('allowance-field-program'));
   assert.equal($('allowance-scope-workspace').checked, true);
   assert.equal($('allowance-scope-root').textContent, '~/garden-planner');
-  assert.equal($('allowance-scope-workspace-desc').textContent, 'Only for runs in this folder. The usual choice.');
+  assert.equal($('allowance-scope-desc').textContent, '— runs in this folder only');
   assert.equal($('allowance-trustd-group').hidden, false, 'macOS offers the certificate check');
 
   $('allowance-field-program').value = 'ms-todo-cli';
@@ -558,7 +558,7 @@ test('from All workspaces the dialog preselects All workspaces; without a folder
   await flush();
   assert.equal($('allowance-scope-global').checked, true);
   assert.equal($('allowance-scope-workspace').disabled, true);
-  assert.equal($('allowance-scope-workspace-desc').textContent, 'Open a folder to choose it.');
+  assert.equal($('allowance-scope-desc').textContent, 'Open a folder to choose it.');
   assert.equal($('allowance-scope-root').hidden, true);
 });
 
@@ -574,8 +574,11 @@ test('editing starts from the entry in its scope; a refusal from main is shown i
   assert.equal($('allowance-field-domains').value, 'graph.microsoft.com');
   assert.equal($('allowance-field-trustd').checked, true);
   assert.equal($('allowance-scope-workspace').checked, true);
-  assert.equal(dom.document.activeElement, $('allowance-field-domains'));
+  // #1558: editing opens the overview, so the focus lands on its first row,
+  // not in a field that stands behind a closed one.
+  assert.equal(dom.document.activeElement, $('allowance-perm-domains').querySelector('summary'));
 
+  $('allowance-perm-folders').open = true;
   $('allowance-folder-list').querySelector('.allowance-folder__remove').click();
   assert.equal($('allowance-folders-none').hidden, false);
   $('btn-program-allowance-save').focus();
@@ -594,6 +597,47 @@ test('editing starts from the entry in its scope; a refusal from main is shown i
   // Escape closes the dialog only.
   $('dialog-program-allowance').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(page.overlayOpen(), false);
+});
+
+test('editing opens as an overview: every row closed, each saying what is set (#1558)', async (t) => {
+  const page = await mount();
+  t.after(page.dom.cleanup);
+  const { $ } = page;
+  page.focus(`program-edit:${OPEN}:${TOOL}`).click();
+  await flush();
+  const rows = ['allowance-perm-domains', 'allowance-perm-folders', 'allowance-perm-reads',
+    'allowance-trustd-group', 'allowance-credentials-group'];
+  assert.deepEqual(rows.map((id) => $(id).open), [false, false, false, false, false]);
+  // The first entry in full, so the row says which one — not just how many.
+  assert.equal($('allowance-summary-domains').textContent, 'graph.microsoft.com');
+  assert.equal($('allowance-summary-folders').textContent, '~/Library/Application Support/ms-todo');
+  assert.equal($('allowance-summary-reads').textContent, 'None');
+  assert.equal($('allowance-summary-credentials').textContent, 'None');
+  // Weaker isolation carries the warning colour, and the words with it.
+  assert.equal($('allowance-summary-trustd').textContent, 'Through macOS');
+  assert.equal($('allowance-summary-trustd').querySelector('.allowance-perm__badge') !== null, true);
+
+  // A second domain is counted, and switching the check off says so at once.
+  $('allowance-perm-domains').open = true;
+  $('allowance-field-domains').value = 'graph.microsoft.com\nlogin.microsoftonline.com';
+  $('allowance-field-domains').dispatchEvent(new page.dom.window.Event('input', { bubbles: true }));
+  assert.equal($('allowance-summary-domains').textContent, 'graph.microsoft.com+1');
+  $('allowance-field-trustd').checked = false;
+  $('allowance-field-trustd').dispatchEvent(new page.dom.window.Event('change', { bubbles: true }));
+  assert.equal($('allowance-summary-trustd').textContent, 'Off');
+});
+
+test('adding opens every row: there is nothing to summarise yet (#1558)', async (t) => {
+  const page = await mount();
+  t.after(page.dom.cleanup);
+  const { $ } = page;
+  page.focus(`program-add:${OPEN}`).click();
+  await flush();
+  assert.deepEqual(
+    ['allowance-perm-domains', 'allowance-perm-folders', 'allowance-perm-reads', 'allowance-credentials-group']
+      .map((id) => $(id).open),
+    [true, true, true, true],
+  );
 });
 
 test('credentials: proposed for the program, refused at the field, sent as typed — and never read back once saved (#1262)', async (t) => {

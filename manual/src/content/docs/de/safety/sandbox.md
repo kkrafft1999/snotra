@@ -118,7 +118,7 @@ Zum Prüfen genügen zwei Befehle: `ssh-keygen -F gitlab.example.com` gibt den S
 
 1. Bitte wie gewohnt um den Git-Befehl und gib ihn auf der Karte frei.
 2. Steht der Host nicht unter den Netzwerk-Domains des Aufrufs, fragt die Karte *Sandbox · Verbindung wartet* nach ihm, etwa nach `gitlab.example.com:22`. Erlaube ihn für *Nur dieser Lauf* oder *Für diese Sitzung* — siehe [Eine Verbindung erlauben](#wenn-die-sandbox-etwas-blockiert).
-3. Für ein Remote, das du jeden Tag nutzt, wähl auf dieser Karte *Für diesen Workspace*: Ab dann erreicht Git den Host aus diesem Ordner ohne Rückfrage. Brauchst du ihn aus jedem Ordner, gib `git` stattdessen eine [Freigabe pro Programm](#einem-programm-mehr-spielraum-geben) mit dem Host unter *Domains, die es erreichen darf*.
+3. Für ein Remote, das du jeden Tag nutzt, wähl auf dieser Karte *Für diesen Workspace*: Ab dann erreicht Git den Host aus diesem Ordner ohne Rückfrage. Brauchst du ihn aus jedem Ordner, gib `git` stattdessen eine [Freigabe pro Programm](#einem-programm-mehr-spielraum-geben) mit dem Host unter *Netzwerk*.
 
 ### Was passiert
 
@@ -155,10 +155,13 @@ Oft ist es ein einzelnes Programm, das mehr braucht — ein Werkzeug, dessen Anm
 1. Wähle unter *Einstellungen › Tools › Sicherheit* den Ordner — oder *Alle Workspaces* — und klick unter *Programme mit mehr Spielraum* auf *Programm hinzufügen*.
 2. Gib unter *Programm* seinen Namen ein, so wie du ihn im Terminal tippst, oder seinen vollständigen Pfad. Snotra zeigt, welche Datei es gefunden hat.
 3. [seit 1.26] Behalte unter *Gilt für* *Dieser Workspace* — die übliche Wahl — oder wähle *Alle Workspaces* für ein Werkzeug, dem du in jedem Ordner traust. Ohne geöffneten Ordner geht nur *Alle Workspaces*; aus *Alle Workspaces* heraus ist es schon gewählt.
-4. Trag die *Domains, die es erreichen darf*, ein, eine pro Zeile, und unter *Ordner, in die es zusätzlich schreiben darf* jeden Ordner, in dem es seine Daten hält. [seit 1.37] Unter *Ordner und Dateien, die es lesen darf* trägst du ein, was es außerhalb des Projekts lesen muss — mit *Ordner hinzufügen…* oder, für eine einzelne Datei wie ein Zertifikatsbündel, *Datei hinzufügen…*.
-5. Hak unter macOS *Zertifikate über macOS prüfen* an, für Programme in Go wie `gh` und `terraform` und für `git` und `curl`, wenn sie einen Server erreichen, dessen Zertifikat dein Mac nur über den Schlüsselbund vertraut. Das schwächt die Isolation etwas ab; der Dialog sagt, wie.
-6. [seit 1.28] Meldet sich das Programm mit einem Token an, trag ihn unter *Zugangsdaten* ein — siehe [Einem Programm einen Token geben](#einem-programm-einen-token-geben).
-7. Klick auf *Speichern* und bestätige im Systemdialog, der den Ordner nennt oder *in jedem Workspace* sagt.
+4. [seit 1.38] Unter *Was es zusätzlich darf* steht je eine Zeile pro Recht: *Netzwerk*, *Schreiben*, *Lesen*, *Zertifikate* und *Zugangsdaten*. Während du ein Programm anlegst, steht jede Zeile offen; später klappst du die Zeile mit einem Klick auf, die du ändern willst.
+5. Trag unter *Netzwerk* die Domains ein, die es erreichen darf, eine pro Zeile, und unter *Schreiben* jeden Ordner, in dem es seine Daten hält. [seit 1.37] Unter *Lesen* trägst du ein, was es außerhalb des Projekts lesen muss — mit *Ordner hinzufügen…* oder, für eine einzelne Datei wie ein Zertifikatsbündel, *Datei hinzufügen…*.
+6. Klapp unter macOS *Zertifikate* auf und hak *Zertifikate über macOS prüfen* an, für Programme in Go wie `gh` und `terraform` und für `git` und `curl`, wenn sie einen Server erreichen, dessen Zertifikat dein Mac nur über den Schlüsselbund vertraut. Das schwächt die Isolation etwas ab; die Zeile sagt von da an *Über macOS*, und der Dialog sagt, was das bedeutet.
+7. [seit 1.28] Meldet sich das Programm mit einem Token an, trag ihn unter *Zugangsdaten* ein — siehe [Einem Programm einen Token geben](#einem-programm-einen-token-geben).
+8. Klick auf *Speichern* und bestätige im Systemdialog, der den Ordner nennt oder *in jedem Workspace* sagt.
+
+[seit 1.38] Öffnest du eine Freigabe wieder, steht sie als Übersicht da: Jede Zeile sagt, was gesetzt ist — der erste Eintrag ausgeschrieben, der Rest als Zähler —, sodass du siehst, was ein Programm hat, ohne eine einzige Zeile aufzuklappen.
 
 Lese-Ordner sind die eine Stelle, an der sich ein Ort öffnen lässt, den die Sandbox sonst zuhält: ein Schlüsselbund, die eigene Konfiguration eines Werkzeugs unter `~/.config`, ein Zertifikatsspeicher. Schreiben bleibt dort verwehrt, und Lesen für jeden anderen Lauf auch — geöffnet ist er für dieses eine Programm. Dein persönlicher Ordner und Snotras eigene Ablage, in der die Schlüssel deiner Anbieter liegen, bleiben in beiden Fällen zu.
 

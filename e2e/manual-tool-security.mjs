@@ -2,7 +2,7 @@
 // and photographs Settings › Tools › Security in every state the decision
 // names — the open workspace with programs and hosts, one with the sandbox
 // off, a folder that is gone, All workspaces, the program dialog with
-// "Applies to", the host form with a refusal, the kept folders (#1461, #1519), the line on Tools › Autonomy,
+// "Applies to" and the overview of an allowance that exists, the host form with a refusal, the kept folders (#1461, #1519), the line on Tools › Autonomy,
 // the page reached from the folder shield, Windows (main's answer replaced,
 // since this runs on a Mac), and with `none` the page without an open folder.
 // Light and dark each. The native dialogs are answered "yes" by a stub in
@@ -176,6 +176,13 @@ try {
     await page.evaluate(() => document.querySelector('[data-action="add-program"]').click());
     await poll(() => page.evaluate(() => !document.getElementById('program-allowance-overlay').classList.contains('hidden')), { what: 'dialog' });
     await shoot('dialog', '#dialog-program-allowance');
+    await page.evaluate(() => document.getElementById('btn-program-allowance-cancel').click());
+    // 4b. The same dialog for an allowance that exists (#1558): the overview,
+    // every row closed and saying what is set.
+    await pause(200);
+    await page.evaluate(() => document.querySelector('.allowance-row button[data-focus^="program-edit"]').click());
+    await poll(() => page.evaluate(() => !document.getElementById('program-allowance-overlay').classList.contains('hidden')), { what: 'the overview' });
+    await shoot('dialog-overview', '#dialog-program-allowance');
     await page.evaluate(() => document.getElementById('btn-program-allowance-cancel').click());
     // 5. The host form with a refusal.
     await page.evaluate(() => {
