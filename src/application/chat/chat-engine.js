@@ -1210,6 +1210,8 @@ function mergeSandboxGrants(session, chosen) {
  * @property {import('../ports/config-proposal-port').ConfigProposalPort|null} [configProposals]
  * @property {ReadonlyArray<import('../ports/injection-flag-port').InjectionFlagPort>} [injectionFlags]
  * @property {(chatId: string) => Promise<unknown>} [onCloudTurn]  a turn of the chat goes to a cloud model (#1315)
+ * @property {((chatId: string|null) => Promise<number|null>|number|null)|null} [resolveHistoryBudget]
+ *   the chat's own history budget in characters, or null when it has none (#1555)
  * @property {((event: BackgroundTaskEvent) => void) | null} [onBackgroundTask]
  *   where a task that runs in the background reports (#1475); without it, every task runs in the turn
  */
@@ -1231,6 +1233,7 @@ function createChatEngine({
   llm,
   tools,
   preferences,
+  resolveHistoryBudget = null,
   workspacePaths,
   skills = null,
   environment = null,
@@ -2094,10 +2097,26 @@ function createChatEngine({
       if (combinedSystem) apiMessages.push({ role: 'system', content: combinedSystem });
       // Whether the narrow local budget applies, the provider's traits say;
       // the server address already weighed in (#193, #996).
+      // The chat's own budget wins over the preference, and that over the
+      // provider's default (#1555). Read once per send: a budget changed
+      // meanwhile applies to the next one, like the reasoning level.
+      const chatHistoryBudget = typeof resolveHistoryBudget === 'function'
+        ? await Promise.resolve(resolveHistoryBudget(chatId)).catch(() => {
+          // A budget that cannot be read is no reason to refuse the send:
+          // the preference, and then the provider's default, still apply.
+          return null;
+        })
+        : null;
       const historyCharLimit = resolveHistoryCharLimit(
         uiPrefs,
-        runsLocally
+        runsLocally,
+        chatHistoryBudget
       );
+      // What the windowing had to leave out of the request it is building
+      // (#1555): counted here, reported with the breakdown, and said once in
+      // the chat so that raising the budget is not guesswork.
+      let historyDropped = 0;
+      let historyShortened = 0;
       // Bild-Anhaenge (Issue #84) reisen als eigenes Feld mit, nicht im
       // Content — und werden hier normalisiert, weil der Payload aus dem
       // Renderer ungeprueft ist. Nachrichten ohne Anhang behalten exakt ihre
@@ -2115,10 +2134,11 @@ function createChatEngine({
       // and the tool schemas come off the top before the history is windowed.
       const toolDefsChars = estimateToolDefsChars(availableToolDefs);
       let messageCharLimit = historyCharLimit - toolDefsChars;
-      const { messages: windowedHistory } = trimHistoryMessages(
+      const { messages: windowedHistory, dropped: droppedFromHistory } = trimHistoryMessages(
         historyRows,
         Math.max(0, messageCharLimit - estimateMessagesChars(apiMessages))
       );
+      historyDropped = droppedFromHistory;
       // Die App-Begrüßung steht als Assistant-Nachricht am Chat-Anfang; einige
       // Provider (Anthropic, Google) verlangen, dass die Konversation mit einer
       // User-Nachricht beginnt. Checked after the trim, which cuts from the
@@ -4034,7 +4054,7 @@ function createChatEngine({
         callbacks.reset();
         // The newest tool images go out, the older ones as a line (#1478).
         limitToolImages(apiMessages);
-        truncateStaleToolOutputs(apiMessages, messageCharLimit);
+        historyShortened += truncateStaleToolOutputs(apiMessages, messageCharLimit);
         // Provider-Bindung sensibler Tool-Nachrichten (Konzept §4): fremder
         // Endpunkt → Inhalt zurückhalten und den Nutzer darauf hinweisen.
         const redactedCount = redactSensitiveToolMessages(apiMessages, providerKey);
@@ -4083,6 +4103,15 @@ function createChatEngine({
         contextBreakdown = createContextBreakdown({
           parts: roundContextParts,
           promptTokens: roundUsage ? roundUsage.prompt : 0,
+          // Against the same yardstick the windowing used: the tool schemas
+          // come off the top, so what is left is what the messages may fill
+          // (#1555).
+          budget: {
+            chars: historyCharLimit,
+            usedChars: estimateMessagesChars(sentMessages) + (historyCharLimit - messageCharLimit),
+            dropped: historyDropped,
+            shortened: historyShortened,
+          },
           // Der Teiler Zeichen→Token gehoert dem Tokenizer am anderen Ende
           // (Issue #178). Which one that is, the provider's traits say — the
           // server address already weighed in (#193, #996).

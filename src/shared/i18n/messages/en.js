@@ -569,6 +569,18 @@ module.exports = {
   'chat.send': 'Send',
   'chat.tokens.thousands': '{count} K tokens',
   'chat.tokens.title': 'Context window of the last request: {prompt} tokens (answer: {completion} tokens). Click for the breakdown.',
+  // The counter against the budget the request ran under (#1555). Both
+  // figures are the app's own measure (four characters a token), the one the
+  // windowing uses â the provider's real count stays in the title and in the
+  // breakdown, where it is marked as such.
+  'chat.tokens.budget': '{used} / {budget}',
+  'chat.tokens.budget.note.warn': 'running short',
+  'chat.tokens.budget.note.critical': 'oldest dropping out',
+  'chat.tokens.budget.title': 'Context window of the last request: {prompt} tokens (answer: {completion} tokens). {used} of the budget of {budget} is filled — once it is full, the oldest messages stay behind. Click for the breakdown.',
+  'chat.tokens.trimmed.one': '{count} older message stayed behind',
+  'chat.tokens.trimmed.other': '{count} older messages stayed behind',
+  'chat.tokens.trimmed.outputs.one': '{count} earlier tool result shortened',
+  'chat.tokens.trimmed.outputs.other': '{count} earlier tool results shortened',
   'chat.send.abort': 'Cancel the answer',
   'chat.reasoning.title': 'Intermediate steps (model)',
   'chat.greeting': 'We are in the folder **“{name}”**. What would you like to do?',
@@ -2182,6 +2194,8 @@ module.exports = {
   'settings.error.encryptionUnavailable': 'Encrypted storage is not available on this system.',
   'settings.error.accessIncomplete': 'The access for “{label}” is incomplete (an API key or the server URL, for instance).',
   'settings.error.modelsNotSaved': 'Providers and model entries could not be saved. The interface settings were not changed.',
+  'settings.error.historyBudget': '“{value}” is not a budget between 4,000 and 2,000,000 characters.',
+  'settings.error.historyBudgetNoChat': 'The budget could not be set: no chat is open.',
   'settings.error.reasoningLevel': 'The current model does not take the reasoning level “{level}”.',
   'settings.error.reasoningNoChat': 'The reasoning level could not be set: no chat is open.',
   'settings.error.uiNotSaved.rollbackFailed': 'The interface settings could not be saved. Providers and model entries had already been saved; undoing that failed or was skipped because something changed in the meantime. Open the settings again and check them.',
@@ -2479,6 +2493,17 @@ module.exports = {
   'usage.taskKind.failed': 'The kind could not be stored. Try again.',
 
   // ── Context breakdown (token panel) ──────────────────────────────────────
+  'context.budget.heading': 'Budget for the history',
+  'context.budget.meter': '{used} of {budget}',
+  'context.budget.meter.label': 'Budget for the history: {used} of {budget} filled',
+  'context.budget.steps.label': 'Budget for the history',
+  'context.budget.step.label': '{tokens} for the history',
+  'context.budget.hint': 'Applies to this chat, from the next request on. Once the budget is full the oldest messages stay behind — the chat itself keeps every one of them.',
+  'context.budget.left.one': '{count} message stayed behind in the last request.',
+  'context.budget.left.other': '{count} messages stayed behind in the last request.',
+  'context.budget.shortened.one': '{count} earlier tool result was shortened.',
+  'context.budget.shortened.other': '{count} earlier tool results were shortened.',
+  'context.budget.failed': 'The budget could not be set.',
   'context.title': 'Context window of the last request',
   'context.sum': '{prompt} tokens prompt · {completion} tokens answer',
   'context.cached': 'of which {count} from the cache',

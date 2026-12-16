@@ -24,7 +24,8 @@ const { isWebSearchProvider } = require('../../shared/contracts/web-search');
  * `services/settings-service.js` (#1006); these handlers parse and delegate.
  *
  * @typedef {Pick<ReturnType<typeof import('../services/settings-service').createSettingsService>,
- *   'describeLlmState' | 'setReasoningEffort' | 'setActivePreset' | 'setUiPrefs' | 'commitSettings'>} SettingsService
+ *   'describeLlmState' | 'setReasoningEffort' | 'setHistoryBudget' | 'setActivePreset'
+ *   | 'setUiPrefs' | 'commitSettings'>} SettingsService
  * @typedef {Pick<ReturnType<typeof import('../services/workspace-activation').createWorkspaceActivation>,
  *   'activateKnownFolder'>} SettingsWorkspaceActivation
  * @typedef {Pick<ReturnType<typeof import('../services/skills-service').createSkillsService>,
@@ -104,6 +105,7 @@ function registerSettingsHandlers({
     presentationService.buildLlmStateDto(await settings.describeLlmState()));
 
   ipcMain.handle(REQ.SETTINGS_SET_REASONING_EFFORT, async (_event, rawLevel) => settings.setReasoningEffort(rawLevel));
+  ipcMain.handle(REQ.SETTINGS_SET_HISTORY_BUDGET, async (_event, rawChars) => settings.setHistoryBudget(rawChars));
 
   ipcMain.handle(REQ.SETTINGS_SET_ACTIVE_PRESET, async (_event, presetId) => settings.setActivePreset(presetId));
 

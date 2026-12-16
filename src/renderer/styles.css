@@ -5789,6 +5789,39 @@ button.chat-msg-attachment:hover {
   color: var(--text-primary);
 }
 
+/* Wie voll das Budget des Verlaufs ist (#1555). Die Farbe steht nie allein:
+   die beiden Zahlen und der Zusatz dahinter tragen den Zustand (WCAG 1.4.1).
+   Die Zustandsfarbe gilt auch im Hover — dort geht es weiter um das Budget,
+   nicht um "anklickbar".
+
+   Ohne Tönung im Rücken: Rot auf seiner eigenen Tönung über dem Composer-Grund
+   kommt in Dunkel nur auf 4,28:1 (test/token-contrast.test.js). Auf dem Grund
+   selbst reichen beide Farben, und der Rand trägt die Form. */
+.chat-token-usage--warn,
+.chat-token-usage--warn:hover,
+.chat-token-usage--warn[aria-expanded='true'] {
+  border-color: var(--ds-warning-border);
+  background: transparent;
+  color: var(--ds-warning);
+  font-weight: 500;
+}
+
+.chat-token-usage--critical,
+.chat-token-usage--critical:hover,
+.chat-token-usage--critical[aria-expanded='true'] {
+  border-color: var(--ds-error-border);
+  background: transparent;
+  color: var(--ds-error);
+  font-weight: 500;
+}
+
+/* Die Worte neben den Zahlen fallen weg, sobald die Leiste umbricht (#400):
+   Bei 260 px Chat-Spalte ist dafuer kein Platz, und dort tragen die beiden
+   Zahlen den Zustand. Der Knopf behaelt seinen vollen Namen (aria-label). */
+.chat-composer-bar[data-stacked='true'] .chat-token-usage__note {
+  display: none;
+}
+
 .chat-token-breakdown {
   position: absolute;
   right: 8px;
@@ -6106,6 +6139,111 @@ button.chat-msg-attachment:hover {
   font-size: 11px;
   line-height: 1.4;
   color: var(--text-muted-strong);
+}
+
+/* Das Budget des Verlaufs (#1555): unter der Aufschluesselung, weil es die
+   Zeile "Verlauf" darueber begrenzt. */
+.token-breakdown__budget {
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.token-breakdown__budget-head {
+  margin: 0 0 8px;
+  padding: 0 14px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-muted-strong);
+}
+
+.token-breakdown__budget-meter {
+  padding: 0 14px;
+}
+
+.token-breakdown__budget-track {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ds-grey-divider);
+  overflow: hidden;
+}
+
+.token-breakdown__budget-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ds-blue);
+}
+
+.token-breakdown__budget-fill--warn {
+  background: var(--ds-warning);
+}
+
+.token-breakdown__budget-fill--critical {
+  background: var(--ds-error);
+}
+
+.token-breakdown__budget-legend {
+  margin: 6px 0 0;
+  padding: 0 14px;
+  font-size: 11px;
+  color: var(--text-muted-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.token-breakdown__budget-steps {
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px 0;
+}
+
+.token-breakdown__budget-step {
+  flex: 1 1 0;
+  padding: 5px 4px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color var(--ds-motion-fast),
+    background var(--ds-motion-fast),
+    color var(--ds-motion-fast);
+}
+
+.token-breakdown__budget-step:hover {
+  border-color: var(--ds-blue);
+  background: var(--ds-blue-soft);
+}
+
+.token-breakdown__budget-step[aria-pressed='true'] {
+  border-color: var(--ds-blue);
+  background: var(--ds-blue);
+  color: var(--ds-btn-primary-fg);
+}
+
+.token-breakdown__budget-hint,
+.token-breakdown__budget-left,
+.token-breakdown__budget-status {
+  margin: 8px 0 0;
+  padding: 0 14px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted-strong);
+}
+
+.token-breakdown__budget-left {
+  color: var(--text-secondary);
+}
+
+.token-breakdown__budget-status {
+  color: var(--ds-error);
 }
 
 .token-breakdown__note--live {

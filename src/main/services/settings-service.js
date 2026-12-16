@@ -8,7 +8,9 @@ const {
   storedConnectionFor,
   normalizeProviderPatch,
   normalizePresetConnectionPatch,
+  clampHistoryCharLimit,
 } = require('../../shared/contracts/settings');
+const { HISTORY_BUDGET_STEPS } = require('../../application/chat/chat-history-trim');
 const { createMessage } = require('../../shared/contracts/message');
 const { KEY_ALWAYS_DURABLE } = require('./safe-storage-key-durability');
 const {
@@ -49,7 +51,8 @@ const {
  * @typedef {import('../../shared/contracts/settings').PresetConnectionPatch} PresetConnectionPatch
  *
  * @typedef {Pick<ReturnType<typeof import('../../application/chat/chat-session-settings').createChatSessionSettings>,
- *   'reasoningEffortFor' | 'rememberReasoningEffort' | 'rememberPreset'>} SettingsChatSession
+ *   'reasoningEffortFor' | 'rememberReasoningEffort' | 'rememberPreset'
+ *   | 'historyBudgetFor' | 'rememberHistoryBudget'>} SettingsChatSession
  * @typedef {Pick<ReturnType<typeof import('./skills-service').createSkillsService>, 'bindSelection'>} SettingsSkillBinding
  * @typedef {Pick<ReturnType<typeof import('./image-generation-settings').createImageGenerationSettings>, 'refresh'>} SettingsImageGeneration
  * @typedef {{ refresh: () => Promise<object> }} SettingsExecutionTool  python or shell: what was found, re-detected
@@ -160,6 +163,50 @@ function createSettingsService({
   }
 
   /**
+   * How much history the chat on screen sends per request (#1555): its own
+   * budget if it set one, the preference that applies otherwise, and the
+   * steps the panel offers. Which default applies without either is decided
+   * when a round starts — it depends on the provider.
+   *
+   * @param {{ historyCharLimit?: unknown }} prefs
+   */
+  async function chatHistoryBudgetState(prefs) {
+    /** @type {number|null} */
+    let own = null;
+    try {
+      own = (await chatSessionSettings?.historyBudgetFor()) || null;
+    } catch {
+      // Without the chat's own budget the preference, and then the default, applies.
+      own = null;
+    }
+    return {
+      chars: own,
+      prefChars: clampHistoryCharLimit(prefs?.historyCharLimit) ?? null,
+      steps: [...HISTORY_BUDGET_STEPS],
+    };
+  }
+
+  /**
+   * The budget chosen at the token counter (#1555). Any value inside the
+   * bounds the preference has is taken — the panel offers steps, but the
+   * bounds are what protects the run.
+   *
+   * @param {unknown} rawChars
+   */
+  async function setHistoryBudget(rawChars) {
+    const chars = clampHistoryCharLimit(rawChars);
+    if (!chars) {
+      return createSettingsError(createMessage('settings.error.historyBudget', {
+        value: String(rawChars ?? '').slice(0, 32),
+      }));
+    }
+    if (!(await chatSessionSettings?.rememberHistoryBudget(chars))) {
+      return createSettingsError(createMessage('settings.error.historyBudgetNoChat'));
+    }
+    return createSettingsOk();
+  }
+
+  /**
    * What the presentation needs to describe the model settings: the stored
    * entries, the chat's target, which keys still decrypt, the reasoning state
    * and the interface language.
@@ -181,6 +228,7 @@ function createSettingsService({
       apiKeyDecryptable: await describeKeyReadability(secretStore, config),
       locale: prefs.appLocale,
       reasoning: await chatReasoningState(chatTarget, config),
+      historyBudget: await chatHistoryBudgetState(prefs),
     };
   }
 
@@ -575,7 +623,9 @@ function createSettingsService({
     return createSettingsOk();
   }
 
-  return { describeLlmState, setReasoningEffort, setActivePreset, setUiPrefs, commitSettings };
+  return {
+    describeLlmState, setReasoningEffort, setHistoryBudget, setActivePreset, setUiPrefs, commitSettings,
+  };
 }
 
 module.exports = { createSettingsService };

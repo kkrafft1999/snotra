@@ -13,6 +13,7 @@ const {
 const { LIMITS } = require('../../shared/limits');
 // One source for the bounds: the settings validate against them, the engine
 // windows with them (#531).
+const { HISTORY_BUDGET_CHARS_PER_TOKEN } = require('../../shared/contracts/context-breakdown');
 const {
   HISTORY_CHAR_LIMIT_MIN,
   HISTORY_CHAR_LIMIT_MAX,
@@ -21,13 +22,28 @@ const {
 
 /** @typedef {import('../ports/llm-port').LlmMessage} LlmMessage */
 
-const CHARS_PER_TOKEN = 4;
+// One source for the yardstick, shared with the display (#1555).
+const CHARS_PER_TOKEN = HISTORY_BUDGET_CHARS_PER_TOKEN;
 const DEFAULT_HISTORY_CHAR_LIMIT = 200_000;
 // Lokale Modelle verarbeiten den Prompt um Groessenordnungen langsamer als
 // Cloud-Anbieter (gemessen: ~93 tok/s Prefill auf MLX-LM, also ~9 Minuten
 // allein fuer das Fuellen des Standardbudgets). Fuer sie gilt deshalb ein
 // engeres Budget; eine ausdrueckliche Einstellung sticht es weiterhin.
 const DEFAULT_LOCAL_HISTORY_CHAR_LIMIT = 40_000;
+
+/**
+ * The steps the panel at the token counter offers (#1555), in characters.
+ * They span the whole range the preference allows — the narrow local budget,
+ * the default, and two steps up for a long session on a cloud model — so the
+ * number field in `ui-preferences.json` keeps its reason to exist only for a
+ * value between them.
+ */
+const HISTORY_BUDGET_STEPS = Object.freeze([
+  DEFAULT_LOCAL_HISTORY_CHAR_LIMIT,
+  DEFAULT_HISTORY_CHAR_LIMIT,
+  500_000,
+  HISTORY_CHAR_LIMIT_MAX,
+]);
 
 // Model channel, so English (#276, #532).
 const TOOL_OUTPUT_PLACEHOLDER = JSON.stringify({
@@ -48,11 +64,18 @@ function defaultHistoryCharLimit(runsLocally) {
 }
 
 /**
+ * The budget of a run, most specific first (#1555): what the chat set for
+ * itself, then the preference that applies to every chat, then the
+ * provider's default. A chat that never set one keeps behaving exactly as
+ * before.
+ *
  * @param {{ historyCharLimit?: unknown }|null|undefined} uiPrefs
  * @param {boolean} [runsLocally]
+ * @param {unknown} [chatBudgetChars]  the chat's own budget, if it has one
  */
-function resolveHistoryCharLimit(uiPrefs, runsLocally) {
-  return clampHistoryCharLimit(uiPrefs?.historyCharLimit)
+function resolveHistoryCharLimit(uiPrefs, runsLocally, chatBudgetChars) {
+  return clampHistoryCharLimit(chatBudgetChars)
+    ?? clampHistoryCharLimit(uiPrefs?.historyCharLimit)
     ?? defaultHistoryCharLimit(runsLocally);
 }
 
@@ -313,6 +336,7 @@ module.exports = {
   CHARS_PER_TOKEN,
   DEFAULT_HISTORY_CHAR_LIMIT,
   DEFAULT_LOCAL_HISTORY_CHAR_LIMIT,
+  HISTORY_BUDGET_STEPS,
   HISTORY_CHAR_LIMIT_MIN,
   HISTORY_CHAR_LIMIT_MAX,
   TOOL_OUTPUT_PLACEHOLDER,

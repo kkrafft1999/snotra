@@ -407,3 +407,25 @@ test('an entry with an older OpenAI model shows no level and says it is no longe
     'Snotra offers GPT-5 and newer. This older model keeps working, without a reasoning level.',
   );
 });
+
+// Das Budget des Verlaufs reist im selben Zustand wie das Reasoning-Level
+// (#1555). Ohne diese Zeilen kam es in den Tests nie bis in den Renderer: die
+// Flaeche bekam es im Test von Hand, die App gar nicht.
+test('buildLlmStateDto carries the chat history budget (#1555)', () => {
+  const base = { config: { activeProvider: 'openai', presets: [] }, chatTarget: { providerId: 'openai' } };
+
+  const withBudget = presentation.buildLlmStateDto({
+    ...base,
+    historyBudget: { chars: 500_000, prefChars: 300_000, steps: [40_000, 200_000, 500_000, 2_000_000] },
+  });
+  assert.deepEqual(withBudget.historyBudget, {
+    chars: 500_000,
+    prefChars: 300_000,
+    steps: [40_000, 200_000, 500_000, 2_000_000],
+  });
+
+  // Ein Chat ohne eigenes Budget traegt keines — die Flaeche zeigt dann den
+  // Stand der letzten Anfrage und sonst nichts.
+  const without = presentation.buildLlmStateDto(base);
+  assert.deepEqual(without.historyBudget, { chars: null, prefChars: null, steps: [] });
+});

@@ -126,6 +126,7 @@ const { normalizeMessageOrigin } = require('../../shared/contracts/remote/messag
  * @property {string} [modelPresetId]
  * @property {string} [toolPermissionMode]
  * @property {string} [reasoningEffort]
+ * @property {number} [historyBudgetChars]  how much history the chat sends per request (#1555)
  * @property {import('../../shared/contracts/chat-configuration').ChatConfigOverrides} [configOverrides]
  * @property {import('../../shared/contracts/cost').SessionCost} [cost]
  * @property {import('../../shared/contracts/task-kind').TaskKind} [taskKind]
@@ -208,6 +209,7 @@ const CHAT_LOCALITY = Object.freeze({ LOCAL: 'local', CLOUD: 'cloud' });
  * @property {unknown} [modelPresetId]
  * @property {unknown} [toolPermissionMode]
  * @property {unknown} [reasoningEffort]
+ * @property {unknown} [historyBudgetChars]
  * @property {unknown} [configOverrides]
  * @property {unknown} [cost]
  * @property {unknown} [taskKind]
@@ -226,6 +228,7 @@ const CHAT_LOCALITY = Object.freeze({ LOCAL: 'local', CLOUD: 'cloud' });
 // A chat's own model, mode and level (#211, #725) are read by the session
 // settings in the core as well (#982), so they live in the contracts.
 const {
+  chatHistoryBudgetForStore,
   chatModelPresetIdForStore,
   chatToolPermissionModeForStore,
   chatReasoningEffortForStore,
@@ -678,7 +681,8 @@ function resolveSessionTitle(sessionRow, messages, existingTitle) {
 
 /**
  * The settings a chat carries beyond its messages, each optional: model and
- * permission mode (#211), reasoning level (#725), what it switched for itself
+ * permission mode (#211), reasoning level (#725), history budget (#1555),
+ * what it switched for itself
  * (#774), its estimated cost (#949), its kind of task (#1281), the *Keep*
  * marker (#1320) and where its turns ran (#1315). Copied in this order, so that every
  * form of a session lists its fields alike.
@@ -695,6 +699,8 @@ function copyChatSettings(from, out) {
   if (toolPermissionMode) out.toolPermissionMode = toolPermissionMode;
   const reasoningEffort = chatReasoningEffortForStore(from.reasoningEffort);
   if (reasoningEffort) out.reasoningEffort = reasoningEffort;
+  const historyBudgetChars = chatHistoryBudgetForStore(from.historyBudgetChars);
+  if (historyBudgetChars) out.historyBudgetChars = historyBudgetChars;
   const configOverrides = normalizeChatConfigOverrides(from.configOverrides);
   if (configOverrides) out.configOverrides = configOverrides;
   const cost = normalizeSessionCost(from.cost);
@@ -852,6 +858,7 @@ function sessionFromMeta(meta, messages) {
 module.exports = {
   CHAT_LOCALITY,
   inferChatTitle,
+  chatHistoryBudgetForStore,
   chatModelPresetIdForStore,
   chatToolPermissionModeForStore,
   chatReasoningEffortForStore,

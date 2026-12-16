@@ -611,6 +611,7 @@ listed together where they share their class.
 | `chat:stop-task` | desktop | The stop on a delegated task's card (#264); a task belongs to the window's run. A phone stops the whole run with `run.abort` |
 | `chat:getConfiguration` | after #981: `chat.configuration` | Answers for main's chat on screen today, not for a given chat |
 | `settings:setReasoningEffort` | mapped: `chat.setReasoning` (#1304) | For the chat on screen at the desktop; the method names its chat |
+| `settings:setHistoryBudget` | later, as `chat.setHistoryBudget` (#1555) | How much history a chat sends per request. Like the reasoning level it belongs to the chat and grants nothing; unlike it, nothing on a phone asks for it yet, so it waits for a front end that shows the counter |
 | `toolApproval:subscribe`, `toolApproval:listPending`, `toolApproval:respond` | after #980: `session.hello` capability with `chat.open`, `approval.list`, `approval.respond` | Answers only *allow once* and *deny*; loosening stays with the confirmation port |
 | `toolApproval:request`, `toolApproval:resolved` (push) | after #980: `approval.request`, `approval.resolved` | — |
 | `toolPermissions:changed`, `skills:changed` (push) | after #981: folded into `chat.updated` | A remote client cares about its chat's configuration, not the settings page |

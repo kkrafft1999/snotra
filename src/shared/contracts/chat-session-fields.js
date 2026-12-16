@@ -8,6 +8,7 @@
 
 const { TOOL_PERMISSION_MODES } = require('./tool-permissions');
 const { normalizeReasoningLevel } = require('./reasoning');
+const { clampHistoryCharLimit } = require('./settings');
 
 /** @type {readonly string[]} */
 const TOOL_PERMISSION_MODE_VALUES = Object.freeze(Object.values(TOOL_PERMISSION_MODES));
@@ -48,7 +49,21 @@ function chatReasoningEffortForStore(raw) {
   return normalizeReasoningLevel(raw);
 }
 
+/**
+ * The chat's own history budget in characters (#1555), optional like the
+ * three above: a chat that never set one follows `historyCharLimit` from the
+ * preferences, and that in turn the provider's default. The value is clamped
+ * to the same bounds the preference has, so a chat cannot carry a budget the
+ * settings would refuse.
+ *
+ * @param {unknown} raw
+ */
+function chatHistoryBudgetForStore(raw) {
+  return clampHistoryCharLimit(raw);
+}
+
 module.exports = {
+  chatHistoryBudgetForStore,
   chatModelPresetIdForStore,
   chatToolPermissionModeForStore,
   chatReasoningEffortForStore,

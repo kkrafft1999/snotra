@@ -50,6 +50,7 @@ import { toolLogDebug } from '../chat/toolLogDebug.js';
 import { compactToolLinePayload } from '../utils/tool-log-debug.js';
 // Aufschlüsselung hinter der Token-Anzeige (Issue #174).
 import { initTokenBreakdownPanel } from './TokenBreakdownPanel.js';
+import { formatTokensCompact } from '../utils/token-format.js';
 import { initCostPanel } from './CostPanel.js';
 // Klick auf ein Thumbnail zeigt das Bild gross (Issue #94).
 import { initImageLightbox } from './ImageLightbox.js';
@@ -177,6 +178,9 @@ export function initChatStream({
   activeImageFormats,
   syncLiveDot,
   syncChatTitle,
+  // Reads main's model state back after the panel changed the chat's history
+  // budget (#1555), so the steps are drawn from what main now holds.
+  refreshLlmState = async () => {},
   onWorkspaceFileWritten,
   onWorkspaceFileRead,
   // The conversation on screen changed (#347); the tree redraws its marks.
@@ -334,7 +338,21 @@ export function initChatStream({
       breakdown: appStore.chatContextBreakdown,
       usage: appStore.chatTokenUsage,
       inFlight: !!appStore.chatInFlight,
+      // How much history this chat sends, and the steps to change it (#1555).
+      budget: appStore.llmState?.historyBudget,
     }),
+    // A step chosen in the panel belongs to the chat; the state it is drawn
+    // from is main's, so it is read back before the panel redraws.
+    onSetBudget: async (chars) => {
+      const res = await api.setHistoryBudget(chars).catch(() => {
+        // A broken call is the same answer as a refusal here: the panel says
+        // the budget could not be set and keeps the step that holds.
+        return null;
+      });
+      if (!res?.ok) return false;
+      await refreshLlmState();
+      return true;
+    },
     // Wer sieht, dass ein Skill 3.000 Token kostet, will ihn sofort
     // abschalten können (Issue #174).
     onOpenSkillSettings: (name) => openSkillSettings?.(name),
@@ -366,15 +384,55 @@ export function initChatStream({
   // Der Zaehler zeigt die Groesse des Kontextfensters, das zuletzt an das
   // Modell ging: die Prompt-Tokens der letzten LLM-Runde. Er wird pro Zug
   // ersetzt, nicht aufaddiert — der Verbrauch ueber den Chat ist keine
-  // Kontextgroesse.
+  /** The budget the last request ran under (#1555), or null before the first. */
+  function lastRequestBudget() {
+    return contracts.normalizeContextBudget(appStore.chatContextBreakdown?.budget);
+  }
+
+  const BUDGET_NOTE_KEYS = {
+    warn: 'chat.tokens.budget.note.warn',
+    critical: 'chat.tokens.budget.note.critical',
+  };
+
+  // Kontextgroesse. Seit #1555 zusammen mit dem Budget, gegen das sie zaehlt:
+  // beide Zahlen im eigenen Mass der App (vier Zeichen je Token), damit der
+  // Anteil stimmt. Die echte Zahl des Anbieters steht im Titel und in der
+  // Aufschluesselung — die beiden Sorten Zahlen bleiben getrennt (#174).
   function syncChatTokenUsageDisplay() {
     if (!chatTokenUsageEl) return;
     const usage = appStore.chatTokenUsage || createEmptyUsage();
-    if (chatTokenUsageValueEl) chatTokenUsageValueEl.textContent = formatChatTokenUsage(usage.prompt);
-    chatTokenUsageEl.title = t('chat.tokens.title', {
-      prompt: tokenCount(usage.prompt),
-      completion: tokenCount(usage.completion),
-    });
+    const budget = lastRequestBudget();
+    const used = budget ? formatTokensCompact(contracts.historyBudgetTokens(budget.usedChars)) : '';
+    const room = budget ? formatTokensCompact(contracts.historyBudgetTokens(budget.chars)) : '';
+    const figures = budget ? t('chat.tokens.budget', { used, budget: room }) : '';
+    const note = budget && BUDGET_NOTE_KEYS[budget.level] ? t(BUDGET_NOTE_KEYS[budget.level]) : '';
+    if (chatTokenUsageValueEl) {
+      chatTokenUsageValueEl.textContent = budget ? figures : formatChatTokenUsage(usage.prompt);
+      // The words sit in their own element: a chat column at its narrowest has
+      // no room for them, and the two figures carry the state there (#1555).
+      // The button's accessible name keeps them in every width.
+      if (note) {
+        const tail = chatTokenUsageValueEl.ownerDocument.createElement('span');
+        tail.className = 'chat-token-usage__note';
+        tail.textContent = ` \u00b7 ${note}`;
+        chatTokenUsageValueEl.appendChild(tail);
+      }
+    }
+    if (budget) chatTokenUsageEl.setAttribute('aria-label', note ? `${figures} \u00b7 ${note}` : figures);
+    else chatTokenUsageEl.removeAttribute('aria-label');
+    chatTokenUsageEl.classList.toggle('chat-token-usage--warn', budget?.level === 'warn');
+    chatTokenUsageEl.classList.toggle('chat-token-usage--critical', budget?.level === 'critical');
+    chatTokenUsageEl.title = budget
+      ? t('chat.tokens.budget.title', {
+        prompt: tokenCount(usage.prompt),
+        completion: tokenCount(usage.completion),
+        used,
+        budget: room,
+      })
+      : t('chat.tokens.title', {
+        prompt: tokenCount(usage.prompt),
+        completion: tokenCount(usage.completion),
+      });
     tokenBreakdownPanel.refresh();
   }
 
@@ -394,6 +452,29 @@ export function initChatStream({
     // sie, bleibt keine alte stehen, die etwas anderes beschreibt.
     appStore.chatContextBreakdown = result?.contextBreakdown ?? null;
     syncChatTokenUsageDisplay();
+    sayWhatStayedBehind();
+  }
+
+  /**
+   * What the last request had to leave out (#1555), said once where the
+   * figure stands. Quiet on purpose: once the budget is full this happens
+   * every round, and a line in the conversation for each of them would be
+   * noise — the panel keeps the same sentence for as long as it holds.
+   */
+  function sayWhatStayedBehind() {
+    const budget = lastRequestBudget();
+    if (!budget) return;
+    if (budget.dropped > 0) {
+      flashTokenUsageNote(t(budget.dropped === 1 ? 'chat.tokens.trimmed.one' : 'chat.tokens.trimmed.other', {
+        count: tokenCount(budget.dropped),
+      }));
+      return;
+    }
+    if (budget.shortened > 0) {
+      flashTokenUsageNote(t(budget.shortened === 1 ? 'chat.tokens.trimmed.outputs.one' : 'chat.tokens.trimmed.outputs.other', {
+        count: tokenCount(budget.shortened),
+      }));
+    }
   }
   function syncChatSendButton() {
     const inFlight = !!appStore.chatInFlight;
