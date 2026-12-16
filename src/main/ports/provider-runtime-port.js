@@ -5,6 +5,7 @@
  * @property {(id: string) => ProviderAdapter|null} getProvider
  * @property {() => ProviderMeta[]} listProviderMeta  every provider's catalogue entry, in menu order
  * @property {() => void} disposeAll
+ * @property {(cacheKey: string) => void} [forgetChat]  a run's cache key is spent (#1552)
  * @property {(host: { readShellPath?: () => Promise<string> }) => void} [configureHost]  see providers/index.js (#428)
  */
 
@@ -162,6 +163,8 @@
  * @property {(config: ProviderConfig) => Promise<{models?: Array<{id: string, label?: string}>, error?: string|Message}>} listModels
  * @property {(params: {config: ProviderConfig, model: string, messages: LlmMessage[], tools?: LlmToolDefinition[], callbacks: StreamCallbacks, abortSignal?: AbortSignal, cacheKey?: string}) => Promise<ChatRoundResult>} streamChatRound
  * @property {() => void} [dispose]        Ressourcen freigeben (App-Ende).
+ * @property {(cacheKey: string) => void} [forgetChat]
+ *   the run behind this cache key has ended; what is held for it can go (#1552)
  * @property {(host: { readShellPath?: () => Promise<string> }) => void} [configureHost]
  *   what the composition root hands a provider that starts a program (#428)
  */

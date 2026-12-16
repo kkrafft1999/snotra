@@ -85,6 +85,24 @@ function configureHost(host) {
   for (const id of PROVIDER_ORDER) PROVIDERS[id].configureHost?.(host);
 }
 
+/**
+ * Tells the providers that a run's cache key is spent (#1552). A provider that
+ * holds nothing per key has no such method and is skipped.
+ *
+ * @param {string} cacheKey
+ */
+function forgetChat(cacheKey) {
+  for (const id of PROVIDER_ORDER) {
+    const p = PROVIDERS[id];
+    if (typeof p?.forgetChat !== 'function') continue;
+    try {
+      p.forgetChat(cacheKey);
+    } catch (err) {
+      console.error(`Provider ${id} forgetChat failed:`, err);
+    }
+  }
+}
+
 /** Gibt Provider-Ressourcen (z. B. undici-Dispatcher) beim App-Ende frei. */
 function disposeAll() {
   for (const id of PROVIDER_ORDER) {
@@ -106,5 +124,6 @@ module.exports = {
   listCapabilityRegister,
   litellmPriceProviders,
   configureHost,
+  forgetChat,
   disposeAll,
 };

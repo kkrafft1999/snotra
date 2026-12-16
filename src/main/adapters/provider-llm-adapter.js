@@ -347,6 +347,17 @@ function createProviderLlmAdapter({
   }
 
   /**
+   * A run has ended and its cache key is spent (#1552). Only a provider that
+   * holds something per key acts on it — Claude Code keeps one CLI process
+   * per key, and a sub-agent's process has nothing left to answer.
+   *
+   * @type {NonNullable<import('../../application/ports/llm-port').LlmPort['forgetChat']>}
+   */
+  function forgetChat(cacheKey) {
+    providerRuntime.forgetChat?.(cacheKey);
+  }
+
+  /**
    * Prices one round with the model that served it (#949). A failure here
    * must never cost the user the answer, so it only drops the estimate.
    *
@@ -379,6 +390,7 @@ function createProviderLlmAdapter({
     validateTarget,
     prepareSendBundle,
     streamRound,
+    forgetChat,
     formatRoundError,
   };
 }

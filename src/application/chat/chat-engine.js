@@ -1316,6 +1316,25 @@ function createChatEngine({
     return JSON.stringify([sessionId ?? null, chatId ?? null]);
   }
 
+  let subCacheCount = 0;
+
+  /**
+   * What binds the rounds of one run to one prompt cache (#179). A sub-agent
+   * (#264) runs next to the run that started it, so it carries a key of its
+   * own (#1552): the Claude Code provider keeps one CLI process per key, and
+   * a key two live runs share kills the process one of them waits in.
+   *
+   * @param {string|null} chatId
+   * @param {{ taskId?: string }|null} sub
+   * @returns {string|undefined}
+   */
+  function cacheKeyFor(chatId, sub) {
+    if (!chatId) return undefined;
+    if (!sub) return chatId;
+    subCacheCount += 1;
+    return `${chatId}#${sub.taskId || `sub-${subCacheCount}`}`;
+  }
+
   /**
    * @param {ChatEventSink|undefined} onEvent
    * @param {string} type
@@ -1597,6 +1616,7 @@ function createChatEngine({
     const abortSignal = abortController.signal;
     const chatId = sanitizeChatId(payload?.chatId);
     const key = runKey(sessionId, chatId);
+    const cacheKey = cacheKeyFor(chatId, sub);
     /** @type {(() => void) | null} */
     let releaseSub = null;
     if (sub) {
@@ -4084,7 +4104,8 @@ function createChatEngine({
           abortSignal,
           // Alle Runden eines Chats auf denselben Prompt-Cache lenken
           // (Issue #179); ohne Chat-ID bleibt es beim Verhalten des Anbieters.
-          cacheKey: chatId || undefined,
+          // A sub-agent runs on a key of its own, see `cacheKeyFor` (#1552).
+          cacheKey,
         });
         awaitingProvider = false;
         requestUsage = mergeUsage(requestUsage, streamed.usage);
@@ -4364,6 +4385,16 @@ function createChatEngine({
       );
     } finally {
       releaseSub?.();
+      // The sub-agent's run is over and its key never comes back: whatever a
+      // provider holds for it can go now, rather than idle for a quarter of
+      // an hour (#1552). The chat's own key stays — the chat goes on.
+      if (sub && cacheKey) {
+        try {
+          llm.forgetChat?.(cacheKey);
+        } catch {
+          // Tidying up after a run must not turn its result into an error.
+        }
+      }
       if (!sub && activeRuns.get(key)?.controller === abortController) {
         activeRuns.delete(key);
         try {

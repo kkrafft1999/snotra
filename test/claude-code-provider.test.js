@@ -175,6 +175,32 @@ test('a stop ends the process and returns what was said so far', async (t) => {
   assert.equal(provider.processCount(), 0);
 });
 
+test('runs on their own keys do not end one another, and a spent key ends its process (#1552)', async (t) => {
+  installFake(t);
+  // The chat's run holds its process open: it waits for a tool result.
+  const asked = [SYSTEM, { role: 'user', content: 'TOOL please' }];
+  const parent = await round({ messages: asked });
+  assert.equal(parent.finishReason, 'tool_calls');
+
+  // A sub-agent runs next to it, on a key of its own (#1552).
+  const sub = await round({
+    messages: [SYSTEM, { role: 'user', content: 'hello' }],
+    cacheKey: 'chat-1#task-1',
+  });
+  assert.match(sub.message.content, /echo=hello$/);
+  assert.equal(provider.processCount(), 2, 'each run has a process of its own');
+
+  // The chat's process is still alive and answers the call it was waiting on.
+  const back = await round({
+    messages: [...asked, parent.message, { role: 'tool', tool_call_id: 'toolu_1', content: 'pumpernickel' }],
+  });
+  assert.equal(back.message.content, 'Result: pumpernickel');
+
+  // The sub-agent's run has ended: nothing will ask on that key again.
+  provider.forgetChat('chat-1#task-1');
+  assert.equal(provider.processCount(), 1, 'only the chat keeps a process');
+});
+
 test('a round without a chat id runs once and leaves no process behind', async (t) => {
   installFake(t);
   const result = await round({ messages: [SYSTEM, { role: 'user', content: 'title please' }], cacheKey: null, tools: [] });

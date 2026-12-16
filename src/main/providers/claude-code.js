@@ -339,6 +339,16 @@ async function listModels() {
   return { models: MODELS.map((id) => ({ id })) };
 }
 
+/**
+ * The run behind this key has ended (#1552): a sub-agent asks nothing more, so
+ * its process goes now instead of idling until the timer runs out.
+ *
+ * @param {string} cacheKey
+ */
+function forgetChat(cacheKey) {
+  drop(cacheKey);
+}
+
 /** Ends every process — on quit, and in tests. */
 function dispose() {
   for (const key of [...processes.keys()]) drop(key);
@@ -373,6 +383,7 @@ module.exports = {
   listModels,
   streamChatRound,
   configureHost,
+  forgetChat,
   dispose,
   // For tests.
   processCount: () => processes.size,
