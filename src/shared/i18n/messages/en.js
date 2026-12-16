@@ -1269,10 +1269,12 @@ module.exports = {
   'security.sandboxLink.noWsBody': 'The sandbox and its allowances belong to a folder.',
   'allowanceDialog.scope.label': 'Applies to',
   'allowanceDialog.scope.workspace': 'This workspace',
-  'allowanceDialog.scope.workspaceDesc': 'Only for runs in this folder. The usual choice.',
+  // Since #1558 one line next to the segmented control, not a sentence
+  // under each option.
+  'allowanceDialog.scope.workspaceDesc': 'runs in this folder only',
   'allowanceDialog.scope.workspaceNone': 'Open a folder to choose it.',
   'allowanceDialog.scope.all': 'All workspaces',
-  'allowanceDialog.scope.allDesc': 'For every folder, also ones you open later. For tools you trust everywhere.',
+  'allowanceDialog.scope.allDesc': 'every folder, also ones you open later',
   'permissions.globalHosts.error.tooMany': 'At most {max} hosts can be open in every workspace. Close one first.',
   'permissions.hosts.error.invalid': 'Snotra cannot keep this open. Write the host in one of the forms described here.',
   'permissions.hosts.error.notAdded': 'The host was not added.',
@@ -1297,14 +1299,11 @@ module.exports = {
   'allowanceDialog.script.warning': '<strong>Everything the script starts gets these rights.</strong> Snotra keeps a fingerprint of its content: once the file changes, runs get nothing until you save the allowance here again. While the allowance exists, no command can write into the script’s folder.',
   'allowanceDialog.script.changed': 'The script has changed since you confirmed it. Saving confirms its new content.',
   'allowanceDialog.program.checking': 'Looking in your shell…',
-  'allowanceDialog.domains.label': 'Domains it may reach',
   'allowanceDialog.domains.hint': 'One per line. <code>*.example.com</code> covers subdomains.',
   'allowanceDialog.domains.invalid': 'Not a host name: {domains}',
-  'allowanceDialog.folders.label': 'Folders it may also write in',
   'allowanceDialog.folders.none': 'Only the project folder, as for every run.',
   'allowanceDialog.folders.add': 'Add folder…',
   'allowanceDialog.folders.remove': 'Remove {folder}',
-  'allowanceDialog.reads.label': 'Folders and files it may read',
   'allowanceDialog.reads.none': 'Only what every run may read.',
   'allowanceDialog.reads.hint': 'This is where a place the sandbox otherwise keeps shut can be opened — a keychain, a program’s own configuration. It is opened for this program alone; every other run still stops at the same door.',
   'allowanceDialog.reads.add': 'Add folder…',
@@ -1313,6 +1312,19 @@ module.exports = {
   'allowanceDialog.trustd.label': 'Check certificates through macOS',
   'allowanceDialog.trustd.warning': '<strong>Weaker isolation:</strong> programs written in Go need this to reach the network, and so do git and curl when a server’s certificate is trusted only through the macOS keychain. It opens macOS services that run outside the sandbox and can make connections of their own.',
   'allowanceDialog.cancel': 'Cancel',
+  // The overview (#1558): one right per row, with the row's name and what
+  // is set. The first entry stands there in full, the rest as a counter —
+  // "3 folders" does not say which.
+  'allowanceDialog.rights.label': 'What it may do on top',
+  'allowanceDialog.domains.short': 'Network',
+  'allowanceDialog.folders.short': 'Write',
+  'allowanceDialog.folders.hint': 'On top of the project folder, which every run may write in.',
+  'allowanceDialog.reads.short': 'Read',
+  'allowanceDialog.trustd.short': 'Certificates',
+  'allowanceDialog.summary.none': 'None',
+  'allowanceDialog.summary.off': 'Off',
+  'allowanceDialog.summary.more': '+{count}',
+  'allowanceDialog.summary.trustd': 'Through macOS',
   'allowanceDialog.save': 'Save',
   // Credentials of a program allowance (#1262): the dialog section, its
   // errors, and how the native dialog, the settings list and the card name them.

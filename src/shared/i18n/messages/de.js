@@ -1276,10 +1276,12 @@ module.exports = {
   'security.sandboxLink.noWsBody': 'Sandbox und Freigaben gehören zu einem Ordner.',
   'allowanceDialog.scope.label': 'Gilt für',
   'allowanceDialog.scope.workspace': 'Dieser Workspace',
-  'allowanceDialog.scope.workspaceDesc': 'Nur für Läufe in diesem Ordner. Die übliche Wahl.',
+  // Steht seit #1558 als eine Zeile neben dem Umschalter, nicht mehr unter
+  // jeder Option: ein Halbsatz, kein Satz.
+  'allowanceDialog.scope.workspaceDesc': 'nur Läufe in diesem Ordner',
   'allowanceDialog.scope.workspaceNone': 'Öffne einen Ordner, um ihn zu wählen.',
   'allowanceDialog.scope.all': 'Alle Workspaces',
-  'allowanceDialog.scope.allDesc': 'Für jeden Ordner, auch für später geöffnete. Für Tools, denen du überall traust.',
+  'allowanceDialog.scope.allDesc': 'jeder Ordner, auch später geöffnete',
   'permissions.globalHosts.error.tooMany': 'Höchstens {max} Hosts können in allen Workspaces offen sein. Schließe erst einen.',
   'permissions.hosts.error.invalid': 'Das kann Snotra nicht offen halten. Schreib den Host in einer der hier beschriebenen Formen.',
   'permissions.hosts.error.notAdded': 'Der Host wurde nicht hinzugefügt.',
@@ -1304,14 +1306,11 @@ module.exports = {
   'allowanceDialog.script.warning': '<strong>Alles, was das Skript startet, bekommt diese Rechte.</strong> Snotra merkt sich einen Fingerabdruck seines Inhalts: Ändert sich die Datei, bekommen Läufe nichts mehr, bis du die Freigabe hier erneut speicherst. Solange die Freigabe besteht, kann kein Befehl in den Ordner des Skripts schreiben.',
   'allowanceDialog.script.changed': 'Das Skript hat sich geändert, seit du es bestätigt hast. Speichern bestätigt den neuen Inhalt.',
   'allowanceDialog.program.checking': 'Suche in deiner Shell …',
-  'allowanceDialog.domains.label': 'Domains, die es erreichen darf',
   'allowanceDialog.domains.hint': 'Eine pro Zeile. <code>*.example.com</code> deckt Subdomains ab.',
   'allowanceDialog.domains.invalid': 'Kein Hostname: {domains}',
-  'allowanceDialog.folders.label': 'Ordner, in die es zusätzlich schreiben darf',
   'allowanceDialog.folders.none': 'Nur der Projektordner, wie bei jedem Lauf.',
   'allowanceDialog.folders.add': 'Ordner hinzufügen …',
   'allowanceDialog.folders.remove': '{folder} entfernen',
-  'allowanceDialog.reads.label': 'Ordner und Dateien, die es lesen darf',
   'allowanceDialog.reads.none': 'Nur das, was jeder Lauf lesen darf.',
   'allowanceDialog.reads.hint': 'Hier lässt sich ein Ort öffnen, den die Sandbox sonst geschlossen hält — ein Schlüsselbund, die eigene Konfiguration eines Programms. Geöffnet wird er nur für dieses eine Programm; jeder andere Lauf steht weiter vor derselben Tür.',
   'allowanceDialog.reads.add': 'Ordner hinzufügen …',
@@ -1320,6 +1319,19 @@ module.exports = {
   'allowanceDialog.trustd.label': 'Zertifikate über macOS prüfen',
   'allowanceDialog.trustd.warning': '<strong>Schwächere Isolation:</strong> Programme in Go brauchen das, um ins Netz zu kommen, und git und curl ebenso, wenn dem Zertifikat eines Servers nur über den macOS-Schlüsselbund vertraut wird. Es öffnet macOS-Dienste, die außerhalb der Sandbox laufen und selbst Verbindungen aufbauen können.',
   'allowanceDialog.cancel': 'Abbrechen',
+  // Die Übersicht (#1558): je ein Recht pro Zeile, mit dem Namen der Zeile
+  // und dem, was gerade gesetzt ist. Der erste Eintrag steht ausgeschrieben
+  // da, der Rest als Zähler — „3 Ordner“ sagt nicht, welche.
+  'allowanceDialog.rights.label': 'Was es zusätzlich darf',
+  'allowanceDialog.domains.short': 'Netzwerk',
+  'allowanceDialog.folders.short': 'Schreiben',
+  'allowanceDialog.folders.hint': 'Zusätzlich zum Projektordner, in den jeder Lauf schreiben darf.',
+  'allowanceDialog.reads.short': 'Lesen',
+  'allowanceDialog.trustd.short': 'Zertifikate',
+  'allowanceDialog.summary.none': 'Keine',
+  'allowanceDialog.summary.off': 'Aus',
+  'allowanceDialog.summary.more': '+{count}',
+  'allowanceDialog.summary.trustd': 'Über macOS',
   'allowanceDialog.save': 'Speichern',
   // Credentials of a program allowance (#1262): the dialog section, its
   // errors, and how the native dialog, the settings list and the card name them.

@@ -13,6 +13,9 @@ const {
   PROGRAM_ALLOWANCE_LIMITS,
 } = contracts;
 
+const WARNING_ICON =
+  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+
 const REMOVE_ICON =
   '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/></svg>';
 
@@ -60,7 +63,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   const scopeWorkspace = document.getElementById('allowance-scope-workspace');
   const scopeGlobal = document.getElementById('allowance-scope-global');
   const scopeRoot = document.getElementById('allowance-scope-root');
-  const scopeWorkspaceDesc = document.getElementById('allowance-scope-workspace-desc');
+  const scopeDesc = document.getElementById('allowance-scope-desc');
   const fieldDomains = document.getElementById('allowance-field-domains');
   const domainsInvalid = document.getElementById('allowance-domains-invalid');
   const folderList = document.getElementById('allowance-folder-list');
@@ -78,6 +81,17 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   const credentialsWarning = document.getElementById('allowance-credentials-warning');
   const credentialsError = document.getElementById('allowance-credentials-error');
   const btnCredentialAdd = document.getElementById('btn-allowance-credential-add');
+  // One row per right (#1558): the <details> that opens it, and the span that
+  // says what is set while it is closed.
+  const permDomains = document.getElementById('allowance-perm-domains');
+  const permFolders = document.getElementById('allowance-perm-folders');
+  const permReads = document.getElementById('allowance-perm-reads');
+  const permCredentials = document.getElementById('allowance-credentials-group');
+  const summaryDomains = document.getElementById('allowance-summary-domains');
+  const summaryFolders = document.getElementById('allowance-summary-folders');
+  const summaryReads = document.getElementById('allowance-summary-reads');
+  const summaryTrustd = document.getElementById('allowance-summary-trustd');
+  const summaryCredentials = document.getElementById('allowance-summary-credentials');
 
   if (!overlay || !dialog || !toolPermissions) {
     return { open() {}, close() {}, isOpen: () => false };
@@ -191,6 +205,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
       list.append(item);
     }
     if (none) none.hidden = paths.length > 0;
+    renderSummaries();
   }
 
   function renderFolders() {
@@ -220,6 +235,60 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
         renderReads();
       },
     });
+  }
+
+  /** The rows of rights, in the order they stand in. */
+  function permRows() {
+    return [permDomains, permFolders, permReads, trustdGroup, permCredentials].filter(Boolean);
+  }
+
+  /**
+   * What a closed row says (#1558): the first entry in full, and a pill with
+   * how many more there are. The first entry is what identifies an allowance
+   * at a glance — "3 folders" would not.
+   *
+   * @param {Element|null} node   the summary's span
+   * @param {string[]} entries    what is set, already written for the eye
+   */
+  function renderSummary(node, entries) {
+    if (!node) return;
+    node.replaceChildren();
+    if (entries.length === 0) {
+      node.append(el('span', null, t('allowanceDialog.summary.none')));
+      return;
+    }
+    const first = el('span', 'allowance-perm__path', entries[0]);
+    first.title = entries[0];
+    node.append(first);
+    if (entries.length > 1) {
+      node.append(el('span', 'allowance-perm__more', t('allowanceDialog.summary.more', { count: entries.length - 1 })));
+    }
+  }
+
+  /** Certificates: the warning colour, with the words — never the colour alone. */
+  function renderTrustdSummary() {
+    if (!summaryTrustd) return;
+    summaryTrustd.replaceChildren();
+    if (fieldTrustd?.checked !== true) {
+      summaryTrustd.append(el('span', null, t('allowanceDialog.summary.off')));
+      return;
+    }
+    const badge = el('span', 'allowance-perm__badge');
+    badge.innerHTML = WARNING_ICON;
+    badge.append(document.createTextNode(t('allowanceDialog.summary.trustd')));
+    summaryTrustd.append(badge);
+  }
+
+  function domainLines() {
+    return fieldDomains.value.split('\n').map((line) => line.trim()).filter(Boolean);
+  }
+
+  function renderSummaries() {
+    renderSummary(summaryDomains, domainLines());
+    renderSummary(summaryFolders, folders.map((path) => tildePath(path, homeDir())));
+    renderSummary(summaryReads, reads.map((path) => tildePath(path, homeDir())));
+    renderTrustdSummary();
+    renderSummary(summaryCredentials, credentials.map((row) => row.name.trim() || t('allowanceDialog.credentials.name')));
   }
 
   function credentialRowLabel(row) {
@@ -335,6 +404,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     // The guidance comes with the first token, before one is pasted.
     if (credentialsWarning) credentialsWarning.hidden = !any;
     if (btnCredentialAdd) btnCredentialAdd.hidden = credentials.length >= PROGRAM_ALLOWANCE_LIMITS.MAX_CREDENTIALS;
+    renderSummaries();
   }
 
   /** The labels that name the variable, after it was typed. */
@@ -423,18 +493,26 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     return { credentials: out };
   }
 
-  /** "This workspace" names the folder, or says it needs one (#1119). */
+  /**
+   * "This workspace" names the folder, or says it needs one (#1119). Since
+   * #1558 the control is a segment, so what the choice means stands next to
+   * it in one line instead of under each option.
+   */
   function renderScope() {
     if (!scopeWorkspace || !scopeGlobal) return;
     scopeWorkspace.disabled = !workspace;
     if (!workspace) scopeGlobal.checked = true;
+    const onWorkspace = !!workspace && scopeWorkspace.checked;
     if (scopeRoot) {
-      scopeRoot.textContent = workspace ? workspace.label : '';
-      scopeRoot.title = workspace ? workspace.root : '';
-      scopeRoot.hidden = !workspace;
+      scopeRoot.textContent = onWorkspace ? workspace.label : '';
+      scopeRoot.title = onWorkspace ? workspace.root : '';
+      scopeRoot.hidden = !onWorkspace;
     }
-    if (scopeWorkspaceDesc) {
-      scopeWorkspaceDesc.textContent = workspace ? t('allowanceDialog.scope.workspaceDesc') : t('allowanceDialog.scope.workspaceNone');
+    if (scopeDesc) {
+      const text = !workspace
+        ? t('allowanceDialog.scope.workspaceNone')
+        : t(onWorkspace ? 'allowanceDialog.scope.workspaceDesc' : 'allowanceDialog.scope.allDesc');
+      scopeDesc.textContent = onWorkspace ? `— ${text}` : text;
     }
   }
 
@@ -447,6 +525,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     renderReads();
     renderCredentials();
     renderScope();
+    renderSummaries();
     showInvalidDomains(false);
   }
 
@@ -535,11 +614,14 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
       ? { state: 'found', text: foundText(programInfo) }
       : { state: 'hint', text: '' };
     renderDialogTexts();
+    // Adding a program is a form — there is nothing to summarise yet, so every
+    // row stands open. Editing one is an overview: it opens closed (#1558).
+    for (const row of permRows()) row.open = !entry;
     // A script is read again at once: a changed file is said before saving (#1418).
     if (entry?.script) resolveNow(entry.path).catch(() => { /* the stored state stays shown */ });
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
-    queueMicrotask(() => (entry ? fieldDomains : fieldProgram).focus());
+    queueMicrotask(() => (entry ? permDomains?.querySelector('summary') : fieldProgram)?.focus());
   }
 
   /** `focusTarget` wins over the element the dialog was opened from. */
@@ -635,6 +717,8 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     }
     const parsed = showInvalidDomains(true);
     if (parsed.invalid.length > 0) {
+      // The field may sit in a closed row; what is complained about is shown.
+      if (permDomains) permDomains.open = true;
       fieldDomains.focus();
       return;
     }
@@ -642,6 +726,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     if (collected.error) {
       showCredentialError(collected);
       renderCredentials();
+      if (permCredentials) permCredentials.open = true;
       focusCredential(collected.key, collected.field);
       return;
     }
@@ -698,7 +783,13 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   btnReadAddFile?.addEventListener('click', () => addRead(true).catch(showFailure));
   btnCredentialAdd?.addEventListener('click', addCredential);
   fieldProgram?.addEventListener('input', scheduleResolve);
-  fieldDomains?.addEventListener('input', () => showInvalidDomains(false));
+  fieldTrustd?.addEventListener('change', renderTrustdSummary);
+  scopeWorkspace?.addEventListener('change', renderScope);
+  scopeGlobal?.addEventListener('change', renderScope);
+  fieldDomains?.addEventListener('input', () => {
+    showInvalidDomains(false);
+    renderSummaries();
+  });
   fieldDomains?.addEventListener('blur', () => showInvalidDomains(true));
   // Escape closes only this dialog, not Settings underneath.
   dialog.addEventListener('keydown', (event) => {

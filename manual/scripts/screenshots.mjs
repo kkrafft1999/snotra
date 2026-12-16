@@ -871,13 +871,18 @@ const MOTIFS = {
       await page.evaluate(() => document.querySelector('.allowance-row button[data-focus^="program-edit"]').click());
       await poll(() => page.evaluate(() => !document.getElementById('program-allowance-overlay').classList.contains('hidden')),
         { what: 'the program dialog' });
+      // #1558: an allowance opens as an overview, so the row this motif is
+      // about has to be opened before it shows anything.
       await page.evaluate(() => {
         document.activeElement?.blur();
+        document.getElementById('allowance-credentials-group').open = true;
         const body = document.querySelector('#dialog-program-allowance .modal-dialog__body');
         body.scrollTop = body.scrollHeight;
       });
       await pause(200);
-      return clipAround(page, ['#allowance-credentials-group'], 16);
+      // No padding: the rows sit against each other, so any margin would cut
+      // the neighbouring row in half (#1558).
+      return clipAround(page, ['#allowance-credentials-group'], 0);
     },
   },
 
