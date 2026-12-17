@@ -630,7 +630,7 @@ export function initChatHistoryPanel({
       appStore.chatMessages = s.messages;
       appStore.currentChatTitle = s.title || '';
       appStore.currentChatTaskKind = s.taskKind || null;
-      setChatTokenUsage?.(s.tokenUsage, { cost: s.cost });
+      setChatTokenUsage?.(s.tokenUsage, { breakdown: s.contextBreakdown ?? null, cost: s.cost });
     }
     onInputChanged();
     // The composer follows the chat on screen at once, not after the round

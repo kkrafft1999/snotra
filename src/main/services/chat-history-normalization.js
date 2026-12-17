@@ -21,6 +21,7 @@ const {
 const { normalizeInjectionFlag } = require('../../shared/contracts/injection-flag');
 const { DELEGATED_TASK_STATUS, normalizeDelegatedTask } = require('../../shared/contracts/delegated-task');
 const { normalizeSessionCost } = require('../../shared/contracts/cost');
+const { normalizeContextBreakdown } = require('../../shared/contracts/context-breakdown');
 const { normalizeTaskKind } = require('../../shared/contracts/task-kind');
 const { createMessage, isMessage } = require('../../shared/contracts/message');
 const { normalizeChatConfigOverrides } = require('../../shared/contracts/chat-configuration');
@@ -157,15 +158,23 @@ const CHAT_LOCALITY = Object.freeze({ LOCAL: 'local', CLOUD: 'cloud' });
  */
 
 /**
+ * The breakdown of the chat's last request (#1565): what its context was made
+ * of and how full the history budget was. Kept in the chat's own file, not in
+ * the index — it can run to dozens of rows, and the list never shows it.
+ *
+ * @typedef {import('../../shared/contracts/context-breakdown').ContextBreakdown} ContextBreakdown
+ */
+
+/**
  * A chat in store form: what the history file holds.
  *
- * @typedef {SessionBase & ChatSettings & { messages: StoredMessage[] }} StoredSession
+ * @typedef {SessionBase & ChatSettings & { messages: StoredMessage[], contextBreakdown?: ContextBreakdown }} StoredSession
  */
 
 /**
  * A chat as the renderer loads it, with its messages.
  *
- * @typedef {SessionBase & ChatSettings & { messages: LoadedMessage[] }} LoadedSession
+ * @typedef {SessionBase & ChatSettings & { messages: LoadedMessage[], contextBreakdown?: ContextBreakdown }} LoadedSession
  */
 
 /**
@@ -206,6 +215,7 @@ const CHAT_LOCALITY = Object.freeze({ LOCAL: 'local', CLOUD: 'cloud' });
  * @property {number} [updatedAt]
  * @property {unknown} [messages]
  * @property {unknown} [tokenUsage]
+ * @property {unknown} [contextBreakdown]
  * @property {unknown} [modelPresetId]
  * @property {unknown} [toolPermissionMode]
  * @property {unknown} [reasoningEffort]
@@ -568,6 +578,23 @@ function normalizeTokenUsageForStore(raw) {
 }
 
 /**
+ * Adds the breakdown of the chat's last request (#1565) to a chat in store or
+ * load form, checked as anything read from the disk is. A chat from before,
+ * or one whose last request brought none, has no field: the panel then says
+ * there is no breakdown yet, as it did.
+ *
+ * @template {object} T
+ * @param {unknown} raw
+ * @param {T} out
+ * @returns {T & { contextBreakdown?: ContextBreakdown }}
+ */
+function withContextBreakdown(raw, out) {
+  const breakdown = normalizeContextBreakdown(raw);
+  if (breakdown) /** @type {any} */ (out).contextBreakdown = breakdown;
+  return out;
+}
+
+/**
  * @param {unknown} raw
  * @param {ToolCategoryOf|null} [toolCategoryOf]
  * @returns {LoadedMessage[]}
@@ -727,14 +754,14 @@ function normalizeSessionForStore(sessionRow, { normalizeWorkspaceRoot, existing
     typeof normalizeWorkspaceRoot === 'function'
       ? normalizeWorkspaceRoot(sessionRow.workspaceRoot)
       : sessionRow.workspaceRoot || null;
-  return copyChatSettings(sessionRow, {
+  return withContextBreakdown(sessionRow.contextBreakdown, copyChatSettings(sessionRow, {
     id: sessionRow.id.trim(),
     workspaceRoot,
     title: title.slice(0, 200),
     updatedAt: typeof sessionRow.updatedAt === 'number' && Number.isFinite(sessionRow.updatedAt) ? sessionRow.updatedAt : Date.now(),
     messages,
     tokenUsage: normalizeTokenUsageForStore(sessionRow.tokenUsage),
-  });
+  }));
 }
 
 /**
@@ -744,14 +771,14 @@ function normalizeSessionForStore(sessionRow, { normalizeWorkspaceRoot, existing
  */
 function normalizeSessionForLoad(sessionRow, { toolCategoryOf = null } = {}) {
   if (!sessionRow || typeof sessionRow !== 'object') return null;
-  return copyChatSettings(sessionRow, {
+  return withContextBreakdown(sessionRow.contextBreakdown, copyChatSettings(sessionRow, {
     id: sessionRow.id,
     workspaceRoot: sessionRow.workspaceRoot ?? null,
     title: typeof sessionRow.title === 'string' ? sessionRow.title : '',
     updatedAt: sessionRow.updatedAt,
     messages: normalizeLoadedMessages(sessionRow.messages, toolCategoryOf),
     tokenUsage: normalizeTokenUsageForStore(sessionRow.tokenUsage),
-  });
+  }));
 }
 
 /**
@@ -836,23 +863,24 @@ function normalizeSessionMetaForList(meta) {
 }
 
 /**
- * A whole chat in store form, from its index entry and the messages of its
- * file. The entry wins for everything else: a chat's own settings are written
- * to the index alone when they change (#985).
+ * A whole chat in store form, from its index entry and its file. The entry
+ * wins for everything else: a chat's own settings are written to the index
+ * alone when they change (#985). The file brings the messages and the
+ * breakdown of the last request (#1565), which the index does not keep.
  *
  * @param {SessionMeta} meta
- * @param {StoredMessage[]} messages
+ * @param {{ messages: StoredMessage[], contextBreakdown?: unknown }} file
  * @returns {StoredSession}
  */
-function sessionFromMeta(meta, messages) {
-  return copyChatSettings(meta, {
+function sessionFromMeta(meta, file) {
+  return withContextBreakdown(file.contextBreakdown, copyChatSettings(meta, {
     id: meta.id,
     workspaceRoot: meta.workspaceRoot ?? null,
     title: meta.title,
     updatedAt: meta.updatedAt,
-    messages,
+    messages: file.messages,
     tokenUsage: normalizeTokenUsageForStore(meta.tokenUsage),
-  });
+  }));
 }
 
 module.exports = {

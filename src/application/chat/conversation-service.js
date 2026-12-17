@@ -252,7 +252,7 @@ function createConversationService({ engine, history, describeError = (error) =>
 
     /**
      * @param {ChatMessage[]} messages
-     * @param {{ markActive?: boolean, tokenUsage?: unknown }} [options]
+     * @param {{ markActive?: boolean, tokenUsage?: unknown, contextBreakdown?: unknown }} [options]
      */
     const save = async (messages, options = {}) => {
       if (turn.abandoned) return;
@@ -263,7 +263,12 @@ function createConversationService({ engine, history, describeError = (error) =>
       let saved;
       try {
         messages = withTaskPatches(chatId, messages);
-        const outcome = await history.save({ ...base, messages, ...(options.tokenUsage ? { tokenUsage: options.tokenUsage } : {}) }, { markActive: options.markActive === true });
+        const outcome = await history.save({
+          ...base,
+          messages,
+          ...(options.tokenUsage ? { tokenUsage: options.tokenUsage } : {}),
+          ...('contextBreakdown' in options ? { contextBreakdown: options.contextBreakdown } : {}),
+        }, { markActive: options.markActive === true });
         saved = { ok: outcome?.ok === true, problem: outcome?.unreadable ? 'unreadable' : null };
       } catch (error) {
         console.error('[conversation] the chat was not saved:', error);
@@ -332,7 +337,12 @@ function createConversationService({ engine, history, describeError = (error) =>
     if (!turn.abandoned) {
       const settled = settleTurn(asked, answer, result, { describeError, stopped: turn.stopped, durationMs });
       const usage = result && typeof result === 'object' ? ('contextUsage' in result && result.contextUsage) || result.usage : null;
-      await save(settled, { tokenUsage: usage || stored?.tokenUsage });
+      // The breakdown belongs to exactly this usage (#174, #1565): a turn that
+      // brought a usage brings its breakdown or none, and one that brought no
+      // usage leaves the stored pair as it was.
+      await save(settled, usage
+        ? { tokenUsage: usage, contextBreakdown: result?.contextBreakdown ?? null }
+        : { tokenUsage: stored?.tokenUsage });
       // In the background: the name must not hold up the answer, and its
       // failure must not disturb the chat.
       const naming = nameChat(chatId).then(({ title, taskKind, chatCost: namedCost }) => {
