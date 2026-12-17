@@ -67,6 +67,7 @@ Der Zähler sagt, wie voll das Budget ist: *25 K / 50 K*. Ab drei Vierteln wechs
 1. Klick auf den Zähler. Unter der Aufschlüsselung steht *Budget für den Verlauf*, mit einem Balken für die letzte Anfrage.
 2. Wähl eine Stufe. Klein ist für ein Modell auf deinem eigenen Rechner, das einen langen Prompt langsam liest; die größeren Stufen sind für eine lange Sitzung mit einem Cloud-Modell.
 3. Die Stufe gilt für diesen Chat, ab der nächsten Anfrage. Nichts, was schon draußen war, geht noch einmal hinaus.
+4. Der Zähler zeigt das neue Budget sofort, gemessen an dem, was die letzte Anfrage mitgenommen hat. Eine kleinere Stufe kann ihn gleich voll zeigen: Die nächste Anfrage lässt dann die ältesten Nachrichten zurück.
 
 Ein Chat, für den du nie ein Budget gesetzt hast, folgt dem Standard: einem kleineren für ein Modell auf dem eigenen Rechner, einem größeren für einen Anbieter im Netz. Eine eigene Zahl für alle Chats setzt du in `ui-preferences.json`; siehe [Dateien und Ordner](../../reference/files-and-folders/).
 

@@ -69,7 +69,12 @@ async function mount(t) {
     activeProviderSupportsImages: () => false,
     syncLiveDot() {},
     syncChatTitle() {},
-    refreshLlmState: async () => { refreshed.push(true); },
+    // Main's state after a step: the chat's own budget is the one just set.
+    refreshLlmState: async () => {
+      refreshed.push(true);
+      const chars = budgets.at(-1);
+      if (chars && chars !== 2_000_000) appStore.llmState.historyBudget = { ...appStore.llmState.historyBudget, chars };
+    },
     onWorkspaceFileWritten() {},
     approvalCards: { mount() {}, beginRun() {}, retainChats() {}, pendingChatIds: () => new Set() },
   });
@@ -170,4 +175,68 @@ test('nur gekuerzte Tool-Ergebnisse werden ebenfalls gesagt (#1555)', async (t) 
   await answerWith({ chars: 200_000, usedChars: 150_000, dropped: 0, shortened: 2 });
 
   assert.ok(/2/.test(value.textContent));
+});
+
+// A step chosen in the panel shows at the counter at once (#1565), not with the
+// next request: otherwise the choice looks as if it had not been taken.
+
+async function chooseStep(counter, chars) {
+  const panel = document.getElementById('chat-token-breakdown');
+  if (panel.classList.contains('hidden')) counter.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  const label = `${chars / 4000} K`;
+  const step = [...panel.querySelectorAll('.token-breakdown__budget-step')]
+    .find((button) => button.textContent.replace(/\s/g, ' ').trim() === label);
+  assert.ok(step, `a step for ${label}`);
+  step.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  for (let i = 0; i < 5; i += 1) await flush();
+  return panel;
+}
+
+test('a larger step shows at the counter at once, against what went out last (#1565)', async (t) => {
+  const { counter, value, answerWith } = await mount(t);
+  await answerWith({ chars: 200_000, usedChars: 160_000, dropped: 0, shortened: 0 });
+  assert.equal(counter.classList.contains('chat-token-usage--warn'), true);
+
+  const panel = await chooseStep(counter, 500_000);
+
+  // 160.000 Zeichen = 40 K, 500.000 = 125 K.
+  assert.match(value.textContent, /40\s*K\s*\/\s*125\s*K/);
+  assert.equal(counter.classList.contains('chat-token-usage--warn'), false, 'room again, the warning goes');
+  assert.equal(value.querySelector('.chat-token-usage__note'), null);
+  // The panel's meter says the same as the counter.
+  assert.equal(panel.querySelector('.token-breakdown__budget-fill').style.width, '32%');
+  assert.match(panel.querySelector('.token-breakdown__budget-legend').textContent, /125\s*K/);
+});
+
+test('a smaller step shows full at once: the next request leaves the oldest behind (#1565)', async (t) => {
+  const { counter, value, answerWith } = await mount(t);
+  await answerWith({ chars: 200_000, usedChars: 100_000, dropped: 0, shortened: 0 });
+  assert.equal(counter.classList.contains('chat-token-usage--critical'), false);
+
+  await chooseStep(counter, 40_000);
+
+  assert.match(value.textContent, /10\s*K\s*\/\s*10\s*K/);
+  assert.equal(counter.classList.contains('chat-token-usage--critical'), true);
+  assert.ok(value.querySelector('.chat-token-usage__note'), 'the colour does not stand alone');
+});
+
+test('a step main refused leaves the counter as it was (#1565)', async (t) => {
+  const { value, counter, answerWith } = await mount(t);
+  await answerWith({ chars: 200_000, usedChars: 100_000, dropped: 0, shortened: 0 });
+  const before = value.textContent;
+
+  await chooseStep(counter, 2_000_000);
+
+  assert.equal(value.textContent, before);
+});
+
+test('a chat switch that brings another budget redraws the counter (#1565)', async (t) => {
+  const { chat, appStore, value, answerWith } = await mount(t);
+  await answerWith({ chars: 200_000, usedChars: 100_000, dropped: 0, shortened: 0 });
+  assert.match(value.textContent, /25\s*K\s*\/\s*50\s*K/);
+
+  appStore.llmState.historyBudget = { ...appStore.llmState.historyBudget, chars: 500_000 };
+  chat.syncTokenUsage();
+
+  assert.match(value.textContent, /25\s*K\s*\/\s*125\s*K/);
 });

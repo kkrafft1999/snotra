@@ -336,6 +336,8 @@ export function initChatStream({
     panel: chatTokenBreakdownEl,
     getState: () => ({
       breakdown: appStore.chatContextBreakdown,
+      // The meter shows what the counter shows: against the step chosen now.
+      fill: shownBudget(),
       usage: appStore.chatTokenUsage,
       inFlight: !!appStore.chatInFlight,
       // How much history this chat sends, and the steps to change it (#1555).
@@ -351,6 +353,8 @@ export function initChatStream({
       });
       if (!res?.ok) return false;
       await refreshLlmState();
+      // The counter answers the click, not the next request.
+      syncChatTokenUsageDisplay();
       return true;
     },
     // Wer sieht, dass ein Skill 3.000 Token kostet, will ihn sofort
@@ -389,6 +393,18 @@ export function initChatStream({
     return contracts.normalizeContextBudget(appStore.chatContextBreakdown?.budget);
   }
 
+  /**
+   * What the counter shows: the last request's history against the budget the
+   * chat has now. A step picked in the panel shows at once; without one of
+   * its own the chat follows the default the last request ran under.
+   */
+  function shownBudget() {
+    return contracts.projectContextBudget(
+      appStore.chatContextBreakdown?.budget,
+      appStore.llmState?.historyBudget?.chars,
+    );
+  }
+
   const BUDGET_NOTE_KEYS = {
     warn: 'chat.tokens.budget.note.warn',
     critical: 'chat.tokens.budget.note.critical',
@@ -401,7 +417,7 @@ export function initChatStream({
   function syncChatTokenUsageDisplay() {
     if (!chatTokenUsageEl) return;
     const usage = appStore.chatTokenUsage || createEmptyUsage();
-    const budget = lastRequestBudget();
+    const budget = shownBudget();
     const used = budget ? formatTokensCompact(contracts.historyBudgetTokens(budget.usedChars)) : '';
     const room = budget ? formatTokensCompact(contracts.historyBudgetTokens(budget.chars)) : '';
     const figures = budget ? t('chat.tokens.budget', { used, budget: room }) : '';
@@ -2613,6 +2629,8 @@ export function initChatStream({
     syncChatSendButton,
     resetChatTokenUsage,
     setChatTokenUsage,
+    // Redraws the counter against the chat's budget as main now has it (#1565).
+    syncTokenUsage: syncChatTokenUsageDisplay,
     // Runs per chat (#320), for the history column.
     runs: {
       detach: detachCurrentChat,

@@ -420,6 +420,34 @@ function normalizeContextBudget(raw) {
 }
 
 /**
+ * The fill the token counter shows once the chat's budget changed after its
+ * last request: the history that went out then, against the budget chosen
+ * now. A step the user picks has to show at once, not with the next request.
+ *
+ * Main sends no more than the budget, so a smaller one shows full — the next
+ * request will leave the oldest messages behind, and that is what the colour
+ * says. A larger one keeps what went out: the history left behind last time is
+ * not counted, so the figure is the least the next request will carry. What
+ * the last request left out stays its own fact.
+ *
+ * @param {unknown} last  the last request's budget
+ * @param {unknown} chosenChars  the chat's own budget; none while it follows the default
+ * @returns {ContextBudget|null}
+ */
+function projectContextBudget(last, chosenChars) {
+  const fill = normalizeContextBudget(last);
+  if (!fill) return null;
+  const chars = toCount(chosenChars);
+  if (chars === 0 || chars === fill.chars) return fill;
+  return normalizeContextBudget({
+    chars,
+    usedChars: Math.min(fill.usedChars, chars),
+    dropped: fill.dropped,
+    shortened: fill.shortened,
+  });
+}
+
+/**
  * Verteilt die echte Gesamtzahl auf die Bausteine.
  *
  * Ohne echte Zahl (`promptTokens === 0`, etwa bei einem Anbieter ohne Usage)
@@ -567,6 +595,7 @@ module.exports = {
   historyBudgetTokens,
   historyBudgetLevel,
   normalizeContextBudget,
+  projectContextBudget,
   DEFAULT_CHARS_PER_TOKEN_PROFILE,
   charsPerTokenProfile,
   estimateTokensFromChars,
