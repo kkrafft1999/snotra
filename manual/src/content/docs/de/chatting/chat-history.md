@@ -67,7 +67,7 @@ Chats aus der Zeit vor Version 1.30 gelten als lokal, wenn das Modell, auf das s
 
 ## Chats aus allen Ordnern lesen
 
-[seit 1.39] Manche Fragen gehen über einen Ordner hinaus: „Fass zusammen, woran ich diese Woche gearbeitet habe“, „Welche Ordner habe ich seit Montag benutzt?“, „Sammle, was ich im Dezember zur Preisgestaltung entschieden habe“. Dafür liest das Modell die Chats aller Ordner mit `read_chats`. Im Chat steht der Schritt als *Chats aller Ordner gelesen*.
+[seit 1.38.1] Manche Fragen gehen über einen Ordner hinaus: „Fass zusammen, woran ich diese Woche gearbeitet habe“, „Welche Ordner habe ich seit Montag benutzt?“, „Sammle, was ich im Dezember zur Preisgestaltung entschieden habe“. Dafür liest das Modell die Chats aller Ordner mit `read_chats`. Im Chat steht der Schritt als *Chats aller Ordner gelesen*.
 
 ### Was du brauchst
 
