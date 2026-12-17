@@ -67,7 +67,7 @@ Chats from before version 1.30 count as local when the model they are set to now
 
 ## Read chats across all folders
 
-[since 1.39] Some questions span more than one folder: "Summarise what I worked on this week", "Which folders did I use since Monday?", "Collect what I decided about pricing in December". For those the model reads the chats of every folder with `read_chats`. The chat shows the step as *Read chats of all folders*.
+[since 1.38.1] Some questions span more than one folder: "Summarise what I worked on this week", "Which folders did I use since Monday?", "Collect what I decided about pricing in December". For those the model reads the chats of every folder with `read_chats`. The chat shows the step as *Read chats of all folders*.
 
 ### What you need
 
