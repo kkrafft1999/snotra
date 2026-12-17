@@ -66,6 +66,7 @@ const { fillUiQuotes } = require('../../shared/i18n/ui-quotes');
 const { createGenerateImageTool } = require('./generate-image-tool');
 const { createViewImageTool } = require('./view-image-tool');
 const { createSearchChatsTool } = require('./search-chats-tool');
+const { createReadChatsTool } = require('./read-chats-tool');
 const {
   TOOL_RISK_CLASSES,
   PERMISSION_DENIAL_REASONS,
@@ -2512,6 +2513,7 @@ function createWorkspaceToolRegistry({
       },
     },
     createSearchChatsTool({ chats }),
+    createReadChatsTool({ chats }),
     {
       name: GET_CONFIGURATION_TOOL,
       // Descriptor (#1008): see tool-descriptor.js.

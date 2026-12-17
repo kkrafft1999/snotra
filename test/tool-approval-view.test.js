@@ -461,3 +461,32 @@ test('card: after a command changed AGENTS.md, Keep and Reset, in both languages
     assert.equal(german.headline.text, 'Der Befehl hat AGENTS.md geändert (shell_execute). Änderung behalten?');
   });
 });
+
+test('card: reading chats of other folders says so, in title, headline, warning and preview (#1569)', async () => {
+  const { buildApprovalCardView } = await load();
+  const request = dto({
+    tool: 'read_chats',
+    riskClasses: ['read-sensitive'],
+    targets: [],
+    reason: undefined,
+    reasonParts: [{ key: 'approval.reason.otherFolders', params: { provider: 'OpenAI' } }],
+    providerLabel: 'OpenAI',
+    sessionScopeLabel: undefined,
+    preview: { kind: 'chats', text: 'A list of chats: title, folder and date\nFolders: all', truncated: false, masked: false },
+  });
+  request.tool = 'read_chats';
+  const view = buildApprovalCardView(request);
+  assert.equal(view.title, 'Confirm reading chats');
+  assert.equal(view.headline.text, 'Snotra wants to read chats of other folders (read_chats).');
+  assert.match(view.warning, /customer projects/);
+  assert.match(view.reason, /chats of other folders/);
+  assert.doesNotMatch(view.reason, /credentials/);
+  assert.equal(view.preview.kindLabel, 'What is read');
+  assert.match(view.scopeNote, /only for the chosen provider/);
+  assert.doesNotMatch(view.scopeNote, /file version/);
+  await inGerman(async () => {
+    const german = buildApprovalCardView(request);
+    assert.equal(german.title, 'Lesen von Chats bestätigen');
+    assert.match(german.warning, /Kundenprojekten/);
+  });
+});

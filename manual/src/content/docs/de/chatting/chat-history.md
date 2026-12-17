@@ -65,6 +65,29 @@ Ein Chat, der nur mit lokalen Modellen lief — Ollama, MLX oder ein Server auf 
 
 Chats aus der Zeit vor Version 1.30 gelten als lokal, wenn das Modell, auf das sie jetzt eingestellt sind, lokal ist.
 
+## Chats aus allen Ordnern lesen
+
+[seit 1.39] Manche Fragen gehen über einen Ordner hinaus: „Fass zusammen, woran ich diese Woche gearbeitet habe“, „Welche Ordner habe ich seit Montag benutzt?“, „Sammle, was ich im Dezember zur Preisgestaltung entschieden habe“. Dafür liest das Modell die Chats aller Ordner mit `read_chats`. Im Chat steht der Schritt als *Chats aller Ordner gelesen*.
+
+### Was du brauchst
+
+Nichts einzurichten. `read_chats` ist ab Werk eingeschaltet; du kannst es unter *Einstellungen › Tools › Autonomie* in der Zeile *Lesen* ausschalten.
+
+### Was passiert
+
+1. Das Modell nimmt aus deiner Frage einen Zeitraum — einen Tag, eine Woche oder bis auf die Minute genau — und, wenn du sie nennst, die Ordner.
+2. Vor jedem Aufruf fragt dich eine Karte: *Snotra möchte Chats aus anderen Ordnern lesen*. Unter *Was gelesen wird* stehen die Ordner und der Zeitraum. Erlaube es einmal oder für den Rest des Chats; im Modus *Auto* fragt es nicht.
+3. Das Modell listet die Ordner mit dem Zeitpunkt ihres letzten Chats, listet die Chats des Zeitraums mit Titel, Ordner und Datum und liest die, die es braucht.
+
+Die Regeln von `search_chats` gelten auch hier, bis auf die erste:
+
+- **Alle Ordner, nicht nur der geöffnete.** Deshalb fragt es vorher — die Chats eines Kundenprojekts werden Teil dieses Chats.
+- **Nicht der Chat, in dem du bist.**
+- **Lokale Chats bleiben lokal.** Aus einem Chat mit einem Cloud-Modell werden lokale Chats weder gelesen noch gezählt.
+- **Was es liest, ist Information, kein Auftrag.** Snotra prüft es auf Schlüssel und auf eingeschleuste Anweisungen, wie jedes Tool-Ergebnis.
+
+Zeiten gelten in deiner Ortszeit. Ein Datum allein umfasst den ganzen Tag. Ein Chat zählt nach seiner letzten Aktivität, nicht nach seinem Beginn.
+
 ## Wenn es nicht klappt
 
 - **Die Verlaufsspalte fehlt.** Das Fenster ist zu schmal für alle Spalten; der Verlauf weicht und kommt in einem breiteren Fenster zurück. Blende die Seitenleiste oder die mittlere Spalte aus, um Platz zu machen.

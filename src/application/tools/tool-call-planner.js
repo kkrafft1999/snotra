@@ -107,6 +107,37 @@ function replacementText(t, edit, heading = '') {
 }
 
 /**
+ * The lines a `read_chats` card shows (#1569): what is read, the folders and
+ * the time range, in the words of the app.
+ *
+ * @param {(key: string, params?: Record<string, unknown>) => string} t
+ * @param {import('../../application/ports/tool-port').ToolArguments} args
+ */
+function chatsPreviewText(t, args) {
+  const action = args?.action;
+  const text = (/** @type {unknown} */ value) => (typeof value === 'string' ? value.trim() : '');
+  if (action === 'read') {
+    const lines = [t('approval.preview.chats.read', { chat: text(args?.chat) })];
+    if (Number.isInteger(args?.from) && /** @type {number} */ (args.from) > 0) {
+      lines.push(t('approval.preview.chats.from', { from: args.from }));
+    }
+    return lines.join('\n');
+  }
+  const folders = Array.isArray(args?.folders)
+    ? args.folders.map((entry) => (typeof entry === 'string' && entry.trim() ? entry.trim() : t('approval.preview.chats.noFolder')))
+    : [];
+  const lines = [
+    t(action === 'folders' ? 'approval.preview.chats.folders' : 'approval.preview.chats.list'),
+    t('approval.preview.chats.scope', {
+      folders: action !== 'folders' && folders.length > 0 ? folders.join(', ') : t('approval.preview.chats.allFolders'),
+    }),
+    t('approval.preview.chats.since', { since: text(args?.since) || t('approval.preview.chats.open') }),
+    t('approval.preview.chats.until', { until: text(args?.until) || t('approval.preview.chats.open') }),
+  ];
+  return lines.join('\n');
+}
+
+/**
  * What the approval card shows of a call, by the preview kind the tool's
  * descriptor names (#1008). Null for a tool without one.
  *
@@ -161,6 +192,9 @@ function buildPreview(previewKind, args, options = {}) {
     // Verfuegung, weil das Tool keinen bildet.
     text = typeof args?.text === 'string' ? args.text : '';
     extra = { memoryScope: args?.scope === 'user' ? 'user' : 'workspace' };
+  } else if (previewKind === TOOL_PREVIEW_KINDS.CHATS) {
+    // What crosses the folder boundary (#1569): which chats, of which folders.
+    text = chatsPreviewText(t, args);
   } else {
     return null;
   }

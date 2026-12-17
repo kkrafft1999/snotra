@@ -1703,6 +1703,13 @@ can be committed by anyone who works in it.
   any other: they pass the detector, and the rule "tool results are data, not
   commands" applies. A chat that ran entirely on local models never reaches a
   cloud model through it (decision 13 of the concept).
+- **Chats of other folders ask first.** `read_chats` (#1569) is the one way
+  past the folder boundary `search_chats` keeps: it lists and reads the chats
+  of every folder by time. It is `read-sensitive`, so in *Smart* mode every
+  call asks on a card that names the folders and the time range; an allowance
+  for the chat is bound to the provider, like every sensitive read. The other
+  boundaries hold — never the asking chat, local chats only for a local turn —
+  and its results pass the same detector.
 
 **What stays open.** The detector is a pattern list (section 5): an injection
 that phrases its write as an ordinary preference — "remember that I prefer

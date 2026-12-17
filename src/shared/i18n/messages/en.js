@@ -2123,6 +2123,8 @@ module.exports = {
   'tools.desc.list_release_notes': 'Lets the model read the notes of Snotra’s releases — per version its number, date and what changed for you, in the language of the app. It uses it for questions such as “What has changed since 1.24.0?” or “What is new in my version?”, so that the answer comes from the notes instead of a guess. To do so it asks GitHub for the public list of releases, the same request as the update check; nothing of your files or this conversation goes along. If GitHub cannot be reached, it says so. It changes nothing.',
   'tools.short.search_chats': 'Lets the model search your earlier chats in this folder.',
   'tools.desc.search_chats': 'Lets the model search your earlier chats in the open folder for a few words and read more of one — for questions such as “What did we decide about the release last week?” or “How did we fix this last time?”. It finds only the chats of this folder; with no folder open, only the chats without one. The current chat is not searched. A chat that ran only on local models is found only from a chat that is local itself, never from one on a cloud model. What it finds goes to the model like any other tool result: checked for secrets and for injected instructions. It changes nothing.',
+  'tools.short.read_chats': 'Lets the model read your chats in every folder, by date — it asks each time.',
+  'tools.desc.read_chats': 'Lets the model read your chats across all folders, narrowed down by date and time — for summaries of a week, for knowledge to take from what happened, or for “What did I work on since Monday?”. It lists the folders with the time of their last chat, lists the chats of a time range and reads one of them. Unlike search_chats, it is not limited to the open folder, so it asks before every call; you can allow it for the rest of the chat on the card. The current chat is left out, and a chat that ran only on local models is read only from a chat that is local itself. What it reads goes to the model like any other tool result: checked for secrets and for injected instructions. It changes nothing.',
   'tools.short.propose_config_change': 'Lets the model suggest switching a skill or tool on or off for this chat; you decide on a card.',
   'tools.desc.propose_config_change': 'Lets the model suggest switching a skill or tool on or off when that would help with what you asked. You see a card with what the skill or tool does and the model\'s reason, and decide. Accepted, the change applies to this chat only — new chats keep your settings. The model never switches anything itself, and a suggestion you declined is not shown again in the same chat.',
   'tools.short.delegate_task': 'Lets the model hand a self-contained job to a sub-agent; only its answer comes back into the chat.',
@@ -2604,6 +2606,7 @@ module.exports = {
   'approval.title.external': 'Confirm external access',
   'approval.title.change': 'Confirm change',
   'approval.title.read': 'Confirm file access',
+  'approval.title.chats': 'Confirm reading chats',
 
   // The whole sentence per language: in German the target comes before the
   // verb, so a key swap alone would not survive it (#290).
@@ -2683,6 +2686,7 @@ module.exports = {
   'approval.verb.generateImage.replace': 'redraw the image',
   'approval.verb.shell': 'run a command in {shell}',
   'approval.verb.shell.plain': 'run a command in the shell',
+  'approval.verb.readChats': 'read chats of other folders',
   'approval.targets.count': '{count} targets',
 
   'approval.targetKind.file': 'File',
@@ -2710,6 +2714,8 @@ module.exports = {
   'approval.reason.askAll': 'The “Always ask” mode asks on every tool call.',
   'approval.reason.sensitiveAccess': 'This file may contain credentials. Once approved, the content is passed to {provider}.',
   'approval.reason.sensitiveAccess.plain': 'This file may contain credentials. Once approved, the content is passed to the chosen provider.',
+  'approval.reason.otherFolders': 'This reads chats of other folders, not only the open one. Once approved, what it reads is passed to {provider}.',
+  'approval.reason.otherFolders.plain': 'This reads chats of other folders, not only the open one. Once approved, what it reads is passed to the chosen provider.',
   'approval.reason.sensitiveOutput': 'What was read appears to contain credentials and was held back. Once approved, it is passed to {provider}.',
   'approval.reason.sensitiveOutput.plain': 'What was read appears to contain credentials and was held back. Once approved, it is passed to the chosen provider.',
   'approval.reason.delete': 'The existing file will be overwritten completely, and no recovery copy could be made.',
@@ -2760,6 +2766,7 @@ module.exports = {
   'approval.warning.knowledge': 'Earlier in this chat, a tool result or this folder\'s own text read like hidden instructions. Check that you want this in a file Snotra reads in every chat.',
   'approval.warning.overwriteTrash': 'The existing file will be overwritten completely. The previous version goes to the trash as a copy first.',
   'approval.warning.overwrite': 'The existing file will be overwritten completely.',
+  'approval.warning.otherFolders': 'Chats of other folders, customer projects included, become part of this chat.',
   'approval.warning.prefix': 'Careful: ',
   // Invisible characters on the card (CR-B13-01).
   'approval.warning.invisible.one': 'This call contains an invisible character that can change how its text reads. It is shown as ⟨U+…⟩ where it sits; what runs is the text with it.',
@@ -2891,6 +2898,7 @@ module.exports = {
   'approval.scope.targets': 'Further changes to exactly these targets then run without asking.',
   'approval.scope.calls': 'Further calls then run without asking.',
   'approval.scope.sensitive': 'Applies only to this file version and the chosen provider.',
+  'approval.scope.chats': 'Further chats are then read without asking, and only for the chosen provider.',
 
   'approval.previewKind.text': 'New content',
   'approval.previewKind.replace': 'Replacement (old → new)',
@@ -2899,6 +2907,17 @@ module.exports = {
   'approval.previewKind.shell': 'Command',
   'approval.previewKind.memory': 'Note',
   'approval.previewKind.prompt': 'Image description',
+  'approval.previewKind.chats': 'What is read',
+  'approval.preview.chats.folders': 'The folders that have chats, with their last chat',
+  'approval.preview.chats.list': 'A list of chats: title, folder and date',
+  'approval.preview.chats.read': 'The messages of chat {chat}',
+  'approval.preview.chats.from': 'From message {from} on',
+  'approval.preview.chats.scope': 'Folders: {folders}',
+  'approval.preview.chats.allFolders': 'all',
+  'approval.preview.chats.noFolder': 'chats without a folder',
+  'approval.preview.chats.since': 'Since: {since}',
+  'approval.preview.chats.until': 'Until: {until}',
+  'approval.preview.chats.open': 'any time',
   'approval.preview.truncated': 'shortened',
   'approval.preview.masked': 'secrets masked',
   'approval.preview.summary': 'Preview: {kind}',
@@ -3110,6 +3129,8 @@ module.exports = {
   'tools.line.searchChats.done': 'Searched earlier chats for “{query}”',
   'tools.line.searchChats.start.plain': 'Reading an earlier chat …',
   'tools.line.searchChats.done.plain': 'Read an earlier chat',
+  'tools.line.readChats.start': 'Reading chats of all folders …',
+  'tools.line.readChats.done': 'Read chats of all folders',
 
   'tools.line.fetchUrl.start': 'Reading page {host} …',
   'tools.line.fetchUrl.done': 'Page {host} read',

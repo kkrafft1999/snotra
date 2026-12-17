@@ -3,7 +3,8 @@
  * tool `search_chats` reads them. Chats are the episodic memory (knowledge
  * concept, *Episodes*): what happened when, and how a piece of work went.
  *
- * Behind the port sit the rules the tool relies on and cannot check itself:
+ * Behind the port sit the rules the tool relies on and cannot check itself
+ * (`read_chats`, #1569, lifts only the first, and asks with a card for it):
  *
  * - only the chats of `workspaceRoot` — with no folder open, the chats
  *   without one — never those of another folder;
@@ -24,6 +25,12 @@
  *   the chats that contain every word, newest first, each with excerpts
  * @property {(request: ChatSearchScope & { chat: unknown, from?: unknown }) => Promise<unknown>} read
  *   the messages of one chat from a position on, within a size limit
+ * @property {(request: ChatSearchScope & { since?: unknown, until?: unknown }) => Promise<unknown>} folders
+ *   `read_chats` (#1569): every folder with chats in the time range, with its last chat and count
+ * @property {(request: ChatSearchScope & { since?: unknown, until?: unknown, folders?: unknown, limit?: unknown, offset?: unknown }) => Promise<unknown>} list
+ *   `read_chats`: the chats of every folder (or the named ones) in the time range, newest first, a page at a time
+ * @property {(request: ChatSearchScope & { chat: unknown, from?: unknown }) => Promise<unknown>} readAny
+ *   `read_chats`: like `read`, for a chat of any folder
  */
 
 module.exports = {};

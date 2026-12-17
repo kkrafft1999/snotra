@@ -20,6 +20,7 @@ const {
   normalizeToolPermissionMode,
 } = require('../../shared/contracts/tool-permissions');
 const { createMessage } = require('../../shared/contracts/message');
+const { TOOL_APPROVAL_WARNINGS } = require('../../shared/contracts/tool-presentation');
 
 // Die Schluessel kommen aus den Contracts, damit Karte, Chat-Pille und
 // Einstellungen (#67) denselben Wortlaut zeigen — gesprochen wird er dort, wo
@@ -47,16 +48,23 @@ function modeLabelKey(mode) {
  * die aktive Sprache lebt — also reist der Schluessel, nicht der Satz (#293).
  * Der Modusname ist selbst ein Schluessel und wird beim Anzeigen eingesetzt.
  *
- * @param {{ mode?: string, askClasses?: string[], providerLabel?: string, recovery?: string, checkpoint?: string }} [input]
+ * A call of `read_chats` (#1569) is sensitive for what it crosses, not for
+ * credentials: its card says that instead, at the access checkpoint.
+ *
+ * @param {{ mode?: string, askClasses?: string[], providerLabel?: string, recovery?: string, checkpoint?: string, otherFolders?: boolean }} [input]
  */
-function describeApprovalReason({ mode, askClasses, providerLabel, recovery, checkpoint = 'access' } = {}) {
+function describeApprovalReason({ mode, askClasses, providerLabel, recovery, checkpoint = 'access', otherFolders = false } = {}) {
   const classes = normalizeRiskClasses(askClasses) || [];
   /** @type {import('../../shared/contracts/message').Message[]} */
   const parts = [];
   if (mode === TOOL_PERMISSION_MODES.ASK_ALL) {
     parts.push(createMessage('approval.reason.askAll'));
   }
-  if (classes.includes(TOOL_RISK_CLASSES.READ_SENSITIVE)) {
+  if (classes.includes(TOOL_RISK_CLASSES.READ_SENSITIVE) && otherFolders && checkpoint === 'access') {
+    parts.push(providerLabel
+      ? createMessage('approval.reason.otherFolders', { provider: providerLabel })
+      : createMessage('approval.reason.otherFolders.plain'));
+  } else if (classes.includes(TOOL_RISK_CLASSES.READ_SENSITIVE)) {
     parts.push(providerLabel
       ? createMessage(checkpoint === 'output'
         ? 'approval.reason.sensitiveOutput'
@@ -219,6 +227,7 @@ function buildApprovalRequest({
       providerLabel,
       recovery: plan?.recovery,
       checkpoint,
+      otherFolders: plan?.presentation?.warning === TOOL_APPROVAL_WARNINGS.OTHER_FOLDERS,
     }),
     mode,
     sessionAllowed,
