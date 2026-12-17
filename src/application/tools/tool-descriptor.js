@@ -64,6 +64,8 @@ const TOOL_PREVIEW_KINDS = Object.freeze({
   PROMPT: 'prompt',
   /** A sentence that goes along with every request from now on (#166). */
   MEMORY: 'memory',
+  /** Which chats of which folders a call reads (#1569). */
+  CHATS: 'chats',
 });
 
 /** How the adapter checks what a reading tool returns (concept §4). */

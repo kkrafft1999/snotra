@@ -433,11 +433,14 @@ test('workspace registry declares all built-in tools with their minimum risk cla
   // Reads the folder's earlier chats (#1315); without the search, nothing to read.
   assert.equal(names.includes('search_chats'), false);
   assert.equal(classes.search_chats, 'read');
+  // Reads the chats of every folder (#1569): past the folder boundary, so a card.
+  assert.equal(names.includes('read_chats'), false);
+  assert.equal(classes.read_chats, 'read-sensitive');
   // A delegated task's start asks nothing (#264); its steps do.
   assert.equal(classes.delegate_task, 'read');
-  // 27 registered tools minus the two essential ones, list_directory and
+  // 28 registered tools minus the two essential ones, list_directory and
   // load_skill, which nobody deselects (#195).
-  assert.equal(Object.keys(classes).length, 25);
+  assert.equal(Object.keys(classes).length, 26);
   assert.equal(Object.hasOwn(classes, 'list_directory'), false);
   assert.equal(Object.hasOwn(classes, 'load_skill'), false);
 });

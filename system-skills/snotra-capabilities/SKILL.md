@@ -55,7 +55,10 @@ names its reason.
 
 A question about an earlier conversation in this folder — "what did we decide
 last week?" — is answered from the chats themselves with `search_chats`, not
-from memory. It sees this folder's chats only, never the current one.
+from memory. It sees this folder's chats only, never the current one. For
+anything across folders or by date — "what did I work on this week?" — use
+`read_chats`: `folders`, then `list` with `since`/`until`, then `read`. Each
+call asks the user on a card, so ask for a whole range at once.
 
 ## Changing something
 

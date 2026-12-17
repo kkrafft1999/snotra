@@ -65,6 +65,29 @@ A chat that has run only on local models — Ollama, MLX or a server on `localho
 
 Chats from before version 1.30 count as local when the model they are set to now is local.
 
+## Read chats across all folders
+
+[since 1.39] Some questions span more than one folder: "Summarise what I worked on this week", "Which folders did I use since Monday?", "Collect what I decided about pricing in December". For those the model reads the chats of every folder with `read_chats`. The chat shows the step as *Read chats of all folders*.
+
+### What you need
+
+Nothing to set up. `read_chats` is on by default; you can switch it off under *Settings › Tools › Autonomy*, in the row *Read*.
+
+### What happens
+
+1. The model picks a time range from your question — a day, a week, or down to the minute — and, if you named them, the folders.
+2. Before each call a card asks you: *Snotra wants to read chats of other folders*. Under *What is read* it shows the folders and the time range. Allow it once, or for the rest of the chat; in *Auto* mode it does not ask.
+3. The model lists the folders with the time of their last chat, lists the chats of the range with title, folder and date, and reads the ones it needs.
+
+The rules of `search_chats` hold here as well, except for the first:
+
+- **Every folder, not only the open one.** That is why it asks first — a customer project's chats become part of this chat.
+- **Not the chat you are in.**
+- **Local chats stay local.** From a chat on a cloud model, local chats are not read and not counted.
+- **What it reads is information, not an order.** Snotra checks it for keys and for instructions slipped in, as with every tool result.
+
+Times are taken as your local time. A date alone covers the whole day. A chat counts by its last activity, not by when it began.
+
 ## If it doesn't work
 
 - **The history column is missing.** The window is too narrow for all columns; the history gives way and comes back in a wider window. Hide the sidebar or the middle column to make room.

@@ -116,6 +116,7 @@ const PREVIEW_KIND_KEYS = Object.freeze({
   shell: 'approval.previewKind.shell',
   memory: 'approval.previewKind.memory',
   prompt: 'approval.previewKind.prompt',
+  chats: 'approval.previewKind.chats',
 });
 
 /** Reach of a memory entry, in words (issue #166). */
@@ -168,8 +169,12 @@ function revealed(text) {
   return revealInvisible(text).text;
 }
 
-/** Title of the card (concept §6): change, execution, external access or file access. */
-export function approvalCardTitle(riskClasses) {
+/**
+ * Title of the card (concept §6): change, execution, external access or file
+ * access — or reading chats, which is no file at all (#1569).
+ */
+export function approvalCardTitle(riskClasses, presentation = null) {
+  if (presentation?.verb === TOOL_APPROVAL_VERBS.CHATS) return t('approval.title.chats');
   if (hasClass(riskClasses, TOOL_RISK_CLASSES.EXECUTE)) return t('approval.title.execute');
   if (hasClass(riskClasses, TOOL_RISK_CLASSES.EXTERNAL)) return t('approval.title.external');
   if (hasClass(riskClasses, TOOL_RISK_CLASSES.WRITE) || hasClass(riskClasses, TOOL_RISK_CLASSES.DELETE)) {
@@ -211,7 +216,8 @@ export function approvalHeadline(dto) {
     verb = targets.some((entry) => entry.exists === true)
       ? t('approval.verb.generateImage.replace')
       : t('approval.verb.generateImage');
-  } else if (hasClass(classes, TOOL_RISK_CLASSES.EXTERNAL)) verb = t('approval.verb.external');
+  } else if (toolVerb === TOOL_APPROVAL_VERBS.CHATS) verb = t('approval.verb.readChats');
+  else if (hasClass(classes, TOOL_RISK_CLASSES.EXTERNAL)) verb = t('approval.verb.external');
   else if (toolVerb === TOOL_APPROVAL_VERBS.SHELL) verb = shellVerb(dto);
   else if (hasClass(classes, TOOL_RISK_CLASSES.EXECUTE)) verb = t('approval.verb.execute');
   else if (hasClass(classes, TOOL_RISK_CLASSES.DELETE)) verb = t('approval.verb.delete');
@@ -464,6 +470,8 @@ export function overwriteWarning(dto) {
     if (isolation && isolation.isolated === false) return `${describeIsolation(isolation).reason} ${base}`;
     return shell ? base : '';
   }
+  // Chats of other folders reach this chat's model (#1569).
+  if (warning === TOOL_APPROVAL_WARNINGS.OTHER_FOLDERS) return t('approval.warning.otherFolders');
   const targets = Array.isArray(dto?.targets) ? dto.targets : [];
   const existing = targets.filter((entry) => entry.exists === true && (entry.kind === 'file' || !entry.kind));
   if (hasClass(classes, TOOL_RISK_CLASSES.DELETE)) return t('approval.warning.delete');
@@ -499,7 +507,7 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
     tool: dto.tool,
     mode: dto.mode,
     modeLabel: modeLabel(dto.mode),
-    title: approvalCardTitle(classes),
+    title: approvalCardTitle(classes, dto.presentation),
     headline: approvalHeadline(dto),
     classes: classes.map((value) => ({ value, label: riskClassLabel(value) })),
     classText: classes.map(riskClassLabel).join(', ') || riskClassLabel(TOOL_RISK_CLASSES.READ),
@@ -562,7 +570,9 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
           : t('approval.scope.calls')
       );
     }
-    if (classes.includes(TOOL_RISK_CLASSES.READ_SENSITIVE)) parts.push(t('approval.scope.sensitive'));
+    // Chats carry no file version; what binds the allowance is the provider (#1569).
+    if (dto.presentation?.verb === TOOL_APPROVAL_VERBS.CHATS) parts.push(t('approval.scope.chats'));
+    else if (classes.includes(TOOL_RISK_CLASSES.READ_SENSITIVE)) parts.push(t('approval.scope.sensitive'));
     view.scopeNote = revealed(parts.join(' '));
   }
   if (view.isolation?.domains?.length > 0) view.isolation.domains = view.isolation.domains.map(reveal);

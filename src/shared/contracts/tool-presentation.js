@@ -25,18 +25,23 @@ const { isToolCategory, TOOL_CATEGORIES } = require('./tool-categories');
 const TOOL_APPROVAL_VERBS = Object.freeze({
   IMAGE: 'image',
   SHELL: 'shell',
+  /** Chats of other folders are read (#1569). */
+  CHATS: 'chats',
 });
 
 /**
  * The warning an approval card carries for the tool (concept §6):
  *  - `shell`: a command crosses the workspace boundary unless it is isolated,
  *  - `python`: a program does too, said only when a sandbox was expected,
- *  - `overwrite`: an existing file is replaced as a whole.
+ *  - `overwrite`: an existing file is replaced as a whole,
+ *  - `other-folders`: chats of other folders reach this chat's model (#1569).
  */
 const TOOL_APPROVAL_WARNINGS = Object.freeze({
   SHELL: 'shell',
   PYTHON: 'python',
   OVERWRITE: 'overwrite',
+  /** Chats of every folder reach this chat's model (#1569). */
+  OTHER_FOLDERS: 'other-folders',
 });
 
 /** The outside service a tool talks to, as the Security page names it (#448). */

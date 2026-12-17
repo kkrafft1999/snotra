@@ -2130,6 +2130,8 @@ module.exports = {
   'tools.desc.list_release_notes': 'Lässt das Modell die Hinweise zu den Releases von Snotra lesen — je Version Nummer, Datum und was sich für dich geändert hat, in der Sprache der App. Es nutzt das bei Fragen wie „Was hat sich seit 1.24.0 geändert?“ oder „Was ist in meiner Version neu?“, damit die Antwort aus den Hinweisen kommt statt aus einer Vermutung. Dafür fragt es bei GitHub die öffentliche Liste der Releases ab — dieselbe Anfrage wie die Update-Prüfung; nichts aus deinen Dateien oder diesem Gespräch geht mit. Ist GitHub nicht erreichbar, sagt es das. Es ändert nichts.',
   'tools.short.search_chats': 'Lässt das Modell in deinen früheren Chats in diesem Ordner suchen.',
   'tools.desc.search_chats': 'Lässt das Modell in deinen früheren Chats im geöffneten Ordner nach ein paar Wörtern suchen und mehr aus einem davon lesen — für Fragen wie „Was haben wir letzte Woche zum Release entschieden?“ oder „Wie haben wir das beim letzten Mal gelöst?“. Es findet nur die Chats dieses Ordners; ist kein Ordner geöffnet, nur die Chats ohne Ordner. Der aktuelle Chat wird nicht durchsucht. Ein Chat, der nur mit lokalen Modellen lief, wird nur aus einem Chat gefunden, der selbst lokal ist, nie aus einem mit einem Cloud-Modell. Was es findet, geht wie jedes andere Tool-Ergebnis ans Modell: geprüft auf Geheimnisse und auf eingeschleuste Anweisungen. Es ändert nichts.',
+  'tools.short.read_chats': 'Lässt das Modell deine Chats aller Ordner nach Datum lesen — fragt jedes Mal.',
+  'tools.desc.read_chats': 'Lässt das Modell deine Chats aus allen Ordnern lesen, eingegrenzt nach Datum und Uhrzeit — für Zusammenfassungen einer Woche, für Wissen, das sich aus dem Geschehenen ableiten lässt, oder für „Woran habe ich seit Montag gearbeitet?“. Es listet die Ordner mit dem Zeitpunkt ihres letzten Chats, listet die Chats eines Zeitraums und liest einen davon. Anders als search_chats ist es nicht auf den geöffneten Ordner beschränkt und fragt deshalb vor jedem Aufruf; auf der Karte kannst du es für den Rest des Chats erlauben. Der aktuelle Chat bleibt außen vor, und ein Chat, der nur mit lokalen Modellen lief, wird nur aus einem Chat gelesen, der selbst lokal ist. Was es liest, geht wie jedes andere Tool-Ergebnis ans Modell: geprüft auf Geheimnisse und auf eingeschleuste Anweisungen. Es ändert nichts.',
   'tools.short.propose_config_change': 'Lässt das Modell vorschlagen, einen Skill oder ein Tool für diesen Chat ein- oder auszuschalten; du entscheidest auf einer Karte.',
   'tools.desc.propose_config_change': 'Lässt das Modell vorschlagen, einen Skill oder ein Tool ein- oder auszuschalten, wenn das bei deiner Anfrage hilft. Du siehst eine Karte mit dem, was der Skill oder das Tool tut, und der Begründung des Modells, und entscheidest. Angenommen, gilt die Änderung nur für diesen Chat – neue Chats behalten deine Einstellungen. Das Modell schaltet nie selbst, und einen abgelehnten Vorschlag zeigt Snotra im selben Chat nicht noch einmal.',
   'tools.short.delegate_task': 'Lässt das Modell eine abgeschlossene Aufgabe an einen Sub-Agenten abgeben; nur dessen Antwort kommt in den Chat zurück.',
@@ -2611,6 +2613,7 @@ module.exports = {
   'approval.title.external': 'Externen Zugriff bestätigen',
   'approval.title.change': 'Änderung bestätigen',
   'approval.title.read': 'Dateizugriff bestätigen',
+  'approval.title.chats': 'Lesen von Chats bestätigen',
 
   // Der ganze Satz je Sprache: im Deutschen steht das Ziel vor dem Verb, ein
   // reiner Key-Tausch überlebt das nicht (#290).
@@ -2690,6 +2693,7 @@ module.exports = {
   'approval.verb.generateImage.replace': 'neu zeichnen',
   'approval.verb.shell': 'einen Befehl in {shell} ausführen',
   'approval.verb.shell.plain': 'einen Befehl in der Shell ausführen',
+  'approval.verb.readChats': 'Chats aus anderen Ordnern lesen',
   'approval.targets.count': '{count} Ziele',
 
   'approval.targetKind.file': 'Datei',
@@ -2717,6 +2721,8 @@ module.exports = {
   'approval.reason.askAll': 'Der Modus „Immer fragen“ fragt bei jedem Tool-Aufruf.',
   'approval.reason.sensitiveAccess': 'Diese Datei kann Zugangsdaten enthalten. Der freigegebene Inhalt wird an {provider} übermittelt.',
   'approval.reason.sensitiveAccess.plain': 'Diese Datei kann Zugangsdaten enthalten. Der freigegebene Inhalt wird an den gewählten Provider übermittelt.',
+  'approval.reason.otherFolders': 'Das liest Chats aus anderen Ordnern, nicht nur aus dem geöffneten. Was es liest, wird nach der Freigabe an {provider} übermittelt.',
+  'approval.reason.otherFolders.plain': 'Das liest Chats aus anderen Ordnern, nicht nur aus dem geöffneten. Was es liest, wird nach der Freigabe an den gewählten Provider übermittelt.',
   'approval.reason.sensitiveOutput': 'Der gelesene Inhalt enthält offenbar Zugangsdaten und wurde zurückgehalten. Nach Freigabe wird er an {provider} übermittelt.',
   'approval.reason.sensitiveOutput.plain': 'Der gelesene Inhalt enthält offenbar Zugangsdaten und wurde zurückgehalten. Nach Freigabe wird er an den gewählten Provider übermittelt.',
   'approval.reason.delete': 'Die bestehende Datei wird vollständig überschrieben, ohne dass eine Wiederherstellungskopie angelegt werden konnte.',
@@ -2767,6 +2773,7 @@ module.exports = {
   'approval.warning.knowledge': 'Früher in diesem Chat klang ein Tool-Ergebnis oder der eigene Text dieses Ordners wie versteckte Anweisungen. Prüf, ob du das in einer Datei haben willst, die Snotra in jedem Chat liest.',
   'approval.warning.overwriteTrash': 'Die bestehende Datei wird vollständig überschrieben. Die bisherige Fassung landet vorher als Kopie im Papierkorb.',
   'approval.warning.overwrite': 'Die bestehende Datei wird vollständig überschrieben.',
+  'approval.warning.otherFolders': 'Chats aus anderen Ordnern, auch aus Kundenprojekten, werden Teil dieses Chats.',
   'approval.warning.prefix': 'Achtung: ',
   // Invisible characters on the card (CR-B13-01).
   'approval.warning.invisible.one': 'Dieser Aufruf enthält ein unsichtbares Zeichen, das verändern kann, wie sich sein Text liest. Es steht als ⟨U+…⟩ an seiner Stelle; ausgeführt wird der Text mit diesem Zeichen.',
@@ -2898,6 +2905,7 @@ module.exports = {
   'approval.scope.targets': 'Weitere Änderungen an genau diesen Zielen laufen dann ohne Rückfrage.',
   'approval.scope.calls': 'Weitere Aufrufe laufen dann ohne Rückfrage.',
   'approval.scope.sensitive': 'Gilt nur für diesen Dateistand und den gewählten Provider.',
+  'approval.scope.chats': 'Weitere Chats werden dann ohne Rückfrage gelesen, und nur für den gewählten Provider.',
 
   'approval.previewKind.text': 'Neuer Inhalt',
   'approval.previewKind.replace': 'Ersetzung (alt → neu)',
@@ -2906,6 +2914,17 @@ module.exports = {
   'approval.previewKind.shell': 'Befehl',
   'approval.previewKind.memory': 'Merksatz',
   'approval.previewKind.prompt': 'Bildbeschreibung',
+  'approval.previewKind.chats': 'Was gelesen wird',
+  'approval.preview.chats.folders': 'Die Ordner mit Chats, jeweils mit ihrem letzten Chat',
+  'approval.preview.chats.list': 'Eine Liste von Chats: Titel, Ordner und Datum',
+  'approval.preview.chats.read': 'Die Nachrichten des Chats {chat}',
+  'approval.preview.chats.from': 'Ab Nachricht {from}',
+  'approval.preview.chats.scope': 'Ordner: {folders}',
+  'approval.preview.chats.allFolders': 'alle',
+  'approval.preview.chats.noFolder': 'Chats ohne Ordner',
+  'approval.preview.chats.since': 'Seit: {since}',
+  'approval.preview.chats.until': 'Bis: {until}',
+  'approval.preview.chats.open': 'beliebig',
   'approval.preview.truncated': 'gekürzt',
   'approval.preview.masked': 'Geheimnisse maskiert',
   'approval.preview.summary': 'Vorschau: {kind}',
@@ -3116,6 +3135,8 @@ module.exports = {
   'tools.line.searchChats.done': 'In früheren Chats nach „{query}“ gesucht',
   'tools.line.searchChats.start.plain': 'Ein früherer Chat wird gelesen …',
   'tools.line.searchChats.done.plain': 'Einen früheren Chat gelesen',
+  'tools.line.readChats.start': 'Chats aller Ordner werden gelesen …',
+  'tools.line.readChats.done': 'Chats aller Ordner gelesen',
 
   'tools.line.fetchUrl.start': 'Seite {host} wird gelesen …',
   'tools.line.fetchUrl.done': 'Seite {host} gelesen',

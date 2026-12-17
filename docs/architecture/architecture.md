@@ -162,7 +162,7 @@ last rows moved with
 | How far a model's arguments fit the schema | `src/application/tools/argument-conformance.js` | — | moved |
 | The roots a card's grant opens outside the folder | `src/application/tools/outside-roots.js` | — | moved; which grants a card may offer — the home folder, Snotra's own storage, the skill roots — stays in `services/outside-access.js`, which knows this machine's paths |
 | Why a command runs without the sandbox | `src/shared/contracts/sandbox-reasons.js` | — | moved out of `services/sandbox-service.js` |
-| The tool registry: the built-in definitions, which tools are offered and why not (`whyNotOffered`), the MCP tools merged in — above `LAZY_MCP_TOOLS_THRESHOLD` as catalog lines that `load_tools` turns into schemas (`resolveOffer`, #188) —, the system prompt's tool part, `generate_image`, `search_chats` (#1315) | `src/application/tools/workspace-tool-registry.js`, `src/application/tools/generate-image-tool.js`, `src/application/tools/search-chats-tool.js` | — | moved; the file tools reach the file service through `file-tools-port` (`adapters/file-tools-adapter.js`), the others through the ports that were there for it (web search, URL fetch, code and shell execution, MCP, image generation) |
+| The tool registry: the built-in definitions, which tools are offered and why not (`whyNotOffered`), the MCP tools merged in — above `LAZY_MCP_TOOLS_THRESHOLD` as catalog lines that `load_tools` turns into schemas (`resolveOffer`, #188) —, the system prompt's tool part, `generate_image`, `search_chats` (#1315), `read_chats` (#1569) | `src/application/tools/workspace-tool-registry.js`, `src/application/tools/generate-image-tool.js`, `src/application/tools/search-chats-tool.js`, `src/application/tools/read-chats-tool.js` | — | moved; the file tools reach the file service through `file-tools-port` (`adapters/file-tools-adapter.js`), the others through the ports that were there for it (web search, URL fetch, code and shell execution, MCP, image generation) |
 | Which skills are on, what the prompt gets of them, what a tick becomes when stored and what making a skill global does to its switch | `src/application/skills/skill-selection.js` | — | moved; `services/skills-service.js` scans the folders, resolves the folder's key and hands the scanned skills in |
 | The model's skill suggestion | `src/application/skills/skill-suggestion-service.js` | — | moved (#1172); reads the catalogue through `application/skills/skill-catalog.js`, a typedef it shares with the chat configuration |
 | A chat's model, mode, reasoning level and switched skills and tools; the fallback to "Smart" when "Auto" is refused | `src/application/chat/chat-session-settings.js` | — | moved; keeps them in the chat history through a typedef of its own (`ChatSettingsStore`); the stored fields are normalized in `shared/contracts/chat-session-fields.js` for it and for the history |
@@ -395,7 +395,10 @@ the port it returns, so `npm run typecheck` fails when the two disagree — see
   of one chat within a size limit. Behind it sit the boundaries the tool cannot
   check itself — only the run's folder (no folder: the chats without one),
   never the asking chat, and a local chat only for a local turn, without a
-  count of what was left out. Implemented by `main/services/chat-search-service.js`
+  count of what was left out. `read_chats` (#1569) uses the same port to list
+  the folders with their last chat, list chats of every folder by time and read
+  one — past the folder boundary, which its card asks about; the other two
+  boundaries hold. Implemented by `main/services/chat-search-service.js`
 - `workspace-path-port` — path helpers (e.g. `basename`)
 - `own-secrets-port` — the app's own secrets, compared against the text the
   prompt embeds by itself (#528); `main/adapters/own-secrets-adapter.js` wires
