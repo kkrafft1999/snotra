@@ -743,3 +743,21 @@ test('the execution switches carry their tool\'s cost too, and keep only one fig
     dom.cleanup();
   }
 });
+
+test('a tool that is sensitive by itself is switched in the sensitive row, path tools stay above (#1569)', async () => {
+  const dom = setupRendererDom();
+  try {
+    await openPage(overviewWith({ tools: [...TOOLS, tool('read_chats', ['read-sensitive'])] }));
+    const doc = dom.document;
+    row(doc, 'read-sensitive').querySelector('.settings-security-row__toggle').click();
+    const body = row(doc, 'read-sensitive');
+    assert.match(body.textContent, /read past a boundary by themselves/);
+    assert.ok(body.querySelector('[data-tool="read_chats"], input[role="switch"]'), 'read_chats has its switch');
+    assert.match(body.textContent, /read_chats/);
+    assert.doesNotMatch(body.textContent, /read_file_text/);
+    row(doc, 'read').querySelector('.settings-security-row__toggle').click();
+    assert.doesNotMatch(row(doc, 'read').textContent, /read_chats/);
+  } finally {
+    dom.cleanup();
+  }
+});

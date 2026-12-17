@@ -71,7 +71,7 @@ Chats from before version 1.30 count as local when the model they are set to now
 
 ### What you need
 
-Nothing to set up. `read_chats` is on by default; you can switch it off under *Settings › Tools › Autonomy*, in the row *Read*.
+Nothing to set up. `read_chats` is on by default; you can switch it off under *Settings › Tools › Autonomy*, in the row *Read sensitive data*.
 
 ### What happens
 

@@ -71,7 +71,7 @@ Chats aus der Zeit vor Version 1.30 gelten als lokal, wenn das Modell, auf das s
 
 ### Was du brauchst
 
-Nichts einzurichten. `read_chats` ist ab Werk eingeschaltet; du kannst es unter *Einstellungen › Tools › Autonomie* in der Zeile *Lesen* ausschalten.
+Nichts einzurichten. `read_chats` ist ab Werk eingeschaltet; du kannst es unter *Einstellungen › Tools › Autonomie* in der Zeile *Sensible Daten lesen* ausschalten.
 
 ### Was passiert
 

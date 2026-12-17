@@ -286,7 +286,7 @@ function describeMay(row, mcp) {
   if (row.status === 'off') {
     answer = t(row.offReason === 'blocked' ? 'security.a.may.blocked' : 'security.a.may.no');
   } else if (row.riskClass === 'read-sensitive') {
-    // Its tools are the reading ones, switched in the row above.
+    // Its path tools are the reading ones, switched in the row above.
     answer = t('security.a.may.readSensitive.note');
   } else {
     answer = t('security.a.may.yes');
@@ -297,7 +297,10 @@ function describeMay(row, mcp) {
   const isExecute = row.riskClass === 'execute';
   const isExternal = row.riskClass === 'external';
   let tools = row.tools;
-  if (row.riskClass === 'read-sensitive') tools = [];
+  // The reading tools are switched in the row above; a tool that is
+  // sensitive by itself — read_chats, which reads past the folder boundary
+  // (#1569) — has no other row, so its switch is here.
+  if (row.riskClass === 'read-sensitive') tools = tools.filter((tool) => tool.riskClasses[0] === 'read-sensitive');
   // The execution tools come as their switches (slots), not as items.
   else if (isExecute) tools = tools.filter((tool) => tool.mcpServer);
   // MCP tools are listed under their server instead.
@@ -305,7 +308,9 @@ function describeMay(row, mcp) {
   return {
     question: t(`security.q.may.${key}`),
     answer,
-    note: row.riskClass === 'delete' ? t('security.a.may.delete.note') : '',
+    note: row.riskClass === 'delete'
+      ? t('security.a.may.delete.note')
+      : row.riskClass === 'read-sensitive' && tools.length > 0 ? t('security.a.may.readSensitive.own') : '',
     execution: isExecute,
     // The execution tools are switched in their own blocks; their cost
     // goes there (#1219).
