@@ -312,3 +312,31 @@ test('eine Runde ohne Budget traegt keines (#1555)', () => {
   assert.equal(made.budget, null);
   assert.equal(normalizeContextBreakdown(JSON.parse(JSON.stringify(made))).budget, null);
 });
+
+// A step chosen after the last request (#1565): the counter shows the history
+// that went out then against the budget the chat has now.
+const { projectContextBudget } = require('../src/shared/contracts/context-breakdown');
+
+test('projectContextBudget weighs the last request against the step chosen since (#1565)', () => {
+  const last = { chars: 200_000, usedChars: 160_000, dropped: 2, shortened: 1 };
+
+  const same = projectContextBudget(last, 200_000);
+  assert.deepEqual(same, normalizeContextBudget(last), 'the same step: the last request as it was');
+  assert.deepEqual(projectContextBudget(last, null), normalizeContextBudget(last), 'no step of its own: the default it ran under');
+
+  const larger = projectContextBudget(last, 500_000);
+  assert.deepEqual(
+    { chars: larger.chars, usedChars: larger.usedChars, level: larger.level },
+    { chars: 500_000, usedChars: 160_000, level: 'ok' },
+  );
+  assert.equal(larger.dropped, 2, 'what the last request left out stays its own fact');
+
+  const smaller = projectContextBudget(last, 40_000);
+  assert.deepEqual(
+    { chars: smaller.chars, usedChars: smaller.usedChars, share: smaller.share, level: smaller.level },
+    { chars: 40_000, usedChars: 40_000, share: 1, level: 'critical' },
+    'main sends no more than the budget: full, and the oldest stay behind',
+  );
+
+  assert.equal(projectContextBudget(null, 500_000), null, 'no request yet, nothing to weigh');
+});

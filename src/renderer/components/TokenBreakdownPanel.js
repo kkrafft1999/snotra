@@ -16,7 +16,7 @@ import { getLocale, onLocaleChange, t } from '../i18n.js';
 import { formatTokensCompact, formatTokensShort } from '../utils/token-format.js';
 import { INJECTION_ICON_HTML } from '../chat/injectionFlags.js';
 
-const { normalizeContextBreakdown, groupContextParts, historyBudgetTokens } = contracts;
+const { normalizeContextBreakdown, normalizeContextBudget, groupContextParts, historyBudgetTokens } = contracts;
 
 // Separators and the space before the percent sign differ between the two
 // languages, so the formatters follow the interface language (#290).
@@ -321,7 +321,10 @@ export function initTokenBreakdownPanel({
       )
     );
 
-    panel.appendChild(renderBudget(breakdown.budget, state?.budget));
+    // The counter's fill when the caller gives one: the last request against
+    // the step chosen since (#1565). Without one, the last request's own.
+    const fill = state && 'fill' in state ? normalizeContextBudget(state.fill) : breakdown.budget;
+    panel.appendChild(renderBudget(fill, state?.budget));
   }
 
   /**

@@ -533,6 +533,13 @@ const chatStream = initChatStream({
     syncPreviewEditingLock();
   },
 });
+// From here on the token counter follows the chat's budget as well (#1565):
+// a chat switch or a step chosen in the panel brings the chat's own step with
+// main's state, and the figures follow it at once.
+afterLlmStateChange = () => {
+  chatConfig.redraw();
+  chatStream.syncTokenUsage();
+};
 
 // Der Resizer entsteht erst in der Startsequenz, der Verlauf braucht ihn aber
 // schon beim ersten Umschalten — deshalb ueber diesen Merker statt direkt.
