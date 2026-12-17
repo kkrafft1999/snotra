@@ -32,12 +32,14 @@
  * @property {import('../../shared/contracts/task-kind').TaskKind} [taskKind]  its kind of task (#1281); none while unclassified
  * @property {string|null} [workspaceRoot]  the folder the chat is kept under; null for none
  * @property {unknown} [tokenUsage]         the usage of its last round
+ * @property {unknown} [contextBreakdown]   what its last request was made of (#1565)
  *
  * @typedef {Object} ChatToSave
  * @property {string} id
  * @property {Array<Record<string, unknown>>} messages  in store form; a message still `streaming` is kept as cut off
  * @property {string|null} [workspaceRoot]  as `load` gave it; left out for a chat not stored yet
  * @property {unknown} [tokenUsage]
+ * @property {unknown} [contextBreakdown]  the last request's; left out, the stored one stays (#1565)
  */
 
 /**

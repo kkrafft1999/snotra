@@ -1178,7 +1178,9 @@ export function initChatStream({
         appStore.chatMessages = restore.messages;
         appStore.currentChatTitle = restore.title || '';
         appStore.currentChatTaskKind = restore.taskKind || null;
-        setChatTokenUsage(restore.tokenUsage, { cost: restore.cost });
+        // The chat's last breakdown comes with it (#1565): the counter keeps its
+        // budget figures, the panel its rows.
+        setChatTokenUsage(restore.tokenUsage, { breakdown: restore.contextBreakdown ?? null, cost: restore.cost });
       }
       syncChatInFlight(); // before the round trips, see startNewChat (#411)
       // Drawn before the round trips as well: from here on this chat's run
@@ -1528,6 +1530,7 @@ export function initChatStream({
       run.chat.workspaceRoot = session.workspaceRoot || null;
       run.chat.title = session.title || '';
       run.chat.tokenUsage = session.tokenUsage ?? null;
+      run.chat.contextBreakdown = session.contextBreakdown ?? null;
       run.chat.cost = session.cost ?? null;
     } else if (isOnScreen(run)) {
       renderChatMessages({ follow: true });
@@ -1559,7 +1562,7 @@ export function initChatStream({
     if (!session || !Array.isArray(session.messages) || appStore.currentChatId !== run.chatId || appStore.chatRuns.has(run.chatId)) return;
     appStore.chatMessages = session.messages;
     appStore.currentChatTaskKind = session.taskKind || null;
-    setChatTokenUsage(session.tokenUsage, { cost: session.cost });
+    setChatTokenUsage(session.tokenUsage, { breakdown: session.contextBreakdown ?? null, cost: session.cost });
     renderChatMessages({ follow: true });
     if (session.title) showChatName(run.chatId, session.title);
   }

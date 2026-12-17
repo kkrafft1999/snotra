@@ -318,6 +318,12 @@ function createChatHistoryService({
           // The cost is main's word as well (#981): summed per turn by the
           // conversation service, never taken from the renderer.
           cost: mergeSessionCost(existing?.cost, pendingCost.get(sessionId)),
+          // The breakdown of the last request (#1565) comes with the save that
+          // ends a turn; a save without one (a checkpoint, a task patch, a
+          // rename) keeps the one stored, which still describes that request.
+          contextBreakdown: sessionRow && 'contextBreakdown' in sessionRow
+            ? sessionRow.contextBreakdown
+            : existing?.contextBreakdown,
           // The kind of task likewise (#1281): set by `setTaskKind` alone.
           taskKind: existing?.taskKind,
           // *Keep* likewise (#1320): set by `setKeep` alone.
@@ -558,6 +564,7 @@ function createChatHistoryService({
       ...(session.taskKind ? { taskKind: session.taskKind } : {}),
       workspaceRoot: chatHistoryStore.normalizeWorkspaceRoot(session.workspaceRoot),
       ...(session.tokenUsage ? { tokenUsage: session.tokenUsage } : {}),
+      ...(session.contextBreakdown ? { contextBreakdown: session.contextBreakdown } : {}),
     };
   }
 

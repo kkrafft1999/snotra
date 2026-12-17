@@ -891,7 +891,7 @@ function createChatHistoryStore({
     if (!s.metas.has(id)) return null;
     const file = await sessionFile(s, id);
     const meta = s.metas.get(id);
-    return file && meta ? sessionFromMeta(meta, file.messages) : null;
+    return file && meta ? sessionFromMeta(meta, file) : null;
   }
 
   /**
@@ -1063,7 +1063,7 @@ function createChatHistoryStore({
       if (!session || session === 'newer' || session.id !== id) return;
       file = session;
     }
-    const session = sessionFromMeta(meta, file.messages);
+    const session = sessionFromMeta(meta, file);
     bump(id);
     const plain = !(await writeSessionFile(session));
     remember(id, session);
