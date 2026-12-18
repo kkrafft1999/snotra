@@ -219,10 +219,12 @@ async function streamResponsesRound({
   }
 
   if (!res.ok) {
-    const { message, param } = await readErrorDetails(res);
+    const { message, param, code: apiCode } = await readErrorDetails(res);
     return {
       error: message,
       code: String(res.status),
+      // The API's own error code, for a provider that explains it (#1449).
+      ...(apiCode ? { apiCode } : {}),
       // The request field the API objects to, so a provider can put its own
       // rejections into words (#718).
       ...(param ? { param } : {}),

@@ -6,7 +6,15 @@
  * @property {() => ProviderMeta[]} listProviderMeta  every provider's catalogue entry, in menu order
  * @property {() => void} disposeAll
  * @property {(cacheKey: string) => void} [forgetChat]  a run's cache key is spent (#1552)
- * @property {(host: { readShellPath?: () => Promise<string> }) => void} [configureHost]  see providers/index.js (#428)
+ * @property {(host: ProviderHost) => void} [configureHost]  see providers/index.js (#428, #1449)
+ */
+
+/**
+ * What only the composition root knows and hands the providers.
+ * @typedef {Object} ProviderHost
+ * @property {() => Promise<string>} [readShellPath]  the login shell's PATH (#428)
+ * @property {import('../providers/chatgpt').ChatGptAccount|null} [chatgptAccount]  the signed-in ChatGPT account (#1449)
+ * @property {string} [chatgptApiBase]  tests only: where the ChatGPT provider sends its requests
  */
 
 /**
@@ -63,6 +71,7 @@
  * @property {ProviderPresetField[]} [presetFields]
  * @property {boolean} [experimental]  the settings mark the provider as experimental (#428)
  * @property {ProviderText} [notice]  what the dialog says about the provider before it is used (#428)
+ * @property {'chatgpt'} [account]  the provider signs in to an account instead of taking a key; the dialog shows the account row (#1449)
  *
  * @typedef {Object} ProviderConfig
  * @property {string} [apiKey]        Entschlüsselter API-Key (falls fields.apiKey).
@@ -103,6 +112,7 @@
  * @property {'stop'|'tool_calls'|'length'|'content_filter'|'incomplete'} [finishReason]
  *   Mapped onto `shared/contracts/finish-reason.js` (#538), never the provider's raw value.
  * @property {string} [param]              The request field the API objects to (`error.param`), when it names one (#718).
+ * @property {string} [apiCode]            The API's own error code (`error.code`), when it sends one (#1449).
  * @property {import('../../shared/contracts/usage').Usage|null} [usage]
  * @property {boolean} [cancelled]          true, wenn per AbortSignal abgebrochen.
  * @property {string|Message} [error]      Fehlertext (schließt message aus); a message where Snotra says it itself (#308).
@@ -165,8 +175,9 @@
  * @property {() => void} [dispose]        Ressourcen freigeben (App-Ende).
  * @property {(cacheKey: string) => void} [forgetChat]
  *   the run behind this cache key has ended; what is held for it can go (#1552)
- * @property {(host: { readShellPath?: () => Promise<string> }) => void} [configureHost]
- *   what the composition root hands a provider that starts a program (#428)
+ * @property {(host: ProviderHost) => void} [configureHost]
+ *   what the composition root hands a provider: the shell PATH for one that
+ *   starts a program (#428), the ChatGPT account (#1449)
  */
 
 module.exports = {};

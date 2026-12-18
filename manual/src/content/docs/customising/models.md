@@ -30,6 +30,7 @@ Changes take effect when you click *Apply* at the bottom of the settings.
 | Provider | Access | Images | Good to know |
 | --- | --- | --- | --- |
 | *OpenAI* | API key | Yes | GPT-5 and later, with images and reasoning levels. One key for all OpenAI entries. |
+| *ChatGPT (your plan)* | Sign in with ChatGPT | Yes | [since 1.39] Uses the ChatGPT plan you already have — no key. See [Use your ChatGPT plan](#use-your-chatgpt-plan). |
 | *Anthropic (Claude)* | API key | Yes [since 1.27] | One key for all Anthropic entries. Reasoning levels for the models that think — [which ones](../../chatting/model-and-reasoning/#which-models-have-levels). |
 | *Google (Gemini)* | API key | Yes, PNG, JPEG and WebP — no GIF [since 1.27] | One key for all Google entries. Reasoning levels from Gemini 2.5 on. |
 | *Ollama (local)* | Server URL | Yes, with a model that understands images [since 1.27] | Ollama's own interface, `http://localhost:11434` by default. Reasoning levels for gpt-oss, off and on for other thinking models. |
@@ -62,6 +63,47 @@ LM Studio, MLX-LM, llama.cpp, vLLM, a gateway of your organisation, or a router 
 | *Max output tokens* | [since 1.21.1] Empty by default: the server decides how long an answer may get. Enter a number if answers stop early or a model does not stop at all. Snotra sends it with every request, as `max_tokens` (Chat Completions) or `max_output_tokens` (Responses). |
 
 A key and extra headers go only to the address they were stored with. If you change the address, enter the key again.
+
+## Use your ChatGPT plan
+
+[since 1.39] If you pay for a ChatGPT plan, Snotra can chat on it instead of on an OpenAI API key. You sign in once with your ChatGPT account; OpenAI calls this *Sign in with ChatGPT*.
+
+### What you need
+
+- A ChatGPT account with a plan that allows using it in other apps, such as Plus or Pro.
+- A browser on this computer, for signing in.
+- A company workspace may not allow it. Then OpenAI refuses the sign-in, and only your workspace admin can change that.
+
+### Steps
+
+1. Click *Add model* and choose *ChatGPT (your plan)* under *Provider*. The dialog says what using it means.
+2. Under *Account*, click *Continue with ChatGPT*. Your browser opens OpenAI's sign-in page.
+3. Sign in and allow Snotra to use your plan. The browser then says you can close the tab.
+4. Back in Snotra, the dialog shows your account and loads the models your plan offers. The first time, it also says *You're using your ChatGPT plan* — confirm with *Got it*.
+5. Choose a model, click *Apply*, then *Apply* at the bottom of the settings.
+
+To sign out, open the entry again and click *Sign out* next to your account.
+
+### What happens
+
+- Your password goes to OpenAI only; Snotra never sees it. What Snotra keeps is a sign-in token, encrypted in your system's keychain. It is renewed by itself while you use Snotra; after about a month without use you sign in again.
+- Chats go to OpenAI's API directly, on your plan. Snotra's own tools, your [permission mode](../../safety/tools-and-security/), approvals and the [sandbox](../../safety/sandbox/) apply as with every other provider.
+- OpenAI keeps no copy of the conversation for later requests (`store: false`); Snotra sends the history along each time, as it does everywhere.
+- While a chat runs on your plan, *Using ChatGPT plan · Manage usage* stands next to the message field. *Manage usage* opens your usage page at ChatGPT. The chat's cost view shows *Covered by your plan — no API bill.*
+- Usage counts against your ChatGPT plan, and OpenAI's terms for that plan apply. On Plus, the plan's usage limit is shared with every other app that uses it.
+- The reasoning levels are the ones OpenAI lists for each model.
+
+### If it doesn't work
+
+| What you see | What to do |
+| --- | --- |
+| *Waiting for your browser…* and nothing happens | Finish the sign-in in the browser. If OpenAI refused it — a company workspace, for example — click *Cancel* and sign in with another account. |
+| *Sign-in didn't go through: it was refused at OpenAI.* | You or your workspace declined. Ask your workspace admin, or use another account. |
+| *You signed in, but didn't allow Snotra to use your ChatGPT plan.* | Click *Sign in again with ChatGPT* and allow plan usage this time. |
+| *This account can't use its ChatGPT plan in other apps.* | Your plan doesn't include it. Use another account or an [OpenAI API key](#the-providers). |
+| *ChatGPT plan limit reached.* | Wait until your plan frees up — *Manage usage* shows when — or switch to another model. |
+| *Your ChatGPT sign-in has expired.* | Open the entry and click *Sign in again with ChatGPT*. |
+| *Snotra can't store the sign-in: the system keychain is not available.* | On Linux, Snotra needs a keychain such as GNOME Keyring or KWallet. |
 
 ## Use Claude Code on your Claude plan
 

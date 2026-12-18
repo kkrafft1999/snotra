@@ -69,6 +69,8 @@ let endpoint = null;
  * @param {{ readShellPath?: () => Promise<string> }} host
  */
 function configureHost(host) {
+  // A host that brings other things only (the ChatGPT account, #1449) leaves the CLI as it is.
+  if (!host || !('readShellPath' in host)) return;
   cli = createClaudeCodeCli({ readShellPath: host.readShellPath });
 }
 

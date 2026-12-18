@@ -3,6 +3,8 @@
 const nodeOs = require('os');
 
 const { registerModelPriceHandlers } = require('../ipc/model-price-handlers');
+const { registerChatGptAccountHandlers } = require('../ipc/chatgpt-account-handlers');
+const { createChatGptAccountSetup } = require('../services/chatgpt-account-setup');
 const { createUpdateService } = require('../services/update-service');
 const { bundledSystemSkillsDir } = require('../services/skills-service');
 const { KEY_ALWAYS_DURABLE } = require('../services/safe-storage-key-durability');
@@ -115,6 +117,13 @@ function createApplication({
     ? createMoveToTrash({ trashItem: (target) => shell.trashItem(target), homedir: () => withHomeDir(baseOs).homedir() })
     : null;
 
+  // The ChatGPT account behind "ChatGPT (your plan)" (#1449): sign-in and
+  // tokens stay in the main process; the window learns the status only.
+  const chatgpt = createChatGptAccountSetup({
+    fs, path, userDataPath: app.getPath('userData'), secretStore, fetchImpl, crypto, env,
+    openBrowser: (url) => shell?.openExternal(url),
+    push: (status) => eventPush.push(PUSH.CHATGPT_ACCOUNT_STATUS, status),
+  });
   const core = createCore({
     fs,
     path,
@@ -152,6 +161,7 @@ function createApplication({
     env,
     notices,
     remoteRelay,
+    providerHost: chatgpt.providerHost,
   });
   const { getAppLocale, uiPrefsStore, chatSessionSettings } = core;
   const getActiveWorkspaceRoot = workspaceState.getActiveWorkspaceRoot;
@@ -238,6 +248,7 @@ function createApplication({
     fs, path, homeDir: core.os.homedir(),
   });
   registerModelPriceHandlers({ ipcMain, modelPrices: core.modelPrices, REQ });
+  registerChatGptAccountHandlers({ ipcMain, account: chatgpt.account, REQ });
   registerChatHistoryHandlers({ ipcMain, chatHistory: core.chatHistory, REQ });
   registerUsageReportHandlers({ ipcMain, usageReport: core.usageReport, REQ });
   registerUpdateHandlers({ ipcMain, updates, REQ, PUSH, getMainWindow });

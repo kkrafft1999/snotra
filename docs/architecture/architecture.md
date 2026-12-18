@@ -1898,8 +1898,9 @@ what is in which menu without starting Electron (`test/application-menu.test.js`
 `presentation`, `capabilities`, `traits`, `reasoning`). Its typedef lives in
 `ports/provider-runtime-port.js`, the port the provider modules are reached
 through; until [#1004](https://github.com/kkrafft1999/snotra/issues/1004) it
-sat in `providers/index.js`, unchecked. Six are registered: `openai`, `anthropic`,
-`google`, `ollama`, `openai-compatible` and, since
+sat in `providers/index.js`, unchecked. Seven are registered: `openai`,
+`chatgpt` (since [#1449](https://github.com/kkrafft1999/snotra/issues/1449)),
+`anthropic`, `google`, `ollama`, `openai-compatible` and, since
 [#428](https://github.com/kkrafft1999/snotra/issues/428), `claude-code`. MLX-LM had a module of its own
 until issue #194; it is now a template of `openai-compatible`, and the
 `llm-config.json` migration to version 5 moves existing entries over.
@@ -1910,13 +1911,42 @@ per provider:
 | Module | Protocol | Used by |
 | ----- | --------- | ----------- |
 | `openai-chat-transport.js` | Chat Completions (`POST {base}/chat/completions`), SSE | `openai-compatible` |
-| `openai-responses-transport.js` | Responses (`POST {base}/responses`), SSE | `openai`, `openai-compatible` |
+| `openai-responses-transport.js` | Responses (`POST {base}/responses`), SSE | `openai`, `chatgpt`, `openai-compatible` |
 
 The transports know neither provider IDs nor stored configuration: they receive
 finished headers, a base URL and the messages. Everything provider-specific —
 which headers, whether images, whether tools, which style — is decided by the
 provider module. `ollama` stays out of it: it speaks the native API (`/api/tags`,
 `/api/chat` with NDJSON) and not the OpenAI layer under `/v1`.
+
+### A provider that signs in: `chatgpt`
+
+`chatgpt` (#1449, "ChatGPT (your plan)") runs chats on the user's ChatGPT plan
+through *Sign in with ChatGPT*, OpenAI's flow for open-source, locally run
+apps. It is a provider of its own rather than an option of `openai`: it has no
+key, its own model list and no per-token cost (`billedByPlan`), and an API key
+entry and a plan entry can stand side by side on the preference list
+(decision of 2026-12-18, from a mockup with both variants).
+
+The account lives in `services/chatgpt-account-service.js`, in the main
+process: the authorization code flow with PKCE through the system browser and a
+short-lived listener on `127.0.0.1`, the check of the ID token against OpenAI's
+JWKS, the tokens encrypted through the secret-store port in
+`chatgpt-account.json`, refresh with rotation (one at a time, the newest
+refresh token kept) and sign-out with revocation. The composition root hands
+the account to the provider through `configureHost`; the window reaches it
+through `chatgptAccount:*` IPC (`ipc/chatgpt-account-handlers.js`) and learns
+its status only — `ChatGptAccountRow.js` draws the account row of the dialog
+*Add model* from it.
+
+Requests go through `openai-responses-transport.js` to the normal Responses
+API with the plan's access token, with what OpenAI's preview rules ask for:
+`store: false`, the system prompt as `instructions`, no `max_output_tokens`.
+`/v1/models` answers a plan token in a shape of its own (`models[].slug`,
+`visibility`, `supported_reasoning_levels`); the provider reads the levels per
+model from it. OpenAI's plan errors (`subscription_sharing_*`) come back as
+`apiCode` from the transport and are put into the app's words by the provider;
+an invalid user drops the sign-in, so the next attempt asks for a new one.
 
 ### A provider that runs an agent: `claude-code`
 

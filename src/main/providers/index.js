@@ -12,6 +12,7 @@ const google = require('./google');
 const ollama = require('./ollama');
 const openaiCompatible = require('./openai-compatible');
 const claudeCode = require('./claude-code');
+const chatgpt = require('./chatgpt');
 
 /** @type {Record<string, ProviderAdapter>} */
 const PROVIDERS = {
@@ -21,8 +22,9 @@ const PROVIDERS = {
   ollama,
   'openai-compatible': openaiCompatible,
   'claude-code': claudeCode,
+  chatgpt,
 };
-const PROVIDER_ORDER = ['openai', 'anthropic', 'google', 'ollama', 'openai-compatible', 'claude-code'];
+const PROVIDER_ORDER = ['openai', 'chatgpt', 'anthropic', 'google', 'ollama', 'openai-compatible', 'claude-code'];
 
 /**
  * @param {unknown} id
@@ -76,10 +78,11 @@ function litellmPriceProviders() {
 }
 
 /**
- * Hands the providers what only the composition root knows (#428): the
- * user's login-shell PATH, for a provider that starts a program.
+ * Hands the providers what only the composition root knows: the user's
+ * login-shell PATH, for a provider that starts a program (#428), and the
+ * ChatGPT account (#1449).
  *
- * @param {{ readShellPath?: () => Promise<string> }} host
+ * @param {import('../ports/provider-runtime-port').ProviderHost} host
  */
 function configureHost(host) {
   for (const id of PROVIDER_ORDER) PROVIDERS[id].configureHost?.(host);

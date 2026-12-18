@@ -17527,3 +17527,155 @@ select.modal-input {
   font-size: var(--ds-font-size-md);
   color: var(--text-secondary);
 }
+
+/* ── "ChatGPT (your plan)": the account row of the dialog "Add model" (#1449) ── */
+.chatgpt-account {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.chatgpt-account .modal-hint {
+  margin: 0;
+}
+
+.chatgpt-account__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chatgpt-account__sign-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chatgpt-account__sign-in svg {
+  flex-shrink: 0;
+}
+
+.chatgpt-account__card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-primary);
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: 6px;
+}
+
+.chatgpt-account__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ds-blue);
+  color: var(--ds-white);
+  font-size: var(--ds-font-size-md);
+  font-weight: 600;
+}
+
+.chatgpt-account__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.chatgpt-account__email {
+  overflow: hidden;
+  font-size: var(--ds-font-size-base);
+  font-weight: 500;
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chatgpt-account__meta {
+  font-size: var(--ds-font-size-md);
+  color: var(--ds-grey-muted);
+}
+
+.chatgpt-account__wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--ds-font-size-base);
+  color: var(--text-primary);
+}
+
+.chatgpt-account__spinner {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ds-grey-divider);
+  border-top-color: var(--ds-blue);
+  border-radius: 50%;
+  animation: treeLoadingSpin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chatgpt-account__spinner {
+    animation: none;
+  }
+}
+
+.chatgpt-account__link {
+  color: var(--ds-blue);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+
+.chatgpt-account__notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--bg-primary);
+  border: 1px solid var(--ds-blue-border);
+  border-radius: 6px;
+}
+
+.chatgpt-account__notice-title {
+  margin: 0;
+  font-size: var(--ds-font-size-base);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.chatgpt-account__notice-text {
+  margin: 0;
+  font-size: var(--ds-font-size-base);
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.chatgpt-account__notice .chatgpt-account__actions {
+  justify-content: flex-end;
+}
+
+/* "Using ChatGPT plan · Manage usage" next to the input (#1449). */
+.chat-plan-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-grey-muted);
+  white-space: nowrap;
+}
+
+.chat-plan-indicator[hidden] {
+  display: none;
+}
+
+.chat-plan-indicator__link {
+  color: var(--ds-blue);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+}

@@ -153,22 +153,29 @@ async function readErrorMessage(res) {
  * to (`error.param`, e.g. `reasoning.effort`). The field lets a provider
  * recognise its own rejections without matching on wording (#718).
  *
+ * `code` is the API's own error code (`error.code`), where it sends one — a
+ * plan-backed OpenAI request names its refusals there (#1449). An error that
+ * arrives before a stream starts can come as `{ "detail": "…" }` instead.
+ *
  * @param {Response} res
- * @returns {Promise<{ message: string, param: string }>}
+ * @returns {Promise<{ message: string, param: string, code: string }>}
  */
 async function readErrorDetails(res) {
   const errText = await readLimitedText(res);
   let msg = res.statusText || `HTTP ${res.status}`;
   let param = '';
+  let code = '';
   try {
     const j = JSON.parse(errText);
-    msg = j.error?.message || j.error?.code || j.error || j.message || msg;
+    msg = j.error?.message || j.error?.code || j.error || j.message || j.detail || msg;
     if (typeof msg !== 'string') msg = String(msg);
     if (typeof j.error?.param === 'string') param = j.error.param;
+    if (typeof j.error?.code === 'string') code = j.error.code;
+    else if (typeof j.code === 'string') code = j.code;
   } catch {
     if (errText) msg = errText.slice(0, 300);
   }
-  return { message: msg, param };
+  return { message: msg, param, code };
 }
 
 /**

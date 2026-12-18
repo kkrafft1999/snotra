@@ -1922,6 +1922,45 @@ Snotra's sandbox — as Claude Code does when the user starts it in a terminal.
 With its tools off it has nothing to act with but the model's answers, and
 those reach the machine only through Snotra's tools.
 
+### Revision: the ChatGPT plan as a provider (#1449)
+
+Since #1449 a chat can run on the user's ChatGPT plan through *Sign in with
+ChatGPT* — the first OAuth tokens Snotra keeps. Five things keep them inside
+this concept:
+
+- **The sign-in is OpenAI's, in the user's browser.** Snotra opens the system
+  browser at OpenAI's authorize page and never sees a password. The answer
+  comes back to a listener on `127.0.0.1` (never `localhost`) that exists only
+  for the attempt, at most ten minutes, and accepts only the callback that
+  carries the attempt's `state`. PKCE (S256) binds the code to the attempt; a
+  fresh OIDC `nonce` binds the ID token to it. The ID token is checked against
+  OpenAI's JWKS — signature, issuer, audience, expiry, nonce — before anything
+  is stored, and plan usage counts as granted only when the token response
+  names `chatgpt.tokens.use.direct`.
+- **The tokens stay in the main process.** Access token (one hour) and refresh
+  token (about 30 days, rotated on every refresh) are encrypted through the
+  secret-store port (§ revision #983) in `chatgpt-account.json` in the user
+  data folder, mode 0600; without a keychain nothing is stored and the sign-in
+  says so. The renderer gets the account's status — e-mail address, state,
+  error — and never a token; nothing is logged.
+- **They are own secrets.** Both tokens join the provider keys in the
+  own-secrets check (§5): a tool result that carries one is withheld. The
+  account file lies under the user data folder, which the file tools and the
+  sandbox already protect.
+- **Sign-out revokes.** It forgets the tokens first and then revokes the
+  refresh token at OpenAI's revocation endpoint; a failed revocation leaves the
+  token to run out. A refresh token OpenAI no longer accepts
+  (`invalid_grant`, `refresh_token_reused`, …) or a request answered with
+  `subscription_sharing_invalid_user` drops the local sign-in.
+- **What leaves the machine.** The provider is a cloud provider like `openai`:
+  the conversation goes to OpenAI's API, on the user's plan, with
+  `store: false` (`runsLocally: false` for §4).
+
+What it does not cover: the test hooks `SNOTRA_CHATGPT_AUTH_BASE` and
+`SNOTRA_CHATGPT_API_BASE` point the account at another server, as
+`SNOTRA_CLAUDE_CLI` points the Claude Code provider at another binary. Whoever
+can set the app's environment can do that; it is not reachable from a chat.
+
 ### Revision: a headless browser in the macOS sandbox (#1474)
 
 Until #1474 no Chromium-based browser could start inside the macOS sandbox,
