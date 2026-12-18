@@ -47,6 +47,10 @@ test('sign in with ChatGPT in the dialog, then chat on the plan', { timeout: 240
       }
     });
     await poll(() => shown(page, 'modal-settings'), { what: 'open settings dialog' });
+    // The dialog finishes loading after it opens and then redraws the provider
+    // choice; picking one before that is undone (#1594).
+    await poll(() => page.evaluate(() => !document.getElementById('btn-settings-save').disabled),
+      { what: 'settings loaded' });
     await page.click('#btn-open-add-model');
     await poll(() => shown(page, 'add-model-overlay'), { what: 'open add-model dialog' });
     await page.selectOption('#select-provider', 'chatgpt');

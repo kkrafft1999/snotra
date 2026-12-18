@@ -59,6 +59,10 @@ for (const lang of ['en', 'de']) {
       });
       await poll(() => page.evaluate(() => !document.getElementById('modal-settings').classList.contains('hidden')),
         { what: 'open settings dialog' });
+      // The dialog finishes loading after it opens and then redraws the provider
+      // choice; picking one before that is undone (#1594).
+      await poll(() => page.evaluate(() => !document.getElementById('btn-settings-save').disabled),
+        { what: 'settings loaded' });
       await page.evaluate(() => document.getElementById('btn-open-add-model').click());
       await poll(() => page.evaluate(() => !document.getElementById('add-model-overlay').classList.contains('hidden')),
         { what: 'open add-model dialog' });
