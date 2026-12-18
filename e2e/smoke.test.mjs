@@ -16,7 +16,7 @@ import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll as pollState, makeTempDir, rendererToolEvents, composerState, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll as pollState, makeTempDir, rendererToolEvents, composerState, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 import { A4, HOSTILE_HOST, lineRect, makeEncryptedPdf, makeTextPdf } from './helpers/pdf-fixtures.mjs';
 
 // This test waits some fifty times, and the helper's default looks every 150 ms:
@@ -411,6 +411,10 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   // guard turns away, leaves no trace and the test then waits for an answer that
   // was never asked for — which is how the `remember` card went missing on a
   // macOS runner (#819).
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   const ask = (question) => sendChat(page, question, { explain: chatEvidence, t });
   const started = Date.now();
   const step = (name) => t.diagnostic(`${String(Date.now() - started).padStart(6)} ms  ${name}`);

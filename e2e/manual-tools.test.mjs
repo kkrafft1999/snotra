@@ -10,7 +10,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForFolderChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForFolderChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 test('a question about Snotra is answered from the bundled manual', { timeout: 180000 }, async (t) => {
   const model = await startFakeModel();
@@ -39,6 +39,10 @@ test('a question about Snotra is answered from the bundled manual', { timeout: 1
   model.queueAnswer({ match: 'Netzwerkzugriff', toolCalls: [{ name: 'search_manual', arguments: { query: 'Sandbox Host' } }] });
   model.queueAnswer({ toolCalls: [{ name: 'read_manual_page', arguments: { slug: 'safety/sandbox' } }] });
   model.queueAnswer({ text: 'Siehe [Befehle in der Sandbox ausführen](https://docs.snotra-ai.dev/de/safety/sandbox/#was-du-brauchst).' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Wie gebe ich einen Netzwerkzugriff frei?');
 
   const toolResults = () => {

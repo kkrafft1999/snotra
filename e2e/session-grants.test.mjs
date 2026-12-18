@@ -9,7 +9,7 @@ import { writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const PENDING = '#chat-messages .chat-approval-card[data-state="pending"]';
 const state = (page) => page.evaluate(() => window.electronAPI.getToolPermissionState());
@@ -53,6 +53,10 @@ test('a session approval is listed, used, and revoked one by one', { timeout: 18
 
   // 1. The card is answered with "Allow for this session".
   model.queueAnswer({ match: 'First change', toolCalls: edit('one', 'two') });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'First change please.');
   await answerCard(page, 'allow-session');
   await idle(page);

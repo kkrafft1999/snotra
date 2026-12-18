@@ -28,7 +28,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, rendererToolEvents, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, rendererToolEvents, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const REQUIRED = process.env.SNOTRA_REQUIRE_SANDBOX === '1' || process.env.CI === 'true';
 // -k: the proxy only tunnels, so whether curl trusts the site's certificate chain
@@ -147,6 +147,10 @@ test('the sandbox asks after the run and while the command waits, also in Auto',
    * step records it and asks once more, like test/sandbox-isolation.test.js.
    * Any other run that ends without a card fails with what the model was told.
    */
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   async function runForCard(question, command, what) {
     for (let attempt = 1; ; attempt += 1) {
       const prompt = attempt === 1 ? question : `${question} Once more.`;

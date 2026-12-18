@@ -11,7 +11,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const QUESTION = 'Which beds get the beans?\n  Keep *both* rows.';
 const ANSWER = '## Beds\n\n- **North** bed: bush beans\n- `south` bed: runner beans\n\n| Bed | Row |\n| --- | --- |\n| North | 1 |';
@@ -36,6 +36,10 @@ test('Copy shows on hover and focus and puts the message source on the clipboard
   await waitForFolderChat(page, { explain });
 
   model.queueAnswer({ match: 'Which beds', text: ANSWER });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, QUESTION, { explain, t });
   const answerCopy = '#chat-messages > .chat-msg.assistant:last-child .chat-msg-copy';
   const questionCopy = '#chat-messages > .chat-msg.user:nth-last-child(2) .chat-msg-copy';

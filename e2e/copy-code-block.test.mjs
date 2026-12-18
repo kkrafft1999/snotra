@@ -11,7 +11,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const LONG_LINE = `A broad job, say searching a whole folder for the one file that matters, ${'now goes to a sub-agent. '.repeat(6)}`.trim();
 const BODY = `Disclosure: I build it.\n\n${LONG_LINE}\n\nCode: https://example.org/repo`;
@@ -37,6 +37,10 @@ test('a code block\'s copy button shows on hover and focus and copies the block 
   await waitForFolderChat(page, { explain });
 
   model.queueAnswer({ match: 'Draft the post', text: ANSWER });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Draft the post.', { explain, t });
   const blocks = '#chat-messages > .chat-msg.assistant:last-child .chat-code-block';
   await poll(() => page.evaluate((s) => document.querySelectorAll(s).length === 2, blocks),

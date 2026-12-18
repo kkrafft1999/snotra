@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const SENTINEL = 'home-sentinel-702-only-in-the-test-home';
 
@@ -51,6 +51,10 @@ test('the app reads global memory from the test home, never from the real one', 
   await poll(() => page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length > 0),
     { what: 'drawn tree' });
   model.queueAnswer({ match: 'Who am I?', text: 'Nobody yet.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Who am I?');
   await poll(() => Boolean(model.requestFor('Who am I?')), { what: 'request at the model', timeoutMs: 30000 });
   // Only whether it is there — the prompt itself is not printed.

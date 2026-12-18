@@ -23,7 +23,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, rendererToolEvents, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, rendererToolEvents, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const REQUIRED = process.env.SNOTRA_REQUIRE_SANDBOX === '1' || process.env.CI === 'true';
 
@@ -87,6 +87,10 @@ test('"Always for this workspace" keeps a program allowance, and the next run ne
   }, { what, timeoutMs: 90_000, explain });
   const finished = () => poll(async () => (await lookAtChat(page)).running === false,
     { what: 'run finished', timeoutMs: 90_000, explain });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   async function run(prompt, command) {
     model.queueAnswer({ match: prompt, toolCalls: [{ name: 'shell_execute', arguments: { command } }] });
     await sendChat(page, prompt);

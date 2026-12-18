@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, rendererToolEvents, storedChats } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, rendererToolEvents, storedChats, waitForEncryptionKey } from './helpers/app.mjs';
 
 const HELD_TEXT = 'This answer never finishes.';
 
@@ -72,6 +72,10 @@ for (const how of ['kill', 'quit', 'reload']) {
 
     model.queueAnswer({ match: 'CUT-OFF', toolCalls: [{ name: 'list_directory', arguments: { relative_path: '' } }] });
     model.queueAnswer({ match: 'CUT-OFF', text: HELD_TEXT, holdUntil: new Promise(() => {}) });
+    // On a fresh Windows profile the first request is held until the encryption
+    // key has reached Local State (#1060); without this wait the send produces no
+    // request in time and the test fails as a flake (#1561).
+    await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
     await sendChat(page, 'What is in this folder? CUT-OFF', { t, explain });
 
     // The second round is under way and held: the step before it is done.

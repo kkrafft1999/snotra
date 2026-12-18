@@ -12,7 +12,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 // The fake model reports 11 prompt and 7 completion tokens per answer:
 // 11 × $0.01 + 7 × $0.02 = $0.25 per request. The first turn takes two
@@ -63,6 +63,10 @@ test('the chat cost adds up, shows in the history and survives a restart', { tim
   assert.equal(await chipText(page), null);
 
   model.queueAnswer({ match: 'COST-1', text: 'First answer.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'COST-1', { explain, t });
   await poll(async () => (await chipText(page)) === '~$0.50', { what: 'the cost of the first turn and the name of the chat', explain });
 
