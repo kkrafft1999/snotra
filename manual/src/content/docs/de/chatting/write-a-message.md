@@ -64,8 +64,8 @@ Neben dem Senden-Knopf zeigt das Eingabefeld die Größe der letzten Anfrage in 
 
 Der Zähler sagt, wie voll das Budget ist: *25 K / 50 K*. Ab drei Vierteln wechselt er die Farbe und sagt, dass es knapp wird; ab neun Zehnteln sagt er, dass die ältesten Nachrichten wegfallen.
 
-1. Klick auf den Zähler. Unter der Aufschlüsselung steht *Budget für den Verlauf*, mit einem Balken für die letzte Anfrage.
-2. Wähl eine Stufe. Klein ist für ein Modell auf deinem eigenen Rechner, das einen langen Prompt langsam liest; die größeren Stufen sind für eine lange Sitzung mit einem Cloud-Modell.
+1. Klick auf den Zähler. Oben steht *Budget für den Verlauf*, mit einem Balken für die letzte Anfrage; die Aufschlüsselung darunter ist zugeklappt.
+2. Wähl eine Stufe: 50 K, 100 K, 200 K oder 500 K Tokens. Die größeren Stufen sind für eine lange Sitzung mit einem Cloud-Modell.
 3. Die Stufe gilt für diesen Chat, ab der nächsten Anfrage. Nichts, was schon draußen war, geht noch einmal hinaus.
 4. Der Zähler zeigt das neue Budget sofort, gemessen an dem, was die letzte Anfrage mitgenommen hat. Eine kleinere Stufe kann ihn gleich voll zeigen: Die nächste Anfrage lässt dann die ältesten Nachrichten zurück.
 
