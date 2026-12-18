@@ -11,7 +11,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const column = (page) => page.evaluate(() => ({
   open: !document.getElementById('app').classList.contains('app--no-preview'),
@@ -62,6 +62,10 @@ test('the column opens with the folder README and follows every folder switch', 
   assert.equal(state.selected, null, 'shown, not selected');
 
   model.queueAnswer({ match: 'Hello', text: 'Hi.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Hello');
   await poll(() => page.evaluate(() =>
     !document.getElementById('btn-chat-send').classList.contains('chat-send--stop')

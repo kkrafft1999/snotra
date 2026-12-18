@@ -9,7 +9,7 @@ import { readFile, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, rendererToolEvents, sendChat, storedChats } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, rendererToolEvents, sendChat, storedChats, waitForEncryptionKey } from './helpers/app.mjs';
 import { routeOpenAiImages, landscapePng } from './helpers/fake-images.mjs';
 
 const toolNamesOf = (request) => (request?.body?.tools || []).map((tool) => tool.function?.name);
@@ -69,6 +69,10 @@ test('generate_image draws through the Images API into the workspace', { timeout
 
   // Without a key the tool is not offered at all.
   model.queueAnswer({ match: 'Without a key', text: 'No image tool here.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Without a key: can you draw?', { explain: evidence, t });
   // The model has answered *and* the run is over. An idle button alone proves
   // nothing right after a send: the run may not have started yet (#801), and the

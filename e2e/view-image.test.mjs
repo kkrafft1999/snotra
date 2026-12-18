@@ -11,7 +11,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 /** A PNG of `width` × `height` in two colour bands, without any image library. */
 function bandedPng(width, height) {
@@ -100,6 +100,10 @@ test('the model looks at an image in the folder, and the chip with it survives a
     toolCalls: [{ name: 'view_image', arguments: { relative_path: 'shots/wide.png' } }],
   });
   model.queueAnswer({ match: 'returned by the tool call', text: 'The top half is blue.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Look at the wide screenshot.', { t, explain: () => evidence(snotra) });
   await poll(async () => {
     await page.evaluate(() => {

@@ -8,7 +8,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 test('a delegated task runs on the entry set for tasks, and its card names it', { timeout: 180000 }, async (t) => {
   const model = await startFakeModel();
@@ -39,6 +39,10 @@ test('a delegated task runs on the entry set for tasks, and its card names it', 
   model.queueAnswer({ match: 'SUB-M', toolCalls: [{ name: 'read_file_text', arguments: { relative_path: 'README.md' } }] });
   model.queueAnswer({ match: 'SUB-M', text: 'SUB-M-RESULT The last line is TASK-MODEL-LINE.' });
   model.queueAnswer({ match: 'SUB-M-RESULT', text: 'The readme ends with TASK-MODEL-LINE.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'ASK-M', { explain, t });
   await poll(() => page.evaluate(() => document.querySelector('.chat-task')?.dataset.status === 'done'), { what: 'the finished task card', explain });
 

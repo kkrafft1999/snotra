@@ -12,7 +12,7 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, storedChats } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, storedChats, waitForEncryptionKey } from './helpers/app.mjs';
 import { removeDir } from '../test/helpers/temp-dir.js';
 
 function banner(page) {
@@ -44,6 +44,10 @@ test('an unreadable chat history shows the banner until a save goes through agai
   assert.equal(await banner(page), null, 'nothing to say before anything was to be saved');
 
   model.queueAnswer({ match: 'SAVE-1', text: 'Rows 20 cm apart.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'How far apart do the radishes go? SAVE-1', { explain });
   await poll(() => banner(page), { what: 'the banner', explain });
   const text = await banner(page);

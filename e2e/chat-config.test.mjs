@@ -10,7 +10,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const BODY_MARKER = 'PDF-EXPORT-BODY-7731';
 
@@ -51,6 +51,10 @@ test('pill, popover and get_configuration report the same skills and tools', { t
   // The model asks what is on.
   model.queueAnswer({ match: 'What is switched on', toolCalls: [{ name: 'get_configuration', arguments: {} }] });
   model.queueAnswer({ text: 'pdf-export is off.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'What is switched on here?');
   const toolResult = () => {
     const request = model.requests.find((r) => !r.isTitleRequest && r.body.messages?.some((m) => m.role === 'tool'));

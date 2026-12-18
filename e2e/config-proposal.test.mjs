@@ -10,7 +10,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 async function writeSkill(dir, name, description) {
   await mkdir(path.join(dir, name), { recursive: true });
@@ -66,6 +66,10 @@ test('a proposal card switches for this chat only — accept, decline, unknown, 
     toolCalls: [{ name: 'propose_config_change', arguments: { kind: 'tool', name: 'fetch_url', enable: true, reason: 'To read the page you linked.' } }],
   });
   model.queueAnswer({ match: 'is on for this chat now', text: 'Done with the page.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Read the page MARK-A', { explain, t });
   const [card] = await poll(async () => {
     const cards = await configCards();

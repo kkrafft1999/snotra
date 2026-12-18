@@ -9,7 +9,7 @@ import { chmod, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
-import { launchApp, poll, makeTempDir, sendChat, storedChats } from './helpers/app.mjs';
+import { launchApp, poll, makeTempDir, sendChat, storedChats, waitForEncryptionKey } from './helpers/app.mjs';
 
 const FAKE = path.resolve('test/helpers/fake-claude-cli.js');
 
@@ -52,6 +52,10 @@ test('a chat on Claude Code reads a file through Snotra\'s tool and answers with
   await poll(async () => (await page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length)) > 0,
     { what: 'drawn tree' });
 
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'TOOL: what is the secret word?', { t });
   await poll(() => page.evaluate(() => {
     const bubbles = document.querySelectorAll('#chat-messages .chat-msg.assistant');

@@ -9,7 +9,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const PENDING = '#chat-messages .chat-approval-card[data-state="pending"]';
 
@@ -97,6 +97,10 @@ test('the Security page shows main\'s state and follows it', { timeout: 180000 }
   // A send that a guard turns away (a button that is still disabled) leaves
   // nothing behind and would only show as a card that never comes (#809);
   // sendChat waits for the button and checks that the send took.
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Change the README please.', {
     t,
     explain: async () => `model requests: ${JSON.stringify(model.describeRequests(), null, 1)}\nmain:\n${snotra.mainOutput()}`,

@@ -9,7 +9,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const FAKE_SERVER = path.resolve('test/helpers/fake-mcp-server.js');
 const GROUP = '.settings-security-row[data-risk-class="external"] .settings-security-server[data-mcp-server="github"]';
@@ -76,6 +76,10 @@ test('an MCP tool switched off before the first run is not offered in it', { tim
     { what: 'settings closed' });
 
   // The first run offers the tool that stayed on, not the one switched off.
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Hello');
   await poll(() => model.requests.some((r) => !r.isTitleRequest && Array.isArray(r.body.tools)),
     { what: 'model asked', timeoutMs: 60_000 });

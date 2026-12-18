@@ -13,7 +13,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 import { STACK_BAR_BELOW } from '../src/renderer/components/ComposerBarLayout.js';
 
 const pill = (page) => page.evaluate(() => document.getElementById('chat-model-pill-label').textContent);
@@ -105,6 +105,10 @@ test('a chosen reasoning level stays with its chat, a new chat starts with mediu
     }
   });
   model.queueAnswer({ match: 'first chat', text: 'Done.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'This is the first chat.');
   await poll(() => page.evaluate(() =>
     !document.getElementById('btn-chat-send').classList.contains('chat-send--stop')

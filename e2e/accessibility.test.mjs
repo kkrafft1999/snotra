@@ -18,7 +18,7 @@ import { mkdir, writeFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 const THEMES = ['light', 'dark'];
@@ -172,6 +172,10 @@ test('the workspace and every settings section pass axe, light and dark; System 
   await poll(() => page.evaluate(() => document.querySelector('.md-doc h1')?.textContent === 'Garden notes'),
     { what: 'README in the preview' });
   model.queueAnswer({ match: 'A11Y-1', text: 'Plant them **after mid-May**; the soil needs to be warm.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'A11Y-1 When do the tomatoes go out?', { t });
   await poll(() => page.evaluate(() => document.getElementById('chat-messages').textContent.includes('mid-May')
     && !document.getElementById('btn-chat-send').classList.contains('chat-send--stop')),

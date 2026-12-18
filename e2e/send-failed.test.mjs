@@ -13,7 +13,7 @@ import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import {
-  launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, composerState, rendererToolEvents,
+  launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, composerState, rendererToolEvents, waitForEncryptionKey,
 } from './helpers/app.mjs';
 
 test('a send that throws gives its draft back and says why, the next one goes through', { timeout: 120000 }, async (t) => {
@@ -74,6 +74,10 @@ test('a send that throws gives its draft back and says why, the next one goes th
 
   // Sent again, it reaches the model.
   model.queueAnswer({ match: 'MARK-F', text: 'Read it.' });
+  // On a fresh Windows profile the first request is held until the encryption
+  // key has reached Local State (#1060); without this wait the send produces no
+  // request in time and the test fails as a flake (#1561).
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Read the page MARK-F', { explain, t });
   await poll(() => model.requests.some((r) => !r.isTitleRequest
     && r.body.messages?.some((m) => m.role === 'user' && String(m.content).includes('MARK-F'))),
