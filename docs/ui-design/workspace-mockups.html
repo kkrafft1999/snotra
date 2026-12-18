@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace mockups</title>
+<meta name="claude:search" content="UI mockups for workspaces in a desktop app for AI agents: a workspace page with data, tools, knowledge, connections and working mode, switching workspaces, arriving in a new folder, accepting a setup list, granting on the way and an overview of all workspaces. Drawn as app screenshots in light and dark.">
+<script>{const r=document.documentElement;if(!r.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches)r.dataset.theme='dark'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+ * doubleSlash Mono-Blue Design-Tokens — Single Source of Truth fuer Farben,
+ * Typo, Abstaende und Motion. Massgebliches Regelwerk:
+ *   .claude/rules/ui-design-tokens.md
+ *
+ * Mono-Blue-Mantra: EINE Akzentfarbe (--ds-blue). Cyan ist vollstaendig
+ * entfernt. --ds-blue-soft (5%-Wash) und --ds-blue-border (25%) sind die
+ * abgestuften Varianten fuer Hover-Wash, Active-States und Tool-Hero-Header.
+ *
+ * Regel: Hex-Werte werden nur hier definiert. Komponenten in styles.css
+ * beziehen sich ueber `var(--ds-*)` bzw. die abgeleiteten Aliase. Diese Datei
+ * wird in renderer/index.html VOR styles.css geladen.
+ */
+
+:root {
+  /* ── Marken-Palette ───────────────────────────────────────────────────── */
+  --ds-blue: #00759E;          /* einzige Akzentfarbe (5,1:1 auf --ds-surface) */
+  --ds-blue-soft: rgba(0, 117, 158, 0.05);   /* Hover-Wash, aktive Card-Items, Tool-Running-Header */
+  --ds-blue-border: rgba(0, 117, 158, 0.25); /* Tool-Running Header-Border, sanfte Divider */
+  /* A commented passage in the Markdown preview (#1388): a wash twice as
+   * strong as --ds-blue-soft, so that it reads as marked, not as hovered.
+   * Body text keeps its contrast on it; a link inside takes --ds-blue-strong. */
+  --ds-comment-bg: rgba(0, 117, 158, 0.10);
+  /* Blue text on a blue wash. --ds-blue keeps 4.7:1 on the wash over
+   * --ds-surface but drops to 4.45:1 over --ds-grey-bg — the ground of the
+   * Settings navigation, where the selected item sits (CR-B15-03). A darker
+   * step of the same blue, not a second accent: 5.2:1 there. */
+  --ds-blue-strong: #006A8F;
+  /* User-Bubble: Blau-Wash, der die Frage als eigenen Block vom Fliesstext
+   * der Antwort abhebt. 8 % ergibt dL* 4,13 gegen den Grund — klar als
+   * eigene Flaeche lesbar, aber bewusst zurueckhaltend: Der Wash soll die
+   * Frage gliedern, nicht betonen. Die frueheren 6 % (dL* 3,22) waren zu
+   * schwach, 10 % (dL* 5,30) trugen zu dick auf. Light liegt damit bewusst
+   * unter dem Dark-Mode (10 %, dL* 5,54) — auf dunklem Grund wirkt derselbe
+   * Wash zurueckhaltender und braucht mehr Prozent fuer dieselbe Wirkung. */
+  --ds-chat-user-bg: rgba(0, 117, 158, 0.08);
+  --ds-black: #000000;
+  /* --ds-white ist seit dem Ivory-Wechsel (2026-09-17) nur noch *Tinte*:
+   * Schrift auf Blau (--ds-btn-primary-fg), Haekchen, Toggle-Knob. Als
+   * Flaeche taugt es nicht mehr — auf warmem Grund liest reines Weiss als
+   * kuehler, fast blaeulicher Fleck. Flaechen nehmen --ds-surface. */
+  --ds-white: #FFFFFF;
+  /* Primaere Flaeche (Karten, Dialoge, Composer). Warmes Weiss statt #FFFFFF.
+   * L* 99,0 statt 100 — warm *und* L* 100 gibt es nicht, reines Weiss ist der
+   * einzige Ton auf dieser Stufe. Der Preis ist ein leicht kleinerer Abstand
+   * zum Grund (dL* 2,62 statt 2,79 zum Panel, 1,23 statt 1,43 zum Chat). */
+  --ds-surface: #FFFCF5;
+
+  /* ── Neutrale Toene (Light) ───────────────────────────────────────────────
+   * **Warm getoent** (b* +4, R-B-Spanne 12). Bis zum 2026-09-17 war der Satz
+   * leicht kuehl, damit die Grauflaechen den Blau-Hue von --ds-blue aufnehmen.
+   * Die Regel ist bewusst umgedreht: Der Grund ist jetzt Papier, --ds-blue ist
+   * der einzige kuehle Ton im System und wird dadurch als Akzent gelesen statt
+   * als Grundstimmung. Wer die Waerme zurueckdreht, dreht diese Entscheidung
+   * mit zurueck — nicht einzelne Werte anfassen.
+   *
+   * Die drei Stufen bleiben eine abgestimmte Skala: Helligkeitsabstand
+   * Grund -> Card dL* 2,44, Grund -> Divider dL* 3,49. Das ist unveraendert
+   * gegenueber dem kuehlen Satz — verschoben wurden nur a* und b*, nie L*.
+   * Wer einen Wert anfasst, muss die anderen beiden mitziehen, sonst brechen
+   * die Ebenenabstaende.
+   *
+   * Der Grund liegt 0,8 L* tiefer als im kuehlen Satz, weil --ds-surface bei
+   * L* 99,0 statt 100 sitzt: Der Abstand Flaeche -> Grund (dL* 2,62) waere
+   * sonst unter die Wahrnehmungsschwelle gefallen, die bei dL* ~2,1 liegt. */
+  --ds-grey-bg: #F9F4ED;       /* Seitenhintergrund, Footer-BG, Icon-Btn-Hover */
+  --ds-grey-card: #F2EDE6;     /* Karten-Hintergrund, Inline-Code */
+  --ds-grey-divider: #EFEAE3;  /* Trenner, Default-Borders */
+  --ds-grey-muted: #6F6D69;    /* 5,0:1 auf --ds-surface — Sekundaerschrift, btn-secondary-Hover */
+  --ds-grey-strong: #5E5C59;   /* 6.5:1 on --ds-surface — small text where --ds-grey-muted lacks headroom (grey-card, hover grounds) */
+  /* Begrenzung von Bedienelementen (Sekundaer-Button, bedienbare Pille,
+   * Umschalter). --ds-grey-divider erreicht auf --ds-surface nur 1,2:1 und liegt
+   * damit unter der 3:1-Schwelle aus WCAG 1.4.11. Rein dekorative Rahmen
+   * (Karten, Panels, Chips) behalten --ds-grey-divider. */
+  --ds-grey-control-border: #8D8A86;  /* 3,4:1 auf --ds-surface */
+  /* Placeholder text of every input. Light it is the secondary grey (5.0:1 on
+   * --ds-surface, the composer's ground too); dark has a value of its own,
+   * see there (CR-B15-03). */
+  --ds-placeholder: var(--ds-grey-muted);
+  /* Dictation while the recording runs (#859): grey and slanted until the
+   * stop. Light it is the secondary grey, 5.0:1 on the composer. */
+  --ds-dictation-text: var(--ds-grey-muted);
+  /* The moving highlight of a running tool line. Light needs a darker sweep:
+   * a light one fades the text to 1.4:1 on the chat ground (CR-B15-03).
+   * --ds-blue keeps 4.9:1 there. */
+  --ds-tool-shimmer-highlight: var(--ds-blue);
+
+  /* ── Status-Tokens (rote Ausnahmeregel) ───────────────────────────────────
+   * Rot ist im Mono-Blue-System NICHT als allgemeiner Akzent erlaubt. Diese
+   * Tokens sind ausschliesslich fuer Faelle, in denen die Bedeutung visuell
+   * wirklich rot verlangt: Error-Bubbles (Nutzer muss aktiv gewarnt werden)
+   * und Mic-Recording (etablierte Audio-Konvention). Keine sonstige
+   * Verwendung — fuer DONE-Status, Success oder neutralen Hinweis bitte
+   * --ds-blue oder --ds-grey-muted nutzen. */
+  --ds-error: #B03030;         /* 6,2:1 auf --ds-surface */
+  --ds-error-bg: rgba(176, 48, 48, 0.10);
+  --ds-error-border: rgba(176, 48, 48, 0.35);
+
+  /* ── Warning status token (#396) ────────────────────────────────────────────
+   * Amber means exactly one thing: a run happens without isolation — the
+   * sandbox is switched off for the workspace or missing on the system. A
+   * risk carried knowingly or unavoidably, not a malfunction; errors stay red.
+   * No other use, and never as an accent. */
+  --ds-warning: #915B00;       /* 5.5:1 on --ds-surface, 4.8:1 on its own tint */
+  --ds-warning-bg: rgba(145, 91, 0, 0.10);
+  --ds-warning-border: rgba(145, 91, 0, 0.35);
+
+  /* ── Pairing QR code (#1110) ────────────────────────────────────────────────
+   * The plate the pairing code is drawn on stays light in both themes: a
+   * phone's camera reads dark modules on light far more reliably, and light
+   * modules on dark not at all with many readers. */
+  --ds-qr-plate: #FFFFFF;
+  --ds-qr-ink: #111111;        /* 18.9:1 on the plate */
+
+  /* ── Diff (#348) ─────────────────────────────────────────────────────────────
+   * "Show changes": added lines on a blue ground, removed ones on a grey one.
+   * No green, no red — decided with a mockup on 2026-10-02. The `+`/`−` sign
+   * and the bar carry the meaning; the ground only adds to it (WCAG 1.4.1).
+   * Text on the added ground: --ds-text-primary 14:1, line numbers take
+   * --ds-grey-strong (5.6:1), the sign --ds-blue-strong (5.2:1). */
+  --ds-diff-added-bg: rgba(0, 117, 158, 0.10);
+  --ds-diff-added-bar: var(--ds-blue);
+  --ds-diff-removed-bg: var(--ds-bg-tertiary);   /* --ds-text-secondary 5.0:1 on it */
+  --ds-diff-removed-bar: var(--ds-grey-control-border);
+
+  /* ── Syntax highlighting (#745) ──────────────────────────────────────────────
+   * Source text in the file preview, on --ds-surface. Palette "C" from the
+   * mockup of 2026-10-06: the usual editor roles, toned down for the warm
+   * ground. Amber and red stay out — they mean "not isolated" and "error".
+   * Contrast on --ds-surface, light / dark: keyword 5.1 / 7.3, string
+   * 6.1 / 9.5, comment 5.0 / 6.5, number 7.0 / 7.6, function 6.3 / 7.8,
+   * type 5.5 / 9.2, property 7.0 / 10.1, punctuation 6.0 / 5.7. Whoever
+   * changes a value checks it against both surfaces again. */
+  --ds-syntax-keyword: var(--ds-blue);
+  --ds-syntax-tag: var(--ds-blue);
+  --ds-syntax-string: #3E6B2F;
+  --ds-syntax-comment: var(--ds-grey-muted);
+  --ds-syntax-number: #8A3B6F;
+  --ds-syntax-function: #6B4FA0;
+  --ds-syntax-type: #2F6F86;
+  --ds-syntax-property: #005F80;
+  --ds-syntax-punctuation: var(--ds-text-secondary);
+
+  --ds-mic-recording: #DC2626;        /* 4,7:1 auf --ds-surface — separater Rotton, damit
+                                         Recording-Pulse nicht mit Error-Bubbles
+                                         farblich kollidiert */
+  --ds-mic-recording-bg: rgba(220, 38, 38, 0.12);
+
+  /* ── Primary-Button: gleicher Bluton, Hover nur leicht dunkler (kein Schwarz-
+   *    Sprung). Active: leichter Lift via Schatten (Token --ds-btn-primary-active-shadow),
+   *    :active inset via scale(0.97) + Schatten in Komponenten-CSS. */
+  --ds-btn-primary-bg: var(--ds-blue);
+  --ds-btn-primary-bg-hover: #005f80;
+  --ds-btn-primary-fg: var(--ds-white);
+  --ds-btn-primary-active-shadow: 0 4px 14px rgba(0, 95, 128, 0.35);
+
+  /* Destructive-Button (Regelwerk: Schwarz statt Rot): Reset-Bestätigung in
+   * den Einstellungen. Dark invertiert, damit der Button auf dunklem Grund
+   * nicht verschwindet. */
+  --ds-btn-destructive-bg: var(--ds-black);
+  --ds-btn-destructive-bg-hover: var(--ds-grey-muted);
+  --ds-btn-destructive-fg: var(--ds-white);
+
+  /* Kreis-Icon-Buttons (neutral): Active-Lift — kein Brand-Blau im Schatten. */
+  --ds-icon-btn-active-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  /* Overlay-Ebene (aufklappende Menues): Der einzige Ort, an dem eine Flaeche
+   * vom Untergrund abheben darf. Ein Menue schwebt ueber dem Inhalt, den es
+   * verdeckt — ohne Tiefenhinweis verschwimmen seine Kanten mit dem, was
+   * darunter liegt. Flache Cards und Panels bleiben davon unberuehrt. */
+  --ds-overlay-border: #E0DCD5;
+  --ds-overlay-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.07);
+  /* Transparency checkerboard behind an image in the file preview (#345).
+   * A functional pattern, not decoration: it is the one way to show that an
+   * image has no background of its own. Only ever behind the image, never
+   * behind a panel. The squares sit far enough apart that dark and light
+   * artwork both stay visible. */
+  --ds-checker-light: #FFFCF5;
+  --ds-checker-dark: #E6E1DA;
+  /* A PDF page (#346): paper, not a surface. White in both themes on
+   * purpose — a document is shown the way it would print, and a warm or
+   * dimmed page would shift every colour in it. The ground behind the pages
+   * carries the contrast to the column. */
+  --ds-paper: #FFFFFF;
+  --ds-paper-ground: #E9E4DC;
+  /* Type on that paper — the note of a page that could not be drawn (#641).
+   * The paper does not follow the theme, so its ink must not either: on
+   * purpose not redefined under [data-theme='dark'], where --ds-grey-strong
+   * would give 1.7:1. 6.7:1 on --ds-paper. */
+  --ds-paper-ink: #5E5C59;
+  /* A new comment on that paper (#1386): the passage being commented, until
+   * it is saved, in the yellow pdf.js and most readers highlight with, and
+   * the selection of the text layer. Like the paper, the same in both
+   * themes. Neither is ink: they lie under the page's own text, multiplied
+   * onto it. */
+  --ds-paper-highlight: #FFFF98;
+  --ds-paper-selection: rgba(0, 117, 158, 0.28);
+
+  /* ── Component greys ──────────────────────────────────────────────────
+   * The scale behind the aliases at the top of styles.css (--text-primary,
+   * --bg-hover, --border …). Until CR-B15-05 these lived there as hex
+   * values; they are tokens like every other colour now. Warm like the
+   * --ds-grey-* scale: whoever shifts that one shifts this one with it. */
+  --ds-text-primary: #1F1E1C;    /* 16.3:1 on --ds-surface */
+  --ds-text-secondary: #63615D;  /* 6.0:1 on --ds-surface, 5.0:1 on --ds-bg-tertiary */
+  --ds-bg-secondary: #F7F2EC;
+  --ds-bg-tertiary: #ECE7E1;
+  --ds-bg-hover: #ECE7E1;
+  --ds-bg-active: #DAD5CF;
+  --ds-bg-header: #ECE7E1;
+  --ds-border: #D8D3CD;
+  --ds-scrollbar-thumb: #C5C0BB;
+  /* Dimming behind a dialog, and behind a dialog opened from a dialog. */
+  --ds-backdrop: rgba(0, 0, 0, 0.5);
+  --ds-backdrop-nested: rgba(0, 0, 0, 0.45);
+
+  /* ── Typografie ───────────────────────────────────────────────────────── */
+  --ds-font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ds-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --ds-font-tool: Consolas, ui-monospace, 'SF Mono', Menlo, monospace;
+  --ds-font-numeric-tabular: tabular-nums;
+  /* Running text in the chat — question, answer, input (#1362). The system
+   * face (SF Pro, Segoe UI, the desktop default on Linux) reads like prose
+   * where Inter reads like UI; everything around the text stays Inter. */
+  --ds-font-chat: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+
+  --ds-font-size-xs: 11px;     /* Mindestgroesse Pill */
+  --ds-font-size-sm: 12px;     /* Eyebrow, Mono-Tags */
+  --ds-font-size-md: 13px;     /* Sekundaerer UI-Text */
+  --ds-font-size-base: 14px;   /* Body */
+  --ds-font-size-lg: 15px;
+  --ds-font-size-h3: 17px;     /* AI-Antwort */
+  --ds-font-size-h2: 24px;     /* Empty-State Headline (mobile) */
+  --ds-font-size-h1: 32px;     /* Empty-State Headline (desktop) */
+  --ds-font-size-chat: 17px;   /* chat question, answer and input alike (#1362), a step up for readability (#1507) */
+  /* The chat's tool output (#1532). Its own pair, so it no longer rides on
+   * the generic UI sizes: those never tracked the chat, and the gap grew
+   * unnoticed when the chat text went to 17px in #1507. One step under the
+   * chat text, not level with it — the lines are monospace and carry long
+   * paths, so at the chat size they weigh as much as the answer. */
+  --ds-font-size-tool: 15px;      /* the summary line of a tool log */
+  --ds-font-size-tool-sm: 14px;   /* its detail lines, counter and elapsed time */
+
+  --ds-font-weight-regular: 400;
+  --ds-font-weight-medium: 500;     /* Phase 5 F: CTA, Chip-Cmd, btn-secondary */
+  --ds-font-weight-bold: 600;
+  --ds-font-weight-heavy: 700;      /* Phase 5 F: Welcome-Headline (Hero) */
+
+  --ds-line-height-tight: 1.15;
+  --ds-line-height-base: 1.5;
+  --ds-line-height-prose: 1.55;
+  --ds-line-height-chat: 1.5;  /* #1528: down from 1.6, air moved to the block edges */
+
+  /* ── Abstaende & Radien ───────────────────────────────────────────────── */
+  --ds-radius-sm: 4px;         /* Fokus-Ring Radius */
+  --ds-radius-md: 6px;         /* Karten, Buttons, Chips */
+  --ds-radius-pill: 999px;
+  --ds-radius-bubble: 12px;    /* Chat-Blasen (Frage, Fehler) */
+  --ds-card-border: 1px solid var(--ds-grey-divider);
+
+  /* ── Touch-Targets ────────────────────────────────────────────────────── */
+  --ds-touch-min: 32px;        /* WCAG-Mindestgroesse */
+  --ds-touch-ideal: 44px;      /* WCAG-Empfehlung */
+  --ds-icon-size: 16px;        /* Standard-Icon-SVG */
+
+  /* Toolbar-Zeilen: horizontales Layout fuer Kreis-Icon-Buttons (32×32).
+   * Flex-`gap` zwischen Items; `cluster-pull` zieht Nachbarn per negativem
+   * Margin leicht ineinander — Glyphen wirken enger, Hitbox bleibt 32 px. */
+  --ds-icon-btn-row-gap: 0;
+  --ds-icon-btn-cluster-pull: 5px;
+
+  /* ── Chat-Abstaende ───────────────────────────────────────────────────── */
+  /* Grundabstand zwischen zwei Nachrichten derselben Rolle. */
+  --ds-chat-msg-gap: 14px;
+  /* Abstand am Rollenwechsel (User -> KI und KI -> User): deutlich groesser,
+   * damit Frage und Antwort optisch als getrennte Bloecke lesbar sind. */
+  --ds-chat-turn-gap: 30px;
+  /* Luft zwischen der letzten Nachricht und der Composer-Karte. Bewusst
+   * groesser als --ds-chat-turn-gap: die Karte ist keine weitere Nachricht,
+   * sondern eine eigene Flaeche — bei gleichem Abstand wie zwischen Frage und
+   * Antwort wirkt der Verlauf unten gedrungen und die Karte klebt am Text. */
+  --ds-chat-composer-gap: 32px;
+  /* Maximale Breite der Lesespalte (Nachrichten, Hinweis, Eingabezeile).
+   * 794px entspricht der Breite eines DIN-A4-Blatts (210 mm bei 96 dpi).
+   * Darueber hinaus waechst nur noch der Rand links und rechts. */
+  --ds-chat-max-width: 794px;
+  /* User-Bubble: hoechstens zwei Drittel der Lesespalte, damit die Frage
+   * auch bei langem Text als Block rechts stehen bleibt. */
+  --ds-chat-user-max-width: 66.6667%;
+  /* Room under every question for its action row (#1255): the 32 px Copy button
+   * hangs below the bubble and reaches into the gap to the answer; this is what
+   * the gap itself does not cover. */
+  --ds-chat-actions-room: 6px;
+  /* Chat-Grund: eigener Wert statt --ds-grey-bg. Der Chat ist die einzige
+   * Flaeche, auf der eine Karte wirklich schwebt (die Composer-Karte); dort
+   * traegt seit dem 2026-09-17 der Schatten die Tiefe, nicht mehr der
+   * Grauwert. Deshalb darf der Grund heller liegen als die Dialog- und
+   * Panel-Flaechen (--ds-grey-bg), ohne dass die Karte flach wirkt — der
+   * Abstand zu --ds-surface betraegt hier nur dL* 1,23. */
+  --ds-chat-bg: #FDF8F1;
+
+  /* Composer-Karte (Textfeld + Werkzeugzeile): hebt sich als eigene Flaeche
+   * vom Chat-Grund ab. Light: warmes Weiss (--ds-surface) auf hellem Grund —
+   * reines #FFFFFF wuerde hier kuehl ausbrechen; Dark: eine Stufe heller als
+   * der Chat-Grund, sonst wirkt die Karte wie ein Loch.
+   * Der Rahmen ist eine Stufe dunkler als --ds-grey-divider, weil dieser auf
+   * dem helleren Chat-Grund keine sichtbare Kante mehr ergibt. */
+  --ds-chat-composer-bg: var(--ds-surface);
+  --ds-chat-composer-border: #ECE7E1;
+  /* Composer-Lift (Ausnahme vom flachen Chat, siehe ui-design-tokens.md):
+   * Der Schatten traegt den Hue von --ds-blue, damit die Tiefe im Mono-Blue-
+   * System bleibt und keine zweite Farbe einfuehrt. Ruhezustand bewusst
+   * leise; im Fokus wird der Glow spuerbar staerker und zeigt zusammen mit
+   * der blauen Kante, dass die Eingabe aktiv ist. */
+  --ds-chat-composer-shadow:
+    0 1px 2px rgba(0, 117, 158, 0.06),
+    0 6px 20px rgba(0, 117, 158, 0.12);
+  --ds-chat-composer-shadow-focus:
+    0 1px 2px rgba(0, 117, 158, 0.08),
+    0 8px 26px rgba(0, 117, 158, 0.20);
+
+  /* ── Fokus-Ring ───────────────────────────────────────────────────────── */
+  --ds-focus-ring: 2px solid var(--ds-blue);
+  --ds-focus-offset: 2px;
+
+  /* ── Motion ───────────────────────────────────────────────────────────── */
+  --ds-motion-fast: 0.15s;
+  --ds-motion-medium: 0.3s;
+  --ds-motion-pulse: 1.6s;     /* Heartbeat fuer Live-Dot */
+}
+
+/* ── Dark-Mode-Mapping ──────────────────────────────────────────────────────
+ * Die Mono-Blue-Referenz ist Light-only. Diese Werte sind Kontrast-validierte
+ * Vorschlaege fuer den vorhandenen Theme-Toggle der Snotra-Agent-App. --ds-blue
+ * muss im Dark-Mode aufgehellt werden, um als Schrift/BG ueber 4,5:1 zu
+ * kommen — der Hue bleibt im Blue-Bereich, damit es weiterhin als "die
+ * Akzentfarbe" gelesen wird.
+ */
+[data-theme='dark'] {
+  --ds-btn-destructive-bg: var(--ds-white);
+  --ds-btn-destructive-bg-hover: #CDC9C3;
+  --ds-btn-destructive-fg: var(--ds-black);
+  --ds-surface: #1F1E1C;
+  --ds-grey-bg: #1B1A18;
+  --ds-grey-card: #242321;
+  --ds-grey-divider: #2F2E2C;
+  --ds-grey-muted: #A5A19C;    /* 6,8:1 auf --ds-grey-bg */
+  --ds-grey-strong: #C8C4BE;   /* 10,0:1 auf --ds-grey-bg */
+  --ds-grey-control-border: #8D8A86;  /* 5,1:1 auf --ds-grey-bg */
+  /* --ds-grey-muted reaches only 4.4:1 on the composer (#3C3A38). 4.85:1 there,
+   * 7.1:1 on --ds-surface, and still 1.45:1 apart from typed text. */
+  --ds-placeholder: #ADA9A4;
+  /* --ds-grey-muted would reach only 4.4:1 on the composer; the placeholder's
+   * grey holds 4.85:1. The two never show together. */
+  --ds-dictation-text: var(--ds-placeholder);
+
+  --ds-blue: #3FB8E5;          /* 7,6:1 auf --ds-grey-bg */
+  --ds-blue-strong: var(--ds-blue); /* the wash is dark here, --ds-blue holds */
+  /* A light sweep raises the contrast on a dark ground: 10.3:1. */
+  --ds-tool-shimmer-highlight: color-mix(in srgb, var(--ds-white) 72%, var(--ds-blue) 28%);
+  --ds-blue-soft: rgba(63, 184, 229, 0.08);
+  --ds-blue-border: rgba(63, 184, 229, 0.30);
+  --ds-comment-bg: rgba(63, 184, 229, 0.16);
+  --ds-chat-user-bg: rgba(63, 184, 229, 0.10);
+  --ds-chat-bg: #33312F;
+  --ds-chat-composer-bg: #3C3A38;
+  --ds-chat-composer-border: #4D4B48;
+  /* Dark: die Grundtiefe kommt aus Schwarz (auf dunklem Grund traegt ein
+   * farbiger Schatten allein nicht), der Blau-Hue liegt im weiten Radius. */
+  --ds-chat-composer-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.28),
+    0 6px 20px rgba(63, 184, 229, 0.12);
+  --ds-chat-composer-shadow-focus:
+    0 1px 2px rgba(0, 0, 0, 0.28),
+    0 8px 26px rgba(63, 184, 229, 0.22);
+
+  /* 4.8:1 on its own tint over --ds-chat-bg — the error bubble (CR-B15-03;
+   * #FF8080 had 4.4:1 there) — and 7.6:1 on --ds-surface. The tint keeps the
+   * old channels: a lighter one would lower the contrast again. */
+  --ds-error: #FF8F8F;
+  --ds-error-bg: rgba(255, 128, 128, 0.12);
+  --ds-error-border: rgba(255, 128, 128, 0.35);
+
+  --ds-warning: #F2B45A;       /* 4.8:1 on its tint over the composer, 7.1:1 on --ds-surface */
+  --ds-warning-bg: rgba(242, 180, 90, 0.12);
+  --ds-warning-border: rgba(242, 180, 90, 0.35);
+
+  /* The QR plate stays light in dark mode (#1110). */
+  --ds-qr-plate: #FFFFFF;
+  --ds-qr-ink: #111111;
+
+  /* Diff (#348): --ds-text-primary 8:1 on the added ground, --ds-blue 5.7:1;
+   * --ds-text-secondary 4.6:1 on the removed one. */
+  --ds-diff-added-bg: rgba(63, 184, 229, 0.14);
+
+  /* Syntax (#745): keyword, tag, comment and punctuation follow the tokens
+   * they point to; these are the dark values of the rest. */
+  --ds-syntax-string: #A6CF8E;
+  --ds-syntax-number: #E09AC8;
+  --ds-syntax-function: #BBA6EC;
+  --ds-syntax-type: #7FCBE8;
+  --ds-syntax-property: #8FD3EE;
+
+  --ds-mic-recording: #F87171;
+  --ds-mic-recording-bg: rgba(248, 113, 113, 0.15);
+
+  /* Im Dark-Mode: gleicher Hue wie --ds-blue, Hover-Stufe etwas dunkler/gesaettigter. */
+  --ds-btn-primary-bg: var(--ds-blue);
+  --ds-btn-primary-bg-hover: #2a9fc7;
+  --ds-btn-primary-fg: #1F1E1C;
+  --ds-btn-primary-active-shadow: 0 5px 16px rgba(0, 0, 0, 0.45);
+  --ds-icon-btn-active-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  --ds-overlay-border: #474542;
+  --ds-overlay-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.6),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+  /* Mid-tone on purpose: on the dark ground a dark logo would vanish on
+   * darker squares, a light one would glare on lighter ones. */
+  --ds-checker-light: #4A4845;
+  --ds-checker-dark: #3A3836;
+  --ds-paper-ground: #141312;
+
+  --ds-text-primary: #D0CBC6;    /* 10.3:1 on --ds-surface */
+  /* 6.0:1 on --ds-surface, 4.6:1 on --ds-bg-header, 4.7:1 on --ds-chat-bg;
+   * 4.1:1 on the composer, so not there. Until #999 #999691, which missed
+   * 4.5:1 on the header and the chat ground (test/token-contrast.test.js). */
+  --ds-text-secondary: #9E9B96;
+  --ds-bg-secondary: #262523;
+  --ds-bg-tertiary: #2E2D2B;
+  --ds-bg-hover: #2E2C2A;
+  --ds-bg-active: #393735;
+  --ds-bg-header: #333230;
+  --ds-border: #3E3C39;
+  --ds-scrollbar-thumb: #44423F;
+  --ds-backdrop-nested: rgba(0, 0, 0, 0.62);
+}
+
+/* ── Reduced-Motion-Token-Override ─────────────────────────────────────────
+ * Komponenten lesen `--ds-motion-fast` / `--ds-motion-pulse` und werden
+ * dadurch automatisch ruhig, sobald der Nutzer Bewegung reduziert haben will.
+ * Endlos-Animationen (Pulse, Spin, Cursor-Blink) muessen zusaetzlich in den
+ * jeweiligen Komponenten via @media-Block deaktiviert werden, weil
+ * `animation-duration: 0` die Frame-Anzahl nicht reduziert.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ds-motion-fast: 0.001s;
+    --ds-motion-medium: 0.001s;
+    --ds-motion-pulse: 0.001s;
+  }
+}
+
+</style>
+<style>
+:root{color-scheme:light;--hero:#0A5C78;--hero-ink:#FFFFFF;--hero-soft:rgba(255,255,255,.78)}
+[data-theme=dark]{color-scheme:dark;--hero:#123744;--hero-ink:#EAF6FA;--hero-soft:rgba(234,246,250,.75)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--ds-grey-bg);color:var(--ds-text-primary);font:16px/1.55 var(--ds-font-ui);overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.alt{background:var(--ds-surface)}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.05;margin:6px 0 14px;font-weight:700;letter-spacing:-.015em;max-width:20ch}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.15;margin:0 0 12px;font-weight:700;letter-spacing:-.01em;max-width:30ch}
+h3{font-size:18px;line-height:1.3;margin:30px 0 8px;font-weight:600}
+p,li{max-width:70ch}
+p{margin:0 0 12px}
+code{font-family:var(--ds-font-mono);font-size:.9em;background:var(--ds-grey-card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--ds-blue-strong)}
+.lead{font-size:18px;color:var(--ds-text-secondary);max-width:64ch}
+.small{font-size:13px;color:var(--ds-text-secondary)}
+.scroll{overflow-x:auto}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+
+/* hero */
+.hero{background:var(--hero);color:var(--hero-ink)}
+.hero .meta{font-size:14px;color:var(--hero-soft)}
+.hero .lead{color:var(--hero-soft);font-size:19px}
+.fig{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:30px 0 26px}
+.kit,.door,.room{background:var(--ds-surface);color:var(--ds-text-primary);border-radius:14px;padding:16px}
+.kit h4,.door h4{margin:0 0 2px;font-size:15px}
+.kit .small,.door .small{margin-bottom:10px}
+.kit ul,.door ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+.kit li,.door li{display:flex;gap:7px;align-items:center}
+.arrow{color:var(--hero-soft);font-size:13px;text-align:center;line-height:1.3}
+.arrow svg{width:28px;height:28px;display:block;margin:0 auto 4px}
+.room{border:3px solid rgba(255,255,255,.35);padding:16px 16px 18px}
+.room-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:12px}
+.room-h b{font-size:18px}
+.room-h span{font:13px var(--ds-font-mono);color:var(--ds-text-secondary)}
+.zones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.zone{background:var(--ds-grey-bg);border-radius:10px;padding:10px;font-size:13px}
+.zone b{display:flex;gap:6px;align-items:center;font-size:14px;margin-bottom:2px}
+.zone em{font-style:normal;color:var(--ds-text-secondary);display:block;margin-bottom:6px;font-size:12.5px;line-height:1.35}
+.zone ul{list-style:none;padding:0;margin:0;display:grid;gap:3px}
+.zone li{font-size:12.5px;line-height:1.35}
+.zone li.h{color:var(--ds-blue-strong)}
+.take{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:6px}
+.take b{display:block;font-size:17px;margin-bottom:4px}
+.take p{color:var(--hero-soft);font-size:15px;margin:0}
+@media(min-width:0px){
+ .kit,.door{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:12px 16px}
+ .kit .small,.door .small{margin:0}
+ .kit ul,.door ul{display:flex;flex-wrap:wrap;gap:6px 16px}
+ .arrow{display:flex;gap:8px;justify-content:center;align-items:center}
+ .arrow svg{transform:rotate(90deg);margin:0;width:22px;height:22px}
+ .arrow br{display:none}
+}
+@media(max-width:760px){.zones{grid-template-columns:repeat(2,minmax(0,1fr))}.take{grid-template-columns:minmax(0,1fr)}}
+
+nav.secs{position:sticky;top:0;z-index:5;background:var(--ds-surface);border-bottom:1px solid var(--ds-grey-divider)}
+nav.secs .scroll{display:flex;gap:4px;max-width:1180px;margin:0 auto;padding:8px max(5vw,16px)}
+nav.secs a{flex:none;text-decoration:none;color:var(--ds-text-secondary);font-size:14px;padding:8px 12px;border-radius:999px}
+nav.secs a:hover{background:var(--ds-bg-hover);color:var(--ds-text-primary)}
+a:focus-visible,button:focus-visible{outline:var(--ds-focus-ring);outline-offset:2px}
+
+/* findings */
+.finds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:22px 0 28px}
+.finds div{border-top:2px solid var(--ds-text-primary);padding-top:10px}
+.finds b{display:block;font-size:16px;margin-bottom:4px}
+.finds p{font-size:14.5px;color:var(--ds-text-secondary);margin:0}
+@media(max-width:900px){.finds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.finds{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ds-grey-divider);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--ds-text-secondary)}
+td.s{white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ds-border);white-space:nowrap;color:var(--ds-text-secondary)}
+.tag.ws{background:var(--ds-blue-soft);border-color:var(--ds-blue-border);color:var(--ds-blue-strong)}
+.tag.both{border-style:dashed}
+.tag.no{color:var(--ds-warning);border-color:var(--ds-warning-border);background:var(--ds-warning-bg)}
+details.inv{margin-top:8px;background:var(--ds-surface);border-radius:12px;border:1px solid var(--ds-grey-divider)}
+details.inv summary{cursor:pointer;padding:14px 16px;font-weight:600}
+details.inv .scroll{padding:0 8px 10px}
+
+/* model */
+.layers{display:grid;gap:10px;margin:22px 0}
+.layer{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:center;background:var(--ds-surface);border-radius:12px;padding:14px 16px;border:1px solid var(--ds-grey-divider)}
+.layer.eff{border:2px solid var(--ds-blue)}
+.layer h4{margin:0;font-size:15px}
+.layer h4 small{display:block;font-weight:400;color:var(--ds-text-secondary);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.c{display:inline-flex;gap:5px;align-items:center;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--ds-border);background:var(--ds-surface);white-space:nowrap}
+.c.h{background:var(--ds-blue-soft);border-color:var(--ds-blue-border);color:var(--ds-blue-strong)}
+.c.x{border-style:dashed;color:var(--ds-text-secondary);text-decoration:line-through}
+.c.lock{color:var(--ds-error);border-color:var(--ds-error-border);background:var(--ds-error-bg)}
+@media(max-width:640px){.layer{grid-template-columns:minmax(0,1fr)}}
+ol.rules{padding-left:20px;display:grid;gap:8px}
+ol.rules b{font-weight:600}
+
+/* split */
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0}
+.split>div{background:var(--ds-surface);border-radius:14px;padding:18px;border:1px solid var(--ds-grey-divider)}
+.split h4{margin:0 0 2px;font-size:17px;display:flex;gap:8px;align-items:center}
+.split .small{margin-bottom:10px}
+.split ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:15px}
+.split .travel{border-top:4px solid var(--ds-blue)}
+.split .mine{border-top:4px solid var(--ds-text-primary)}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+
+.opts{display:grid;gap:10px;margin:18px 0}
+.opt{display:grid;grid-template-columns:130px minmax(0,1fr);gap:14px;padding:12px 16px;border-radius:12px;background:var(--ds-surface);border:1px solid var(--ds-grey-divider)}
+.opt.rec{border:2px solid var(--ds-blue)}
+.opt b{font-size:15px}
+.opt .rec-l{display:block;color:var(--ds-blue-strong);font-size:13px;font-weight:600}
+.opt p{margin:0;font-size:15px}
+@media(max-width:600px){.opt{grid-template-columns:minmax(0,1fr)}}
+
+/* mockups */
+figure.mock{margin:22px 0 34px}
+figure.mock .scroll{padding:4px 2px 14px}
+figcaption{font-size:14.5px;color:var(--ds-text-secondary);max-width:80ch;margin-top:4px}
+figcaption b{color:var(--ds-text-primary)}
+.win{width:1200px;border-radius:12px;border:1px solid var(--ds-border);background:var(--ds-surface);box-shadow:0 18px 40px rgba(0,0,0,.10),0 2px 6px rgba(0,0,0,.06);overflow:hidden;font-size:14px;color:var(--ds-text-primary);position:relative}
+.win.narrow{width:760px}
+.tb{height:42px;background:var(--ds-bg-header);display:flex;align-items:center;gap:14px;padding:0 14px 0 86px;font-size:14px;position:relative}
+.tb::before{content:"";position:absolute;left:14px;top:15px;width:12px;height:12px;border-radius:50%;background:#E0605A;box-shadow:19px 0 0 #E2B43F,38px 0 0 #5FB55A}
+.tb .t{font-weight:600;display:flex;gap:7px;align-items:center}
+.tb .r{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--ds-text-secondary);font-size:13px}
+.ver{border:1px solid var(--ds-border);border-radius:999px;padding:0 7px;font-size:12px}
+.cols{display:grid;grid-template-columns:226px minmax(0,1fr) 280px;min-height:600px}
+.side{background:var(--ds-bg-secondary);border-right:1px solid var(--ds-grey-divider);display:flex;flex-direction:column}
+.rs{padding:12px 12px 10px;border-bottom:1px solid var(--ds-grey-divider)}
+.rs .n{display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px;white-space:nowrap;padding:4px 6px;border-radius:6px}
+.rs .n.on{background:var(--ds-bg-active)}
+.rs .p{font:12px var(--ds-font-mono);color:var(--ds-text-secondary);padding:0 6px}
+.rs .st{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:7px 6px 0;color:var(--ds-text-secondary)}
+.warn{color:var(--ds-warning)}
+.ok{color:var(--ds-text-secondary)}
+.tree{list-style:none;margin:8px 0;padding:0 8px;font-size:14px;display:grid;gap:1px}
+.tree li{display:flex;gap:7px;align-items:center;padding:5px 8px;border-radius:6px}
+.tree li.on{background:var(--ds-bg-active);font-weight:500}
+.tree li.d{color:var(--ds-text-secondary)}
+.side .ft{margin-top:auto;display:flex;gap:12px;padding:12px 16px;color:var(--ds-text-secondary);border-top:1px solid var(--ds-grey-divider)}
+.center{background:var(--ds-surface);padding:0 0 18px}
+.crumb{display:flex;gap:8px;align-items:center;padding:12px 22px;border-bottom:1px solid var(--ds-grey-divider);font:13px var(--ds-font-mono);color:var(--ds-text-secondary)}
+.crumb b{font-family:var(--ds-font-ui);color:var(--ds-text-primary);font-weight:600;font-size:14px}
+.rp{padding:18px 24px 0}
+.rp-h{display:flex;gap:12px;align-items:flex-start}
+.rp-h .ic{width:40px;height:40px;border-radius:10px;background:var(--ds-grey-card);display:grid;place-items:center}
+.rp-h .ic svg{width:20px;height:20px}
+.rp-h h5{margin:0;font-size:22px;line-height:1.2}
+.rp-h .p{font:12.5px var(--ds-font-mono);color:var(--ds-text-secondary)}
+.rp-h .acts{margin-left:auto;display:flex;gap:8px}
+.btn{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text-primary);border-radius:999px;padding:6px 14px;font:500 13.5px var(--ds-font-ui);white-space:nowrap}
+.btn.pri{background:var(--ds-btn-primary-bg);color:var(--ds-btn-primary-fg);border-color:transparent}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ds-text-secondary)}
+.ready{display:flex;gap:12px;align-items:center;margin:16px 0 14px;padding:11px 14px;border-radius:10px;background:var(--ds-warning-bg);border:1px solid var(--ds-warning-border);font-size:13.5px}
+.ready .tx{flex:1}
+.ready b{color:var(--ds-warning)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pill{font-size:13px;padding:4px 11px;border-radius:999px;border:1px solid var(--ds-grey-divider);color:var(--ds-text-secondary);display:inline-flex;gap:6px;align-items:center}
+.pill.on{border-color:var(--ds-blue-border);background:var(--ds-blue-soft);color:var(--ds-blue-strong);font-weight:500}
+.pill i{font-style:normal;font-size:12px;opacity:.8}
+.sec{border:1px solid var(--ds-grey-divider);border-radius:12px;margin-bottom:10px;background:var(--ds-surface)}
+.sec-h{display:flex;gap:10px;align-items:center;padding:11px 14px}
+.sec-h b{font-size:15px}
+.sec-h .sum{color:var(--ds-text-secondary);font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp{font-size:12px;font-weight:600;color:var(--ds-text-secondary);padding:10px 14px 4px;border-top:1px solid var(--ds-grey-divider)}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) 96px 140px 22px;gap:10px;align-items:center;padding:7px 14px;font-size:13.5px}
+.row .nm{font-weight:500}
+.row .nm code{font-size:12.5px}
+.row .ds{display:block;color:var(--ds-text-secondary);font-size:12.5px;font-weight:400}
+.row .stt{font-size:12.5px;color:var(--ds-text-secondary);display:flex;gap:5px;align-items:center}
+.row.dim .nm{color:var(--ds-text-secondary)}
+.ch{display:inline-flex;gap:4px;align-items:center;justify-content:center;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--ds-border);color:var(--ds-text-secondary);white-space:nowrap}
+.ch.h{background:var(--ds-blue-soft);border-color:var(--ds-blue-border);color:var(--ds-blue-strong)}
+.ch.x{border-style:dashed}
+.ch svg.i{width:12px;height:12px;vertical-align:-1px}
+.add{display:flex;gap:6px;align-items:center;padding:8px 14px 11px;color:var(--ds-blue-strong);font-size:13px;font-weight:500}
+.chat{background:var(--ds-surface);border-left:1px solid var(--ds-grey-divider);display:flex;flex-direction:column;padding:12px 14px}
+.chat .hd{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13.5px;padding-bottom:10px}
+.chat .hd .dot{width:7px;height:7px;border-radius:50%;background:var(--ds-blue)}
+.um{align-self:flex-end;background:var(--ds-chat-user-bg);border-radius:14px;padding:9px 12px;font-size:14px;max-width:88%;margin:6px 0 12px}
+.am{font-size:14px;line-height:1.5}
+.am p{margin:0 0 8px}
+.comp{margin-top:auto;border:1px solid var(--ds-chat-composer-border);border-radius:14px;padding:10px 12px;background:var(--ds-chat-composer-bg)}
+.comp .ph{color:var(--ds-placeholder);font-size:14px;margin-bottom:8px}
+.comp .bar{display:flex;gap:6px;flex-wrap:wrap}
+.cp{font-size:12px;border:1px solid var(--ds-border);border-radius:999px;padding:1px 8px;display:inline-flex;gap:4px;align-items:center;color:var(--ds-text-secondary)}
+.cp.h{color:var(--ds-blue-strong);border-color:var(--ds-blue-border);background:var(--ds-blue-soft)}
+
+/* overlay / dialogs */
+.bd{position:absolute;inset:42px 0 0 0;background:var(--ds-backdrop)}
+.dlg{position:absolute;background:var(--ds-surface);border-radius:14px;box-shadow:var(--ds-overlay-shadow);border:1px solid var(--ds-overlay-border)}
+.menu{position:absolute;left:10px;top:118px;width:390px;background:var(--ds-surface);border-radius:12px;box-shadow:var(--ds-overlay-shadow);border:1px solid var(--ds-overlay-border);padding:6px;z-index:2}
+.menu .mh{font-size:12px;color:var(--ds-text-secondary);padding:6px 10px 4px}
+.mi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 10px;border-radius:8px}
+.mi.on{background:var(--ds-bg-hover)}
+.mi b{font-weight:600;font-size:14px}
+.mi .p{grid-column:1;font:12px var(--ds-font-mono);color:var(--ds-text-secondary)}
+.mi .s{grid-row:1/3;grid-column:2;align-self:center;font-size:12px;display:flex;gap:5px;align-items:center}
+.menu hr{border:0;border-top:1px solid var(--ds-grey-divider);margin:6px 4px}
+.ma{display:flex;gap:8px;align-items:center;padding:8px 10px;font-size:14px;border-radius:8px}
+
+/* settings variant */
+.set{position:absolute;left:70px;right:70px;top:66px;bottom:24px;display:grid;grid-template-columns:200px minmax(0,1fr);overflow:hidden}
+.set nav{background:var(--ds-bg-secondary);padding:14px 10px;font-size:13.5px;display:grid;align-content:start;gap:2px;border-right:1px solid var(--ds-grey-divider)}
+.set nav span{padding:6px 10px;border-radius:6px;color:var(--ds-text-secondary)}
+.set nav span.on{background:var(--ds-bg-active);color:var(--ds-text-primary);font-weight:500}
+.set nav span.sub{padding-left:22px}
+.set nav span.hd{font-size:12px;font-weight:600;padding-top:10px}
+.set .body{padding:18px 22px;overflow:hidden}
+.set h6{margin:0 0 10px;font-size:19px}
+.scope{display:flex;gap:10px;align-items:center;font-size:13.5px;margin-bottom:14px}
+.seg{display:inline-flex;background:var(--ds-bg-tertiary);border-radius:8px;padding:3px}
+.seg span{padding:4px 11px;border-radius:6px;font-size:12.5px;color:var(--ds-text-secondary);white-space:nowrap}
+.seg span.on{background:var(--ds-surface);color:var(--ds-text-primary);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg.blue span.on{color:var(--ds-blue-strong);outline:1px solid var(--ds-blue-border)}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--ds-grey-divider);font-size:13.5px}
+.srow .ds{display:block;color:var(--ds-text-secondary);font-size:12.5px}
+
+/* arrival */
+.arr{max-width:640px;margin:26px auto;padding:0 18px}
+.arr .k{font-size:13px;color:var(--ds-text-secondary);display:flex;gap:6px;align-items:center}
+.arr h5{font-size:26px;margin:4px 0 6px}
+.arr .lead2{color:var(--ds-text-secondary);font-size:14.5px;margin-bottom:16px}
+.box{border:1px solid var(--ds-grey-divider);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.box .bh{font-weight:600;font-size:14px;display:flex;gap:7px;align-items:center;margin-bottom:8px}
+.box .bh small{font-weight:400;color:var(--ds-text-secondary);font-size:12.5px;margin-left:auto}
+.cb{display:grid;grid-template-columns:18px minmax(0,1fr);gap:9px;padding:6px 0;font-size:13.5px;border-top:1px solid var(--ds-grey-divider)}
+.cb:first-of-type{border-top:0}
+.cb .bx{width:16px;height:16px;border:1.5px solid var(--ds-grey-control-border);border-radius:4px;margin-top:2px;display:grid;place-items:center}
+.cb .bx.on{background:var(--ds-blue);border-color:var(--ds-blue);color:var(--ds-btn-primary-fg)}
+.cb .bx.on svg{width:12px;height:12px;stroke-width:2.6}
+.cb .why{display:block;color:var(--ds-text-secondary);font-size:12.5px}
+.cb .bx.ok{border:0;color:var(--ds-text-secondary)}
+.cb .bx.no{border:0;color:var(--ds-error)}
+.bar2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.like{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--ds-text-secondary);margin-top:12px}
+.sel{border:1px solid var(--ds-border);border-radius:6px;padding:3px 8px;display:inline-flex;gap:6px;align-items:center;color:var(--ds-text-primary)}
+
+/* approval card */
+.card{border:1px solid var(--ds-blue-border);border-radius:12px;padding:12px;background:var(--ds-surface);margin:4px 0 10px}
+.card .ct{font-size:12.5px;color:var(--ds-text-secondary);display:flex;gap:6px;align-items:center}
+.card pre{margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--ds-grey-card);font:12.5px var(--ds-font-mono);white-space:pre-wrap}
+.card .need{font-size:12.5px;margin-bottom:10px}
+.card .bs{display:flex;gap:6px;flex-wrap:wrap}
+.done{border-radius:10px;background:var(--ds-blue-soft);border:1px solid var(--ds-blue-border);padding:10px 12px;font-size:13px}
+.done .l1{display:flex;gap:6px;align-items:flex-start}
+.done .l2{display:flex;gap:12px;margin:6px 0 0 22px;color:var(--ds-blue-strong);font-weight:500}
+.done .cb{border:0;margin:8px 0 0 0;padding:0}
+
+/* matrix */
+.mx{width:100%;border-collapse:collapse;font-size:13.5px}
+.mx th,.mx td{padding:7px 10px;border-bottom:1px solid var(--ds-grey-divider);text-align:center}
+.mx th:first-child,.mx td:first-child{text-align:left}
+.mx thead th{font-size:12.5px;color:var(--ds-text-secondary);font-weight:600;vertical-align:bottom}
+.mx thead th b{display:block;color:var(--ds-text-primary);font-size:13.5px}
+.mx tr.g td{font-size:12px;font-weight:600;color:var(--ds-text-secondary);text-align:left;padding-top:14px}
+.mx td.gl{background:var(--ds-bg-secondary)}
+.v{display:inline-flex;gap:4px;align-items:center;font-size:12px;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.v.on{color:var(--ds-text-primary)}
+.v.on::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ds-text-primary)}
+.v.h{background:var(--ds-blue-soft);color:var(--ds-blue-strong);border:1px solid var(--ds-blue-border)}
+.v.x{color:var(--ds-text-secondary);border:1px dashed var(--ds-border)}
+.v.n{color:var(--ds-text-secondary)}
+.v.w{color:var(--ds-warning);background:var(--ds-warning-bg);border:1px solid var(--ds-warning-border)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:20px 0}
+.step{background:var(--ds-surface);border-radius:12px;padding:14px;border:1px solid var(--ds-grey-divider);border-top:4px solid var(--ds-blue)}
+.step.later{border-top-color:var(--ds-border)}
+.step b{display:block;font-size:15px;margin-bottom:4px}
+.step p{font-size:13.5px;color:var(--ds-text-secondary);margin:0}
+@media(max-width:1000px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}}
+.dec{counter-reset:d;list-style:none;padding:0;display:grid;gap:10px;margin:18px 0}
+.dec li{counter-increment:d;max-width:none;background:var(--ds-surface);border:1px solid var(--ds-grey-divider);border-radius:12px;padding:12px 16px 12px 52px;position:relative;font-size:15px}
+.dec li::before{content:counter(d);position:absolute;left:16px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--ds-text-primary);color:var(--ds-surface);font-size:13px;font-weight:600;display:grid;place-items:center}
+.dec li.now{border:2px solid var(--ds-blue)}
+.dec li.done{background:transparent}
+.dec li.done::before{content:"✓";background:var(--ds-text-secondary)}
+.dec li.now::before{background:var(--ds-blue);color:var(--ds-btn-primary-fg)}
+.dec b{display:block;font-size:16px;margin-bottom:2px}
+.dec .r{color:var(--ds-blue-strong);font-weight:500}
+ul.inv{display:grid;gap:8px;padding-left:20px}
+footer{font-size:13px;color:var(--ds-text-secondary)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="room" viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11"/><path d="M10 20v-6h4v6"/><path d="M3 20h18"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></symbol>
+<symbol id="off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-3 3.5M6.6 7.6C4.4 9.2 3 12 3 12s4 6 9 6a9 9 0 0 0 4.2-1"/></symbol>
+<symbol id="wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.3-.6-.6-2.3z"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="term" viewBox="0 0 24 24"><path d="M4 6l5 5-5 5M12 18h8"/></symbol>
+<symbol id="plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+<symbol id="tree" viewBox="0 0 24 24"><path d="M5 4v12a2 2 0 0 0 2 2h5M5 9h7"/><rect x="13" y="6" width="7" height="5" rx="1"/><rect x="13" y="15" width="7" height="5" rx="1"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15M14 7l5 5-5 5"/></symbol>
+</svg>
+
+<header class="band hero"><div class="wrap">
+<div class="meta">Screens of <code style="background:transparent;color:inherit">docs/concepts/workspace-concept.md</code> · issue #1250</div>
+<h1>Workspace mockups</h1>
+<p class="lead">A workspace is a folder with everything you need to work in it. These are the screens the concept decided on, drawn with the app's design tokens; the German labels follow from them, with <i>Arbeitsraum</i> as the name.</p>
+<div class="fig" role="img" aria-label="Diagram: the base kit comes into every workspace. The workspace customer-portal has five areas: data, tools, knowledge, connections, working mode. Only granted connections lead outside.">
+ <div class="kit">
+  <h4>Base kit</h4>
+  <div class="small">Comes into every workspace</div>
+  <ul>
+   <li><svg class="i"><use href="#wrench"/></svg>Files, commands, Python</li>
+   <li><svg class="i"><use href="#globe"/></svg>Web search</li>
+   <li><svg class="i"><use href="#plug"/></svg>MCP: Atlassian</li>
+   <li><svg class="i"><use href="#book"/></svg>3 Skills, AGENTS.md</li>
+  </ul>
+ </div>
+ <div class="arrow"><svg class="i"><use href="#arrow"/></svg>you bring<br>it along</div>
+ <div class="room">
+  <div class="room-h"><b>Workspace customer-portal</b><span>~/Projects/customer-portal</span></div>
+  <div class="zones">
+   <div class="zone"><b><svg class="i"><use href="#folder"/></svg>Data</b><em>The folder and what you add</em><ul><li>customer-portal/</li><li class="h">+ reads ~/Templates</li><li class="h">+ writes ~/Exports</li></ul></div>
+   <div class="zone"><b><svg class="i"><use href="#wrench"/></svg>Tools</b><em>What Snotra works with here</em><ul><li>Files, commands</li><li class="h">+ MCP: GitLab</li><li class="h">+ program glab</li><li>− Images (off here)</li></ul></div>
+   <div class="zone"><b><svg class="i"><use href="#book"/></svg>Knowledge</b><em>How work is done here</em><ul><li>meeting-protocol</li><li class="h">+ Skill mr-review</li><li class="h">+ 2 rules</li></ul></div>
+   <div class="zone"><b><svg class="i"><use href="#link"/></svg>Connections</b><em>Where commands may go</em><ul><li>github.com</li><li class="h">+ gitlab.example.com</li><li class="h">+ registry.npmjs.org</li></ul></div>
+   <div class="zone"><b><svg class="i"><use href="#sliders"/></svg>Working mode</b><em>How freely Snotra acts</em><ul><li class="h">Smart</li><li>Sandbox on</li><li>Phone off</li></ul></div>
+  </div>
+ </div>
+ <div class="arrow"><svg class="i"><use href="#arrow"/></svg>only through<br>grants</div>
+ <div class="door">
+  <h4>Outside</h4>
+  <div class="small">The network and your other folders</div>
+  <ul>
+   <li><svg class="i"><use href="#link"/></svg>gitlab.example.com</li>
+   <li><svg class="i"><use href="#folder"/></svg>~/Templates</li>
+   <li><svg class="i"><use href="#folder"/></svg>~/Exports</li>
+  </ul>
+ </div>
+</div>
+
+
+<p class="small" style="color:var(--hero-soft)">Workspaces, hosts and people are examples. Created 2026-12-18 · Claude Opus 5.5 · reasoning effort: xhigh.</p>
+</div></header>
+<section class="band alt"><div class="wrap"><h2>The workspace page</h2>
+<figure class="mock"><div class="scroll"><div class="win">
+ <div class="tb"><svg class="i"><use href="#tree"/></svg><span class="t"><svg class="i"><use href="#room"/></svg>customer-portal</span><span class="r">Snotra Agent <span class="ver">1.40.0</span><svg class="i"><use href="#chat"/></svg></span></div>
+ <div class="cols">
+  <aside class="side">
+   <div class="rs"><div class="n on"><svg class="i"><use href="#room"/></svg>customer-portal<svg class="i"><use href="#down"/></svg></div><div class="p">~/Projects/customer-portal</div><div class="st warn"><svg class="i"><use href="#alert"/></svg>1 thing missing</div></div>
+   <ul class="tree"><li class="d"><svg class="i"><use href="#right"/></svg><svg class="i"><use href="#folder"/></svg>.agents</li><li><svg class="i"><use href="#right"/></svg><svg class="i"><use href="#folder"/></svg>docs</li><li><svg class="i"><use href="#right"/></svg><svg class="i"><use href="#folder"/></svg>src</li><li><svg class="i"><use href="#file"/></svg>AGENTS.md</li><li><svg class="i"><use href="#file"/></svg>package.json</li><li><svg class="i"><use href="#file"/></svg>README.md</li></ul>
+   <div class="ft"><svg class="i"><use href="#chat"/></svg><svg class="i"><use href="#sliders"/></svg></div>
+  </aside>
+  <main class="center">
+   <div class="crumb"><svg class="i"><use href="#room"/></svg><b>Workspace</b></div>
+   <div class="rp">
+    <div class="rp-h"><div class="ic"><svg class="i"><use href="#room"/></svg></div><div><h5>customer-portal</h5><div class="p">~/Projects/customer-portal · setup list from Anna, accepted on 12 Dec</div></div><div class="acts"><span class="btn"><svg class="i"><use href="#list"/></svg>Setup list</span><span class="btn ghost"><svg class="i"><use href="#more"/></svg></span></div></div>
+    <div class="ready"><svg class="i warn"><use href="#alert"/></svg><div class="tx"><b>glab is not installed on this computer.</b> The setup list needs it for merge requests.</div><span class="btn sm">How to install it</span></div>
+    <div class="pills"><span class="pill">Data <i>3</i></span><span class="pill on">Tools <i>11</i></span><span class="pill">Knowledge <i>6</i></span><span class="pill">Connections <i>3</i></span><span class="pill">Working mode</span></div>
+    <div class="sec">
+     <div class="sec-h"><svg class="i"><use href="#wrench"/></svg><b>Tools</b><span class="sum">What Snotra works with in this workspace</span></div>
+     <div class="grp">Built in</div>
+     <div class="row"><svg class="i"><use href="#file"/></svg><span class="nm">Read and change files<span class="ds">16 tools</span></span><span class="ch"><svg class="i"><use href="#globe"/></svg>Everywhere</span><span class="stt"><svg class="i"><use href="#check"/></svg>on</span><svg class="i"><use href="#more"/></svg></div>
+     <div class="row"><svg class="i"><use href="#term"/></svg><span class="nm">Commands and Python<span class="ds">Python: <code>./.venv/bin/python</code> only here</span></span><span class="ch"><svg class="i"><use href="#globe"/></svg>Everywhere</span><span class="stt"><svg class="i"><use href="#shield"/></svg>on, in the sandbox</span><svg class="i"><use href="#more"/></svg></div>
+     <div class="row dim"><svg class="i"><use href="#bulb"/></svg><span class="nm">Generate images<span class="ds">Left out in this workspace</span></span><span class="ch x"><svg class="i"><use href="#off"/></svg>Off here</span><span class="stt">off</span><svg class="i"><use href="#more"/></svg></div>
+     <div class="grp">MCP servers</div>
+     <div class="row"><svg class="i"><use href="#plug"/></svg><span class="nm">GitLab<span class="ds">14 tools · connected</span></span><span class="ch h"><svg class="i"><use href="#pin"/></svg>Only here</span><span class="stt"><svg class="i"><use href="#check"/></svg>on</span><svg class="i"><use href="#more"/></svg></div>
+     <div class="row dim"><svg class="i"><use href="#plug"/></svg><span class="nm">Atlassian<span class="ds">Not connected here</span></span><span class="ch x"><svg class="i"><use href="#off"/></svg>Off here</span><span class="stt">off</span><svg class="i"><use href="#more"/></svg></div>
+     <div class="grp">Programs with more leeway</div>
+     <div class="row"><svg class="i"><use href="#term"/></svg><span class="nm"><code>git</code><span class="ds">Network: github.com</span></span><span class="ch"><svg class="i"><use href="#globe"/></svg>Everywhere</span><span class="stt"><svg class="i"><use href="#check"/></svg>ready</span><svg class="i"><use href="#more"/></svg></div>
+     <div class="row"><svg class="i"><use href="#term"/></svg><span class="nm"><code>glab</code><span class="ds">Network: gitlab.example.com · token from the keychain</span></span><span class="ch h"><svg class="i"><use href="#pin"/></svg>Only here</span><span class="stt warn"><svg class="i"><use href="#alert"/></svg>not installed</span><svg class="i"><use href="#more"/></svg></div>
+     <div class="add"><svg class="i"><use href="#plus"/></svg>Add tool</div>
+    </div>
+    <div class="sec"><div class="sec-h"><svg class="i"><use href="#folder"/></svg><b>Data</b><span class="sum">This folder · reads ~/Templates/Styleguide · writes ~/Exports/customer-portal</span><svg class="i"><use href="#right"/></svg></div></div>
+    <div class="sec"><div class="sec-h"><svg class="i"><use href="#book"/></svg><b>Knowledge</b><span class="sum">4 skills on · 2 rules · AGENTS.md · memory</span><svg class="i"><use href="#right"/></svg></div></div>
+    <div class="sec"><div class="sec-h"><svg class="i"><use href="#link"/></svg><b>Connections</b><span class="sum">gitlab.example.com · registry.npmjs.org · github.com</span><svg class="i"><use href="#right"/></svg></div></div>
+    <div class="sec"><div class="sec-h"><svg class="i"><use href="#sliders"/></svg><b>Working mode</b><span class="sum">Smart · sandbox on · phone off · reads no other workspaces</span><svg class="i"><use href="#right"/></svg></div></div>
+   </div>
+  </main>
+  <section class="chat">
+   <div class="hd"><span class="dot"></span>Set up workspace</div>
+   <div class="um">What is this workspace still missing?</div>
+   <div class="am"><p>Only <code>glab</code>. The setup list needs it for merge requests, and it is not installed here.</p><p>With Homebrew: <code>brew install glab</code>. Then the workspace page shows it as “ready”.</p></div>
+   <div class="comp"><div class="ph">Message …</div><div class="bar"><span class="cp">gpt-5</span><span class="cp">Smart</span><span class="cp h"><svg class="i" style="width:12px;height:12px"><use href="#room"/></svg>customer-portal</span></div></div>
+  </section>
+ </div>
+</div></div>
+<figcaption><b>Workspace page.</b> Five areas, every row with its scope and its state; only what is missing goes on top. The pill in the composer names the workspace the chat runs in and opens the same page. Settings keep what is app-wide and the base kit.</figcaption></figure>
+</div></section>
+<section class="band"><div class="wrap"><h2>Turned down: a switch in Settings</h2>
+<figure class="mock"><div class="scroll"><div class="win">
+ <div class="tb"><svg class="i"><use href="#tree"/></svg><span class="t"><svg class="i"><use href="#room"/></svg>customer-portal</span><span class="r">Snotra Agent <span class="ver">1.40.0</span></span></div>
+ <div class="cols" style="min-height:540px"><aside class="side"></aside><main class="center"></main><section class="chat"></section></div>
+ <div class="bd"></div>
+ <div class="dlg set">
+  <nav><span class="on" style="display:none"></span><span>Models</span><span class="hd">Tools</span><span class="sub on">Autonomy</span><span class="sub">Security</span><span class="sub">Setup</span><span>Knowledge</span><span>General</span></nav>
+  <div class="body">
+   <h6>Tools › Autonomy</h6>
+   <div class="scope">Applies to <span class="seg blue"><span class="on">Workspace customer-portal</span><span>All workspaces</span></span><span class="small">Switching changes every row below</span></div>
+   <div class="srow"><span>Read and change files<span class="ds">All workspaces: on</span></span><span class="seg"><span class="on">As everywhere</span><span>On</span><span>Off</span></span></div>
+   <div class="srow"><span>Commands and Python<span class="ds">All workspaces: on</span></span><span class="seg"><span class="on">As everywhere</span><span>On</span><span>Off</span></span></div>
+   <div class="srow"><span>Generate images<span class="ds">All workspaces: on · differs here</span></span><span class="seg"><span>As everywhere</span><span>On</span><span class="on">Off</span></span></div>
+   <div class="srow"><span>MCP: GitLab<span class="ds">All workspaces: off · differs here</span></span><span class="seg"><span>As everywhere</span><span class="on">On</span><span>Off</span></span></div>
+   <div class="srow"><span>MCP: Atlassian<span class="ds">All workspaces: on · differs here</span></span><span class="seg"><span>As everywhere</span><span>On</span><span class="on">Off</span></span></div>
+   <div class="srow"><span>Web search<span class="ds">All workspaces: on</span></span><span class="seg"><span class="on">As everywhere</span><span>On</span><span>Off</span></span></div>
+   <p class="small" style="margin-top:12px">Programs, hosts and folders stay under <i>Security</i>, skills under <i>Knowledge</i>, each with its own workspace selector.</p>
+  </div>
+ </div>
+</div></div>
+<figcaption><b>Turned down: Settings with a switch.</b> Little to build and a familiar place, but the workspace disappears behind a dialog, every row has three states, and a workspace stays split over four pages, each with its own selector.</figcaption></figure>
+</div></section>
+<section class="band alt"><div class="wrap"><h2>Switching workspaces</h2>
+<figure class="mock"><div class="scroll"><div class="win narrow">
+ <div class="tb"><svg class="i"><use href="#tree"/></svg><span class="t"><svg class="i"><use href="#room"/></svg>customer-portal</span></div>
+ <div class="cols" style="grid-template-columns:226px minmax(0,1fr);min-height:540px">
+  <aside class="side"><div class="rs"><div class="n on"><svg class="i"><use href="#room"/></svg>customer-portal<svg class="i"><use href="#down"/></svg></div><div class="p">~/Projects/customer-portal</div><div class="st warn"><svg class="i"><use href="#alert"/></svg>1 thing missing</div></div></aside>
+  <main class="center"></main>
+ </div>
+ <div class="menu">
+  <div class="mh">Your workspaces</div>
+  <div class="mi on"><b>customer-portal</b><span class="p">~/Projects/customer-portal</span><span class="s warn"><svg class="i"><use href="#alert"/></svg>1 missing</span></div>
+  <div class="mi"><b>proposal-utilities</b><span class="p">~/OneDrive/Proposals/utilities</span><span class="s ok"><svg class="i"><use href="#check"/></svg>ready</span></div>
+  <div class="mi"><b>garden-planner</b><span class="p">~/Private/garden-planner</span><span class="s ok"><svg class="i"><use href="#check"/></svg>ready</span></div>
+  <div class="mi"><b>old-project</b><span class="p">~/Projects/old-project</span><span class="s warn">Folder missing · find</span></div>
+  <hr>
+  <div class="ma"><svg class="i"><use href="#plus"/></svg>Open a folder as a workspace …</div>
+  <div class="ma"><svg class="i"><use href="#room"/></svg>Workspace page of customer-portal</div>
+  <div class="ma"><svg class="i"><use href="#globe"/></svg>All workspaces at a glance</div>
+ </div>
+</div></div>
+<figcaption><b>Switching workspaces.</b> The folder switcher becomes the workspace switcher, and each workspace says whether it is ready. A folder that has gone can be found again; its setup moves with it after a confirmation.</figcaption></figure>
+</div></section>
+<section class="band"><div class="wrap"><h2>Arriving: a folder without a setup list</h2>
+<figure class="mock"><div class="scroll"><div class="win">
+ <div class="tb"><svg class="i"><use href="#tree"/></svg><span class="t"><svg class="i"><use href="#room"/></svg>proposal-utilities</span></div>
+ <div class="cols" style="min-height:560px">
+  <aside class="side"><div class="rs"><div class="n on"><svg class="i"><use href="#room"/></svg>proposal-utilities<svg class="i"><use href="#down"/></svg></div><div class="p">~/OneDrive/Proposals/…</div><div class="st"><svg class="i"><use href="#room"/></svg>New workspace</div></div><ul class="tree"><li><svg class="i"><use href="#right"/></svg><svg class="i"><use href="#folder"/></svg>draft</li><li><svg class="i"><use href="#right"/></svg><svg class="i"><use href="#folder"/></svg>costing</li><li><svg class="i"><use href="#file"/></svg>AGENTS.md</li><li><svg class="i"><use href="#file"/></svg>tender.pdf</li><li><svg class="i"><use href="#file"/></svg>proposal-v3.docx</li></ul></aside>
+  <main class="center">
+   <div class="arr">
+    <div class="k"><svg class="i"><use href="#room"/></svg>New workspace</div>
+    <h5>proposal-utilities</h5>
+    <div class="lead2">Your base kit is already here. You can start right away and set up what's missing on the way.</div>
+    <div class="box"><div class="bh"><svg class="i"><use href="#globe"/></svg>Already there<small>from the base kit</small></div><div class="chips"><span class="c">Files</span><span class="c">Commands in the sandbox</span><span class="c">Python</span><span class="c">Web search</span><span class="c">MCP: Atlassian</span><span class="c">meeting-protocol</span><span class="c">AGENTS.md</span></div></div>
+    <div class="box"><div class="bh"><svg class="i"><use href="#bulb"/></svg>Suggested for this folder<small>from files and AGENTS.md, without a model</small></div>
+     <div class="cb"><span class="bx on"><svg class="i"><use href="#check"/></svg></span><span>Switch on skill <b>docx</b><span class="why">14 Word files in the folder. The skill is already among your own skills.</span></span></div>
+     <div class="cb"><span class="bx on"><svg class="i"><use href="#check"/></svg></span><span>Read from <code>~/OneDrive/Templates/Proposals</code><span class="why">AGENTS.md points to the templates there.</span></span></div>
+     <div class="cb"><span class="bx"></span><span>Default mode <b>Ask every time</b><span class="why">The folder is in a shared OneDrive library.</span></span></div>
+    </div>
+    <div class="bar2"><span class="btn pri">Take over 2 suggestions</span><span class="btn">Set up myself …</span><span class="btn ghost">Just start</span></div>
+    <div class="like">Or set up like <span class="sel"><svg class="i"><use href="#room"/></svg>proposal-grid-operator<svg class="i"><use href="#down"/></svg></span> <span class="small">copies the workspace's items; grants come up one by one</span></div>
+   </div>
+  </main>
+  <section class="chat"><div class="hd"><span class="dot" style="background:var(--ds-border)"></span>New chat</div><div class="comp"><div class="ph">Message …</div><div class="bar"><span class="cp">gpt-5</span><span class="cp">Smart</span><span class="cp h">proposal-utilities</span></div></div></section>
+ </div>
+</div></div>
+<figcaption><b>Arriving in a folder without a setup list.</b> Instead of an empty centre the workspace welcomes you: what is already there, what Snotra suggests, and a way to copy a similar workspace. Suggestions come from simple rules, not from the model, and nothing is taken over without a click.</figcaption></figure>
+</div></section>
+<section class="band alt"><div class="wrap"><h2>Arriving: a folder with a setup list</h2>
+<figure class="mock"><div class="scroll"><div class="win">
+ <div class="tb"><svg class="i"><use href="#tree"/></svg><span class="t"><svg class="i"><use href="#room"/></svg>customer-portal</span></div>
+ <div class="cols" style="min-height:800px"><aside class="side"></aside><main class="center"></main><section class="chat"></section></div>
+ <div class="bd"></div>
+ <div class="dlg" style="left:190px;right:190px;top:70px;padding:20px 22px">
+  <div class="k small" style="display:flex;gap:6px;align-items:center"><svg class="i"><use href="#list"/></svg>Setup list · <code>.agents/workspace.json</code></div>
+  <h5 style="font-size:21px;margin:6px 0 2px">This folder brings a setup list</h5>
+  <div class="small" style="margin-bottom:12px">“Customer portal: frontend and merge requests in GitLab” · last changed on 12 Dec 2026 by Anna (according to Git)</div>
+  <div class="box"><div class="bh"><svg class="i ok"><use href="#check"/></svg>Already there<small>nothing to do</small></div><div class="chips"><span class="c">Skill meeting-protocol</span><span class="c">Commands and Python</span><span class="c">github.com</span></div></div>
+  <div class="box"><div class="bh"><svg class="i"><use href="#shield"/></svg>Needs your approval<small>applies in this workspace only</small></div>
+   <div class="cb"><span class="bx on"><svg class="i"><use href="#check"/></svg></span><span>Connection to <code>gitlab.example.com</code><span class="why">“For glab and git push.” Commands in this workspace may reach this host.</span></span></div>
+   <div class="cb"><span class="bx on"><svg class="i"><use href="#check"/></svg></span><span>Program <code>glab</code> with network<span class="why">“Create merge requests.” Runs without asking as long as it is called on its own.</span></span></div>
+   <div class="cb"><span class="bx"></span><span>Read from <code>../shared/styleguide</code><span class="why">“Colours and fonts.” Outside this folder, so not preselected.</span></span></div>
+  </div>
+  <div class="box"><div class="bh"><svg class="i warn"><use href="#alert"/></svg>Needs you</div>
+   <div class="cb"><span class="bx ok"><svg class="i"><use href="#plug"/></svg></span><span>MCP server <b>GitLab</b><span class="why">You haven't set it up yet. The list only names it; you enter command and access.</span></span></div>
+  </div>
+  <div class="box"><div class="bh"><svg class="i" style="color:var(--ds-error)"><use href="#x"/></svg>Not taken over</div>
+   <div class="cb"><span class="bx no"><svg class="i"><use href="#shield"/></svg></span><span>Sandbox off<span class="why">No list may ask for this. Only you can switch it off, on the workspace page.</span></span></div>
+  </div>
+  <div class="bar2"><span class="btn pri">Grant 2</span><span class="btn">Set up GitLab …</span><span class="btn ghost">Later</span><span class="small" style="margin-left:auto">Without a grant, Snotra asks in the chat.</span></div>
+ </div>
+</div></div>
+<figcaption><b>Arriving in a folder with a setup list</b>, e.g. from a colleague via OneDrive or Git. Four groups in this order: already there, what you can grant, what you have to set up yourself, and what Snotra never takes over. Each row says why the workspace needs it and what the grant allows.</figcaption></figure>
+</div></section>
+<section class="band"><div class="wrap"><h2>Setting up on the way</h2>
+<figure class="mock"><div class="scroll"><div class="win narrow" style="width:560px">
+ <div class="tb" style="padding-left:86px"><span class="t"><svg class="i"><use href="#room"/></svg>customer-portal</span></div>
+ <div class="chat" style="border:0;min-height:520px;padding:16px 18px">
+  <div class="um">Open a merge request for the branch.</div>
+  <div class="card"><div class="ct"><svg class="i"><use href="#term"/></svg>Run command · in the sandbox</div><pre>glab mr create --fill --target-branch main</pre><div class="need"><b>Needs:</b> a connection to <code>gitlab.example.com</code> this workspace does not have yet.</div><div class="bs"><span class="btn sm">Allow once</span><span class="btn sm pri">Always in this workspace</span><span class="btn sm ghost">Decline</span></div></div>
+  <div class="done"><div class="l1"><svg class="i"><use href="#check"/></svg><span><code>glab</code> with <code>gitlab.example.com</code> is now part of <b>customer-portal</b>.</span></div><div class="l2"><span>Show workspace page</span><span>Undo</span></div>
+   <div class="cb" style="margin-left:22px"><span class="bx"></span><span>Also add to the setup list<span class="why">Then Snotra asks everyone who opens this folder whether to grant it.</span></span></div></div>
+  <div class="am" style="margin-top:12px"><p>Merge request !214 is open.</p></div>
+ </div>
+</div></div>
+<figcaption><b>Setting up on the way.</b> The lasting grant on the approval card reports where it went, and a tick turns your own grant into a need shared with everyone who opens the folder.</figcaption></figure>
+</div></section>
+<section class="band alt"><div class="wrap"><h2>All workspaces at a glance</h2>
+<figure class="mock"><div class="scroll"><div class="win" style="width:900px">
+ <div class="tb"><span class="t">Settings › All workspaces</span></div>
+ <div style="padding:16px 20px 20px">
+  <div class="scope" style="margin-bottom:10px"><span class="seg"><span>Base kit</span><span class="on">All workspaces at a glance</span></span></div>
+  <table class="mx">
+   <thead><tr><th></th><th class="gl"><b>Everywhere</b>Base kit</th><th><b>customer-portal</b><span class="warn">1 missing</span></th><th><b>proposal-utilities</b>ready</th><th><b>garden-planner</b>ready</th></tr></thead>
+   <tbody>
+    <tr class="g"><td colspan="5">Tools</td></tr>
+    <tr><td>Commands and Python</td><td class="gl"><span class="v on">on</span></td><td><span class="v on">on</span></td><td><span class="v on">on</span></td><td><span class="v on">on</span></td></tr>
+    <tr><td>Web search</td><td class="gl"><span class="v on">on</span></td><td><span class="v on">on</span></td><td><span class="v on">on</span></td><td><span class="v on">on</span></td></tr>
+    <tr><td>Generate images</td><td class="gl"><span class="v on">on</span></td><td><span class="v x">off here</span></td><td><span class="v x">off here</span></td><td><span class="v on">on</span></td></tr>
+    <tr class="g"><td colspan="5">MCP servers</td></tr>
+    <tr><td>Atlassian</td><td class="gl"><span class="v on">on</span></td><td><span class="v x">off here</span></td><td><span class="v on">on</span></td><td><span class="v x">off here</span></td></tr>
+    <tr><td>GitLab</td><td class="gl"><span class="v n">–</span></td><td><span class="v h">only here</span></td><td><span class="v n">–</span></td><td><span class="v n">–</span></td></tr>
+    <tr class="g"><td colspan="5">Skills</td></tr>
+    <tr><td>meeting-protocol</td><td class="gl"><span class="v on">on</span></td><td><span class="v on">on</span></td><td><span class="v on">on</span></td><td><span class="v x">off here</span></td></tr>
+    <tr><td>docx</td><td class="gl"><span class="v n">set up</span></td><td><span class="v n">–</span></td><td><span class="v h">only here</span></td><td><span class="v n">–</span></td></tr>
+    <tr class="g"><td colspan="5">Connections and programs</td></tr>
+    <tr><td><code>glab</code> · gitlab.example.com</td><td class="gl"><span class="v n">–</span></td><td><span class="v w">not installed</span></td><td><span class="v n">–</span></td><td><span class="v n">–</span></td></tr>
+    <tr><td>Read other workspaces' chats</td><td class="gl"><span class="v n">off</span></td><td><span class="v n">off</span></td><td><span class="v h">only here</span></td><td><span class="v n">off</span></td></tr>
+   </tbody>
+  </table>
+ </div>
+</div></div>
+<figcaption><b>All workspaces at a glance.</b> The grey column is the base kit; the others show what really applies in each workspace. Every cell can be switched, and a column header opens that workspace's page.</figcaption></figure>
+</div></section><script>{
+const fit=()=>{for(const w of document.querySelectorAll('.win')){w.style.zoom='';const box=w.parentElement.clientWidth-4;const z=Math.min(1,box/w.offsetWidth);w.style.zoom=String(Math.max(.62,z))}};
+addEventListener('resize',fit);fit();
+}</script>
+</body>
+</html>
