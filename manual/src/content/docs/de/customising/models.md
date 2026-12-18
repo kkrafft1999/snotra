@@ -30,6 +30,7 @@ Jede Zeile ist ein Eintrag: ein Anbieter mit einem Modell. Jede Zeile hat
 | Anbieter | Zugang | Bilder | Gut zu wissen |
 | --- | --- | --- | --- |
 | *OpenAI* | API-Schlüssel | Ja | GPT-5 und neuer, mit Bildern und Reasoning-Stufen. Ein Schlüssel für alle OpenAI-Einträge. |
+| *ChatGPT (dein Plan)* | Mit ChatGPT anmelden | Ja | [seit 1.39] Nutzt den ChatGPT-Plan, den du schon hast – ohne Schlüssel. Siehe [Deinen ChatGPT-Plan nutzen](#deinen-chatgpt-plan-nutzen). |
 | *Anthropic (Claude)* | API-Schlüssel | Ja [seit 1.27] | Ein Schlüssel für alle Anthropic-Einträge. Reasoning-Stufen für die Modelle, die nachdenken — [welche](../../chatting/model-and-reasoning/#welche-modelle-stufen-haben). |
 | *Google (Gemini)* | API-Schlüssel | Ja, PNG, JPEG und WebP — kein GIF [seit 1.27] | Ein Schlüssel für alle Google-Einträge. Reasoning-Stufen ab Gemini 2.5. |
 | *Ollama (lokal)* | Server-URL | Ja, mit einem Modell, das Bilder versteht [seit 1.27] | Die eigene Schnittstelle von Ollama, standardmäßig `http://localhost:11434`. Reasoning-Stufen für gpt-oss, aus und an für andere nachdenkende Modelle. |
@@ -62,6 +63,47 @@ LM Studio, MLX-LM, llama.cpp, vLLM, ein Gateway deiner Organisation oder ein Rou
 | *Max. Ausgabe-Tokens* | [seit 1.21.1] Standardmäßig leer: Der Server entscheidet, wie lang eine Antwort werden darf. Trag eine Zahl ein, wenn Antworten zu früh abbrechen oder ein Modell gar nicht aufhört. Snotra schickt sie mit jeder Anfrage mit, als `max_tokens` (Chat Completions) oder `max_output_tokens` (Responses). |
 
 Schlüssel und zusätzliche Header gehen nur an die Adresse, mit der sie gespeichert wurden. Änderst du die Adresse, gib den Schlüssel neu ein.
+
+## Deinen ChatGPT-Plan nutzen
+
+[seit 1.39] Zahlst du für einen ChatGPT-Plan, kann Snotra über ihn chatten statt über einen OpenAI-API-Schlüssel. Du meldest dich einmal mit deinem ChatGPT-Konto an; OpenAI nennt das *Sign in with ChatGPT*.
+
+### Was du brauchst
+
+- Ein ChatGPT-Konto mit einem Plan, der die Nutzung in anderen Apps erlaubt, etwa Plus oder Pro.
+- Einen Browser auf diesem Rechner für die Anmeldung.
+- Ein Firmen-Workspace erlaubt es vielleicht nicht. Dann lehnt OpenAI die Anmeldung ab, und nur deine Workspace-Admins können das ändern.
+
+### Schritte
+
+1. Klick auf *Modell hinzufügen* und wähle unter *Anbieter* den Eintrag *ChatGPT (dein Plan)*. Der Dialog sagt, was die Nutzung bedeutet.
+2. Klick unter *Konto* auf *Weiter mit ChatGPT*. Dein Browser öffnet die Anmeldeseite von OpenAI.
+3. Melde dich an und erlaube Snotra, deinen Plan zu nutzen. Der Browser sagt dann, dass du den Tab schließen kannst.
+4. Zurück in Snotra zeigt der Dialog dein Konto und lädt die Modelle, die dein Plan anbietet. Beim ersten Mal steht dort auch *Du nutzt deinen ChatGPT-Plan* – bestätige mit *Verstanden*.
+5. Wähle ein Modell, klick auf *Übernehmen* und dann unten in den Einstellungen auf *Übernehmen*.
+
+Zum Abmelden öffnest du den Eintrag wieder und klickst neben deinem Konto auf *Abmelden*.
+
+### Was dann passiert
+
+- Dein Passwort geht nur an OpenAI; Snotra sieht es nie. Snotra behält ein Anmelde-Token, verschlüsselt im Schlüsselbund deines Systems. Es erneuert sich von selbst, solange du Snotra nutzt; nach etwa einem Monat ohne Nutzung meldest du dich neu an.
+- Chats gehen direkt an die API von OpenAI, über deinen Plan. Snotras eigene Tools, dein [Berechtigungsmodus](../../safety/tools-and-security/), die Freigaben und die [Sandbox](../../safety/sandbox/) gelten wie bei jedem anderen Anbieter.
+- OpenAI hebt keine Kopie des Gesprächs für spätere Anfragen auf (`store: false`); Snotra schickt den Verlauf jedes Mal mit, wie überall.
+- Solange ein Chat über deinen Plan läuft, steht neben dem Eingabefeld *Nutzt ChatGPT-Plan · Nutzung verwalten*. *Nutzung verwalten* öffnet deine Nutzungsseite bei ChatGPT. Die Kostenansicht des Chats zeigt *Über dein Abo abgedeckt – keine API-Rechnung.*
+- Die Nutzung läuft über deinen ChatGPT-Plan, und es gelten OpenAIs Bedingungen für diesen Plan. Bei Plus teilt sich das Nutzungslimit des Plans mit jeder anderen App, die ihn nutzt.
+- Die Reasoning-Stufen sind die, die OpenAI für jedes Modell nennt.
+
+### Wenn es nicht klappt
+
+| Was du siehst | Was du tun kannst |
+| --- | --- |
+| *Warte auf deinen Browser …* und nichts passiert | Schließ die Anmeldung im Browser ab. Hat OpenAI sie abgelehnt – etwa bei einem Firmen-Workspace –, klick auf *Abbrechen* und melde dich mit einem anderen Konto an. |
+| *Anmeldung nicht erfolgt: OpenAI hat sie abgelehnt.* | Du oder dein Workspace hat abgelehnt. Frag deine Workspace-Admins oder nimm ein anderes Konto. |
+| *Du bist angemeldet, hast Snotra aber nicht erlaubt, deinen ChatGPT-Plan zu nutzen.* | Klick auf *Erneut mit ChatGPT anmelden* und erlaube diesmal die Plan-Nutzung. |
+| *Dieses Konto kann seinen ChatGPT-Plan nicht in anderen Apps nutzen.* | Dein Plan enthält das nicht. Nimm ein anderes Konto oder einen [OpenAI-API-Schlüssel](#die-anbieter). |
+| *ChatGPT-Plan-Limit erreicht.* | Warte, bis dein Plan wieder frei ist – *Nutzung verwalten* zeigt, wann –, oder wechsle das Modell. |
+| *Deine ChatGPT-Anmeldung ist abgelaufen.* | Öffne den Eintrag und klick auf *Erneut mit ChatGPT anmelden*. |
+| *Snotra kann die Anmeldung nicht speichern: Der Schlüsselbund des Systems ist nicht verfügbar.* | Unter Linux braucht Snotra einen Schlüsselbund wie GNOME Keyring oder KWallet. |
 
 ## Claude Code über dein Claude-Abo nutzen
 

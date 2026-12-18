@@ -15,6 +15,7 @@
  * - the web search key (#63),
  * - the credentials of the program allowances (#1262). A run that gets one
  *   has it masked in its output already; anywhere else it is withheld.
+ * - the access and refresh token of the signed-in ChatGPT plan (#1449).
  *
  * Both checks compare plain substrings. A value therefore has to be in the
  * list in each form it can turn up in: `Bearer abcdefgh12345678` in a header
@@ -154,8 +155,9 @@ function expandSecrets(values) {
  * @param {{ getMcpSecretValues: () => Promise<string[]> }} deps.mcpSecrets
  * @param {{ getWebSearchApiKeys: () => Promise<string[]> }} deps.webSearchStore
  * @param {{ getAllowanceSecretValues: () => Promise<string[]> } | null} [deps.allowanceSecrets]
+ * @param {{ readSecretValues: () => Promise<string[]> } | null} [deps.accountSecrets]
  */
-function createOwnSecrets({ llmConfigStore, providerSecrets, mcpSecrets, webSearchStore, allowanceSecrets = null }) {
+function createOwnSecrets({ llmConfigStore, providerSecrets, mcpSecrets, webSearchStore, allowanceSecrets = null, accountSecrets = null }) {
   /** The MCP secrets alone, in all their forms — for masking a server's status. */
   async function readMcpSecrets() {
     return expandSecrets(await mcpSecrets.getMcpSecretValues());
@@ -189,6 +191,8 @@ function createOwnSecrets({ llmConfigStore, providerSecrets, mcpSecrets, webSear
     values.push(...(await webSearchStore.getWebSearchApiKeys()));
     // A token handed to a program through its allowance (#1262).
     if (allowanceSecrets) values.push(...(await allowanceSecrets.getAllowanceSecretValues()));
+    // The tokens of the signed-in ChatGPT plan (#1449).
+    if (accountSecrets) values.push(...(await accountSecrets.readSecretValues()));
     return expandSecrets(values);
   }
 

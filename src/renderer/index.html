@@ -549,6 +549,12 @@
               </div>
             </div>
             <div class="chat-composer-bar-end">
+              <!-- While the chat runs on the ChatGPT plan (#1449), as OpenAI's guidelines ask. -->
+              <span id="chat-plan-indicator" class="chat-plan-indicator" hidden>
+                <span data-i18n="chat.plan.using">Using ChatGPT plan</span>
+                <span aria-hidden="true">·</span>
+                <a id="chat-plan-manage" class="chat-plan-indicator__link" href="https://chatgpt.com/settings/usage" data-i18n="chat.plan.manage">Manage usage</a>
+              </span>
               <span class="chat-cost-wrap" hidden>
                 <button
                   type="button"
@@ -1892,6 +1898,13 @@
                   </div>
                   <p id="provider-key-hint" class="modal-hint hidden" data-i18n-html="addModel.key.hint">Leave empty if the server needs no key &mdash; then no <code>Authorization</code> header goes out.</p>
                 </div>
+              </div>
+
+              <!-- "ChatGPT (your plan)" signs in to an account instead (#1449);
+                   ChatGptAccountRow.js fills the field. -->
+              <div id="provider-account-row" class="hidden popup-form__row">
+                <span class="popup-form__label" data-i18n="addModel.account.subhead">Account</span>
+                <div id="provider-account-field" class="popup-form__field chatgpt-account"></div>
               </div>
 
               <div id="provider-extra-headers-row" class="hidden popup-form__row">

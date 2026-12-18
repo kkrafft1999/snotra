@@ -149,6 +149,7 @@ function createCore({
   notices: givenNotices = null,
   remoteRelay = null,
   powerSave = null,
+  providerHost = {},
 }) {
   // Every adapter below asks this `os` for the home folder (#707).
   const os = withHomeDir(baseOs);
@@ -415,7 +416,7 @@ function createCore({
     // A program allowance's credentials (#1262), decrypted for the run.
     readAllowanceCredentials: (programPath, options) => toolPolicyStore.readAllowanceCredentials(programPath, options),
   });
-  providerRuntime.configureHost?.({ readShellPath: async () => (await shellRunnerService.detect()).path || '' });
+  providerRuntime.configureHost?.({ readShellPath: async () => (await shellRunnerService.detect()).path || '', ...providerHost });
   // Shell execution (#102): the same two conditions as for Python, with a
   // wider reach — a command can do whatever the signed-in user can.
   const { runner: shellRunner, settings: shellSettings } = createExecutionToolSettings({
@@ -527,14 +528,11 @@ function createCore({
   const mcpAdapter = createMcpAdapter({ mcpService });
   const mcpSecrets = createMcpSecretsPort(storage);
 
-  // Provider keys, gateway headers, MCP secrets and the web search key, in
-  // every form they can turn up in (concept §5, #505).
+  // Every secret Snotra keeps, in every form it can turn up in (concept §5, #505).
   const ownSecrets = createOwnSecrets({
-    llmConfigStore,
-    providerSecrets,
-    mcpSecrets,
-    webSearchStore,
+    llmConfigStore, providerSecrets, mcpSecrets, webSearchStore,
     allowanceSecrets: { getAllowanceSecretValues: () => toolPolicyStore.readAllowanceSecretValues() },
+    accountSecrets: providerHost.chatgptAccount || null, // the ChatGPT plan's tokens (#1449)
   });
 
   // What Settings › MCP reads and does, and the take-over of the saved

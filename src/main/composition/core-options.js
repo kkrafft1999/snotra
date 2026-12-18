@@ -57,6 +57,8 @@
  *   that fit as they are can be shown.
  * @property {import('../../application/ports/power-save-port').PowerSavePort | null} [powerSave]
  *   Without one, the computer is never kept awake for the phone (#1196).
+ * @property {import('../ports/provider-runtime-port').ProviderHost} [providerHost]
+ *   What the host hands the providers besides the shell PATH: the ChatGPT account (#1449).
  */
 
 module.exports = {};

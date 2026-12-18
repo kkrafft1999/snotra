@@ -63,7 +63,7 @@ const { isRecord } = require('../runtime/is-record');
  *   apiStyleOptions?: ReadonlyArray<{ value: string, label?: ProviderText }>,
  *   templates?: ReadonlyArray<{ id: string, label?: ProviderText, baseUrl?: string, apiStyle?: string, hint?: ProviderText }>,
  *   presetFields?: ReadonlyArray<PresetFieldDefinition>,
- *   experimental?: boolean, notice?: ProviderText }} [presentation]
+ *   experimental?: boolean, notice?: ProviderText, account?: string }} [presentation]
  *
  * The renderer's view of a provider (`settings-presentation-service`), the
  * part the format helpers below read.
@@ -1472,6 +1472,9 @@ function buildProviderFormView(provider, say = plainText) {
     // dialog says what using it means before anything runs.
     experimental: presentation.experimental === true,
     notice: sayText(say, presentation.notice, ''),
+    // A provider that signs in to an account instead of taking a key (#1449):
+    // the dialog shows the account row.
+    account: typeof presentation.account === 'string' ? presentation.account : '',
   };
 }
 

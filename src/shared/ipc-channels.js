@@ -236,6 +236,12 @@ const REQUEST_CHANNELS = Object.freeze({
   MODEL_PRICES_DESCRIBE: 'modelPrices:describe',
   MODEL_PRICES_SET_OVERRIDE: 'modelPrices:setOverride',
   MODEL_PRICES_UPDATE: 'modelPrices:update',
+  // The ChatGPT account behind "ChatGPT (your plan)" (#1449).
+  CHATGPT_ACCOUNT_STATUS: 'chatgptAccount:status',
+  CHATGPT_ACCOUNT_SIGN_IN: 'chatgptAccount:signIn',
+  CHATGPT_ACCOUNT_CANCEL: 'chatgptAccount:cancel',
+  CHATGPT_ACCOUNT_SIGN_OUT: 'chatgptAccount:signOut',
+  CHATGPT_ACCOUNT_CONFIRM_NOTICE: 'chatgptAccount:confirmNotice',
   /**
    * The usage report (#1258): `({ from, to })`, days as `YYYY-MM-DD` or null
    * for an open side, answered with a `UsageReport` built from the history's
@@ -420,6 +426,8 @@ const PUSH_CHANNELS = Object.freeze({
    * `unresponsive`, `responsive` and `gone`.
    */
   HTML_PREVIEW_EVENT: 'htmlPreview:event',
+  // Every change of the ChatGPT account's status (#1449).
+  CHATGPT_ACCOUNT_STATUS: 'chatgptAccount:statusChanged',
   /**
    * "New File…" / "New Folder…" / "Rename…" in the context menu (#349): the
    * renderer opens the name field in the tree. Payloads { path, kind } — the

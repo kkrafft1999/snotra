@@ -582,6 +582,13 @@ initAppNotices({ api });
 // "Information" from the tree's context menu, in Snotra's own dialog (#849).
 initFileInfoDialog({ api });
 
+// "Manage usage" next to the input while the chat runs on the ChatGPT plan (#1449).
+document.getElementById('chat-plan-manage')?.addEventListener('click', (event) => {
+  event.preventDefault();
+  api.openExternal?.('https://chatgpt.com/settings/usage')
+    ?.catch?.((err) => console.error('[chat] Opening the usage page failed:', err));
+});
+
 const settingsModal = initSettingsModal({
   api,
   appStore,

@@ -347,6 +347,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
   describeModelPrices: (models) => ipcRenderer.invoke(REQ.MODEL_PRICES_DESCRIBE, models),
   setModelPriceOverride: (model, price) => ipcRenderer.invoke(REQ.MODEL_PRICES_SET_OVERRIDE, { model, price }),
   updateModelPrices: () => ipcRenderer.invoke(REQ.MODEL_PRICES_UPDATE),
+  // The ChatGPT account (#1449): status and sign-in only, never a token.
+  chatgptAccount: {
+    status: () => ipcRenderer.invoke(REQ.CHATGPT_ACCOUNT_STATUS),
+    signIn: () => ipcRenderer.invoke(REQ.CHATGPT_ACCOUNT_SIGN_IN),
+    cancel: () => ipcRenderer.invoke(REQ.CHATGPT_ACCOUNT_CANCEL),
+    signOut: () => ipcRenderer.invoke(REQ.CHATGPT_ACCOUNT_SIGN_OUT),
+    confirmNotice: () => ipcRenderer.invoke(REQ.CHATGPT_ACCOUNT_CONFIRM_NOTICE),
+    onStatus: (callback) => {
+      const listener = (_event, status) => callback(status);
+      ipcRenderer.on(PUSH.CHATGPT_ACCOUNT_STATUS, listener);
+      return () => ipcRenderer.removeListener(PUSH.CHATGPT_ACCOUNT_STATUS, listener);
+    },
+  },
   // The usage report (#1258): the renderer names the days, main adds up.
   getUsageReport: (period) => ipcRenderer.invoke(REQ.USAGE_REPORT, period),
 

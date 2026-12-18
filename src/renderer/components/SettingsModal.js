@@ -15,6 +15,7 @@ import { initSettingsHelp } from './SettingsHelp.js';
 import { initModelPricesSettings } from './ModelPricesSettings.js';
 import { initRemoteAccessSettings, initRemoteSectionVisibility } from './RemoteAccessSettings.js';
 import { initModelNameCombobox } from './ModelNameCombobox.js';
+import { initChatGptAccountRow } from './ChatGptAccountRow.js';
 import { accountName } from '../file-views/comment-author.js';
 
 /**
@@ -193,6 +194,18 @@ export function initSettingsModal(deps) {
   const providerStatus = document.getElementById('provider-status');
   const providerNotice = document.getElementById('provider-notice');
   const providerKeyRow = document.getElementById('provider-key-row');
+  // "ChatGPT (your plan)" signs in instead of taking a key (#1449). Once the
+  // account is there, its models are loaded without another click.
+  const chatgptAccountRow = initChatGptAccountRow({
+    api,
+    row: document.getElementById('provider-account-row'),
+    field: document.getElementById('provider-account-field'),
+    onSignedIn: () => {
+      if (findProviderView(selectProvider.value)?.form?.account === 'chatgpt') {
+        loadModelsForPopup().catch((err) => console.error('[settings] Loading the plan models failed:', err));
+      }
+    },
+  });
   const providerBaseUrlRow = document.getElementById('provider-baseurl-row');
   const inputApiKey = document.getElementById('input-api-key');
   const btnRemoveApiKey = document.getElementById('btn-remove-api-key');
@@ -833,7 +846,8 @@ export function initSettingsModal(deps) {
       // The tags are in the language of the interface, so no `lang` here (#310).
       const tags = [];
       if (p.isActiveChatProvider) tags.push(t('settings.models.provider.tag.active'));
-      if (p.configured) tags.push(t('settings.models.provider.tag.configured'));
+      // An account provider's state is its sign-in, shown in its own row (#1449).
+      if (p.configured && !p.form?.account) tags.push(t('settings.models.provider.tag.configured'));
       if (p.keyUnreadable) tags.push(t('settings.models.provider.tag.keyUnreadable'));
       if (p.form?.experimental) tags.push(t('settings.models.provider.tag.experimental'));
       opt.textContent = tags.length ? `${p.name} – ${tags.join(', ')}` : p.name;
@@ -1020,6 +1034,8 @@ export function initSettingsModal(deps) {
     // What using this provider means, said before anything runs (#428).
     providerNotice.textContent = form.notice || '';
     providerNotice.classList.toggle('hidden', !form.notice);
+    chatgptAccountRow.show(form.account === 'chatgpt')
+      .catch((err) => console.error('[settings] The ChatGPT account could not be read:', err));
 
     if (form.showDisplayName) {
       providerDisplayNameRow.classList.remove('hidden');
@@ -1240,7 +1256,7 @@ export function initSettingsModal(deps) {
         // Kein Key ist hier ein gueltiger Zustand und soll auch so dastehen.
         lines.push(t('settings.models.row.noKey'));
       }
-    } else if (pv.configured) {
+    } else if (pv.configured && !form.account) {
       lines.push(t('settings.models.row.configured'));
     }
     if (form.showExtraHeaders) {
@@ -2481,6 +2497,11 @@ export function initSettingsModal(deps) {
     }
     if (form.showBaseUrl && !baseUrl && !pv.baseUrl) {
       setModelStatus(t('addModel.needBaseUrl'), true);
+      return;
+    }
+    // The list comes from the account (#1449): sign in first.
+    if (form.account === 'chatgpt' && !chatgptAccountRow.isSignedIn()) {
+      setModelStatus(t('addModel.account.modelHint'), false);
       return;
     }
 

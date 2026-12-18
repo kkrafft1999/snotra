@@ -353,6 +353,10 @@ export function initChatModelPicker({
 
     syncChatTitle();
 
+    // A chat on the ChatGPT plan says so next to the input (#1449).
+    const planIndicator = document.getElementById('chat-plan-indicator');
+    if (planIndicator) planIndicator.hidden = !(target?.providerId === 'chatgpt' && isConfigured);
+
     // Model and level, no provider (#727): "gpt-6-luna · medium".
     const title = activePreset ? entryTitle(activePreset) : (target?.model || '');
     const { level } = reasoningState();
