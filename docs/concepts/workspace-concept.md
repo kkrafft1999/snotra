@@ -1,0 +1,362 @@
+# Workspaces
+
+Concept from 2026-12-18, tracked in
+[#1250](https://github.com/kkrafft1999/snotra/issues/1250). The decisions
+below were made by the owner, one question at a time; the implementation is
+split into the follow-up issues listed at the end. The screens are drawn in
+[`../ui-design/workspace-mockups.html`](../ui-design/workspace-mockups.html).
+
+A **workspace is a folder with everything you need to work in it**: the data,
+the tools and skills that work on it, the connections to the outside it needs,
+and how freely Snotra acts there. You set a workspace up once and then work in
+it. What you need in every folder you bring along as the **base kit**.
+
+The picture is a room. It has to carry through the whole experience: you open
+a folder and you are *in* a workspace, you see what it has and what it lacks,
+and you set it up where you see it — not in a dialog somewhere else.
+
+## Starting point (checked 2026-12-18, `main` at `580c0b78`)
+
+Half of a workspace exists already; the other half is global, and nothing
+shows the whole.
+
+| Setting | Scope today | Where it lives | Set in |
+| ------- | ----------- | -------------- | ------ |
+| Default mode | per workspace (#413) | `tool-policy.json` `workspaceModes` (signed) | *Tools › Autonomy*, mode pill |
+| Sandbox off | per workspace (#357), default for new ones (#1119) | `tool-policy.json` `unsandboxedWorkspaces` | *Tools › Security* |
+| Kept hosts | per workspace and all (#946) | `tool-policy.json` `workspaceHosts`, `globalHosts` | *Tools › Security*, approval card |
+| Program allowances | per workspace and all (#1119) | `tool-policy.json` `workspaceProgramAllowances`, `programAllowances` | *Tools › Security* |
+| Outside folders, read or write | per workspace and all (#1461, #1519) | `tool-policy.json` `workspaceReadFolders`, `globalReadFolders` | *Tools › Security*, approval card |
+| Environment variables | on a program allowance only (#1554) | inside the allowance | allowance dialog |
+| Allow and deny rules | global and per workspace, deny wins | `tool-policy.json` `globalRules`, `workspaceRules` | *Tools › Autonomy* |
+| Sensitive path patterns | global | `tool-policy.json` | *Tools › Autonomy* |
+| Tool switches, incl. MCP tools and `read_chats` | **global only** | `ui-preferences.json` `disabledTools` | *Tools › Autonomy* |
+| MCP servers | **global only**, never read from the folder | `mcp-servers.json` | *Tools › Setup* |
+| Python interpreter | **global only** | `ui-preferences.json` `pythonInterpreterPath` | *Tools › Setup* |
+| Web search, image model | global | `web-search-config.json`, `ui-preferences.json` | *Tools › Setup* |
+| Phone access | per workspace (#1195) | `remote-release.json` (encrypted) | *Tools › Security* |
+| Skills on/off | global list for own skills, per folder for folder skills (#576) | `ui-preferences.json` `activeSkills`, `activeWorkspaceSkills` | *Knowledge › Procedures* |
+| Memory, rules, `AGENTS.md` | files per folder, **switches global** | `ui-preferences.json` `memoryWorkspaceEnabled` … | *Knowledge* |
+| Default model | per chat, last choice carries on | chat history | model pill |
+| System prompt, tool rounds, look | global | `ui-preferences.json` | *General* |
+
+What this adds up to:
+
+- **Four places, no answer.** A workspace's setup is spread over *Tools ›
+  Autonomy*, *› Security*, *› Setup* and *Knowledge*. Only *Security* has a
+  workspace selector; several rows on the others show a global value.
+- **Three German names.** *Ordner* in the menu, *Workspace* in the settings,
+  *Arbeitsbereich* as the manual chapter.
+- **Nothing travels.** Everything is keyed by the folder's path in the
+  profile. A moved folder shows up as *folder missing*; a colleague opening the
+  same OneDrive or Git folder starts from zero.
+- **A hole in the wall.** `read_chats` (#1569) reads the chats of every folder
+  behind one global switch.
+- **No per-folder brake on knowledge.** A folder whose `AGENTS.md` you don't
+  want leaves only the switch for all folders.
+
+Inside the folder Snotra only ever reads instructions — `AGENTS.md` and
+`.agents/` (skills, rules, memory) — never permissions. `.mcp.json` and
+`.claude/` are not read. This concept keeps that rule.
+
+## Decisions
+
+| # | Question | Decision |
+| - | -------- | -------- |
+| 1 | Where a workspace's setup lives | **What it needs** in the folder, **what it may** with the user |
+| 2 | How global and workspace combine | **Base kit plus workspace**: a workspace adds items or leaves base-kit items out; no tri-state, no named profiles |
+| 3 | Where the workspace lives in the window | A **workspace page** in the centre pane, the chat stays beside it |
+| 4 | The German name | **Arbeitsraum**, short **Raum**; *Ordner* stays for the folder on disk |
+| 5 | What happens on first open | A **welcome with suggestions**, always skippable |
+| 6 | What else becomes per workspace | **All four**: Python interpreter, default model, knowledge switches, reading other workspaces' chats |
+| 7 | Where the setup list lives | **`.agents/workspace.json`** |
+| 8 | The order of building | **Visibility first**: the page shows everything before behaviour changes |
+
+The sections below spell each one out, with the options that were turned
+down.
+
+## 1. Five areas
+
+Every workspace is described in the same five areas, on its page and in this
+document:
+
+| Area | German | Holds |
+| ---- | ------ | ----- |
+| *Data* | *Daten* | The folder; folders outside it that may be read or written |
+| *Tools* | *Werkzeuge* | Built-in tools, MCP servers, programs with more leeway, environment variables, the Python interpreter |
+| *Knowledge* | *Wissen* | Skills, rules, `AGENTS.md`, memory, and whether each is on here |
+| *Connections* | *Verbindungen* | Hosts commands may reach; reading other workspaces' chats |
+| *Working mode* | *Arbeitsweise* | Default mode, sandbox, phone access, default model |
+
+## 2. Two layers: base kit and workspace
+
+Every item has exactly one home, and every row says which.
+
+- **Base kit** — *Settings › All workspaces*. What is on in every workspace.
+- **Workspace** — the workspace page. What this workspace adds, and what it
+  leaves out.
+- **Effective** — base kit plus additions minus what is left out. That is what
+  the model is offered **and** what is checked when a call runs.
+
+The rules:
+
+1. **One home per item.** On the workspace page each row carries a chip:
+   *Everywhere* (*Überall*) or *Only here* (*Nur hier*).
+2. **Leave out, don't change.** A workspace can switch a base-kit item off for
+   itself — *Off here* (*Hier aus*), e.g. web search in a confidential
+   project. It cannot change the item: keys, command and settings of a tool
+   stay in one place. An MCP server is set up once (command, environment,
+   secrets); per workspace only its availability changes.
+3. **Blocks apply everywhere.** A global deny rule or block holds in every
+   workspace, as today.
+4. **Grants add up; for values the narrower layer wins.** Hosts, folders and
+   programs from both layers apply together. For environment variables the
+   order is allowance over workspace over global (#1560).
+5. **New things belong to the workspace.** What you set up in a workspace, or
+   grant on a card "for this workspace", stays there. It reaches the base kit
+   only when you promote it — *Make available everywhere*, as *Make global*
+   does for skills today (#764).
+
+**Turned down:** a tri-state switch per row (*As everywhere / On / Off*) —
+powerful, but every row has three states and reads like a puzzle; and named
+profiles assigned to workspaces ("Coding", "Writing") — a third layer where
+one change moves many workspaces at once. Profiles survive only as a copy when
+a workspace is created: *Set up like …* (section 5).
+
+## 3. What the folder carries, and what the user carries
+
+"Everything hangs on the folder" holds as long as the folder only says **what
+it needs**. Whether it **may** have it is the user's decision, stored in the
+profile.
+
+| In the folder: the setup list | With the user: the grants |
+| ----------------------------- | ------------------------- |
+| `.agents/workspace.json`, travels with Git, OneDrive and every copy | signed `tool-policy.json` and the key store, stays on this computer |
+| Workspace id, name, purpose | Which entries of the list were accepted, with a hash of the list |
+| Tools, MCP servers and skills it needs — **by name** | Hosts, programs, outside folders, variables |
+| Hosts, programs and outside folders it needs — **each with a reason** | Sandbox off, Auto mode, phone access — only here, never in a list |
+| A suggested default mode (never *Auto*) | MCP connections, keys and tokens |
+| Next to it, as today: skills, rules, memory, `AGENTS.md` | What the workspace leaves out |
+
+**Why not everything in the folder?** A folder can come from anywhere: a Git
+clone, a share, a download. A grant inside it would let a foreign repository
+give itself network access. So the list asks; only the user grants, and only
+what they have seen. **Why not everything in the profile, as today?** Then a
+workspace cannot be shared, and moving a folder loses its setup.
+
+A sketch of the list — the format is settled in
+[#1584](https://github.com/kkrafft1999/snotra/issues/1584):
+
+```json
+{
+  "version": 1,
+  "id": "ws_3f9c2a71",
+  "name": "customer-portal",
+  "purpose": "Frontend and merge requests in GitLab",
+  "needs": {
+    "tools": ["shell_execute", "run_python"],
+    "mcpServers": [{ "name": "GitLab", "reason": "Issues and merge requests" }],
+    "skills": ["meeting-protocol", "mr-review"],
+    "hosts": [{ "host": "gitlab.example.com", "reason": "glab and git push" }],
+    "programs": [{ "program": "glab", "hosts": ["gitlab.example.com"], "reason": "Create merge requests" }],
+    "folders": [{ "path": "../shared/styleguide", "access": "read", "reason": "Colours and fonts" }],
+    "defaultMode": "smart"
+  }
+}
+```
+
+- **Accepting.** Opening a folder with a new or changed list shows the
+  acceptance dialog (section 5). Accepted entries become ordinary grants in
+  the signed policy, with the native receipt (#980).
+- **Changes.** After a `git pull` that changes the list, the dialog shows only
+  what was added or widened.
+- **No list, no change.** A folder without `workspace.json` is a workspace
+  with the base kit, exactly as today. The list comes into being when the user
+  ticks *Also add to the setup list* (section 6).
+- **Moving.** The id lets Snotra recognise a workspace under a new path and
+  *offer* to carry its grants over. It asks, because an id can be copied.
+- **Location.** `.agents/` already holds everything a folder hands to Snotra
+  (skills, rules, memory, the planned hooks). **Turned down:** a separate
+  `.snotra/` folder (a second hidden folder) and a visible
+  `workspace.snotra.json` at the top (clutters foreign repositories).
+
+**Turned down:** everything in the profile (today; nothing travels) and
+everything in the folder (incompatible with the security model).
+
+## 4. The workspace page
+
+Clicking the workspace's name at the top of the tree opens its page in the
+centre pane, where a file would otherwise be shown. The chat stays beside it,
+so you can ask while you set up ("What is this workspace still missing?").
+
+- **Header:** name, path, the setup list it came from and when it was
+  accepted.
+- **What is missing comes first** — one line per gap, with the way to close
+  it ("`glab` is not installed on this computer — how to install it").
+- **The five areas**, each folded to a one-line summary, unfolded to rows.
+- **A row** shows icon, name and a short description, the scope chip
+  (*Everywhere*, *Only here*, *Off here*), the state (*on*, *off*, *ready*,
+  *not installed*, *key missing*) and a menu (*Off here*, *Remove*, *Make
+  available everywhere*). Each area ends in *Add …*.
+- **The composer** gets a workspace pill next to model and mode; it names the
+  workspace and opens the page.
+- **The switcher** becomes the workspace switcher: each workspace with its
+  path and whether it is *ready*, has something *missing*, or its *folder is
+  missing* (with *Find …*). Below: *Open a folder as a workspace …*, the open
+  workspace's page, and *All workspaces at a glance*.
+- **Settings shrink** to what is app-wide plus the base kit: *Models*, *All
+  workspaces*, *Setup* (keys, MCP connections), *General*. Nothing per
+  workspace is set in Settings any more.
+
+**Turned down:** Settings with a *This workspace | All workspaces* switch on
+every page — the least to build, but the workspace stays split over four pages
+behind a dialog, and the picture of being *in* a room does not carry; and a
+dedicated workspace dialog over the window — focused, but it hides folder and
+chat.
+
+## 5. Arriving
+
+Nothing blocks: *Just start* is always there, and what is missing can be added
+later.
+
+**A folder without a setup list** opens with a **welcome** in the centre pane,
+once:
+
+- *Already there* — what the base kit brings.
+- *Suggested for this folder* — from simple rules, **not from the model** (no
+  cost, nothing leaves the computer): file types (Word files → a docx skill
+  the user has), `AGENTS.md` naming a folder outside, `.gitlab-ci.yml` →
+  GitLab, a shared OneDrive library → suggest *Ask every time*. Each with a
+  reason, nothing taken over without a click.
+- *Set up like …* — copies another workspace's own items; grants are not
+  copied silently but come up one by one.
+- Buttons: *Take over N suggestions*, *Set up myself …*, *Just start*. The
+  welcome can be brought back from the workspace page.
+
+**A folder with a setup list** — from a colleague, or after a `git pull` —
+opens the **acceptance dialog**, in four groups and in this order:
+
+1. *Already there* — nothing to do.
+2. *Needs your approval* — hosts, programs, outside folders; each with the
+   list's reason and what the grant allows. Entries outside the folder are not
+   preselected.
+3. *Needs you* — e.g. an MCP server the user has not set up; the list names
+   it, the user sets it up.
+4. *Not taken over* — what no list may ask for: sandbox off, *Auto*, phone
+   access. Shown, so nothing is silently dropped.
+
+*Later* keeps the folder usable; approvals then come as cards in the chat.
+
+**Turned down:** a mandatory step-by-step assistant (thorough, but in the way
+when you only want to look something up) and nothing at all (no friction, but
+the room never becomes visible).
+
+## 6. Setting up on the way
+
+Most workspaces grow in the chat, not in a dialog. The approval card's
+*Always for this workspace* (#1471) becomes *Always in this workspace*, and
+afterwards the chat says where the grant went: "`glab` with
+`gitlab.example.com` is now part of *customer-portal* — *Show workspace page*
+· *Undo*". Below it a tick: *Also add to the setup list* — then everyone who
+opens the folder is asked whether to grant it. Granting and sharing stay two
+separate decisions.
+
+## 7. All workspaces at a glance
+
+*Settings › All workspaces* has two views: the base kit, and an **overview**
+— tools, MCP servers, skills and connections as rows, the base kit and every
+workspace as columns, each cell showing *on*, *only here*, *off here*, *not
+installed* or nothing, and switchable in place. A workspace's column header
+opens its page. The overview answers #1250's question "which tool is available
+in which workspace?"; it shows, the workspace page stays where a workspace is
+set up.
+
+## 8. Four more settings per workspace
+
+| Setting | Per workspace | Notes |
+| ------- | ------------- | ----- |
+| Python interpreter | a path, `./` for one inside the folder | a project's `.venv` runs with its own packages |
+| Default model | used for a new chat in the workspace | a choice in the chat still wins |
+| Memory, rules, `AGENTS.md` | on or off for this workspace | the global switches become the base kit |
+| Reading other workspaces' chats | a *Connection*, off unless the workspace has it | `search_chats` stays inside the open folder |
+
+**Migration:** existing workspaces take today's global value, so nothing
+changes on update. The same holds for every per-workspace setting this
+concept adds: today's global values become the base kit, and nothing a user
+switched off comes back on.
+
+## 9. Security
+
+The rules are mostly in the code already; the concept makes them explicit for
+workspaces and adds the invariants from #1250.
+
+- **A setup list grants nothing.** It asks. Every grant is a click by the
+  user, with a receipt, stored in the signed policy.
+- **Sandbox off, *Auto* and phone access are never in a list.** If a list
+  contains them, the dialog shows them under *Not taken over*.
+- **Keys and MCP commands are never in the folder.** A list names an MCP
+  server by name only.
+- **The list is protected like knowledge files.** When Snotra wants to change
+  `.agents/workspace.json` it asks in every mode (#1319); the sandbox keeps it
+  unwritable for commands.
+- **Global blocks hold in every workspace.** Deny wins.
+- **Off here is a block, not a hiding place.** A tool that is off in a
+  workspace is refused when it runs, not only left out of the list the model
+  sees. Permissions are evaluated immediately before execution.
+- **A workspace switch separates cleanly.** Pending approvals expire; an
+  approval from workspace A never authorises a call in workspace B. Running
+  calls get a cancellation request where supported, stay bound to their
+  workspace and session, and never deliver a result into the new workspace.
+  MCP servers not available in the new workspace are disconnected. Each case
+  gets a test: switching during approval, while queued, while running.
+- **A copied id carries nothing.** Grants move to a new path only after the
+  user confirms.
+
+## 10. Names
+
+| English (source) | German | Meaning |
+| ---------------- | ------ | ------- |
+| workspace | Arbeitsraum, short Raum | a folder with its setup |
+| folder | Ordner | the thing on disk |
+| base kit / *All workspaces* | Grundausstattung / *Alle Räume* | what is on everywhere |
+| workspace page | Raumseite | where a workspace is seen and set up |
+| *Everywhere* | *Überall* | from the base kit |
+| *Only here* | *Nur hier* | added by this workspace |
+| *Off here* | *Hier aus* | left out by this workspace |
+| setup list | Einrichtungsliste | `.agents/workspace.json` |
+| *Always in this workspace* | *Immer in diesem Raum* | the approval card's lasting grant |
+| *Set up like …* | *Einrichten wie …* | copy another workspace's items |
+
+English stays *workspace* everywhere. In German *Workspace* and
+*Arbeitsbereich* disappear from the UI and the manual
+([#1580](https://github.com/kkrafft1999/snotra/issues/1580)).
+
+## What this concept leaves out
+
+- **The workspace agent.** A workspace offering an agent, through which alone
+  it can be changed from outside, builds on this concept and is a concept of
+  its own: [#1586](https://github.com/kkrafft1999/snotra/issues/1586).
+- **Several people in one workspace at the same time** —
+  [#1357](https://github.com/kkrafft1999/snotra/issues/1357).
+- **The phone** shows the open workspace's name today; whether it shows or
+  changes any of the setup is left to the remote epic (#1081).
+
+## Follow-up issues
+
+Built in this order — visibility first, each step releasable on its own:
+
+| Step | Issue | What |
+| ---- | ----- | ---- |
+| 1 | [#1579](https://github.com/kkrafft1999/snotra/issues/1579) | Workspace page, read-only; workspace pill; readiness in the switcher |
+| 1 | [#1580](https://github.com/kkrafft1999/snotra/issues/1580) | German name *Arbeitsraum* in UI and manual |
+| 2 | [#1581](https://github.com/kkrafft1999/snotra/issues/1581) | Tools, MCP servers and skills per workspace; switch invariants |
+| 2 | [#1582](https://github.com/kkrafft1999/snotra/issues/1582) | Interpreter, default model, knowledge switches, other workspaces' chats per workspace |
+| 3 | [#1583](https://github.com/kkrafft1999/snotra/issues/1583) | Set up on the workspace page; Settings shrink; overview |
+| 4 | [#1584](https://github.com/kkrafft1999/snotra/issues/1584) | Setup list `.agents/workspace.json` and acceptance dialog |
+| 5 | [#1585](https://github.com/kkrafft1999/snotra/issues/1585) | Welcome, *Set up like …*, moved folders |
+| — | [#1586](https://github.com/kkrafft1999/snotra/issues/1586) | Concept: the workspace agent |
+
+Related and already open: [#1560](https://github.com/kkrafft1999/snotra/issues/1560)
+(environment variables per workspace) follows the precedence in section 2;
+[#928](https://github.com/kkrafft1999/snotra/issues/928) (trust for workspace
+hooks) uses the same rule that a folder asks and the user grants.

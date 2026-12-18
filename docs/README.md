@@ -31,6 +31,9 @@ every one of them started as an issue.
   per chat, for the usage report.
 - [`web-search-concept.md`](./concepts/web-search-concept.md) — web search as a
   core tool with an exchangeable provider.
+- [`workspace-concept.md`](./concepts/workspace-concept.md) — a workspace as a
+  folder with everything needed to work in it: a base kit for every workspace,
+  a workspace page, and a setup list the folder carries.
 
 ## [`security/`](./security/) — what the agent may do
 
@@ -72,6 +75,10 @@ every one of them started as an issue.
 
 HTML mockups that a UI decision was made on. They show the state at the time of
 the decision, not the current app.
+
+- [`workspace-mockups.html`](./ui-design/workspace-mockups.html) — the screens
+  of the workspace concept: workspace page, switcher, arriving, setup list,
+  approval card, overview of all workspaces.
 
 ## Where a new document goes
 
