@@ -79,7 +79,7 @@ Nothing to set up. `read_chats` is on by default; you can switch it off under *S
 2. Before each call a card asks you: *Snotra wants to read chats of other folders*. Under *What is read* it shows the folders and the time range. Allow it once, or for the rest of the chat; in *Auto* mode it does not ask.
 3. The model lists the folders with the time of their last chat, lists the chats of the range with title, folder and date, and reads the ones it needs.
 
-[since 1.39] Every time the model gets is in your local time. When it reads a chat, each message comes with the time it was written — your question with the moment you sent it, the answer with the moment it was finished — so it can tell what you did on Tuesday afternoon. Chats from before 1.39 only have the time of their last activity.
+[since 1.38.3] Every time the model gets is in your local time. When it reads a chat, each message comes with the time it was written — your question with the moment you sent it, the answer with the moment it was finished — so it can tell what you did on Tuesday afternoon. Chats from before 1.38.3 only have the time of their last activity.
 
 The rules of `search_chats` hold here as well, except for the first:
 
