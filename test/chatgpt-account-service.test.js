@@ -166,7 +166,8 @@ test('sign-in: dynamic registration, PKCE, checked ID token, encrypted storage',
   assert.ok(!raw.includes('access-1') && !raw.includes('refresh-1'));
   const stored = JSON.parse(raw);
   assert.equal(stored.clientId, 'oaiapp_issued');
-  assert.equal((fs.statSync(filePath).mode & 0o777), 0o600);
+  // Windows has no POSIX modes; the file reports 0o666 there.
+  if (process.platform !== 'win32') assert.equal((fs.statSync(filePath).mode & 0o777), 0o600);
 
   assert.equal(await service.getAccessToken(), 'access-1');
   assert.deepEqual(await service.readSecretValues(), ['access-1', 'refresh-1']);
