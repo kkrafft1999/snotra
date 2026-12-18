@@ -241,6 +241,8 @@ function createConversationService({ engine, history, describeError = (error) =>
     const stored = await history.load(chatId);
     /** @type {ChatMessage} */
     const question = { role: 'user', content: typeof message?.content === 'string' ? message.content : '' };
+    // When it arrived (#1576): `read_chats` places a message by it.
+    question.at = turn.startedAt;
     if (Array.isArray(message?.attachments) && message.attachments.length > 0) question.attachments = message.attachments;
     const origin = normalizeMessageOrigin(message?.origin);
     if (origin) question.origin = origin;
@@ -331,11 +333,12 @@ function createConversationService({ engine, history, describeError = (error) =>
     }
     // Wall-clock time until the run ended (#1254), approval waits included;
     // the saves after it are not part of the answer.
-    const durationMs = Math.max(0, now() - turn.startedAt);
+    const settledAt = now();
+    const durationMs = Math.max(0, settledAt - turn.startedAt);
     await writing;
     const chatCost = await addTurnCost(chatId, result);
     if (!turn.abandoned) {
-      const settled = settleTurn(asked, answer, result, { describeError, stopped: turn.stopped, durationMs });
+      const settled = settleTurn(asked, answer, result, { describeError, stopped: turn.stopped, durationMs, settledAt });
       const usage = result && typeof result === 'object' ? ('contextUsage' in result && result.contextUsage) || result.usage : null;
       // The breakdown belongs to exactly this usage (#174, #1565): a turn that
       // brought a usage brings its breakdown or none, and one that brought no

@@ -81,6 +81,7 @@ const { normalizeMessageOrigin } = require('../../shared/contracts/remote/messag
  * @property {string} content
  * @property {import('../../shared/contracts/attachments').StoredImageAttachment[]} [attachments]
  * @property {{ kind: string, client: string }} [origin]  written from the phone (#1197); absent for the window
+ * @property {number} [at]  when the question arrived, epoch ms (#1576); absent in chats from before
  */
 
 /**
@@ -93,6 +94,7 @@ const { normalizeMessageOrigin } = require('../../shared/contracts/remote/messag
  * @property {string} [reasoningText]
  * @property {number} [durationMs]  how long the turn took, on its last message (#1254)
  * @property {true} [stopped]  the turn was stopped before it answered (#1254)
+ * @property {number} [at]  when the turn settled, epoch ms (#1576); absent in chats from before
  */
 
 /** @typedef {StoredUserMessage | StoredAssistantMessage} StoredMessage */
@@ -110,6 +112,7 @@ const { normalizeMessageOrigin } = require('../../shared/contracts/remote/messag
  * @property {true} [interrupted]
  * @property {number} [durationMs]
  * @property {true} [stopped]
+ * @property {number} [at]
  */
 
 /** @typedef {StoredUserMessage | LoadedAssistantMessage} LoadedMessage */
@@ -469,14 +472,28 @@ function sanitizeToolTraceForStore(raw) {
 }
 
 /**
- * How long a turn took and whether it was stopped (#1254). A turn cut off
+ * When a message was written (#1576): a time in epoch ms, kept as it came.
+ * A chat from before has none and stays without.
+ *
+ * @param {Record<string, unknown>} from
+ * @param {{ at?: number }} row
+ */
+function copyMessageTime(from, row) {
+  const at = from.at;
+  if (typeof at === 'number' && Number.isFinite(at) && at > 0) row.at = Math.round(at);
+}
+
+/**
+ * How long a turn took and whether it was stopped (#1254), and when it
+ * settled (#1576). A turn cut off
  * mid-run never got its duration; a chat from before has none and loads as it
  * was.
  *
  * @param {Record<string, unknown>} from
- * @param {{ durationMs?: number, stopped?: true }} row
+ * @param {{ durationMs?: number, stopped?: true, at?: number }} row
  */
 function copyTurnDuration(from, row) {
+  copyMessageTime(from, row);
   const ms = from.durationMs;
   if (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0) row.durationMs = Math.round(ms);
   if (from.stopped === true) row.stopped = true;
@@ -535,6 +552,7 @@ function sanitizeChatMessagesForStore(raw) {
       if (attachments.length) row.attachments = attachments;
       const origin = normalizeMessageOrigin(m.origin);
       if (origin) row.origin = origin;
+      copyMessageTime(m, row);
       out.push(row);
       continue;
     }
@@ -614,6 +632,7 @@ function normalizeLoadedMessages(raw, toolCategoryOf = null) {
         // Where it was written (#1197); a chat from before has none and loads as it was.
         const origin = normalizeMessageOrigin(m.origin);
         if (origin) row.origin = origin;
+        copyMessageTime(m, row);
         return row;
       }
       const toolTrace = Array.isArray(m.toolTrace)

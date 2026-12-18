@@ -384,6 +384,40 @@ test('an answered turn carries how long it took, in the reply and in the stored 
   assert.equal(answer.stopped, undefined);
 });
 
+test('every message carries when it was written: the question when it came, the answer when it settled (#1576)', async (t) => {
+  const clock = fakeClock(Date.UTC(2026, 11, 4, 13, 2));
+  const { chatHistory, turn } = await setup(t, [async () => { clock.at += 5 * 60_000; return text('Done.'); }, text('Title')], { now: clock.now });
+  await turn('stamped', { content: 'Hi' });
+  const [question, answer] = (await chatHistory.load('stamped')).messages;
+  assert.equal(question.at, Date.UTC(2026, 11, 4, 13, 2));
+  assert.equal(answer.at, Date.UTC(2026, 11, 4, 13, 7));
+  clock.at += 60_000;
+  await turn('stamped', { content: 'Again' });
+  const messages = (await chatHistory.load('stamped')).messages;
+  assert.deepEqual(messages.map((message) => message.at), [
+    Date.UTC(2026, 11, 4, 13, 2), Date.UTC(2026, 11, 4, 13, 7),
+    Date.UTC(2026, 11, 4, 13, 8), Date.UTC(2026, 11, 4, 13, 8),
+  ], 'earlier messages keep their time');
+});
+
+test('the failed turn stamps its error, and the time never reaches the model (#1576)', async (t) => {
+  const clock = fakeClock(Date.UTC(2026, 11, 4, 13, 2));
+  /** @type {any[]} */
+  const seen = [];
+  const { chatHistory, turn } = await setup(t, [
+    async () => { clock.at += 1_000; return text('First.'); },
+    text('Title'),
+    async (params) => { seen.push(...params.messages); clock.at += 1_000; return { error: 'boom', code: 'api' }; },
+  ], { now: clock.now });
+  await turn('stamped-error', { content: 'Hi' });
+  await turn('stamped-error', { content: 'Again' });
+  const messages = (await chatHistory.load('stamped-error')).messages;
+  assert.equal(messages[3].isError, true);
+  assert.equal(messages[3].at, Date.UTC(2026, 11, 4, 13, 2) + 2_000);
+  assert.ok(seen.length >= 3);
+  assert.ok(seen.every((message) => !('at' in message)), 'the model sees role and content, no time');
+});
+
 test('a stopped turn says so, with the time until the stop took effect (#1254)', async (t) => {
   const clock = fakeClock();
   let release;

@@ -181,11 +181,17 @@ function finish(answer) {
  * @param {ChatMessage[]} history
  * @param {TurnAnswer} answer
  * @param {any} result  the engine's result
- * @param {{ describeError: (error: unknown) => string, stopped?: boolean, durationMs?: number }} options
+ * Every message the turn adds carries when it was written (#1576): `settledAt`,
+ * the moment the run ended.
+ *
+ * @param {{ describeError: (error: unknown) => string, stopped?: boolean, durationMs?: number, settledAt?: number }} options
  * @returns {ChatMessage[]}
  */
-function settleTurn(history, answer, result, { describeError, stopped = false, durationMs }) {
+function settleTurn(history, answer, result, { describeError, stopped = false, durationMs, settledAt }) {
   const settled = settleMessages(history, answer, result, { describeError, stopped });
+  if (Number.isFinite(settledAt) && /** @type {number} */ (settledAt) > 0) {
+    for (const message of settled.slice(history.length)) message.at = settledAt;
+  }
   const last = settled[settled.length - 1];
   if (last === answer && (stopped || result?.cancelled)) answer.stopped = true;
   if (settled.length > history.length && Number.isFinite(durationMs) && /** @type {number} */ (durationMs) >= 0) {

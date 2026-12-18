@@ -59,7 +59,7 @@ const NOT_FOUND_ANYWHERE = 'There is no chat with this reference. Take `chat` fr
  * @typedef {import('../ports/chat-history-store-port').ChatHistoryStorePort} ChatHistoryStorePort
  * @typedef {import('./chat-history-normalization').SessionMeta} SessionMeta
  * @typedef {import('../../application/ports/chat-search-port').ChatSearchScope} ChatSearchScope
- * @typedef {{ index: number, role: string, text: string }} ChatLine
+ * @typedef {{ index: number, role: string, text: string, at?: string }} ChatLine
  */
 
 /**
@@ -93,10 +93,12 @@ function chatLines(messages) {
   const lines = [];
   for (const message of messages) {
     if (!message || typeof message !== 'object') continue;
-    const { role, content, isError } = /** @type {Record<string, unknown>} */ (message);
+    const { role, content, isError, at } = /** @type {Record<string, unknown>} */ (message);
     if ((role !== 'user' && role !== 'assistant') || isError === true) continue;
     if (typeof content !== 'string' || !content.trim()) continue;
-    lines.push({ index: lines.length, role, text: content });
+    // When it was written (#1576); a chat from before has no time per message.
+    const time = localTime(at);
+    lines.push({ index: lines.length, role, ...(time ? { at: time } : {}), text: content });
   }
   return lines;
 }
@@ -135,7 +137,28 @@ function titleOf(meta) {
 
 /** @param {SessionMeta} meta */
 function dateOf(meta) {
-  return Number.isFinite(meta.updatedAt) && meta.updatedAt > 0 ? new Date(meta.updatedAt).toISOString() : null;
+  return localTime(meta.updatedAt);
+}
+
+/**
+ * A moment in the user's local time, with its offset (#1576):
+ * `2026-12-17T14:05:00+01:00`. The model reads the user's clock directly —
+ * `since` and `until` are local too — and the offset keeps it unambiguous.
+ * `null` for no time.
+ *
+ * @param {unknown} ms  epoch milliseconds
+ * @returns {string|null}
+ */
+function localTime(ms) {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return null;
+  const date = new Date(ms);
+  const two = (/** @type {number} */ n) => String(n).padStart(2, '0');
+  const offset = -date.getTimezoneOffset();
+  const sign = offset >= 0 ? '+' : '-';
+  const abs = Math.abs(offset);
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
+    + `T${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`
+    + `${sign}${two(Math.floor(abs / 60))}:${two(abs % 60)}`;
 }
 
 /**
@@ -294,10 +317,13 @@ function createChatSearchService({ chatHistoryStore, describeModel, log = consol
         break;
       }
     }
+    // The chat's first message with a time: when it began, as far as known.
+    const started = lines.find((line) => line.at)?.at;
     return {
       chat: meta.id,
       title: titleOf(meta),
       ...(withFolder ? folderOf(meta) : {}),
+      ...(started ? { started } : {}),
       date: dateOf(meta),
       total: lines.length,
       messages: out,
@@ -339,7 +365,7 @@ function createChatSearchService({ chatHistoryStore, describeModel, log = consol
     }
     const list = [...byFolder.values()]
       .sort((a, b) => b.lastChat - a.lastChat)
-      .map((entry) => ({ ...entry, lastChat: entry.lastChat > 0 ? new Date(entry.lastChat).toISOString() : null }));
+      .map((entry) => ({ ...entry, lastChat: localTime(entry.lastChat) }));
     return {
       folders: list,
       ...rangeFields(found.range),
@@ -480,8 +506,8 @@ function inRange(at, range) {
 /** @param {TimeRange} range */
 function rangeFields(range) {
   return {
-    ...(range.since !== null ? { since: new Date(range.since).toISOString() } : {}),
-    ...(range.until !== null ? { until: new Date(range.until).toISOString() } : {}),
+    ...(range.since !== null ? { since: localTime(range.since) } : {}),
+    ...(range.until !== null ? { until: localTime(range.until) } : {}),
   };
 }
 
@@ -497,4 +523,4 @@ function folderOf(meta) {
   return { folder: root, name: root ? folderName(root) : '(no folder)' };
 }
 
-module.exports = { createChatSearchService, queryWords, timeRange, CHAT_SEARCH_LIMITS: LIMITS };
+module.exports = { createChatSearchService, queryWords, timeRange, localTime, CHAT_SEARCH_LIMITS: LIMITS };
