@@ -135,9 +135,9 @@ export function initTokenBreakdownPanel({
   // True while render() rebuilds the panel: the focused node goes away for a
   // moment, and that is no "focus left the panel".
   let rendering = false;
-  // Welche Gruppen aufgeklappt sind. Lebt so lange wie die Fläche selbst,
-  // damit ein Blick auf die Skills nicht nach jeder Antwort neu erarbeitet
-  // werden muss.
+  // Which groups are expanded. Kept across redraws while the panel is open,
+  // so a new answer does not fold a group under the reader; cleared on every
+  // open, so the panel always starts compact with the budget in view (#1575).
   const expandedGroups = new Set();
 
   function isOpen() {
@@ -180,9 +180,9 @@ export function initTokenBreakdownPanel({
    * Eine Gruppe: Summe immer sichtbar, Einzelposten erst auf Klick.
    *
    * Zugeklappt ist der Ausgangszustand — die erste Frage lautet „wo geht der
-   * Platz hin", nicht „welcher Skill genau". Wer aufklappt, bleibt aufgeklappt:
-   * `expandedGroups` überlebt das Neuzeichnen nach einer neuen Antwort und das
-   * Schließen der Fläche, sonst müsste man nach jeder Anfrage wieder klicken.
+   * Platz hin", nicht „welcher Skill genau". Wer aufklappt, bleibt aufgeklappt,
+   * solange die Fläche offen ist: `expandedGroups` überlebt das Neuzeichnen
+   * nach einer neuen Antwort. Beim nächsten Öffnen ist wieder alles zu (#1575).
    */
   function renderGroup(group) {
     const item = el('li', 'token-breakdown__group');
@@ -298,13 +298,19 @@ export function initTokenBreakdownPanel({
       );
     }
 
+    // The budget sits on top, before the breakdown (#1575): it is the one
+    // thing to change here, and it should not take scrolling to reach. The
+    // counter's fill when the caller gives one: the last request against the
+    // step chosen since (#1565). Without one, the last request's own.
+    const fill = state && 'fill' in state ? normalizeContextBudget(state.fill) : breakdown?.budget ?? null;
+    // The budget can be set before the first request as well — that is when
+    // a long session is worth preparing for (#1555).
+    panel.appendChild(renderBudget(fill, state?.budget));
+
     if (!breakdown) {
       renderEmpty(
         usage.prompt > 0 ? t('context.empty.noBreakdown') : t('context.empty.noRequest')
       );
-      // The budget can be set before the first request as well — that is when
-      // a long session is worth preparing for (#1555).
-      panel.appendChild(renderBudget(null, state?.budget));
       return;
     }
 
@@ -320,11 +326,6 @@ export function initTokenBreakdownPanel({
         breakdown.scaled ? t('context.note.scaled') : t('context.note.estimated')
       )
     );
-
-    // The counter's fill when the caller gives one: the last request against
-    // the step chosen since (#1565). Without one, the last request's own.
-    const fill = state && 'fill' in state ? normalizeContextBudget(state.fill) : breakdown.budget;
-    panel.appendChild(renderBudget(fill, state?.budget));
   }
 
   /**
@@ -430,6 +431,7 @@ export function initTokenBreakdownPanel({
   function openPanel() {
     if (open) return;
     open = true;
+    expandedGroups.clear();
     render();
     panel.classList.remove('hidden');
     trigger?.setAttribute('aria-expanded', 'true');

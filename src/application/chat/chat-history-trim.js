@@ -32,16 +32,17 @@ const DEFAULT_HISTORY_CHAR_LIMIT = 200_000;
 const DEFAULT_LOCAL_HISTORY_CHAR_LIMIT = 40_000;
 
 /**
- * The steps the panel at the token counter offers (#1555), in characters.
- * They span the whole range the preference allows — the narrow local budget,
- * the default, and two steps up for a long session on a cloud model — so the
- * number field in `ui-preferences.json` keeps its reason to exist only for a
- * value between them.
+ * The steps the panel at the token counter offers (#1555), in characters:
+ * 50 K, 100 K, 200 K and 500 K tokens (#1575). They start at the default and
+ * end at the upper bound of the preference. The narrow local default (10 K)
+ * is no step any more — models that small are not what the steps are for; a
+ * chat that follows it simply shows no step pressed, and the number field in
+ * `ui-preferences.json` still takes any value in between.
  */
 const HISTORY_BUDGET_STEPS = Object.freeze([
-  DEFAULT_LOCAL_HISTORY_CHAR_LIMIT,
   DEFAULT_HISTORY_CHAR_LIMIT,
-  500_000,
+  400_000,
+  800_000,
   HISTORY_CHAR_LIMIT_MAX,
 ]);
 

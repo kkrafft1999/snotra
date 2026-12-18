@@ -1,7 +1,7 @@
 // Look instead of trust (#1555): starts the real app, sets the history budget
-// at the token counter to its smallest step and fills it with two long
-// messages, so the counter passes through its three states for real — no
-// fabricated breakdown. Photographs the counter and the open panel, light and
+// at the token counter to its smallest step and adds two long messages — no
+// fabricated breakdown. Since the steps start at 50 K (#1575) two messages no
+// longer fill it; the warning states are covered by the DOM tests. Photographs the counter and the open panel, light and
 // dark, and reports what the last request had to leave behind.
 // Not a test — a look.
 //
@@ -14,7 +14,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForFolderChat } from './helpers/app.mjs';
 
 const locale = process.argv[2] === 'de' ? 'de' : 'en';
 const SHOTS = path.resolve('out/mockup');
@@ -68,7 +68,9 @@ async function shoot(name) {
   }
 }
 
-// A budget small enough to fill by hand: the first step of the panel.
+// A budget small enough to fill by hand: the first step of the panel. A step
+// needs an open chat, so wait for the folder's chat before the first message.
+await waitForFolderChat(page);
 await sendChat(page, 'Hello.');
 await idle();
 await openPanel();

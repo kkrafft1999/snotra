@@ -328,7 +328,7 @@ test('ein Klick auf die Gruppe klappt auf und wieder zu', async () => {
   assert.equal(rows.hidden, true);
 });
 
-test('aufgeklappte Gruppen bleiben es — auch nach neuer Antwort und erneutem Öffnen', async () => {
+test('an expanded group stays open across a new answer, and the next open starts collapsed (#1575)', async () => {
   const { trigger, panel, current, api } = await mount({
     breakdown: demoBreakdown(),
     usage: { prompt: 10000, completion: 200, total: 10200 },
@@ -341,11 +341,23 @@ test('aufgeklappte Gruppen bleiben es — auch nach neuer Antwort und erneutem �
   api.refresh();
   assert.equal(groupHead(panel, 'skills').getAttribute('aria-expanded'), 'true');
 
-  // Und auch Zu- und Wieder-Aufmachen vergisst den Zustand nicht.
+  // Closing and opening again folds everything, so the budget stays in view.
   click(trigger);
   click(trigger);
-  assert.equal(groupHead(panel, 'skills').getAttribute('aria-expanded'), 'true');
+  assert.equal(groupHead(panel, 'skills').getAttribute('aria-expanded'), 'false');
   assert.equal(groupHead(panel, 'history').getAttribute('aria-expanded'), 'false');
+});
+
+test('the budget comes before the breakdown (#1575)', async () => {
+  const { trigger, panel } = await mount({
+    breakdown: demoBreakdown(),
+    usage: { prompt: 10000, completion: 200, total: 10200 },
+  });
+  click(trigger);
+  const budget = panel.querySelector('.token-breakdown__budget');
+  const list = panel.querySelector('.token-breakdown__list');
+  assert.ok(budget && list);
+  assert.ok(budget.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
 test('ein Klick auf die Gruppe schließt die Fläche nicht', async () => {
@@ -452,7 +464,7 @@ function budgetSteps(panel) {
   return [...panel.querySelectorAll('.token-breakdown__budget-step')];
 }
 
-test('das Budget steht unter der Aufschluesselung und zeigt den Fuellstand (#1555)', async () => {
+test('das Budget steht über der Aufschluesselung und zeigt den Fuellstand (#1555, #1575)', async () => {
   const breakdown = createContextBreakdown({
     promptTokens: 10000,
     parts: demoBreakdown().parts.map((part) => ({ ...part })),

@@ -60,9 +60,10 @@ test('a chat without its own budget keeps behaving as before (#1555)', () => {
 });
 
 test('the budget steps stay inside the bounds and rise (#1555)', () => {
-  assert.ok(HISTORY_BUDGET_STEPS.length >= 2);
-  assert.equal(HISTORY_BUDGET_STEPS[0], DEFAULT_LOCAL_HISTORY_CHAR_LIMIT);
+  // 50 K, 100 K, 200 K and 500 K tokens (#1575).
+  assert.deepEqual([...HISTORY_BUDGET_STEPS], [200_000, 400_000, 800_000, 2_000_000]);
   assert.ok(HISTORY_BUDGET_STEPS.includes(DEFAULT_HISTORY_CHAR_LIMIT));
+  assert.ok(!HISTORY_BUDGET_STEPS.includes(DEFAULT_LOCAL_HISTORY_CHAR_LIMIT));
   for (const step of HISTORY_BUDGET_STEPS) {
     assert.equal(clampHistoryCharLimit(step), step);
   }

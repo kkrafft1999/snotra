@@ -6145,7 +6145,8 @@ button.chat-msg-attachment:hover {
    Zeile "Verlauf" darueber begrenzt. */
 .token-breakdown__budget {
   padding: 12px 0 14px;
-  border-top: 1px solid var(--ds-grey-divider);
+  /* Under the header, above the breakdown (#1575); the header draws the line above. */
+  border-bottom: 1px solid var(--ds-grey-divider);
 }
 
 .token-breakdown__budget-head {

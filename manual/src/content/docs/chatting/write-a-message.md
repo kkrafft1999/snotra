@@ -64,8 +64,8 @@ Next to the send button, the input field shows the size of the last request in t
 
 The counter says how full the budget is: *25 K / 50 K*. From three quarters it changes colour and says the room is running short; from nine tenths it says the oldest messages are dropping out.
 
-1. Click the counter. Under the breakdown sits *Budget for the history*, with a bar for the last request.
-2. Pick a step. Small is for a model on your own machine, which reads a long prompt slowly; the larger steps are for a long session with a cloud model.
+1. Click the counter. *Budget for the history* sits at the top, with a bar for the last request; the breakdown below it starts collapsed.
+2. Pick a step: 50 K, 100 K, 200 K or 500 K tokens. The larger steps are for a long session with a cloud model.
 3. The step applies to this chat, from the next request on. Nothing already sent is sent again.
 4. The counter shows the new budget at once, measured against what the last request carried. A smaller step can show it full straight away: the next request will leave the oldest messages behind.
 
