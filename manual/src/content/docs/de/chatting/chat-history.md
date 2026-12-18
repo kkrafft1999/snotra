@@ -79,6 +79,8 @@ Nichts einzurichten. `read_chats` ist ab Werk eingeschaltet; du kannst es unter 
 2. Vor jedem Aufruf fragt dich eine Karte: *Snotra möchte Chats aus anderen Ordnern lesen*. Unter *Was gelesen wird* stehen die Ordner und der Zeitraum. Erlaube es einmal oder für den Rest des Chats; im Modus *Auto* fragt es nicht.
 3. Das Modell listet die Ordner mit dem Zeitpunkt ihres letzten Chats, listet die Chats des Zeitraums mit Titel, Ordner und Datum und liest die, die es braucht.
 
+[seit 1.39] Alle Zeiten bekommt das Modell in deiner Ortszeit. Liest es einen Chat, steht bei jeder Nachricht, wann sie entstanden ist: deine Frage mit dem Moment, in dem du sie abgeschickt hast, die Antwort mit dem Moment, in dem sie fertig war. So weiß es, was du am Dienstagnachmittag gemacht hast. Chats von vor 1.39 haben nur den Zeitpunkt ihrer letzten Aktivität.
+
 Die Regeln von `search_chats` gelten auch hier, bis auf die erste:
 
 - **Alle Ordner, nicht nur der geöffnete.** Deshalb fragt es vorher — die Chats eines Kundenprojekts werden Teil dieses Chats.

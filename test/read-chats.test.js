@@ -13,7 +13,7 @@ const path = require('path');
 const { createStorageService } = require('../src/main/services/storage-service');
 const { createChatHistoryStorePort } = require('../src/main/adapters/persistence-store-adapters');
 const { createChatHistoryService } = require('../src/main/services/chat-history-service');
-const { createChatSearchService, timeRange } = require('../src/main/services/chat-search-service');
+const { createChatSearchService, timeRange, localTime } = require('../src/main/services/chat-search-service');
 const { createWorkspaceToolRegistry } = require('../src/application/tools/workspace-tool-registry');
 const { createToolCallPlanner } = require('../src/application/tools/tool-call-planner');
 const { buildApprovalRequest } = require('../src/application/permissions/approval-request');
@@ -62,12 +62,15 @@ async function setup(t) {
     await registry.getDefinition('read_chats').handler(args, { workspaceRoot: root, chatId, runsLocally }),
   );
   /** Saves a chat with one turn, last active at `when`. */
-  const save = async (id, root, text, when) => {
+  const save = async (id, root, text, when, { asked, answered } = {}) => {
     activeRoot = root;
     clock = when;
     const result = await chatHistory.saveSession({
       id, workspaceRoot: root, title: `Chat ${id}`,
-      messages: [{ role: 'user', content: text }, { role: 'assistant', content: `Noted: ${text}` }],
+      messages: [
+        { role: 'user', content: text, ...(asked ? { at: asked } : {}) },
+        { role: 'assistant', content: `Noted: ${text}`, ...(answered ? { at: answered } : {}) },
+      ],
     });
     assert.equal(result.ok, true);
   };
@@ -100,7 +103,8 @@ test('folders: every folder with its last chat and count, most recent first, wit
   assert.deepEqual(all.folders.map((entry) => entry.name), ['alpha', 'beta', '(no folder)']);
   assert.equal(all.folders[0].folder, folderA);
   assert.equal(all.folders[0].chats, 2);
-  assert.equal(all.folders[0].lastChat, new Date(at(2026, 12, 3, 17)).toISOString());
+  assert.equal(all.folders[0].lastChat, localTime(at(2026, 12, 3, 17)));
+  assert.match(all.folders[0].lastChat, /^2026-12-03T17:00:00[+-]\d{2}:\d{2}$/, 'local time, with its offset (#1576)');
   assert.equal(all.folders[2].folder, null);
 
   const december = await call({ action: 'folders', since: '2026-12-01', until: '2026-12-02' });
@@ -148,6 +152,21 @@ test('read: a chat of another folder, with its folder; the asking chat and unkno
   assert.ok((await call({ action: 'read' })).error, 'a chat is needed');
 });
 
+test('read: every message with the time it was written, the chat with when it began (#1576)', async (t) => {
+  const { call, save, folderA, folderB } = await setup(t);
+  await save('b1', folderB, 'Plan the release.', at(2026, 12, 4, 14, 7), { asked: at(2026, 12, 4, 14, 2), answered: at(2026, 12, 4, 14, 7) });
+  await save('old', folderB, 'From before the times.', at(2026, 12, 3));
+  const read = await call({ action: 'read', chat: 'b1' }, { root: folderA, chatId: 'a1' });
+  assert.deepEqual(read.messages.map((message) => message.at), [localTime(at(2026, 12, 4, 14, 2)), localTime(at(2026, 12, 4, 14, 7))]);
+  assert.match(read.messages[0].at, /^2026-12-04T14:02:00[+-]\d{2}:\d{2}$/);
+  assert.equal(read.started, localTime(at(2026, 12, 4, 14, 2)));
+  assert.equal(read.date, localTime(at(2026, 12, 4, 14, 7)));
+  const old = await call({ action: 'read', chat: 'old' }, { root: folderA, chatId: 'a1' });
+  assert.equal('at' in old.messages[0], false, 'a chat from before has no time per message');
+  assert.equal('started' in old, false);
+  assert.equal(old.date, localTime(at(2026, 12, 3)));
+});
+
 test('local chats stay local: a cloud turn does not see them, and nothing counts them', async (t) => {
   const { call, save, chatHistory, folderA, folderB } = await setup(t);
   await save('local1', folderB, 'private notes', at(2026, 12, 4));
@@ -168,6 +187,16 @@ test('bad input says what is wrong', async (t) => {
   assert.match((await call({ action: 'list', since: '2026-12-05', until: '2026-12-04' })).error, /after/);
   assert.match((await call({ action: 'list', folders: 'alpha' })).error, /folders/);
   assert.match((await call({ action: 'nothing' })).error, /action/);
+});
+
+test('localTime: the local clock with its offset, null for no time', () => {
+  const ms = at(2026, 7, 1, 9, 5);
+  const text = localTime(ms);
+  assert.match(text, /^2026-07-01T09:05:00[+-]\d{2}:\d{2}$/);
+  assert.equal(Date.parse(text), ms, 'the same moment');
+  assert.equal(localTime(0), null);
+  assert.equal(localTime(undefined), null);
+  assert.equal(localTime(Number.NaN), null);
 });
 
 test('timeRange: dates are local days, a date-time keeps its offset', () => {
