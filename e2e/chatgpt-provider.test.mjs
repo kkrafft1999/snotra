@@ -3,7 +3,9 @@
 // straight back to the loopback listener — confirm OpenAI's notice, see the
 // plan's models; then, after a restart that has to keep the sign-in, chat on
 // the plan: the request carries the plan token and `store: false`, and the
-// composer says the plan is in use.
+// composer says the plan is in use. Web search on the plan (#1597): closed
+// in Settings before the sign-in, chosen after it, and then offered to the
+// chat's model.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,6 +53,12 @@ test('sign in with ChatGPT in the dialog, then chat on the plan', { timeout: 240
     // choice; picking one before that is undone (#1594).
     await poll(() => page.evaluate(() => !document.getElementById('btn-settings-save').disabled),
       { what: 'settings loaded' });
+    // Before the sign-in the ChatGPT plan cannot be chosen for web search (#1597).
+    await page.click('.settings-nav-item[data-settings-panel="tools"]');
+    await poll(() => page.evaluate(() => /sign in with ChatGPT/.test(document.getElementById('settings-web-search-chatgpt-hint').textContent)),
+      { what: 'the plan hint in the web search card' });
+    assert.equal(await page.evaluate(() => document.querySelector('input[name="web-search-provider"][value="chatgptPlan"]').disabled), true);
+    await page.click('.settings-nav-item[data-settings-panel="models"]');
     await page.click('#btn-open-add-model');
     await poll(() => shown(page, 'add-model-overlay'), { what: 'open add-model dialog' });
     await page.selectOption('#select-provider', 'chatgpt');
@@ -98,10 +106,31 @@ test('sign in with ChatGPT in the dialog, then chat on the plan', { timeout: 240
 
   snotra = await launchApp({ userDataDir, env });
   try {
-    const { page } = snotra;
+    const { page, app } = snotra;
     await waitForFolderChat(page);
     await poll(() => page.evaluate(() => !document.getElementById('chat-plan-indicator').hidden),
       { what: 'plan indicator next to the input' });
+
+    // Signed in, the plan can be chosen for web search; no key field (#1597).
+    await app.evaluate(({ Menu }) => {
+      for (const top of Menu.getApplicationMenu().items) {
+        const item = top.submenu?.items.find((i) => /^Settings/.test(i.label ?? ''));
+        if (item) { item.click(); return; }
+      }
+    });
+    await poll(() => shown(page, 'modal-settings'), { what: 'open settings dialog' });
+    await poll(() => page.evaluate(() => !document.getElementById('btn-settings-save').disabled), { what: 'settings loaded' });
+    await page.click('.settings-nav-item[data-settings-panel="tools"]');
+    await poll(() => page.evaluate(() => !document.querySelector('input[name="web-search-provider"][value="chatgptPlan"]').disabled),
+      { what: 'the plan open for web search' });
+    await page.click('input[name="web-search-provider"][value="chatgptPlan"] + span');
+    await poll(() => page.evaluate(() => /uses your ChatGPT plan \(you@example\.com\)/.test(document.getElementById('settings-web-search-status').textContent)),
+      { what: 'web search on the plan' });
+    assert.equal(await shown(page, 'settings-web-search-key-group'), false, 'no key field for the plan');
+    assert.equal(JSON.parse(await readFile(path.join(userDataDir, 'web-search-config.json'), 'utf8')).provider, 'chatgptPlan');
+    await page.keyboard.press('Escape');
+    await poll(() => page.evaluate(() => document.getElementById('modal-settings').classList.contains('hidden')), { what: 'settings closed' });
+
     await sendChat(page, 'Hello plan', { t });
     await poll(() => page.evaluate(() => {
       const bubbles = document.querySelectorAll('#chat-messages .chat-msg.assistant');
@@ -112,6 +141,10 @@ test('sign in with ChatGPT in the dialog, then chat on the plan', { timeout: 240
     assert.equal(request.body.store, false);
     assert.equal(typeof request.body.instructions, 'string');
     assert.ok(!request.body.input.some((item) => item.role === 'system'), 'no system item');
+    // With the plan chosen for web search and no search key, web_search is offered all the same.
+    // (The chat's title is asked for without tools; the turn itself carries them.)
+    const turn = openai.state.responses.find((r) => Array.isArray(r.body.tools));
+    assert.ok(turn?.body.tools.some((tool) => tool.name === 'web_search'), 'web_search offered on the plan');
     assert.equal(model.requestFor('Hello plan'), null, 'nothing went to the other model');
   } finally {
     await snotra.stop().catch(() => {});

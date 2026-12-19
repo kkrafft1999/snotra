@@ -198,8 +198,10 @@ function createCore({
   const rememberedUiPrefs = createRememberedUiPrefs({ uiPrefsStore, onAppLocaleChanged, onShowHiddenFilesChanged });
   const { getAppLocale, getShowHiddenFiles } = rememberedUiPrefs;
 
-  // Websuche (#63, #1470): the chosen provider's adapter behind one port.
-  const webSearchSettings = createWebSearchSettings({ webSearchStore, fetchImpl });
+  // Websuche (#63, #1470): the chosen provider's adapter behind one port; since #1597 also the ChatGPT plan.
+  const webSearchSettings = createWebSearchSettings({
+    webSearchStore, fetchImpl, chatgptAccount: providerHost.chatgptAccount || null, chatgptApiBase: providerHost.chatgptApiBase,
+  });
   const { webSearch } = webSearchSettings;
 
   // Tool-Berechtigungen (Issue #66): signierter Policy-Speicher, Karten-Adapter

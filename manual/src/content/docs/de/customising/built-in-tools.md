@@ -14,7 +14,7 @@ Snotra bringt eigene Tools zum Lesen, Ändern, Ausführen und Suchen mit. Die me
 | *Lesen* | `list_directory`, `read_file_text`, `read_file_lines`, `view_image` ([seit 1.36] zeigt dem Modell ein Bild aus dem Ordner, solange das Modell des Chats Bilder versteht – siehe [Snotra ein Bild ansehen lassen](../../chatting/look-at-images/)), `list_directory_tree`, `find_files`, `search_in_files`, `stat_path`, `outline_file`, `extract_document_text` (PDF, Word, Excel, PowerPoint), `load_skill` (die Anleitung eines eingeschalteten Skills), `load_rule` ([seit 1.30] eine [Regeldatei](../rules/), die bei diesem Schritt greift), `load_tools` (die vollständige Beschreibung eines MCP-Tools, sobald mehr als 14 eingeschaltet sind), `get_configuration` (welche Skills und Tools dieser Chat hat), `search_manual` und `read_manual_page` (dieses Handbuch), `list_release_notes` (was die Versionen von Snotra geändert haben), `search_chats` (die früheren Chats des geöffneten Ordners), `read_chats` ([seit 1.38.1] die Chats aller Ordner, nach Datum – fragt vor jedem Aufruf und wird in der Zeile *Sensible Daten lesen* geschaltet), `propose_config_change` (schlägt vor, eines für diesen Chat ein- oder auszuschalten – du entscheidest auf einer Karte), `delegate_task` ([seit 1.36] gibt eine breite Aufgabe an einen Sub-Agenten ab, siehe [Snotra Arbeit an einen Sub-Agenten abgeben lassen](../../chatting/delegate-tasks/)) | ja |
 | *Ändern* | `write_file_text`, `edit_file`, `apply_patch`, `remember`, `generate_image` | ja — `generate_image` braucht einen OpenAI-Schlüssel |
 | *Ausführen* | `shell_execute`, `run_python` | aus, bis du sie einschaltest |
-| *Externe Dienste* | `fetch_url`, `web_search` | `web_search` braucht einen Schlüssel für Tavily oder Perplexity |
+| *Externe Dienste* | `fetch_url`, `web_search` | `web_search` braucht einen Schlüssel für Tavily oder Perplexity oder [seit 1.41] die Anmeldung deines ChatGPT-Plans |
 
 Jedes Tool lässt sich einzeln unter *Einstellungen › Tools › Autonomie* ausschalten, in der Zeile seiner Risikoklasse. Was die Klassen bedeuten, steht unter [Warum Snotra fragt, bevor es handelt](../../safety/why-snotra-asks/).
 
@@ -37,7 +37,7 @@ Snotra installiert nie selbst Pakete; der Interpreter, den du wählst, entscheid
 
 ## Websuche
 
-`web_search` sucht über einen Suchdienst deiner Wahl im Internet und liefert pro Treffer einen Titel, eine Adresse und einen kurzen Auszug. [seit 1.36] Du hast die Wahl zwischen **Tavily** und **Perplexity**; voreingestellt ist Tavily.
+`web_search` sucht über einen Suchdienst deiner Wahl im Internet und liefert pro Treffer einen Titel, eine Adresse und einen kurzen Auszug. [seit 1.36] Du hast die Wahl zwischen **Tavily** und **Perplexity**; voreingestellt ist Tavily. [seit 1.41] Wenn du mit deinem ChatGPT-Plan chattest, kannst du auch damit suchen — siehe [Mit deinem ChatGPT-Plan suchen](#mit-deinem-chatgpt-plan-suchen).
 
 | | Tavily | Perplexity |
 | --- | --- | --- |
@@ -49,11 +49,24 @@ Snotra installiert nie selbst Pakete; der Interpreter, den du wählst, entscheid
 1. Wähl unter *Einstellungen › Tools › Einrichtung › Websuche* bei *Suchdienst* den Dienst aus.
 2. Trag seinen Schlüssel ins Feld darunter ein — es trägt den Namen des Dienstes, *Tavily-API-Schlüssel* oder *Perplexity-API-Schlüssel* — und klick auf *Schlüssel speichern*.
 
-![Die Websuche-Karte mit Perplexity gewählt und noch ohne eigenen Schlüssel; die Zeile darunter sagt, dass ein Tavily-Schlüssel hinterlegt ist](screenshots/web-search.webp)
+![Die Websuche-Karte mit Perplexity gewählt und noch ohne eigenen Schlüssel; die Zeile darunter sagt, dass ein Tavily-Schlüssel hinterlegt ist. Die Option ChatGPT-Plan ist ausgegraut, mit einer Zeile, wie du dich anmeldest](screenshots/web-search.webp)
 
 Jeder Dienst behält seinen eigenen Schlüssel: Beim Hin- und Herwechseln geht keiner verloren, und die Zeile unter den Knöpfen sagt, wenn der andere Dienst noch einen hat. `web_search` fragt immer den gewählten Dienst; ohne Schlüssel für ihn wird das Tool nicht angeboten.
 
 Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* vor jeder Suche. Mit Perplexity lass persönliche Daten aus dem heraus, wonach das Modell suchen soll. Die Sicherheitsseite nennt den Dienst unter *Was verlässt deinen Computer?* Um eine ganze Seite zu lesen, nimmt das Modell `fetch_url`, das keinen Schlüssel braucht.
+
+### Mit deinem ChatGPT-Plan suchen
+
+[seit 1.41] Mit einem ChatGPT-Plan brauchst du keinen Suchschlüssel: `web_search` kann dieselbe Anmeldung nutzen wie das Modell *ChatGPT (dein Plan)*.
+
+**Was du brauchst:** die Anmeldung mit ChatGPT aus [Deinen ChatGPT-Plan nutzen](../models/#deinen-chatgpt-plan-nutzen). Bis dahin lässt sich *ChatGPT-Plan* nicht wählen, und die Zeile darunter sagt, wo du dich anmeldest.
+
+1. Melde dich unter *Einstellungen › Modelle* mit ChatGPT an, falls noch nicht geschehen.
+2. Wähl unter *Einstellungen › Tools › Einrichtung › Websuche* bei *Suchdienst* den Eintrag *ChatGPT-Plan*. Ein Schlüsselfeld gibt es dafür nicht; die Zeile darunter sagt, welches Konto sucht.
+
+**Was dann passiert:** Jede Suche ist eine eigene Anfrage an OpenAI, das mit seinem Websuche-Tool sucht und mit den gefundenen Quellen antwortet. Das Modell bekommt diese Quellen als Treffer — Titel, Adresse und den Satz, den sie belegen — und die Kurzantwort von OpenAI. Das klappt mit jedem Modell, auf dem der Chat läuft, und in *Intelligent* fragt Snotra weiter vor jeder Suche. Jede Suche zählt auf die Nutzung deines ChatGPT-Plans, wie ein kurzer Chat.
+
+Meldest du dich ab, wird `web_search` nicht mehr angeboten, bis du dich wieder anmeldest oder einen anderen Dienst wählst; dein Tavily- oder Perplexity-Schlüssel bleibt, wo er war.
 
 ## Bilderzeugung
 
@@ -65,5 +78,9 @@ Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* 
 - ***Snotra konnte nicht nach Python suchen.*** Die Suche selbst ist fehlgeschlagen — ob Python installiert ist, sagt das nicht. Schließ die Einstellungen und öffne sie erneut; Snotra sucht dann neu.
 - **Das Modell sucht nicht im Web.** Ohne Schlüssel für den gewählten Dienst wird `web_search` dem Modell gar nicht angeboten. Ein Schlüssel für den anderen Dienst zählt nicht — wähl diesen Dienst oder trag einen Schlüssel für den gewählten ein.
 - **Das Modell meldet, der Perplexity-Schlüssel sei abgelehnt worden.** Prüf den Schlüssel unter *Einstellungen › Tools › Einrichtung › Websuche*. Ein neues Perplexity-Konto braucht außerdem Guthaben, bevor sein Schlüssel funktioniert.
+- **Der Eintrag *ChatGPT-Plan* lässt sich nicht wählen.** Du bist nicht mit ChatGPT angemeldet, oder dein Konto kann seinen Plan nicht in anderen Apps nutzen — die Zeile unter den Optionen sagt, was zutrifft. Melde dich unter *Einstellungen › Modelle* an oder wähl einen anderen Dienst.
+- **Das Modell meldet, die ChatGPT-Anmeldung sei abgelaufen.** Öffne unter *Einstellungen › Modelle* den Eintrag *ChatGPT (dein Plan)* und melde dich neu an.
+- **Das Modell meldet, das Nutzungslimit des ChatGPT-Plans sei erreicht.** Dein Plan pausiert vorerst; *Nutzung verwalten* bei ChatGPT zeigt, wann er wieder frei ist. Wähl solange Tavily oder Perplexity.
+- **Das Modell meldet, der ChatGPT-Plan biete diesem Konto keine Websuche.** Dein Plan enthält das in anderen Apps nicht. Wähl Tavily oder Perplexity.
 - **Das Modell meldet, Perplexity bremse die Suchen.** Zu viele Suchen in kurzer Zeit oder kein Guthaben mehr auf dem Konto; versuch es etwas später noch einmal oder lade das Konto auf.
 - **Ein Tool wird nie benutzt.** Klick auf die Skills-Pille in der Chat-Leiste: Ein fehlendes Tool steht dort oben, mit dem Grund und einem Knopf zur Einstellung. Unter *Einstellungen › Tools › Autonomie* steht seine Zeile auf *Aus* oder nennt das Tool als ausgeschaltet.
