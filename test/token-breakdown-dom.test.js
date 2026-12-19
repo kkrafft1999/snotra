@@ -564,3 +564,30 @@ test('the meter marks an estimated fill and shows a counted one as it is (#1599)
     assert.match(panel.querySelector('.token-breakdown__budget-legend').textContent, pattern);
   }
 });
+
+test('opening measures the room up to the chat panel, and a resize measures again (#1608)', async () => {
+  const { dom, trigger, panel } = await mount({
+    breakdown: demoBreakdown(),
+    usage: { prompt: 10000, completion: 200, total: 10200 },
+  });
+  const chatPanel = dom.document.getElementById('chat-panel');
+  assert.ok(chatPanel?.contains(panel), 'the panel sits inside the chat panel');
+  let bottom = 819;
+  panel.getBoundingClientRect = () => ({ top: 0, bottom, left: 0, right: 0, width: 0, height: 0 });
+  chatPanel.getBoundingClientRect = () => ({ top: 45, bottom: 960, left: 0, right: 0, width: 0, height: 0 });
+  click(trigger);
+  assert.equal(panel.style.getPropertyValue('--token-breakdown-room'), '766px');
+
+  bottom = 359;
+  dom.window.dispatchEvent(new dom.window.Event('resize'));
+  assert.equal(panel.style.getPropertyValue('--token-breakdown-room'), '306px');
+});
+
+test('without a measured box the stylesheet fallback applies (#1608)', async () => {
+  const { trigger, panel } = await mount({
+    breakdown: demoBreakdown(),
+    usage: { prompt: 10000, completion: 200, total: 10200 },
+  });
+  click(trigger);
+  assert.equal(panel.style.getPropertyValue('--token-breakdown-room'), '');
+});

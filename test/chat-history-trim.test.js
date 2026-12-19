@@ -32,6 +32,15 @@ test('resolveHistoryCharLimit falls back to the default', () => {
   assert.equal(resolveHistoryCharLimit({ historyCharLimit: 10_000 }), 10_000);
 });
 
+test('a new chat starts on the 200 K step (#1610)', () => {
+  // 200 K tokens at four characters each, the third step of the panel.
+  assert.equal(DEFAULT_HISTORY_CHAR_LIMIT, 800_000);
+  assert.equal(HISTORY_BUDGET_STEPS[2], DEFAULT_HISTORY_CHAR_LIMIT);
+  assert.equal(resolveHistoryCharLimit({}, false), 800_000);
+  // A model on your own machine keeps its narrow default.
+  assert.equal(resolveHistoryCharLimit({}, true), 40_000);
+});
+
 test('resolveHistoryCharLimit uses a tighter default for local models', () => {
   // Whether the models are local is the provider's trait (#996); which
   // providers and addresses count is tested in provider-capabilities.test.js.
