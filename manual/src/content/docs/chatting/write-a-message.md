@@ -62,14 +62,14 @@ Next to the send button, the input field shows the size of the last request in t
 
 [since 1.38] Not every message of a long chat goes out with every request. Snotra keeps a budget for the conversation, and once it is full the oldest messages stay behind — the chat itself keeps every one of them, only the request is smaller.
 
-The counter says how full the budget is: *25 K / 50 K*. [since 1.40] The first figure is the provider's count of the last request whenever the provider reports one; an estimate is marked *≈* in the breakdown. From three quarters it changes colour and says the room is running short; from nine tenths it says the oldest messages are dropping out.
+The counter says how full the budget is: *25 K / 200 K*. [since 1.40] The first figure is the provider's count of the last request whenever the provider reports one; an estimate is marked *≈* in the breakdown. From three quarters it changes colour and says the room is running short; from nine tenths it says the oldest messages are dropping out.
 
 1. Click the counter. *Budget for the history* sits at the top, with a bar for the last request; the breakdown below it starts collapsed.
-2. Pick a step: 50 K, 100 K, 200 K or 500 K tokens. The larger steps are for a long session with a cloud model.
+2. Pick a step: 50 K, 100 K, 200 K or 500 K tokens. The smaller steps keep each request lean; 500 K is for a very long session with a cloud model.
 3. The step applies to this chat, from the next request on. Nothing already sent is sent again.
 4. The counter shows the new budget at once, measured against what the last request carried. A smaller step can show it full straight away: the next request will leave the oldest messages behind.
 
-A chat you never set a budget for follows the default: a smaller one for a model that runs on your own machine, a larger one for a provider on the network. You can set a number of your own for every chat in `ui-preferences.json`; see [Files and folders](../../reference/files-and-folders/).
+A chat you never set a budget for follows the default: [since 1.41] 200 K for a provider on the network, and a much smaller one, 10 K, for a model that runs on your own machine. You can set a number of your own for every chat in `ui-preferences.json`; see [Files and folders](../../reference/files-and-folders/).
 
 A larger budget means a larger prompt, and a larger prompt costs more with a cloud provider: [See what a chat costs](../chat-cost/).
 

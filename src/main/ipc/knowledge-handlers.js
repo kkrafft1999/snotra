@@ -33,6 +33,7 @@ const { newRuleFileText } = require('../../shared/contracts/knowledge-write');
 const { findCovertSignals } = require('../../application/chat/injection-detector');
 const { planRules, applyKnowledgeBudget, ON_DEMAND_REASONS } = require('../../application/chat/rules-prompt');
 const { reviewKnowledge } = require('../../application/chat/knowledge-review');
+const { resolveHistoryCharLimit } = require('../../application/chat/chat-history-trim');
 const { createKnowledgeHintActions, HintActionError } = require('../services/knowledge-hint-actions');
 
 /** What a hint's button asks main to do (#1279); *Distil…* (#1316) joins them later. */
@@ -81,12 +82,13 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     const agentsFiles = prefs.projectInstructionsEnabled === false ? [] : await projectInstructions.load({ workspaceRoot });
     const memoryFiles = await memory.load({ workspaceRoot });
     const memoryChars = memoryFiles.reduce((/** @type {number} */ sum, /** @type {any} */ file) => sum + file.text.length, 0);
-    // The budgets as a chat with the default context would meet them; the
-    // context breakdown of a chat says what its own model left.
+    // The budgets as a chat with the default context would meet them — the
+    // same resolution the chat engine runs, for a provider on the network
+    // (#1610); the context breakdown of a chat says what its own model left.
     const budgeted = applyKnowledgeBudget({
       plan: planRules(usable),
       files: usable,
-      budgetChars: Math.floor((Number(prefs.historyCharLimit) || 200_000) / 4),
+      budgetChars: Math.floor(resolveHistoryCharLimit(prefs, false) / 4),
       memoryChars,
       agentsMdChars: agentsFiles.reduce((/** @type {number} */ sum, /** @type {any} */ file) => sum + file.text.length, 0),
     });

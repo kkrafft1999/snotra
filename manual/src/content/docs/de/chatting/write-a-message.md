@@ -62,14 +62,14 @@ Neben dem Senden-Knopf zeigt das Eingabefeld die Größe der letzten Anfrage in 
 
 [seit 1.38] Nicht jede Nachricht eines langen Chats geht mit jeder Anfrage hinaus. Snotra hält dafür ein Budget, und ist es voll, bleiben die ältesten Nachrichten zurück — der Chat selbst behält jede von ihnen, nur die Anfrage wird kleiner.
 
-Der Zähler sagt, wie voll das Budget ist: *25 K / 50 K*. [seit 1.40] Die erste Zahl ist die Zählung des Anbieters für die letzte Anfrage, wann immer er eine meldet; eine Schätzung ist in der Aufschlüsselung mit *≈* markiert. Ab drei Vierteln wechselt er die Farbe und sagt, dass es knapp wird; ab neun Zehnteln sagt er, dass die ältesten Nachrichten wegfallen.
+Der Zähler sagt, wie voll das Budget ist: *25 K / 200 K*. [seit 1.40] Die erste Zahl ist die Zählung des Anbieters für die letzte Anfrage, wann immer er eine meldet; eine Schätzung ist in der Aufschlüsselung mit *≈* markiert. Ab drei Vierteln wechselt er die Farbe und sagt, dass es knapp wird; ab neun Zehnteln sagt er, dass die ältesten Nachrichten wegfallen.
 
 1. Klick auf den Zähler. Oben steht *Budget für den Verlauf*, mit einem Balken für die letzte Anfrage; die Aufschlüsselung darunter ist zugeklappt.
-2. Wähl eine Stufe: 50 K, 100 K, 200 K oder 500 K Tokens. Die größeren Stufen sind für eine lange Sitzung mit einem Cloud-Modell.
+2. Wähl eine Stufe: 50 K, 100 K, 200 K oder 500 K Tokens. Die kleineren Stufen halten jede Anfrage schlank; 500 K ist für eine sehr lange Sitzung mit einem Cloud-Modell.
 3. Die Stufe gilt für diesen Chat, ab der nächsten Anfrage. Nichts, was schon draußen war, geht noch einmal hinaus.
 4. Der Zähler zeigt das neue Budget sofort, gemessen an dem, was die letzte Anfrage mitgenommen hat. Eine kleinere Stufe kann ihn gleich voll zeigen: Die nächste Anfrage lässt dann die ältesten Nachrichten zurück.
 
-Ein Chat, für den du nie ein Budget gesetzt hast, folgt dem Standard: einem kleineren für ein Modell auf dem eigenen Rechner, einem größeren für einen Anbieter im Netz. Eine eigene Zahl für alle Chats setzt du in `ui-preferences.json`; siehe [Dateien und Ordner](../../reference/files-and-folders/).
+Ein Chat, für den du nie ein Budget gesetzt hast, folgt dem Standard: [seit 1.41] 200 K bei einem Anbieter im Netz, bei einem Modell auf dem eigenen Rechner ein viel kleinerer, 10 K. Eine eigene Zahl für alle Chats setzt du in `ui-preferences.json`; siehe [Dateien und Ordner](../../reference/files-and-folders/).
 
 Ein größeres Budget heißt ein größerer Prompt, und ein größerer Prompt kostet bei einem Cloud-Anbieter mehr: [Sehen, was ein Chat kostet](../chat-cost/).
 

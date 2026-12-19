@@ -24,7 +24,9 @@ const {
 
 // One source for the yardstick, shared with the display (#1555).
 const CHARS_PER_TOKEN = HISTORY_BUDGET_CHARS_PER_TOKEN;
-const DEFAULT_HISTORY_CHAR_LIMIT = 200_000;
+// 200 K tokens at four characters each: a new chat starts on the third step
+// of the panel (#1610). Until then it was 50 K, the first step.
+const DEFAULT_HISTORY_CHAR_LIMIT = 800_000;
 // Lokale Modelle verarbeiten den Prompt um Groessenordnungen langsamer als
 // Cloud-Anbieter (gemessen: ~93 tok/s Prefill auf MLX-LM, also ~9 Minuten
 // allein fuer das Fuellen des Standardbudgets). Fuer sie gilt deshalb ein
@@ -33,16 +35,16 @@ const DEFAULT_LOCAL_HISTORY_CHAR_LIMIT = 40_000;
 
 /**
  * The steps the panel at the token counter offers (#1555), in characters:
- * 50 K, 100 K, 200 K and 500 K tokens (#1575). They start at the default and
- * end at the upper bound of the preference. The narrow local default (10 K)
- * is no step any more — models that small are not what the steps are for; a
- * chat that follows it simply shows no step pressed, and the number field in
- * `ui-preferences.json` still takes any value in between.
+ * 50 K, 100 K, 200 K and 500 K tokens (#1575). The network default is the
+ * third (#1610); the last is the upper bound of the preference. The narrow
+ * local default (10 K) is no step — models that small are not what the steps
+ * are for; a chat that follows it simply shows no step pressed, and the
+ * number field in `ui-preferences.json` still takes any value in between.
  */
 const HISTORY_BUDGET_STEPS = Object.freeze([
-  DEFAULT_HISTORY_CHAR_LIMIT,
+  200_000,
   400_000,
-  800_000,
+  DEFAULT_HISTORY_CHAR_LIMIT,
   HISTORY_CHAR_LIMIT_MAX,
 ]);
 
