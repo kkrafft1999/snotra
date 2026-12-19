@@ -69,7 +69,7 @@ Der Zähler sagt, wie voll das Budget ist: *25 K / 200 K*. [seit 1.40] Die erste
 3. Die Stufe gilt für diesen Chat, ab der nächsten Anfrage. Nichts, was schon draußen war, geht noch einmal hinaus.
 4. Der Zähler zeigt das neue Budget sofort, gemessen an dem, was die letzte Anfrage mitgenommen hat. Eine kleinere Stufe kann ihn gleich voll zeigen: Die nächste Anfrage lässt dann die ältesten Nachrichten zurück.
 
-Ein Chat, für den du nie ein Budget gesetzt hast, folgt dem Standard: [seit 1.41] 200 K bei einem Anbieter im Netz, bei einem Modell auf dem eigenen Rechner ein viel kleinerer, 10 K. Eine eigene Zahl für alle Chats setzt du in `ui-preferences.json`; siehe [Dateien und Ordner](../../reference/files-and-folders/).
+Ein Chat, für den du nie ein Budget gesetzt hast, folgt dem Standard: [seit 1.40.1] 200 K bei einem Anbieter im Netz, bei einem Modell auf dem eigenen Rechner ein viel kleinerer, 10 K. Eine eigene Zahl für alle Chats setzt du in `ui-preferences.json`; siehe [Dateien und Ordner](../../reference/files-and-folders/).
 
 Ein größeres Budget heißt ein größerer Prompt, und ein größerer Prompt kostet bei einem Cloud-Anbieter mehr: [Sehen, was ein Chat kostet](../chat-cost/).
 

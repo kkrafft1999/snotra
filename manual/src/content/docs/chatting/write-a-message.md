@@ -69,7 +69,7 @@ The counter says how full the budget is: *25 K / 200 K*. [since 1.40] The first 
 3. The step applies to this chat, from the next request on. Nothing already sent is sent again.
 4. The counter shows the new budget at once, measured against what the last request carried. A smaller step can show it full straight away: the next request will leave the oldest messages behind.
 
-A chat you never set a budget for follows the default: [since 1.41] 200 K for a provider on the network, and a much smaller one, 10 K, for a model that runs on your own machine. You can set a number of your own for every chat in `ui-preferences.json`; see [Files and folders](../../reference/files-and-folders/).
+A chat you never set a budget for follows the default: [since 1.40.1] 200 K for a provider on the network, and a much smaller one, 10 K, for a model that runs on your own machine. You can set a number of your own for every chat in `ui-preferences.json`; see [Files and folders](../../reference/files-and-folders/).
 
 A larger budget means a larger prompt, and a larger prompt costs more with a cloud provider: [See what a chat costs](../chat-cost/).
 
