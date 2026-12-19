@@ -626,16 +626,23 @@ test('a key that is read but cannot be decrypted is lost and replaced (concept �
 // again (a rotated key, or one of another security level). The policy key is
 // then written again under the new key — the same key, so every signature
 // made with it still holds.
-test('a policy key the keychain wants re-encrypted is written again, unchanged (#1406)', async (t) => {
-  const { dir, store } = await makeStore(t);
-  await store.read();
-  const keyFile = path.join(dir, POLICY_KEY_FILENAME);
-  const before = Buffer.from(await fs.readFile(keyFile, 'utf8'), 'base64').toString('utf8');
-  assert.match(before, /^enc:/);
+//
+// The write happens in the background, after read() has returned. The tests
+// wait for it with `idle()` and read the key file only afterwards: reading it
+// in a loop while the store renames over it is what made the rename fail on
+// Windows (EPERM while a handle is open) and lost the write (#1588). A warning
+// the store logs is collected and becomes the failure message, so a write that
+// did not happen says why.
 
+function makeRotatedSafeStorage() {
+  const calls = { encrypt: 0 };
   const rotated = {
+    calls,
     isEncryptionAvailable: () => true,
-    encryptString: async (plain) => Buffer.from(`enc2:${plain}`, 'utf8'),
+    encryptString: async (plain) => {
+      calls.encrypt += 1;
+      return Buffer.from(`enc2:${plain}`, 'utf8');
+    },
     decryptString: async (buf) => (await rotated.decryptWithStatus(buf)).plainText,
     decryptWithStatus: async (buf) => {
       const s = buf.toString('utf8');
@@ -644,29 +651,79 @@ test('a policy key the keychain wants re-encrypted is written again, unchanged (
       throw new Error('bad cipher');
     },
   };
-  const restarted = createToolPolicyStore({ confirmationReceipts: CONFIRM_ALL,
+  return rotated;
+}
+
+function restartWithRotatedKey(dir, { fs: storeFs = fs } = {}) {
+  const warnings = [];
+  const secretStore = makeRotatedSafeStorage();
+  const store = createToolPolicyStore({ confirmationReceipts: CONFIRM_ALL,
     userDataPath: dir,
-    secretStore: rotated,
-    fs,
+    secretStore,
+    fs: storeFs,
     path,
     crypto,
     uiPrefsPath: path.join(dir, 'ui-preferences.json'),
-    log: { warn() {} },
+    log: { warn: (message) => warnings.push(String(message)) },
     now: () => 1000,
   });
-  assert.equal((await restarted.read()).integrity, 'ok');
+  return { store, warnings, secretStore };
+}
 
-  // The write happens in the background, after read() has returned. Poll
-  // against a wall-clock deadline rather than a count of sleeps: a loaded
-  // Windows runner stretches setTimeout(…, 10) far past 10 ms, and a budget
-  // counted in iterations then runs out in well under a second (#1511).
-  let after = before;
-  const deadline = Date.now() + 15000;
-  while (after === before && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    after = Buffer.from(await fs.readFile(keyFile, 'utf8'), 'base64').toString('utf8');
-  }
-  assert.equal(after, `enc2:${before.slice(4)}`, 'the same key, under the new encryption');
+async function readKeyFile(dir) {
+  return Buffer.from(await fs.readFile(path.join(dir, POLICY_KEY_FILENAME), 'utf8'), 'base64').toString('utf8');
+}
+
+test('a policy key the keychain wants re-encrypted is written again, unchanged (#1406)', async (t) => {
+  const { dir, store } = await makeStore(t);
+  await store.read();
+  const before = await readKeyFile(dir);
+  assert.match(before, /^enc:/);
+
+  const { store: restarted, warnings, secretStore } = restartWithRotatedKey(dir);
+  assert.equal((await restarted.read()).integrity, 'ok');
+  await restarted.idle();
+  assert.deepEqual(warnings, [], `the store warned: ${warnings.join(' | ')}`);
+  assert.equal(await readKeyFile(dir), `enc2:${before.slice(4)}`, 'the same key, under the new encryption');
+
+  assert.equal((await restarted.read()).integrity, 'ok', 'still verifies after the rewrite');
+  await restarted.idle();
+  assert.equal(secretStore.calls.encrypt, 1, 'written once, not on every read');
+});
+
+test('a re-encryption that cannot be written is logged, leaves the old key, and the next start tries again (#1406, #1588)', async (t) => {
+  const { dir, store } = await makeStore(t);
+  await store.read();
+  const before = await readKeyFile(dir);
+
+  const failingFs = {
+    ...fs,
+    rename: async () => {
+      const error = new Error('EIO: the disk said no');
+      error.code = 'EIO';
+      throw error;
+    },
+  };
+  const first = restartWithRotatedKey(dir, { fs: failingFs });
+  assert.equal((await first.store.read()).integrity, 'ok', 'the old key still verifies');
+  await first.store.idle();
+  assert.equal(first.warnings.length, 1, `one warning: ${first.warnings.join(' | ')}`);
+  assert.match(first.warnings[0], /could not be encrypted again: EIO/);
+  assert.equal(await readKeyFile(dir), before, 'the old key file is left as it was');
+  const leftovers = (await fs.readdir(dir)).filter((name) => name.includes('.tmp-'));
+  assert.deepEqual(leftovers, [], 'no temporary file is left behind');
+
+  const second = restartWithRotatedKey(dir);
+  assert.equal((await second.store.read()).integrity, 'ok');
+  await second.store.idle();
+  assert.deepEqual(second.warnings, [], `the store warned: ${second.warnings.join(' | ')}`);
+  assert.equal(await readKeyFile(dir), `enc2:${before.slice(4)}`, 'the next start re-encrypts');
+});
+
+test('idle() resolves at once when the store started nothing in the background', async (t) => {
+  const { store } = await makeStore(t);
+  await store.read();
+  await store.idle();
 });
 
 // ── Read folders outside the open folder (#1461) ────────────────────────────
