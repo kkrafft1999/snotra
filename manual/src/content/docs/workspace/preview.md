@@ -145,12 +145,23 @@ An `.html` file opens as the page it is. Scripts run, so an interactive mockup o
 
 A link to an HTML file in a chat answer opens it here as well.
 
+### Start a chat from the page
+
+A page can offer a button such as *Do it with Snotra*. Clicking it opens a new chat with the prompt already in the input. **It is sent only when you press `Enter`.**
+
+- **The link:** `snotra://chat/new?q=<prompt>&folder=<folder>`. Without `folder` the chat starts in the page's folder.
+- **Known folders only.** `folder` must be an absolute path to a folder you have opened in Snotra before. Snotra switches to that folder first.
+- **Only after a click.** A script that calls the link by itself does nothing.
+- **Prompts up to 16,000 characters.**
+- **The page can tell it runs in Snotra.** The preview's user agent contains `Snotra/<version>`. A page checks it with `navigator.userAgent.includes('Snotra')` and shows the button only there.
+
 ## If it doesn't work
 
 - ***Too large to preview.*** The preview shows images up to 10 MB, PDFs up to 50 MB and HTML files up to 5 MB. *Open in browser* still works for an HTML file; any file opens in its own app from the tree's context menu.
 - **The file points out of the open folder through a link,** so it is not shown. The preview shows nothing from outside the folder.
 - ***Not a readable image* or *Not a PDF*.** The content does not match the file name. The view checks what is inside, not the extension.
 - **A highlight in a PDF opens nothing.** It carries no comment — the marking alone was saved — or the comment sits in a text box, which shows its text on the page anyway.
+- **A chat link opens no chat.** The notice above the page reports it as blocked: the folder in `folder` is unknown or not an absolute path, the prompt is longer than 16,000 characters, or the link came without a click. *Show* lists it. Open an unknown folder once in Snotra, then the link works.
 - ***The page is not responding.*** A script in the page keeps it busy. Snotra stays usable; *Reload* starts the page again.
 - **`‹` skips a file, or the list shows it greyed out.** The file was deleted, or moved outside Snotra, since you looked at it. A file you rename or move in the tree stays in the list under its new name.
 - **`Cmd` / `Ctrl` and `+` makes the whole window larger, not the document.** The keys zoom the document only while the preview has the focus — click into the text first. *View › Actual Size* puts the window back.

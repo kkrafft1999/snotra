@@ -693,6 +693,33 @@ const usageReport = initUsageReportDialog({
 });
 document.getElementById('btn-sidebar-usage')?.addEventListener('click', () => usageReport.open());
 
+// A chat link in an HTML page of the preview (#1542): a new chat, in the
+// folder main checked, with the prompt in the input. Enter stays the user's.
+let chatLinkPending = false;
+async function openChatFromPreview({ prompt, folder }) {
+  if (typeof prompt !== 'string' || chatLinkPending) return;
+  if (document.querySelector('.modal:not(.hidden)')) return;
+  chatLinkPending = true;
+  try {
+    if (typeof folder === 'string' && folder && folder !== appStore.rootPath) {
+      if (!(await fileTree.openProject(folder))) return;
+    }
+    revealChatPanel();
+    await chatHistory.startNewChatWithHistory();
+    chatInput.value = prompt;
+    chatInput.dispatchEvent(new Event('input', { bubbles: true }));
+    syncChatInputHeight();
+    chatInput.focus();
+    chatInput.setSelectionRange(prompt.length, prompt.length);
+  } finally {
+    chatLinkPending = false;
+  }
+}
+api.htmlPreview?.onEvent?.((event) => {
+  if (event?.type !== 'open-chat') return;
+  openChatFromPreview(event).catch((err) => console.error('[preview] Opening the chat from a link failed:', err));
+});
+
 // Menu "View > Preview or Source" or Cmd/Ctrl+Shift+M (#344). The file view
 // decides; for anything but a Markdown file or an SVG (#345) it is a no-op.
 api.onToggleMarkdownSource?.(() => {

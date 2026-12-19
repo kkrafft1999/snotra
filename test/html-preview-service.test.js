@@ -16,6 +16,8 @@ const {
 const {
   HTML_PREVIEW_PARTITION,
   MAX_HTML_PREVIEW_BYTES,
+  MAX_CHAT_LINK_PROMPT_CHARS,
+  parseChatLink,
 } = require('../src/shared/contracts/html-preview');
 
 const ROOT = '/ws';
@@ -24,7 +26,7 @@ const BLOCKED_PUSH_WAIT_MS = 130;
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function fakeEnvironment({ files = {}, zoom = 1, root = ROOT } = {}) {
+function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [] } = {}) {
   const pushed = [];
   const external = [];
   const openedPaths = [];
@@ -43,6 +45,8 @@ function fakeEnvironment({ files = {}, zoom = 1, root = ROOT } = {}) {
     on(event, fn) { ses.handlers[event] = fn; },
     setSpellCheckerEnabled(value) { ses.spellChecker = value; },
     setProxy(config) { ses.proxy = config; return Promise.resolve(); },
+    getUserAgent() { return 'Mozilla/5.0 Chrome/1'; },
+    setUserAgent(agent) { ses.userAgent = agent; },
   };
   const session = {
     fromPartition(name) {
@@ -126,6 +130,8 @@ function fakeEnvironment({ files = {}, zoom = 1, root = ROOT } = {}) {
       return { size: Buffer.byteLength(file.content), mtimeMs: file.mtimeMs ?? 1, isFile: () => true };
     },
     push: (payload) => pushed.push(payload),
+    isKnownWorkspace: async (absPath) => known.includes(absPath),
+    appVersion: '1.2.3',
     platform: 'darwin',
     now: () => clock,
     newHost: () => (++hostCount).toString(16).padStart(32, '0'),
@@ -363,6 +369,85 @@ test('without a click nothing leads out, and the attempt is listed', async () =>
     { url: 'https://evil.example/?data=secret', reason: 'navigation' },
     { url: 'site/other.html', reason: 'navigation' },
   ]);
+});
+
+// ── Chat links (#1542) ─────────────────────────────────────────────────────
+
+/** @param {object} contents @param {string} url */
+function clickChatLink(contents, url) {
+  const details = { url, isMainFrame: true, preventDefault() { this.prevented = true; } };
+  contents.emit('will-frame-navigate', details);
+  return details;
+}
+
+test('a page can tell it runs in Snotra', async () => {
+  const { env } = await openedPage();
+  assert.equal(env.ses.userAgent, 'Mozilla/5.0 Chrome/1 Snotra/1.2.3');
+});
+
+test('a chat link after a click opens a new chat in the page\'s folder, the prompt as written', async () => {
+  const { env, result, contents } = await openedPage();
+  env.gesture(env.views[0]);
+  const prompt = 'Erstelle einen Bericht\nmit Umlauten: äöü & 100%';
+  const details = clickChatLink(contents, `snotra://chat/new?q=${encodeURIComponent(prompt)}`);
+  assert.equal(details.prevented, true);
+  await settle();
+  assert.deepEqual(env.events('open-chat'), [{ id: result.id, type: 'open-chat', prompt, folder: ROOT, root: ROOT }]);
+  assert.deepEqual(env.external, []);
+});
+
+test('a chat link may name a folder opened before, through a popup as well', async () => {
+  const { env, result, contents } = await openedPage({ known: ['/Projects/Kunde'] });
+  env.gesture(env.views[0]);
+  assert.deepEqual(contents.openHandler({ url: 'snotra://chat/new?q=Hallo&folder=%2FProjects%2FKunde%2F' }), { action: 'deny' });
+  await settle();
+  assert.deepEqual(env.events('open-chat'), [{ id: result.id, type: 'open-chat', prompt: 'Hallo', folder: '/Projects/Kunde', root: ROOT }]);
+});
+
+test('a chat link to an unknown or relative folder is refused and listed', async () => {
+  const { env, contents } = await openedPage({ known: ['/Projects/Kunde'] });
+  env.gesture(env.views[0]);
+  clickChatLink(contents, 'snotra://chat/new?q=x&folder=%2Fetc');
+  await settle();
+  env.gesture(env.views[0]);
+  clickChatLink(contents, 'snotra://chat/new?q=x&folder=Kunde');
+  await settle(BLOCKED_PUSH_WAIT_MS);
+  assert.deepEqual(env.events('open-chat'), []);
+  assert.deepEqual(env.events('blocked').slice(-1)[0].entries, [
+    { url: 'snotra://chat/new → /etc', reason: 'outside-workspace' },
+    { url: 'snotra://chat/new → Kunde', reason: 'outside-workspace' },
+  ]);
+});
+
+test('a chat link without a click, or with a prompt over the limit, opens nothing', async () => {
+  const { env, contents } = await openedPage();
+  clickChatLink(contents, 'snotra://chat/new?q=heimlich');
+  env.gesture(env.views[0]);
+  clickChatLink(contents, `snotra://chat/new?q=${'a'.repeat(MAX_CHAT_LINK_PROMPT_CHARS + 1)}`);
+  await settle(BLOCKED_PUSH_WAIT_MS);
+  assert.deepEqual(env.events('open-chat'), []);
+  assert.deepEqual(env.events('blocked').slice(-1)[0].entries, [
+    { url: 'snotra://chat/new', reason: 'navigation' },
+    { url: 'snotra://chat/new', reason: 'too-large' },
+  ]);
+});
+
+test('a prompt at the limit passes', async () => {
+  const { env, contents } = await openedPage();
+  env.gesture(env.views[0]);
+  const prompt = 'ä'.repeat(MAX_CHAT_LINK_PROMPT_CHARS);
+  clickChatLink(contents, `snotra://chat/new?q=${encodeURIComponent(prompt)}`);
+  await settle();
+  assert.equal(env.events('open-chat')[0]?.prompt, prompt);
+});
+
+test('only snotra://chat/new is a chat link', () => {
+  assert.deepEqual(parseChatLink('snotra://chat/new?q=a+b&folder=%2Fx'), { prompt: 'a b', folder: '/x' });
+  assert.deepEqual(parseChatLink('SNOTRA://chat/new'), { prompt: '', folder: '' });
+  assert.equal(parseChatLink('snotra://chat/old?q=a'), null);
+  assert.equal(parseChatLink('snotra://chat/newer?q=a'), null);
+  assert.equal(parseChatLink('claude://code/new?q=a'), null);
+  assert.equal(parseChatLink('snotra://chat/new?q=a%00b'), null);
 });
 
 test('one click opens one thing', async () => {

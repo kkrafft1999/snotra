@@ -145,12 +145,23 @@ Eine `.html`-Datei öffnet sich als die Seite, die sie ist. Skripte laufen, ein 
 
 Ein Link auf eine HTML-Datei in einer Chat-Antwort öffnet sie ebenfalls hier.
 
+### Einen Chat aus der Seite starten
+
+Eine Seite kann einen Knopf wie *Mit Snotra erledigen* anbieten. Ein Klick darauf öffnet einen neuen Chat, und der Prompt steht schon im Eingabefeld. **Abgeschickt wird er erst, wenn du `Enter` drückst.**
+
+- **Der Link:** `snotra://chat/new?q=<Prompt>&folder=<Ordner>`. Ohne `folder` startet der Chat im Ordner der Seite.
+- **Nur bekannte Ordner.** `folder` muss ein absoluter Pfad zu einem Ordner sein, den du in Snotra schon einmal geöffnet hast. Snotra wechselt dann zuerst in diesen Ordner.
+- **Nur nach einem Klick.** Ein Skript, das den Link von selbst aufruft, bewirkt nichts.
+- **Prompts bis 16.000 Zeichen.**
+- **Die Seite erkennt Snotra.** Der User-Agent der Vorschau enthält `Snotra/<Version>`. Eine Seite prüft das mit `navigator.userAgent.includes('Snotra')` und zeigt den Knopf nur dort.
+
 ## Wenn es nicht klappt
 
 - ***Zu groß für die Vorschau.*** Die Vorschau zeigt Bilder bis 10 MB, PDFs bis 50 MB und HTML-Dateien bis 5 MB. *Im Browser öffnen* geht bei einer HTML-Datei trotzdem; jede Datei öffnet sich über das Kontextmenü des Baums in ihrer eigenen App.
 - **Die Datei zeigt über einen Link aus dem geöffneten Ordner hinaus** und wird deshalb nicht gezeigt. Die Vorschau zeigt nichts von außerhalb des Ordners.
 - ***Kein lesbares Bild* oder *Keine PDF*.** Der Inhalt passt nicht zum Dateinamen. Die Ansicht prüft, was drinsteht, nicht die Endung.
 - **Eine Markierung in einer PDF öffnet nichts.** Sie trägt keinen Kommentar — gespeichert wurde nur die Markierung —, oder der Kommentar steht in einem Textfeld, das seinen Text ohnehin auf der Seite zeigt.
+- **Ein Chat-Link öffnet keinen Chat.** Der Hinweis über der Seite meldet ihn als blockiert: Der Ordner in `folder` ist unbekannt oder kein absoluter Pfad, der Prompt ist länger als 16.000 Zeichen, oder der Link kam ohne Klick. *Anzeigen* listet ihn auf. Einen unbekannten Ordner öffnest du einmal in Snotra, danach klappt der Link.
 - ***Die Seite reagiert nicht.*** Ein Skript der Seite hält sie beschäftigt. Snotra bleibt bedienbar; *Neu laden* startet die Seite neu.
 - **`‹` überspringt eine Datei, oder die Liste zeigt sie ausgegraut.** Die Datei wurde gelöscht oder außerhalb von Snotra verschoben, seit du sie angesehen hast. Eine Datei, die du im Baum umbenennst oder verschiebst, bleibt unter ihrem neuen Namen in der Liste.
 - **`Cmd` / `Strg` und `+` vergrößert das ganze Fenster statt des Dokuments.** Die Tasten zoomen das Dokument nur, während die Vorschau den Fokus hat — klick zuerst in den Text. *Ansicht › Zoom zurücksetzen* stellt das Fenster wieder her.

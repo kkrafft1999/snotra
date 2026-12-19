@@ -212,6 +212,10 @@ function createApplication({
       shell,
       getMainWindow,
       getWorkspaceRoot: getActiveWorkspaceRoot,
+      // A chat link may start a chat in a folder opened before (#1542) — the
+      // same list the folder switch accepts.
+      isKnownWorkspace: (absPath) => core.workspaceActivation.isKnownFolder(absPath),
+      appVersion: app.getVersion?.() || '',
       readWorkspaceFile: core.fsService.readWorkspaceFile,
       resolveCheckedWorkspacePath: core.filesystem.resolveCheckedWorkspacePath,
       stat: (absPath) => fs.stat(absPath),

@@ -36,8 +36,10 @@ const {
   MAX_HTML_PREVIEW_BLOCKED,
   HTML_PREVIEW_ERRORS: ERRORS,
   HTML_PREVIEW_BLOCK_REASONS: BLOCK,
+  HTML_PREVIEW_USER_AGENT_TOKEN,
   isHtmlFileName,
   htmlPreviewMimeType,
+  parseChatLink,
 } = require('../../shared/contracts/html-preview');
 const { isOpenableUrl } = require('../../shared/contracts/links');
 
@@ -214,6 +216,8 @@ function safeDecode(text) {
  * @param {(absPath: string) => Promise<{ absPath?: string, error?: string }>} deps.resolveCheckedWorkspacePath
  * @param {(absPath: string) => Promise<{ size: number, mtimeMs: number, isFile?: () => boolean }>} deps.stat
  * @param {(payload: object) => unknown} [deps.push]
+ * @param {(absPath: string) => boolean|Promise<boolean>} [deps.isKnownWorkspace]  a folder opened before, where a chat link may start a chat (#1542)
+ * @param {string} [deps.appVersion]  goes into the pages' user agent
  * @param {string} [deps.platform]
  * @param {() => number} [deps.now]
  * @param {() => string} [deps.newHost]
@@ -231,6 +235,8 @@ function createHtmlPreviewService({
   resolveCheckedWorkspacePath,
   stat,
   push = () => {},
+  isKnownWorkspace = () => false,
+  appVersion = '',
   platform = process.platform,
   now = Date.now,
   newHost = () => randomBytes(16).toString('hex'),
@@ -269,6 +275,10 @@ function createHtmlPreviewService({
     });
     // The spell checker would fetch its dictionaries from the web.
     ses.setSpellCheckerEnabled?.(false);
+    // A page can tell it runs in Snotra and offer chat links (#1542).
+    const token = appVersion ? `${HTML_PREVIEW_USER_AGENT_TOKEN}/${appVersion}` : HTML_PREVIEW_USER_AGENT_TOKEN;
+    const agent = ses.getUserAgent?.() ?? '';
+    ses.setUserAgent?.(agent ? `${agent} ${token}` : token);
     return Promise.resolve(ses.setProxy?.({ mode: 'fixed_servers', proxyRules: NOWHERE_PROXY, proxyBypassRules: '' }))
       .catch((err) => log.warn?.('HTML preview: the proxy could not be set:', err?.message ?? err))
       .then(() => ses);
@@ -402,6 +412,11 @@ function createHtmlPreviewService({
    */
   function follow(page, rawUrl) {
     const gesture = consumeGesture(page);
+    const chat = parseChatLink(rawUrl);
+    if (chat) {
+      void openChat(page, rawUrl, chat, gesture);
+      return;
+    }
     const target = parsePreviewUrl(rawUrl, platform);
     if (target) {
       if (target.host !== page.host || !target.absPath) {
@@ -425,6 +440,45 @@ function createHtmlPreviewService({
       return;
     }
     record(page, rawUrl, schemeOf(rawUrl) === 'file:' ? BLOCK.OUTSIDE_WORKSPACE : BLOCK.NETWORK);
+  }
+
+  /**
+   * A chat link (#1542): a new chat with the prompt in the input, never sent.
+   * Only after a click, and only in the page's folder or one opened before.
+   *
+   * @param {PageState} page
+   * @param {string} rawUrl
+   * @param {ReturnType<typeof parseChatLink>} chat
+   * @param {boolean} gesture
+   */
+  async function openChat(page, rawUrl, chat, gesture) {
+    const listed = String(rawUrl).split('?')[0];
+    if (!chat || 'error' in chat) {
+      record(page, listed, BLOCK.TOO_LARGE);
+      return;
+    }
+    if (!gesture) {
+      record(page, listed, BLOCK.NAVIGATION);
+      return;
+    }
+    let folder = page.root;
+    if (chat.folder) {
+      const resolved = path.isAbsolute(chat.folder) ? path.resolve(chat.folder) : null;
+      let known = false;
+      try {
+        known = Boolean(resolved && (resolved === page.root || (await isKnownWorkspace(resolved))));
+      } catch (err) {
+        log.warn?.('HTML preview: the folder of a chat link could not be checked:', err?.message ?? err);
+        known = false;
+      }
+      if (page.closed) return;
+      if (!resolved || !known) {
+        record(page, `${listed} → ${chat.folder}`, BLOCK.OUTSIDE_WORKSPACE);
+        return;
+      }
+      folder = resolved;
+    }
+    push({ id: page.host, type: 'open-chat', prompt: chat.prompt, folder, root: page.root });
   }
 
   /**
