@@ -3,7 +3,9 @@
 // main, since the renderer may not use navigator.clipboard — is the message's
 // source: the answer's Markdown, the question as typed.
 //
-// The test writes the real clipboard; it puts back what was on it before.
+// The test writes the real clipboard; it puts back what was on it before. What
+// a click copied is read from main's record of its clipboard writes, not from
+// the system clipboard, which the e2e files running side by side share (#1556).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +13,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, recordClipboardWrites, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const QUESTION = 'Which beds get the beans?\n  Keep *both* rows.';
 const ANSWER = '## Beds\n\n- **North** bed: bush beans\n- `south` bed: runner beans\n\n| Bed | Row |\n| --- | --- |\n| North | 1 |';
@@ -27,6 +29,7 @@ test('Copy shows on hover and focus and puts the message source on the clipboard
   const snotra = await launchApp({ userDataDir });
   const { app, page } = snotra;
   const before = await app.evaluate(({ clipboard }) => clipboard.readText());
+  const clipboardWrites = await recordClipboardWrites(app);
   t.after(async () => {
     await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), before).catch(() => {});
     await snotra.stop().catch(() => {});
@@ -54,7 +57,17 @@ test('Copy shows on hover and focus and puts the message source on the clipboard
   // Hovered again on every look: a redraw or a scroll after the first hover
   // leaves the pointer over a node that was replaced or moved away, and
   // Chromium only works out `:hover` again on the next move (#1346).
-  await app.evaluate(({ clipboard }) => clipboard.writeText(''));
+  // One click, one write, and that write is the message's source.
+  const copied = async (selector, what) => {
+    const seen = (await clipboardWrites()).length;
+    await (selector ? page.click(selector) : page.keyboard.press('Enter'));
+    await poll(async () => (await clipboardWrites()).length > seen, {
+      what,
+      explain: () => page.evaluate(() => [...document.querySelectorAll('.chat-msg-copy')]
+        .map((b) => `${b.getAttribute('aria-label')} ${b.className}`)),
+    });
+    return (await clipboardWrites()).slice(seen);
+  };
   const answerText = '#chat-messages > .chat-msg.assistant:last-child .chat-md';
   await poll(async () => {
     await page.hover(answerText);
@@ -77,16 +90,14 @@ test('Copy shows on hover and focus and puts the message source on the clipboard
       };
     }, { text: answerText, copy: answerCopy }),
   });
-  await page.click(answerCopy);
-  await poll(async () => (await app.evaluate(({ clipboard }) => clipboard.readText())) === ANSWER,
-    { what: 'the answer on the clipboard', explain: () => app.evaluate(({ clipboard }) => clipboard.readText()) });
-  assert.equal(await page.evaluate((s) => document.querySelector(s).getAttribute('aria-label'), answerCopy), 'Copied');
+  assert.deepEqual(await copied(answerCopy, 'the answer on the clipboard'), [ANSWER]);
+  // The button speaks once main's reply is back, a moment after the write.
+  await poll(async () => (await page.evaluate((s) => document.querySelector(s).getAttribute('aria-label'), answerCopy)) === 'Copied',
+    { what: 'Copy saying it copied' });
 
   // The keyboard reaches the question's Copy: it shows with the focus, Enter copies.
   await page.mouse.move(0, 0);
   await page.focus(questionCopy);
   await poll(async () => (await opacity(questionCopy)) === '1', { what: 'Copy shown on focus' });
-  await page.keyboard.press('Enter');
-  await poll(async () => (await app.evaluate(({ clipboard }) => clipboard.readText())) === QUESTION,
-    { what: 'the question on the clipboard', explain: () => app.evaluate(({ clipboard }) => clipboard.readText()) });
+  assert.deepEqual(await copied(null, 'the question on the clipboard'), [QUESTION]);
 });
