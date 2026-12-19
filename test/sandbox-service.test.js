@@ -20,6 +20,7 @@ const {
   sensitiveReadPaths,
   annotateBlockedTrustd,
   annotateSsh,
+  runDomains,
   sshEnvExports,
   sshRelayExports,
   sshReadPaths,
@@ -925,4 +926,23 @@ test('the exported value reaches the command as written: no expansion, no word s
   const out = require('child_process').spawnSync('/bin/sh', ['-c', inner.replace(/^export TMPDIR=[^;]+; export TMPPREFIX=[^;]+; /, '')], { encoding: 'utf8' });
   if (out.error) return t.skip('no /bin/sh');
   assert.equal(out.stdout, "a 'quote' $HOME `id`");
+});
+
+test('a network that blocks SSH gets a note that keeps the agent from bypassing the tunnel (#1598)', () => {
+  const mac = annotateSsh('snotra-ssh-proxy: the sandbox refused the connection to ssh.github.com:443 (HTTP/1.1 502 Bad Gateway)\n',
+    { tunnel: true, agent: true });
+  assert.match(mac, /<sandbox_ssh>\nThe sandbox's proxy could not reach that host over SSH/);
+  assert.match(mac, /Do not set GIT_SSH_COMMAND/);
+  const linux = annotateSsh('snotra-ssh-relay: no SSH server answered on github.com:22 or ssh.github.com:443\n',
+    { tunnel: true, agent: true, platform: 'linux' });
+  assert.match(linux, /most likely blocks it/);
+  // A refusal by the sandbox itself is no network problem.
+  const denied = 'snotra-ssh-proxy: the sandbox refused the connection to github.com:22 (HTTP/1.1 403 Forbidden)\n';
+  assert.equal(annotateSsh(denied, { tunnel: true, agent: true }), denied);
+});
+
+test('whoever may reach github.com or gitlab.com on port 22 may reach their port-443 SSH endpoints (#1598)', () => {
+  assert.deepEqual(runDomains(['github.com'], null), ['github.com', 'ssh.github.com:443']);
+  assert.deepEqual(runDomains([], { hosts: ['gitlab.com:22'] }), ['gitlab.com:22', 'altssh.gitlab.com:443']);
+  assert.deepEqual(runDomains(['github.com:443', 'example.com'], null), ['github.com:443', 'example.com']);
 });

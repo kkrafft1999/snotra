@@ -128,6 +128,8 @@ Unter Linux sperrt die Sandbox jede lokale Socket-Verbindung, auch die zum Agent
 
 Nur die SSH-Verbindung von Git nimmt diesen Weg. `ssh` oder `scp`, direkt aufgerufen, verbinden sich weiter direkt, und dafür kann die Sandbox keinen einzelnen Host öffnen; unter Linux erreichen sie auch den Agent nicht.
 
+[seit 1.40] Manche Netze — ein Firmen-VPN, das WLAN im Hotel — sperren SSH auf seinem üblichen Port 22. Für GitHub und GitLab.com weicht Snotra dann von selbst auf deren SSH-Zugang über Port 443 aus (`ssh.github.com`, `altssh.gitlab.com`), den solche Netze offen lassen. Git meldet das einmal mit *… is unreachable from this network, using ssh.github.com:443*, und der Rest des Laufs geht gleich dorthin. Einzurichten ist nichts: Die Host-Schlüssel sind dieselben, und wer `github.com` freigibt, gibt auch dessen Zugang über Port 443 frei.
+
 ## Die Sandbox für einen Ordner abschalten
 
 Wenn die Sandbox in einem Projekt etwas Berechtigtes verhindert — in ein Nachbar-Repository schreiben, ein Werkzeug, das ins Netz muss, ein älteres `pip` in einer virtuellen Umgebung:
@@ -318,6 +320,7 @@ Eine einzelne **Datei**, die du schreibbar hältst, bleibt für die Datei-Tools 
 
   Das hält bis zum nächsten Neustart; damit es bleibt, schreib dieselbe Einstellung in eine Datei unter `/etc/sysctl.d/`. Ein AppArmor-Profil, das `bwrap` User-Namespaces erlaubt, geht ebenso. Starte Snotra danach neu.
 - **Git über SSH: *Permission denied (publickey)*.** Der Schlüssel ist nicht im ssh-agent geladen, SSH hat also nichts, womit es sich anmelden kann. Lade ihn — `ssh-add --apple-use-keychain ~/.ssh/<schlüssel>` unter macOS, `ssh-add ~/.ssh/<schlüssel>` unter Linux — und führ den Befehl noch einmal aus; siehe [Git über SSH nutzen](#git-über-ssh-nutzen). Wenn `ssh-add -l` unter Linux in deinem Terminal funktioniert, Snotra aber trotzdem keinen Agent findet, starte Snotra aus einer Sitzung, in der `SSH_AUTH_SOCK` gesetzt ist.
+- **Git über SSH: Das Netz sperrt SSH.** Unter macOS endet Git mit *the sandbox refused the connection to … (HTTP/1.1 502 Bad Gateway)*, unter Linux mit *no SSH server answered on …*. Das Netz lässt SSH nicht durch, auch nicht über Port 443. Für einen anderen Server als GitHub oder GitLab.com gibt es keinen zweiten Port: Nimm stattdessen die HTTPS-Adresse des Remotes oder ein Netz, das SSH durchlässt.
 - **Git über SSH: *Host key verification failed*.** Der Host steht noch nicht in `~/.ssh/known_hosts`. Verbinde dich einmal aus einem Terminal mit ihm und bestätige seinen Schlüssel.
 - **macOS: `gh`, `terraform` oder ein anderes Go-Programm kommt nicht ins Netz.** Gib ihm eine Freigabe pro Programm mit *Zertifikate über macOS prüfen*.
 - **macOS: Google Chrome startet nicht in der Sandbox.** [seit 1.36] Chrome und die anderen Browser-Apps brauchen die Zwischenablage, den Window-Server und mehr, und das hält die Sandbox geschlossen; eine Freigabe pro Programm ändert daran nichts. Für einen Screenshot oder ein PDF einer Datei im Ordner kann Snotra `chrome-headless-shell` nehmen, den Browser ohne Fenster, den Playwright und Puppeteer installieren: Er läuft in der Sandbox, lädt dort aber keine Seiten aus dem Netz. Ist er noch nicht auf deinem Mac, installier ihn im Terminal mit `npx playwright install chromium-headless-shell`.

@@ -381,7 +381,43 @@ function createMutex() {
  * @param {{ hosts?: string[] } | null | undefined} grants
  */
 function runDomains(allowedDomains, grants) {
-  return [...new Set([...normalizeDomains(allowedDomains), ...grantedHosts(grants?.hosts)])];
+  const domains = [...normalizeDomains(allowedDomains), ...grantedHosts(grants?.hosts)];
+  return [...new Set([...domains, ...sshFallbacksFor(domains)])];
+}
+
+/**
+ * Where git's SSH goes when a network blocks port 22 (#1598): the port-443
+ * endpoint of the same service, with the same host keys. `ssh-proxy.pl` and
+ * `ssh-relay.sh` carry the same table; whoever may reach the one may reach
+ * the other, without a second card.
+ */
+const SSH_FALLBACKS = Object.freeze([
+  Object.freeze({ host: 'github.com', port: 22, fallbackHost: 'ssh.github.com', fallbackPort: 443 }),
+  Object.freeze({ host: 'gitlab.com', port: 22, fallbackHost: 'altssh.gitlab.com', fallbackPort: 443 }),
+]);
+
+/**
+ * The fallback endpoints the allowed patterns open along with their host.
+ *
+ * @param {string[]} patterns
+ * @returns {string[]}
+ */
+function sshFallbacksFor(patterns) {
+  return SSH_FALLBACKS
+    .filter((f) => patterns.some((pattern) => matchesHostPattern(pattern, f.host, f.port)))
+    .map((f) => `${f.fallbackHost}:${f.fallbackPort}`);
+}
+
+/**
+ * The host and port a fallback endpoint stands in for, or null.
+ *
+ * @param {string} host
+ * @param {number} port
+ * @returns {{ host: string, port: number } | null}
+ */
+function sshFallbackPrimary(host, port) {
+  const f = SSH_FALLBACKS.find((entry) => entry.fallbackHost === host && entry.fallbackPort === port);
+  return f ? { host: f.host, port: f.port } : null;
 }
 
 /**
@@ -454,6 +490,9 @@ function createLiveRun({ key, domains = [], onNetworkAsk = null, readOutput = nu
    */
   const decided = (host, port) => {
     if (allowed.some((pattern) => matchesHostPattern(pattern, host, port))) return true;
+    // A card that allowed github.com:22 allowed its port-443 stand-in (#1598).
+    const primary = sshFallbackPrimary(host, port);
+    if (primary && allowed.some((pattern) => matchesHostPattern(pattern, primary.host, primary.port))) return true;
     return denied ? false : undefined;
   };
 
@@ -1693,6 +1732,12 @@ function annotateSsh(stderr, { tunnel, agent, platform = 'darwin' }) {
           + 'sandbox on Linux.'
         : 'Tell the user to load it with `ssh-add --apple-use-keychain ~/.ssh/<key>`, or to add '
           + '`AddKeysToAgent yes` and `UseKeychain yes` to ~/.ssh/config, then try again.');
+  } else if (/snotra-ssh-proxy: the sandbox refused the connection to \S+ \(HTTP\/1\.\d 50[234]|snotra-ssh-relay: no SSH server answered on /.test(text)) {
+    // #1598: the proxy was allowed to connect, but the network let nothing through.
+    note = 'The sandbox\'s proxy could not reach that host over SSH: the network this computer is on most likely blocks it. '
+      + 'For github.com and gitlab.com Snotra has already tried their SSH endpoints on port 443 as well. '
+      + 'Do not set GIT_SSH_COMMAND or another SSH port yourself: that bypasses the sandbox\'s tunnel and fails '
+      + 'too. Git over HTTPS works instead, or tell the user that this network blocks SSH.';
   } else if (/Host key verification failed/.test(text)) {
     note = 'The host is not in ~/.ssh/known_hosts, and inside the sandbox SSH can neither ask whether to '
       + 'trust it nor add it. Tell the user to connect to it once from a terminal, then try again.';
@@ -1713,6 +1758,8 @@ module.exports = {
   networkGrantOptions,
   grantedHosts,
   matchesHostPattern,
+  runDomains,
+  sshFallbacksFor,
   normalizeDomains,
   quoteArgv,
   parsePipVersion,
