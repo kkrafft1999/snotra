@@ -2572,6 +2572,7 @@ module.exports = {
   // ── Context breakdown (token panel) ────────────────────────────────────────
   'context.budget.heading': 'Budget für den Verlauf',
   'context.budget.meter': '{used} von {budget}',
+  'context.budget.meter.estimated': '≈ {used} von {budget}',
   'context.budget.meter.label': 'Budget für den Verlauf: {used} von {budget} belegt',
   'context.budget.steps.label': 'Budget für den Verlauf',
   'context.budget.step.label': '{tokens} für den Verlauf',
@@ -2589,6 +2590,8 @@ module.exports = {
   'context.empty.noBreakdown': 'Für diese Anfrage liegt keine Aufschlüsselung vor. Sie entsteht beim nächsten Absenden.',
   'context.empty.noRequest': 'Noch keine Anfrage gestellt. Sobald eine Antwort da ist, steht hier, woraus der Prompt bestand — je Skill, Tool-Gruppe und Verlauf.',
   'context.note.scaled': 'Die Gesamtzahl kommt vom Anbieter, die Aufteilung ist aus der Zeichenzahl geschätzt.',
+  'context.note.counted': 'Die Gesamtzahl kommt vom Anbieter. Den Verlauf zählt Snotra aus dem Unterschied zwischen den Anfragen, die übrigen Posten sind aus der Zeichenzahl geschätzt.',
+  'context.note.countedPartly': '{count} des Verlaufs sind geschätzt: was schon im Chat stand, bevor Snotra zählen konnte.',
   'context.note.estimated': 'Der Anbieter hat keine Tokenzahl gemeldet — alle Werte sind geschätzt.',
   'context.items.one': '{count} Posten',
   'context.items.other': '{count} Posten',

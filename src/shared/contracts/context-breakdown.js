@@ -59,6 +59,7 @@ const { normalizeCovertSignals } = require('./injection-flag');
  * @property {number} total
  * @property {ContextBudget|null} budget  what it cost against its budget (#1555)
  * @property {ContextPartRow[]} parts
+ * @property {CountedHistory} [history]  set when the history rows were counted (#1599)
  */
 
 // Stamped on a breakdown, which is stored with the chat. Nothing reads it yet;
@@ -147,6 +148,27 @@ const CHARS_PER_TOKEN_PROFILES = /** @type {Readonly<Record<string, CharsPerToke
     [CONTEXT_CONTENT_KINDS.MARKDOWN]: 3.8,
     [CONTEXT_CONTENT_KINDS.JSON]: 4.1,
   }),
+  /**
+   * Claude (#1599), measured on 2026-12-19 against Opus 5.5 through Claude
+   * Code: the same text sent once as the system prompt and once not, the
+   * difference in the reported input divided into `text.length`.
+   *  - JSON: Snotra's 19 built-in tool schemas as MCP tools, 22,011 characters
+   *    (counted the way the breakdown counts them) / 8,217 tokens = 2.68.
+   *  - Markdown: `manual/.../safety/sandbox.md`, the first 24,000 characters,
+   *    English 2.99, German 2.04.
+   *  - Prose: the same page without its markup, English 3.09, German 2.07.
+   * Claude packs far more densely than four characters to a token, and German
+   * far more densely than English. One divisor per kind cannot tell the
+   * languages apart; prose and markdown sit between the two, since the app's
+   * own prompts are English and what the user writes is often German. The
+   * history is counted rather than estimated wherever the provider reports
+   * its usage (context-ledger.js), so these weigh the fixed parts.
+   */
+  claude: Object.freeze({
+    [CONTEXT_CONTENT_KINDS.PROSE]: 2.6,
+    [CONTEXT_CONTENT_KINDS.MARKDOWN]: 2.5,
+    [CONTEXT_CONTENT_KINDS.JSON]: 2.7,
+  }),
 }));
 
 /**
@@ -154,11 +176,11 @@ const CHARS_PER_TOKEN_PROFILES = /** @type {Readonly<Record<string, CharsPerToke
  *
  * Which profile a provider gets is its trait `tokenizerProfile` in the
  * capability register (#996, provider-capabilities.js) — only what was
- * actually measured against is declared there. Anthropic und Google bleiben
- * bewusst draussen: Ihre Tokenizer liegen hier nicht vor, und eine geschaetzte
+ * actually measured against is declared there. Claude has its own since #1599;
+ * Google bleibt bewusst draussen: Sein Tokenizer liegt hier nicht vor, und eine geschaetzte
  * Zahl waere derselbe Fehler wie der, den Issue #178 behebt — nur mit
- * besserem Gewissen. Sie fallen auf `local` zurueck, das von beiden Profilen
- * das konservativere ist (kleinerer Teiler = mehr geschaetzte Tokens). Wer ein
+ * besserem Gewissen. Es faellt auf `local` zurueck, das von den Profilen fuer
+ * Prosa das konservativere ist (kleinerer Teiler = mehr geschaetzte Tokens). Wer ein
  * Profil ergaenzt, misst vorher und schreibt Datum und Verfahren wie oben dazu.
  */
 const DEFAULT_CHARS_PER_TOKEN_PROFILE = 'local';
@@ -336,11 +358,12 @@ function createContextPart({
 }
 
 /**
- * The yardstick the history budget is kept in (#169, #1555): it is counted in
- * characters, and four of them stand for a token wherever a figure is shown.
- * Deliberately not one of the tokenizer profiles above — those weigh what a
- * provider charges for a prompt, this one is the app's own measure of how
- * much history fits, and the windowing uses it for every provider alike.
+ * The unit the history budget is stored in (#169, #1555): characters, four of
+ * them to a token, so a stored figure divided by four is the tokens the user
+ * chose. Since #1599 it is only the unit, not the rate: the windowing converts
+ * the tokens with the characters per token the chat's last request really
+ * showed, and the fill is the provider's reported count wherever there is
+ * one — both stored in this unit, so a figure reads back as tokens.
  */
 const HISTORY_BUDGET_CHARS_PER_TOKEN = 4;
 
@@ -357,8 +380,8 @@ function historyBudgetTokens(chars) {
 
 /**
  * From where on the counter says the budget is filling up (#1555). The share
- * is measured in characters — the yardstick the windowing itself uses — not
- * in the provider's tokens, which count the same prompt differently.
+ * is the reported tokens against the budget wherever the provider reported
+ * them (#1599), the estimate otherwise.
  */
 const HISTORY_BUDGET_WARN_SHARE = 0.75;
 const HISTORY_BUDGET_CRITICAL_SHARE = 0.9;
@@ -400,6 +423,7 @@ function historyBudgetLevel(usedChars, budgetChars) {
  * @property {'ok'|'warn'|'critical'} level
  * @property {number} dropped     messages left out when the turn was built
  * @property {number} shortened   tool outputs replaced during the turn
+ * @property {boolean} counted    whether `usedChars` is the provider's count (#1599)
  *
  * @param {unknown} raw
  * @returns {ContextBudget|null}
@@ -416,6 +440,7 @@ function normalizeContextBudget(raw) {
     level: historyBudgetLevel(usedChars, chars),
     dropped: toCount(raw.dropped),
     shortened: toCount(raw.shortened),
+    counted: raw.counted === true,
   };
 }
 
@@ -444,6 +469,7 @@ function projectContextBudget(last, chosenChars) {
     usedChars: Math.min(fill.usedChars, chars),
     dropped: fill.dropped,
     shortened: fill.shortened,
+    counted: fill.counted,
   });
 }
 
@@ -463,10 +489,11 @@ function projectContextBudget(last, chosenChars) {
  * und Skills entsprechend zu wenig.
  *
  * @param {{ parts?: Array<ContextPartInput>, promptTokens?: number, tokenizerProfile?: string,
- *   budget?: unknown }} [input]
+ *   budget?: unknown, history?: unknown }} [input]
+ *   `history`: the history's tokens as the context ledger counted them (#1599)
  * @returns {ContextBreakdown}
  */
-function createContextBreakdown({ parts = [], promptTokens = 0, tokenizerProfile = '', budget = null } = {}) {
+function createContextBreakdown({ parts = [], promptTokens = 0, tokenizerProfile = '', budget = null, history = null } = {}) {
   const usable = (Array.isArray(parts) ? parts : [])
     .map((part) => createContextPart(part))
     .filter((part) => part.chars > 0);
@@ -483,31 +510,29 @@ function createContextBreakdown({ parts = [], promptTokens = 0, tokenizerProfile
   const scaled = real > 0 && estimatedTotal > 0 && real >= estimated.length;
 
   let rows = estimated;
-  if (scaled) {
-    const factor = real / estimatedTotal;
-    // Mindestens 1 Token je Zeile: Ein Baustein, der im Prompt steht, kostet
-    // etwas. Ohne die Untergrenze verschwaenden ganze Skills aus der Liste,
-    // sobald ein Anbieter eine sehr kleine Gesamtzahl meldet — und dann fehlt
-    // genau die Zeile, wegen der jemand hinsieht.
-    rows = estimated.map((part) => ({
-      ...part,
-      tokens: Math.max(1, Math.round(part.tokens * factor)),
-    }));
-    // The rounding drift goes to the biggest rows first. Taken away, it never
-    // takes a row below 1; that always works out, since there are at least as
-    // many tokens as rows (#532).
-    let drift = real - rows.reduce((sum, part) => sum + part.tokens, 0);
-    const bySize = rows.map((_, index) => index).sort((a, b) => rows[b].tokens - rows[a].tokens);
-    for (const index of bySize) {
-      if (drift === 0) break;
-      const change = drift > 0 ? drift : -Math.min(-drift, rows[index].tokens - 1);
-      rows[index] = { ...rows[index], tokens: rows[index].tokens + change };
-      drift -= change;
-    }
+  const counted = scaled ? normalizeCountedHistory(history, real) : null;
+  // The history counted between requests (#1599): its rows share what was
+  // counted, the fixed parts share the rest of the reported total. Only when
+  // both sides have rows and enough tokens for one each.
+  const historyRows = estimated.filter((part) => part.group === CONTEXT_PART_GROUPS.HISTORY);
+  const fixedRows = estimated.filter((part) => part.group !== CONTEXT_PART_GROUPS.HISTORY);
+  const split = counted !== null
+    && historyRows.length > 0 && fixedRows.length > 0
+    && counted.tokens >= historyRows.length
+    && real - counted.tokens >= fixedRows.length;
+  if (split && counted) {
+    const historyScaled = scaleRows(historyRows, counted.tokens);
+    const fixedScaled = scaleRows(fixedRows, real - counted.tokens);
+    rows = estimated.map((part) => (part.group === CONTEXT_PART_GROUPS.HISTORY
+      ? historyScaled[historyRows.indexOf(part)]
+      : fixedScaled[fixedRows.indexOf(part)]));
+  } else if (scaled) {
+    rows = scaleRows(estimated, real);
   }
 
   const total = scaled ? real : estimatedTotal;
-  return {
+  /** @type {ContextBreakdown} */
+  const breakdown = {
     version: CONTEXT_BREAKDOWN_VERSION,
     promptTokens: real,
     estimatedTokens: estimatedTotal,
@@ -519,6 +544,61 @@ function createContextBreakdown({ parts = [], promptTokens = 0, tokenizerProfile
       share: total > 0 ? part.tokens / total : 0,
     })),
   };
+  if (split && counted) breakdown.history = counted;
+  return breakdown;
+}
+
+/**
+ * Scales estimated rows to a real total: at least 1 token a row — a part that
+ * is in the prompt costs something; without the floor whole skills vanished
+ * from the list whenever a provider reported a very small total — and the
+ * rounding drift goes to the biggest rows first. Taken away, it never takes a
+ * row below 1; that always works out, since there are at least as many tokens
+ * as rows (#532).
+ *
+ * @template {{ tokens: number }} R
+ * @param {R[]} estimated
+ * @param {number} target
+ * @returns {R[]}
+ */
+function scaleRows(estimated, target) {
+  const sum = estimated.reduce((acc, part) => acc + part.tokens, 0);
+  const factor = sum > 0 ? target / sum : 0;
+  const rows = estimated.map((part) => ({
+    ...part,
+    tokens: Math.max(1, Math.round(part.tokens * factor)),
+  }));
+  let drift = target - rows.reduce((acc, part) => acc + part.tokens, 0);
+  const bySize = rows.map((_, index) => index).sort((a, b) => rows[b].tokens - rows[a].tokens);
+  for (const index of bySize) {
+    if (drift === 0) break;
+    const change = drift > 0 ? drift : -Math.min(-drift, rows[index].tokens - 1);
+    rows[index] = { ...rows[index], tokens: rows[index].tokens + change };
+    drift -= change;
+  }
+  return rows;
+}
+
+/**
+ * How much of a prompt's history was counted rather than estimated (#1599):
+ * `tokens` is the history's share of the reported total, `estimatedTokens`
+ * the part of it that stems from an estimate — what was already in the chat
+ * before its requests could be told apart. `null` for anything that cannot
+ * be a part of `total`.
+ *
+ * @typedef {Object} CountedHistory
+ * @property {number} tokens
+ * @property {number} estimatedTokens
+ *
+ * @param {unknown} raw
+ * @param {number} total
+ * @returns {CountedHistory|null}
+ */
+function normalizeCountedHistory(raw, total) {
+  if (!isRecord(raw)) return null;
+  const tokens = toCount(raw.tokens);
+  if (tokens === 0 || tokens > total) return null;
+  return { tokens, estimatedTokens: Math.min(tokens, toCount(raw.estimatedTokens)) };
 }
 
 /**
@@ -545,7 +625,8 @@ function normalizeContextBreakdown(raw) {
     rows.push({ ...normalized, tokens, share: total > 0 ? tokens / total : 0 });
   }
   if (rows.length === 0) return null;
-  return {
+  /** @type {ContextBreakdown} */
+  const breakdown = {
     version: CONTEXT_BREAKDOWN_VERSION,
     promptTokens,
     estimatedTokens,
@@ -554,6 +635,9 @@ function normalizeContextBreakdown(raw) {
     budget: normalizeContextBudget(raw.budget),
     parts: rows,
   };
+  const counted = scaled ? normalizeCountedHistory(raw.history, promptTokens) : null;
+  if (counted) breakdown.history = counted;
+  return breakdown;
 }
 
 /**
@@ -605,5 +689,6 @@ module.exports = {
   shortPathDetail,
   createContextBreakdown,
   normalizeContextBreakdown,
+  normalizeCountedHistory,
   groupContextParts,
 };

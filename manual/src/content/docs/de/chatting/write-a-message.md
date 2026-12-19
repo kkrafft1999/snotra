@@ -56,13 +56,13 @@ Ist der Live-Text nicht zu haben — weil ein Netzwerk die Verbindung sperrt, zu
 
 ## Sehen, was eine Anfrage kostet
 
-Neben dem Senden-Knopf zeigt das Eingabefeld die Größe der letzten Anfrage in Tokens: alles, was das Modell bekommen hat — das Gespräch, die Anweisungen, die Beschreibungen der Tools. Ein Klick darauf zeigt, woraus sie besteht: jeden Skill, die Tools, den Rest der Anweisungen und das Gespräch. Die Summe ist die Zahl des Anbieters; die Teile sind geschätzt.
+Neben dem Senden-Knopf zeigt das Eingabefeld die Größe der letzten Anfrage in Tokens: alles, was das Modell bekommen hat — das Gespräch, die Anweisungen, die Beschreibungen der Tools. Ein Klick darauf zeigt, woraus sie besteht: jeden Skill, die Tools, den Rest der Anweisungen und das Gespräch. Die Summe ist die Zahl des Anbieters. [seit 1.40] Das Gespräch ebenso, soweit Snotra es zählen konnte: Zwischen zwei Anfragen eines Chats ist der Unterschied in der Zahl des Anbieters genau das, was das Gespräch gewachsen ist. Die übrigen Teile — Anweisungen, Skills, Tools — sind aus ihrer Länge geschätzt. Der Hinweis unter der Aufschlüsselung sagt, welche Zahlen gezählt sind und wie viel des Gesprächs noch geschätzt ist, etwa was schon im Chat stand, als Snotra gestartet wurde.
 
 ## Entscheiden, wie viel vom Gespräch mitreist
 
 [seit 1.38] Nicht jede Nachricht eines langen Chats geht mit jeder Anfrage hinaus. Snotra hält dafür ein Budget, und ist es voll, bleiben die ältesten Nachrichten zurück — der Chat selbst behält jede von ihnen, nur die Anfrage wird kleiner.
 
-Der Zähler sagt, wie voll das Budget ist: *25 K / 50 K*. Ab drei Vierteln wechselt er die Farbe und sagt, dass es knapp wird; ab neun Zehnteln sagt er, dass die ältesten Nachrichten wegfallen.
+Der Zähler sagt, wie voll das Budget ist: *25 K / 50 K*. [seit 1.40] Die erste Zahl ist die Zählung des Anbieters für die letzte Anfrage, wann immer er eine meldet; eine Schätzung ist in der Aufschlüsselung mit *≈* markiert. Ab drei Vierteln wechselt er die Farbe und sagt, dass es knapp wird; ab neun Zehnteln sagt er, dass die ältesten Nachrichten wegfallen.
 
 1. Klick auf den Zähler. Oben steht *Budget für den Verlauf*, mit einem Balken für die letzte Anfrage; die Aufschlüsselung darunter ist zugeklappt.
 2. Wähl eine Stufe: 50 K, 100 K, 200 K oder 500 K Tokens. Die größeren Stufen sind für eine lange Sitzung mit einem Cloud-Modell.

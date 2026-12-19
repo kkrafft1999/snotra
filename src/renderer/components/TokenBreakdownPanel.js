@@ -319,13 +319,15 @@ export function initTokenBreakdownPanel({
     for (const group of groups) list.appendChild(renderGroup(group));
     panel.appendChild(list);
 
-    panel.appendChild(
-      el(
-        'p',
-        'token-breakdown__note',
-        breakdown.scaled ? t('context.note.scaled') : t('context.note.estimated')
-      )
-    );
+    // Which figures were counted and which estimated (#174, #1599).
+    let note = breakdown.scaled ? t('context.note.scaled') : t('context.note.estimated');
+    if (breakdown.history) {
+      note = t('context.note.counted');
+      if (breakdown.history.estimatedTokens > 0) {
+        note += ` ${t('context.note.countedPartly', { count: formatTokensCompact(breakdown.history.estimatedTokens) })}`;
+      }
+    }
+    panel.appendChild(el('p', 'token-breakdown__note', note));
   }
 
   /**
@@ -354,7 +356,8 @@ export function initTokenBreakdownPanel({
       const meter = el('div', 'token-breakdown__budget-meter');
       meter.appendChild(track);
       box.appendChild(meter);
-      const legend = el('p', 'token-breakdown__budget-legend', t('context.budget.meter', {
+      // The provider's count as it is, an estimate marked as one (#1599).
+      const legend = el('p', 'token-breakdown__budget-legend', t(fill.counted ? 'context.budget.meter' : 'context.budget.meter.estimated', {
         used: formatTokensCompact(historyBudgetTokens(fill.usedChars)),
         budget: formatTokensCompact(historyBudgetTokens(fill.chars)),
       }));
