@@ -27,9 +27,10 @@ const {
 } = require('../../shared/contracts/mcp');
 const { createMessage } = require('../../shared/contracts/message');
 const {
-  WEB_SEARCH_PROVIDERS,
+  WEB_SEARCH_KEY_PROVIDERS,
   DEFAULT_WEB_SEARCH_PROVIDER,
   isWebSearchProvider,
+  isWebSearchKeyProvider,
 } = require('../../shared/contracts/web-search');
 const {
   inferChatTitle,
@@ -1032,7 +1033,7 @@ function createStorageService({
     /** @type {Record<string, string>} */
     const keys = {};
     const stored = isJsonObject(config.keys) ? config.keys : {};
-    for (const provider of WEB_SEARCH_PROVIDERS) {
+    for (const provider of WEB_SEARCH_KEY_PROVIDERS) {
       const enc = stored[provider];
       if (typeof enc === 'string' && enc.length > 0) keys[provider] = enc;
     }
@@ -1057,7 +1058,7 @@ function createStorageService({
     const enc = webSearchEncryptedKeys(config);
     /** @type {Record<string, boolean>} */
     const keys = {};
-    for (const provider of WEB_SEARCH_PROVIDERS) keys[provider] = !!enc[provider];
+    for (const provider of WEB_SEARCH_KEY_PROVIDERS) keys[provider] = !!enc[provider];
     return { provider: webSearchProviderOf(config), keys };
   }
 
@@ -1091,7 +1092,7 @@ function createStorageService({
     const enc = webSearchEncryptedKeys(await readWebSearchConfig());
     /** @type {string[]} */
     const values = [];
-    for (const provider of WEB_SEARCH_PROVIDERS) {
+    for (const provider of WEB_SEARCH_KEY_PROVIDERS) {
       const value = await decryptIfPossible(enc[provider]);
       if (value) values.push(value);
     }
@@ -1137,6 +1138,8 @@ function createStorageService({
   async function setWebSearchApiKey(plaintext, provider) {
     const value = typeof plaintext === 'string' ? plaintext.trim() : '';
     const which = await resolveWebSearchProvider(provider);
+    // The ChatGPT plan has no key of its own (#1597).
+    if (!isWebSearchKeyProvider(which)) return { ok: false, hasApiKey: false };
     const enc = value ? await encryptForDisk(value) : null;
     if (value && !enc) {
       return {

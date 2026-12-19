@@ -30,6 +30,9 @@ const { createChatGptAccountService } = require('./chatgpt-account-service');
 function createChatGptAccountSetup({ fs, path, userDataPath, secretStore, fetchImpl, crypto, env = process.env, openBrowser = null, push = () => {} }) {
   const fakeAuth = env.SNOTRA_CHATGPT_AUTH_BASE || '';
   const request = fetchImpl || globalThis.fetch;
+  // Who else follows the status besides the window: web search on the plan (#1597).
+  /** @type {Set<(status: import('./chatgpt-account-service').ChatGptAccountStatus) => void>} */
+  const listeners = new Set();
 
   /** @param {string} url */
   async function openExternal(url) {
@@ -51,11 +54,23 @@ function createChatGptAccountSetup({ fs, path, userDataPath, secretStore, fetchI
     ...(crypto ? { crypto } : {}),
     openExternal,
     ...(fakeAuth ? { authBase: fakeAuth } : {}),
-    onStatus: push,
+    onStatus: (status) => {
+      push(status);
+      for (const listener of listeners) listener(status);
+    },
   });
 
   return {
     account,
+    /**
+     * Follows every change of the account's status.
+     * @param {(status: import('./chatgpt-account-service').ChatGptAccountStatus) => void} listener
+     * @returns {() => void} stops following
+     */
+    onStatus(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     /** @type {import('../ports/provider-runtime-port').ProviderHost} */
     providerHost: {
       chatgptAccount: account,

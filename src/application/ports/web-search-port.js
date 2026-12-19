@@ -2,7 +2,8 @@
  * Web-Such-Port: Suche im Internet, ohne dass der Core den Dienst kennt
  * (Issue #63).
  *
- * Der konkrete Anbieter (Tavily or Perplexity, chosen by the user since #1470) sitzt im Adapter. Der Port ist
+ * Der konkrete Anbieter (Tavily or Perplexity, chosen by the user since #1470;
+ * the ChatGPT plan since #1597) sitzt im Adapter. Der Port ist
  * bewusst schmal gehalten: eine Anfrage rein, eine kompakte Trefferliste
  * raus. Fehler kommen als Ergebnis zurueck, nicht als Ausnahme — ein
  * fehlender Key oder ein Rate-Limit ist fuer das Modell eine Auskunft, kein

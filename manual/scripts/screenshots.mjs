@@ -2247,7 +2247,8 @@ const MOTIFS = {
 
   /**
    * Settings › Tools › Setup, the web search card (#1470): Perplexity chosen
-   * without a key of its own, a Tavily key still stored next to it.
+   * without a key of its own, a Tavily key still stored next to it. Nobody is
+   * signed in with ChatGPT, so the plan's option is closed, with its hint (#1597).
    */
   'web-search': {
     async prepare({ userDataDir }) {

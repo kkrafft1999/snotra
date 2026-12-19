@@ -2374,6 +2374,89 @@ test('a provider switch that fails keeps the previous provider and says so (#147
   assert.equal(checkedValue('web-search-provider'), 'tavily');
 });
 
+function fakeChatGptAccount(initial) {
+  let listener = null;
+  let status = { state: 'signedOut', email: '', planUsage: false, noticeSeen: false, error: '', detail: '', ...initial };
+  return {
+    status: async () => status,
+    onStatus: (callback) => { listener = callback; return () => { listener = null; }; },
+    announce(next) {
+      status = { ...status, ...next };
+      listener?.(status);
+    },
+  };
+}
+
+test('the ChatGPT plan is offered as a search provider only while signed in, with a hint why (#1597)', async (t) => {
+  const account = fakeChatGptAccount();
+  const calls = [];
+  const { dom } = await mountSettings({
+    chatgptAccount: account,
+    getWebSearchState: async () => ({ available: true, hasApiKey: true, provider: 'tavily', keys: { tavily: true, perplexity: false } }),
+    setWebSearchProvider: async (provider) => {
+      calls.push(provider);
+      return { ok: true, provider, keys: { tavily: true, perplexity: false } };
+    },
+  });
+  t.after(dom.cleanup);
+  const status = document.getElementById('settings-web-search-status');
+  await until(() => /Tavily/.test(status.textContent), 'tavily status');
+
+  const radio = document.querySelector('input[name="web-search-provider"][value="chatgptPlan"]');
+  const hint = document.getElementById('settings-web-search-chatgpt-hint');
+  assert.equal(radio.disabled, true, 'not selectable while signed out');
+  assert.equal(hint.classList.contains('hidden'), false);
+  assert.match(hint.textContent, /melde dich unter Modelle mit ChatGPT an/);
+  assert.equal(radio.getAttribute('aria-describedby'), 'settings-web-search-chatgpt-hint');
+  assert.equal(radio.closest('label').textContent.trim(), 'ChatGPT-Plan');
+
+  // Signing in elsewhere (the model dialog) opens the choice at once.
+  account.announce({ state: 'signedIn', email: 'you@example.com', planUsage: true });
+  await until(() => !radio.disabled, 'enabled after sign-in');
+  assert.equal(hint.classList.contains('hidden'), true);
+
+  pick('web-search-provider', 'chatgptPlan');
+  await until(() => calls.includes('chatgptPlan'), 'provider switched');
+  await until(() => /ChatGPT-Plan \(you@example\.com\)/.test(status.textContent), 'ready status');
+  assert.equal(status.classList.contains('error'), false);
+  assert.match(status.textContent, /Kein Schlüssel nötig/);
+  assert.equal(document.getElementById('settings-web-search-key-group').classList.contains('hidden'), true, 'no key field');
+  assert.equal(document.getElementById('settings-web-search-actions').classList.contains('hidden'), true, 'no key buttons');
+
+  // Signed out with the plan chosen: it stays chosen and the card says why nothing searches.
+  account.announce({ state: 'signedOut', email: '', planUsage: false });
+  await until(() => status.classList.contains('error'), 'signed-out status');
+  assert.match(status.textContent, /Du bist nicht mit ChatGPT angemeldet/);
+  assert.equal(checkedValue('web-search-provider'), 'chatgptPlan');
+  assert.equal(radio.disabled, false, 'the chosen option stays reachable');
+});
+
+test('an account that may not use its plan elsewhere keeps the ChatGPT plan closed and says so (#1597)', async (t) => {
+  const account = fakeChatGptAccount({ state: 'signedIn', email: 'you@example.com', planUsage: true, error: 'notEligible' });
+  const { dom } = await mountSettings({ chatgptAccount: account });
+  t.after(dom.cleanup);
+  const hint = document.getElementById('settings-web-search-chatgpt-hint');
+  await until(() => /nicht in anderen Apps nutzen/.test(hint.textContent), 'not-eligible hint');
+  assert.equal(document.querySelector('input[name="web-search-provider"][value="chatgptPlan"]').disabled, true);
+});
+
+test('choosing the ChatGPT plan that main refuses keeps the previous provider and shows main\'s reason (#1597)', async (t) => {
+  const account = fakeChatGptAccount({ state: 'signedIn', email: 'you@example.com', planUsage: true });
+  const { dom } = await mountSettings({
+    chatgptAccount: account,
+    getWebSearchState: async () => ({ available: true, hasApiKey: true, provider: 'tavily', keys: { tavily: true, perplexity: false } }),
+    setWebSearchProvider: async () => ({ ok: false, error: { key: 'settings.webSearch.chatgpt.signInFirst' } }),
+  });
+  t.after(dom.cleanup);
+  const status = document.getElementById('settings-web-search-status');
+  await until(() => /Tavily/.test(status.textContent), 'tavily status');
+  pick('web-search-provider', 'chatgptPlan');
+  await until(() => status.classList.contains('error'), 'error shown');
+  assert.equal(status.textContent, 'Melde dich zuerst mit ChatGPT an — dann kannst du mit deinem Plan suchen.');
+  assert.equal(checkedValue('web-search-provider'), 'tavily');
+  assert.equal(document.getElementById('settings-web-search-key-group').classList.contains('hidden'), false);
+});
+
 test('the model for delegated tasks offers the entries switched on and is saved with Apply (#1477)', async (t) => {
   let sent = null;
   const { dom, appStore } = await mountSettings({
