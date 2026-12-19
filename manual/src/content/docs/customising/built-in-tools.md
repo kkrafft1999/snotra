@@ -14,7 +14,7 @@ Snotra comes with its own tools for reading, changing, running and searching. Mo
 | *Read* | `list_directory`, `read_file_text`, `read_file_lines`, `view_image` ([since 1.36] shows the model an image from the folder, while the chat's model understands images — see [Let Snotra look at an image](../../chatting/look-at-images/)), `list_directory_tree`, `find_files`, `search_in_files`, `stat_path`, `outline_file`, `extract_document_text` (PDF, Word, Excel, PowerPoint), `load_skill` (the instructions of a skill that is on), `load_rule` ([since 1.30] a [rules file](../rules/) that applies at this step), `load_tools` (the full description of an MCP tool, once more than 14 are on), `get_configuration` (which skills and tools this chat has), `search_manual` and `read_manual_page` (this manual), `list_release_notes` (what the versions of Snotra changed), `search_chats` (the earlier chats of the open folder), `read_chats` ([since 1.38.1] the chats of every folder, by date — asks before every call and is switched in the row *Read sensitive data*), `propose_config_change` (suggests switching one on or off for this chat — you decide on a card), `delegate_task` ([since 1.36] hands a broad job to a sub-agent, see [Let Snotra hand work to a sub-agent](../../chatting/delegate-tasks/)) | yes |
 | *Change* | `write_file_text`, `edit_file`, `apply_patch`, `remember`, `generate_image` | yes — `generate_image` needs an OpenAI key |
 | *Execute* | `shell_execute`, `run_python` | off until you switch them on |
-| *External services* | `fetch_url`, `web_search` | `web_search` needs a key for Tavily or Perplexity, or [since 1.40] the sign-in of your ChatGPT plan |
+| *External services* | `fetch_url`, `web_search` | `web_search` needs a key for Tavily or Perplexity, or [since 1.41] the sign-in of your ChatGPT plan |
 
 Each tool can be switched off on its own under *Settings › Tools › Autonomy*, in the row of its risk class. What the classes mean is on [Why Snotra asks before it acts](../../safety/why-snotra-asks/).
 
@@ -37,7 +37,7 @@ Snotra never installs packages by itself; the interpreter you choose decides whi
 
 ## Web search
 
-`web_search` searches the internet through a search provider you choose and returns a title, an address and a short excerpt per hit. [since 1.36] You can choose between **Tavily** and **Perplexity**; Tavily is preset. [since 1.40] If you chat on your ChatGPT plan, you can also search on it — see [Search on your ChatGPT plan](#search-on-your-chatgpt-plan).
+`web_search` searches the internet through a search provider you choose and returns a title, an address and a short excerpt per hit. [since 1.36] You can choose between **Tavily** and **Perplexity**; Tavily is preset. [since 1.41] If you chat on your ChatGPT plan, you can also search on it — see [Search on your ChatGPT plan](#search-on-your-chatgpt-plan).
 
 | | Tavily | Perplexity |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ The search query leaves your computer, so in *Smart* Snotra asks before every se
 
 ### Search on your ChatGPT plan
 
-[since 1.40] With a ChatGPT plan you need no search key: `web_search` can use the same sign-in as the model *ChatGPT (your plan)*.
+[since 1.41] With a ChatGPT plan you need no search key: `web_search` can use the same sign-in as the model *ChatGPT (your plan)*.
 
 **What you need:** the sign-in with ChatGPT from [Use your ChatGPT plan](../models/#use-your-chatgpt-plan). Until then, the *ChatGPT plan* option cannot be chosen, and the line below it says where to sign in.
 

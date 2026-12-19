@@ -14,7 +14,7 @@ Snotra bringt eigene Tools zum Lesen, Ändern, Ausführen und Suchen mit. Die me
 | *Lesen* | `list_directory`, `read_file_text`, `read_file_lines`, `view_image` ([seit 1.36] zeigt dem Modell ein Bild aus dem Ordner, solange das Modell des Chats Bilder versteht – siehe [Snotra ein Bild ansehen lassen](../../chatting/look-at-images/)), `list_directory_tree`, `find_files`, `search_in_files`, `stat_path`, `outline_file`, `extract_document_text` (PDF, Word, Excel, PowerPoint), `load_skill` (die Anleitung eines eingeschalteten Skills), `load_rule` ([seit 1.30] eine [Regeldatei](../rules/), die bei diesem Schritt greift), `load_tools` (die vollständige Beschreibung eines MCP-Tools, sobald mehr als 14 eingeschaltet sind), `get_configuration` (welche Skills und Tools dieser Chat hat), `search_manual` und `read_manual_page` (dieses Handbuch), `list_release_notes` (was die Versionen von Snotra geändert haben), `search_chats` (die früheren Chats des geöffneten Ordners), `read_chats` ([seit 1.38.1] die Chats aller Ordner, nach Datum – fragt vor jedem Aufruf und wird in der Zeile *Sensible Daten lesen* geschaltet), `propose_config_change` (schlägt vor, eines für diesen Chat ein- oder auszuschalten – du entscheidest auf einer Karte), `delegate_task` ([seit 1.36] gibt eine breite Aufgabe an einen Sub-Agenten ab, siehe [Snotra Arbeit an einen Sub-Agenten abgeben lassen](../../chatting/delegate-tasks/)) | ja |
 | *Ändern* | `write_file_text`, `edit_file`, `apply_patch`, `remember`, `generate_image` | ja — `generate_image` braucht einen OpenAI-Schlüssel |
 | *Ausführen* | `shell_execute`, `run_python` | aus, bis du sie einschaltest |
-| *Externe Dienste* | `fetch_url`, `web_search` | `web_search` braucht einen Schlüssel für Tavily oder Perplexity oder [seit 1.40] die Anmeldung deines ChatGPT-Plans |
+| *Externe Dienste* | `fetch_url`, `web_search` | `web_search` braucht einen Schlüssel für Tavily oder Perplexity oder [seit 1.41] die Anmeldung deines ChatGPT-Plans |
 
 Jedes Tool lässt sich einzeln unter *Einstellungen › Tools › Autonomie* ausschalten, in der Zeile seiner Risikoklasse. Was die Klassen bedeuten, steht unter [Warum Snotra fragt, bevor es handelt](../../safety/why-snotra-asks/).
 
@@ -37,7 +37,7 @@ Snotra installiert nie selbst Pakete; der Interpreter, den du wählst, entscheid
 
 ## Websuche
 
-`web_search` sucht über einen Suchdienst deiner Wahl im Internet und liefert pro Treffer einen Titel, eine Adresse und einen kurzen Auszug. [seit 1.36] Du hast die Wahl zwischen **Tavily** und **Perplexity**; voreingestellt ist Tavily. [seit 1.40] Wenn du mit deinem ChatGPT-Plan chattest, kannst du auch damit suchen — siehe [Mit deinem ChatGPT-Plan suchen](#mit-deinem-chatgpt-plan-suchen).
+`web_search` sucht über einen Suchdienst deiner Wahl im Internet und liefert pro Treffer einen Titel, eine Adresse und einen kurzen Auszug. [seit 1.36] Du hast die Wahl zwischen **Tavily** und **Perplexity**; voreingestellt ist Tavily. [seit 1.41] Wenn du mit deinem ChatGPT-Plan chattest, kannst du auch damit suchen — siehe [Mit deinem ChatGPT-Plan suchen](#mit-deinem-chatgpt-plan-suchen).
 
 | | Tavily | Perplexity |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* 
 
 ### Mit deinem ChatGPT-Plan suchen
 
-[seit 1.40] Mit einem ChatGPT-Plan brauchst du keinen Suchschlüssel: `web_search` kann dieselbe Anmeldung nutzen wie das Modell *ChatGPT (dein Plan)*.
+[seit 1.41] Mit einem ChatGPT-Plan brauchst du keinen Suchschlüssel: `web_search` kann dieselbe Anmeldung nutzen wie das Modell *ChatGPT (dein Plan)*.
 
 **Was du brauchst:** die Anmeldung mit ChatGPT aus [Deinen ChatGPT-Plan nutzen](../models/#deinen-chatgpt-plan-nutzen). Bis dahin lässt sich *ChatGPT-Plan* nicht wählen, und die Zeile darunter sagt, wo du dich anmeldest.
 

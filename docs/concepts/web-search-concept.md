@@ -332,7 +332,7 @@ carried an `error` event with `subscription_sharing_usage_limit_exceeded` and
 ended with `response.failed` — inside a 200, not as a 429, which the adapter
 reads as `RATE_LIMITED`. A successful answer, and with it the citation
 format, is still unseen on the plan; the parser follows OpenAI's documented
-format until a run with plan usage left says otherwise.
+format until a run with plan usage left says otherwise. That run is #1607.
 
 ### Serper
 
