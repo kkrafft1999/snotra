@@ -174,7 +174,43 @@ function htmlLinkTargetOf(href) {
   return { path: decodedPath, fragment };
 }
 
+/**
+ * A page asks for a new chat (#1542): `snotra://chat/new?q=<prompt>&folder=<folder>`.
+ * The prompt lands in the input and waits for Enter; it is never sent on its
+ * own. `folder` is optional — without it the page's own folder.
+ */
+const CHAT_LINK_PREFIX = 'snotra://chat/new';
+
+/** The Morgenblick needs about 14,000 characters; a little headroom on top. */
+const MAX_CHAT_LINK_PROMPT_CHARS = 16000;
+
+/** Added to the pages' user agent, so a page can tell it runs in Snotra. */
+const HTML_PREVIEW_USER_AGENT_TOKEN = 'Snotra';
+
+/**
+ * `{ prompt, folder }` for a chat link — `folder` as written, '' for none —
+ * `{ error: 'too-large' }` for a prompt over the limit, null for anything else.
+ *
+ * @param {unknown} rawUrl
+ * @returns {{ prompt: string, folder: string }|{ error: 'too-large' }|null}
+ */
+function parseChatLink(rawUrl) {
+  const text = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (!/^snotra:\/\/chat\/new\/?(?:[?#]|$)/i.test(text)) return null;
+  if (!URL.canParse(text)) return null;
+  const url = new URL(text);
+  const prompt = url.searchParams.get('q') ?? '';
+  const folder = url.searchParams.get('folder') ?? '';
+  if (prompt.includes('\0') || folder.includes('\0')) return null;
+  if (prompt.length > MAX_CHAT_LINK_PROMPT_CHARS) return { error: 'too-large' };
+  return { prompt, folder };
+}
+
 module.exports = {
+  CHAT_LINK_PREFIX,
+  MAX_CHAT_LINK_PROMPT_CHARS,
+  HTML_PREVIEW_USER_AGENT_TOKEN,
+  parseChatLink,
   HTML_PREVIEW_SCHEME,
   HTML_PREVIEW_PARTITION,
   HTML_FILE_EXTENSIONS,
