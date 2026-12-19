@@ -2565,6 +2565,7 @@ module.exports = {
   // ── Context breakdown (token panel) ──────────────────────────────────────
   'context.budget.heading': 'Budget for the history',
   'context.budget.meter': '{used} of {budget}',
+  'context.budget.meter.estimated': '≈ {used} of {budget}',
   'context.budget.meter.label': 'Budget for the history: {used} of {budget} filled',
   'context.budget.steps.label': 'Budget for the history',
   'context.budget.step.label': '{tokens} for the history',
@@ -2582,6 +2583,8 @@ module.exports = {
   'context.empty.noBreakdown': 'There is no breakdown for this request. It comes with the next one you send.',
   'context.empty.noRequest': 'No request sent yet. As soon as an answer is there, this says what the prompt was made of — per skill, tool group and history.',
   'context.note.scaled': 'The total comes from the provider, the split is estimated from the character count.',
+  'context.note.counted': 'The total comes from the provider. The history is counted from the difference between requests; the other parts are estimated from the character count.',
+  'context.note.countedPartly': '{count} of the history are estimated: what was already in the chat before Snotra could count it.',
   'context.note.estimated': 'The provider reported no token count — every figure is an estimate.',
   'context.items.one': '{count} item',
   'context.items.other': '{count} items',

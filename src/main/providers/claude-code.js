@@ -368,7 +368,7 @@ module.exports = {
     reasoningLevels: { supported: true },
   },
   // Usage is billed through the user's Claude plan, not per token (#428).
-  traits: { billedByPlan: true },
+  traits: { billedByPlan: true, tokenizerProfile: 'claude' },
   defaultModel: 'sonnet',
   reasoning: {
     levels: REASONING_LEVELS,

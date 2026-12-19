@@ -410,10 +410,10 @@ export function initChatStream({
     critical: 'chat.tokens.budget.note.critical',
   };
 
-  // Kontextgroesse. Seit #1555 zusammen mit dem Budget, gegen das sie zaehlt:
-  // beide Zahlen im eigenen Mass der App (vier Zeichen je Token), damit der
-  // Anteil stimmt. Die echte Zahl des Anbieters steht im Titel und in der
-  // Aufschluesselung — die beiden Sorten Zahlen bleiben getrennt (#174).
+  // Kontextgroesse. Seit #1555 zusammen mit dem Budget, gegen das sie zaehlt.
+  // Since #1599 the fill is the provider's reported count wherever there is
+  // one, held in the budget's unit (four characters a token) so that the
+  // same division reads both back as tokens.
   function syncChatTokenUsageDisplay() {
     if (!chatTokenUsageEl) return;
     const usage = appStore.chatTokenUsage || createEmptyUsage();
