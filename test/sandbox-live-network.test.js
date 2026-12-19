@@ -422,3 +422,14 @@ test('the patch changes exactly the one line, once, and leaves a runtime without
     await removeTempDir(dir);
   }
 });
+
+test('a card that allowed github.com:22 also covers the fallback to ssh.github.com:443 (#1598)', async () => {
+  const asked = [];
+  const run = createLiveRun({
+    key: 'k',
+    onNetworkAsk: async (request) => { asked.push(request.target); return { outcome: 'allowed', pattern: request.allow[0] }; },
+  });
+  assert.equal(await run.ask('github.com', 22), true);
+  assert.equal(await run.ask('ssh.github.com', 443), true);
+  assert.deepEqual(asked, ['github.com:22'], 'no second card for the fallback');
+});

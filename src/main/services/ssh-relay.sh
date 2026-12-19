@@ -12,6 +12,8 @@
 # a host and a port, and one of git's three commands — never an ssh option,
 # never anything to execute here. ssh goes out through the runtime's proxy,
 # with its GIT_SSH_COMMAND, so the run's network rules apply unchanged.
+# Writes go to the client's folder only, and to one empty marker file next
+# to it that remembers a port-443 fallback for the run (#1598).
 #
 # The request, one line each:
 #   SNOTRA-SSH 1 / the client's folder / -4, -6 or empty / port or empty /
@@ -62,20 +64,71 @@ case $command in
   *) fail 'only git commands are relayed' ;;
 esac
 
-set --
-[ -z "$family" ] || set -- "$@" "$family"
-[ -z "$port" ] || set -- "$@" -p "$port"
 if [ -n "$protocol" ]; then
   GIT_PROTOCOL=$protocol
   export GIT_PROTOCOL
-  set -- "$@" -o SendEnv=GIT_PROTOCOL
 else
   unset GIT_PROTOCOL
 fi
 
 # The runtime's GIT_SSH_COMMAND comes from bubblewrap's environment, not from
 # the run: ssh through the proxy with its credentials, connection sharing
-# off. The checked values reach it as parameters, never as code.
-eval "${GIT_SSH_COMMAND:-ssh -o ControlMaster=no -o ControlPath=none}"' "$@" -- "$host" "$command"' 2>>"$dir/stderr"
-printf '%s\n' "$?" >"$dir/status"
+# off. The checked values reach it as parameters, never as code. The first
+# argument is the port, or empty; the rest go to ssh before the host.
+run_ssh() {
+  _port=$1
+  shift
+  [ -z "$_port" ] || set -- -p "$_port" "$@"
+  [ -z "$family" ] || set -- "$family" "$@"
+  [ -z "$protocol" ] || set -- "$@" -o SendEnv=GIT_PROTOCOL
+  eval "${GIT_SSH_COMMAND:-ssh -o ControlMaster=no -o ControlPath=none}"' "$@" -- "$host" "$command"' 2>>"$dir/stderr"
+}
+
+# Networks that block outgoing port 22 (VPNs, guest Wi-Fi) leave GitHub and
+# GitLab reachable on 443 (#1598), with the same host keys; ssh checks them
+# under the name git asked for. sandbox-service.js and ssh-proxy.pl carry the
+# same table.
+name=${host#*@}
+fallback=
+case $name:${port:-22} in
+  github.com:22) fallback=ssh.github.com ;;
+  gitlab.com:22) fallback=altssh.gitlab.com ;;
+esac
+# No SSH server ever answered: the proxy could not open the tunnel. ssh has
+# read nothing of git's stream by then, so trying again loses nothing.
+unanswered() {
+  grep -q 'Connection closed by UNKNOWN port 65535' "$dir/stderr" 2>/dev/null
+}
+# Within one run, a fallback that worked once goes first: a blocked port 22
+# can take a minute to time out, and git connects more than once. The run's
+# own temporary folder; whatever is written there the run could write itself.
+marker=${dir%/*}/snotra-ssh-443-$name
+
+status=
+if [ -n "$fallback" ] && [ -e "$marker" ]; then
+  run_ssh 443 -o "HostName=$fallback" -o "HostKeyAlias=$name"
+  status=$?
+  if [ "$status" -eq 255 ] && unanswered; then
+    : >"$dir/stderr"
+    status=
+  fi
+fi
+if [ -z "$status" ]; then
+  run_ssh "$port"
+  status=$?
+  # Port 22 is back: the next connection tries it first again.
+  if [ -e "$marker" ] && ! unanswered; then rm -f "$marker"; fi
+  if [ -n "$fallback" ] && [ "$status" -eq 255 ] && unanswered && [ ! -e "$marker" ]; then
+    : >"$dir/stderr"
+    run_ssh 443 -o "HostName=$fallback" -o "HostKeyAlias=$name"
+    status=$?
+    if [ "$status" -eq 255 ] && unanswered; then
+      printf 'snotra-ssh-relay: no SSH server answered on %s:%s or %s:443\n' "$name" "${port:-22}" "$fallback" >>"$dir/stderr"
+    else
+      : >"$marker" 2>/dev/null
+      printf 'snotra-ssh-relay: %s:%s is unreachable from this network, using %s:443\n' "$name" "${port:-22}" "$fallback" >>"$dir/stderr"
+    fi
+  fi
+fi
+printf '%s\n' "$status" >"$dir/status"
 exit 0

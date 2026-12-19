@@ -141,11 +141,13 @@ test('local models: declared by Ollama, or a server address on this machine (#19
   assert.equal(resolveProviderTraits(providerOf('openai')).runsLocally, false);
 });
 
-test('the tokenizer profile: measured for OpenAI and local models, conservative elsewhere (#178)', () => {
+test('the tokenizer profile: measured for OpenAI, Claude and local models, conservative elsewhere (#178, #1599)', () => {
   assert.equal(resolveProviderTraits(providerOf('openai')).tokenizerProfile, TOKENIZER_PROFILES.O200K);
   assert.equal(resolveProviderTraits(providerOf('ollama')).tokenizerProfile, TOKENIZER_PROFILES.LOCAL);
-  // Anthropic and Google were never measured — they get the conservative one.
-  assert.equal(resolveProviderTraits(providerOf('anthropic')).tokenizerProfile, TOKENIZER_PROFILES.LOCAL);
+  // Claude was measured through Claude Code (#1599): both ways to it share it.
+  assert.equal(resolveProviderTraits(providerOf('anthropic')).tokenizerProfile, TOKENIZER_PROFILES.CLAUDE);
+  assert.equal(resolveProviderTraits(providerOf('claude-code')).tokenizerProfile, TOKENIZER_PROFILES.CLAUDE);
+  // Google was never measured — it gets the conservative one.
   assert.equal(resolveProviderTraits(providerOf('google')).tokenizerProfile, TOKENIZER_PROFILES.LOCAL);
   assert.equal(resolveProviderTraits(providerOf('openai-compatible'), { baseUrl: 'https://openrouter.ai/api/v1' })
     .tokenizerProfile, TOKENIZER_PROFILES.LOCAL);

@@ -129,19 +129,21 @@ test('the client connects to the port the relay listens on', async () => {
  * Runs the launcher on one request, the way socat would hand it over, with a
  * stand-in for ssh in GIT_SSH_COMMAND that records what it got.
  */
-async function launch(fields, { stream = 'GIT STREAM\n', dirName = 'snotra-ssh.AbC123', gitSshCommand, envPath } = {}) {
-  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-launcher-'));
+async function launch(fields, {
+  stream = 'GIT STREAM\n', dirName = 'snotra-ssh.AbC123', gitSshCommand, envPath, base: sharedBase, sshBody,
+} = {}) {
+  const base = sharedBase ?? await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-launcher-'));
   const dir = path.join(base, dirName);
   await fs.mkdir(dir);
   const fakeSsh = path.join(base, 'fake-ssh.sh');
-  await fs.writeFile(fakeSsh, [
+  await fs.writeFile(fakeSsh, (sshBody ?? [
     'for a in "$@"; do printf \'%s\\n\' "$a"; done > "$FAKE_DIR/argv"',
     'printf \'%s\\n\' "${GIT_PROTOCOL-unset}" > "$FAKE_DIR/protocol"',
     'printf \'%s\\n\' "$PWD" > "$FAKE_DIR/cwd"',
     'cat',
     'echo "fake ssh says hello" >&2',
     'exit 7',
-  ].join('\n'));
+  ]).join('\n'));
   const request = ['SNOTRA-SSH 1', fields.dir ?? dir, ...['family', 'port', 'host', 'protocol', 'command'].map((k) => fields[k] ?? '')]
     .join('\n');
   const result = childProcess.spawnSync('/bin/sh', [LAUNCHER], {
@@ -497,4 +499,63 @@ test('git signs in through the agent inside the Linux sandbox, and the key file 
   assert.notEqual(unknownHost.exitCode, null, said(unknownHost));
   assert.notEqual(unknownHost.exitCode, 0, said(unknownHost));
   assert.match(unknownHost.stderr, /Host key verification failed[^]*<sandbox_ssh>[^]*known_hosts/, said(unknownHost));
+});
+
+
+/**
+ * ssh behind a network that blocks port 22 (#1598): only a connection with
+ * `HostName=ssh.github.com` gets through; every other fails the way ssh does
+ * when its ProxyCommand could not open the tunnel. Each call's arguments land
+ * in `calls`, one line per call.
+ */
+const BLOCKED_PORT_22 = [
+  'printf \'%s\\n\' "$*" >> "$FAKE_DIR/calls"',
+  'case " $* " in *" HostName=ssh.github.com "*) cat; echo "fallback says hello" >&2; exit 0 ;; esac',
+  'echo "Connection closed by UNKNOWN port 65535" >&2',
+  'exit 255',
+];
+
+test('a blocked port 22 to GitHub is retried on ssh.github.com:443, and the run remembers it (#1598)', posixOnly, async () => {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-blocked-'));
+  try {
+    const fields = { ...GOOD, port: '', host: 'git@github.com', protocol: '' };
+    const first = await launch(fields, { base, sshBody: BLOCKED_PORT_22, dirName: 'snotra-ssh.AAAAAA' });
+    assert.equal(first.status, '0', first.stderr);
+    assert.equal(first.result.stdout, 'GIT STREAM\n', 'git\'s stream reaches the second ssh untouched');
+    const calls = (await fs.readFile(path.join(base, 'calls'), 'utf8')).trimEnd().split('\n');
+    assert.equal(calls.length, 2);
+    assert.doesNotMatch(calls[0], /HostName=/);
+    assert.match(calls[1], / -p 443 -o HostName=ssh\.github\.com -o HostKeyAlias=github\.com -- git@github\.com git-upload-pack/);
+    assert.equal(first.stderr, 'fallback says hello\nsnotra-ssh-relay: github.com:22 is unreachable from this network, using ssh.github.com:443\n',
+      'ssh\'s complaint about the blocked port is gone, the note says what happened');
+
+    const second = await launch(fields, { base, sshBody: BLOCKED_PORT_22, dirName: 'snotra-ssh.BBBBBB' });
+    assert.equal(second.status, '0', second.stderr);
+    const again = (await fs.readFile(path.join(base, 'calls'), 'utf8')).trimEnd().split('\n').slice(2);
+    assert.equal(again.length, 1, 'the next connection of the run goes to 443 straight away');
+    assert.match(again[0], /HostName=ssh\.github\.com/);
+    assert.equal(second.stderr, 'fallback says hello\n');
+  } finally {
+    await removeTempDir(base);
+  }
+});
+
+test('no retry for another host or for a failure after the server answered (#1598)', posixOnly, async () => {
+  const other = await launch({ ...GOOD, port: '' }, { sshBody: BLOCKED_PORT_22 });
+  try {
+    assert.equal(other.status, '255');
+    assert.equal((await fs.readFile(path.join(other.base, 'calls'), 'utf8')).trimEnd().split('\n').length, 1);
+  } finally {
+    await other.cleanup();
+  }
+  const denied = await launch({ ...GOOD, port: '22', host: 'git@github.com' }, {
+    sshBody: ['printf \'%s\\n\' "$*" >> "$FAKE_DIR/calls"', 'echo "git@github.com: Permission denied (publickey)." >&2', 'exit 255'],
+  });
+  try {
+    assert.equal(denied.status, '255');
+    assert.equal((await fs.readFile(path.join(denied.base, 'calls'), 'utf8')).trimEnd().split('\n').length, 1);
+    assert.match(denied.stderr, /Permission denied/);
+  } finally {
+    await denied.cleanup();
+  }
 });

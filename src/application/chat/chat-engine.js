@@ -39,7 +39,11 @@ const {
   createContextPart,
   createContextBreakdown,
   toolDefinitionChars,
+  estimateTokensFromChars,
+  charsPerTokenProfile,
+  HISTORY_BUDGET_CHARS_PER_TOKEN,
 } = require('../../shared/contracts/context-breakdown');
+const { createContextLedger, ledgerMessages, contentKey } = require('./context-ledger');
 const {
   CHAT_ERROR_CODES,
   CHAT_PHASES,
@@ -660,6 +664,31 @@ function messageContentChars(message) {
 }
 
 /**
+ * Estimated tokens of one history message, weighed like its rows in
+ * `buildHistoryContextParts`: a tool result and a call's arguments as JSON,
+ * the rest — images included — as prose. What the context ledger (#1599)
+ * falls back on for a message it could not count.
+ *
+ * @param {LlmMessage} message
+ * @param {string|undefined} profile
+ */
+function estimateHistoryMessageTokens(message, profile) {
+  const images = estimateTokensFromChars(attachmentsCharCost(message), CONTEXT_CONTENT_KINDS.PROSE, profile);
+  if (message?.role === 'tool') {
+    return estimateTokensFromChars(messageContentChars(message), CONTEXT_CONTENT_KINDS.JSON, profile) + images;
+  }
+  let calls = 0;
+  if (Array.isArray(message?.tool_calls) && message.tool_calls.length > 0) {
+    try {
+      calls = estimateTokensFromChars(JSON.stringify(message.tool_calls).length, CONTEXT_CONTENT_KINDS.JSON, profile);
+    } catch {
+      /* uncounted, as in the rows */
+    }
+  }
+  return estimateTokensFromChars(messageContentChars(message), CONTEXT_CONTENT_KINDS.PROSE, profile) + calls + images;
+}
+
+/**
  * Der Verlauf in drei Zeilen: Nachrichten, Tool-Ergebnisse, Bilder. Feiner
  * aufzuloesen (je Nachricht eine Zeile) hilft niemandem — abschalten laesst
  * sich eine einzelne Nachricht ohnehin nicht, wohl aber ein Verlauf, der zu
@@ -1265,6 +1294,8 @@ function createChatEngine({
   // Where delegated tasks in the background report (#1475).
   onBackgroundTask = null,
 }) {
+  // The history of each chat, counted between its requests (#1599).
+  const contextLedger = createContextLedger();
   /**
    * One run per window *and* chat (#320). Until then a window had exactly one
    * run, and a second send — from another chat — aborted the first.
@@ -2132,6 +2163,21 @@ function createChatEngine({
         runsLocally,
         chatHistoryBudget
       );
+      // The budget is set in tokens, four characters each (#1555); the
+      // windowing counts characters. How many characters a token really
+      // stands for, the chat's last reported request says — before the first,
+      // the provider's tokenizer profile (#1599). Never more than four: a
+      // budget may come out tighter than its label, not wider. A local model
+      // keeps the four — its servers report the prompt only in part.
+      const tokenizerProfile = sendBundle?.traits?.tokenizerProfile;
+      const countsUsage = !runsLocally;
+      const budgetCharsPerToken = countsUsage
+        ? Math.max(1, Math.min(
+          HISTORY_BUDGET_CHARS_PER_TOKEN,
+          contextLedger.charsPerToken(cacheKey) ?? charsPerTokenProfile(tokenizerProfile)[CONTEXT_CONTENT_KINDS.PROSE]
+        ))
+        : HISTORY_BUDGET_CHARS_PER_TOKEN;
+      const windowCharLimit = Math.round((historyCharLimit / HISTORY_BUDGET_CHARS_PER_TOKEN) * budgetCharsPerToken);
       // What the windowing had to leave out of the request it is building
       // (#1555): counted here, reported with the breakdown, and said once in
       // the chat so that raising the budget is not guesswork.
@@ -2153,7 +2199,7 @@ function createChatEngine({
       // The budget describes what actually goes out (#169): the system prompt
       // and the tool schemas come off the top before the history is windowed.
       const toolDefsChars = estimateToolDefsChars(availableToolDefs);
-      let messageCharLimit = historyCharLimit - toolDefsChars;
+      let messageCharLimit = windowCharLimit - toolDefsChars;
       const { messages: windowedHistory, dropped: droppedFromHistory } = trimHistoryMessages(
         historyRows,
         Math.max(0, messageCharLimit - estimateMessagesChars(apiMessages))
@@ -2203,7 +2249,7 @@ function createChatEngine({
         toolOptions = { ...(toolOptions || {}), revealedNames: [...revealedToolNames] };
         availableToolDefs = tools.getTools(toolOptions);
         toolDefs = availableToolDefs.length > 0 ? availableToolDefs : undefined;
-        messageCharLimit = historyCharLimit - estimateToolDefsChars(availableToolDefs);
+        messageCharLimit = windowCharLimit - estimateToolDefsChars(availableToolDefs);
         composeSystem();
       }
       /**
@@ -4118,6 +4164,25 @@ function createChatEngine({
         // Bei Abbruch ohne Usage bleibt die letzte vollstaendige Runde stehen.
         const roundUsage = normalizeUsage(streamed.usage);
         contextUsage = roundUsage || contextUsage;
+        // What went out, in the windowing's characters, and what the provider
+        // counted for it — the budget's fill and the history's count (#1599).
+        const sentChars = estimateMessagesChars(sentMessages) + (windowCharLimit - messageCharLimit);
+        const reportedTokens = countsUsage && roundUsage ? roundUsage.prompt : 0;
+        let countedHistory = null;
+        if (reportedTokens > 0) {
+          contextLedger.observe(cacheKey, sentChars, reportedTokens);
+          countedHistory = contextLedger.record({
+            chatKey: cacheKey,
+            fixedKey: contentKey([
+              providerKey,
+              target?.model ?? '',
+              JSON.stringify(sentMessages.filter((m) => m.role === 'system')),
+              JSON.stringify(toolDefs ?? []),
+            ].join('\u0001')),
+            messages: ledgerMessages(sentMessages, (m) => estimateHistoryMessageTokens(/** @type {LlmMessage} */ (m), tokenizerProfile)),
+            promptTokens: reportedTokens,
+          });
+        }
         // Ohne Usage des Anbieters bleibt die Aufschlüsselung eine reine
         // Schaetzung (promptTokens 0) — sie beschreibt trotzdem genau die
         // Anfrage, die gerade hinausging.
@@ -4127,12 +4192,19 @@ function createChatEngine({
           // Against the same yardstick the windowing used: the tool schemas
           // come off the top, so what is left is what the messages may fill
           // (#1555).
+          // The fill is kept in the budget's own unit, four characters a
+          // token: the reported tokens when there are any, else the
+          // characters converted at the rate the windowing used (#1599).
           budget: {
             chars: historyCharLimit,
-            usedChars: estimateMessagesChars(sentMessages) + (historyCharLimit - messageCharLimit),
+            usedChars: reportedTokens > 0
+              ? reportedTokens * HISTORY_BUDGET_CHARS_PER_TOKEN
+              : Math.round((sentChars / budgetCharsPerToken) * HISTORY_BUDGET_CHARS_PER_TOKEN),
+            counted: reportedTokens > 0,
             dropped: historyDropped,
             shortened: historyShortened,
           },
+          history: countedHistory,
           // Der Teiler Zeichen→Token gehoert dem Tokenizer am anderen Ende
           // (Issue #178). Which one that is, the provider's traits say — the
           // server address already weighed in (#193, #996).
@@ -4389,6 +4461,7 @@ function createChatEngine({
       // provider holds for it can go now, rather than idle for a quarter of
       // an hour (#1552). The chat's own key stays — the chat goes on.
       if (sub && cacheKey) {
+        contextLedger.forget(cacheKey);
         try {
           llm.forgetChat?.(cacheKey);
         } catch {
