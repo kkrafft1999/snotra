@@ -5845,6 +5845,14 @@ button.chat-msg-attachment:hover {
   display: none;
 }
 
+/* The context panel takes the height its collapsed default needs, so header,
+   budget, the four groups and the note show without a scrollbar (#1608). Its
+   room up to the chat panel's top edge is measured on open; without it the
+   shared fallback above applies. An expanded group may still scroll. */
+#chat-token-breakdown {
+  max-height: min(600px, var(--token-breakdown-room, 60vh));
+}
+
 .token-breakdown__header {
   padding: 0 14px 10px;
   border-bottom: 1px solid var(--ds-grey-divider);

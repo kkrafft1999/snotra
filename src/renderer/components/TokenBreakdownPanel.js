@@ -20,6 +20,11 @@ const { normalizeContextBreakdown, normalizeContextBudget, groupContextParts, hi
 
 // Separators and the space before the percent sign differ between the two
 // languages, so the formatters follow the interface language (#290).
+// The room the panel may grow into is handed to the stylesheet through this
+// custom property (#1608); the gap it keeps from the chat panel's top edge.
+const ROOM_PROPERTY = '--token-breakdown-room';
+const PANEL_EDGE_PX = 8;
+
 const tokenFormatter = () => new Intl.NumberFormat(getLocale());
 const percentFormatter = () => new Intl.NumberFormat(getLocale(), {
   style: 'percent',
@@ -431,12 +436,30 @@ export function initTokenBreakdownPanel({
     }
   }
 
+  /**
+   * How tall the panel may grow (#1608): from its anchored bottom edge up to
+   * the top of the chat panel, minus a margin. The stylesheet caps it on top
+   * of that; this keeps it on screen when the window is short or the
+   * composer has grown, and lets it take the height it needs otherwise, so
+   * the collapsed default state fits without a scrollbar. Without a layout
+   * (no box measured), the stylesheet's own fallback applies.
+   */
+  function fitHeight() {
+    panel.style.removeProperty(ROOM_PROPERTY);
+    const bottom = panel.getBoundingClientRect().bottom;
+    const area = panel.closest('#chat-panel');
+    const top = Math.max(0, area ? area.getBoundingClientRect().top : 0);
+    const room = Math.floor(bottom - top - PANEL_EDGE_PX);
+    if (room > 0) panel.style.setProperty(ROOM_PROPERTY, `${room}px`);
+  }
+
   function openPanel() {
     if (open) return;
     open = true;
     expandedGroups.clear();
     render();
     panel.classList.remove('hidden');
+    fitHeight();
     trigger?.setAttribute('aria-expanded', 'true');
     // A dialog takes the focus, so its title and content are announced (#585).
     panel.focus();
@@ -464,6 +487,11 @@ export function initTokenBreakdownPanel({
 
   // Same for a language change: the whole panel is written at runtime (#290).
   onLocaleChange(refresh);
+
+  // A window resized while the panel is open moves its room with it (#1608).
+  panel?.ownerDocument?.defaultView?.addEventListener('resize', () => {
+    if (open) fitHeight();
+  });
 
   // Klick daneben schliesst — dasselbe Muster wie Modell-Auswahl und
   // @-Vervollstaendigung.
