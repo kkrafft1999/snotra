@@ -618,8 +618,10 @@ module.exports = {
     images: { supported: true },
     reasoningLevels: { supported: true },
   },
-  // No tokenizer profile: Anthropic's tokenizer was never measured (#178).
+  // Measured through Claude Code against Opus 5.5 (#1599); Haiku counted the
+  // same synthetic tool schemas within 0.3 % of it.
   traits: {
+    tokenizerProfile: 'claude',
     priceTable: { litellmProviders: ['anthropic'] },
   },
   defaultModel: 'claude-sonnet-4-6',

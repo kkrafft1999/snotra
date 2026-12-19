@@ -56,13 +56,13 @@ If the live text can't be had — a network that blocks the connection, say — 
 
 ## See what a request costs
 
-Next to the send button, the input field shows the size of the last request in tokens: everything the model received — the conversation, the instructions, the descriptions of the tools. Click it to see what it consists of: every skill, the tools, the rest of the instructions and the conversation. The total is the provider's own figure; the parts are estimates.
+Next to the send button, the input field shows the size of the last request in tokens: everything the model received — the conversation, the instructions, the descriptions of the tools. Click it to see what it consists of: every skill, the tools, the rest of the instructions and the conversation. The total is the provider's own figure. [since 1.40] So is the conversation, as far as Snotra could count it: between two requests of a chat, the difference in the provider's figure is exactly what the conversation grew by. The other parts — instructions, skills, tools — are estimated from their length, and the note below the breakdown says which figures are counted and how much of the conversation is still estimated, such as what was already in a chat when Snotra was started.
 
 ## Decide how much of the conversation travels
 
 [since 1.38] Not every message of a long chat goes out with every request. Snotra keeps a budget for the conversation, and once it is full the oldest messages stay behind — the chat itself keeps every one of them, only the request is smaller.
 
-The counter says how full the budget is: *25 K / 50 K*. From three quarters it changes colour and says the room is running short; from nine tenths it says the oldest messages are dropping out.
+The counter says how full the budget is: *25 K / 50 K*. [since 1.40] The first figure is the provider's count of the last request whenever the provider reports one; an estimate is marked *≈* in the breakdown. From three quarters it changes colour and says the room is running short; from nine tenths it says the oldest messages are dropping out.
 
 1. Click the counter. *Budget for the history* sits at the top, with a bar for the last request; the breakdown below it starts collapsed.
 2. Pick a step: 50 K, 100 K, 200 K or 500 K tokens. The larger steps are for a long session with a cloud model.

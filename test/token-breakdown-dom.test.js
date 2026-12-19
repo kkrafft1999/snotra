@@ -537,3 +537,30 @@ test('vor der ersten Anfrage laesst sich das Budget schon stellen (#1555)', asyn
   assert.equal(budgetSteps(panel).length, 4);
   assert.equal(panel.querySelector('.token-breakdown__budget-fill'), null, 'ohne Anfrage kein Fuellstand');
 });
+
+test('a counted history says so, and names what of it is still estimated (#1599)', async () => {
+  const base = demoBreakdown();
+  const counted = createContextBreakdown({
+    promptTokens: 10000,
+    parts: base.parts,
+    history: { tokens: 3000, estimatedTokens: 1200 },
+  });
+  const { trigger, panel } = await mount({ breakdown: counted, usage: { prompt: 10000, completion: 200, total: 10200 } });
+  click(trigger);
+  const note = panel.querySelector('.token-breakdown__note').textContent;
+  assert.match(note, /history is counted from the difference between requests/);
+  assert.match(note, /1\.2\s?K of the history are estimated/);
+});
+
+test('the meter marks an estimated fill and shows a counted one as it is (#1599)', async () => {
+  for (const [counted, pattern] of [[true, /^3\.0\s?K of 125\s?K$/], [false, /^≈ 3\.0\s?K of 125\s?K$/]]) {
+    const breakdown = createContextBreakdown({
+      promptTokens: 3000,
+      parts: demoBreakdown().parts,
+      budget: { chars: 500_000, usedChars: 12_000, counted },
+    });
+    const { trigger, panel } = await mount({ breakdown, usage: { prompt: 3000, completion: 10, total: 3010 } });
+    click(trigger);
+    assert.match(panel.querySelector('.token-breakdown__budget-legend').textContent, pattern);
+  }
+});

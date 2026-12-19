@@ -58,6 +58,7 @@ const CAPABILITY_LIMITS = Object.freeze({
 const TOKENIZER_PROFILES = Object.freeze({
   LOCAL: 'local',
   O200K: 'o200k',
+  CLAUDE: 'claude',
 });
 
 const DEFAULT_TRAITS = Object.freeze({
