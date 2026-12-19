@@ -3,7 +3,9 @@
 // put while the block scrolls sideways, and puts exactly the block's text on
 // the system clipboard — no fences, no language tag, no trailing line break.
 //
-// The test writes the real clipboard; it puts back what was on it before.
+// The test writes the real clipboard; it puts back what was on it before. What
+// a click copied is read from main's record of its clipboard writes, not from
+// the system clipboard, which the e2e files running side by side share (#1556).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +13,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, recordClipboardWrites, makeTempDir, waitForFolderChat, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
 
 const LONG_LINE = `A broad job, say searching a whole folder for the one file that matters, ${'now goes to a sub-agent. '.repeat(6)}`.trim();
 const BODY = `Disclosure: I build it.\n\n${LONG_LINE}\n\nCode: https://example.org/repo`;
@@ -28,6 +30,7 @@ test('a code block\'s copy button shows on hover and focus and copies the block 
   const snotra = await launchApp({ userDataDir });
   const { app, page } = snotra;
   const before = await app.evaluate(({ clipboard }) => clipboard.readText());
+  const clipboardWrites = await recordClipboardWrites(app);
   t.after(async () => {
     await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), before).catch(() => {});
     await snotra.stop().catch(() => {});
@@ -66,21 +69,29 @@ test('a code block\'s copy button shows on hover and focus and copies the block 
   await page.evaluate((s) => { document.querySelector(`${s} > pre`).scrollLeft = 400; }, bodyBlock);
   assert.deepEqual(await geometry(), atStart, 'the button keeps its corner while the block scrolls');
 
-  await app.evaluate(({ clipboard }) => clipboard.writeText(''));
+  // One click, one write, and that write is the block alone.
+  const copied = async (selector, what) => {
+    const seen = (await clipboardWrites()).length;
+    await (selector ? page.click(selector) : page.keyboard.press('Enter'));
+    await poll(async () => (await clipboardWrites()).length > seen, {
+      what,
+      explain: () => page.evaluate(() => [...document.querySelectorAll('.chat-code-copy')]
+        .map((b) => `${b.getAttribute('aria-label')} ${b.className}`)),
+    });
+    return (await clipboardWrites()).slice(seen);
+  };
   await poll(async () => {
     await page.hover(`${bodyBlock} > pre`);
     return (await opacity(bodyCopy)) === '1';
   }, { what: 'the button shown on hover' });
-  await page.click(bodyCopy);
-  await poll(async () => (await app.evaluate(({ clipboard }) => clipboard.readText())) === BODY,
-    { what: 'the body block on the clipboard', explain: () => app.evaluate(({ clipboard }) => clipboard.readText()) });
-  assert.equal(await page.evaluate((s) => document.querySelector(s).getAttribute('aria-label'), bodyCopy), 'Code copied');
+  assert.deepEqual(await copied(bodyCopy, 'the body block on the clipboard'), [BODY]);
+  // The button speaks once main's reply is back, a moment after the write.
+  await poll(async () => (await page.evaluate((s) => document.querySelector(s).getAttribute('aria-label'), bodyCopy)) === 'Code copied',
+    { what: 'the button saying the code was copied' });
 
   // The keyboard reaches the title block's button: it shows with the focus, Enter copies.
   await page.mouse.move(0, 0);
   await page.focus(titleCopy);
   await poll(async () => (await opacity(titleCopy)) === '1', { what: 'the button shown on focus' });
-  await page.keyboard.press('Enter');
-  await poll(async () => (await app.evaluate(({ clipboard }) => clipboard.readText())) === 'My post title',
-    { what: 'the title block on the clipboard', explain: () => app.evaluate(({ clipboard }) => clipboard.readText()) });
+  assert.deepEqual(await copied(null, 'the title block on the clipboard'), ['My post title']);
 });

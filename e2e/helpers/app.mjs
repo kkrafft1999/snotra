@@ -139,6 +139,36 @@ export async function poll(check, { timeoutMs = 15000, intervalMs = null, what =
 }
 
 /**
+ * Records every text main puts on the clipboard from now on, and still passes
+ * it on to the real clipboard. Returns a function that reads the record.
+ *
+ * A test that wants to know what a copy wrote reads this record, not the
+ * system clipboard (#1556): there is one system clipboard per machine, and the
+ * e2e files run side by side. Two copy tests at once write over each other —
+ * one empties the clipboard just before its own click, while the other is
+ * still waiting to read its text back — and the waiting one times out. The
+ * record belongs to its own app and sees nothing of another test's writes.
+ * The real write still happens, so a button that says "Copied" still means
+ * the system took the text.
+ *
+ * @param {import('playwright-core').ElectronApplication} app
+ * @returns {Promise<() => Promise<string[]>>}
+ */
+export async function recordClipboardWrites(app) {
+  await app.evaluate(({ clipboard }) => {
+    if (globalThis.__snotraClipboardWrites) return;
+    const writes = [];
+    const original = clipboard.writeText.bind(clipboard);
+    clipboard.writeText = (text, ...rest) => {
+      writes.push(String(text));
+      return original(text, ...rest);
+    };
+    globalThis.__snotraClipboardWrites = writes;
+  });
+  return () => app.evaluate(() => [...globalThis.__snotraClipboardWrites]);
+}
+
+/**
  * Every chat event the renderer received, one line each, and how many errors
  * its guarded handlers swallowed (src/renderer/utils/tool-log-debug.js). For a
  * tool log that stopped being drawn mid-run (#721): it tells an event that
