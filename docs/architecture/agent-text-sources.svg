@@ -170,7 +170,7 @@
   <text class="bt" x="44" y="892">Chat history</text>
   <text class="mono" x="138" y="892">userData/chat-history.json</text>
   <text class="bs" x="44" y="910">Only user and assistant turns — tool results of earlier</text>
-  <text class="bs" x="44" y="924">turns are not resent. Windowed newest first: 200,000</text>
+  <text class="bs" x="44" y="924">turns are not resent. Windowed newest first: 800,000</text>
   <text class="bs" x="44" y="938">(40,000 for local models), ~6,400 per image</text>
 
   <!-- L9 composer -->
