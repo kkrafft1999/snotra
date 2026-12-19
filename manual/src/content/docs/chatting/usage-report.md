@@ -7,7 +7,7 @@ sidebar:
 
 [since 1.28] The usage report adds up what your chats spent over a period you pick: which models you used and how much they cost, in which workspaces, and [since 1.29] on what kind of work. It answers questions like "would a cheaper model do for most of my work?", "which project is the expensive one?" or "what does my coding cost compared with my writing?". Like the cost of a single chat, every figure is an estimate, not your bill.
 
-![The usage report for the last 30 days: the cost, tokens and chats at the top, a bar per day, and a table of models with their share, tokens, chats and cost.](screenshots/usage-report.webp)
+![The usage report for the last 30 days: the cost, tokens and chats at the top, the tokens per day as bars with the switch to cost, and a table of models with their share, tokens, chats and cost.](screenshots/usage-report.webp)
 
 ## What you need
 
@@ -20,7 +20,7 @@ Chats that used a model. Nothing has to be set up: the report reads the same est
    - *View › Usage & Cost…* in the menu bar,
    - `Cmd+Shift+K` on macOS, `Ctrl+Shift+K` on Windows and Linux — with the focus anywhere, including the chat input.
 2. Pick a period: *7 days*, *30 days*, *This month*, *Last month*, *All time*, or *Custom* with a first and a last day. The arrow keys move between them.
-3. Read the totals at the top: the cost, the tokens with what went in, came from the cache and came out, and the number of chats. Below them, the chart shows the cost per day — per week or month for a long period. *Show as table* lists the same figures as a table.
+3. Read the totals at the top: the cost, the tokens with what went in, came from the cache and came out, and the number of chats. Below them, the chart shows the tokens per day — per week or month for a long period. [since 1.41] Switch it between *Tokens* and *Cost* in its heading; *Tokens* is the default, and the report keeps your choice as long as the window stays open. When nothing in the period has a price, there is no cost to show and the switch is left out. *Show as table* lists both figures side by side.
 4. Choose how to group the table: by *Model*, by *Workspace* or [since 1.29] by *Task kind*. Click a column heading to sort by it; click it again to reverse the order.
 5. Click the arrow in front of a row to unfold it. A workspace or a kind of task shows the models it used, a model the workspaces it was used in, and each row shows its tokens by kind.
 6. Click *n chats* in a row to list the chats behind it, with their kind of task, what each spent and when it was last used. *Open* takes you to the chat — in its own folder: when another folder is open, Snotra switches to it first.

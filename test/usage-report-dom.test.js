@@ -115,7 +115,62 @@ test('totals, an unknown price as a dash, a local model as $0.00 local', async (
     .map((row) => [row.querySelector('.usage-table__name-main').textContent, row.querySelector('.usage-table__cost').textContent]));
   assert.deepEqual(costs, { 'gpt-5': '~$2.50', 'claude-sonnet': '~$1.00', qwen3: '$0.00local', mystery: '–no price' });
   assert.equal(ui.$$('.usage-chart__slot').length, 30, 'a bar per day of the 30');
+  assert.match(ui.$('.usage-chart__plot').getAttribute('aria-label'), /^Tokens per day, .*Highest: 8\.0 K/);
+});
+
+test('the chart shows tokens by default and switches to cost; the focus stays on the switch (#1609)', async (t) => {
+  const ui = await mount(t);
+  ui.dialog.open();
+  await ui.settle();
+  const metric = () => ui.$('input[name="usage-chart-metric"]:checked').value;
+  const group = ui.$('.usage-chart__metric');
+  assert.equal(group.getAttribute('role'), 'radiogroup');
+  assert.equal(group.getAttribute('aria-label'), 'Show in the chart');
+  assert.deepEqual(ui.$$('.usage-chart__metric .ds-segmented__option').map((n) => n.textContent), ['Tokens', 'Cost']);
+  assert.equal(metric(), 'tokens');
+  assert.equal(ui.$('.usage-chart__title').textContent, 'Tokens per day');
+  assert.match(ui.$$('.usage-chart__slot').at(-1).title, /: 8\.0 K$/);
+
+  ui.$('input[name="usage-chart-metric"][value="cost"]').focus();
+  await ui.choose('usage-chart-metric', 'cost');
+  assert.equal(metric(), 'cost');
+  assert.equal(ui.$('.usage-chart__title').textContent, 'Cost per day');
   assert.match(ui.$('.usage-chart__plot').getAttribute('aria-label'), /^Cost per day, .*Highest: ~\$3\.50/);
+  assert.match(ui.$$('.usage-chart__slot').at(-1).title, /: ~\$3\.50$/);
+  assert.equal(ui.document.activeElement.dataset.focus, 'chart-metric-cost', 'the focus stays on the redrawn switch');
+
+  // The table lists both columns, so it has no switch; back to the bars, the choice is kept.
+  ui.click(ui.$('.usage-chart__toggle'));
+  assert.equal(ui.$('.usage-chart__metric'), null);
+  assert.equal(ui.$('.usage-chart__title').textContent, 'Cost per day');
+  ui.click(ui.$('.usage-chart__toggle'));
+  assert.equal(metric(), 'cost');
+
+  // Another period, and the dialog closed and opened again, keep it too.
+  await ui.choose('usage-period', 'last7');
+  await ui.settle();
+  assert.equal(metric(), 'cost');
+  ui.click(ui.$('#usage-done'));
+  assert.equal(ui.dialog.isOpen(), false);
+  ui.dialog.open();
+  await ui.settle();
+  assert.equal(metric(), 'cost');
+  await ui.choose('usage-chart-metric', 'tokens');
+  assert.equal(ui.$('.usage-chart__title').textContent, 'Tokens per day');
+});
+
+test('with no price in the period there is no switch, and the chart shows tokens (#1609)', async (t) => {
+  const ui = await mount(t, {
+    getUsageReport: async (period) => buildUsageReport([
+      chat('c', '/work/site', 'Review', spend('openai-compatible', 'mystery', null)),
+      chat('d', null, 'Meeting notes', spend('ollama', 'qwen3', 0)),
+    ], period, { maxChatsPerFolder: 200 }),
+  });
+  ui.dialog.open();
+  await ui.settle();
+  assert.equal(ui.$('.usage-chart__metric'), null);
+  assert.equal(ui.$('.usage-chart__title').textContent, 'Tokens per day');
+  assert.match(ui.$('.usage-chart__plot').getAttribute('aria-label'), /Highest: 3\.2 K/);
 });
 
 test('by workspace, a row unfolds into its models and its chats, sorting by name', async (t) => {
@@ -189,7 +244,9 @@ test('the chart as a table, in German', async (t) => {
   ui.dialog.open();
   await ui.settle();
   assert.equal(ui.$('#modal-usage-title').textContent, 'Nutzung & Kosten');
-  assert.equal(ui.$('.usage-chart__title').textContent, 'Kosten pro Tag');
+  assert.equal(ui.$('.usage-chart__title').textContent, 'Tokens pro Tag');
+  assert.deepEqual(ui.$$('.usage-chart__metric .ds-segmented__option').map((n) => n.textContent), ['Tokens', 'Kosten']);
+  assert.equal(ui.$('.usage-chart__metric').getAttribute('aria-label'), 'Im Diagramm zeigen');
   ui.click(ui.$('.usage-chart__toggle'));
   const wrap = ui.$('.usage-chart__table-wrap');
   assert.equal(wrap.getAttribute('tabindex'), '0', 'it scrolls, so it takes the focus');

@@ -1,7 +1,7 @@
 // Look instead of trust (#1258): starts the real app on a history spread over
 // three folders, five models and six weeks, opens the usage report and
 // photographs it — by model, by workspace with a row unfolded and its chats
-// shown, the chart as a table, a period without spending — light and dark.
+// shown, the chart by cost (#1609) and as a table, a period without spending — light and dark.
 // Not a test — a look.
 //
 //   node e2e/manual-usage-report.mjs [en|de]
@@ -53,6 +53,14 @@ try {
   await poll(async () => (await rows()) > 0, { what: 'report rows' });
   await page.mouse.move(0, 0);
   await shoot('models');
+
+  // The chart switched from tokens to cost (#1609), with the focus on the switch.
+  await page.focus('input[name="usage-chart-metric"][value="tokens"]');
+  await page.keyboard.press('ArrowRight');
+  await poll(() => page.evaluate(() => document.querySelector('input[name="usage-chart-metric"]:checked')?.value === 'cost'), { what: 'cost chart' });
+  await shoot('chart-cost');
+  await page.click('input[name="usage-chart-metric"][value="tokens"]', { force: true });
+  await page.mouse.move(0, 0);
 
   await page.click('input[name="usage-group"][value="workspaces"]', { force: true });
   await poll(() => page.evaluate(() => /website|garden|garten/i.test(document.getElementById('usage-table').textContent)), { what: 'workspace rows' });

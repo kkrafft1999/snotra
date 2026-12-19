@@ -7,7 +7,7 @@ sidebar:
 
 [seit 1.28] Der Nutzungsbericht zählt zusammen, was deine Chats in einem Zeitraum deiner Wahl verbraucht haben: welche Modelle du genutzt hast und was sie gekostet haben, in welchen Workspaces und [seit 1.29] für welche Art von Arbeit. Er beantwortet Fragen wie „Würde für das meiste ein günstigeres Modell reichen?“, „Welches Projekt ist das teure?“ oder „Was kostet mich das Programmieren im Vergleich zum Schreiben?“. Wie die Kosten eines einzelnen Chats ist jede Zahl eine Schätzung, nicht deine Rechnung.
 
-![Der Nutzungsbericht für die letzten 30 Tage: oben Kosten, Tokens und Chats, darunter ein Balken pro Tag und eine Tabelle der Modelle mit Anteil, Tokens, Chats und Kosten.](screenshots/usage-report.webp)
+![Der Nutzungsbericht für die letzten 30 Tage: oben Kosten, Tokens und Chats, darunter die Tokens pro Tag als Balken mit dem Umschalter auf Kosten und eine Tabelle der Modelle mit Anteil, Tokens, Chats und Kosten.](screenshots/usage-report.webp)
 
 ## Was du brauchst
 
@@ -20,7 +20,7 @@ Chats, die ein Modell genutzt haben. Einrichten musst du nichts: Der Bericht lie
    - über *Ansicht › Nutzung & Kosten…* in der Menüleiste,
    - mit `Cmd+Shift+K` unter macOS, `Strg+Shift+K` unter Windows und Linux – egal, wo der Fokus liegt, auch im Chat-Eingabefeld.
 2. Wähle einen Zeitraum: *7 Tage*, *30 Tage*, *Dieser Monat*, *Letzter Monat*, *Gesamt* oder *Eigener Zeitraum* mit einem ersten und einem letzten Tag. Mit den Pfeiltasten wechselst du zwischen ihnen.
-3. Lies oben die Summen ab: die Kosten, die Tokens mit dem, was hineinging, aus dem Cache kam und herauskam, und die Zahl der Chats. Darunter zeigt das Diagramm die Kosten pro Tag – bei einem langen Zeitraum pro Woche oder Monat. *Als Tabelle zeigen* listet dieselben Zahlen als Tabelle.
+3. Lies oben die Summen ab: die Kosten, die Tokens mit dem, was hineinging, aus dem Cache kam und herauskam, und die Zahl der Chats. Darunter zeigt das Diagramm die Tokens pro Tag – bei einem langen Zeitraum pro Woche oder Monat. [seit 1.41] In seiner Überschrift schaltest du zwischen *Tokens* und *Kosten* um; *Tokens* ist voreingestellt, und der Bericht behält deine Wahl, solange das Fenster offen bleibt. Hat im Zeitraum nichts einen Preis, gibt es keine Kosten zu zeigen, und der Umschalter fehlt. *Als Tabelle zeigen* listet beide Zahlen nebeneinander.
 4. Wähle, wonach die Tabelle gruppiert: nach *Modell*, nach *Workspace* oder [seit 1.29] nach *Aufgabenart*. Klick auf eine Spaltenüberschrift, um danach zu sortieren; ein zweiter Klick kehrt die Reihenfolge um.
 5. Klick auf den Pfeil vor einer Zeile, um sie aufzuklappen. Ein Workspace oder eine Aufgabenart zeigt die Modelle, die dafür genutzt wurden, ein Modell die Workspaces, in denen es lief, und jede Zeile ihre Tokens nach Art.
 6. Klick in einer Zeile auf *n Chats*, um die Chats dahinter aufzulisten, mit ihrer Aufgabenart, dem, was jeder verbraucht hat, und wann er zuletzt genutzt wurde. *Öffnen* bringt dich zum Chat – in seinem eigenen Ordner: Ist ein anderer Ordner offen, wechselt Snotra zuerst dorthin.
