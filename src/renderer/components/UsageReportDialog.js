@@ -34,6 +34,8 @@ const AXIS_LABELS = 5;
 const LABEL_EVERY_BAR_UP_TO = 8;
 
 const DIMENSIONS = Object.freeze({ MODELS: 'models', WORKSPACES: 'workspaces', TASK_KINDS: 'taskKinds' });
+/** What the bars of the chart can show (#1609); the first is the default. */
+const CHART_METRICS = Object.freeze({ TOKENS: 'tokens', COST: 'cost' });
 const SORT_KEYS = Object.freeze({ NAME: 'name', TOKENS: 'tokens', CHATS: 'chats', COST: 'cost' });
 
 /** The caret of the kind chip, in the colour of its text. */
@@ -123,6 +125,8 @@ export function initUsageReportDialog({ api, getActiveRoot, openFolder, openChat
   const expanded = Object.fromEntries(Object.values(DIMENSIONS).map((dim) => [dim, new Set()]));
   const chatsShown = Object.fromEntries(Object.values(DIMENSIONS).map((dim) => [dim, new Set()]));
   let chartAsTable = false;
+  /** What the bars show (#1609): the tokens, or the cost. Tokens unless the user picks cost. */
+  let chartMetric = CHART_METRICS.TOKENS;
   /** 'idle' | 'loading' | 'ready' | 'error' */
   let phase = 'idle';
   let report = null;
@@ -406,8 +410,10 @@ export function initUsageReportDialog({ api, getActiveRoot, openFolder, openChat
     if (!range) return;
     const { step, bars } = usageChartBars(report.days, range.from, range.to);
     if (bars.length === 0) return;
-    // Cost while anything was priced; tokens when everything ran locally or had no price.
-    const byCost = (report.totals.usd || 0) > 0;
+    // Cost only when asked for and anything was priced: with no price at all
+    // there is nothing to switch to, and the switch is not offered.
+    const priced = (report.totals.usd || 0) > 0;
+    const byCost = priced && chartMetric === CHART_METRICS.COST;
     const value = (bar) => (byCost ? bar.usd || 0 : bar.tokens);
     const show = (bar) => (byCost ? cost({ usd: bar.usd, unpricedRounds: 0 }) : formatTokensCompact(bar.tokens));
     const titleKey = `usage.chart.${byCost ? 'cost' : 'tokens'}.${step}`;
@@ -415,6 +421,10 @@ export function initUsageReportDialog({ api, getActiveRoot, openFolder, openChat
     const head = el('div', 'usage-chart__head');
     const title = el('h3', 'usage-chart__title', t(titleKey));
     title.id = 'usage-chart-title';
+    // On the right, so it stays put while the title beside it changes length.
+    const actions = el('div', 'usage-chart__actions');
+    // The table lists both columns anyway, so the switch belongs to the bars.
+    if (priced && !chartAsTable) actions.append(buildMetricSwitch());
     const toggle = el('button', 'usage-dialog__link usage-chart__toggle', t(chartAsTable ? 'usage.chart.showChart' : 'usage.chart.showTable'));
     toggle.type = 'button';
     toggle.dataset.focus = 'chart-toggle';
@@ -422,7 +432,8 @@ export function initUsageReportDialog({ api, getActiveRoot, openFolder, openChat
       chartAsTable = !chartAsTable;
       rebuild(chartEl, buildChart);
     });
-    head.append(title, toggle);
+    actions.append(toggle);
+    head.append(title, actions);
     container.append(head);
 
     if (chartAsTable) {
@@ -472,6 +483,30 @@ export function initUsageReportDialog({ api, getActiveRoot, openFolder, openChat
       axis.append(label);
     }
     container.append(axis);
+  }
+
+  /** Tokens | Cost: a radio group, so the arrow keys move between the two. */
+  function buildMetricSwitch() {
+    const group = el('div', 'ds-segmented ds-segmented--compact usage-chart__metric');
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', t('usage.chart.metric.label'));
+    for (const metric of Object.values(CHART_METRICS)) {
+      const option = el('label', 'ds-segmented__option');
+      const input = el('input', 'ds-segmented__input');
+      input.type = 'radio';
+      input.name = 'usage-chart-metric';
+      input.value = metric;
+      input.checked = metric === chartMetric;
+      input.dataset.focus = `chart-metric-${metric}`;
+      input.addEventListener('change', () => {
+        if (!input.checked) return;
+        chartMetric = metric;
+        rebuild(chartEl, buildChart);
+      });
+      option.append(input, el('span', '', t(`usage.chart.metric.${metric}`)));
+      group.append(option);
+    }
+    return group;
   }
 
   function buildChartTable(bars, step, show) {

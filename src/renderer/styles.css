@@ -16449,6 +16449,18 @@ select.modal-input {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  /* As tall as the Tokens | Cost switch (#1609): an option, the group's
+   * padding and its border. The table and a period without prices have no
+   * switch, and the chart must not move up a few pixels without it. */
+  min-height: calc(var(--ds-touch-min) + 6px);
+}
+
+.usage-chart__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 20px;
 }
 
 .usage-chart__title {
