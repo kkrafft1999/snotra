@@ -211,6 +211,15 @@ function createToolPolicyStore({
   let keyPromise = null;
   /** @type {Promise<unknown>} */
   let writeChain = Promise.resolve();
+  /**
+   * The re-encryption of the key this store started (#1406): pending, or done
+   * and successful. Null before one was needed and after one failed.
+   * @type {Promise<boolean> | null}
+   */
+  let reEncryption = null;
+  /** What `idle()` waits for: the last re-encryption started, failed or not. */
+  /** @type {Promise<unknown>} */
+  let backgroundWork = Promise.resolve();
 
   function policyPath() {
     return path.join(userDataPath, POLICY_FILENAME);
@@ -291,7 +300,7 @@ function createToolPolicyStore({
         : { plainText: await secretStore.decryptString(cipherText), shouldReEncrypt: false };
       const key = Buffer.from(plainText, 'hex');
       if (key.length === HMAC_KEY_BYTES) {
-        if (shouldReEncrypt) void reEncryptKey(plainText);
+        if (shouldReEncrypt) startReEncryption(plainText);
         return key;
       }
     } catch {
@@ -301,21 +310,58 @@ function createToolPolicyStore({
   }
 
   /**
+   * Starts the re-encryption of the key in the background, once per store:
+   * while one is pending or has succeeded, a further read that also asks for
+   * it starts no second write of the same file.
+   *
+   * @param {string} hexKey
+   */
+  function startReEncryption(hexKey) {
+    if (reEncryption) return;
+    const pending = reEncryptKey(hexKey);
+    reEncryption = pending;
+    backgroundWork = pending;
+    pending.then((ok) => { if (!ok && reEncryption === pending) reEncryption = null; });
+  }
+
+  /**
    * Writes the key again under the current key of the keychain, when Electron
    * says the stored ciphertext should be (#1406): a rotated key, or one of
    * another security level. The key itself stays the same, and so does every
-   * signature made with it. A failure leaves the old file, which still reads.
+   * signature made with it.
+   *
+   * No retry beyond the one the atomic write already makes for Windows'
+   * transient locks (#1588), by decision: a lost re-encryption is harmless.
+   * The old file is left as it was and still decrypts, the key and every
+   * signature hold, and the next read of the key file — at the latest the next
+   * start — asks for the re-encryption again and tries anew. A retry loop here
+   * would add a background writer to the key file for no gain.
    *
    * @param {string} hexKey
+   * @returns {Promise<boolean>} whether the key was written; never rejects.
    */
   async function reEncryptKey(hexKey) {
     try {
       await safeStorageKey.whenDurable();
       const encrypted = (await secretStore.encryptString(hexKey)).toString('base64');
       await writeFileAtomic(fs, keyPath(), encrypted, { mode: 0o600 });
+      return true;
     } catch (error) {
       log?.warn?.(`[tool-policy] The key could not be encrypted again: ${error?.message || error}`);
+      return false;
     }
+  }
+
+  /**
+   * Resolves once the work the store started on its own in the background —
+   * the re-encryption of the key (#1406) — has finished, whether it wrote the
+   * file or not. For tests, so they wait for the write itself instead of
+   * reading the key file while it is renamed over (#1588).
+   *
+   * @returns {Promise<void>}
+   */
+  async function idle() {
+    await backgroundWork;
   }
 
   /**
@@ -1339,6 +1385,7 @@ function createToolPolicyStore({
     resetWorkspaceRules,
     resetAll,
     clearLegacyMigrationNotice,
+    idle,
   };
 }
 
