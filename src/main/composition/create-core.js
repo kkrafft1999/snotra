@@ -83,6 +83,7 @@ const { defaultOnSwitch } = require('../services/ui-pref-switches');
 const { createExecutionToolSettings, pythonCommandForSandbox } = require('../services/execution-tool-settings');
 const { createLlmPresets } = require('../services/llm-settings');
 const { createSettingsService } = require('../services/settings-service');
+const { createWorkspaceScopes } = require('./create-workspace-scopes');
 const { createChatHistoryService } = require('../services/chat-history-service');
 const { createUsageReportService } = require('../services/usage-report-service');
 const { createToolPermissionService } = require('../services/tool-permission-service');
@@ -298,6 +299,7 @@ function createCore({
   let workspaceWatcher = null;
   // And for the skill scans: set once the skill service exists (#578).
   let dropSkillScans = () => {};
+  let workspaceScopeWiring = /** @type {ReturnType<typeof createWorkspaceScopes> | null} */ (null); // set further down (#1581)
 
   // The turns' events and the workspace switches the remote front ends follow (#1194).
   const remoteActivity = createRemoteActivity();
@@ -333,6 +335,7 @@ function createCore({
       noteWorkspaceOpened(root);
       // A phone following the desktop hears which workspace is open (#1194).
       remoteActivity.workspaceChanged();
+      workspaceScopeWiring?.workspaceChanged(root); // MCP servers needed nowhere any more close (#1581)
     },
   });
 
@@ -523,6 +526,7 @@ function createCore({
     clientInfo: { name: APP_NAME, version: getAppVersion() },
     // The catalogue is kept so Settings can show it while the server is off (#170).
     rememberTools: (id, names) => mcpConfigStore.updateMcpServerKnownTools(id, names),
+    readWorkspaceScopes: async () => (await uiPrefsStore.readUIPrefs()).workspaceScopes, // per workspace (#1581)
     ...require('../services/mcp-sandbox-network').mcpSandboxDeps({ sandbox: sandboxService, os, path, userDataPath }), // #1272
   });
   const mcpAdapter = createMcpAdapter({ mcpService });
@@ -626,6 +630,7 @@ function createCore({
 
   const { engine: chatEngine, llm: chatLlm, toolPolicy: chatToolPolicy } = createChatApplication({
     llmConfigStore,
+    mcpConfigStore, // a server's availability per workspace (#1581)
     providerRuntime,
     providerSecrets,
     uiPrefsStore,
@@ -689,9 +694,9 @@ function createCore({
       readProgramAllowances: (workspaceRoot) => toolPolicyStore.readProgramAllowances(workspaceRoot),
       fingerprintScript: (filePath) => programAllowances.fingerprint(filePath),
       maxScanBytes: LIMITS.MAX_READ_FILE_BYTES,
-      // Einmal je Lauf: Tool-Katalog der MCP-Server neu einlesen (Issue #107).
-      refreshDynamicTools: async () => {
-        toolRegistry.setDynamicDefinitions(await mcpAdapter.buildToolDefinitions());
+      // Einmal je Lauf: Tool-Katalog der MCP-Server neu einlesen (Issue #107); the run's folder's (#1581).
+      refreshDynamicTools: async (/** @type {{ workspaceRoot?: string|null }|undefined} */ options) => {
+        toolRegistry.setDynamicDefinitions(await mcpAdapter.buildToolDefinitions(options));
       },
     },
   });
@@ -731,6 +736,7 @@ function createCore({
     onSandboxDetected: notifyToolPermissionsChanged,
     // The tokenizer the tools' context cost is estimated with (#1219).
     tokenizerProfile: createActiveTokenizerProfile(chatLlm),
+    getActiveWorkspaceRoot: workspaceState.getActiveWorkspaceRoot, // whose execution tools count (#1581)
   });
 
   // What the settings, the chat history and the tool permissions decide —
@@ -752,6 +758,8 @@ function createCore({
     onShowHiddenFilesChanged: rememberedUiPrefs.setShowHiddenFiles,
     confirmations,
   });
+  // Only here / Off here per workspace (#1581), and the MCP servers on a switch.
+  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, shellSettings, pythonSettings, mcpService, chatEngine, toolRegistry, onChanged: notifyToolPermissionsChanged }));
   const chatHistory = createChatHistoryService({
     chatHistoryStore,
     chatAttachments,
@@ -953,6 +961,7 @@ function createCore({
     mcpSettings,
     skillsService,
     chatConfiguration,
+    workspaceScopes,
     speech,
     settingsPresentation,
     chatEngine,

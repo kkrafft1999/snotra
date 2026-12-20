@@ -48,6 +48,12 @@ const { NOTICE_STORES } = require('../../shared/contracts/notices');
 const { KEY_ALWAYS_DURABLE } = require('./safe-storage-key-durability');
 const { CONFIRMATION_ACTIONS, NO_RECEIPTS } = require('../../application/permissions/user-confirmation');
 const {
+  EXECUTION_TOOL_PREFS,
+  WORKSPACE_SCOPE_KINDS,
+  normalizeWorkspaceScopes,
+  scopeFor,
+} = require('../../shared/contracts/workspace-scopes');
+const {
   launchBeforeFromStored,
   mcpLaunchNeedsConfirmation,
   mcpLaunchSubject,
@@ -1682,11 +1688,18 @@ function createStorageService({
    * (#1104), keyed by preference. One switched on without a receipt for it
    * stays off; the rest of the update is written.
    *
+   * `scopeConfirmations` does the same for an execution tool switched on
+   * for one workspace only (#1581): a receipt bound to that root, or the
+   * tool stays out of the workspace's list.
+   *
    * @param {(prefs: UiPrefs) => UiPrefs|Promise<UiPrefs>} updater
-   * @param {{ confirmations?: Partial<Record<keyof typeof EXECUTION_SWITCHES, unknown>> }} [options]
+   * @param {{
+   *   confirmations?: Partial<Record<keyof typeof EXECUTION_SWITCHES, unknown>>,
+   *   scopeConfirmations?: Array<{ root: string, tool: string, receipt: unknown }>,
+   * }} [options]
    * @returns {Promise<UiPrefs>}
    */
-  async function updateUIPrefs(updater, { confirmations = {} } = {}) {
+  async function updateUIPrefs(updater, { confirmations = {}, scopeConfirmations = [] } = {}) {
     return withFileLock(getUIPrefsPath(), async () => {
       // Not `readUIPrefs`: its defaults for an unreadable file would be
       // written back, and every other preference with them (#473). A file
@@ -1700,9 +1713,52 @@ function createStorageService({
         if (normalized[key] !== true || current[key] === true) continue;
         if (confirmationReceipts.redeem(confirmations?.[key], action, '') !== true) normalized[key] = false;
       }
-      await writeJsonAtomic(getUIPrefsPath(), normalized);
-      return normalized;
+      const confirmed = withConfirmedScopedExecution(current, normalized, scopeConfirmations);
+      await writeJsonAtomic(getUIPrefsPath(), confirmed);
+      return confirmed;
     });
+  }
+
+  /**
+   * An execution tool newly *Only here* in a workspace (#1581) passes only
+   * with a receipt for exactly that root — the same confirmation as the
+   * global switch (#1104). Only one that was on here before needs none — not
+   * even the global switch being on lets one through, since *Only here*
+   * stays when that switch goes off again.
+   *
+   * @param {UiPrefs} current
+   * @param {UiPrefs} next
+   * @param {Array<{ root: string, tool: string, receipt: unknown }>} receipts
+   * @returns {UiPrefs}
+   */
+  function withConfirmedScopedExecution(current, next, receipts) {
+    const scopes = next.workspaceScopes;
+    if (!scopes) return next;
+    let changed = false;
+    /** @type {Record<string, any>} */
+    const out = {};
+    for (const [root, scope] of Object.entries(scopes)) {
+      const before = scopeFor(current.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS).on;
+      const on = (scope.tools?.on || []).filter((tool) => {
+        const pref = Object.prototype.hasOwnProperty.call(EXECUTION_TOOL_PREFS, tool)
+          ? EXECUTION_TOOL_PREFS[/** @type {keyof typeof EXECUTION_TOOL_PREFS} */ (tool)]
+          : null;
+        if (!pref || before.includes(tool)) return true;
+        const action = EXECUTION_SWITCHES[pref];
+        const entry = (Array.isArray(receipts) ? receipts : []).find((r) => r && r.root === root && r.tool === tool);
+        if (entry && confirmationReceipts.redeem(entry.receipt, action, root) === true) return true;
+        changed = true;
+        return false;
+      });
+      out[root] = scope.tools ? { ...scope, tools: { ...scope.tools, on } } : scope;
+    }
+    if (!changed) return next;
+    const workspaceScopes = normalizeWorkspaceScopes(out);
+    /** @type {UiPrefs} */
+    const result = { ...next };
+    if (workspaceScopes) result.workspaceScopes = workspaceScopes;
+    else delete result.workspaceScopes;
+    return result;
   }
 
   /**

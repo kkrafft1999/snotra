@@ -1,10 +1,28 @@
 'use strict';
 
 /**
- * @param {{ uiPrefsStore: import('../ports/ui-prefs-store-port').UiPrefsStorePort }} deps
+ * @param {{
+ *   uiPrefsStore: import('../ports/ui-prefs-store-port').UiPrefsStorePort,
+ *   mcpConfigStore?: { readMcpServers?: () => Promise<Array<{ id?: unknown, enabled?: unknown }>> } | null,
+ * }} deps
  * @returns {import('../../application/ports/chat-preferences-port').ChatPreferencesPort}
  */
-function createChatPreferencesAdapter({ uiPrefsStore }) {
+function createChatPreferencesAdapter({ uiPrefsStore, mcpConfigStore = null }) {
+  /** The saved servers' ids and global switches; none when they cannot be read. */
+  async function readMcpServers() {
+    if (!mcpConfigStore || typeof mcpConfigStore.readMcpServers !== 'function') return null;
+    try {
+      const servers = await mcpConfigStore.readMcpServers();
+      return (Array.isArray(servers) ? servers : [])
+        .filter((server) => server && typeof server.id === 'string' && server.id)
+        .map((server) => ({ id: /** @type {string} */ (server.id), enabled: server.enabled === true }));
+    } catch {
+      // Unreadable servers: a run goes on with the tools the registry has;
+      // the MCP service still refuses a server not available in the run's folder.
+      return null;
+    }
+  }
+
   return {
     async read() {
       const prefs = await uiPrefsStore.readUIPrefs();
@@ -69,6 +87,16 @@ function createChatPreferencesAdapter({ uiPrefsStore }) {
         out.delegatePresetId = prefs.delegatePresetId;
       }
       if (prefs.delegateModelChoice === true) out.delegateModelChoice = true;
+      // What each workspace adds to the base kit or leaves out (#1581), and
+      // the parts of the base kit that are not in `disabledTools`: the
+      // execution switches and the MCP servers' own switch.
+      if (prefs.workspaceScopes && typeof prefs.workspaceScopes === 'object') {
+        out.workspaceScopes = prefs.workspaceScopes;
+      }
+      if (prefs.shellExecutionEnabled === true) out.shellExecutionEnabled = true;
+      if (prefs.pythonExecutionEnabled === true) out.pythonExecutionEnabled = true;
+      const mcpServers = await readMcpServers();
+      if (mcpServers) out.mcpServers = mcpServers;
       return out;
     },
   };

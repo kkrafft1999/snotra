@@ -238,6 +238,10 @@ function createToolRegistry(initialDefinitions = []) {
       targets: typeof definition.targets === 'function' ? definition.targets : () => [],
       isAvailable:
         typeof definition.isAvailable === 'function' ? definition.isAvailable : () => true,
+      // What the settings show as available (#1581): the base kit, without a
+      // workspace's *Only here*. Without one of its own, the same as above.
+      isAvailableInBaseKit:
+        typeof definition.isAvailableInBaseKit === 'function' ? definition.isAvailableInBaseKit : null,
       // What an unavailable tool lacks (#773): a key, a switch, a server. A
       // function, because the answer can change at run time (switch on, but
       // no interpreter found). An MCP tool's server is its setup.
@@ -473,6 +477,8 @@ function createToolRegistry(initialDefinitions = []) {
           // Reaches the chats of other folders (#1569): on the workspace page
           // it is a connection, not just another reading tool (#1579).
           ...(definition.approval?.warning === TOOL_APPROVAL_WARNINGS.OTHER_FOLDERS ? { otherWorkspaces: /** @type {true} */ (true) } : {}),
+          // Which execution tool it is (#1581): the workspace page's Python row reads it.
+          ...(definition.execution ? { execution: definition.execution } : {}),
         };
       });
   }
@@ -539,7 +545,8 @@ function createToolRegistry(initialDefinitions = []) {
       const definition = byName.get(entry.name);
       let available = false;
       try {
-        available = definition.isAvailable() === true;
+        // The base kit (#1581): Settings › Security is about every workspace.
+        available = (definition.isAvailableInBaseKit || definition.isAvailable)() === true;
       } catch {
         available = false;
       }
@@ -1876,6 +1883,9 @@ function createWorkspaceToolRegistry({
       riskClass: TOOL_RISK_CLASSES.EXECUTE,
       targets: () => [],
       isAvailable: () => pythonRunner?.isAvailable() === true,
+      isAvailableInBaseKit: () => (typeof pythonRunner?.isAvailableInBaseKit === 'function'
+        ? pythonRunner.isAvailableInBaseKit()
+        : pythonRunner?.isAvailable()) === true,
       // Off by default; once on, the interpreter still has to be found (#773).
       setup: () => pythonRunner?.setupNeeded?.() || TOOL_SETUPS.PYTHON,
       descriptionKey: 'tools.desc.run_python',
@@ -1981,6 +1991,9 @@ function createWorkspaceToolRegistry({
       riskClass: TOOL_RISK_CLASSES.EXECUTE,
       targets: () => [],
       isAvailable: () => shellRunner?.isAvailable() === true,
+      isAvailableInBaseKit: () => (typeof shellRunner?.isAvailableInBaseKit === 'function'
+        ? shellRunner.isAvailableInBaseKit()
+        : shellRunner?.isAvailable()) === true,
       setup: () => shellRunner?.setupNeeded?.() || TOOL_SETUPS.SHELL,
       descriptionKey: 'tools.desc.shell_execute',
       modelDescription:

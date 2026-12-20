@@ -19,6 +19,13 @@ export const WORKSPACE_PAGE_ID = 'workspace';
 /** A read that answers within this shows no loading line at all. */
 const LOADING_DELAY_MS = 150;
 
+/** The chip each scope carries (#1579, #1581): icon and message key. */
+const SCOPE_CHIPS = Object.freeze({
+  everywhere: { icon: 'globeSmall', key: 'workspacePage.scope.everywhere' },
+  here: { icon: 'pin', key: 'workspacePage.scope.here' },
+  offHere: { icon: 'pinOff', key: 'workspacePage.scope.offHere' },
+});
+
 const SVG = (body, size = 16) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
 
@@ -44,6 +51,7 @@ const ICONS = Object.freeze({
   phone: '<rect x="4.2" y="1.6" width="7.6" height="12.8" rx="1.4"/><path d="M7 12h2"/>',
   globeSmall: '<circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.6 1.7 2.3 3.6 2.3 5.6S9.6 11.9 8 13.6C6.4 11.9 5.7 10 5.7 8S6.4 4.1 8 2.4z"/>',
   pin: '<path d="M8 14.2s4.6-4.1 4.6-7.6a4.6 4.6 0 0 0-9.2 0c0 3.5 4.6 7.6 4.6 7.6z"/><circle cx="8" cy="6.6" r="1.6"/>',
+  pinOff: '<path d="M8 14.2s4.6-4.1 4.6-7.6a4.6 4.6 0 0 0-9.2 0c0 3.5 4.6 7.6 4.6 7.6z"/><path d="M2.2 2.2 13.8 13.8"/>',
   check: '<path d="m3.2 8.4 3 3 6.6-6.8"/>',
   alert: '<path d="M8 1.9 14.6 13.6H1.4z"/><path d="M8 6.4v3.4M8 11.7v.01"/>',
   partly: '<circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/>',
@@ -379,9 +387,11 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       const scope = el('span', 'ws-scope');
       if (entry.scope) {
         scope.dataset.scope = entry.scope;
-        const here = entry.scope === 'here';
-        scope.append(icon(here ? 'pin' : 'globeSmall', 12), el('span', '', t(here ? 'workspacePage.scope.here' : 'workspacePage.scope.everywhere')));
-        scope.title = t(here ? 'workspacePage.scope.here.title' : 'workspacePage.scope.everywhere.title');
+        // Everywhere, Only here, or Off here (#1581): a base-kit item this
+        // workspace leaves out.
+        const chip = SCOPE_CHIPS[entry.scope] || SCOPE_CHIPS.everywhere;
+        scope.append(icon(chip.icon, 12), el('span', '', t(chip.key)));
+        scope.title = t(`${chip.key}.title`);
       }
       const meta = el('span', 'ws-row__meta');
       meta.append(scope);

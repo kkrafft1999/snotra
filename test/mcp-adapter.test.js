@@ -525,3 +525,24 @@ test('stirbt der Server, meldet der Aufruf das als Tool-Ergebnis statt zu werfen
   await tools.prepare();
   assert.deepEqual(tools.getTools({ workspaceOpen: false }), []);
 });
+
+test('Settings › Security shows the base kit: a server on only for a workspace is not available there (#1581)', async () => {
+  const tools = [
+    { ...TOOLS[0], serverId: 'jira', offInBaseKit: true },
+    { ...TOOLS[0], serverId: 'github' },
+  ];
+  const registry = createToolRegistry([]);
+  registry.setDynamicDefinitions(await definitionsOf(fakeService({ tools })));
+  const catalog = Object.fromEntries(registry.listRiskCatalog({ locale: 'en' }).map((entry) => [entry.mcpServerId, entry.available]));
+  assert.deepEqual(catalog, { jira: false, github: true });
+});
+
+test('the risk catalogue asks an execution runner for its base kit, not for the folder it may run in (#1581)', () => {
+  const { createWorkspaceToolRegistry } = require('../src/application/tools/workspace-tool-registry');
+  const runner = { isAvailable: () => true, isAvailableInBaseKit: () => false, describe: () => ({}), setupNeeded: () => null, run: async () => ({}) };
+  const registry = createWorkspaceToolRegistry({ fsService: {}, pythonRunner: runner, shellRunner: runner });
+  const catalog = registry.listRiskCatalog({ locale: 'en' }).filter((entry) => entry.execution);
+  assert.ok(catalog.length >= 2);
+  assert.ok(catalog.every((entry) => entry.available === false));
+  assert.ok(registry.getTools({}).some((tool) => tool.function.name === 'run_python'), 'still offered to a run, which the engine gates per folder');
+});

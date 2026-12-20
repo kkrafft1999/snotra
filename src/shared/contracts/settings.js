@@ -16,6 +16,7 @@ const {
   isSkillSuggestionMode,
 } = require('./enums');
 const { normalizeActiveSkills, normalizeActiveWorkspaceSkills } = require('./skills');
+const { normalizeWorkspaceScopes } = require('./workspace-scopes');
 const { createMessage, isMessage } = require('./message');
 const { isRecord } = require('../runtime/is-record');
 
@@ -859,6 +860,7 @@ function normalizeUiPrefs(raw) {
   const markdownZoom = clampMarkdownZoom(data.markdownZoom);
   const activeSkills = normalizeActiveSkills(data.activeSkills);
   const activeWorkspaceSkills = normalizeActiveWorkspaceSkills(data.activeWorkspaceSkills);
+  const workspaceScopes = normalizeWorkspaceScopes(data.workspaceScopes);
   const ignoredUpdateVersion = typeof data.ignoredUpdateVersion === 'string'
     ? data.ignoredUpdateVersion
     : undefined;
@@ -952,6 +954,10 @@ function normalizeUiPrefs(raw) {
     // Per folder, and written by main only: the renderer sends its ticks, and
     // the settings handler binds them to the open folder (#576).
     ...(activeWorkspaceSkills ? { activeWorkspaceSkills } : {}),
+    // Tools, MCP servers and skills per workspace (#1581): what a folder adds
+    // to the base kit or leaves out. Written by main only, through
+    // `settings:setWorkspaceScope` — never through the patch below.
+    ...(workspaceScopes ? { workspaceScopes } : {}),
     ...(typeof maxToolRounds === 'number' ? { maxToolRounds } : {}),
     ...(typeof sidebarWidth === 'number' ? { sidebarWidth } : {}),
     ...(typeof chatPanelWidth === 'number' ? { chatPanelWidth } : {}),

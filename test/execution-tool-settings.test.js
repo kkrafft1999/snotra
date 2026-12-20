@@ -87,3 +87,19 @@ test('the sandbox asks the interpreter run_python would use, and python3 without
   assert.equal(pythonCommandForSandbox({ describe: () => ({ found: true, command: 'py' }) }), 'py');
   assert.equal(pythonCommandForSandbox({ describe: () => ({ found: false, command: '/broken/python' }) }), 'python3');
 });
+
+test('on for one workspace only, the runner runs but the base kit still says off (#1581)', async () => {
+  const { runner, settings } = setup({ prefs: { shellExecutionEnabled: false, workspaceScopes: { '/work/a': { tools: { on: ['shell_execute'] } } } } });
+  await settings.refresh();
+  assert.equal(runner.isAvailable(), true, 'the engine decides per folder');
+  assert.equal(runner.isAvailableInBaseKit(), false, 'Settings › Security shows the global switch');
+});
+
+test('the base kit follows the global switch and the runtime (#1581)', async () => {
+  const on = setup({ prefs: { shellExecutionEnabled: true } });
+  await on.settings.refresh();
+  assert.equal(on.runner.isAvailableInBaseKit(), true);
+  const missing = setup({ prefs: { shellExecutionEnabled: true }, available: false });
+  await missing.settings.refresh();
+  assert.equal(missing.runner.isAvailableInBaseKit(), false);
+});

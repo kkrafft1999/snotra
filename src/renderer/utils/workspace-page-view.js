@@ -14,6 +14,7 @@ const {
   TOOL_OFFER_REASONS,
   TOOL_PERMISSION_MODE_LABEL_KEYS,
   TOOL_SETUPS,
+  TOOL_EXECUTION_KINDS,
   programName,
   toolSettingsPlace,
 } = contracts;
@@ -25,10 +26,11 @@ const {
  *
  * Every row says where it applies: *Everywhere* (`everywhere`) for what
  * holds in every workspace, *Only here* (`here`) for what belongs to this
- * one. Today most switches are global; what is keyed by the folder — the
- * sandbox, hosts, programs and folders granted for it, its default mode,
- * phone access, its own skills, rules, memory and `AGENTS.md` — is *Only
- * here*.
+ * one, and *Off here* (`offHere`) for a base-kit item this workspace leaves
+ * out (#1581). What is keyed by the folder — the sandbox, hosts, programs
+ * and folders granted for it, its default mode, phone access, its own
+ * skills, rules, memory and `AGENTS.md` — is *Only here*; tools, MCP servers
+ * and the user's skills say what main reports for them.
  *
  * `sources` holds what main answered, one entry per question; a question
  * that failed is `null`, and the area it feeds says that part could not be
@@ -77,6 +79,24 @@ const PLACES = Object.freeze({
 });
 
 const list = (value) => (Array.isArray(value) ? value : []);
+
+/**
+ * The chip for an item's scope as main reports it (#1581). An item that is
+ * off everywhere is switched in the base kit, so its chip says *Everywhere*;
+ * no scope reported means the same.
+ */
+function chipOf(scope) {
+  if (scope === 'here' || scope === 'offHere') return scope;
+  return 'everywhere';
+}
+
+/** One chip for a group of tools: a member left out here shows first, then one added here. */
+function groupChip(tools) {
+  const scopes = tools.map((tool) => chipOf(tool.scope));
+  if (scopes.includes('offHere')) return 'offHere';
+  if (scopes.includes('here')) return 'here';
+  return 'everywhere';
+}
 
 /** The way to a setting: where it opens, and what its button says. */
 function linkTo(place, name) {
@@ -182,24 +202,30 @@ function builtInRows(config) {
       icon: GROUP_ICONS[group],
       name,
       description: members.map((tool) => tool.name).join(', '),
-      scope: 'everywhere',
+      scope: groupChip(members),
       status,
       place: (missing && toolSettingsPlace(missing)) || PLACES.autonomy,
     });
   });
 }
 
-function mcpRows(catalog) {
+function mcpRows(catalog, config = null) {
   const connections = list(catalog?.connections);
+  const scopes = list(config?.mcpServers);
   return list(catalog?.servers).filter(Boolean).map((server) => {
     const connection = connections.find((entry) => entry?.serverId === server.id) || null;
-    const status = describeConnection(server, connection);
+    // Available here by its own switch and this workspace's scope (#1581);
+    // without main's answer, its switch alone.
+    const reported = scopes.find((entry) => entry?.id === server.id) || null;
+    const available = reported ? reported.available === true : server.enabled === true;
+    const scope = chipOf(reported?.scope);
+    const status = describeConnection({ ...server, enabled: available }, connection);
     const name = server.label || server.id;
     let shown;
     let description;
-    if (!server.enabled) {
+    if (!available) {
       shown = OFF();
-      description = t('workspacePage.mcp.off');
+      description = t(scope === 'offHere' ? 'workspacePage.mcp.offHere' : 'workspacePage.mcp.off');
     } else if (status.kind === 'on') {
       shown = state('on', t('workspacePage.state.connected'));
       description = tPlural('workspacePage.mcp.tools', connection?.toolCount ?? 0);
@@ -211,8 +237,8 @@ function mcpRows(catalog) {
       description = t('workspacePage.mcp.lazy');
     }
     return {
-      ...row({ id: `mcp:${server.id}`, icon: 'plug', name, description, scope: 'everywhere', status: shown, place: PLACES.mcp }),
-      failedConnection: server.enabled && status.kind === 'error',
+      ...row({ id: `mcp:${server.id}`, icon: 'plug', name, description, scope, status: shown, place: PLACES.mcp }),
+      failedConnection: available && status.kind === 'error',
     };
   });
 }
@@ -279,20 +305,23 @@ function programRows(workspace, overview, files, homeDir) {
   ];
 }
 
-function pythonRow(python) {
+function pythonRow(python, config = null) {
   if (!python || python.available === false) return null;
   const description = python.found
     ? [python.command, python.version].filter(Boolean).join(' · ')
     : t('workspacePage.python.notFound');
+  // On here by the global switch and this workspace's scope (#1581).
+  const tool = list(config?.tools).find((entry) => entry?.execution === TOOL_EXECUTION_KINDS.PYTHON) || null;
+  const on = tool ? tool.on === true : python.enabled === true;
   let status;
   if (!python.found) status = state('attention', t('workspacePage.state.notFound'));
-  else status = python.enabled ? state('on', t('workspacePage.state.ready')) : OFF();
+  else status = on ? state('on', t('workspacePage.state.ready')) : OFF();
   return row({
     id: 'python',
     icon: 'term',
     name: t('workspacePage.python.name'),
     description,
-    scope: 'everywhere',
+    scope: chipOf(tool?.scope),
     status,
     place: PLACES.python,
   });
@@ -300,8 +329,8 @@ function pythonRow(python) {
 
 function describeTools({ config, catalog, python, workspace, overview, files, homeDir }) {
   const builtIn = builtInRows(config);
-  const py = pythonRow(python);
-  const servers = mcpRows(catalog);
+  const py = pythonRow(python, config);
+  const servers = mcpRows(catalog, config);
   const programs = programRows(workspace, overview, files, homeDir);
   const builtInOn = list(config?.tools).filter((tool) => tool?.on && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer).length;
   const parts = [tPlural('workspacePage.tools.summary.builtIn', builtInOn)];
@@ -339,7 +368,7 @@ function skillRows(config) {
         name: skill.name,
         code: true,
         description: typeof skill.description === 'string' ? skill.description : '',
-        scope: skill.source === SKILL_SOURCES.WORKSPACE_AGENTS ? 'here' : 'everywhere',
+        scope: skill.source === SKILL_SOURCES.WORKSPACE_AGENTS ? 'here' : chipOf(skill.scope),
         status,
         place: PLACES.skills,
       });
@@ -474,7 +503,7 @@ function readChatsRow(config) {
     icon: 'chat',
     name: t('workspacePage.readChats.name'),
     description: t('workspacePage.readChats.description'),
-    scope: 'everywhere',
+    scope: chipOf(tool.scope),
     status: tool.on ? ON() : OFF(),
     place: PLACES.autonomy,
   });

@@ -17,6 +17,7 @@
  */
 
 const { SKILL_SOURCES, SKILL_STATUS } = require('../../shared/contracts/skills');
+const { WORKSPACE_SCOPE_KINDS, applyScopeToNames, scopeFor } = require('../../shared/contracts/workspace-scopes');
 
 /**
  * A skill as the scan keeps it, with its body (the catalogue leaves it out).
@@ -40,6 +41,9 @@ const { SKILL_SOURCES, SKILL_STATUS } = require('../../shared/contracts/skills')
  * @property {string} workspaceKey  the resolved workspace root; `''` without one
  * @property {string[]|null} [activeSkills]  `null` means the default set
  * @property {Record<string, string[]>|null} [activeWorkspaceSkills]
+ * @property {unknown} [workspaceScopes]  what each workspace adds to the global
+ *   selection or leaves out of it (#1581); left out by the settings, which
+ *   show and store the base kit
  */
 
 /**
@@ -83,8 +87,10 @@ function workspaceActiveNames(workspaceKey, activeWorkspaceSkills) {
  * @param {SkillSelection} selection
  * @returns {(skill: ScannedSkill) => boolean}
  */
-function switchedOn(skills, { workspaceKey, activeSkills, activeWorkspaceSkills }) {
-  const global = new Set(resolveActiveNames(skills, activeSkills));
+function switchedOn(skills, { workspaceKey, activeSkills, activeWorkspaceSkills, workspaceScopes = null }) {
+  // The base kit, with what this workspace adds and without what it leaves
+  // out (#1581). A folder skill keeps its own list.
+  const global = new Set(applyScopeToNames(resolveActiveNames(skills, activeSkills), workspaceScopes, workspaceKey));
   const workspace = new Set(workspaceActiveNames(workspaceKey, activeWorkspaceSkills));
   return (skill) =>
     skill.status === SKILL_STATUS.AVAILABLE
@@ -104,8 +110,12 @@ function switchedOn(skills, { workspaceKey, activeSkills, activeWorkspaceSkills 
 function selectActiveSkills(skills, { invokedSkills = null, ...selection }) {
   const isOn = switchedOn(skills, selection);
   const invoked = new Set(Array.isArray(invokedSkills) ? invokedSkills : []);
+  // A skill left out here (#1581) is a block, not a hiding place: a "/name"
+  // call or a card does not bring it back in this workspace.
+  const offHere = new Set(scopeFor(selection.workspaceScopes, selection.workspaceKey, WORKSPACE_SCOPE_KINDS.SKILLS).off);
+  const blocked = (/** @type {ScannedSkill} */ skill) => skill.source !== SKILL_SOURCES.WORKSPACE_AGENTS && offHere.has(skill.name);
   return skills
-    .filter((skill) => skill.status === SKILL_STATUS.AVAILABLE && (isOn(skill) || invoked.has(skill.name)))
+    .filter((skill) => skill.status === SKILL_STATUS.AVAILABLE && !blocked(skill) && (isOn(skill) || invoked.has(skill.name)))
     .map((skill) => ({ skill, invoked: invoked.has(skill.name) && !isOn(skill) }));
 }
 

@@ -15,11 +15,20 @@ const {
   CONFIG_PROPOSAL_KINDS,
   MAX_PROPOSAL_REASON_CHARS,
   normalizeChatConfigOverrides,
-  effectiveDisabledTools,
   proposalKey,
 } = require('../../shared/contracts/chat-configuration');
 const { menuPath } = require('../../shared/i18n/ui-quotes');
 const { describeRememberedMcpTools } = require('../tools/mcp-remembered-tools');
+const { SKILL_SOURCES } = require('../../shared/contracts/skills');
+const { parseQualifiedMcpToolName } = require('../../shared/contracts/mcp');
+const {
+  ITEM_SCOPES,
+  chatDisabledToolNames,
+  isMcpServerAvailable,
+  mcpServerScope,
+  toolScope,
+  workspaceBlockedToolNames,
+} = require('../../shared/contracts/workspace-scopes');
 
 /**
  * One skill as the indicator and the model's `get_configuration` list it.
@@ -29,6 +38,7 @@ const { describeRememberedMcpTools } = require('../tools/mcp-remembered-tools');
  * @property {string} description
  * @property {string} source
  * @property {string} state  a CONFIG_SKILL_STATES value
+ * @property {string} scope  an ITEM_SCOPES value: where it applies (#1581); a folder skill is `here`
  * @property {boolean} chatOnly  differs from the settings, in this chat only
  * @property {true} [chatCard]  switched on a card rather than called with "/name" (#774)
  */
@@ -43,6 +53,17 @@ const { describeRememberedMcpTools } = require('../tools/mcp-remembered-tools');
  * @property {string|null} setup  a TOOL_SETUPS value; null when nothing is missing
  * @property {true} [chatOnly]  on or off by a card in this chat (#774)
  * @property {true} [otherWorkspaces]  reads what belongs to other folders (#1569, #1579)
+ * @property {string} scope  an ITEM_SCOPES value: where its switch applies (#1581)
+ * @property {string} [execution]  a TOOL_EXECUTION_KINDS value for an execution tool
+ */
+
+/**
+ * @typedef {Object} ConfigMcpServerRow
+ * @property {string} id
+ * @property {string} label
+ * @property {boolean} enabled  its own switch: on in the base kit
+ * @property {boolean} available  available in the described workspace
+ * @property {string} scope  an ITEM_SCOPES value (#1581)
  */
 
 /**
@@ -50,6 +71,7 @@ const { describeRememberedMcpTools } = require('../tools/mcp-remembered-tools');
  * @property {boolean} workspaceOpen
  * @property {ConfigSkillRow[]} skills
  * @property {ConfigToolRow[]} tools
+ * @property {ConfigMcpServerRow[]} mcpServers  the saved MCP servers and where each applies (#1581)
  * @property {string} [locale]  the interface language, which the settings pages are quoted in
  */
 
@@ -81,9 +103,11 @@ const MODEL_REASON_BY_SETUP = /** @type {Readonly<Record<string, string>>} */ (O
 }));
 
 /**
- * @param {Pick<ConfigToolRow, 'reason' | 'setup'>} tool
+ * @param {Pick<ConfigToolRow, 'reason' | 'setup'> & { scope?: string }} tool
  */
 function modelReason(tool) {
+  // Left out of this workspace (#1581) — itself, or its MCP server.
+  if (tool.scope === ITEM_SCOPES.OFF_HERE) return 'switched off in this workspace';
   if (tool.reason === TOOL_OFFER_REASONS.SWITCHED_OFF) return 'switched off by the user';
   if (tool.reason === TOOL_OFFER_REASONS.NOT_CONFIGURED) {
     return (tool.setup && MODEL_REASON_BY_SETUP[tool.setup]) || 'not available in this installation';
@@ -120,7 +144,7 @@ function cleanNames(names) {
  * @param {object} deps
  * @param {SkillCatalog} deps.skills
  * @param {Pick<ReturnType<typeof import('../tools/workspace-tool-registry').createToolRegistry>,
- *   'describeOffers' | 'listRiskCatalog'>} deps.toolRegistry
+ *   'describeOffers' | 'listRiskCatalog'> & { getDefinition?: (name: string) => { essential?: boolean } | null }} deps.toolRegistry
  * @param {{ readUIPrefs: () => Promise<UiPrefs> }} deps.uiPrefsStore
  * @param {{ readMcpServers?: () => Promise<Array<{ id: string, label?: string, enabled?: boolean, knownTools?: string[] }>> }|null} [deps.mcpConfigStore]
  */
@@ -137,6 +161,8 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
         activeSkills: Array.isArray(prefs.activeSkills) ? prefs.activeSkills : null,
         // A workspace skill is on only where it was ticked (#576).
         activeWorkspaceSkills: prefs.activeWorkspaceSkills || null,
+        // The effective set of this workspace, and where each skill applies (#1581).
+        workspaceScopes: prefs.workspaceScopes || {},
         locale: prefs.appLocale,
       });
       return Array.isArray(catalog?.skills) ? catalog.skills : [];
@@ -147,23 +173,32 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
   }
 
   /**
-   * MCP tools of servers that have not run since the start (#464). Without
-   * them a chat would show no MCP tool before its first message.
+   * The saved MCP servers; none when they cannot be read.
    *
-   * @param {Array<{ name?: string }>} present
-   * @param {Set<string>} disabled
-   * @param {string} [locale]
+   * @returns {Promise<Array<{ id: string, label?: string, enabled?: boolean, knownTools?: string[] }>>}
    */
-  async function rememberedMcpTools(present, disabled, locale) {
+  async function readServers() {
     if (!mcpConfigStore || typeof mcpConfigStore.readMcpServers !== 'function') return [];
-    /** @type {Awaited<ReturnType<NonNullable<typeof mcpConfigStore.readMcpServers>>>} */
-    let servers = [];
     try {
-      servers = await mcpConfigStore.readMcpServers();
+      const servers = await mcpConfigStore.readMcpServers();
+      return Array.isArray(servers) ? servers.filter((server) => server && typeof server.id === 'string') : [];
     } catch {
       return [];
     }
-    return describeRememberedMcpTools({ servers, present, locale }).map((tool) => {
+  }
+
+  /**
+   * MCP tools of servers that have not run since the start (#464). Without
+   * them a chat would show no MCP tool before its first message.
+   *
+   * @param {Array<{ id: string, label?: string, enabled?: boolean, knownTools?: string[] }>} servers
+   * @param {Array<{ name?: string }>} present
+   * @param {Set<string>} disabled
+   * @param {string|undefined} locale
+   * @param {(server: { id: string, enabled?: boolean }) => boolean} isAvailable  in the described workspace (#1581)
+   */
+  function rememberedMcpTools(servers, present, disabled, locale, isAvailable) {
+    return describeRememberedMcpTools({ servers, present, locale, isAvailable }).map((tool) => {
       /** @type {string | null} */
       let reason = null;
       if (disabled.has(tool.name)) reason = TOOL_OFFER_REASONS.SWITCHED_OFF;
@@ -195,13 +230,17 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
     const inChat = new Set([...invoked, ...skillsOnByCard]);
 
     const catalog = await readCatalog(prefs, root);
+    const scopes = prefs.workspaceScopes || null;
+    const servers = await readServers();
     // A shadowed skill is the same name as one listed already; showing it
     // twice would make one of the two lines a lie.
     /** @type {ConfigSkillRow[]} */
     const skillsOut = catalog
       .filter((skill) => skill && skill.status !== SKILL_STATUS.SHADOWED)
       .map((skill) => {
-        const chatOn = skill.status === SKILL_STATUS.AVAILABLE && inChat.has(skill.name);
+        // A skill left out of this workspace stays out, "/name" or not (#1581).
+        const blockedHere = 'scope' in skill && skill.scope === ITEM_SCOPES.OFF_HERE;
+        const chatOn = skill.status === SKILL_STATUS.AVAILABLE && inChat.has(skill.name) && !blockedHere;
         const chatOff = skill.status === SKILL_STATUS.ACTIVE && skillsOffInChat.has(skill.name);
         const chatOnly = chatOn || chatOff;
         /** @type {string} */
@@ -213,21 +252,47 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
           description: state === CONFIG_SKILL_STATES.INVALID ? '' : clipConfigDescription(skill.description),
           source: skill.source,
           state,
+          // A folder skill belongs to its folder (#576); a global or system
+          // skill applies by the base kit and this workspace's scope (#1581).
+          scope: skill.source === SKILL_SOURCES.WORKSPACE_AGENTS
+            ? ITEM_SCOPES.HERE
+            : ('scope' in skill && typeof skill.scope === 'string' ? skill.scope : (skill.status === SKILL_STATUS.ACTIVE ? ITEM_SCOPES.EVERYWHERE : ITEM_SCOPES.OFF)),
           chatOnly,
           // Switched on a card rather than called with "/name" (#774).
           ...(chatOff || (chatOn && skillsOnByCard.has(skill.name) && !invoked.has(skill.name)) ? { chatCard: true } : {}),
         };
       });
 
-    const settingsDisabled = Array.isArray(prefs.disabledTools) ? prefs.disabledTools : [];
-    const disabledNames = effectiveDisabledTools(settingsDisabled, chatOverrides);
+    // The effective set of this workspace (#1581): the base kit, what the
+    // workspace adds and leaves out, the tools of MCP servers not available
+    // here — and the chat's cards on top (#774).
+    const serverSwitches = servers.map((server) => ({ id: server.id, enabled: server.enabled === true }));
+    const knownNames = toolRegistry.describeOffers({}).map((tool) => tool.name);
+    const disabledNames = chatDisabledToolNames(prefs, root, chatOverrides, { mcpServers: serverSwitches, toolNames: knownNames });
     const toolsChanged = new Set([...(chatOverrides?.tools?.on || []), ...(chatOverrides?.tools?.off || [])]);
     const offers = toolRegistry.describeOffers({
       disabledNames,
       workspaceOpen: Boolean(root),
       skillNames: skillsOut.filter((skill) => skill.state === CONFIG_SKILL_STATES.ON).map((skill) => skill.name),
     });
-    const remembered = await rememberedMcpTools(offers, new Set(disabledNames), locale);
+    const isAvailable = (/** @type {{ id: string, enabled?: boolean }} */ server) => isMcpServerAvailable(server, scopes, root);
+    const remembered = rememberedMcpTools(servers, offers, new Set(disabledNames), locale, isAvailable);
+    /**
+     * Where a tool's switch applies. An MCP tool goes by its server first:
+     * a server off or left out here takes its tools with it.
+     * @param {string} name
+     */
+    const scopeOfTool = (name) => {
+      const parsed = parseQualifiedMcpToolName(name);
+      // The basic equipment is never off here, whatever is stored (#195).
+      const own = toolScope(prefs, root, name, { essential: toolRegistry.getDefinition?.(name)?.essential === true });
+      if (!parsed) return own;
+      const server = servers.find((entry) => entry.id === parsed.serverId);
+      const ofServer = server ? mcpServerScope(server, scopes, root) : ITEM_SCOPES.EVERYWHERE;
+      if (ofServer === ITEM_SCOPES.OFF || ofServer === ITEM_SCOPES.OFF_HERE) return ofServer;
+      if (ofServer === ITEM_SCOPES.HERE && own === ITEM_SCOPES.EVERYWHERE) return ITEM_SCOPES.HERE;
+      return own;
+    };
     /** @type {ConfigToolRow[]} */
     const tools = [...offers, ...remembered]
       // An allowlist is no setting, and `load_skill` is essential and left out
@@ -243,14 +308,25 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
         on: tool.reason === null,
         reason: tool.reason,
         setup: tool.setup,
+        scope: scopeOfTool(tool.name),
         ...('otherWorkspaces' in tool && tool.otherWorkspaces === true ? { otherWorkspaces: /** @type {true} */ (true) } : {}),
+        ...('execution' in tool && typeof tool.execution === 'string' ? { execution: tool.execution } : {}),
         // On or off by a card in this chat, against the settings (#774).
         ...(toolsChanged.has(tool.name) && (tool.reason === null || tool.reason === TOOL_OFFER_REASONS.SWITCHED_OFF)
           ? { chatOnly: true }
           : {}),
       }));
 
-    return { workspaceOpen: Boolean(root), skills: skillsOut, tools, locale };
+    /** @type {ConfigMcpServerRow[]} */
+    const mcpServers = servers.map((server) => ({
+      id: server.id,
+      label: typeof server.label === 'string' && server.label ? server.label : server.id,
+      enabled: server.enabled === true,
+      available: isAvailable(server),
+      scope: mcpServerScope(server, scopes, root),
+    }));
+
+    return { workspaceOpen: Boolean(root), skills: skillsOut, tools, mcpServers, locale };
   }
 
   /**
@@ -278,7 +354,10 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       folder_open: config.workspaceOpen,
       skills: config.skills.map((skill) => ({
         name: skill.name,
-        state: skill.chatOnly ? chatState(skill.state === CONFIG_SKILL_STATES.ON) : skill.state,
+        state: skill.chatOnly
+          ? chatState(skill.state === CONFIG_SKILL_STATES.ON)
+          // Left out of this workspace (#1581): it cannot be loaded here.
+          : (skill.scope === ITEM_SCOPES.OFF_HERE ? 'off in this workspace' : skill.state),
         origin: skillOrigin(skill.source),
         ...(skill.description ? { description: skill.description } : {}),
       })),
@@ -351,6 +430,10 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       if ((skill.state === CONFIG_SKILL_STATES.ON) === enable) {
         return { error: `The skill "${name}" is ${enable ? 'on' : 'off'} in this chat already.` };
       }
+      // Off here is a block (#1581): only the user lifts it, on the workspace page.
+      if (enable && skill.scope === ITEM_SCOPES.OFF_HERE) {
+        return { error: `The skill "${name}" is switched off in this workspace; only the user can change that, on the workspace page.` };
+      }
       return {
         card: {
           kind, name, enable, reason,
@@ -370,6 +453,12 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       return { error: `"${name}" cannot be switched from a chat.` };
     }
     if (tool.on === enable) return { error: `The tool "${name}" is ${enable ? 'on' : 'off'} in this chat already.` };
+    // What the workspace blocks (#1581) — left out here, an MCP server not
+    // available here, an execution tool on only in other workspaces — no card
+    // can bring back.
+    if (enable && (tool.scope === ITEM_SCOPES.OFF_HERE || await blockedInWorkspace(workspaceRoot, name))) {
+      return { error: `The tool "${name}" is switched off in this workspace; only the user can change that, on the workspace page.` };
+    }
     if (enable && tool.reason !== TOOL_OFFER_REASONS.SWITCHED_OFF) {
       const where = toolSettingsPlace(tool);
       const why = tool.reason === TOOL_OFFER_REASONS.NO_FOLDER ? 'it needs an open folder' : modelReason(tool);
@@ -390,6 +479,20 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
         settingsMenu: toolSettingsPlace({ reason: TOOL_OFFER_REASONS.SWITCHED_OFF })?.menu,
       },
     };
+  }
+
+  /**
+   * Does the workspace block the tool, whatever a card says (#1581)?
+   *
+   * @param {string|null} workspaceRoot
+   * @param {string} name
+   */
+  async function blockedInWorkspace(workspaceRoot, name) {
+    const root = typeof workspaceRoot === 'string' && workspaceRoot.trim() ? workspaceRoot : null;
+    /** @type {Partial<UiPrefs>} */
+    const prefs = (await uiPrefsStore.readUIPrefs()) || {};
+    const servers = (await readServers()).map((server) => ({ id: server.id, enabled: server.enabled === true }));
+    return workspaceBlockedToolNames(prefs, root, { mcpServers: servers, toolNames: [name] }).includes(name);
   }
 
   return { describe, describeForModel, prepareProposal };

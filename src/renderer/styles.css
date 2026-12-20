@@ -18204,6 +18204,13 @@ code.ws-row__name {
   color: var(--ds-blue-strong);
 }
 
+/* A base-kit item this workspace leaves out (#1581): neutral like
+   "Everywhere", told apart by its words, the struck pin and a dashed edge. */
+.ws-scope[data-scope='offHere'] {
+  border-style: dashed;
+  border-color: var(--ds-grey-muted);
+}
+
 .ws-state {
   display: inline-flex;
   align-items: center;

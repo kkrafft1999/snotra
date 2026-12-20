@@ -66,6 +66,8 @@
  *   message, or the quoted output of the probe (#338); shown in Settings, never to the model
  *
  * @typedef {Object} ShellExecutionPort
+ * @property {() => boolean} [isAvailableInBaseKit]  available by the global switch alone, for the
+ *   settings — not because a workspace switched it on for itself (#1581)
  * @property {() => boolean} isAvailable
  *   Ob eine Shell gefunden und die Ausfuehrung eingeschaltet ist. Synchron,
  *   weil die Tool-Sichtbarkeit beim Bauen der Tool-Liste feststehen muss.

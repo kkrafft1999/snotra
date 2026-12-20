@@ -18,7 +18,8 @@
  * @typedef {Object} SkillPort
  * @property {(options: { workspaceRoot?: string | null, activeSkills?: string[] | null,
  *   activeWorkspaceSkills?: Record<string, string[]> | null,
- *   invokedSkills?: string[] | null, locale?: string }) => Promise<ActiveSkill[]>} getActiveSkills
+ *   invokedSkills?: string[] | null, workspaceScopes?: unknown, locale?: string }) => Promise<ActiveSkill[]>} getActiveSkills
+ *   `workspaceScopes` adds and leaves out system and global skills per workspace (#1581)
  *   `activeSkills` switches on system and global skills only; a workspace skill
  *   is on only through its folder's entry in `activeWorkspaceSkills` (#576).
  *   `locale` is the interface language the system skills quote settings pages in (#294)

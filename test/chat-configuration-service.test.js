@@ -80,7 +80,7 @@ async function makeSetup(t, { prefs = {}, servers = [], registryOptions = {} } =
     uiPrefsStore: { readUIPrefs: async () => stored },
     mcpConfigStore: { readMcpServers: async () => servers },
   });
-  return { service, registry, workspace };
+  return { service, registry, workspace, skills };
 }
 
 test('skills: on, off, broken — a shadowed one not twice, an invoked one on for the chat only', async (t) => {
@@ -125,7 +125,7 @@ test('tools: switched off, not configured with what it lacks, essentials left ou
   const byName = Object.fromEntries(config.tools.map((tool) => [tool.name, tool]));
 
   assert.deepEqual(byName.find_files, {
-    name: 'find_files', mcpServer: null, group: 'read', on: false, reason: 'switchedOff', setup: null,
+    name: 'find_files', mcpServer: null, group: 'read', on: false, reason: 'switchedOff', setup: null, scope: 'off',
   });
   assert.equal(byName.web_search.reason, 'notConfigured');
   assert.equal(byName.web_search.setup, 'webSearch');
@@ -284,4 +284,100 @@ test('for the model: the provider behind web_search is named, so the model can s
 
   const plain = await (await makeSetup(t)).service.describeForModel({ workspaceRoot: workspace });
   assert.equal('tool_services' in plain, false);
+});
+
+// --- Per workspace (#1581) ------------------------------------------------------
+
+test('each tool, MCP server and skill says where it applies in the described workspace (#1581)', async (t) => {
+  const servers = [
+    { id: 'github', label: 'GitHub', enabled: true, knownTools: ['get_issue'] },
+    { id: 'jira', label: 'Jira', enabled: false, knownTools: ['search'] },
+    { id: 'slack', label: 'Slack', enabled: false, knownTools: ['post'] },
+  ];
+  const setup = await makeSetup(t, { servers, prefs: { disabledTools: ['find_files'] } });
+  const root = path.resolve(setup.workspace);
+  // The same stores, now with this workspace's scopes.
+  const stored = {
+    appLocale: 'en',
+    disabledTools: ['find_files'],
+    activeSkills: ['snotra-capabilities'],
+    activeWorkspaceSkills: { [root]: ['release'] },
+    workspaceScopes: {
+      [root]: {
+        tools: { on: ['find_files'], off: ['web_search'] },
+        mcpServers: { on: ['jira'], off: ['github'] },
+        skills: { on: ['meeting-notes'], off: ['snotra-capabilities'] },
+      },
+    },
+  };
+  const { createChatConfigurationService: create } = require('../src/application/chat/chat-configuration-service');
+  const service = create({
+    skills: setup.skills,
+    toolRegistry: setup.registry,
+    uiPrefsStore: { readUIPrefs: async () => stored },
+    mcpConfigStore: { readMcpServers: async () => servers },
+  });
+  const config = await service.describe({ workspaceRoot: root });
+  const tool = (name) => config.tools.find((entry) => entry.name === name);
+  const skill = (name) => config.skills.find((entry) => entry.name === name);
+
+  assert.deepEqual({ on: tool('find_files').on, scope: tool('find_files').scope }, { on: true, scope: 'here' });
+  assert.deepEqual({ on: tool('web_search').on, scope: tool('web_search').scope }, { on: false, scope: 'offHere' });
+  assert.equal(tool('read_file_text').scope, 'everywhere');
+  assert.deepEqual({ on: tool('mcp__github__get_issue').on, scope: tool('mcp__github__get_issue').scope }, { on: false, scope: 'offHere' });
+  assert.deepEqual({ on: tool('mcp__jira__search').on, scope: tool('mcp__jira__search').scope }, { on: true, scope: 'here' });
+  assert.equal(tool('mcp__slack__post').scope, 'off');
+
+  assert.deepEqual(config.mcpServers, [
+    { id: 'github', label: 'GitHub', enabled: true, available: false, scope: 'offHere' },
+    { id: 'jira', label: 'Jira', enabled: false, available: true, scope: 'here' },
+    { id: 'slack', label: 'Slack', enabled: false, available: false, scope: 'off' },
+  ]);
+
+  assert.deepEqual({ state: skill('snotra-capabilities').state, scope: skill('snotra-capabilities').scope }, { state: 'off', scope: 'offHere' });
+  assert.deepEqual({ state: skill('meeting-notes').state, scope: skill('meeting-notes').scope }, { state: 'on', scope: 'here' });
+  assert.equal(skill('release').scope, 'here', 'a folder skill belongs to its folder');
+
+  // The model hears the same effective set, and why a tool is off.
+  const forModel = await service.describeForModel({ workspaceRoot: root });
+  assert.ok(forModel.tools_on.includes('find_files'));
+  assert.equal(forModel.tools_off.find((entry) => entry.name === 'web_search').reason, 'switched off in this workspace');
+  assert.equal(forModel.skills.find((entry) => entry.name === 'snotra-capabilities').state, 'off in this workspace');
+
+  // A "/name" call does not bring back a skill left out here, and no card a tool.
+  const invoked = await service.describe({ workspaceRoot: root, chatSkillNames: ['snotra-capabilities'] });
+  assert.equal(invoked.skills.find((entry) => entry.name === 'snotra-capabilities').state, 'off');
+  const proposal = await service.prepareProposal({ workspaceRoot: root, proposal: { kind: 'tool', name: 'web_search', enable: true } });
+  assert.match(proposal.error, /switched off in this workspace/);
+  const skillProposal = await service.prepareProposal({ workspaceRoot: root, proposal: { kind: 'skill', name: 'snotra-capabilities', enable: true } });
+  assert.match(skillProposal.error, /switched off in this workspace/);
+
+  // Another folder sees the base kit.
+  const elsewhere = await service.describe({ workspaceRoot: null });
+  assert.equal(elsewhere.tools.find((entry) => entry.name === 'find_files').scope, 'off');
+  assert.equal(elsewhere.mcpServers.find((entry) => entry.id === 'github').available, true);
+});
+
+test('an essential tool never shows as off in a workspace, whatever is stored (#195, #1581)', async (t) => {
+  const setup = await makeSetup(t);
+  const root = path.resolve(setup.workspace);
+  // The registry leaves the basic equipment out of its offers today; a row
+  // that carries one anyway still says it applies everywhere.
+  const offered = (name) => ({ name, reason: null, setup: null, group: 'files' });
+  const registry = {
+    describeOffers: () => [offered('list_directory'), offered('web_search')],
+    listRiskCatalog: () => [],
+    getDefinition: (name) => ({ essential: name === 'list_directory' }),
+  };
+  const { createChatConfigurationService: create } = require('../src/application/chat/chat-configuration-service');
+  const service = create({
+    skills: setup.skills,
+    toolRegistry: registry,
+    uiPrefsStore: { readUIPrefs: async () => ({ appLocale: 'en', workspaceScopes: { [root]: { tools: { off: ['list_directory', 'web_search'] } } } }) },
+    mcpConfigStore: { readMcpServers: async () => [] },
+  });
+  const config = await service.describe({ workspaceRoot: root });
+  const tool = (name) => config.tools.find((entry) => entry.name === name);
+  assert.equal(tool('list_directory').scope, 'everywhere');
+  assert.equal(tool('web_search').scope, 'offHere');
 });

@@ -105,6 +105,13 @@ const REQUEST_CHANNELS = Object.freeze({
   SETTINGS_REMOVE_FOLDER_FROM_HISTORY: 'settings:removeFolderFromHistory',
   SETTINGS_GET_UI_PREFS: 'settings:getUIPrefs',
   SETTINGS_SET_UI_PREFS: 'settings:setUIPrefs',
+  /**
+   * Tools, MCP servers and skills per workspace (#1581):
+   * `{ root, kind: 'tools'|'mcpServers'|'skills', names, scope: 'inherit'|'here'|'offHere' }`.
+   * Only the open folder or one opened before; an execution tool switched on
+   * here is confirmed like the global switch (#1104).
+   */
+  SETTINGS_SET_WORKSPACE_SCOPE: 'settings:setWorkspaceScope',
   SETTINGS_GET_TOOL_CATALOG: 'settings:getToolCatalog',
   /**
    * Websuche (Issue #63): Ob ein Schluessel des Suchdienstes hinterlegt ist,

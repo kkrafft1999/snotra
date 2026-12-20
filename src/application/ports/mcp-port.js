@@ -21,6 +21,8 @@
  * @property {Record<string, unknown>} inputSchema — JSON Schema vom Server, bis auf die
  *   entfernten `title`-Annotationen unverändert (#185)
  * @property {{ destructiveHint: boolean }} annotations — nur, was die Einstufung verschärfen kann
+ * @property {boolean} [offInBaseKit]  its server is off by its own switch and connected only
+ *   because a workspace adds it (#1581); the settings show it as not available
  */
 
 /**
@@ -42,11 +44,12 @@
 
 /**
  * @typedef {Object} McpPort
- * @property {() => Promise<McpToolDescriptor[]>} listTools — Tools aller
+ * @property {(options?: { workspaceRoot?: string|null }) => Promise<McpToolDescriptor[]>} listTools — Tools aller
  *   verbundenen Server; ein Server, der nicht startet, liefert keine Tools,
- *   lässt die übrigen aber unberührt
+ *   lässt die übrigen aber unberührt. `workspaceRoot` starts the servers available there (#1581)
  * @property {(call: { serverId: string, name: string, args?: Record<string, unknown> },
- *   options?: { signal?: AbortSignal, timeoutMs?: number }) => Promise<McpToolResult>} callTool
+ *   options?: { signal?: AbortSignal, timeoutMs?: number, workspaceRoot?: string|null }) => Promise<McpToolResult>} callTool
+ *   `workspaceRoot` is the calling run's folder: a server not available there is refused (#1581)
  * @property {() => McpConnectionStatus[]} describeConnections — synchron, weil
  *   die Statusanzeige nicht auf einen hängenden Server warten darf
  */

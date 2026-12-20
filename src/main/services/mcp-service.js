@@ -40,6 +40,7 @@ const { createMessage } = require('../../shared/contracts/message');
 const { createStdioTransport } = require('./mcp-stdio-transport');
 const { createHttpTransport } = require('./mcp-http-transport');
 const { isRecord } = require('../../shared/runtime/is-record');
+const { isMcpServerAvailable } = require('../../shared/contracts/workspace-scopes');
 
 /** @typedef {import('../../shared/contracts/mcp').McpServerConfig} McpServerConfig */
 /** @typedef {import('../../shared/contracts/mcp').McpToolCatalogEntry} McpToolCatalogEntry */
@@ -68,6 +69,8 @@ const { isRecord } = require('../../shared/runtime/is-record');
  * @property {{ refused: () => string[] } | null} network  the last start's own proxy (#1272)
  * @property {{ fileRefusals: () => Array<{ kind: string, target: string }> } | null} launch  the last start in the sandbox
  * @property {boolean} sandboxMissing  the last start found no sandbox and ran without it
+ * @property {boolean} scoped  connected for a workspace that adds the server while it is off
+ *   in the base kit (#1581); its tools are listed while it lasts
  */
 
 /**
@@ -125,6 +128,7 @@ function answerServerRequest(method) {
  * @param {(options: { hosts: string[], platform: string, onRefused?: (hostPort: string) => void }) => Promise<{ endpoint: object, refused: () => string[], close: () => Promise<void> }>} [deps.createNetwork]
  * @param {(id: string) => string} [deps.serverDir]
  * @param {string} [deps.platform]
+ * @param {() => Promise<unknown>} [deps.readWorkspaceScopes]  the workspaces' scopes (#1581)
  */
 function createMcpService({
   spawn,
@@ -156,6 +160,13 @@ function createMcpService({
   createNetwork = async () => { throw new Error('No network for sandboxed MCP servers.'); },
   /** A server's own folder, outside Snotra's storage: its caches and temp files. */
   serverDir = (/** @type {string} */ _id) => '',
+  /**
+   * What each workspace adds to the base kit or leaves out (#1581): a server
+   * is available in a folder by its own switch and that folder's scope.
+   * Read afresh for every decision; without it, the switch alone decides.
+   * @type {() => Promise<unknown>}
+   */
+  readWorkspaceScopes = async () => null,
 }) {
   const limits = { ...MCP_TIMEOUTS, ...timeouts };
   /** @type {Map<string, Connection>} */
@@ -189,7 +200,37 @@ function createMcpService({
       network: null,
       launch: null,
       sandboxMissing: false,
+      scoped: false,
     };
+  }
+
+  /**
+   * The scopes last read without an error: a read that fails falls back on
+   * them, never on "every server by its own switch" (#1581).
+   * @type {unknown}
+   */
+  let lastScopes = null;
+
+  /** The workspaces' scopes right now; the last good read when they cannot be read. */
+  async function scopesNow() {
+    try {
+      lastScopes = await readWorkspaceScopes();
+    } catch {
+      // Unreadable now: the last good read decides, so a block does not lapse.
+    }
+    return lastScopes;
+  }
+
+  /**
+   * Is the server available in `root` (#1581)? Without a folder, or without
+   * scopes, its own switch decides — as before workspaces had scopes.
+   *
+   * @param {Connection} connection
+   * @param {unknown} scopes
+   * @param {string|null|undefined} root
+   */
+  function availableIn(connection, scopes, root) {
+    return isMcpServerAvailable({ id: connection.config.id, enabled: connection.config.enabled }, scopes, root ?? null);
   }
 
   /**
@@ -483,19 +524,23 @@ function createMcpService({
    * sich denselben Startvorgang; ein gescheiterter Start wird nicht von
    * allein wiederholt — sonst stürbe bei jedem Tool-Aufruf ein Prozess neu.
    *
+   * `scoped` starts a server that is off in the base kit because the asking
+   * workspace adds it (#1581).
+   *
    * @param {string} id
-   * @param {{ evenIfOff?: boolean }} [options]
+   * @param {{ evenIfOff?: boolean, scoped?: boolean }} [options]
    * @returns {Promise<Connection|null>}
    */
-  function ensureConnected(id, { evenIfOff = false } = {}) {
+  function ensureConnected(id, { evenIfOff = false, scoped = false } = {}) {
     const connection = connections.get(id);
     if (!connection) return Promise.resolve(null);
+    if (scoped && !connection.config.enabled) connection.scoped = true;
     if (connection.state === MCP_CONNECTION_STATES.READY && connection.transport?.isAlive()) {
       return Promise.resolve(connection);
     }
     if (connection.starting) return connection.starting;
     if (connection.state === MCP_CONNECTION_STATES.FAILED) return Promise.resolve(connection);
-    if (!connection.config.enabled && !evenIfOff) return Promise.resolve(connection);
+    if (!connection.config.enabled && !evenIfOff && !connection.scoped) return Promise.resolve(connection);
 
     connection.state = MCP_CONNECTION_STATES.STARTING;
     connection.error = '';
@@ -547,21 +592,38 @@ function createMcpService({
     connection.transport = null;
     connection.tools = [];
     connection.state = MCP_CONNECTION_STATES.STOPPED;
+    connection.scoped = false;
     connection.generation += 1;
     if (transport) await transport.close().catch(() => {});
   }
 
-  /** Tools aller eingeschalteten Server; ein kaputter Server bremst die anderen nicht. */
-  async function listTools() {
+  /**
+   * Tools aller eingeschalteten Server; ein kaputter Server bremst die anderen nicht.
+   *
+   * With `workspaceRoot`, the servers available in that folder are the ones
+   * started (#1581) — a server the folder adds as well, one it leaves out
+   * not. The list holds every connected server's tools: the registry is
+   * shared by runs in different folders, and each run leaves out the tools
+   * of servers that are not available in its own.
+   *
+   * @param {{ workspaceRoot?: string|null }} [options]
+   */
+  async function listTools({ workspaceRoot = null } = {}) {
+    const scopes = await scopesNow();
     await Promise.allSettled(
-      [...connections.entries()].map(([id, connection]) => (connection.config.enabled ? ensureConnected(id) : null)),
+      [...connections.entries()].map(([id, connection]) => (availableIn(connection, scopes, workspaceRoot)
+        ? ensureConnected(id, { scoped: !connection.config.enabled })
+        : null)),
     );
     const out = [];
     for (const connection of connections.values()) {
-      if (connection.state !== MCP_CONNECTION_STATES.READY || !connection.config.enabled) continue;
+      if (connection.state !== MCP_CONNECTION_STATES.READY) continue;
+      if (!connection.config.enabled && !connection.scoped) continue;
       const disabled = new Set(connection.config.disabledTools);
+      // Connected only for a workspace that adds it (#1581): not available in the base kit.
+      const offInBaseKit = !connection.config.enabled;
       for (const tool of connection.tools) {
-        if (!disabled.has(tool.name)) out.push(tool);
+        if (!disabled.has(tool.name)) out.push(offInBaseKit ? { ...tool, offInBaseKit: true } : tool);
       }
     }
     return out;
@@ -574,17 +636,25 @@ function createMcpService({
    *
    * @type {import('../../application/ports/mcp-port').McpPort['callTool']}
    */
-  async function callTool({ serverId, name, args }, { signal, timeoutMs = limits.REQUEST_MS } = {}) {
+  async function callTool({ serverId, name, args }, { signal, timeoutMs = limits.REQUEST_MS, workspaceRoot = null } = {}) {
     const connection = connections.get(serverId);
     // Only the model reads these: they end up in the tool result (#338).
     if (!connection) throw new Error(`Unknown MCP server “${serverId}”.`);
-    if (!connection.config.enabled) throw new Error(`The MCP server “${connection.config.label}” is switched off.`);
+    // Available in the calling run's folder, decided now (#1581): the
+    // engine refuses first, this holds for any other caller.
+    const scopes = await scopesNow();
+    if (!availableIn(connection, scopes, workspaceRoot)) {
+      if (connection.config.enabled) {
+        throw new Error(`The MCP server “${connection.config.label}” is switched off in this workspace.`);
+      }
+      throw new Error(`The MCP server “${connection.config.label}” is switched off.`);
+    }
     if (connection.config.disabledTools.includes(name)) {
       throw new Error(`The tool “${name}” is deselected for “${connection.config.label}”.`);
     }
 
     const call = async () => {
-      await ensureConnected(serverId);
+      await ensureConnected(serverId, { scoped: !connection.config.enabled });
       if (connection.state !== MCP_CONNECTION_STATES.READY || !connection.transport) {
         throw new Error(connection.modelError || `The MCP server “${connection.config.label}” is not connected.`);
       }
@@ -652,6 +722,28 @@ function createMcpService({
   }
 
   /**
+   * Closes every server that is available in none of `roots` (#1581): on a
+   * workspace switch, the new folder and those of runs still going. A
+   * server needed again starts on its next use, as always (#106).
+   *
+   * @param {Iterable<string|null>} roots
+   * @returns {Promise<string[]>} the servers closed
+   */
+  async function pruneConnections(roots) {
+    const scopes = await scopesNow();
+    const keep = [...roots];
+    /** @type {string[]} */
+    const closed = [];
+    for (const [id, connection] of connections) {
+      if (!connection.transport && !connection.starting) continue;
+      if (keep.some((root) => availableIn(connection, scopes, root))) continue;
+      closed.push(id);
+    }
+    await Promise.allSettled(closed.map((id) => disconnect(id)));
+    return closed;
+  }
+
+  /**
    * Beim App-Ende: alle Prozesse weg. Wird bewusst über alle Server parallel
    * gefahren und wartet auf jeden — ein zurückbleibender MCP-Server hielte
    * sonst ein Terminal oder eine Netzverbindung offen.
@@ -681,6 +773,7 @@ function createMcpService({
     callTool,
     connect,
     disconnect,
+    pruneConnections,
     describeConnections,
     describeConnection: describeOne,
     shutdown,

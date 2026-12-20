@@ -116,7 +116,7 @@ function describeTool(tool, serverLabel) {
  * @param {import('../../application/ports/mcp-port').McpPort} [deps.mcpService]  aus mcp-service.js (Issue #106)
  * @returns {import('../../application/ports/mcp-port').McpPort & {
  *   describeSkippedTools: () => Array<{ serverId: string, name: string, reason: import('../../shared/contracts/message').Message }>,
- *   buildToolDefinitions: () => Promise<Array<import('../../application/tools/workspace-tool-registry').BuiltInTool>>,
+ *   buildToolDefinitions: (options?: { workspaceRoot?: string|null }) => Promise<Array<import('../../application/tools/workspace-tool-registry').BuiltInTool>>,
  * }}
  */
 function createMcpAdapter({ mcpService } = {}) {
@@ -126,10 +126,11 @@ function createMcpAdapter({ mcpService } = {}) {
   /** @type {Array<{ serverId: string, name: string, reason: import('../../shared/contracts/message').Message }>} */
   let skipped = [];
 
-  async function listTools() {
+  /** @param {{ workspaceRoot?: string|null }} [options] */
+  async function listTools(options = {}) {
     if (!mcpService) return [];
     try {
-      return await mcpService.listTools();
+      return await mcpService.listTools(options);
     } catch {
       // listTools faengt Serverfehler bereits ab; bleibt trotzdem etwas
       // uebrig, ist die richtige Antwort „keine Tools", nicht „kein Chat".
@@ -187,17 +188,21 @@ function createMcpAdapter({ mcpService } = {}) {
       shortDescriptionParams: { server: serverLabel, text: firstSentence(own) },
       parameters: tool.inputSchema,
       mcp: { serverId: tool.serverId, toolName: tool.name },
+      // Settings › Security shows the base kit (#1581): a server off by its own
+      // switch is not available there, even while a workspace adds it.
+      isAvailableInBaseKit: () => tool.offInBaseKit !== true,
       // Called by the ids it was built from, not by reading its own name back
       // (CR-B16-07): that name is for the model and the rules.
       /**
        * @param {Record<string, unknown>} args
-       * @param {{ abortSignal?: AbortSignal, timeoutMs?: number }} [context]
+       * @param {{ abortSignal?: AbortSignal, timeoutMs?: number, workspaceRoot?: string|null }} [context]
        */
       handler: async (args, context = {}) => {
         try {
           const result = await callTool(
             { serverId: tool.serverId, name: tool.name, args },
-            { signal: context.abortSignal, timeoutMs: context.timeoutMs },
+            // The calling run's folder: a server not available there is refused (#1581).
+            { signal: context.abortSignal, timeoutMs: context.timeoutMs, workspaceRoot: context.workspaceRoot ?? null },
           );
           const { text, truncated } = renderContent(result.content, result.structuredContent);
           /** @type {{ output: string, error?: string, truncated?: boolean }} */
@@ -220,8 +225,9 @@ function createMcpAdapter({ mcpService } = {}) {
    * werden ausgelassen — lieber ein fehlendes Tool als eines, auf das eine
    * Deny-Regel nicht mehr zeigt.
    */
-  async function buildToolDefinitions() {
-    const tools = await listTools();
+  /** @param {{ workspaceRoot?: string|null }} [options]  the run's folder, whose servers are started (#1581) */
+  async function buildToolDefinitions(options = {}) {
+    const tools = await listTools(options);
     /** @type {Array<ReturnType<typeof toDefinition>>} */
     const definitions = [];
     /** @type {typeof skipped} */
