@@ -2300,6 +2300,27 @@ steps are counted, not listed. It goes into the message's content, so the
 history budget (`trimHistoryMessages`) and the context view count it like the
 rest. The stored chat is not changed; the note exists only on the way out.
 
+**Condensing the beginning** (#1621). When the history no longer fits its
+budget, the engine does not only cut it from the old end: it asks the chat's
+own model to condense the part that falls out into a summary
+(`application/chat/chat-history-compaction.js`), sends that summary as a user
+message marked `[Summary of the earlier conversation]` ahead of the messages
+that still fit, and trims only what is left. The plan is pure — when to
+condense, up to which question, in how many requests — and the engine runs
+the requests with the run's abort signal and a time limit of their own,
+counting their usage and cost into the turn. The summary is the chat's: the
+conversation service passes the stored one in (`payload.compaction`), keeps a
+new one the moment the engine announces it (`history-compaction` progress
+event, `done`), and the chat-history service stores it in the chat's file next
+to the breakdown — never taken from the renderer. A summary covers the first
+`through` messages; a fingerprint of their roles and the user's words tells
+whether it still describes the chat, so a later turn reuses it, extends it
+from where it ended, or starts over. After condensing, the newest messages
+fill at most 60 % of the room, so a full chat does not condense on every turn.
+Sub-agents, local models and rooms under 20,000 characters keep the plain
+trim; a failed summary falls back to it. The renderer draws a marker after
+the `through`-th message and shows the summary behind it.
+
 **Still here, and why.** The renderer draws a run: it builds the answer on
 screen from the events (`onChatDelta`, `onChatToolLine`), settles what it shows
 (`settleRunMessages`) once the reply *and* the run-end marker are in (#721),

@@ -11828,6 +11828,73 @@ select.modal-input {
   white-space: pre-wrap;
 }
 
+/* Where the chat's condensed beginning ends (#1621): a quiet line across the
+ * column, its words on the left like a tool line, the summary unfolded below.
+ * The messages above it stay as they were — only the request changed. */
+#chat-messages > li.chat-compaction {
+  display: block;
+  align-self: stretch;
+  margin: 4px 0;
+}
+
+.chat-compaction__details {
+  font-family: var(--ds-font-chat);
+  font-size: var(--ds-font-size-tool-sm);
+  color: var(--text-muted);
+}
+
+.chat-compaction__summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--ds-touch-min);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--ds-radius-sm);
+}
+
+.chat-compaction__summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-compaction__summary .chat-task-chevron {
+  flex: none;
+}
+
+.chat-compaction__details[open] .chat-task-chevron {
+  transform: rotate(90deg);
+}
+
+.chat-compaction__label {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.chat-compaction__rule {
+  flex: 1;
+  min-width: 24px;
+  height: 0;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.chat-compaction__summary:hover .chat-compaction__label {
+  color: var(--text-primary);
+}
+
+.chat-compaction__body {
+  margin: 4px 0 8px 20px;
+  padding-left: 12px;
+  border-left: 2px solid var(--ds-grey-divider);
+}
+
+.chat-compaction__note {
+  margin: 0 0 8px;
+}
+
+.chat-compaction__text {
+  color: var(--text-primary);
+}
+
 /* Which delegated task asks (#264, #1476): its number and title, on top. */
 .chat-approval-card__task {
   display: inline-flex;

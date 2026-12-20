@@ -75,6 +75,13 @@ const CHAT_PROGRESS_TYPES = Object.freeze({
    * the whole task as it stands (status, steps, current step, result).
    */
   TASK: 'task',
+  /**
+   * The chat's oldest messages are being condensed into a summary (#1621):
+   * `state` is `start` (with `count`, the messages to condense), `done` (with
+   * `compaction`, the summary as it is kept with the chat) or `failed` — the
+   * request then goes out with the oldest messages left behind, as before.
+   */
+  HISTORY_COMPACTION: 'history-compaction',
 });
 
 /** Untertyp eines chat:progress-Events mit type='permission'. */

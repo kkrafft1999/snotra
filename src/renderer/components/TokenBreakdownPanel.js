@@ -341,7 +341,7 @@ export function initTokenBreakdownPanel({
    * chosen here applies to the next one.
    *
    * @param {{ chars: number, usedChars: number, share: number, level: string,
-   *   dropped: number, shortened: number }|null|undefined} fill
+   *   dropped: number, shortened: number, compacted: number }|null|undefined} fill
    * @param {{ chars?: number|null, prefChars?: number|null, steps?: number[] }|null|undefined} setting
    */
   function renderBudget(fill, setting) {
@@ -390,6 +390,13 @@ export function initTokenBreakdownPanel({
     }
 
     box.appendChild(el('p', 'token-breakdown__budget-hint', t('context.budget.hint')));
+    // What went out condensed (#1621): said before what stayed behind.
+    if (fill?.compacted > 0) {
+      box.appendChild(el('p', 'token-breakdown__budget-left', t(
+        fill.compacted === 1 ? 'context.budget.compacted.one' : 'context.budget.compacted.other',
+        { count: tokenFormatter().format(fill.compacted) }
+      )));
+    }
     if (fill?.dropped > 0) {
       box.appendChild(el('p', 'token-breakdown__budget-left', t(
         fill.dropped === 1 ? 'context.budget.left.one' : 'context.budget.left.other',

@@ -57,6 +57,17 @@ function titleSource(messages) {
 }
 
 /**
+ * The summary a `done` compaction event carries (#1621), or null.
+ *
+ * @param {EngineEvent} event
+ */
+function compactionOf(event) {
+  const payload = /** @type {any} */ (event)?.payload;
+  if (event?.type !== 'progress' || payload?.type !== CHAT_PROGRESS_TYPES.HISTORY_COMPACTION) return null;
+  return payload.state === 'done' && payload.compaction && typeof payload.compaction === 'object' ? payload.compaction : null;
+}
+
+/**
  * A progress event for the front end that names its own type.
  *
  * @param {string} type
@@ -251,6 +262,11 @@ function createConversationService({ engine, history, describeError = (error) =>
     const answer = createTurnAnswer();
     // A stored chat stays under its folder; a new one goes under the open one.
     const base = stored ? { id: chatId, workspaceRoot: stored.workspaceRoot ?? null } : { id: chatId };
+    // The chat's condensed beginning (#1621): handed to the engine, which
+    // reuses or extends it, and kept with the next save once it has changed.
+    /** @type {unknown} */
+    let compaction = stored?.compaction ?? null;
+    let compactionChanged = false;
 
     /**
      * @param {ChatMessage[]} messages
@@ -270,6 +286,7 @@ function createConversationService({ engine, history, describeError = (error) =>
           messages,
           ...(options.tokenUsage ? { tokenUsage: options.tokenUsage } : {}),
           ...('contextBreakdown' in options ? { contextBreakdown: options.contextBreakdown } : {}),
+          ...(compactionChanged ? { compaction } : {}),
         }, { markActive: options.markActive === true });
         saved = { ok: outcome?.ok === true, problem: outcome?.unreadable ? 'unreadable' : null };
       } catch (error) {
@@ -315,8 +332,17 @@ function createConversationService({ engine, history, describeError = (error) =>
           selectedPath,
           selectedIsDirectory,
           chatId,
+          ...(compaction ? { compaction } : {}),
         },
         onEvent: (/** @type {EngineEvent} */ event) => {
+          // A new summary is kept at once (#1621): written with the question,
+          // it survives a turn that never ends.
+          const compacted = compactionOf(event);
+          if (compacted) {
+            compaction = compacted;
+            compactionChanged = true;
+            writing = writing.then(() => save([...asked, answerForCheckpoint(answer)]));
+          }
           // Once stopped, the answer stays as it was at the stop (the screen
           // takes nothing more either); the events still go out.
           if (!turn.stopped && applyTurnEvent(answer, event)) checkpoint();
