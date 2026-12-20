@@ -283,6 +283,7 @@ function createApplication({
     getActiveWorkspaceRoot,
     // What the chat on screen switched on a card (#774).
     getChatOverrides: () => chatSessionSettings.configOverridesFor(chatSessionSettings.getCurrentChatId()),
+    describeWorkspaceSettings: (root) => core.workspaceScopes.describeSettings(root), // the workspace page's four values (#1582)
     REQ,
   });
 

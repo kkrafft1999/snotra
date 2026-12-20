@@ -84,6 +84,7 @@ const { createExecutionToolSettings, pythonCommandForSandbox } = require('../ser
 const { createLlmPresets } = require('../services/llm-settings');
 const { createSettingsService } = require('../services/settings-service');
 const { createWorkspaceScopes } = require('./create-workspace-scopes');
+const { createInterpreterOverrideReader } = require('../services/workspace-settings-service');
 const { createChatHistoryService } = require('../services/chat-history-service');
 const { createUsageReportService } = require('../services/usage-report-service');
 const { createToolPermissionService } = require('../services/tool-permission-service');
@@ -240,6 +241,7 @@ function createCore({
       return config.defaultPresetId || config.activePresetId || null;
     },
     isPresetUsable: (presetId) => llmPresets.isPresetUsable(presetId),
+    getWorkspaceDefaultPresetId: async () => workspaceScopeWiring?.workspaceDefaultPresetId() ?? null, // per workspace (#1582)
     getPresetAlias: async (presetId) => (await llmConfigStore.readLLMConfig()).presetAliases?.[presetId] || null,
     getActivePresetId: async () => (await llmConfigStore.readLLMConfig()).activePresetId || null,
     getActiveMode: async () => (await toolPolicyStore.read()).mode,
@@ -437,7 +439,7 @@ function createCore({
     fs,
     path,
     os,
-    readInterpreterOverride: async () => (await uiPrefsStore.readUIPrefs()).pythonInterpreterPath || '',
+    readInterpreterOverride: createInterpreterOverrideReader({ readUIPrefs: () => uiPrefsStore.readUIPrefs(), path, getActiveWorkspaceRoot: () => workspaceState.getActiveWorkspaceRoot() }), // per workspace (#1582)
     // PATH aus dem Shell-Profil (Issue #111). `detect()` merkt sich seinen
     // Lauf, dieser Zugriff startet also keine zweite Login-Shell — auch nicht,
     // wenn beide Erkennungen nebenlaeufig angestossen werden.
@@ -759,7 +761,7 @@ function createCore({
     confirmations,
   });
   // Only here / Off here per workspace (#1581), and the MCP servers on a switch.
-  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, shellSettings, pythonSettings, mcpService, chatEngine, toolRegistry, onChanged: notifyToolPermissionsChanged }));
+  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, shellSettings, pythonSettings, mcpService, chatEngine, toolRegistry, llmPresets, llmConfigStore, onChanged: notifyToolPermissionsChanged }));
   const chatHistory = createChatHistoryService({
     chatHistoryStore,
     chatAttachments,

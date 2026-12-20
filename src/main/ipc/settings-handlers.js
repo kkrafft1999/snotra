@@ -5,6 +5,7 @@ const {
   normalizeListModelsRequest,
 } = require('../../shared/contracts/settings');
 const { createMessage } = require('../../shared/contracts/message');
+const { effectiveKnowledgeSwitch, workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
 const {
   MEMORY_SCOPES,
   MEMORY_SCOPE_ORDER,
@@ -216,10 +217,20 @@ function registerSettingsHandlers({
             scope === MEMORY_SCOPES.WORKSPACE && workspaceRoot
               ? workspaceRoot.split(/[\\/]/).filter(Boolean).pop() || null
               : null,
+          // The base kit's switch; the folder's memory can be set per
+          // workspace (#1582), reported as `enabledHere` and `workspace`.
           enabled:
             scope === MEMORY_SCOPES.WORKSPACE
               ? prefs.memoryWorkspaceEnabled !== false
               : prefs.memoryUserEnabled !== false,
+          ...(scope === MEMORY_SCOPES.WORKSPACE
+            ? {
+                enabledHere: effectiveKnowledgeSwitch(prefs, workspaceRoot, 'memoryWorkspaceEnabled'),
+                workspace: typeof workspaceSettingsFor(prefs.workspaceScopes, workspaceRoot).memoryWorkspaceEnabled === 'boolean'
+                  ? workspaceSettingsFor(prefs.workspaceScopes, workspaceRoot).memoryWorkspaceEnabled
+                  : null,
+              }
+            : {}),
           chars: text.length,
           maxChars: MAX_MEMORY_CHARS,
           truncated: file ? file.truncated === true : false,

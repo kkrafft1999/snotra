@@ -19,6 +19,7 @@
 
 const { isRecord } = require('../runtime/is-record');
 const { parseQualifiedMcpToolName } = require('./mcp');
+const { normalizeWorkspaceSettings } = require('./workspace-settings');
 
 /** The three kinds of item a workspace can scope. */
 const WORKSPACE_SCOPE_KINDS = Object.freeze({
@@ -55,6 +56,15 @@ const EXECUTION_TOOL_PREFS = Object.freeze({
   run_python: 'pythonExecutionEnabled',
 });
 
+/**
+ * Tools that reach past the open folder and count as a *Connection* (#1582,
+ * concept §8): off in a workspace unless it has the tool *Only here* or the
+ * base kit has it on. A chat's card cannot bring one back — like *Off here*,
+ * it is a block, not a hiding place. `read_chats` reads every folder's chats
+ * (#1569).
+ */
+const CONNECTION_TOOLS = Object.freeze(['read_chats']);
+
 /** More workspaces than this with a scope of their own are not kept. */
 const MAX_WORKSPACE_SCOPE_ROOTS = 500;
 /** More names than this per list are not kept. */
@@ -66,7 +76,8 @@ const KIND_LIST = Object.values(WORKSPACE_SCOPE_KINDS);
 
 /**
  * @typedef {{ on: string[], off: string[] }} ScopeLists
- * @typedef {{ tools?: ScopeLists, mcpServers?: ScopeLists, skills?: ScopeLists }} WorkspaceScope
+ * @typedef {{ tools?: ScopeLists, mcpServers?: ScopeLists, skills?: ScopeLists,
+ *   settings?: import('./workspace-settings').WorkspaceSettings }} WorkspaceScope
  * @typedef {Record<string, WorkspaceScope>} WorkspaceScopes
  */
 
@@ -113,7 +124,8 @@ function normalizeScopeLists(raw) {
 
 /**
  * The stored scopes, cleaned: unknown kinds, empty lists and empty roots
- * dropped. `null` when nothing is left.
+ * dropped. A workspace's own values (#1582) are kept under `settings`.
+ * `null` when nothing is left.
  *
  * @param {unknown} raw
  * @returns {WorkspaceScopes|null}
@@ -133,6 +145,8 @@ function normalizeWorkspaceScopes(raw) {
       const lists = normalizeScopeLists(value[kind]);
       if (lists) scope[kind] = lists;
     }
+    const settings = normalizeWorkspaceSettings(value.settings);
+    if (settings) scope.settings = settings;
     if (Object.keys(scope).length === 0) continue;
     out[root] = scope;
     count += 1;
@@ -181,6 +195,26 @@ function applyWorkspaceScope(scopes, root, kind, names, choice) {
   if (choice === WORKSPACE_SCOPE_CHOICES.OFF_HERE) off.push(...picked);
   const scope = { ...(current[root] || {}), [kind]: { on, off } };
   return normalizeWorkspaceScopes({ ...current, [root]: scope });
+}
+
+/**
+ * The scopes after one of a workspace's own values was set (#1582);
+ * `value: null` clears it — *As everywhere* — and a workspace left with
+ * nothing of its own is pruned.
+ *
+ * @param {unknown} scopes
+ * @param {string} root
+ * @param {string} key  a WORKSPACE_SETTING_KEYS value
+ * @param {boolean|string|null} value
+ * @returns {WorkspaceScopes|null}
+ */
+function applyWorkspaceSetting(scopes, root, key, value) {
+  const current = normalizeWorkspaceScopes(scopes) || {};
+  if (!root) return normalizeWorkspaceScopes(current);
+  const own = /** @type {Record<string, unknown>} */ ({ ...(current[root]?.settings || {}) });
+  if (value === null) delete own[key];
+  else own[key] = value;
+  return normalizeWorkspaceScopes({ ...current, [root]: { ...(current[root] || {}), settings: own } });
 }
 
 /**
@@ -262,11 +296,25 @@ function unavailableMcpServerIds(servers, scopes, root) {
 }
 
 /**
+ * The connection tools not connected in `root` (#1582): off in the base kit
+ * and not *Only here*.
+ *
+ * @param {{ disabledTools?: unknown, workspaceScopes?: unknown }|null|undefined} prefs
+ * @param {string|null|undefined} root
+ * @returns {string[]}
+ */
+function connectionBlockedTools(prefs, root) {
+  const on = scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS).on;
+  return CONNECTION_TOOLS.filter((tool) => !isToolOnInBaseKit(prefs || {}, tool) && !on.includes(tool));
+}
+
+/**
  * The tools a workspace blocks, whatever a chat's card says (#774): what it
  * leaves out, an execution tool that is only on in other workspaces, and —
  * with `mcpServers` and `toolNames` — every tool of an MCP server that is
  * not available here. The MCP tools come from servers, and a server left out
- * leaves out all of its tools.
+ * leaves out all of its tools. A connection tool not connected here (#1582)
+ * is blocked as well.
  *
  * @param {{ workspaceScopes?: unknown, [pref: string]: unknown }} prefs
  * @param {string|null|undefined} root
@@ -280,6 +328,7 @@ function workspaceBlockedToolNames(prefs, root, { mcpServers, toolNames } = {}) 
     if (prefs?.[pref] === true || lists.on.includes(tool)) continue;
     if (isOnInAnyWorkspace(prefs?.workspaceScopes, WORKSPACE_SCOPE_KINDS.TOOLS, tool)) out.add(tool);
   }
+  for (const tool of connectionBlockedTools(prefs, root)) out.add(tool);
   if (Array.isArray(mcpServers) && Array.isArray(toolNames)) {
     const unavailable = new Set(unavailableMcpServerIds(mcpServers, prefs?.workspaceScopes, root));
     if (unavailable.size > 0) {
@@ -342,6 +391,8 @@ function chatDisabledToolNames(prefs, root, overrides, options = {}) {
  */
 function isToolOffHere(prefs, root, name, mcpServers) {
   if (scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS).off.includes(name)) return true;
+  // A connection is switched on per workspace (#1582): its page is where.
+  if (connectionBlockedTools(/** @type {any} */ (prefs), root).includes(name)) return true;
   const parsed = parseQualifiedMcpToolName(name);
   if (!parsed) return false;
   if (scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.MCP_SERVERS).off.includes(parsed.serverId)) return true;
@@ -435,6 +486,7 @@ module.exports = {
   WORKSPACE_SCOPE_CHOICES,
   ITEM_SCOPES,
   EXECUTION_TOOL_PREFS,
+  CONNECTION_TOOLS,
   MAX_WORKSPACE_SCOPE_ROOTS,
   MAX_WORKSPACE_SCOPE_NAMES,
   isWorkspaceScopeKind,
@@ -443,7 +495,9 @@ module.exports = {
   normalizeWorkspaceScopeRequest,
   scopeFor,
   applyWorkspaceScope,
+  applyWorkspaceSetting,
   isOnInAnyWorkspace,
+  connectionBlockedTools,
   baseDisabledTools,
   isToolOnInBaseKit,
   isMcpServerAvailable,

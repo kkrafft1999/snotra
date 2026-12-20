@@ -14,6 +14,9 @@
  *    `defaultPresetId` in der LLM-Konfiguration und wird nur durch eine
  *    ausdrückliche Wahl (Pille, Einstellungen) fortgeschrieben, nicht durch das
  *    Öffnen eines alten Chats.
+ *    A workspace can have a default model of its own (#1582): a new chat in
+ *    it starts there instead, as long as the entry exists and is set up. A
+ *    choice in the chat still wins and does not change that default.
  *  - **Freigabemodus**: immer wieder `smart`. „Auto“ ist eine Entscheidung für
  *    einen Chat, nicht für die App.
  *
@@ -109,6 +112,7 @@ const MAX_REMEMBERED_CHATS = 500;
  * @param {(presetId: string) => unknown} deps.applyPreset
  * @param {() => Promise<string|null|undefined>} deps.getDefaultPresetId
  * @param {(presetId: string) => boolean|Promise<boolean>} [deps.isPresetUsable]
+ * @param {() => Promise<string|null|undefined>} [deps.getWorkspaceDefaultPresetId]  the open folder's own default model (#1582)
  * @param {(mode: string, options: { chatId: string|null }) => Promise<{ ok?: boolean }|void>} deps.applyMode
  * @param {() => Promise<string|null>} [deps.getActivePresetId]
  * @param {() => Promise<string|null>} [deps.getActiveMode]
@@ -124,6 +128,7 @@ function createChatSessionSettings({
   applyPreset,
   getDefaultPresetId,
   isPresetUsable = () => true,
+  getWorkspaceDefaultPresetId = async () => null,
   // Writes the mode of the chat coming on screen into the policy store, as
   // `(mode, { chatId })`. A result with `ok: false` means the store refused
   // it — "Auto" without encrypted storage (#419), or never confirmed for this
@@ -281,7 +286,21 @@ function createChatSessionSettings({
     if (wanted && (await isPresetUsable(wanted))) return wanted;
     // Eintrag gelöscht oder nicht mehr konfiguriert: lieber sichtbar auf den
     // Standard zurück als den Chat mit einem toten Modell öffnen.
+    // The folder's own default comes first (#1582) — skipped when its
+    // entry is gone or no longer set up.
+    const own = await readWorkspaceDefault();
+    if (own && (await isPresetUsable(own))) return own;
     return (await getDefaultPresetId()) || null;
+  }
+
+  async function readWorkspaceDefault() {
+    try {
+      const id = await getWorkspaceDefaultPresetId();
+      return typeof id === 'string' && id.trim() ? id.trim() : null;
+    } catch {
+      // An unreadable folder default is no default: the base kit's applies.
+      return null;
+    }
   }
 
   async function readWorkspaceMode() {

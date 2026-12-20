@@ -31,6 +31,9 @@ const { pythonJobArgs } = require('./windows-job');
 const { planSpawn } = require('./sandboxed-spawn');
 const { createMessage } = require('../../shared/contracts/message');
 
+/** Interpreters of other folders kept between two detections (#1582). */
+const MAX_REMEMBERED_INTERPRETERS = 20;
+
 /** @typedef {import('./sandboxed-spawn').SandboxForSpawn} SandboxForSpawn */
 
 /**
@@ -88,7 +91,8 @@ function normalizeArgv(raw) {
  * @param {typeof import('fs').promises} deps.fs
  * @param {typeof import('path')} deps.path
  * @param {typeof import('os')} deps.os
- * @param {() => Promise<string>} [deps.readInterpreterOverride] eigener Pfad aus den Einstellungen
+ * @param {(workspaceRoot?: string|null) => Promise<string|{ path: string, source?: string }>} [deps.readInterpreterOverride]
+ *   the path from the settings: for a folder, its own if it has one (#1582); without an argument for the open folder
  * @param {() => Promise<string>} [deps.readShellPath] PATH aus dem Shell-Profil (Issue #111)
  * @param {string} [deps.platform]
  * @param {NodeJS.ProcessEnv} [deps.env]
@@ -118,6 +122,11 @@ function createPythonRunnerService({
   // never reads it — `run()` has its own English sentence.
   /** @type {CodeDescription} */
   let detected = { found: false, error: createMessage('runner.error.notChecked') };
+  // The override `detected` was found for, and what other folders' paths
+  // gave (#1582) — asked again on the next detection.
+  let detectedFor = /** @type {string|null} */ (null);
+  /** @type {Map<string, CodeDescription>} */
+  const byOverride = new Map();
   // PATH aus dem Shell-Profil, bei der Erkennung ermittelt. Leer heisst:
   // nichts zu reparieren (Windows) oder keine Shell gefunden.
   let shellPath = '';
@@ -183,18 +192,51 @@ function createPythonRunnerService({
     // Programmnamen, ueber den PATH entscheidet sich also, welcher Python
     // ueberhaupt gefunden wird (Issue #111).
     shellPath = String((await readShellPath()) || '').trim();
-    const override = String((await readInterpreterOverride()) || '').trim();
-    if (override) {
-      const result = await probe(override, []);
-      detected = result.ok
-        ? { found: true, command: override, args: [], version: result.version, source: 'override', pathSource: pathSource() }
-        : { found: false, command: override, error: result.error, source: 'override', pathSource: pathSource() };
-      return detected;
+    const override = overrideOf(await readInterpreterOverride());
+    byOverride.clear();
+    detected = await describeFor(override);
+    detectedFor = override.path;
+    byOverride.set(override.path, detected);
+    return detected;
+  }
+
+  /**
+   * @param {unknown} raw  what `readInterpreterOverride` gave
+   * @returns {{ path: string, source: 'override'|'workspace' }}
+   */
+  function overrideOf(raw) {
+    if (raw && typeof raw === 'object') {
+      const entry = /** @type {{ path?: unknown, source?: unknown }} */ (raw);
+      return {
+        path: String(entry.path || '').trim(),
+        source: entry.source === 'workspace' ? 'workspace' : 'override',
+      };
+    }
+    return { path: String(raw || '').trim(), source: 'override' };
+  }
+
+  /**
+   * Sucht einen Interpreter: erst der in den Einstellungen hinterlegte Pfad,
+   * sonst die Kandidaten der Plattform. Ein hinterlegter Pfad, der nicht
+   * funktioniert, faellt bewusst NICHT still auf python3 zurueck — sonst liefe
+   * das Skript im falschen venv. A workspace's own path (#1582) reports
+   * `source: 'workspace'`.
+   *
+   * @param {{ path: string, source: 'override'|'workspace' }} override
+   * @returns {Promise<CodeDescription>}
+   */
+  async function describeFor(override) {
+    if (override.path) {
+      const command = override.path;
+      const result = await probe(command, []);
+      return result.ok
+        ? { found: true, command, args: [], version: result.version, source: override.source, pathSource: pathSource() }
+        : { found: false, command, error: result.error, source: override.source, pathSource: pathSource() };
     }
     for (const candidate of interpreterCandidates(platform)) {
       const result = await probe(candidate.command, candidate.args);
       if (result.ok) {
-        detected = {
+        return {
           found: true,
           command: candidate.command,
           args: candidate.args,
@@ -202,10 +244,9 @@ function createPythonRunnerService({
           source: 'auto',
           pathSource: pathSource(),
         };
-        return detected;
       }
     }
-    detected = {
+    return {
       found: false,
       error: createMessage('runner.error.tried', {
         candidates: platform === 'win32' ? 'py -3, python' : 'python3, python',
@@ -213,7 +254,31 @@ function createPythonRunnerService({
       source: 'auto',
       pathSource: pathSource(),
     };
-    return detected;
+  }
+
+  /**
+   * The interpreter a run in `workspaceRoot` uses (#1582): the one detected
+   * for the open folder, unless the run's folder has a path of its own — a
+   * run that outlived a folder switch keeps its folder's interpreter.
+   *
+   * @param {unknown} workspaceRoot
+   * @returns {Promise<CodeDescription>}
+   */
+  async function interpreterFor(workspaceRoot) {
+    let override;
+    try {
+      override = overrideOf(await readInterpreterOverride(typeof workspaceRoot === 'string' && workspaceRoot ? workspaceRoot : null));
+    } catch {
+      // Settings unreadable now: the interpreter detected for the open folder stands.
+      return detected;
+    }
+    if (override.path === detectedFor) return detected;
+    const known = byOverride.get(override.path);
+    if (known) return known;
+    const found = await describeFor(override);
+    if (byOverride.size >= MAX_REMEMBERED_INTERPRETERS) byOverride.clear();
+    byOverride.set(override.path, found);
+    return found;
   }
 
   /** Woher der PATH der Suche stammt — fuer den Status in den Einstellungen. */
@@ -235,8 +300,9 @@ function createPythonRunnerService({
     abortSignal,
   } = {}) {
     // Read once: `detected` is replaced as a whole by a later detection.
-    const { command: interpreter, args: interpreterArgs = [] } = detected;
-    if (!detected.found || !interpreter) {
+    const chosen = await interpreterFor(workspaceRoot);
+    const { command: interpreter, args: interpreterArgs = [] } = chosen;
+    if (!chosen.found || !interpreter) {
       return { error: 'No Python 3 interpreter is available.' };
     }
     const source = typeof code === 'string' ? code : '';

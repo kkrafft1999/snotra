@@ -165,6 +165,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setUIPrefs: (partial) => ipcRenderer.invoke(REQ.SETTINGS_SET_UI_PREFS, partial),
   // Only here / Off here for a workspace (#1581); main checks the root.
   setWorkspaceScope: (request) => ipcRenderer.invoke(REQ.SETTINGS_SET_WORKSPACE_SCOPE, request),
+  // `{ root, key, value }`: one of the workspace's own values; `value: null` is "As everywhere" (#1582).
+  setWorkspaceSetting: (request) => ipcRenderer.invoke(REQ.SETTINGS_SET_WORKSPACE_SETTING, request),
   getToolCatalog: () => ipcRenderer.invoke(REQ.SETTINGS_GET_TOOL_CATALOG),
   // Skill-Katalog und Chat-Verlauf haengen am aktiven Workspace. Den kennt
   // der Main-Prozess selbst — er wird hier bewusst nicht mitgeschickt (#68).

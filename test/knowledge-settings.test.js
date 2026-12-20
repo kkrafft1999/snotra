@@ -91,7 +91,7 @@ async function setup() {
     path,
     homeDir: home,
   });
-  return { root, home, call, opened, prefs: () => prefs };
+  return { root, home, call, opened, prefs: () => prefs, setPrefs: (next) => { prefs = next; } };
 }
 
 test('main hands the page the rules with their states, AGENTS.md with its covert signal, and switches them', async () => {
@@ -120,6 +120,21 @@ test('main hands the page the rules with their states, AGENTS.md with its covert
   assert.equal(created.ok, true);
   assert.match(await fs.readFile(path.join(root, '.agents', 'rules', 'reviews.md'), 'utf8'), /^---\ndescription: When you review a pull request\n---/);
   assert.equal((await call(REQ.KNOWLEDGE_NEW_RULE_FILE, { level: 'workspace', name: 'reviews', description: 'x' })).ok, false, 'never written over');
+});
+
+test('a workspace\'s own knowledge switches decide what counts; `enabled` stays the base kit\'s switch (#1582)', async () => {
+  const { root, call, setPrefs } = await setup();
+  setPrefs({
+    rulesWorkspaceEnabled: false,
+    workspaceScopes: { [root]: { settings: { rulesWorkspaceEnabled: true, projectInstructionsEnabled: false } } },
+  });
+  const state = await call(REQ.KNOWLEDGE_GET_STATE);
+  const project = state.rules.find((level) => level.level === 'workspace');
+  assert.deepEqual([project.enabled, project.enabledHere, project.workspace], [false, true, true]);
+  assert.deepEqual([state.agents.enabled, state.agents.enabledHere, state.agents.workspace], [true, false, false]);
+  assert.deepEqual(state.agents.files, [], 'AGENTS.md is off in this workspace');
+  const user = state.rules.find((level) => level.level === 'user');
+  assert.equal('workspace' in user, false, 'the user level stays global');
 });
 
 test('the state carries the review\'s hints, and a dismissed one stays dismissed in the UI preferences (#1279)', async () => {

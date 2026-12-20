@@ -33,6 +33,7 @@ const {
   isToolOffHere,
   scopeFor,
 } = require('../../shared/contracts/workspace-scopes');
+const { withWorkspaceKnowledge } = require('../../shared/contracts/workspace-settings');
 const {
   parseQualifiedMcpToolName,
   LOAD_MCP_TOOLS_TOOL,
@@ -1847,7 +1848,9 @@ function createChatEngine({
           )
         : null;
 
-      const uiPrefs = await preferences.read();
+      // The knowledge switches as they apply in the run's folder (#1582):
+      // its own value where it has one, the base kit's otherwise.
+      const uiPrefs = withWorkspaceKnowledge(await preferences.read(), workspaceRoot);
       const appLocale = resolveAppLocale(uiPrefs);
       const systemPrompt = typeof uiPrefs.baseSystemPrompt === 'string' ? uiPrefs.baseSystemPrompt.trim() : '';
       // What this chat switched for itself on a card (#774): read when the

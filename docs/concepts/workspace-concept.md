@@ -285,6 +285,19 @@ changes on update. The same holds for every per-workspace setting this
 concept adds: today's global values become the base kit, and nothing a user
 switched off comes back on.
 
+**One exception, decided on 2026-12-20 (#1582):** reading other workspaces'
+chats (`read_chats`) does not keep its old default. It becomes off in the base
+kit for everyone, existing installations included — on only where a workspace
+has it *Only here*, or everywhere once the user switches it on again under
+*Settings › Tools*. The preferences remember that this was applied
+(`toolDefaultsApplied`), so a later switch-on stays on.
+
+**Where the values live (#1582):** the knowledge switches, the interpreter and
+the default model sit in the workspace's entry of `workspaceScopes`, under
+`settings`, next to its tool, MCP server and skill lists; they are set through
+`settings:setWorkspaceSetting` (desktop only). An interpreter path `./…` is
+resolved against the folder and may not climb out of it.
+
 ## 9. Security
 
 The rules are mostly in the code already; the concept makes them explicit for

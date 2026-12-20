@@ -206,10 +206,12 @@ test('ohne gespeicherten Wunsch bleibt die mittlere Anzeige ungesetzt', () => {
 });
 
 test('normalizeUiPrefs and patch sanitize disabledTools', () => {
-  assert.deepEqual(normalizeUiPrefs({}).disabledTools, []);
-  assert.deepEqual(normalizeUiPrefs({ disabledTools: 'web_search' }).disabledTools, []);
+  // `read_chats` starts off once it is marked as applied (#1582); see the next test.
+  const applied = { toolDefaultsApplied: ['read_chats'] };
+  assert.deepEqual(normalizeUiPrefs(applied).disabledTools, []);
+  assert.deepEqual(normalizeUiPrefs({ ...applied, disabledTools: 'web_search' }).disabledTools, []);
   assert.deepEqual(
-    normalizeUiPrefs({ disabledTools: [' web_search ', 'web_search', 42, '', 'edit_file'] }).disabledTools,
+    normalizeUiPrefs({ ...applied, disabledTools: [' web_search ', 'web_search', 42, '', 'edit_file'] }).disabledTools,
     ['web_search', 'edit_file']
   );
 

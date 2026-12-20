@@ -2,11 +2,14 @@
 
 const { createWorkspaceScopeService } = require('../services/workspace-scope-service');
 const { createMcpWorkspaceLifecycle } = require('../services/mcp-workspace-lifecycle');
+const { createWorkspaceSettingsService } = require('../services/workspace-settings-service');
+const { resolveWorkspaceInterpreter, workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
 
 /**
  * Tools, MCP servers and skills per workspace (#1581), wired: the service
  * behind `settings:setWorkspaceScope`, and what a workspace switch does to
- * the MCP connections. Kept out of `create-core.js`, which wires and decides
+ * the MCP connections. Next to it the workspace's own values (#1582) behind
+ * `settings:setWorkspaceSetting`: knowledge switches, interpreter, default model. Kept out of `create-core.js`, which wires and decides
  * nothing (#1005).
  *
  * @param {object} deps
@@ -21,10 +24,12 @@ const { createMcpWorkspaceLifecycle } = require('../services/mcp-workspace-lifec
  * @param {{ runningWorkspaceRoots: () => Set<string|null> }} deps.chatEngine
  * @param {() => void} deps.onChanged
  * @param {{ getDefinition: (name: string) => { essential?: boolean } | null }} deps.toolRegistry
+ * @param {{ isPresetUsable: (presetId: string) => Promise<boolean> }} deps.llmPresets
+ * @param {{ readLLMConfig: () => Promise<{ defaultPresetId?: string|null, activePresetId?: string|null }> }} deps.llmConfigStore
  */
 function createWorkspaceScopes({
   uiPrefsStore, confirmations, path, workspaceState, workspaceActivation,
-  shellSettings, pythonSettings, mcpService, chatEngine, onChanged, toolRegistry,
+  shellSettings, pythonSettings, mcpService, chatEngine, onChanged, toolRegistry, llmPresets, llmConfigStore,
 }) {
   const mcpLifecycle = createMcpWorkspaceLifecycle({
     mcpService,
@@ -41,10 +46,60 @@ function createWorkspaceScopes({
     onChanged,
     isEssentialTool: (name) => toolRegistry.getDefinition(name)?.essential === true,
   });
+  const settings = createWorkspaceSettingsService({
+    uiPrefsStore,
+    path,
+    getActiveWorkspaceRoot: workspaceState.getActiveWorkspaceRoot,
+    isKnownWorkspaceRoot: (root) => workspaceActivation.isKnownFolder(root),
+    isPresetUsable: (presetId) => llmPresets.isPresetUsable(presetId),
+    // The model a new chat gets today (#211): the last explicit choice.
+    readDefaultPresetId: async () => {
+      const config = await llmConfigStore.readLLMConfig();
+      return config.defaultPresetId || config.activePresetId || null;
+    },
+    pythonSettings,
+    onChanged,
+  });
+  // The interpreter the last switch left (#1582); `undefined` before the first.
+  /** @type {string|undefined} */
+  let interpreterSeen;
+  /**
+   * `run_python` offers the interpreter of the folder just opened (#1582):
+   * detected again when it differs from the one before, not on every switch.
+   *
+   * @param {string|null} root
+   */
+  async function refreshInterpreterFor(root) {
+    try {
+      const resolved = typeof root === 'string' && root ? path.resolve(root) : null;
+      const wanted = resolveWorkspaceInterpreter(path, await uiPrefsStore.readUIPrefs(), resolved).path;
+      if (wanted === interpreterSeen) return;
+      const first = interpreterSeen === undefined;
+      interpreterSeen = wanted;
+      // The start detected the global one already; only a folder's own path needs a new look.
+      if (first && !workspaceSettingsFor((await uiPrefsStore.readUIPrefs()).workspaceScopes, resolved).pythonInterpreterPath) return;
+      await pythonSettings.refresh();
+    } catch {
+      // The next detection — a settings save, the next switch — reads it again.
+    }
+  }
+
   return {
     setScope: service.setScope,
+    setSetting: settings.setSetting,
+    /** @param {string|null} root */
+    describeSettings: (root) => settings.describe(root),
+    /** The open folder's own default model for a new chat (#1582); usability is checked by the caller. */
+    workspaceDefaultPresetId: async () => {
+      const root = workspaceState.getActiveWorkspaceRoot();
+      const resolved = typeof root === 'string' && root ? path.resolve(root) : null;
+      return workspaceSettingsFor((await uiPrefsStore.readUIPrefs()).workspaceScopes, resolved).defaultPresetId || null;
+    },
     /** @param {string|null} root  the folder just opened */
-    workspaceChanged: (root) => { void mcpLifecycle.prune(root); },
+    workspaceChanged: (root) => {
+      void mcpLifecycle.prune(root);
+      void refreshInterpreterFor(root);
+    },
   };
 }
 
