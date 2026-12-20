@@ -124,6 +124,7 @@ function createWorkspaceFolderStorePort(storage) {
     getValidatedLastFolder: (...args) => storage.getValidatedLastFolder(...args),
     persistLastFolder: (...args) => storage.persistLastFolder(...args),
     getValidatedFolderHistory: (...args) => storage.getValidatedFolderHistory(...args),
+    getFolderHistoryEntries: (...args) => storage.getFolderHistoryEntries(...args),
     removeFolderFromHistory: (...args) => storage.removeFolderFromHistory(...args),
   };
 }

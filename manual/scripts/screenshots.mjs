@@ -656,11 +656,21 @@ const MOTIFS = {
     },
   },
 
-  /** The folder switcher in the title of the sidebar, opened. */
+  /**
+   * The folder switcher in the title of the sidebar, opened: the demo folder
+   * ready, and a folder that has gone since (#1579).
+   */
   'switch-folder': {
+    async prepare({ userDataDir, workspace, locale }) {
+      const gone = path.join(path.dirname(workspace), locale === 'de' ? 'altes-projekt' : 'old-project');
+      await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: [workspace, gone] }), 'utf8');
+    },
     async setUp({ page }) {
       await page.click('#btn-workspace');
       await poll(() => shown(page, 'folder-history-menu'), { what: 'open folder menu' });
+      // The readiness line is read after the menu opens.
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('#folder-history-menu .folder-history-item:not([data-missing]) .folder-history-status .ws-state'))),
+        { what: 'readiness in the folder menu' });
       // The top left of the window: the menu at a size where it can be read.
       return { x: 0, y: 0, width: 640, height: 360 };
     },

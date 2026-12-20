@@ -624,3 +624,44 @@ export function describeWorkspacePage(sources, { root, homeDir = '' }) {
     areas,
   };
 }
+
+// ── Readiness in the switcher ───────────────────────────────────────────
+
+/**
+ * Every program path the switcher asks main about (#1579): the allowances
+ * of the workspaces in `roots` and those that hold everywhere, each once.
+ */
+export function programPathsOfRoots(overview, roots) {
+  const wanted = new Set(roots);
+  const paths = new Set(programPathsOf(null, overview));
+  for (const workspace of list(overview?.workspaces)) {
+    if (!wanted.has(workspace?.root)) continue;
+    for (const path of programPathsOf(workspace, null)) paths.add(path);
+  }
+  return [...paths];
+}
+
+/**
+ * How many things are missing in each workspace of `roots` (#1579): the same
+ * count as the list on top of its page — a program allowance whose program
+ * is not on this computer, here or everywhere, and an MCP server whose
+ * connection failed. An answer that did not come counts nothing as missing,
+ * so a failed read never claims a gap.
+ *
+ * @param {{ overview?: object|null, catalog?: object|null, files?: object|null }} sources
+ * @param {string[]} roots
+ * @returns {Map<string, number>}
+ */
+export function countWorkspaceGaps(sources, roots) {
+  const overview = sources?.overview || null;
+  const files = sources?.files || null;
+  const everywhere = mcpRows(sources?.catalog || null).filter((entry) => entry.failedConnection).length
+    + programRows(null, overview, files, '').filter((entry) => entry.notInstalled).length;
+  const counts = new Map();
+  for (const root of roots) {
+    const workspace = list(overview?.workspaces).find((ws) => ws?.root === root) || null;
+    const here = programRows(workspace, null, files, '').filter((entry) => entry.notInstalled).length;
+    counts.set(root, everywhere + here);
+  }
+  return counts;
+}

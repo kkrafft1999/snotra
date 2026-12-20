@@ -251,7 +251,7 @@ test('the chat history quarantine retries on Windows (#561)', async (t) => {
   assert.equal(await fs.readFile(path.join(dir, copies[0]), 'utf8'), original);
 });
 
-test('folders opened while the history is validated are all kept (#562)', async (t) => {
+test('folders opened while the history is read are all kept (#562), and a gone one too (#1579)', async (t) => {
   const dir = await tmpDir(t);
   const storage = makeStorage(dir);
   const a = path.join(dir, 'A');
@@ -263,7 +263,7 @@ test('folders opened while the history is validated are all kept (#562)', async 
   await Promise.all([storage.persistLastFolder(a), storage.persistLastFolder(b), storage.getValidatedFolderHistory()]);
 
   const { paths } = JSON.parse(await fs.readFile(path.join(dir, 'folder-history.json'), 'utf8'));
-  assert.deepEqual(paths.map((p) => path.basename(p)).sort(), ['A', 'B']);
+  assert.deepEqual(paths.map((p) => path.basename(p)).sort(), ['A', 'B', 'gone']);
 });
 
 /**

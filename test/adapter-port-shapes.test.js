@@ -45,6 +45,7 @@ const CHAT_HISTORY_STORE_KEYS = [
 ];
 
 const WORKSPACE_FOLDER_STORE_KEYS = [
+  'getFolderHistoryEntries',
   'getValidatedFolderHistory',
   'getValidatedLastFolder',
   'persistLastFolder',
@@ -109,6 +110,7 @@ function makeStorageStub() {
     getValidatedLastFolder: async () => null,
     persistLastFolder: async () => {},
     getValidatedFolderHistory: async () => [],
+    getFolderHistoryEntries: async () => [],
     removeFolderFromHistory: async () => false,
     leakInternalMethod: async () => 'must-not-forward',
   };

@@ -37,6 +37,7 @@ import { initAppVersionBadge } from './components/AppVersionBadge.js';
 import { initRemoteIndicator } from './components/RemoteIndicator.js';
 import { initWorkspaceHeader } from './components/WorkspaceHeader.js';
 import { createWorkspacePage } from './components/WorkspacePage.js';
+import { createWorkspaceReadiness } from './utils/workspace-readiness.js';
 import { initWorkspacePill } from './components/WorkspacePill.js';
 import { contentPaneVisibleOnStart } from './utils/startupLayout.js';
 import { restoreMarkdownZoom } from './file-views/markdown-zoom.js';
@@ -655,6 +656,8 @@ const fileTree = initFileTree({
   api,
   appStore,
   workspacePage,
+  // "ready" or "1 missing" for each workspace in the switcher (#1579).
+  workspaceReadiness: createWorkspaceReadiness({ api }),
   // `~` for the home folder in the header's path (#676).
   workspaceHeader: initWorkspaceHeader({
     getHomeDir: () => toolPermissions.get()?.homeDir || '',

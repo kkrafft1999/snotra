@@ -143,7 +143,10 @@ test('four tasks of one round: three run at once, the fourth waits, results come
   let most = 0;
   const started = [];
   // Ends in a different order than asked: B first, D last.
-  const takes = { A: 40, B: 10, C: 25, D: 5 };
+  // D waits at least B's 20 ms; that gap is what tells its own time from
+  // the round's below.
+  const takes = { A: 60, B: 20, C: 40, D: 5 };
+  const at = {};
   const events = [];
   const { engine, requests } = makeEngine({
     parent: (index) => (index === 0
@@ -151,9 +154,11 @@ test('four tasks of one round: three run at once, the fourth waits, results come
       : text('all four done')),
     task: async (name) => {
       started.push(name);
+      at[name] = { start: Date.now() };
       running += 1;
       most = Math.max(most, running);
       await delay(takes[name]);
+      at[name].end = Date.now();
       running -= 1;
       return text(`answer ${name}`);
     },
@@ -184,8 +189,14 @@ test('four tasks of one round: three run at once, the fourth waits, results come
   assert.equal(fourth[0].status, DELEGATED_TASK_STATUS.QUEUED);
   assert.equal(fourth[0].startedAt, undefined, 'a waiting task has not started yet');
   assert.ok(fourth.some((task) => task.status === DELEGATED_TASK_STATUS.RUNNING));
-  // A waiting task's time counts from its start, not from the round's.
-  assert.ok(result.toolTrace[3].task.durationMs < 40);
+  // A waiting task's time counts from its start, not from the round's:
+  // measured from the round it would reach at least from A's start to D's
+  // end. Against the clock, not a fixed bound — a busy Windows runner took
+  // longer than 40 ms for D's 5 (PR #1627).
+  assert.ok(
+    result.toolTrace[3].task.durationMs < at.D.end - at.A.start,
+    `D took ${result.toolTrace[3].task.durationMs} ms, the round ${at.D.end - at.A.start} ms up to its end`
+  );
 });
 
 test('the other calls of the round keep their order around the tasks (#1476)', async () => {
