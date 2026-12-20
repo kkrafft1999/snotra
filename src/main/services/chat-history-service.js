@@ -275,8 +275,10 @@ function createChatHistoryService({
    * folder beyond `MAX_CHAT_SESSIONS_PER_FOLDER` go with their images (#1320).
    *
    * @param {any} sessionRow  straight from the renderer
+   * @param {{ compaction?: unknown }} [fromMain]  what only main writes (#1621):
+   *   the chat's condensed beginning; left out, the stored one stays
    */
-  function saveSession(sessionRow) {
+  function saveSession(sessionRow, fromMain = {}) {
     return skipWhenUnreadable(() => chatHistoryStore.withChatHistoryLock(async () => {
       const sessionId = typeof sessionRow?.id === 'string' ? sessionRow.id.trim() : '';
       const existing = sessionId ? await chatHistoryStore.getSession(sessionId) : null;
@@ -324,6 +326,9 @@ function createChatHistoryService({
           contextBreakdown: sessionRow && 'contextBreakdown' in sessionRow
             ? sessionRow.contextBreakdown
             : existing?.contextBreakdown,
+          // The condensed beginning (#1621) is the engine's, handed on by the
+          // conversation service; a save from the renderer keeps the stored one.
+          compaction: fromMain && 'compaction' in fromMain ? fromMain.compaction : existing?.compaction,
           // The kind of task likewise (#1281): set by `setTaskKind` alone.
           taskKind: existing?.taskKind,
           // *Keep* likewise (#1320): set by `setKeep` alone.
@@ -565,6 +570,7 @@ function createChatHistoryService({
       workspaceRoot: chatHistoryStore.normalizeWorkspaceRoot(session.workspaceRoot),
       ...(session.tokenUsage ? { tokenUsage: session.tokenUsage } : {}),
       ...(session.contextBreakdown ? { contextBreakdown: session.contextBreakdown } : {}),
+      ...(session.compaction ? { compaction: session.compaction } : {}),
     };
   }
 
@@ -579,7 +585,11 @@ function createChatHistoryService({
   async function save(chat, { markActive = false } = {}) {
     const id = sanitizeChatId(chat?.id);
     if (!id || deletedIds.has(id)) return { ok: false };
-    const saved = /** @type {{ ok: boolean, unreadable?: boolean }} */ (await saveSession({ ...chat, id }));
+    const { compaction, ...rest } = /** @type {any} */ (chat);
+    const saved = /** @type {{ ok: boolean, unreadable?: boolean }} */ (await saveSession(
+      { ...rest, id },
+      chat && 'compaction' in chat ? { compaction } : {}
+    ));
     if (saved.ok && markActive) await setActive(id);
     return saved;
   }

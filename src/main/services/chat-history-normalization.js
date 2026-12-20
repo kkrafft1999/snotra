@@ -22,6 +22,7 @@ const { normalizeInjectionFlag } = require('../../shared/contracts/injection-fla
 const { DELEGATED_TASK_STATUS, normalizeDelegatedTask } = require('../../shared/contracts/delegated-task');
 const { normalizeSessionCost } = require('../../shared/contracts/cost');
 const { normalizeContextBreakdown } = require('../../shared/contracts/context-breakdown');
+const { normalizeChatCompaction } = require('../../shared/contracts/chat-compaction');
 const { normalizeTaskKind } = require('../../shared/contracts/task-kind');
 const { createMessage, isMessage } = require('../../shared/contracts/message');
 const { normalizeChatConfigOverrides } = require('../../shared/contracts/chat-configuration');
@@ -171,13 +172,17 @@ const CHAT_LOCALITY = Object.freeze({ LOCAL: 'local', CLOUD: 'cloud' });
 /**
  * A chat in store form: what the history file holds.
  *
- * @typedef {SessionBase & ChatSettings & { messages: StoredMessage[], contextBreakdown?: ContextBreakdown }} StoredSession
+ * @typedef {SessionBase & ChatSettings & { messages: StoredMessage[], contextBreakdown?: ContextBreakdown, compaction?: ChatCompaction }} StoredSession
  */
 
 /**
  * A chat as the renderer loads it, with its messages.
  *
- * @typedef {SessionBase & ChatSettings & { messages: LoadedMessage[], contextBreakdown?: ContextBreakdown }} LoadedSession
+ * @typedef {SessionBase & ChatSettings & { messages: LoadedMessage[], contextBreakdown?: ContextBreakdown, compaction?: ChatCompaction }} LoadedSession
+ */
+
+/**
+ * @typedef {import('../../shared/contracts/chat-compaction').ChatCompaction} ChatCompaction
  */
 
 /**
@@ -219,6 +224,7 @@ const CHAT_LOCALITY = Object.freeze({ LOCAL: 'local', CLOUD: 'cloud' });
  * @property {unknown} [messages]
  * @property {unknown} [tokenUsage]
  * @property {unknown} [contextBreakdown]
+ * @property {unknown} [compaction]  the condensed beginning (#1621)
  * @property {unknown} [modelPresetId]
  * @property {unknown} [toolPermissionMode]
  * @property {unknown} [reasoningEffort]
@@ -613,6 +619,22 @@ function withContextBreakdown(raw, out) {
 }
 
 /**
+ * The chat's condensed beginning (#1621), kept in its file like the
+ * breakdown: too long for the index, and read only with the messages it
+ * stands for.
+ *
+ * @template {object} T
+ * @param {unknown} raw
+ * @param {T} out
+ * @returns {T & { compaction?: ChatCompaction }}
+ */
+function withCompaction(raw, out) {
+  const compaction = normalizeChatCompaction(raw);
+  if (compaction) /** @type {any} */ (out).compaction = compaction;
+  return out;
+}
+
+/**
  * @param {unknown} raw
  * @param {ToolCategoryOf|null} [toolCategoryOf]
  * @returns {LoadedMessage[]}
@@ -773,14 +795,14 @@ function normalizeSessionForStore(sessionRow, { normalizeWorkspaceRoot, existing
     typeof normalizeWorkspaceRoot === 'function'
       ? normalizeWorkspaceRoot(sessionRow.workspaceRoot)
       : sessionRow.workspaceRoot || null;
-  return withContextBreakdown(sessionRow.contextBreakdown, copyChatSettings(sessionRow, {
+  return withCompaction(sessionRow.compaction, withContextBreakdown(sessionRow.contextBreakdown, copyChatSettings(sessionRow, {
     id: sessionRow.id.trim(),
     workspaceRoot,
     title: title.slice(0, 200),
     updatedAt: typeof sessionRow.updatedAt === 'number' && Number.isFinite(sessionRow.updatedAt) ? sessionRow.updatedAt : Date.now(),
     messages,
     tokenUsage: normalizeTokenUsageForStore(sessionRow.tokenUsage),
-  }));
+  })));
 }
 
 /**
@@ -790,14 +812,14 @@ function normalizeSessionForStore(sessionRow, { normalizeWorkspaceRoot, existing
  */
 function normalizeSessionForLoad(sessionRow, { toolCategoryOf = null } = {}) {
   if (!sessionRow || typeof sessionRow !== 'object') return null;
-  return withContextBreakdown(sessionRow.contextBreakdown, copyChatSettings(sessionRow, {
+  return withCompaction(sessionRow.compaction, withContextBreakdown(sessionRow.contextBreakdown, copyChatSettings(sessionRow, {
     id: sessionRow.id,
     workspaceRoot: sessionRow.workspaceRoot ?? null,
     title: typeof sessionRow.title === 'string' ? sessionRow.title : '',
     updatedAt: sessionRow.updatedAt,
     messages: normalizeLoadedMessages(sessionRow.messages, toolCategoryOf),
     tokenUsage: normalizeTokenUsageForStore(sessionRow.tokenUsage),
-  }));
+  })));
 }
 
 /**
@@ -888,18 +910,18 @@ function normalizeSessionMetaForList(meta) {
  * breakdown of the last request (#1565), which the index does not keep.
  *
  * @param {SessionMeta} meta
- * @param {{ messages: StoredMessage[], contextBreakdown?: unknown }} file
+ * @param {{ messages: StoredMessage[], contextBreakdown?: unknown, compaction?: unknown }} file
  * @returns {StoredSession}
  */
 function sessionFromMeta(meta, file) {
-  return withContextBreakdown(file.contextBreakdown, copyChatSettings(meta, {
+  return withCompaction(file.compaction, withContextBreakdown(file.contextBreakdown, copyChatSettings(meta, {
     id: meta.id,
     workspaceRoot: meta.workspaceRoot ?? null,
     title: meta.title,
     updatedAt: meta.updatedAt,
     messages: file.messages,
     tokenUsage: normalizeTokenUsageForStore(meta.tokenUsage),
-  }));
+  })));
 }
 
 module.exports = {
