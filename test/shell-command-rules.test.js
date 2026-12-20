@@ -471,7 +471,7 @@ test('the outcome and the rule list say what was remembered, in both languages',
   assert.equal(row.text, 'Allowance: Command in frontend · network: pypi.org git status (This workspace)');
   setLocale('de');
   try {
-    assert.equal(describeApprovalOutcome({ response: 'allow-always' }).label, 'In diesem Workspace immer erlaubt');
+    assert.equal(describeApprovalOutcome({ response: 'allow-always' }).label, 'In diesem Arbeitsraum immer erlaubt');
     assert.equal(describeRule(commandRule()).subject, 'Befehl');
     for (const reason of Object.values(REASONS)) {
       const { buildApprovalCardView } = await loadView();

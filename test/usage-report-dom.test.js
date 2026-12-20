@@ -396,7 +396,7 @@ test('the kind chip shows in the other groupings too, and in German', async (t) 
   });
   ui.dialog.open();
   await ui.settle();
-  assert.deepEqual(ui.$$('input[name="usage-group"]').map((input) => input.closest('label').textContent.trim()), ['Modell', 'Workspace', 'Aufgabenart']);
+  assert.deepEqual(ui.$$('input[name="usage-group"]').map((input) => input.closest('label').textContent.trim()), ['Modell', 'Arbeitsraum', 'Aufgabenart']);
   ui.click(ui.$('#usage-table .usage-table__chats'));
   assert.deepEqual(ui.$$('.usage-kind__chip').map((node) => node.textContent), ['Recherche & Fragen', 'Recherche & Fragen']);
   await ui.choose('usage-group', 'taskKinds');

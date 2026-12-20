@@ -52,4 +52,4 @@ In diesem Ordner liefen Befehle und Python ohne Sandbox und ohne Nachfrage: Du h
 ## Wenn es nicht klappt
 
 - **Die Berechtigungsdatei war beschädigt oder verändert.** *Einstellungen › Tools › Autonomie* sagt es. Snotra läuft dann in *Intelligent*, oder in *Immer fragen*, wenn das eingestellt war; Erlaubnisse werden verworfen, Sperren bleiben in Kraft. Richte ein, was du brauchst, neu ein.
-- **Du willst von vorn anfangen.** *Workspace-Regeln zurücksetzen* oder *Alle Berechtigungen zurücksetzen*, unten unter *Einstellungen › Tools › Autonomie*.
+- **Du willst von vorn anfangen.** *Regeln dieses Arbeitsraums zurücksetzen* oder *Alle Berechtigungen zurücksetzen*, unten unter *Einstellungen › Tools › Autonomie*.

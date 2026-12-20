@@ -35,7 +35,7 @@ Die Fakten, die Snotra für spätere Chats behält — Dinge, die stimmen, etwa 
 
 ### Geöffneter Ordner
 
-Der eine Projektordner, in dem Snotra arbeitet. Er erscheint als Dateibaum links; Snotra kann ihn nicht verlassen. An vielen Stellen in der App und im Code heißt er *Workspace*. Siehe [Einen Ordner öffnen](../../getting-started/open-a-folder/).
+Der eine Projektordner, in dem Snotra arbeitet. Er erscheint als Dateibaum links; Snotra kann ihn nicht verlassen. Mit allem, was zu ihm gehört, heißt er in der App *Arbeitsraum*, kurz *Raum*; im Code heißt er `workspace`. Siehe [Einen Ordner öffnen](../../getting-started/open-a-folder/).
 
 ### Global
 

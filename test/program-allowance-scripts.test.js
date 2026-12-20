@@ -278,7 +278,7 @@ test('interface: the native dialog, the settings row and the card name the scrip
   assert.match(en, new RegExp(`fingerprint ${sha(SCRIPT_TEXT).slice(0, 12)}`));
   assert.match(en, /every program the script starts gets these rights/);
   const de = programAllowanceDialog(entry, createTranslator('de'), '/home/u', null).detail;
-  assert.match(de, /Hilfsskript ~\/ws\/skills\/lauf\.py mit \/usr\/bin\/python3 startet, in jedem Workspace/);
+  assert.match(de, /Hilfsskript ~\/ws\/skills\/lauf\.py mit \/usr\/bin\/python3 startet, in jedem Arbeitsraum/);
 
   const load = (file) => import(pathToFileURL(path.join(__dirname, '..', 'src', 'renderer', ...file)).href);
   const { setLocale } = await load(['i18n.js']);

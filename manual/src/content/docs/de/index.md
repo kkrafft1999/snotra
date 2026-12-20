@@ -15,7 +15,7 @@ Dieses Handbuch erklärt, wie du damit arbeitest: wie du anfängst, wie du mit D
 
 - **Neu bei Snotra:** [Installier es](getting-started/install/), [bind ein Modell an](getting-started/connect-a-model/) und [öffne einen Ordner](getting-started/open-a-folder/). Das Kapitel *Erste Schritte* führt dich vom Download bis zum ersten Chat.
 - **Chatten:** [Eine Nachricht schreiben](chatting/write-a-message/), [sehen, was Snotra geändert hat](chatting/review-changes/) und [einen früheren Chat fortsetzen](chatting/chat-history/).
-- **Der Arbeitsbereich:** [Dich im Fenster zurechtfinden](workspace/the-window/), [eine Datei finden](workspace/find-a-file/) und [sie ansehen](workspace/preview/).
+- **Der Arbeitsraum:** [Dich im Fenster zurechtfinden](workspace/the-window/), [eine Datei finden](workspace/find-a-file/) und [sie ansehen](workspace/preview/).
 - **Sicherheit:** [Warum Snotra fragt, bevor es handelt](safety/why-snotra-asks/) und wie du für einen Chat oder Ordner [einen Modus wählst](safety/choose-a-mode/).
 - **Anpassen:** [Deine Modelle verwalten](customising/models/), einem Projekt [seine Anweisungen geben](customising/project-instructions/), Snotra Fakten [merken](customising/memory/) und [Regeln](customising/rules/) befolgen lassen und [Skills](customising/skills/) oder [MCP-Server](customising/mcp-servers/) dazunehmen.
 - **Wenn etwas schiefgeht:** was du bei [einem Fehler des Modells](troubleshooting/provider-errors/) oder [einer Schlüsselbund-Frage](troubleshooting/keychain-and-storage/) tust, und [wie du ein Problem meldest](troubleshooting/logs-and-reports/).

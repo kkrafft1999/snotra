@@ -236,7 +236,7 @@ test('card: red pill, the reason "switched off for this workspace" and the way b
     const de = buildApprovalCardView(cardDto('shell_execute', off));
     assert.equal(de.isolation.badge, 'Nicht isoliert');
     assert.equal(de.isolation.settingsLabel, 'Sandbox-Einstellung');
-    assert.match(de.warning, /^Du hast die Sandbox für diesen Workspace abgeschaltet\./);
+    assert.match(de.warning, /^Du hast die Sandbox für diesen Arbeitsraum abgeschaltet\./);
   } finally {
     setLocale('en');
   }
