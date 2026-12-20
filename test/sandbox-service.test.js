@@ -864,6 +864,15 @@ test('a run that reports a refused permission waits longer for its line (#792)',
   assert.equal(blocked?.entries[0].target, '/home/u/.ssh/config', 'past six settle times, within twenty');
 });
 
+test('a run that exits 0 but reports a refused permission waits for its line too (#1611)', posixOnly, async () => {
+  // `echo x > refused; echo done` exits 0. Before #1611 only a failed run
+  // waited past the settle time, so under load the model missed the refusal.
+  const { store, prepared } = await preparedWithStore('shell-9', { violationSettleMs: 20 });
+  setTimeout(() => store.add('shell-9', 'zsh(1) deny(1) file-write-create /home/u/Library/Caches/x'), 250);
+  const blocked = await prepared.blocked({ failed: false, output: 'zsh:1: operation not permitted: /home/u/Library/Caches/x' });
+  assert.deepEqual(blocked?.entries.map((e) => e.target), ['/home/u/Library/Caches/x']);
+});
+
 test('lines that are no refusal do not end the wait for one (#906)', posixOnly, async () => {
   // Every run's system queries reach the log as well, and come first. Before
   // #906 the wait ended once any line had come and gone quiet, so under load

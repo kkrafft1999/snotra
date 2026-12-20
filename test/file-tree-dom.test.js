@@ -1111,6 +1111,17 @@ test('a hidden file opened from a link keeps its preview through a watcher repor
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Waits for a condition that a timer makes true, such as a loading state that
+ * shows after LOADING_STATE_DELAY_MS. A fixed sleep just past the delay fails
+ * when a busy runner fires the timer late (#1616), so poll with a wide bound.
+ */
+async function waitFor(condition, message, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition() && Date.now() < deadline) await sleep(10);
+  assert.ok(condition(), message);
+}
+
 const rowPaths = (container) => [...container.querySelectorAll('.tree-item')].map((row) => row.dataset.path);
 
 /** The usual folder plus two more to switch to. */
@@ -1519,8 +1530,7 @@ test('a folder that takes its time shows that it is loading, a quick one does no
   assert.ok(row.querySelector('.arrow').classList.contains('expanded'), 'the arrow turns at once');
   assert.equal(row.classList.contains('tree-item--loading'), false, 'nothing to see within the delay');
 
-  await sleep(200);
-  assert.ok(row.classList.contains('tree-item--loading'), 'past the delay the row shows it');
+  await waitFor(() => row.classList.contains('tree-item--loading'), 'past the delay the row shows it');
 
   release();
   await until(() => row.getAttribute('aria-busy') === null);
@@ -1553,9 +1563,8 @@ test('a project folder that takes its time to list says so in the tree (#639)', 
   assert.equal(container.getAttribute('aria-busy'), 'true', 'busy at once');
   assert.equal(loadingNote(container), null, 'nothing to see within the delay');
 
-  await sleep(200);
+  await waitFor(() => loadingNote(container), 'past the delay a note stands in the tree');
   const note = loadingNote(container);
-  assert.ok(note, 'past the delay a note stands in the tree');
   assert.equal(note.textContent, 'Loading folder…');
   assert.equal(note.classList.contains('tree-item'), false, 'not an entry');
   assert.ok(note.querySelector('.tree-loading-ring'), 'with the ring of a loading folder');
@@ -1577,8 +1586,7 @@ test('an overtaken switch takes its loading note along and holds nothing up (#63
   const { container, tree, release } = await mountWithHeldBackRoot(t);
 
   const first = tree.openProject('/slow');
-  await sleep(200);
-  assert.ok(loadingNote(container), 'the share does not answer');
+  await waitFor(() => loadingNote(container), 'the share does not answer');
 
   // The listing of /slow never came: the next folder must not wait for it.
   assert.equal(await tree.openProject('/other'), true);
