@@ -1287,8 +1287,9 @@ function createSandboxService({
       },
       /**
        * What the sandbox refused during this run (#792), or null. Called once
-       * the process has closed, before `annotate()`. A run that failed is the
-       * likely victim of a refusal and waits longer for late lines.
+       * the process has closed, before `annotate()`. A run that failed, or
+       * whose output reports a refused permission, is the likely victim of a
+       * refusal and waits longer for late lines.
        */
       /** @param {{ failed?: boolean, output?: string }} [options] */
       async blocked({ failed = false, output = '' } = {}) {
@@ -1300,7 +1301,10 @@ function createSandboxService({
           summary = null;
           return summary;
         }
-        const refused = failed && PERMISSION_ERROR.test(String(output || ''));
+        // A program that says it was refused something is waited for even
+        // when it exits 0: `echo x > refused; echo done` still has a line on
+        // its way, and the model must hear it (#1460, #1611).
+        const refused = PERMISSION_ERROR.test(String(output || ''));
         await settleViolations(collector, {
           settleMs: violationSettleMs, failed, refused, hasRefusal: () => summarize() !== null,
         });
@@ -1529,9 +1533,10 @@ const VIOLATIONS_QUIET_MS = 50;
  * through `log stream`, a child process; under load they arrive a few hundred
  * milliseconds after the run's process has closed. Every run waits the
  * settle time. A failed run waits longer: until a refusal has come and the
- * lines have gone quiet, or six times the settle time when none comes at all —
- * twenty when the program itself reported a refused permission, where a line
- * is all but certain to come.
+ * lines have gone quiet, or six times the settle time when none comes at all.
+ * A run whose program itself reported a refused permission waits up to twenty,
+ * where a line is all but certain to come — whether it failed or not: a
+ * command that goes on after the refused write still exits 0 (#1611).
  *
  * Only a refusal ends the wait early. The system queries every run makes reach
  * the log too, and first; when they ended it, the refusal behind them missed
@@ -1544,7 +1549,7 @@ async function settleViolations(collector, { settleMs, failed, refused = false, 
   if (!(settleMs > 0)) return;
   const started = Date.now();
   await pause(settleMs);
-  if (!failed) return;
+  if (!failed && !refused) return;
   const longest = settleMs * (refused ? REFUSED_RUN_SETTLE_FACTOR : FAILED_RUN_SETTLE_FACTOR);
   // Looked at again only when a line has come since.
   let looked = 0;
