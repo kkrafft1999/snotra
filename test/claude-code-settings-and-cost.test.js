@@ -1,6 +1,6 @@
-// What the Claude Code provider (#428) changes outside itself: the dialog marks
-// it experimental and says what using it means, and its rounds cost nothing on
-// the API bill because the user's plan covers them.
+// What the Claude Code provider (#428) changes outside itself: the dialog says
+// what using it means, without calling it experimental (#1622), and its rounds
+// cost nothing on the API bill because the user's plan covers them.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,18 +11,17 @@ const { createTranslator } = require('../src/shared/i18n');
 const claudeCode = require('../src/main/providers/claude-code');
 const openai = require('../src/main/providers/openai');
 
-test('the dialog marks the provider experimental and shows its notice, in both languages', () => {
+test('the dialog shows the provider\'s notice, without an experimental label, in both languages', () => {
   for (const locale of ['en', 'de']) {
     const say = createTranslator(locale).message;
     const form = buildProviderFormView(claudeCode, say);
-    assert.equal(form.experimental, true);
+    assert.equal('experimental' in form, false);
     assert.equal(form.showApiKey, false);
     assert.equal(form.showBaseUrl, false);
     assert.equal(form.allowManualModel, false);
-    assert.match(form.notice, locale === 'en' ? /^Experimental\. .*own Claude plan/ : /^Experimentell\. .*eigenes Claude-Abo/);
+    assert.match(form.notice, locale === 'en' ? /^Snotra starts .*own Claude plan/ : /^Snotra startet .*eigenes Claude-Abo/);
   }
   const plain = buildProviderFormView(openai);
-  assert.equal(plain.experimental, false);
   assert.equal(plain.notice, '');
 });
 

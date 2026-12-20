@@ -1,5 +1,5 @@
 // Look instead of trust: the "Add model" dialog with the Claude Code provider
-// (#428) — the experimental tag, the notice, the loaded model aliases, and the
+// (#428) — the notice, the loaded model aliases, and the
 // message for a CLI that is not installed. English and German, light and dark,
 // at the window's minimum width. A fake `claude` stands in for the real one.
 // Not a test — a look.

@@ -35,7 +35,7 @@ Changes take effect when you click *Apply* at the bottom of the settings.
 | *Google (Gemini)* | API key | Yes, PNG, JPEG and WebP — no GIF [since 1.27] | One key for all Google entries. Reasoning levels from Gemini 2.5 on. |
 | *Ollama (local)* | Server URL | Yes, with a model that understands images [since 1.27] | Ollama's own interface, `http://localhost:11434` by default. Reasoning levels for gpt-oss, off and on for other thinking models. |
 | *OpenAI-compatible* | Server URL, key optional | When *Allow image attachments* is on for the entry | Everything else with an OpenAI-shaped interface. Each entry has its own address, key and name. Reasoning levels when *Offer reasoning levels* is on for the entry. |
-| *Claude Code (your installation)* | Your Claude Code login | Yes | [since 1.34] Experimental. Runs the Claude Code you installed, on your own Claude plan — no key. See [Use Claude Code on your Claude plan](#use-claude-code-on-your-claude-plan). |
+| *Claude Code (your installation)* | Your Claude Code login | Yes | [since 1.34] Runs the Claude Code you installed, on your own Claude plan — no key. See [Use Claude Code on your Claude plan](#use-claude-code-on-your-claude-plan). |
 
 ## Connect a server with an OpenAI-compatible interface
 
@@ -107,7 +107,7 @@ To sign out, open the entry again and click *Sign out* next to your account.
 
 ## Use Claude Code on your Claude plan
 
-[since 1.34] If you have Claude Code installed and signed in with a Claude plan, Snotra can chat through it instead of through an API key. This provider is **experimental**.
+[since 1.34] If you have Claude Code installed and signed in with a Claude plan, Snotra can chat through it instead of through an API key.
 
 ### What you need
 

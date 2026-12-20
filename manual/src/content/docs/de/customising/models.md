@@ -35,7 +35,7 @@ Jede Zeile ist ein Eintrag: ein Anbieter mit einem Modell. Jede Zeile hat
 | *Google (Gemini)* | API-Schlüssel | Ja, PNG, JPEG und WebP — kein GIF [seit 1.27] | Ein Schlüssel für alle Google-Einträge. Reasoning-Stufen ab Gemini 2.5. |
 | *Ollama (lokal)* | Server-URL | Ja, mit einem Modell, das Bilder versteht [seit 1.27] | Die eigene Schnittstelle von Ollama, standardmäßig `http://localhost:11434`. Reasoning-Stufen für gpt-oss, aus und an für andere nachdenkende Modelle. |
 | *OpenAI-kompatibel* | Server-URL, Schlüssel optional | Wenn für den Eintrag *Bild-Anhänge erlauben* eingeschaltet ist | Alles andere mit einer Schnittstelle nach OpenAI-Muster. Jeder Eintrag hat seine eigene Adresse, seinen eigenen Schlüssel und Namen. Reasoning-Stufen, wenn für den Eintrag *Reasoning-Level anbieten* eingeschaltet ist. |
-| *Claude Code (deine Installation)* | Deine Anmeldung bei Claude Code | Ja | [seit 1.34] Experimentell. Nutzt das Claude Code, das du installiert hast, über dein eigenes Claude-Abo — ohne Schlüssel. Siehe [Claude Code über dein Claude-Abo nutzen](#claude-code-über-dein-claude-abo-nutzen). |
+| *Claude Code (deine Installation)* | Deine Anmeldung bei Claude Code | Ja | [seit 1.34] Nutzt das Claude Code, das du installiert hast, über dein eigenes Claude-Abo — ohne Schlüssel. Siehe [Claude Code über dein Claude-Abo nutzen](#claude-code-über-dein-claude-abo-nutzen). |
 
 ## Einen Server mit OpenAI-kompatibler Schnittstelle anbinden
 
@@ -107,7 +107,7 @@ Zum Abmelden öffnest du den Eintrag wieder und klickst neben deinem Konto auf *
 
 ## Claude Code über dein Claude-Abo nutzen
 
-[seit 1.34] Hast du Claude Code installiert und mit einem Claude-Abo angemeldet, kann Snotra darüber chatten statt über einen API-Schlüssel. Dieser Anbieter ist **experimentell**.
+[seit 1.34] Hast du Claude Code installiert und mit einem Claude-Abo angemeldet, kann Snotra darüber chatten statt über einen API-Schlüssel.
 
 ### Was du brauchst
 
