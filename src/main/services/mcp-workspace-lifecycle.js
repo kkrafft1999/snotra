@@ -9,7 +9,7 @@
  *
  * @param {object} deps
  * @param {{ pruneConnections: (roots: Iterable<string|null>) => Promise<unknown> }} deps.mcpService
- * @param {() => Iterable<string>} deps.runningWorkspaceRoots
+ * @param {() => Iterable<string|null>} deps.runningWorkspaceRoots  `null` for a run without a folder
  * @param {{ warn?: (message: string) => void }|null} [deps.log]
  */
 function createMcpWorkspaceLifecycle({ mcpService, runningWorkspaceRoots, log = console }) {

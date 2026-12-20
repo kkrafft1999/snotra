@@ -188,6 +188,9 @@ function createMcpAdapter({ mcpService } = {}) {
       shortDescriptionParams: { server: serverLabel, text: firstSentence(own) },
       parameters: tool.inputSchema,
       mcp: { serverId: tool.serverId, toolName: tool.name },
+      // Settings › Security shows the base kit (#1581): a server off by its own
+      // switch is not available there, even while a workspace adds it.
+      isAvailableInBaseKit: () => tool.offInBaseKit !== true,
       // Called by the ids it was built from, not by reading its own name back
       // (CR-B16-07): that name is for the model and the rules.
       /**

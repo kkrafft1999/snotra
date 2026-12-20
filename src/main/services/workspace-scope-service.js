@@ -25,6 +25,7 @@ const { createMessage } = require('../../shared/contracts/message');
 const { createSettingsError, createSettingsOk } = require('../../shared/contracts/settings');
 const {
   EXECUTION_TOOL_PREFS,
+  MAX_WORKSPACE_SCOPE_ROOTS,
   WORKSPACE_SCOPE_CHOICES,
   WORKSPACE_SCOPE_KINDS,
   applyWorkspaceScope,
@@ -61,6 +62,7 @@ function executionPrefOf(tool) {
  *   the runners' settings by tool name, re-read after an execution tool's scope changed
  * @param {() => Promise<unknown>} [deps.pruneMcpConnections]  closes servers needed nowhere any more
  * @param {() => void} [deps.onChanged]  open views refresh
+ * @param {(name: string) => boolean} [deps.isEssentialTool]  the basic equipment, never off (#195)
  * @param {string} [deps.platform]
  */
 function createWorkspaceScopeService({
@@ -72,6 +74,7 @@ function createWorkspaceScopeService({
   executionSettings = {},
   pruneMcpConnections = async () => {},
   onChanged = () => {},
+  isEssentialTool = () => false,
   platform = process.platform,
 }) {
   /**
@@ -105,7 +108,9 @@ function createWorkspaceScopeService({
     const notConfirmed = [];
     for (const tool of names) {
       const pref = executionPrefOf(tool);
-      if (!pref || current[pref] === true || onHere.includes(tool)) continue;
+      // Asked even while the global switch is on: *Only here* outlives that
+      // switch, so it is its own confirmed choice, bound to this root.
+      if (!pref || onHere.includes(tool)) continue;
       const outcome = await confirmations.confirm({
         action: EXECUTION_ACTIONS[pref],
         subject: root,
@@ -127,6 +132,11 @@ function createWorkspaceScopeService({
     if (!(await isAcceptedRoot(root))) {
       return createSettingsError(createMessage('settings.error.workspaceScope.unknownRoot'));
     }
+    // The basic equipment stays on in every workspace (#195): nothing to leave out.
+    if (request.kind === WORKSPACE_SCOPE_KINDS.TOOLS && request.scope === WORKSPACE_SCOPE_CHOICES.OFF_HERE
+      && request.names.some((name) => isEssentialTool(name))) {
+      return createSettingsError(createMessage('settings.error.workspaceScope.essential'));
+    }
     let names = request.names;
     /** @type {Array<{ root: string, tool: string, receipt: unknown }>} */
     let receipts = [];
@@ -137,11 +147,17 @@ function createWorkspaceScopeService({
       names = names.filter((name) => !notConfirmed.includes(name));
     }
     let stored;
+    // Set when the new workspace found no room among those kept already.
+    let full = false;
     try {
       stored = names.length === 0
         ? await uiPrefsStore.readUIPrefs()
         : await uiPrefsStore.updateUIPrefs((prefs) => {
           const workspaceScopes = applyWorkspaceScope(prefs.workspaceScopes, root, request.kind, names, request.scope);
+          if (request.scope !== WORKSPACE_SCOPE_CHOICES.INHERIT && !workspaceScopes?.[root]) {
+            full = true;
+            return prefs;
+          }
           const next = { ...prefs };
           if (workspaceScopes) next.workspaceScopes = workspaceScopes;
           else delete next.workspaceScopes;
@@ -150,6 +166,9 @@ function createWorkspaceScopeService({
     } catch {
       // The store kept the file as it was; the caller is told, nothing half-written stays.
       return createSettingsError(createMessage('settings.error.workspaceScope.saveFailed'));
+    }
+    if (full) {
+      return createSettingsError(createMessage('settings.error.workspaceScope.full', { count: MAX_WORKSPACE_SCOPE_ROOTS }));
     }
     if (names.length > 0) await applyOutside(request.kind, names);
     return {

@@ -11,6 +11,7 @@ const fs = require('fs/promises');
 const os = require('os');
 const path = require('path');
 const { REQUEST_CHANNELS: REQ } = require('../src/shared/ipc-channels');
+const { MAX_WORKSPACE_SCOPE_ROOTS } = require('../src/shared/contracts/workspace-scopes');
 const { createStorageService } = require('../src/main/services/storage-service');
 const { createWorkspaceScopeService } = require('../src/main/services/workspace-scope-service');
 const { registerWorkspaceScopeHandlers } = require('../src/main/ipc/workspace-scope-handlers');
@@ -25,9 +26,9 @@ const KNOWN = path.resolve('/work/known');
 const STRANGER = path.resolve('/work/stranger');
 
 /** `dialogResponse` answers every confirmation: 0 confirms, 1 cancels. */
-async function setup(t, { dialogResponse = 0 } = {}) {
+async function setup(t, { dialogResponse = 0, isEssentialTool } = {}) {
   const prompts = [];
-  const { confirmations, storeReceipts } = createTestConfirmations({
+  const { confirmations, storeReceipts, confirmed } = createTestConfirmations({
     dialog: { showMessageBox: async (options) => { prompts.push(options); return { response: dialogResponse }; } },
   });
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-scope-ipc-'));
@@ -56,12 +57,13 @@ async function setup(t, { dialogResponse = 0 } = {}) {
     },
     pruneMcpConnections: async () => { calls.pruned += 1; },
     onChanged: () => { calls.changed += 1; },
+    ...(isEssentialTool ? { isEssentialTool } : {}),
     platform: 'darwin',
   });
   const ipcMain = createMockIpcMain();
   registerWorkspaceScopeHandlers({ ipcMain, workspaceScopes: service, REQ });
   const set = (request) => ipcMain.invoke(REQ.SETTINGS_SET_WORKSPACE_SCOPE, request);
-  return { set, storage, prompts, calls };
+  return { set, storage, prompts, calls, confirmed };
 }
 
 test('the open folder and a folder opened before take a scope; any other path is refused', async (t) => {
@@ -144,4 +146,49 @@ test('on a workspace switch the servers of the new folder and of running runs st
   });
   await failing.prune(ACTIVE);
   assert.equal(warned.length, 1);
+});
+
+test('the global switch on, Only here still asks: declined, nothing is stored (#1581)', async (t) => {
+  const { set, storage, prompts, confirmed } = await setup(t, { dialogResponse: 1 });
+  const { CONFIRMATION_ACTIONS } = require('../src/application/permissions/user-confirmation');
+  await storage.updateUIPrefs((prefs) => ({ ...prefs, shellExecutionEnabled: true }), {
+    confirmations: { shellExecutionEnabled: confirmed(CONFIRMATION_ACTIONS.SHELL_EXECUTION).confirmation },
+  });
+  assert.equal((await storage.readUIPrefs()).shellExecutionEnabled, true);
+  const result = await set({ root: ACTIVE, kind: 'tools', names: ['shell_execute'], scope: 'here' });
+  assert.equal(prompts.length, 1);
+  assert.deepEqual(result.notConfirmed, ['shell_execute']);
+  assert.equal((await storage.readUIPrefs()).workspaceScopes, undefined);
+});
+
+test('an essential tool cannot be left out of a workspace (#195)', async (t) => {
+  const { set, storage } = await setup(t, { isEssentialTool: (name) => name === 'load_skill' });
+  const result = await set({ root: ACTIVE, kind: 'tools', names: ['web_search', 'load_skill'], scope: 'offHere' });
+  assert.equal(result.ok, false);
+  assert.equal(result.error.key, 'settings.error.workspaceScope.essential');
+  assert.equal((await storage.readUIPrefs()).workspaceScopes, undefined, 'nothing of the request is stored');
+  const ok = await set({ root: ACTIVE, kind: 'tools', names: ['load_skill'], scope: 'here' });
+  assert.equal(ok.ok, true, 'Only here on an essential tool is harmless and goes through');
+});
+
+test('at the cap a new workspace is refused, and no workspace kept so far is dropped for it', async (t) => {
+  const { set, storage } = await setup(t);
+  /** @type {Record<string, unknown>} */
+  const full = {};
+  for (let index = 0; index < MAX_WORKSPACE_SCOPE_ROOTS; index += 1) {
+    full[path.resolve(`/work/old-${index}`)] = { skills: { off: ['notes'] } };
+  }
+  await storage.updateUIPrefs((prefs) => ({ ...prefs, workspaceScopes: full }));
+  const refused = await set({ root: ACTIVE, kind: 'skills', names: ['notes'], scope: 'offHere' });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.error.key, 'settings.error.workspaceScope.full');
+  assert.deepEqual(refused.error.params, { count: MAX_WORKSPACE_SCOPE_ROOTS });
+  const kept = (await storage.readUIPrefs()).workspaceScopes;
+  assert.equal(Object.keys(kept).length, MAX_WORKSPACE_SCOPE_ROOTS);
+  assert.equal(kept[ACTIVE], undefined);
+  assert.ok(kept[path.resolve('/work/old-0')], 'the oldest stays');
+
+  // Inherit on a new workspace stores nothing, so it is no error at the cap.
+  const known = await set({ root: ACTIVE, kind: 'skills', names: ['notes'], scope: 'inherit' });
+  assert.equal(known.ok, true);
 });

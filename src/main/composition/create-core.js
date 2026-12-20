@@ -759,7 +759,7 @@ function createCore({
     confirmations,
   });
   // Only here / Off here per workspace (#1581), and the MCP servers on a switch.
-  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, shellSettings, pythonSettings, mcpService, chatEngine, onChanged: notifyToolPermissionsChanged }));
+  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, shellSettings, pythonSettings, mcpService, chatEngine, toolRegistry, onChanged: notifyToolPermissionsChanged }));
   const chatHistory = createChatHistoryService({
     chatHistoryStore,
     chatAttachments,

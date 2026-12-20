@@ -240,15 +240,36 @@ test('an execution tool switched on for a workspace needs a receipt bound to tha
   assert.equal(saved.workspaceScopes[B], undefined);
 });
 
-test('leaving an execution tool out, or adding it while its global switch is on, needs nothing more', async (t) => {
+test('leaving an execution tool out needs no receipt', async (t) => {
+  const storage = await makeStorage(t, { redeem: () => false });
+  const saved = await storage.updateUIPrefs((prefs) => ({ ...prefs, workspaceScopes: { [A]: { tools: { off: ['run_python'] } } } }));
+  assert.deepEqual(saved.workspaceScopes[A].tools.off, ['run_python']);
+});
+
+test('the global switch on does not let an execution tool into a workspace without its own receipt', async (t) => {
   const receipts = createConfirmationReceipts();
   const storage = await makeStorage(t, { redeem: receipts.redeem });
-  let saved = await storage.updateUIPrefs((prefs) => ({ ...prefs, workspaceScopes: { [A]: { tools: { off: ['run_python'] } } } }));
-  assert.deepEqual(saved.workspaceScopes[A].tools.off, ['run_python']);
-
   const global = receipts.issue({ action: CONFIRMATION_ACTIONS.PYTHON_EXECUTION, subject: '' });
-  saved = await storage.updateUIPrefs((prefs) => ({ ...prefs, pythonExecutionEnabled: true }), { confirmations: { pythonExecutionEnabled: global } });
+  let saved = await storage.updateUIPrefs((prefs) => ({ ...prefs, pythonExecutionEnabled: true }), { confirmations: { pythonExecutionEnabled: global } });
   assert.equal(saved.pythonExecutionEnabled, true);
   saved = await storage.updateUIPrefs((prefs) => ({ ...prefs, workspaceScopes: { [B]: { tools: { on: ['run_python'] } } } }));
-  assert.deepEqual(saved.workspaceScopes[B].tools.on, ['run_python']);
+  assert.equal(saved.workspaceScopes, undefined, 'Only here outlives the global switch, so it needs its own receipt');
 });
+
+test('confirmed for a workspace while the global switch is on, the tool stays on there once the switch goes off', async (t) => {
+  const receipts = createConfirmationReceipts();
+  const storage = await makeStorage(t, { redeem: receipts.redeem });
+  const global = receipts.issue({ action: CONFIRMATION_ACTIONS.PYTHON_EXECUTION, subject: '' });
+  await storage.updateUIPrefs((prefs) => ({ ...prefs, pythonExecutionEnabled: true }), { confirmations: { pythonExecutionEnabled: global } });
+  const forB = receipts.issue({ action: CONFIRMATION_ACTIONS.PYTHON_EXECUTION, subject: B });
+  await storage.updateUIPrefs(
+    (prefs) => ({ ...prefs, workspaceScopes: { [B]: { tools: { on: ['run_python'] } } } }),
+    { scopeConfirmations: [{ root: B, tool: 'run_python', receipt: forB }] },
+  );
+  const saved = await storage.updateUIPrefs((prefs) => ({ ...prefs, pythonExecutionEnabled: false }));
+  assert.equal(saved.pythonExecutionEnabled, false);
+  assert.deepEqual(saved.workspaceScopes[B].tools.on, ['run_python']);
+  assert.equal(effectiveDisabledToolNames(saved, B).includes('run_python'), false, 'on in B: the user\'s confirmed choice');
+  assert.equal(effectiveDisabledToolNames(saved, A).includes('run_python'), true, 'off everywhere else');
+});
+

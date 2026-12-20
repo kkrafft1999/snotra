@@ -204,14 +204,21 @@ function createMcpService({
     };
   }
 
-  /** The workspaces' scopes right now; none when they cannot be read. */
+  /**
+   * The scopes last read without an error: a read that fails falls back on
+   * them, never on "every server by its own switch" (#1581).
+   * @type {unknown}
+   */
+  let lastScopes = null;
+
+  /** The workspaces' scopes right now; the last good read when they cannot be read. */
   async function scopesNow() {
     try {
-      return await readWorkspaceScopes();
+      lastScopes = await readWorkspaceScopes();
     } catch {
-      // Unreadable: each server's own switch decides, as before workspaces had scopes.
-      return null;
+      // Unreadable now: the last good read decides, so a block does not lapse.
     }
+    return lastScopes;
   }
 
   /**
@@ -613,8 +620,10 @@ function createMcpService({
       if (connection.state !== MCP_CONNECTION_STATES.READY) continue;
       if (!connection.config.enabled && !connection.scoped) continue;
       const disabled = new Set(connection.config.disabledTools);
+      // Connected only for a workspace that adds it (#1581): not available in the base kit.
+      const offInBaseKit = !connection.config.enabled;
       for (const tool of connection.tools) {
-        if (!disabled.has(tool.name)) out.push(tool);
+        if (!disabled.has(tool.name)) out.push(offInBaseKit ? { ...tool, offInBaseKit: true } : tool);
       }
     }
     return out;

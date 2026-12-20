@@ -144,7 +144,7 @@ function cleanNames(names) {
  * @param {object} deps
  * @param {SkillCatalog} deps.skills
  * @param {Pick<ReturnType<typeof import('../tools/workspace-tool-registry').createToolRegistry>,
- *   'describeOffers' | 'listRiskCatalog'>} deps.toolRegistry
+ *   'describeOffers' | 'listRiskCatalog'> & { getDefinition?: (name: string) => { essential?: boolean } | null }} deps.toolRegistry
  * @param {{ readUIPrefs: () => Promise<UiPrefs> }} deps.uiPrefsStore
  * @param {{ readMcpServers?: () => Promise<Array<{ id: string, label?: string, enabled?: boolean, knownTools?: string[] }>> }|null} [deps.mcpConfigStore]
  */
@@ -284,7 +284,8 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
      */
     const scopeOfTool = (name) => {
       const parsed = parseQualifiedMcpToolName(name);
-      const own = toolScope(prefs, root, name);
+      // The basic equipment is never off here, whatever is stored (#195).
+      const own = toolScope(prefs, root, name, { essential: toolRegistry.getDefinition?.(name)?.essential === true });
       if (!parsed) return own;
       const server = servers.find((entry) => entry.id === parsed.serverId);
       const ofServer = server ? mcpServerScope(server, scopes, root) : ITEM_SCOPES.EVERYWHERE;

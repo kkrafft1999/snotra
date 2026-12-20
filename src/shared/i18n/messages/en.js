@@ -2256,6 +2256,8 @@ module.exports = {
   'settings.error.workspaceScope.invalid': 'This change cannot be made: the request is incomplete.',
   'settings.error.workspaceScope.unknownRoot': 'Snotra does not know this workspace. Open it once, then try again.',
   'settings.error.workspaceScope.saveFailed': 'The change for this workspace could not be saved.',
+  'settings.error.workspaceScope.essential': 'The basic tools stay on in every workspace and cannot be switched off here.',
+  'settings.error.workspaceScope.full': 'Snotra keeps settings for at most {count} workspaces. Reset one you no longer use, then try again.',
   'settings.error.provider.unknown': 'Unknown provider.',
   'settings.error.preset.none': 'No entry selected.',
   'settings.error.preset.notFound': 'Entry not found.',

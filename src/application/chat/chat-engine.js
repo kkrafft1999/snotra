@@ -27,7 +27,12 @@ const {
   PROPOSE_CONFIG_CHANGE_TOOL,
   CONFIG_PROPOSAL_KINDS,
 } = require('../../shared/contracts/chat-configuration');
-const { chatDisabledToolNames, isToolOffHere } = require('../../shared/contracts/workspace-scopes');
+const {
+  WORKSPACE_SCOPE_KINDS,
+  chatDisabledToolNames,
+  isToolOffHere,
+  scopeFor,
+} = require('../../shared/contracts/workspace-scopes');
 const {
   parseQualifiedMcpToolName,
   LOAD_MCP_TOOLS_TOOL,
@@ -1655,14 +1660,17 @@ function createChatEngine({
    * The folders runs and background tasks are working in right now (#1581).
    * A run stays bound to the folder it started in (#320); main keeps the MCP
    * servers those folders need connected when the user opens another one.
+   * `null` stands for a run without a folder: it keeps the servers that are
+   * on by their own switch. A run whose folder is not known yet adds nothing.
    *
-   * @returns {Set<string>}
+   * @returns {Set<string|null>}
    */
   function runningWorkspaceRoots() {
-    /** @type {Set<string>} */
+    /** @type {Set<string|null>} */
     const roots = new Set();
     for (const entry of [...activeRuns.values(), ...backgroundTasks.values()]) {
-      if (typeof entry.workspaceRoot === 'string' && entry.workspaceRoot) roots.add(entry.workspaceRoot);
+      if (entry.workspaceRoot === null) roots.add(null);
+      else if (typeof entry.workspaceRoot === 'string' && entry.workspaceRoot) roots.add(entry.workspaceRoot);
     }
     return roots;
   }
@@ -1959,28 +1967,53 @@ function createChatEngine({
       }
 
       /**
+       * The preferences last read without an error (#1581): a read that
+       * fails falls back on them — never on "nothing is off". At first the
+       * set the run started with.
+       * @type {ChatPreferences}
+       */
+      let lastGoodPrefs = uiPrefs;
+
+      /**
        * Whether a tool is off right now, read afresh (#1581): permissions are
        * evaluated immediately before a call runs, so a tool switched off — or
        * left out of this workspace — while the run went on, or while its card
-       * waited, does not run. `here` says the workspace is why.
+       * waited, does not run. `here` says the workspace is why. For
+       * `load_skill`, a global or system skill left out of this workspace
+       * since the run started is refused too; `message` then says so.
        *
        * @param {string} toolName
-       * @returns {Promise<{ off: boolean, here: boolean }>}
+       * @param {ToolArguments} [args]
+       * @returns {Promise<{ off: boolean, here: boolean, message?: string }>}
        */
-      async function toolOffNow(toolName) {
+      async function toolOffNow(toolName, args) {
         /** @type {ChatPreferences} */
         let prefs;
         try {
           prefs = await preferences.read();
+          lastGoodPrefs = prefs;
         } catch {
-          // Unreadable now: the set the run started with still applies.
-          return { off: false, here: false };
+          // Unreadable now: the last good read decides, at first the run's start.
+          prefs = lastGoodPrefs;
         }
         const names = runDisabledNames(prefs);
         const off = typeof tools.isSwitchedOff === 'function'
           ? tools.isSwitchedOff(toolName, names) === true
           : names.includes(toolName);
-        return { off, here: off && isToolOffHere(prefs, workspaceRoot, toolName, prefs?.mcpServers) };
+        if (off) return { off, here: isToolOffHere(prefs, workspaceRoot, toolName, prefs?.mcpServers) };
+        if (toolName === LOAD_SKILL_TOOL) {
+          const name = typeof args?.name === 'string' ? args.name.trim() : '';
+          const skill = activeSkills.find((entry) => entry?.name === name);
+          const offHere = scopeFor(prefs?.workspaceScopes, workspaceRoot, WORKSPACE_SCOPE_KINDS.SKILLS).off;
+          if (skill && skill.source !== SKILL_SOURCES.WORKSPACE_AGENTS && offHere.includes(name)) {
+            return {
+              off: true,
+              here: true,
+              message: `The skill "${name}" is switched off in this workspace and cannot be loaded here. The user can switch it on for this workspace on its workspace page.`,
+            };
+          }
+        }
+        return { off: false, here: false };
       }
 
       /**
@@ -3834,7 +3867,7 @@ function createChatEngine({
         // basic equipment does not (#552). The current state counts as well,
         // read afresh: a tool off in the run's workspace by now is refused
         // (#1581).
-        const offNow = await toolOffNow(toolName);
+        const offNow = await toolOffNow(toolName, args);
         const toolDisabled = offNow.off || (typeof tools.isSwitchedOff === 'function'
           ? tools.isSwitchedOff(toolName, disabledNames) === true
           : disabledNames.includes(toolName));
@@ -3946,7 +3979,7 @@ function createChatEngine({
               riskClasses,
               mode: policy.mode,
               targets: plan.targets,
-              ...(verdict.reason === PERMISSION_DENIAL_REASONS.TOOL_DISABLED && offNow.here ? { message: TOOL_OFF_HERE_MESSAGE } : {}),
+              ...(verdict.reason === PERMISSION_DENIAL_REASONS.TOOL_DISABLED && offNow.here ? { message: offNow.message || TOOL_OFF_HERE_MESSAGE } : {}),
             });
           }
           // `decideToolPolicy` denies a call without valid classes above; this
@@ -4054,14 +4087,14 @@ function createChatEngine({
           // Evaluated once more immediately before the call runs (#1581): a
           // card may have waited while the tool was switched off, or left out
           // of the run's workspace. The card approved the call, not the tool.
-          const offLate = await toolOffNow(toolName);
+          const offLate = await toolOffNow(toolName, args);
           if (offLate.off) {
             return permissionDenied(entry, {
               reason: PERMISSION_DENIAL_REASONS.TOOL_DISABLED,
               riskClasses,
               mode: policy.mode,
               targets: plan.targets,
-              ...(offLate.here ? { message: TOOL_OFF_HERE_MESSAGE } : {}),
+              ...(offLate.here ? { message: offLate.message || TOOL_OFF_HERE_MESSAGE } : {}),
             });
           }
 

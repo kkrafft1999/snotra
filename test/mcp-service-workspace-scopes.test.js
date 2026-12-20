@@ -101,3 +101,53 @@ test('the listed tools cover every connected server: each run leaves out what it
   const listed = await service.listTools({ workspaceRoot: B });
   assert.deepEqual([...new Set(listed.map((tool) => tool.serverId))].sort(), ['github', 'jira']);
 });
+
+test('a run without a folder keeps the servers that are on by their own switch (#1581)', async (t) => {
+  const scopes = { current: { [B]: { mcpServers: { off: ['github'] } } } };
+  const { service } = makeService(scopes);
+  t.after(() => service.shutdown());
+  service.setServers([server('github')]);
+  await service.listTools({ workspaceRoot: null });
+  assert.equal(stateOf(service, 'github'), MCP_CONNECTION_STATES.READY);
+  // To B, which leaves github out, while a run without a folder still uses it.
+  assert.deepEqual(await service.pruneConnections([B, null]), []);
+  assert.equal(stateOf(service, 'github'), MCP_CONNECTION_STATES.READY);
+  assert.deepEqual(await service.pruneConnections([B]), ['github']);
+});
+
+test('scopes that cannot be read fall back on the last good read, never on each server\'s own switch', async (t) => {
+  const scopes = { current: { [A]: { mcpServers: { off: ['github'] } } } };
+  const children = [];
+  let broken = false;
+  const service = createMcpService({
+    spawn: (command, args, opts) => {
+      const child = childProcess.spawn(command, args, opts);
+      children.push(child);
+      return child;
+    },
+    timeouts: { HANDSHAKE_MS: 4_000, REQUEST_MS: 4_000 },
+    readWorkspaceScopes: async () => {
+      if (broken) throw new Error('EIO');
+      return scopes.current;
+    },
+  });
+  t.after(() => service.shutdown());
+  service.setServers([server('github')]);
+  await assert.rejects(() => service.callTool({ serverId: 'github', name: 'add', args: {} }, { workspaceRoot: A }), /switched off in this workspace/);
+  broken = true;
+  await assert.rejects(
+    () => service.callTool({ serverId: 'github', name: 'add', args: {} }, { workspaceRoot: A }),
+    /switched off in this workspace/,
+    'the block holds while the file cannot be read',
+  );
+});
+
+test('the tools of a server on only for a workspace are marked as off in the base kit', async (t) => {
+  const scopes = { current: { [A]: { mcpServers: { on: ['jira'] } } } };
+  const { service } = makeService(scopes);
+  t.after(() => service.shutdown());
+  service.setServers([server('jira', { enabled: false }), server('github')]);
+  const tools = await service.listTools({ workspaceRoot: A });
+  const marks = Object.fromEntries(tools.map((tool) => [`${tool.serverId}/${tool.name}`, tool.offInBaseKit === true]));
+  assert.deepEqual(marks, { 'jira/echo': true, 'jira/add': true, 'github/echo': false, 'github/add': false });
+});

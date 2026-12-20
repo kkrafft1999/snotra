@@ -1722,8 +1722,9 @@ function createStorageService({
   /**
    * An execution tool newly *Only here* in a workspace (#1581) passes only
    * with a receipt for exactly that root — the same confirmation as the
-   * global switch (#1104). One that was on before, or whose global switch
-   * was already on, needs none.
+   * global switch (#1104). Only one that was on here before needs none — not
+   * even the global switch being on lets one through, since *Only here*
+   * stays when that switch goes off again.
    *
    * @param {UiPrefs} current
    * @param {UiPrefs} next
@@ -1742,7 +1743,7 @@ function createStorageService({
         const pref = Object.prototype.hasOwnProperty.call(EXECUTION_TOOL_PREFS, tool)
           ? EXECUTION_TOOL_PREFS[/** @type {keyof typeof EXECUTION_TOOL_PREFS} */ (tool)]
           : null;
-        if (!pref || before.includes(tool) || current[pref] === true) return true;
+        if (!pref || before.includes(tool)) return true;
         const action = EXECUTION_SWITCHES[pref];
         const entry = (Array.isArray(receipts) ? receipts : []).find((r) => r && r.root === root && r.tool === tool);
         if (entry && confirmationReceipts.redeem(entry.receipt, action, root) === true) return true;

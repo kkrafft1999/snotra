@@ -214,3 +214,82 @@ test('the engine reports the folders its runs work in, for the MCP servers they 
   await run;
   assert.deepEqual([...engine.runningWorkspaceRoots()], []);
 });
+
+test('a run without a folder is reported as null, so its servers stay on a switch (#1581)', async () => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const llm = makeLlm([text('ok')]);
+  const original = llm.streamRound;
+  llm.streamRound = async (args) => { await held; return original(args); };
+  const engine = makeEngine({ llm, tools: makeTools(), prefs: {} });
+  const run = send(engine, null, 'chat-none');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual([...engine.runningWorkspaceRoots()], [null]);
+  release();
+  await run;
+  assert.deepEqual([...engine.runningWorkspaceRoots()], []);
+});
+
+test('preferences that cannot be read fall back on the last good read, never on "nothing is off"', async () => {
+  const state = { mode: 'on' };
+  const llm = makeLlm([toolCall('c1', 'edit_file', { relative_path: 'a.js' }), toolCall('c2', 'edit_file', { relative_path: 'b.js' }), text('done')]);
+  const original = llm.streamRound;
+  llm.streamRound = async (args) => {
+    // Left out after the run started; from the second round on the file is unreadable.
+    state.mode = llm.rounds.length === 0 ? 'off' : 'broken';
+    return original(args);
+  };
+  const tools = makeTools();
+  const engine = createChatEngine({
+    llm,
+    tools,
+    preferences: {
+      async read() {
+        if (state.mode === 'broken') throw new Error('EIO');
+        return state.mode === 'off' ? { workspaceScopes: { [A]: { tools: { off: ['edit_file'] } } } } : {};
+      },
+    },
+    workspacePaths: { resolveRoot: (raw) => (typeof raw === 'string' && raw ? path.resolve(raw) : null), resolveSelection: () => null, basename: (p) => path.basename(p) },
+    toolPolicy: AUTO,
+    sessionGrants: createSessionGrants(),
+    maxToolRounds: 4,
+  });
+  await send(engine, A);
+  assert.deepEqual(tools.executed, [], 'neither call runs: the unreadable read keeps the last good one');
+  assert.equal(llm.rounds.length, 3, 'the run went on to answer both calls');
+  const results = llm.rounds[2].messages.filter((entry) => entry.role === 'tool').map((entry) => JSON.parse(entry.content).reason);
+  assert.deepEqual(results, ['tool_disabled', 'tool_disabled']);
+});
+
+test('load_skill refuses a global skill left out of the folder after the run started', async () => {
+  const prefs = {};
+  const skills = {
+    async getActiveSkills() {
+      return [{ name: 'notes', source: 'global', status: 'available', description: 'Notes', path: '/s/notes', detail: '', body: 'Use notes.' }];
+    },
+  };
+  const llm = makeLlm([toolCall('c1', 'load_skill', { name: 'notes' }), text('done')]);
+  const original = llm.streamRound;
+  llm.streamRound = async (args) => {
+    if (llm.rounds.length === 0) prefs.workspaceScopes = { [A]: { skills: { off: ['notes'] } } };
+    return original(args);
+  };
+  const tools = makeTools({ names: ['load_skill', 'edit_file'] });
+  await send(makeEngine({ llm, tools, prefs, skills }), A);
+  assert.deepEqual(tools.executed, []);
+  assert.equal(toolResult(llm).reason, 'tool_disabled');
+  assert.match(toolResult(llm).message, /skill "notes" is switched off in this workspace/);
+});
+
+test('load_skill still loads a folder skill: its own list decides, not the workspace scope', async () => {
+  const prefs = { workspaceScopes: { [A]: { skills: { off: ['release'] } } } };
+  const skills = {
+    async getActiveSkills() {
+      return [{ name: 'release', source: 'workspace-agents', status: 'available', description: 'Release', path: '/s/release', detail: '', body: 'Ship it.' }];
+    },
+  };
+  const llm = makeLlm([toolCall('c1', 'load_skill', { name: 'release' }), text('done')]);
+  const tools = makeTools({ names: ['load_skill'] });
+  await send(makeEngine({ llm, tools, prefs, skills }), A);
+  assert.notEqual(toolResult(llm)?.reason, 'tool_disabled');
+});

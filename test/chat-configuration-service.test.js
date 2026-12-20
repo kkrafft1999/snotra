@@ -357,3 +357,27 @@ test('each tool, MCP server and skill says where it applies in the described wor
   assert.equal(elsewhere.tools.find((entry) => entry.name === 'find_files').scope, 'off');
   assert.equal(elsewhere.mcpServers.find((entry) => entry.id === 'github').available, true);
 });
+
+test('an essential tool never shows as off in a workspace, whatever is stored (#195, #1581)', async (t) => {
+  const setup = await makeSetup(t);
+  const root = path.resolve(setup.workspace);
+  // The registry leaves the basic equipment out of its offers today; a row
+  // that carries one anyway still says it applies everywhere.
+  const offered = (name) => ({ name, reason: null, setup: null, group: 'files' });
+  const registry = {
+    describeOffers: () => [offered('list_directory'), offered('web_search')],
+    listRiskCatalog: () => [],
+    getDefinition: (name) => ({ essential: name === 'list_directory' }),
+  };
+  const { createChatConfigurationService: create } = require('../src/application/chat/chat-configuration-service');
+  const service = create({
+    skills: setup.skills,
+    toolRegistry: registry,
+    uiPrefsStore: { readUIPrefs: async () => ({ appLocale: 'en', workspaceScopes: { [root]: { tools: { off: ['list_directory', 'web_search'] } } } }) },
+    mcpConfigStore: { readMcpServers: async () => [] },
+  });
+  const config = await service.describe({ workspaceRoot: root });
+  const tool = (name) => config.tools.find((entry) => entry.name === name);
+  assert.equal(tool('list_directory').scope, 'everywhere');
+  assert.equal(tool('web_search').scope, 'offHere');
+});

@@ -21,6 +21,8 @@
  * @property {Record<string, unknown>} inputSchema — JSON Schema vom Server, bis auf die
  *   entfernten `title`-Annotationen unverändert (#185)
  * @property {{ destructiveHint: boolean }} annotations — nur, was die Einstufung verschärfen kann
+ * @property {boolean} [offInBaseKit]  its server is off by its own switch and connected only
+ *   because a workspace adds it (#1581); the settings show it as not available
  */
 
 /**

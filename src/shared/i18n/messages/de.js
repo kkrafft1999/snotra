@@ -2263,6 +2263,8 @@ module.exports = {
   'settings.error.workspaceScope.invalid': 'Diese Änderung geht nicht: Die Anfrage ist unvollständig.',
   'settings.error.workspaceScope.unknownRoot': 'Diesen Arbeitsraum kennt Snotra nicht. Öffne ihn einmal und versuch es dann noch mal.',
   'settings.error.workspaceScope.saveFailed': 'Die Änderung für diesen Arbeitsraum konnte nicht gespeichert werden.',
+  'settings.error.workspaceScope.essential': 'Die Grundausstattung bleibt in jedem Arbeitsraum an und lässt sich hier nicht ausschalten.',
+  'settings.error.workspaceScope.full': 'Snotra merkt sich Einstellungen für höchstens {count} Arbeitsräume. Setz einen zurück, den du nicht mehr nutzt, und versuch es dann noch mal.',
   'settings.error.provider.unknown': 'Unbekannter Anbieter.',
   'settings.error.preset.none': 'Kein Eintrag gewählt.',
   'settings.error.preset.notFound': 'Eintrag nicht gefunden.',

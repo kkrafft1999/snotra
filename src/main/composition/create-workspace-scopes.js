@@ -18,12 +18,13 @@ const { createMcpWorkspaceLifecycle } = require('../services/mcp-workspace-lifec
  * @param {{ refresh: () => Promise<unknown> }} deps.shellSettings
  * @param {{ refresh: () => Promise<unknown> }} deps.pythonSettings
  * @param {{ pruneConnections: (roots: Iterable<string|null>) => Promise<unknown> }} deps.mcpService
- * @param {{ runningWorkspaceRoots: () => Set<string> }} deps.chatEngine
+ * @param {{ runningWorkspaceRoots: () => Set<string|null> }} deps.chatEngine
  * @param {() => void} deps.onChanged
+ * @param {{ getDefinition: (name: string) => { essential?: boolean } | null }} deps.toolRegistry
  */
 function createWorkspaceScopes({
   uiPrefsStore, confirmations, path, workspaceState, workspaceActivation,
-  shellSettings, pythonSettings, mcpService, chatEngine, onChanged,
+  shellSettings, pythonSettings, mcpService, chatEngine, onChanged, toolRegistry,
 }) {
   const mcpLifecycle = createMcpWorkspaceLifecycle({
     mcpService,
@@ -38,6 +39,7 @@ function createWorkspaceScopes({
     executionSettings: { shell_execute: shellSettings, run_python: pythonSettings },
     pruneMcpConnections: () => mcpLifecycle.prune(workspaceState.getActiveWorkspaceRoot()),
     onChanged,
+    isEssentialTool: (name) => toolRegistry.getDefinition(name)?.essential === true,
   });
   return {
     setScope: service.setScope,
