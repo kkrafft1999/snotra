@@ -20,6 +20,7 @@ const { resolveWorkspaceInterpreter, workspaceSettingsFor } = require('../../sha
  * @param {{ isKnownFolder: (root: unknown) => Promise<boolean> }} deps.workspaceActivation
  * @param {{ refresh: () => Promise<unknown> }} deps.shellSettings
  * @param {{ refresh: () => Promise<unknown> }} deps.pythonSettings
+ * @param {{ needsDetectionFor: (wanted: string) => boolean }} deps.pythonInterpreter  the runner, which knows what it detected for
  * @param {{ pruneConnections: (roots: Iterable<string|null>) => Promise<unknown> }} deps.mcpService
  * @param {{ runningWorkspaceRoots: () => Set<string|null> }} deps.chatEngine
  * @param {() => void} deps.onChanged
@@ -29,7 +30,7 @@ const { resolveWorkspaceInterpreter, workspaceSettingsFor } = require('../../sha
  */
 function createWorkspaceScopes({
   uiPrefsStore, confirmations, path, workspaceState, workspaceActivation,
-  shellSettings, pythonSettings, mcpService, chatEngine, onChanged, toolRegistry, llmPresets, llmConfigStore,
+  shellSettings, pythonSettings, pythonInterpreter, mcpService, chatEngine, onChanged, toolRegistry, llmPresets, llmConfigStore,
 }) {
   const mcpLifecycle = createMcpWorkspaceLifecycle({
     mcpService,
@@ -60,12 +61,10 @@ function createWorkspaceScopes({
     pythonSettings,
     onChanged,
   });
-  // The interpreter the last switch left (#1582); `undefined` before the first.
-  /** @type {string|undefined} */
-  let interpreterSeen;
   /**
    * `run_python` offers the interpreter of the folder just opened (#1582):
-   * detected again when it differs from the one before, not on every switch.
+   * detected again when it differs from the one the runner last looked for —
+   * whoever asked, a switch or a settings save — not on every switch.
    *
    * @param {string|null} root
    */
@@ -73,11 +72,7 @@ function createWorkspaceScopes({
     try {
       const resolved = typeof root === 'string' && root ? path.resolve(root) : null;
       const wanted = resolveWorkspaceInterpreter(path, await uiPrefsStore.readUIPrefs(), resolved).path;
-      if (wanted === interpreterSeen) return;
-      const first = interpreterSeen === undefined;
-      interpreterSeen = wanted;
-      // The start detected the global one already; only a folder's own path needs a new look.
-      if (first && !workspaceSettingsFor((await uiPrefsStore.readUIPrefs()).workspaceScopes, resolved).pythonInterpreterPath) return;
+      if (!pythonInterpreter.needsDetectionFor(wanted)) return;
       await pythonSettings.refresh();
     } catch {
       // The next detection — a settings save, the next switch — reads it again.

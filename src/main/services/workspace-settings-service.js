@@ -247,4 +247,50 @@ function createInterpreterOverrideReader({ readUIPrefs, path, getActiveWorkspace
   };
 }
 
-module.exports = { createWorkspaceSettingsService, createInterpreterOverrideReader };
+/**
+ * Every interpreter the settings name (#1582): the global path and each
+ * workspace's own, absolute, as given and by realpath — for the sandbox to
+ * keep unwritable in every run (see `readInterpreterPaths` there). A venv's
+ * `bin/python` is a link; the sandbox closes the folder it sits in, so the
+ * link can neither be replaced nor renamed away, and the folder of what it
+ * points to when that lies somewhere a run may write. A path that does not
+ * exist yet is closed as well: a venv made later is made outside the sandbox.
+ *
+ * Unreadable settings give the last list read rather than none: a guard that
+ * drops out on a read error would open the interpreter to the very next run.
+ *
+ * @param {object} deps
+ * @param {() => Promise<{ workspaceScopes?: unknown, pythonInterpreterPath?: unknown }>} deps.readUIPrefs
+ * @param {Pick<typeof import('path'), 'resolve'|'isAbsolute'>} deps.path
+ * @param {{ realpath: (p: string) => Promise<string> }} deps.fs
+ * @returns {() => Promise<string[]>}
+ */
+function createInterpreterPathsReader({ readUIPrefs, path, fs }) {
+  /** @type {string[]} */
+  let last = [];
+  return async () => {
+    let prefs;
+    try {
+      prefs = await readUIPrefs();
+    } catch {
+      // See above: the last list read keeps the guard up.
+      return last;
+    }
+    const scopes = prefs?.workspaceScopes && typeof prefs.workspaceScopes === 'object' ? prefs.workspaceScopes : {};
+    const configured = [
+      resolveWorkspaceInterpreter(path, prefs, null).path,
+      ...Object.keys(scopes).map((root) => resolveWorkspaceInterpreter(path, prefs, root))
+        .filter((entry) => entry.source === 'workspace').map((entry) => entry.path),
+    ].filter((p) => typeof p === 'string' && path.isAbsolute(p));
+    /** @type {string[]} */
+    const out = [];
+    for (const given of configured) {
+      const real = await fs.realpath(given).catch(() => /* not there (yet): the path as given is guarded */ null);
+      for (const p of [given, real]) if (p && !out.includes(p)) out.push(p);
+    }
+    last = out;
+    return out;
+  };
+}
+
+module.exports = { createWorkspaceSettingsService, createInterpreterOverrideReader, createInterpreterPathsReader };

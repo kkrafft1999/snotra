@@ -84,7 +84,7 @@ const { createExecutionToolSettings, pythonCommandForSandbox } = require('../ser
 const { createLlmPresets } = require('../services/llm-settings');
 const { createSettingsService } = require('../services/settings-service');
 const { createWorkspaceScopes } = require('./create-workspace-scopes');
-const { createInterpreterOverrideReader } = require('../services/workspace-settings-service');
+const { createInterpreterOverrideReader, createInterpreterPathsReader } = require('../services/workspace-settings-service');
 const { createChatHistoryService } = require('../services/chat-history-service');
 const { createUsageReportService } = require('../services/usage-report-service');
 const { createToolPermissionService } = require('../services/tool-permission-service');
@@ -395,6 +395,7 @@ function createCore({
     userDataPath,
     protectedWritePaths: [...globalSkillRoots, ...globalKnowledge],
     readScriptPaths: (workspaceRoot) => programAllowances.scriptPaths(workspaceRoot), // #1418: kept unwritable
+    readInterpreterPaths: createInterpreterPathsReader({ readUIPrefs: () => uiPrefsStore.readUIPrefs(), path, fs }), // #1582: likewise
     readShellPath: async () => (await shellRunnerService.detect()).path || '',
     // run_python's interpreter decides whether pip needs its certifi fallback (decision 2b on #329).
     readPythonCommand: async () => pythonCommandForSandbox(pythonRunnerService),
@@ -761,7 +762,7 @@ function createCore({
     confirmations,
   });
   // Only here / Off here per workspace (#1581), and the MCP servers on a switch.
-  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, shellSettings, pythonSettings, mcpService, chatEngine, toolRegistry, llmPresets, llmConfigStore, onChanged: notifyToolPermissionsChanged }));
+  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, shellSettings, pythonSettings, pythonInterpreter: pythonRunnerService, mcpService, chatEngine, toolRegistry, llmPresets, llmConfigStore, onChanged: notifyToolPermissionsChanged }));
   const chatHistory = createChatHistoryService({
     chatHistoryStore,
     chatAttachments,

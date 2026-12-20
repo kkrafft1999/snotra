@@ -690,6 +690,81 @@ test('an unreadable list of helper scripts closes nothing extra and does not sto
   assert.ok(calls.updateConfig.at(-1).filesystem.denyWrite.length > 0);
 });
 
+// ── Interpreters set in the settings (#1582) ────────────────────────────────
+
+/** The reader create-core hands the sandbox, over fixed settings and links. */
+function interpreterPaths(prefs, links = {}) {
+  const { createInterpreterPathsReader } = require('../src/main/services/workspace-settings-service');
+  return createInterpreterPathsReader({
+    readUIPrefs: async () => {
+      if (prefs === 'unreadable') throw new Error('boom');
+      return prefs;
+    },
+    path,
+    fs: { realpath: async (p) => links[p] || p },
+  });
+}
+
+async function deniedFor(readInterpreterPaths, workspaceRoot) {
+  const { service, calls } = makeService({ deps: { readInterpreterPaths } });
+  const prepared = await service.prepare({ command: 'ls', workspaceRoot, runTmp: '/tmp/snotra-sh-15', commandId: 'p', commandText: 'ls' });
+  prepared.release();
+  return calls.updateConfig.at(-1).filesystem.denyWrite;
+}
+
+test('a workspace\'s own interpreter is closed for writing in a run there: the folder its link sits in', posixOnly, async () => {
+  const prefs = {
+    pythonInterpreterPath: '/usr/bin/python3',
+    workspaceScopes: {
+      '/home/u/a': { settings: { pythonInterpreterPath: './.venv/bin/python' } },
+      '/home/u/b': { settings: { pythonInterpreterPath: './env/bin/python' } },
+    },
+  };
+  // A's link points into the workspace, B's to a Python outside it.
+  const read = interpreterPaths(prefs, {
+    '/home/u/a/.venv/bin/python': '/home/u/a/tools/cpython/bin/python3.12',
+    '/home/u/b/env/bin/python': '/opt/python/bin/python3.12',
+  });
+  const inA = await deniedFor(read, '/home/u/a');
+  assert.equal(inA.includes('/home/u/a/.venv/bin'), true, 'the link can neither be replaced nor renamed away');
+  assert.equal(inA.includes('/home/u/a/tools/cpython/bin'), true, 'nor what it points to, inside the workspace');
+  assert.equal(inA.includes('/home/u/a'), false, 'the open folder itself stays writable');
+  assert.equal(inA.some((p) => p.startsWith('/home/u/b') || p.startsWith('/opt') || p.startsWith('/usr')), false,
+    'what no writable folder holds needs no rule');
+
+  const inB = await deniedFor(read, '/home/u/b');
+  assert.equal(inB.includes('/home/u/b/env/bin'), true);
+  assert.equal(inB.some((p) => p.startsWith('/home/u/a')), false, 'A\'s interpreter is not B\'s business');
+
+  // A folder that holds A, opened as the workspace, could swap A's venv too.
+  const inParent = await deniedFor(read, '/home/u');
+  assert.equal(inParent.includes('/home/u/a/.venv/bin'), true);
+  assert.equal(inParent.includes('/home/u/b/env/bin'), true);
+});
+
+test('an interpreter path not made yet is closed as well, and unreadable settings keep the last list', posixOnly, async () => {
+  const prefs = { workspaceScopes: { '/home/u/a': { settings: { pythonInterpreterPath: './.venv/bin/python' } } } };
+  let current = prefs;
+  const { createInterpreterPathsReader } = require('../src/main/services/workspace-settings-service');
+  const read = createInterpreterPathsReader({
+    readUIPrefs: async () => { if (current === null) throw new Error('boom'); return current; },
+    path,
+    fs: { realpath: async () => { throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' }); } },
+  });
+  assert.deepEqual(await read(), ['/home/u/a/.venv/bin/python']);
+  current = null;
+  assert.deepEqual(await read(), ['/home/u/a/.venv/bin/python'], 'a read error does not open it');
+  assert.equal((await deniedFor(read, '/home/u/a')).includes('/home/u/a/.venv/bin'), true);
+});
+
+test('on macOS the pip check runs inside the sandbox: `-m pip` loads site-packages a run may write', posixOnly, async () => {
+  const { service, calls } = makeService({ deps: { platform: 'darwin', readPythonCommand: async () => '/home/u/a/.venv/bin/python' } });
+  await service.detect();
+  const check = calls.wrap.find((call) => call.command.includes('-m pip --version'));
+  assert.ok(check, 'wrapped like every run');
+  assert.equal(check.command.endsWith('; /home/u/a/.venv/bin/python -m pip --version'), true);
+});
+
 // ── What the sandbox refused (#792) ─────────────────────────────────────────
 
 /** The runtime's violation store as far as the service uses it. */

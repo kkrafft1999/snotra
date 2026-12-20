@@ -99,7 +99,7 @@ function normalizeArgv(raw) {
  * @param {() => string} [deps.randomId]  names the run's temp folder
  * @param {SandboxForSpawn | null} [deps.sandbox]  sandbox service; without it runs are not isolated (#329)
  * @returns {import('../../application/ports/code-execution-port').CodeExecutionPort & {
- *   detect: () => Promise<CodeDescription>, disposeSync: () => void }}
+ *   detect: () => Promise<CodeDescription>, needsDetectionFor: (wanted: unknown) => boolean, disposeSync: () => void }}
  */
 function createPythonRunnerService({
   spawn,
@@ -125,6 +125,8 @@ function createPythonRunnerService({
   // The override `detected` was found for, and what other folders' paths
   // gave (#1582) — asked again on the next detection.
   let detectedFor = /** @type {string|null} */ (null);
+  // The override the latest detection asked about (#1582); null before the first.
+  let askedFor = /** @type {string|null} */ (null);
   /** @type {Map<string, CodeDescription>} */
   const byOverride = new Map();
   // PATH aus dem Shell-Profil, bei der Erkennung ermittelt. Leer heisst:
@@ -141,6 +143,19 @@ function createPythonRunnerService({
   }
 
   /**
+   * Asks a candidate for its version — outside the sandbox (#1582). Safe
+   * because `--version` is answered while the command line is parsed, before
+   * the interpreter reads its `pyvenv.cfg` or loads anything from its
+   * site-packages, and because the sandbox keeps every interpreter set in the
+   * settings unwritable for its runs (`readInterpreterPaths`, like a helper
+   * script in #1418): a run cannot swap a workspace's `./.venv/bin/python`
+   * for a script of its own. The pip check, which does load site-packages,
+   * runs inside the sandbox. What stays: in a folder whose sandbox the user
+   * switched off (#357), or where there is none (Windows), a run can replace
+   * the interpreter, and the next detection starts it with the user's rights.
+   * Such a folder is shown as not isolated, and each run there was approved
+   * with the same rights already.
+   *
    * @param {string} command
    * @param {string[]} args
    * @returns {Promise<{ ok: true, version: string } | { ok: false, error: string | import('../../shared/contracts/message').Message }>}
@@ -187,17 +202,51 @@ function createPythonRunnerService({
    * funktioniert, faellt bewusst NICHT still auf python3 zurueck — sonst liefe
    * das Skript im falschen venv.
    */
-  async function detect() {
+  async function runDetection() {
     // Vor der Suche, nicht waehrenddessen: die Kandidaten sind blosse
     // Programmnamen, ueber den PATH entscheidet sich also, welcher Python
     // ueberhaupt gefunden wird (Issue #111).
     shellPath = String((await readShellPath()) || '').trim();
     const override = overrideOf(await readInterpreterOverride());
+    askedFor = override.path;
     byOverride.clear();
-    detected = await describeFor(override);
+    const found = await describeFor(override);
+    detected = found;
     detectedFor = override.path;
-    byOverride.set(override.path, detected);
-    return detected;
+    return found;
+  }
+
+  // Detections run one after another (#1582): quick folder switches A → B → C
+  // must not let B's slow probe finish last and describe B while C is open.
+  // A detection asked for while another waits shares the waiting one — it
+  // has not read the settings yet, so it reads what the later caller wanted.
+  let detectionChain = /** @type {Promise<unknown>} */ (Promise.resolve());
+  /** @type {Promise<CodeDescription> | null} */
+  let queuedDetection = null;
+  function detect() {
+    if (queuedDetection) return queuedDetection;
+    const mine = detectionChain.then(() => {
+      queuedDetection = null;
+      return runDetection();
+    });
+    queuedDetection = mine;
+    detectionChain = mine.catch(() => { /* the caller hears of it; the next one runs anyway */ });
+    return mine;
+  }
+
+  /**
+   * Whether the open folder's interpreter `wanted` calls for a new detection
+   * (#1582): it is not the one the latest detection asked about, or it is
+   * and nothing was found there — the venv may have been made since. Before
+   * the first detection nothing is needed: that one reads the open folder.
+   *
+   * @param {unknown} wanted  the override path, '' for "find one"
+   */
+  function needsDetectionFor(wanted) {
+    if (askedFor === null) return false;
+    const target = String(wanted || '').trim();
+    if (target !== askedFor) return true;
+    return detectedFor === target && detected.found !== true;
   }
 
   /**
@@ -272,10 +321,17 @@ function createPythonRunnerService({
       // Settings unreadable now: the interpreter detected for the open folder stands.
       return detected;
     }
-    if (override.path === detectedFor) return detected;
+    if (override.path === detectedFor && detected.found) return detected;
     const known = byOverride.get(override.path);
     if (known) return known;
     const found = await describeFor(override);
+    // Nothing found is not kept (#1582): a path set before its venv was made
+    // works once the venv is there, without waiting for the next detection.
+    if (!found.found) return found;
+    if (override.path === detectedFor) {
+      if (!detected.found) detected = found;
+      return found;
+    }
     if (byOverride.size >= MAX_REMEMBERED_INTERPRETERS) byOverride.clear();
     byOverride.set(override.path, found);
     return found;
@@ -414,6 +470,7 @@ function createPythonRunnerService({
 
   return {
     detect,
+    needsDetectionFor,
     describe: () => ({ ...detected }),
     isAvailable: () => detected.found === true,
     run,

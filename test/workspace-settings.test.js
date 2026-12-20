@@ -494,18 +494,46 @@ test('model: choosing in the chat keeps the workspace default as it was', async 
   assert.equal((await settings.activate('second-new-chat')).modelPresetId, 'ws-a-model');
 });
 
-test('a folder switch detects the interpreter again only when the new folder\'s differs', async () => {
+/** A runner whose probes answer from `answers` (path -> version, or null for "not there"). */
+function scriptedRunner({ prefs, active, answers = {}, delays = {} }) {
+  const spawned = [];
+  const service = createPythonRunnerService({
+    spawn: (command) => {
+      spawned.push(command);
+      const answer = Object.prototype.hasOwnProperty.call(answers, command) ? answers[command] : 'Python 3.12.1';
+      if (answer === null) {
+        const child = new EventEmitter();
+        child.stdout = new EventEmitter();
+        child.stderr = new EventEmitter();
+        setImmediate(() => child.emit('error', Object.assign(new Error(`spawn ${command} ENOENT`), { code: 'ENOENT' })));
+        return child;
+      }
+      const child = fakePython(answer);
+      if (delays[command]) {
+        // Hold the answer back: the probe of a slow interpreter.
+        const { emit } = child;
+        child.emit = (...args) => { setTimeout(() => emit.apply(child, args), delays[command]); return true; };
+      }
+      return child;
+    },
+    fs, path, os,
+    readInterpreterOverride: createInterpreterOverrideReader({ readUIPrefs: async () => prefs, path, getActiveWorkspaceRoot: () => active() }),
+    platform: 'darwin',
+  });
+  return { service, spawned };
+}
+
+function scopesWiring({ prefs, active, runner, onRefresh = () => {} }) {
   const { createWorkspaceScopes } = require('../src/main/composition/create-workspace-scopes');
-  const prefs = { workspaceScopes: { [A]: { settings: { pythonInterpreterPath: './.venv/bin/python' } } } };
-  let refreshed = 0;
-  const wiring = createWorkspaceScopes({
-    uiPrefsStore: { readUIPrefs: async () => prefs, updateUIPrefs: async () => prefs },
+  return createWorkspaceScopes({
+    uiPrefsStore: { readUIPrefs: async () => prefs, updateUIPrefs: async (fn) => Object.assign(prefs, fn(prefs)) },
     confirmations: { confirm: async () => ({ confirmed: false }) },
     path,
-    workspaceState: { getActiveWorkspaceRoot: () => A },
-    workspaceActivation: { isKnownFolder: async () => false },
+    workspaceState: { getActiveWorkspaceRoot: () => active() },
+    workspaceActivation: { isKnownFolder: async () => true },
     shellSettings: { refresh: async () => {} },
-    pythonSettings: { refresh: async () => { refreshed += 1; } },
+    pythonSettings: { refresh: async () => { onRefresh(); return runner.detect(); } },
+    pythonInterpreter: runner,
     mcpService: { pruneConnections: async () => {} },
     chatEngine: { runningWorkspaceRoots: () => new Set() },
     toolRegistry: { getDefinition: () => null },
@@ -513,19 +541,114 @@ test('a folder switch detects the interpreter again only when the new folder\'s 
     llmConfigStore: { readLLMConfig: async () => ({}) },
     onChanged: () => {},
   });
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test('a folder switch detects the interpreter again only when the new folder\'s differs', async () => {
+  const prefs = { workspaceScopes: { [A]: { settings: { pythonInterpreterPath: './.venv/bin/python' } } } };
+  let open = B;
+  let refreshed = 0;
+  const { service } = scriptedRunner({ prefs, active: () => open });
+  const wiring = scopesWiring({ prefs, active: () => open, runner: service, onRefresh: () => { refreshed += 1; } });
   wiring.workspaceChanged(B);
   await settle();
-  assert.equal(refreshed, 0, 'the first folder has none of its own: the start\'s detection stands');
+  assert.equal(refreshed, 0, 'before the start\'s detection there is nothing to compare: that one reads the open folder');
+  await service.detect();
+  wiring.workspaceChanged(B);
+  await settle();
+  assert.equal(refreshed, 0, 'B has none of its own: the start\'s detection stands');
+  open = A;
   wiring.workspaceChanged(A);
   await settle();
   assert.equal(refreshed, 1, 'A has its own interpreter');
   wiring.workspaceChanged(A);
   await settle();
   assert.equal(refreshed, 1, 'the same one again: nothing to detect');
+  open = B;
   wiring.workspaceChanged(B);
   await settle();
   assert.equal(refreshed, 2, 'back to the base kit\'s');
+  open = A;
   prefs.workspaceScopes[A].settings.defaultPresetId = 'ws-model';
   assert.equal(await wiring.workspaceDefaultPresetId(), 'ws-model', 'the open folder\'s default model');
+});
+
+test('after a workspace setting changed the interpreter, the next switch compares with that, not with the switch before', async () => {
+  // A and B have no path of their own; A gets one from its page, then B is opened.
+  const prefs = { workspaceScopes: {} };
+  let open = A;
+  const { service } = scriptedRunner({ prefs, active: () => open });
+  const wiring = scopesWiring({ prefs, active: () => open, runner: service });
+  await service.detect();
+  wiring.workspaceChanged(A);
+  await settle();
+  const answer = await wiring.setSetting({ root: A, key: 'pythonInterpreterPath', value: './.venv/bin/python' });
+  assert.equal(answer.ok, true);
+  assert.equal(service.describe().command, path.join(A, '.venv', 'bin', 'python'), 'the open folder\'s new interpreter is detected');
+  open = B;
+  wiring.workspaceChanged(B);
+  await settle();
+  assert.equal(service.describe().source, 'auto', 'B describes its own interpreter, not A\'s venv');
+});
+
+test('an interpreter not there yet is looked for again, not remembered as missing', async () => {
+  const venvA = path.join(A, '.venv', 'bin', 'python');
+  const venvB = path.join(B, '.venv', 'bin', 'python');
+  const prefs = { workspaceScopes: { [A]: { settings: { pythonInterpreterPath: './.venv/bin/python' } }, [B]: { settings: { pythonInterpreterPath: './.venv/bin/python' } } } };
+  const answers = { [venvA]: null, [venvB]: null };
+  const { service, spawned } = scriptedRunner({ prefs, active: () => A, answers });
+  assert.equal((await service.detect()).found, false);
+  assert.equal(service.isAvailable(), false);
+  assert.equal(service.needsDetectionFor(venvA), true, 'the same path that found nothing: a switch back looks again');
+
+  // A run in B, whose venv is not made yet, is refused; once it exists the next run starts it.
+  assert.match((await service.run({ code: 'print(1)', workspaceRoot: B })).error, /No Python 3/);
+  answers[venvB] = 'Python 3.12.1';
+  let before = spawned.length;
+  assert.equal((await service.run({ code: 'print(1)', workspaceRoot: B, cwd: os.tmpdir() })).error, undefined);
+  assert.deepEqual(spawned.slice(before), [venvB, venvB], 'probed again, then run');
+
+  // The open folder's venv made later: a run there finds it and the detection takes it over.
+  answers[venvA] = 'Python 3.12.1';
+  before = spawned.length;
+  assert.equal((await service.run({ code: 'print(1)', workspaceRoot: A, cwd: os.tmpdir() })).error, undefined);
+  assert.deepEqual(spawned.slice(before), [venvA, venvA]);
+  assert.equal(service.isAvailable(), true);
+  assert.equal(service.needsDetectionFor(venvA), false);
+});
+
+test('quick switches A → B → C: the last folder\'s detection is the one that stays', async () => {
+  const own = (root) => path.join(root, '.venv', 'bin', 'python');
+  const C = path.resolve('/work/c');
+  const prefs = { workspaceScopes: Object.fromEntries([A, B, C].map((root) => [root, { settings: { pythonInterpreterPath: own(root) } }])) };
+  let open = A;
+  const { service } = scriptedRunner({ prefs, active: () => open, delays: { [own(B)]: 60 } });
+  await service.detect();
+  open = B;
+  const slow = service.detect();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  open = C;
+  const last = service.detect();
+  assert.equal(service.detect(), last, 'a detection asked for while one waits shares the waiting one');
+  await Promise.all([slow, last]);
+  assert.equal(service.describe().command, own(C), 'B\'s slow probe does not overwrite C\'s');
+  assert.equal(service.needsDetectionFor(own(C)), false);
+});
+
+test('a run that outlived a folder switch keeps its own folder\'s interpreter', async () => {
+  const prefs = {
+    pythonInterpreterPath: '/usr/bin/python3',
+    workspaceScopes: { [B]: { settings: { pythonInterpreterPath: './.venv/bin/python' } } },
+  };
+  const { service, spawned } = scriptedRunner({ prefs, active: () => A });
+  await service.detect();
+  assert.equal(service.describe().command, '/usr/bin/python3', 'A, the open folder, has the base kit\'s');
+  const before = spawned.length;
+  assert.equal((await service.run({ code: 'print(1)', workspaceRoot: B, cwd: os.tmpdir() })).error, undefined);
+  assert.equal(spawned.at(-1), path.join(B, '.venv', 'bin', 'python'), 'the run in B starts B\'s venv');
+  assert.equal((await service.run({ code: 'print(1)', workspaceRoot: A, cwd: os.tmpdir() })).error, undefined);
+  assert.equal(spawned.at(-1), '/usr/bin/python3', 'a run in A the open folder\'s');
+  assert.equal(spawned.length - before, 3, 'B\'s interpreter was probed once, A\'s not again');
+  assert.equal(service.describe().command, '/usr/bin/python3', 'the open folder\'s detection is untouched');
 });

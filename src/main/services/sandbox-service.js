@@ -594,6 +594,9 @@ function createLiveRun({ key, domains = [], onNetworkAsk = null, readOutput = nu
  * @param {string[]} [deps.protectedWritePaths]  folders a run may never write (#548, #650)
  * @param {(workspaceRoot: string) => Promise<string[]>} [deps.readScriptPaths]
  *   the helper scripts with an allowance in a workspace (#1418), kept unwritable for every run
+ * @param {() => Promise<string[]>} [deps.readInterpreterPaths]
+ *   every Python interpreter set in the settings, each workspace's own included (#1582), kept
+ *   unwritable like a helper script: Snotra starts it outside the sandbox to ask its version
  * @param {string} [deps.sshProxyScript]  the SSH tunnel helper (#932)
  * @param {string} [deps.sshRelayScript]  the SSH relay's launcher, Linux (#1155)
  * @param {string} [deps.sshRelayClientScript]  git's SSH command for the relay, Linux (#1155)
@@ -621,6 +624,7 @@ function createSandboxService({
    */
   protectedWritePaths = [],
   readScriptPaths = async () => [],
+  readInterpreterPaths = async () => [],
   /** The SSH tunnel helper (#932); unpacked next to app.asar in a build, see package.json. */
   sshProxyScript = path.join(__dirname, SSH_PROXY_SCRIPT),
   /** The SSH relay (#1155); unpacked next to app.asar in a build, like the tunnel helper. */
@@ -1013,19 +1017,38 @@ function createSandboxService({
     return shellPath ? { ...env, PATH: shellPath } : env;
   }
 
-  /** pip version of the interpreter the tools will use — macOS only. */
+  /**
+   * pip version of the interpreter the tools will use — macOS only. Asked
+   * inside the sandbox, after the self-test (#1582): `-m pip` starts the
+   * interpreter with its site-packages, whose `.pth` files run code, and a
+   * workspace's own interpreter keeps its site-packages where every sandboxed
+   * run may write.
+   */
   async function detectPipLegacyCerts() {
     if (platform !== 'darwin') return false;
+    let dir = '';
     try {
       const python = String((await readPythonCommand()) || '').trim() || 'python3';
-      const result = await spawnAndWait(python, ['-m', 'pip', '--version'], {
-        cwd: os.homedir(),
-        childEnv: await shellEnv(),
-        timeoutMs: LIMITS.PIP_PROBE_TIMEOUT_MS,
+      dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-pip-check-'));
+      const prepared = await prepare({
+        command: quoteArgv([python, '-m', 'pip', '--version']), runTmp: dir, allowedDomains: [], skipDetect: true,
       });
-      return result.code === 0 && needsLegacyCerts(parsePipVersion(result.out));
+      if (!prepared) return false;
+      try {
+        const result = await spawnAndWait(prepared.command, prepared.args, {
+          cwd: dir,
+          childEnv: { ...(await shellEnv()), ...prepared.env },
+          timeoutMs: LIMITS.PIP_PROBE_TIMEOUT_MS,
+        });
+        return result.code === 0 && needsLegacyCerts(parsePipVersion(result.out));
+      } finally {
+        prepared.release();
+      }
     } catch {
+      // No answer is an answer: pip keeps its own certificates.
       return false;
+    } finally {
+      if (dir) await fs.rm(dir, { recursive: true, force: true }).catch(() => { /* a leftover temp folder, nothing more */ });
     }
   }
 
@@ -1192,7 +1215,15 @@ function createSandboxService({
     const manager = runtime.SandboxManager;
     await makeGrantedFolders(grants);
     // Unreadable allowances grant nothing, so there is no script to guard either.
-    const scriptPaths = await readScriptPaths(workspaceRoot).catch(() => /* see above */ []);
+    // The interpreters set in the settings (#1582) are guarded the same way, in
+    // every run whose writable folders hold one — the open folder's own, and
+    // another workspace's inside a parent folder opened as the workspace: the
+    // runner asks them for their version outside the sandbox, on a folder
+    // switch, a settings save or the next start.
+    const scriptPaths = [
+      ...await readScriptPaths(workspaceRoot).catch(() => /* see above */ []),
+      ...await readInterpreterPaths().catch(() => /* the reader keeps its last list */ []),
+    ];
     const config = buildConfig({
       workspaceRoot, runTmp, allowedDomains: domains, extraWritePaths, extraReadPaths, weakerNetworkIsolation, grants, scriptPaths,
     });
