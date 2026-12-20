@@ -20,7 +20,9 @@ A folder you opened before is listed under *recently opened* on the welcome page
 
 To switch later, click the name of the folder at the top of the sidebar. The menu lists the folders you opened recently; pick one, or choose *Open folder…* for a new one.
 
-![The top left of the window with the folder menu open: under "Recently opened folders" the folder garden-planner with its path, below it "Open folder…".](screenshots/switch-folder.webp)
+[since 1.41] Next to each folder the menu says whether its workspace is ready: *ready*, or *1 missing* when something set up for it does not work on this computer — its [workspace page](../../workspace/workspace-page/) lists what. A folder that was moved or deleted says *Folder missing*.
+
+![The top left of the window with the folder menu open: under "Recently opened folders" the folder garden-planner marked ready and the folder old-project marked Folder missing, each with its path, below them "Open folder…" and "Workspace page".](screenshots/switch-folder.webp)
 
 ## What happens
 
@@ -43,4 +45,5 @@ To answer, Snotra reads files in the folder by itself. Before it changes, create
 
 - **The file tree stays empty.** The folder is empty, or holds only hidden files. Show them with `Cmd+Shift+.` / `Ctrl+Shift+.`.
 - **The send button stays disabled.** No model is connected yet: see [Connect a model](../connect-a-model/).
+- **A folder says *Folder missing*.** It is no longer where it was: moved, renamed, deleted, or on a drive that is not connected. It cannot be opened from the list. Once it is back, it opens again; if it has moved for good, open it with *Open folder…* at its new place and remove the old entry.
 - **The menu lists a folder you no longer need.** Move to it with the arrow keys and press `Delete` or `Backspace` to remove it from the list. The folder itself stays untouched.

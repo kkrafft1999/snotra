@@ -58,6 +58,13 @@ module.exports = {
   'sidebar.history.empty': 'Noch keine zuletzt geöffneten Ordner.',
   'sidebar.history.remove': 'Aus Verlauf entfernen',
   'sidebar.history.remove.label': '{name} aus dem Verlauf entfernen',
+  // Whether a workspace in the switcher is ready (#1579).
+  'sidebar.history.ready': 'bereit',
+  'sidebar.history.missing.one': '{count} fehlt',
+  'sidebar.history.missing.other': '{count} fehlen',
+  'sidebar.history.missing.title': 'Etwas, das für diesen Arbeitsraum eingerichtet ist, funktioniert auf diesem Computer nicht. Seine Raumseite zeigt, was.',
+  'sidebar.history.folderMissing': 'Ordner fehlt',
+  'sidebar.history.folderMissing.title': 'Dieser Ordner ist nicht mehr dort, wo er war. Entferne ihn aus der Liste oder öffne ihn wieder, sobald er zurück ist.',
   'sidebar.history.removeHint': 'Mit Entf oder der Rücktaste entfernst du den Ordner aus dem Verlauf.',
   'tree.label': 'Dateien',
   'tree.reference': 'Im Chat referenzieren',

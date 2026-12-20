@@ -773,17 +773,48 @@ test('removeFolderFromHistory drops one entry and returns the remaining list', a
   await fs.mkdir(b);
   await workspaceActivation.activateChosenFolder(a);
   await workspaceActivation.activateChosenFolder(b);
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY), { paths: [b, a] });
+  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY), { paths: [b, a], entries: [{ path: b, missing: false }, { path: a, missing: false }] });
 
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a), { ok: true, paths: [b] });
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY), { paths: [b] });
+  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a), { ok: true, paths: [b], entries: [{ path: b, missing: false }] });
+  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY), { paths: [b], entries: [{ path: b, missing: false }] });
 
   // Unbekannter Eintrag: ok=false, Liste unverändert.
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a), { ok: false, paths: [b] });
+  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a), { ok: false, paths: [b], entries: [{ path: b, missing: false }] });
 
   // Der aktuell geöffnete Ordner darf aus dem Verlauf, bleibt aber last folder.
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, b), { ok: true, paths: [] });
+  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, b), { ok: true, paths: [], entries: [] });
   assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_LAST_FOLDER), { folderPath: b });
+});
+
+test('a folder that has gone stays in the history, marked as missing (#1579)', async (t) => {
+  const { ipcMain, workspaceActivation } = await setupHandlers(t);
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-ws-'));
+  t.after(() => removeTempDir(base));
+  const a = path.join(base, 'a');
+  const b = path.join(base, 'b');
+  await fs.mkdir(a);
+  await fs.mkdir(b);
+  await workspaceActivation.activateChosenFolder(a);
+  await workspaceActivation.activateChosenFolder(b);
+  await removeTempDir(a);
+
+  const expected = { paths: [b], entries: [{ path: b, missing: false }, { path: a, missing: true }] };
+  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY), expected);
+  // Read twice: the first read does not drop it either.
+  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY), expected);
+
+  // A gone folder cannot be activated, but it can be removed.
+  assert.equal((await ipcMain.invoke(REQ.SETTINGS_ACTIVATE_FOLDER, a)).ok, false);
+  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a), {
+    ok: true,
+    paths: [b],
+    entries: [{ path: b, missing: false }],
+  });
+
+  // Back on the disk, it is a folder of the history like any other.
+  await fs.mkdir(a);
+  await workspaceActivation.activateChosenFolder(a);
+  assert.deepEqual((await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY)).paths, [a, b]);
 });
 
 test('getSkillCatalog reicht die gespeicherte Auswahl an den Skill-Service durch', async (t) => {
@@ -899,6 +930,7 @@ test('activateFolder akzeptiert den letzten Ordner auch ohne Verlaufseintrag (#6
   assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, dir), {
     ok: true,
     paths: [],
+    entries: [],
   });
 
   const res = await ipcMain.invoke(REQ.SETTINGS_ACTIVATE_FOLDER, dir);

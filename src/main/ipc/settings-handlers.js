@@ -133,17 +133,21 @@ function registerSettingsHandlers({
     return { ...createSettingsOk(), folderPath: activated };
   });
 
-  ipcMain.handle(REQ.SETTINGS_GET_FOLDER_HISTORY, async () => {
-    const paths = await workspaceFolderStore.getValidatedFolderHistory();
-    return { paths };
-  });
+  // `paths`: the folders that are there, for the welcome screen. `entries`:
+  // the whole history in its order, a folder that has gone marked as missing,
+  // for the switcher (#1579).
+  async function folderHistory() {
+    const entries = await workspaceFolderStore.getFolderHistoryEntries();
+    return { paths: entries.filter((entry) => !entry.missing).map((entry) => entry.path), entries };
+  }
+
+  ipcMain.handle(REQ.SETTINGS_GET_FOLDER_HISTORY, async () => folderHistory());
 
   // Liefert die bereinigte Liste gleich mit, damit der Renderer Menü und
   // Welcome-Chips ohne zweiten Roundtrip neu zeichnen kann.
   ipcMain.handle(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, async (_event, folderPath) => {
     const removed = await workspaceFolderStore.removeFolderFromHistory(folderPath);
-    const paths = await workspaceFolderStore.getValidatedFolderHistory();
-    return { ok: removed === true, paths };
+    return { ok: removed === true, ...(await folderHistory()) };
   });
 
   ipcMain.handle(REQ.SETTINGS_GET_UI_PREFS, async () => uiPrefsStore.readUIPrefs());

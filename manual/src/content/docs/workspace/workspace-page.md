@@ -40,6 +40,8 @@ Every row says where it applies and what state it is in:
 - ***Only here*** — it belongs to this workspace: what you allowed *for this workspace*, the sandbox setting, the default mode, and the skills, rules, memory and `AGENTS.md` inside the folder.
 - **The state** — *on*, *off*, *ready*, *not installed*, *key missing*, *connected* and the like. *1 of 2 on* means some tools of a group are switched off.
 
+The folder menu at the top of the file tree counts the same top lines for every folder you opened: *ready* when there are none, *1 missing* when there is one — see [Open a folder](../../getting-started/open-a-folder/).
+
 The page only shows; it changes nothing. It reads the settings again when you switch folders, when a permission or a skill changes, and when you switch the language. Opening a file in the tree takes its place, and `‹` in the header goes back to the file the page replaced.
 
 ## If it doesn't work

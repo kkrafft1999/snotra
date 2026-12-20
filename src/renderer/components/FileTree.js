@@ -39,6 +39,7 @@ import { initTreeFilter } from './TreeFilter.js';
 import { initTreeActionsMenu } from './TreeActionsMenu.js';
 import { initWorkspaceHeader } from './WorkspaceHeader.js';
 import { pickFolderReadme } from '../utils/startupLayout.js';
+import { workspaceStateBadge } from './WorkspacePage.js';
 import contracts from '../generated/contracts.js';
 
 // What a quick start chip writes into the chat is the user's own message, so it
@@ -78,6 +79,9 @@ export function initFileTree(deps) {
     // The workspace page (#1579), shown in the content pane; app.js hands in
     // the one that knows the settings. Without one the menu has no entry.
     workspacePage = null,
+    // Whether each workspace in the switcher is ready (#1579); app.js hands
+    // in the reader. Without one the entries carry no readiness line.
+    workspaceReadiness = null,
   } = deps;
 
   const treeContainer = document.getElementById('tree-container');
@@ -396,12 +400,72 @@ export function initFileTree(deps) {
     return true;
   }
 
+  /**
+   * The switcher's entries from main's answer: the whole history with the
+   * folders that have gone (#1579), or — from an older answer — the folders
+   * that are there.
+   */
+  function historyEntriesOf(answer) {
+    if (Array.isArray(answer?.entries)) {
+      return answer.entries
+        .filter((entry) => typeof entry?.path === 'string' && entry.path)
+        .map((entry) => ({ path: entry.path, missing: entry.missing === true }));
+    }
+    return (Array.isArray(answer?.paths) ? answer.paths : []).map((path) => ({ path, missing: false }));
+  }
+
   async function refreshFolderHistory() {
+    let entries = [];
     try {
-      const { paths } = await api.getFolderHistory();
-      renderFolderHistory(Array.isArray(paths) ? paths : []);
+      entries = historyEntriesOf(await api.getFolderHistory());
     } catch {
-      renderFolderHistory([]);
+      entries = [];
+    }
+    renderFolderHistory(entries);
+    refreshReadiness(entries).catch((err) => console.warn('[tree] the readiness of the workspaces could not be shown:', err?.message ?? err));
+  }
+
+  // Readiness per workspace (#1579): what the workspace pages would list on
+  // top, counted. Read again each time the menu is filled from main; a redraw
+  // in between — a removed entry, a language switch — shows what was read.
+  /** @type {Map<string, number>} */
+  let readiness = new Map();
+  let readinessTicket = 0;
+
+  async function refreshReadiness(entries) {
+    if (!workspaceReadiness) return;
+    const mine = ++readinessTicket;
+    let counts = null;
+    try {
+      counts = await workspaceReadiness.read(entries.filter((entry) => !entry.missing).map((entry) => entry.path));
+    } catch (err) {
+      console.warn('[tree] the readiness of the workspaces could not be read:', err?.message ?? err);
+    }
+    if (mine !== readinessTicket) return;
+    readiness = counts instanceof Map ? counts : new Map();
+    for (const row of folderHistoryMenu.querySelectorAll('.folder-history-item[data-path]')) {
+      fillReadiness(row);
+    }
+  }
+
+  /** The readiness line of one entry, from what was read last. */
+  function fillReadiness(row) {
+    const slot = row.querySelector('.folder-history-status');
+    if (!slot) return;
+    slot.replaceChildren();
+    slot.removeAttribute('title');
+    if (row.dataset.missing === 'true') {
+      slot.append(workspaceStateBadge('attention', t('sidebar.history.folderMissing')));
+      slot.title = t('sidebar.history.folderMissing.title');
+      return;
+    }
+    const count = readiness.get(row.dataset.path);
+    if (typeof count !== 'number') return;
+    if (count === 0) {
+      slot.append(workspaceStateBadge('on', t('sidebar.history.ready')));
+    } else {
+      slot.append(workspaceStateBadge('attention', tPlural('sidebar.history.missing', count)));
+      slot.title = t('sidebar.history.missing.title');
     }
   }
 
@@ -426,14 +490,14 @@ export function initFileTree(deps) {
    * A redraw of the open menu — a language switch, a removed entry — keeps
    * the focus on the entry it was on (#638).
    */
-  function renderFolderHistory(paths) {
+  function renderFolderHistory(entries) {
     const focused = folderHistoryMenu.contains(document.activeElement)
       ? document.activeElement.closest('[role="menuitem"]')
       : null;
     const focusedKey = focused?.dataset.path ?? focused?.dataset.action ?? null;
     folderHistoryRebuilding = true;
     try {
-      fillFolderHistory(paths);
+      fillFolderHistory(entries);
     } finally {
       folderHistoryRebuilding = false;
     }
@@ -445,7 +509,7 @@ export function initFileTree(deps) {
     restored?.focus();
   }
 
-  function fillFolderHistory(paths) {
+  function fillFolderHistory(entries) {
     folderHistoryMenu.innerHTML = '';
     // Seen, not read out: the menu is named by its button.
     const heading = document.createElement('div');
@@ -453,7 +517,7 @@ export function initFileTree(deps) {
     heading.setAttribute('aria-hidden', 'true');
     heading.textContent = t('sidebar.recentFolders');
     folderHistoryMenu.appendChild(heading);
-    fillFolderHistoryEntries(paths);
+    fillFolderHistoryEntries(entries);
     folderHistoryMenu.appendChild(openFolderEntry());
     if (workspacePage && appStore.rootPath) folderHistoryMenu.appendChild(workspacePageEntry());
   }
@@ -533,8 +597,8 @@ export function initFileTree(deps) {
     return fragment;
   }
 
-  function fillFolderHistoryEntries(paths) {
-    if (!paths.length) {
+  function fillFolderHistoryEntries(entries) {
+    if (!entries.length) {
       // An entry that cannot be chosen, not a bare text: a menu holds menu
       // items only, and the focus has somewhere to go when it opens (#638).
       const empty = document.createElement('div');
@@ -545,7 +609,7 @@ export function initFileTree(deps) {
       folderHistoryMenu.appendChild(empty);
       return;
     }
-    paths.forEach((p, index) => {
+    entries.forEach(({ path: p, missing }, index) => {
       const displayName = basenameOf(p);
 
       // Kein <button> mehr: Der Entfernen-Button (Issue #57) läge sonst in
@@ -557,6 +621,12 @@ export function initFileTree(deps) {
       row.tabIndex = -1;
       row.title = p;
       row.dataset.path = p;
+      // A folder that has gone (#1579) cannot be opened; it can be removed.
+      if (missing) {
+        row.dataset.missing = 'true';
+        row.classList.add('folder-history-item--missing');
+        row.setAttribute('aria-disabled', 'true');
+      }
 
       const main = document.createElement('span');
       main.className = 'folder-history-item-main';
@@ -570,10 +640,20 @@ export function initFileTree(deps) {
 
       // Named by folder and path alone: from the content, the label of the
       // remove button ran into it (#638). Delete is announced as a hint.
-      row.setAttribute('aria-labelledby', `${name.id} ${sub.id}`);
+      // Its readiness is part of the name: "ready", "1 missing" (#1579).
+      const status = document.createElement('span');
+      status.className = 'folder-history-status';
+      status.id = `folder-history-${index}-status`;
+      row.setAttribute('aria-labelledby', `${name.id} ${sub.id} ${status.id}`);
       row.setAttribute('aria-describedby', 'folder-history-hint');
 
-      main.appendChild(name);
+      // Name and readiness share the first line; the path keeps the whole
+      // width below, where it is the longer of the two (#1579).
+      const top = document.createElement('span');
+      top.className = 'folder-history-item-top';
+      top.appendChild(name);
+      top.appendChild(status);
+      main.appendChild(top);
       main.appendChild(sub);
 
       const remove = document.createElement('button');
@@ -588,8 +668,10 @@ export function initFileTree(deps) {
 
       row.appendChild(main);
       row.appendChild(remove);
+      fillReadiness(row);
 
       const openThis = () => {
+        if (missing) return;
         // The entry goes away with the menu; the focus goes back to its
         // button, as after a choice in the model menu (#583, #638).
         closeFolderHistoryMenu({ focusButton: true });
@@ -627,16 +709,16 @@ export function initFileTree(deps) {
     const neighbour = [row?.nextElementSibling, row?.previousElementSibling].find(isEntry) || null;
     const neighbourPath = neighbour?.dataset.path || null;
 
-    let paths = null;
+    let answer = null;
     try {
       const res = await api.removeFolderFromHistory(folderPath);
-      if (Array.isArray(res?.paths)) paths = res.paths;
+      if (Array.isArray(res?.paths)) answer = res;
     } catch {
       /* Fallback: unten komplett neu laden */
     }
-    if (paths) {
-      renderFolderHistory(paths);
-      renderWelcomeRecent(paths);
+    if (answer) {
+      renderFolderHistory(historyEntriesOf(answer));
+      renderWelcomeRecent(answer.paths);
     } else {
       await refreshFolderHistory();
       refreshWelcomeRecent();

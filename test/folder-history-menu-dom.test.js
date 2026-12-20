@@ -18,7 +18,7 @@ const POSIX = '/Users/k/snotra';
 const WINDOWS = 'C:\\Users\\x\\repo';
 const UNC = '\\\\server\\share\\repo';
 
-async function setup(t, { paths = [POSIX, WINDOWS, UNC], chosenFolder = null } = {}) {
+async function setup(t, { paths = [POSIX, WINDOWS, UNC], chosenFolder = null, gone = [], workspaceReadiness = null } = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const { initFileTree } = await importRenderer('components', 'FileTree.js');
@@ -29,20 +29,30 @@ async function setup(t, { paths = [POSIX, WINDOWS, UNC], chosenFolder = null } =
 
   let history = [...paths];
   const removed = [];
+  const activated = [];
   const dialogs = [];
+  // The answer of main since #1579: the folders that are there, and the whole
+  // history with the gone ones marked.
+  const answer = () => ({
+    paths: history.filter((h) => !gone.includes(h)),
+    entries: history.map((h) => ({ path: h, missing: gone.includes(h) })),
+  });
   const revealed = [];
   const tree = initFileTree({
     api: {
-      activateFolder: async () => ({ ok: true }),
+      activateFolder: async (p) => {
+        activated.push(p);
+        return { ok: true };
+      },
       openFolder: async () => {
         dialogs.push('openFolder');
         return chosenFolder;
       },
-      getFolderHistory: async () => ({ paths: [...history] }),
+      getFolderHistory: async () => answer(),
       removeFolderFromHistory: async (p) => {
         removed.push(p);
         history = history.filter((h) => h !== p);
-        return { paths: [...history] };
+        return answer();
       },
       readDirectory: async () => ({ entries: [], hidden: 0 }),
       onFsTreeChanged: () => () => {},
@@ -56,6 +66,7 @@ async function setup(t, { paths = [POSIX, WINDOWS, UNC], chosenFolder = null } =
     activeProviderConfigured: () => true,
     revealSidebar: () => revealed.push('sidebar'),
     revealChatPanel: () => revealed.push('chat'),
+    workspaceReadiness,
   });
   await flush();
 
@@ -69,6 +80,7 @@ async function setup(t, { paths = [POSIX, WINDOWS, UNC], chosenFolder = null } =
     tree,
     appStore,
     removed,
+    activated,
     dialogs,
     revealed,
     button,
@@ -96,6 +108,7 @@ function labelledName(document, el) {
     .split(/\s+/)
     .filter(Boolean)
     .map((id) => document.getElementById(id)?.textContent ?? '')
+    .filter(Boolean)
     .join(' ');
 }
 
@@ -373,4 +386,74 @@ test('a folder the phone asks for opens as from the menu, and the window answers
     { requestId: 'r2', outcome: 'refused' },
   ]);
   assert.equal(appStore.rootPath, POSIX);
+});
+
+// ── Readiness per workspace (#1579) ─────────────────────────────────────
+
+/** A reader that answers with `counts` and remembers what it was asked. */
+function readinessOf(counts) {
+  const asked = [];
+  return {
+    asked,
+    async read(roots) {
+      asked.push([...roots]);
+      return new Map(Object.entries(counts).filter(([root]) => roots.includes(root)));
+    },
+  };
+}
+
+const statusText = (row) => row.querySelector('.folder-history-status').textContent;
+
+test('each workspace says whether it is ready, and the line is part of its name (#1579)', async (t) => {
+  const readiness = readinessOf({ [POSIX]: 0, [WINDOWS]: 1, [UNC]: 3 });
+  const { document, items, open } = await setup(t, { workspaceReadiness: readiness });
+  await open();
+  await flush();
+  const [posix, windows, unc] = items();
+  assert.equal(statusText(posix), 'ready');
+  assert.equal(statusText(windows), '1 missing');
+  assert.equal(statusText(unc), '3 missing');
+  assert.equal(labelledName(document, windows), `repo ${WINDOWS} 1 missing`);
+  assert.match(windows.querySelector('.folder-history-status').title, /workspace page/);
+  assert.equal(posix.querySelector('.ws-state--on') !== null, true, 'ready carries the check of the page');
+  assert.deepEqual(readiness.asked, [[POSIX, WINDOWS, UNC]]);
+});
+
+test('a reader that does not answer leaves the line empty instead of claiming ready (#1579)', async (t) => {
+  const { items, open } = await setup(t, { workspaceReadiness: { read: async () => null } });
+  await open();
+  await flush();
+  for (const row of items().filter((el) => el.dataset.path)) {
+    assert.equal(statusText(row), '');
+  }
+});
+
+test('a folder that has gone says so, cannot be opened and can be removed (#1579)', async (t) => {
+  const readiness = readinessOf({ [POSIX]: 0, [UNC]: 0 });
+  const { document, items, open, key, activated, removed, menu } = await setup(t, {
+    gone: [WINDOWS],
+    workspaceReadiness: readiness,
+  });
+  await open();
+  await flush();
+  const gone = items()[1];
+  assert.equal(gone.dataset.path, WINDOWS);
+  assert.equal(statusText(gone), 'Folder missing');
+  assert.equal(gone.getAttribute('aria-disabled'), 'true');
+  assert.deepEqual(readiness.asked, [[POSIX, UNC]], 'a gone folder is not asked about');
+
+  gone.click();
+  key(gone, 'Enter');
+  await flush();
+  assert.deepEqual(activated, [], 'nothing opens');
+  assert.equal(menu.classList.contains('hidden'), false, 'the menu stays open');
+
+  gone.focus();
+  key(gone, 'Delete');
+  await flush();
+  assert.deepEqual(removed, [WINDOWS]);
+  assert.equal(items().some((el) => el.dataset.path === WINDOWS), false);
+  // What was read stays on the others while the menu is redrawn.
+  assert.equal(statusText(items()[0]), 'ready');
+  assert.equal(document.activeElement?.dataset?.path, UNC);
 });

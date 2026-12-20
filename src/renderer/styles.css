@@ -531,6 +531,45 @@ summary:focus-visible,
   transform: scale(0.97);
 }
 
+/* Name and readiness on the first line of an entry (#1579): the name gives
+   way, the state badge of the workspace page keeps its words. */
+.folder-history-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.folder-history-item-top .folder-history-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.folder-history-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.folder-history-status:empty {
+  display: none;
+}
+
+/* A folder that has gone (#1579) cannot be opened; it can be removed. */
+.folder-history-item--missing {
+  cursor: default;
+}
+
+.folder-history-item--missing .folder-history-name {
+  color: var(--text-muted);
+}
+
+.folder-history-item--missing:hover .folder-history-name,
+.folder-history-item--missing:focus-visible .folder-history-name {
+  color: var(--text-muted-strong);
+}
+
 .folder-history-item .folder-history-name {
   font-weight: 500;
   white-space: nowrap;

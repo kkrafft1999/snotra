@@ -1876,32 +1876,33 @@ function createStorageService({
     return removed;
   }
 
-  async function getValidatedFolderHistory() {
+  /**
+   * The history in its order, each entry with whether its folder is gone
+   * (#1579). A folder that has gone stays in the list: the switcher shows it
+   * as *folder missing* until the user removes it, and a drive or a synced
+   * folder that is only away for a while comes back with it. Until #1579 the
+   * history dropped such a folder the first time it was read.
+   *
+   * @returns {Promise<Array<{ path: string, missing: boolean }>>}
+   */
+  async function getFolderHistoryEntries() {
     const list = await readFolderHistoryRaw();
     const out = [];
-    const gone = new Set();
     for (const p of list) {
+      let missing = true;
       try {
-        const st = await fs.stat(p);
-        if (st.isDirectory()) {
-          out.push(p);
-        } else {
-          gone.add(p);
-        }
+        missing = !(await fs.stat(p)).isDirectory();
       } catch {
-        gone.add(p);
+        missing = true;
       }
-    }
-    // Drop only what was found gone, from the list as it is now — a folder
-    // opened meanwhile stays (#562).
-    if (gone.size > 0) {
-      try {
-        await updateFolderHistory((current) => current.filter((p) => !gone.has(p)));
-      } catch (error) {
-        log?.warn?.(`[folder-history] Could not drop missing folders, left the history as it is: ${error?.message || error}`);
-      }
+      out.push({ path: p, missing });
     }
     return out;
+  }
+
+  /** The folders of the history that are there, in its order. */
+  async function getValidatedFolderHistory() {
+    return (await getFolderHistoryEntries()).filter((entry) => !entry.missing).map((entry) => entry.path);
   }
 
   /**
@@ -1986,6 +1987,7 @@ function createStorageService({
     withChatHistoryLock,
     persistLastFolder,
     getValidatedFolderHistory,
+    getFolderHistoryEntries,
     removeFolderFromHistory,
     sessionMatchesWorkspace,
     workspaceRootExists,

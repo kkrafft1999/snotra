@@ -53,6 +53,13 @@ module.exports = {
   'sidebar.history.empty': 'No recently opened folders yet.',
   'sidebar.history.remove': 'Remove from history',
   'sidebar.history.remove.label': 'Remove {name} from the history',
+  // Whether a workspace in the switcher is ready (#1579).
+  'sidebar.history.ready': 'ready',
+  'sidebar.history.missing.one': '{count} missing',
+  'sidebar.history.missing.other': '{count} missing',
+  'sidebar.history.missing.title': 'Something set up for this workspace does not work on this computer. Its workspace page lists what.',
+  'sidebar.history.folderMissing': 'Folder missing',
+  'sidebar.history.folderMissing.title': 'This folder is no longer where it was. Remove it from the list, or open it again once it is back.',
   'sidebar.history.removeHint': 'Press Delete or Backspace to remove the folder from the history.',
   'tree.label': 'Files',
   'tree.reference': 'Reference in the chat',

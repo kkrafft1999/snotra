@@ -62,6 +62,18 @@ function icon(name, size) {
   return span;
 }
 
+/**
+ * A state as the page shows it: icon and words in one badge. The switcher
+ * borrows it for its readiness line (#1579), so both say it the same way.
+ */
+export function workspaceStateBadge(kind, text) {
+  const badge = el('span', `ws-state ws-state--${kind}`);
+  const stateIcon = STATE_ICONS[kind];
+  if (stateIcon) badge.append(icon(stateIcon, 12));
+  badge.append(el('span', '', text));
+  return badge;
+}
+
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -374,11 +386,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       const meta = el('span', 'ws-row__meta');
       meta.append(scope);
 
-      const stateEl = el('span', `ws-state ws-state--${entry.state.kind}`);
-      const stateIcon = STATE_ICONS[entry.state.kind];
-      if (stateIcon) stateEl.append(icon(stateIcon, 12));
-      stateEl.append(el('span', '', entry.state.text));
-      meta.append(stateEl);
+      meta.append(workspaceStateBadge(entry.state.kind, entry.state.text));
       item.append(meta);
 
       if (entry.link) {
