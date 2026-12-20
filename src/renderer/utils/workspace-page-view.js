@@ -1,5 +1,5 @@
 import contracts from '../generated/contracts.js';
-import { t, tPlural } from '../i18n.js';
+import { APP_LOCALES, t, tPlural } from '../i18n.js';
 import { basenameOf } from './nativePath.js';
 import { settingsMenuPath } from './settings-pages.js';
 import { describeConnection } from './mcp-connection-view.js';
@@ -18,6 +18,7 @@ const {
   TOOL_EXECUTION_KINDS,
   WORKSPACE_SCOPE_CHOICES,
   WORKSPACE_SCOPE_KINDS,
+  WORKSPACE_SETTING_KEYS,
   programName,
   toolSettingsPlace,
 } = contracts;
@@ -79,6 +80,7 @@ const PLACES = Object.freeze({
   agents: { panel: 'memory', target: 'knowledge-section-agents' },
   memory: { panel: 'memory', target: 'knowledge-section-facts' },
   remote: { panel: 'remote' },
+  models: { panel: 'models' },
 });
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -159,6 +161,84 @@ export function scopeMenuOf(kind, members) {
     out.push({ choice: WORKSPACE_SCOPE_CHOICES.INHERIT, names: all, label: t('workspacePage.menu.inherit'), description: t(description) });
   }
   return out.length > 0 ? { kind, items: out } : null;
+}
+
+/** The kind of a row menu that sets one of the workspace's own values (#1582). */
+export const SETTING_MENU_KIND = 'setting';
+
+/**
+ * Where a knowledge switch stands in this workspace (#1582), from the base
+ * kit's value and the workspace's own (`null`: as everywhere): the same four
+ * scopes the tools have, so its menu reads the same.
+ *
+ * @param {{ base: boolean, workspace: boolean|null }} view
+ */
+function switchScopeOf(view) {
+  if (view.workspace === false) return ITEM_SCOPES.OFF_HERE;
+  if (view.workspace === true) return ITEM_SCOPES.HERE;
+  return view.base ? ITEM_SCOPES.EVERYWHERE : ITEM_SCOPES.OFF;
+}
+
+/**
+ * A knowledge switch as main reports it: `base` the base kit's value,
+ * `workspace` this workspace's own. Absent `workspace` means an answer from
+ * before #1582 — no menu then, rather than one that cannot be applied.
+ *
+ * @param {{ enabled?: unknown, workspace?: unknown }|null|undefined} source
+ * @returns {{ base: boolean, workspace: boolean|null }|null}
+ */
+function switchViewOf(source) {
+  if (!source || !Object.prototype.hasOwnProperty.call(source, 'workspace')) return null;
+  const own = source.workspace;
+  if (own !== null && typeof own !== 'boolean') return null;
+  return { base: source.enabled !== false, workspace: own };
+}
+
+/**
+ * The chip of a knowledge row (#1582): what the row is about by nature
+ * (`fallback`, e.g. *Only here* for the folder's memory), unless this
+ * workspace changed its switch — *Off here* when it left it out, *Only here*
+ * when it switched on what is off in the base kit.
+ */
+function switchChip(view, fallback) {
+  if (!view) return fallback;
+  if (view.workspace === false) return 'offHere';
+  if (view.workspace === true && !view.base) return 'here';
+  return fallback;
+}
+
+/**
+ * The row menu of a knowledge switch (#1582): memory, rules or `AGENTS.md`
+ * of this folder, set for this workspace on top of the base kit. The same
+ * choices as for a tool: *Off here* for what is on everywhere, *On here
+ * only* for what is off in the base kit, *As everywhere* once the workspace
+ * has a value of its own.
+ *
+ * @param {string} key  a WORKSPACE_KNOWLEDGE_KEYS value
+ * @param {{ base: boolean, workspace: boolean|null }|null} view
+ */
+export function switchMenuOf(key, view) {
+  if (!view) return null;
+  const scope = switchScopeOf(view);
+  const items = [];
+  if (scope === ITEM_SCOPES.OFF || (scope === ITEM_SCOPES.OFF_HERE && !view.base)) {
+    items.push({ choice: WORKSPACE_SCOPE_CHOICES.HERE, key, value: true, label: t('workspacePage.menu.here'), description: t('workspacePage.menu.here.desc') });
+  }
+  if (scope === ITEM_SCOPES.EVERYWHERE || (scope === ITEM_SCOPES.HERE && view.base)) {
+    items.push({ choice: WORKSPACE_SCOPE_CHOICES.OFF_HERE, key, value: false, label: t('workspacePage.menu.offHere'), description: t('workspacePage.menu.offHere.desc') });
+  }
+  if (view.workspace !== null) {
+    let description = 'workspacePage.menu.inherit.both';
+    if (view.workspace !== view.base) description = view.base ? 'workspacePage.menu.inherit.backOn' : 'workspacePage.menu.inherit.backOff';
+    items.push({ choice: WORKSPACE_SCOPE_CHOICES.INHERIT, key, value: null, label: t('workspacePage.menu.inherit'), description: t(description) });
+  }
+  return { kind: SETTING_MENU_KIND, items };
+}
+
+/** The settings of this workspace as main reports them (#1582), or null. */
+function settingsOf(config) {
+  const settings = config?.workspaceSettings;
+  return settings && typeof settings === 'object' ? settings : null;
 }
 
 /** The way to a setting: where it opens, and what its button says. */
@@ -378,31 +458,73 @@ function programRows(workspace, overview, files, homeDir) {
   ];
 }
 
-function pythonRow(python, config = null) {
+/**
+ * The row menu of the Python interpreter (#1582): another interpreter for
+ * this workspace, through a small dialog, and back to the base kit's once it
+ * has one of its own.
+ */
+export function interpreterMenuOf(view) {
+  if (!view) return null;
+  const key = WORKSPACE_SETTING_KEYS.PYTHON_INTERPRETER;
+  const own = typeof view.workspace === 'string' && view.workspace !== '';
+  const items = [{
+    choice: 'interpreter',
+    key,
+    dialog: 'interpreter',
+    label: t(own ? 'workspacePage.python.menu.change' : 'workspacePage.python.menu.other'),
+    description: t('workspacePage.python.menu.otherDesc'),
+  }];
+  if (own) {
+    const base = typeof view.base === 'string' ? view.base.trim() : '';
+    items.push({
+      choice: WORKSPACE_SCOPE_CHOICES.INHERIT,
+      key,
+      value: null,
+      label: t('workspacePage.menu.inherit'),
+      description: base ? t('workspacePage.python.menu.inheritPath', { path: base }) : t('workspacePage.python.menu.inheritAuto'),
+    });
+  }
+  return { kind: SETTING_MENU_KIND, items };
+}
+
+function pythonRow(python, config = null, homeDir = '') {
   if (!python || python.available === false) return null;
-  const description = python.found
-    ? [python.command, python.version].filter(Boolean).join(' · ')
-    : t('workspacePage.python.notFound');
+  const view = settingsOf(config)?.pythonInterpreter || null;
+  const own = typeof view?.workspace === 'string' && view.workspace !== '' ? view.workspace : null;
+  // What this workspace set is shown as typed (`./.venv/bin/python`); what
+  // it resolved to is in the tooltip.
+  const command = own || (python.command ? tildePath(python.command, homeDir) : '');
+  let description;
+  if (python.found) description = [command, python.version].filter(Boolean).join(' · ');
+  else if (own) description = t('workspacePage.python.startFailed', { path: own });
+  else description = t('workspacePage.python.notFound');
   // On here by the global switch and this workspace's scope (#1581).
   const tool = list(config?.tools).find((entry) => entry?.execution === TOOL_EXECUTION_KINDS.PYTHON) || null;
   const on = tool ? tool.on === true : python.enabled === true;
   let status;
   if (!python.found) status = state('attention', t('workspacePage.state.notFound'));
   else status = on ? state('on', t('workspacePage.state.ready')) : OFF();
-  return row({
-    id: 'python',
-    icon: 'term',
-    name: t('workspacePage.python.name'),
-    description,
-    scope: chipOf(tool?.scope),
-    status,
-    place: PLACES.python,
-  });
+  // Left out here wins; an interpreter of its own makes the row this workspace's.
+  const toolChip = chipOf(tool?.scope);
+  return {
+    ...row({
+      id: 'python',
+      icon: 'term',
+      name: t('workspacePage.python.name'),
+      description,
+      scope: toolChip === 'offHere' ? 'offHere' : own ? 'here' : toolChip,
+      status,
+      place: PLACES.python,
+      menu: interpreterMenuOf(view),
+    }),
+    descriptionTitle: python.command && python.command !== command ? python.command : null,
+    interpreter: view ? { current: own || '', base: typeof view.base === 'string' ? view.base : '' } : null,
+  };
 }
 
 function describeTools({ config, catalog, python, workspace, overview, files, homeDir }) {
   const builtIn = builtInRows(config);
-  const py = pythonRow(python, config);
+  const py = pythonRow(python, config, homeDir);
   const servers = mcpRows(catalog, config);
   const programs = programRows(workspace, overview, files, homeDir);
   const builtInOn = list(config?.tools).filter((tool) => tool?.on && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer).length;
@@ -452,25 +574,51 @@ function skillRows(config) {
     });
 }
 
+/** What a level or switch reports as applying here; an older answer only has `enabled`. */
+function onHere(source) {
+  if (typeof source?.enabledHere === 'boolean') return source.enabledHere;
+  return source?.enabled !== false;
+}
+
 function ruleRows(knowledge) {
   const rows = [];
   for (const level of list(knowledge?.rules)) {
     if (!level || level.available === false) continue;
     // `workspace` is the folder's `.agents/rules/`, `user` the one in the home folder.
     const here = level.level === 'workspace';
-    for (const file of list(level.files)) {
-      if (!file || file.shadowed) continue;
-      const on = level.enabled !== false && file.on !== false;
+    const levelOn = onHere(level);
+    const files = list(level.files).filter((file) => file && !file.shadowed);
+    if (here) {
+      // The folder's rules as a whole, switched for this workspace (#1582).
+      const view = switchViewOf(level);
       rows.push(row({
-        id: `rule:${level.level}:${file.name}`,
+        id: 'rules:workspace',
         icon: 'list',
-        name: file.name,
-        code: true,
-        description: file.description || file.path || '',
-        scope: here ? 'here' : 'everywhere',
-        status: on ? ON() : OFF(),
+        name: t('workspacePage.rules.folder'),
+        description: files.length
+          ? tPlural('workspacePage.rules.folderCount', files.length, { dir: level.dir || '.agents/rules/' })
+          : t('workspacePage.rules.folderNone'),
+        scope: switchChip(view, 'here'),
+        status: levelOn ? ON() : OFF(),
         place: PLACES.rules,
+        menu: switchMenuOf(WORKSPACE_SETTING_KEYS.RULES, view),
       }));
+    }
+    for (const file of files) {
+      const on = levelOn && file.on !== false;
+      rows.push({
+        ...row({
+          id: `rule:${level.level}:${file.name}`,
+          icon: 'list',
+          name: file.name,
+          code: true,
+          description: file.description || file.path || '',
+          scope: here ? 'here' : 'everywhere',
+          status: on ? ON() : OFF(),
+          place: PLACES.rules,
+        }),
+        ruleFile: true,
+      });
     }
   }
   return rows;
@@ -479,16 +627,21 @@ function ruleRows(knowledge) {
 function agentsRows(knowledge) {
   const agents = knowledge?.agents;
   if (!agents) return [];
-  if (agents.enabled === false) {
+  // Every AGENTS.md is sent or none (#1582): one switch, on each of its rows.
+  const view = switchViewOf(agents);
+  const menu = switchMenuOf(WORKSPACE_SETTING_KEYS.PROJECT_INSTRUCTIONS, view);
+  if (!onHere(agents)) {
+    const leftOut = view?.workspace === false;
     return [row({
       id: 'agents',
       icon: 'file',
       name: 'AGENTS.md',
       code: true,
-      description: t('workspacePage.agents.switchedOff'),
-      scope: 'everywhere',
+      description: t(leftOut ? 'workspacePage.agents.switchedOffHere' : 'workspacePage.agents.switchedOff'),
+      scope: switchChip(view, 'everywhere'),
       status: OFF(),
       place: PLACES.agents,
+      menu,
     })];
   }
   const files = list(agents.files).filter(Boolean);
@@ -499,9 +652,10 @@ function agentsRows(knowledge) {
       name: 'AGENTS.md',
       code: true,
       description: t('workspacePage.agents.none'),
-      scope: null,
+      scope: switchChip(view, null),
       status: state('neutral', t('workspacePage.state.none')),
       place: PLACES.agents,
+      menu,
     })];
   }
   return files.map((file) => row({
@@ -510,9 +664,10 @@ function agentsRows(knowledge) {
     name: file.inFolder ? 'AGENTS.md' : file.path,
     code: true,
     description: t(file.inFolder ? 'workspacePage.agents.inFolder' : 'workspacePage.agents.everywhere'),
-    scope: file.inFolder ? 'here' : 'everywhere',
+    scope: switchChip(view, file.inFolder ? 'here' : 'everywhere'),
     status: ON(),
     place: PLACES.agents,
+    menu,
   }));
 }
 
@@ -521,14 +676,17 @@ function memoryRows(memory) {
   return list(memory.scopes).filter((scope) => scope && scope.path).map((scope) => {
     const here = scope.scope === MEMORY_SCOPES.WORKSPACE;
     const entries = list(scope.entries).length;
+    // The folder's memory can be set for this workspace (#1582); yours is global.
+    const view = here ? switchViewOf(scope) : null;
     return row({
       id: `memory:${scope.scope}`,
       icon: 'bulb',
       name: t(here ? 'workspacePage.memory.here' : 'workspacePage.memory.everywhere'),
       description: entries > 0 ? tPlural('workspacePage.memory.entries', entries) : t('workspacePage.memory.empty'),
-      scope: here ? 'here' : 'everywhere',
-      status: scope.enabled === false ? OFF() : ON(),
+      scope: switchChip(view, here ? 'here' : 'everywhere'),
+      status: (here ? onHere(scope) : scope.enabled !== false) ? ON() : OFF(),
       place: PLACES.memory,
+      menu: here ? switchMenuOf(WORKSPACE_SETTING_KEYS.MEMORY, view) : null,
     });
   });
 }
@@ -540,7 +698,8 @@ function describeKnowledge({ config, knowledge, memory }) {
   const memories = memoryRows(memory);
   const skillsOn = skills.filter((entry) => entry.state.kind === 'on').length;
   const parts = [tPlural('workspacePage.knowledge.summary.skills', skillsOn)];
-  if (rules.length) parts.push(tPlural('workspacePage.knowledge.summary.rules', rules.length));
+  const ruleFiles = rules.filter((entry) => entry.ruleFile).length;
+  if (ruleFiles) parts.push(tPlural('workspacePage.knowledge.summary.rules', ruleFiles));
   if (agents.some((entry) => entry.state.kind === 'on')) parts.push('AGENTS.md');
   if (memories.some((entry) => entry.state.kind === 'on')) parts.push(t('workspacePage.knowledge.summary.memory'));
   const groups = [];
@@ -579,10 +738,12 @@ function readChatsRow(config) {
     id: 'read-chats',
     icon: 'chat',
     name: t('workspacePage.readChats.name'),
-    description: t('workspacePage.readChats.description'),
+    description: t(tool.on ? 'workspacePage.readChats.description' : 'workspacePage.readChats.off'),
     scope: chipOf(tool.scope),
     status: tool.on ? ON() : OFF(),
     place: PLACES.autonomy,
+    // A Connection (#1582): off in the base kit, on for a workspace that has it.
+    menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
   });
 }
 
@@ -613,7 +774,94 @@ function sandboxStatus(workspace, overview) {
   return ON();
 }
 
-function describeMode({ root, permissions, workspace, overview, releases, developer }) {
+/** The model an entry runs; an entry from an older state only has its label. */
+function modelOfPreset(preset, providers) {
+  const provider = providers.find((entry) => entry?.id === preset?.providerId);
+  return preset?.model || provider?.defaultModel || preset?.label || '';
+}
+
+/**
+ * How the page names a model entry: as the chat's model picker does (#727) —
+ * by its model, and with the entry's name only when another entry runs the
+ * same model.
+ */
+function presetTitle(preset, presets, providers) {
+  const model = modelOfPreset(preset, providers);
+  const twin = presets.some((other) => other.id !== preset.id && modelOfPreset(other, providers) === model);
+  return twin && preset.entryName ? `${model} · ${preset.entryName}` : model;
+}
+
+/**
+ * The row menu of the default model (#1582): the models that are set up, the
+ * one this workspace starts with checked, and *As everywhere* once it has
+ * one. A model hidden from the chat's menu is still offered when it is the
+ * one in use.
+ */
+export function modelMenuOf(view, llm) {
+  if (!view) return null;
+  const key = WORKSPACE_SETTING_KEYS.DEFAULT_MODEL;
+  const providers = list(llm?.providers);
+  const all = list(llm?.presets).filter((preset) => preset && typeof preset.id === 'string');
+  const shown = all.filter((preset) => preset.configured && (preset.menuVisible !== false || preset.id === view.workspace));
+  const items = shown.map((preset) => ({
+    choice: `model:${preset.id}`,
+    key,
+    value: preset.id,
+    label: presetTitle(preset, shown, providers),
+    // Model names are English on purpose, as in the chat's picker.
+    labelLang: APP_LOCALES.EN,
+    description: typeof preset.entryName === 'string' ? preset.entryName : '',
+    checked: preset.id === view.workspace,
+  }));
+  if (view.workspace) {
+    items.push({
+      choice: WORKSPACE_SCOPE_CHOICES.INHERIT,
+      key,
+      value: null,
+      label: t('workspacePage.menu.inherit'),
+      description: t('workspacePage.model.menu.inherit'),
+    });
+  }
+  return items.length ? { kind: SETTING_MENU_KIND, items } : null;
+}
+
+function modelRow(view, llm) {
+  if (!view) return null;
+  const providers = list(llm?.providers);
+  const presets = list(llm?.presets).filter((preset) => preset && typeof preset.id === 'string');
+  const titleOf = (id) => {
+    const preset = presets.find((entry) => entry.id === id);
+    return preset ? presetTitle(preset, presets.filter((entry) => entry.configured), providers) : '';
+  };
+  const own = typeof view.workspace === 'string' && view.workspace ? view.workspace : null;
+  let status;
+  let description;
+  if (own && view.workspaceUsable === false) {
+    // Gone or no longer set up: a new chat takes the last choice instead.
+    const name = titleOf(own);
+    status = state('attention', t('workspacePage.state.modelGone'));
+    description = name ? t('workspacePage.model.gone', { name }) : t('workspacePage.model.goneUnnamed');
+  } else if (own) {
+    status = state('value', titleOf(own) || own);
+    description = t('workspacePage.model.here');
+  } else {
+    const base = typeof view.base === 'string' && view.base ? titleOf(view.base) : '';
+    status = base ? state('value', base) : state('neutral', t('workspacePage.model.noneYet'));
+    description = t('workspacePage.model.lastChoice');
+  }
+  return row({
+    id: 'model',
+    icon: 'model',
+    name: t('workspacePage.mode.model'),
+    description,
+    scope: own ? 'here' : 'everywhere',
+    status,
+    place: PLACES.models,
+    menu: modelMenuOf(view, llm),
+  });
+}
+
+function describeMode({ root, permissions, workspace, overview, releases, developer, config, llm }) {
   const rows = [];
   const mode = permissions?.workspaceMode;
   const modeKey = mode && TOOL_PERMISSION_MODE_LABEL_KEYS[mode];
@@ -628,6 +876,9 @@ function describeMode({ root, permissions, workspace, overview, releases, develo
       place: PLACES.autonomy,
     }));
   }
+  // What a new chat here starts with (#1582), next to the mode it starts in.
+  const model = modelRow(settingsOf(config)?.defaultModel || null, llm);
+  if (model) rows.push(model);
   const sandbox = overview ? sandboxStatus(workspace, overview) : null;
   if (sandbox) {
     rows.push(row({
@@ -658,6 +909,7 @@ function describeMode({ root, permissions, workspace, overview, releases, develo
   }
   const parts = [];
   if (modeKey) parts.push(t(modeKey));
+  if (model?.scope === 'here' && model.state.kind === 'value') parts.push(model.state.text);
   if (sandbox) {
     parts.push(t(sandbox.kind === 'on' ? 'workspacePage.mode.summary.sandboxOn'
       : workspace?.sandboxOff ? 'workspacePage.mode.summary.sandboxOff' : 'workspacePage.mode.summary.sandboxNone'));
@@ -710,6 +962,7 @@ export function describeWorkspacePage(sources, { root, homeDir = '' }) {
     python: sources.python || null,
     knowledge: sources.knowledge || null,
     memory: sources.memory || null,
+    llm: sources.llm || null,
     permissions: sources.permissions || null,
     releases: sources.releases || null,
     files: sources.files || null,

@@ -6,7 +6,10 @@
 // settings, and each row leads to the setting that changes it. Tool groups,
 // MCP servers and the user's skills are changed on the page itself (#1581):
 // a row menu sets them to *Off here*, *On here only* or back to *As
-// everywhere* for this workspace; the base kit stays in the settings.
+// everywhere* for this workspace; the base kit stays in the settings. The
+// same menu sets the workspace's own values (#1582): memory, rules and
+// AGENTS.md of the folder, the Python interpreter (through a small dialog),
+// the default model, and reading other workspaces' chats.
 //
 // The host (`file-views/host.js`) shows the page where a file would be and
 // takes it down when the next file comes. While it is shown it reads again
@@ -14,7 +17,8 @@
 // changes, and when the language switches.
 
 import { t, tMessage, tPlural } from '../i18n.js';
-import { describeWorkspacePage, programPathsOf } from '../utils/workspace-page-view.js';
+import { SETTING_MENU_KIND, describeWorkspacePage, programPathsOf } from '../utils/workspace-page-view.js';
+import { openInterpreterDialog } from './WorkspaceInterpreterDialog.js';
 
 export const WORKSPACE_PAGE_ID = 'workspace';
 
@@ -60,11 +64,12 @@ const ICONS = Object.freeze({
   dot: '<circle cx="8" cy="8" r="3.2"/>',
   open: '<path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5"/><path d="M12 9.5v3.2c0 .5-.4.8-.8.8H3.3c-.5 0-.8-.3-.8-.8V4.8c0-.4.3-.8.8-.8h3.2"/>',
   chevron: '<path d="m6 3.5 4.5 4.5L6 12.5"/>',
+  model: '<rect x="4.2" y="4.2" width="7.6" height="7.6" rx="1.2"/><path d="M6.5 1.8v2.4M9.5 1.8v2.4M6.5 11.8v2.4M9.5 11.8v2.4M1.8 6.5h2.4M1.8 9.5h2.4M11.8 6.5h2.4M11.8 9.5h2.4"/>',
   more: '<circle cx="3.5" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12.5" cy="8" r=".9" fill="currentColor"/>',
 });
 
 /** The icon of each choice in the row menu: where the item ends up. */
-const CHOICE_ICONS = Object.freeze({ here: 'pin', offHere: 'pinOff', inherit: 'globeSmall' });
+const CHOICE_ICONS = Object.freeze({ here: 'pin', offHere: 'pinOff', inherit: 'globeSmall', interpreter: 'pin' });
 
 const AREA_ICONS = Object.freeze({ data: 'folder', tools: 'wrench', knowledge: 'book', connections: 'link', mode: 'sliders' });
 const STATE_ICONS = Object.freeze({ on: 'check', off: null, partly: 'partly', attention: 'alert', warning: 'shieldOff', neutral: 'dot', value: null });
@@ -124,6 +129,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     let busyRow = null;
     // A short word under a row after a change that did not go through.
     const notes = new Map();
+    // The interpreter dialog while it is open (#1582).
+    let dialog = null;
 
     /** Reads again; a failure is logged, the page keeps what it showed. */
     function reload() {
@@ -147,7 +154,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     }
 
     async function read(root) {
-      const [config, catalog, python, overview, permissions, knowledge, memory, releases, developer] = await Promise.all([
+      const [config, catalog, python, overview, permissions, knowledge, memory, releases, developer, llm] = await Promise.all([
         ask(() => api.getChatConfiguration?.({ invokedSkills: [], scope: 'workspace' })),
         ask(() => api.getMcpCatalog?.()),
         ask(() => api.getPythonState?.()),
@@ -157,6 +164,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         ask(() => api.getMemory?.()),
         ask(() => api.remote?.getReleases?.()),
         ask(() => api.developerMode?.get?.()),
+        // The models a workspace can start with (#1582).
+        ask(() => api.getLLMState?.()),
       ]);
       const workspace = (overview?.workspaces || []).find((ws) => ws?.root === root) || null;
       const paths = programPathsOf(workspace, overview);
@@ -165,7 +174,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         const answer = await ask(() => api.checkProgramFiles(paths));
         files = answer?.ok ? answer.files : null;
       }
-      return { config, catalog, python, overview, permissions, knowledge, memory, releases, files, developer: developer?.on === true };
+      return { config, catalog, python, overview, permissions, knowledge, memory, releases, llm, files, developer: developer?.on === true };
     }
 
     async function load() {
@@ -270,7 +279,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     }
 
     function menuItems(id) {
-      return [...(rowNode(id)?.querySelectorAll('.ws-menu [role="menuitem"]') || [])];
+      return [...(rowNode(id)?.querySelectorAll('.ws-menu [role^="menuitem"]') || [])];
     }
 
     /** Draws the menu of row `id` under its button, without moving the focus. */
@@ -283,31 +292,43 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       menu.id = `ws-menu-${String(id).replace(/[^A-Za-z0-9_-]/g, '-')}`;
       menu.setAttribute('role', 'menu');
       menu.setAttribute('aria-label', t('workspacePage.menu.label', { name: entry.name }));
-      for (const item of entry.menu.items) {
+      entry.menu.items.forEach((item, index) => {
         const option = el('button', 'ws-menu__item');
         option.type = 'button';
-        option.setAttribute('role', 'menuitem');
+        // A list to pick one from — the default model (#1582) — says which is picked.
+        const radio = typeof item.checked === 'boolean';
+        option.setAttribute('role', radio ? 'menuitemradio' : 'menuitem');
+        if (radio) option.setAttribute('aria-checked', item.checked ? 'true' : 'false');
         option.tabIndex = -1;
         option.dataset.choice = item.choice;
         option.dataset.focusKey = `menu:${id}:${item.choice}`;
-        const lead = icon(CHOICE_ICONS[item.choice] || 'dot', 14);
+        let lead;
+        if (radio) {
+          lead = item.checked ? icon('check', 14) : el('span', 'ws-icon');
+        } else {
+          lead = icon(CHOICE_ICONS[item.choice] || 'dot', 14);
+        }
         lead.classList.add('ws-menu__icon');
         const words = el('span', 'ws-menu__text');
         // The choice is the item's name; what it does is its description.
         const label = el('span', 'ws-menu__label', item.label);
-        label.id = `${menu.id}-${item.choice}`;
-        const description = el('span', 'ws-menu__desc', item.description);
-        description.id = `${menu.id}-${item.choice}-desc`;
-        words.append(label, description);
+        label.id = `${menu.id}-${index}`;
+        if (item.labelLang) label.lang = item.labelLang;
+        words.append(label);
         option.setAttribute('aria-labelledby', label.id);
-        option.setAttribute('aria-describedby', description.id);
+        if (item.description) {
+          const description = el('span', 'ws-menu__desc', item.description);
+          description.id = `${menu.id}-${index}-desc`;
+          words.append(description);
+          option.setAttribute('aria-describedby', description.id);
+        }
         option.append(lead, words);
         option.addEventListener('click', (e) => {
           e.stopPropagation();
           choose(id, entry, item).catch((err) => console.warn('[workspace page] the choice could not be applied:', err?.message ?? err));
         });
         menu.append(option);
-      }
+      });
       menu.addEventListener('keydown', (e) => onMenuKey(e, id));
       actions.append(menu);
       button.setAttribute('aria-expanded', 'true');
@@ -334,7 +355,9 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       const note = rowNode(id)?.querySelector('.ws-row__note');
       if (note) note.textContent = '';
       showMenu(id, entry);
-      menuItems(id)[0]?.focus();
+      // In a list to pick from, the keyboard starts on what is picked.
+      const items = menuItems(id);
+      (items.find((item) => item.getAttribute('aria-checked') === 'true') || items[0])?.focus();
     }
 
     /**
@@ -385,18 +408,42 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       if (note) note.textContent = text || '';
     }
 
+    /** Asks main for the change a menu item stands for. */
+    async function apply(root, entry, item) {
+      if (entry.menu.kind === SETTING_MENU_KIND) {
+        if (typeof api.setWorkspaceSetting !== 'function') return null;
+        return api.setWorkspaceSetting({ root, key: item.key, value: item.value });
+      }
+      if (typeof api.setWorkspaceScope !== 'function') return null;
+      return api.setWorkspaceScope({ root, kind: entry.menu.kind, names: item.names, scope: item.choice });
+    }
+
+    /**
+     * After a change went through: the page reads again at once rather than
+     * waiting for the change event, so the keyboard lands on the button of
+     * the row as it is now.
+     */
+    async function settle(id, focusHere) {
+      await load();
+      if (focusHere && !unmounted) menuButton(id)?.focus();
+    }
+
     async function choose(id, entry, item) {
       if (busyRow) return;
       const root = getRoot();
       closeMenu({ focusButton: true });
-      if (!root || typeof api.setWorkspaceScope !== 'function') return;
+      if (!root) return;
+      if (item.dialog === 'interpreter') {
+        openInterpreter(id, entry, root);
+        return;
+      }
       busyRow = id;
       menuButton(id)?.setAttribute('aria-disabled', 'true');
       let answer = null;
       try {
-        answer = await api.setWorkspaceScope({ root, kind: entry.menu.kind, names: item.names, scope: item.choice });
+        answer = await apply(root, entry, item);
       } catch (err) {
-        console.warn('[workspace page] the scope could not be set:', err?.message ?? err);
+        console.warn('[workspace page] the change could not be made:', err?.message ?? err);
         answer = null;
       }
       busyRow = null;
@@ -408,11 +455,33 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       }
       const declined = Array.isArray(answer.notConfirmed) ? answer.notConfirmed : [];
       noteRow(id, declined.length > 0 ? t('workspacePage.menu.notConfirmed', { names: declined.join(', ') }) : '');
-      // The page reads again at once rather than waiting for the change
-      // event, so the keyboard lands on the button of the row as it is now.
       const focusHere = page.contains(document.activeElement) || document.activeElement === document.body;
-      await load();
-      if (focusHere && !unmounted) menuButton(id)?.focus();
+      await settle(id, focusHere);
+    }
+
+    /** *Use another interpreter here…* (#1582): a path for this workspace, checked by main. */
+    function openInterpreter(id, entry, root) {
+      if (dialog || typeof api.setWorkspaceSetting !== 'function') return;
+      const item = entry.menu.items.find((candidate) => candidate.dialog === 'interpreter');
+      busyRow = id;
+      menuButton(id)?.setAttribute('aria-disabled', 'true');
+      dialog = openInterpreterDialog({
+        workspaceName: model?.name || root,
+        current: entry.interpreter?.current || '',
+        save: (value) => api.setWorkspaceSetting({ root, key: item.key, value }),
+        onClose: ({ saved }) => {
+          dialog = null;
+          busyRow = null;
+          if (unmounted) return;
+          menuButton(id)?.removeAttribute('aria-disabled');
+          noteRow(id, '');
+          if (saved) {
+            settle(id, true).catch((err) => console.warn('[workspace page] could not be drawn:', err));
+          } else {
+            menuButton(id)?.focus();
+          }
+        },
+      });
     }
 
     function onDocumentClick(e) {
@@ -592,7 +661,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       main.append(name);
       if (entry.description) {
         const description = el('span', 'ws-row__desc', entry.description);
-        description.title = entry.description;
+        // A long path is cut in the row; the whole of it is in the tooltip.
+        description.title = entry.descriptionTitle || entry.description;
         main.append(description);
       }
       item.append(lead, main);
@@ -609,7 +679,10 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       const meta = el('span', 'ws-row__meta');
       meta.append(scope);
 
-      meta.append(workspaceStateBadge(entry.state.kind, entry.state.text));
+      const badge = workspaceStateBadge(entry.state.kind, entry.state.text);
+      // A value — a mode, a model — can be longer than its column.
+      if (entry.state.kind === 'value') badge.title = entry.state.text;
+      meta.append(badge);
       item.append(meta);
 
       const actions = el('span', 'ws-row__actions');
@@ -671,6 +744,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       unmount() {
         unmounted = true;
         clearTimeout(loadingTimer);
+        dialog?.close();
         document.removeEventListener('click', onDocumentClick);
         for (const off of subscriptions) off();
       },

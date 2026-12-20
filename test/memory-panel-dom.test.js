@@ -353,7 +353,7 @@ test('the project memory switch says that it applies to every folder', async (t)
   t.after(ui.cleanup);
   const project = ui.doc.getElementById('memory-send-workspace');
   const hint = ui.doc.getElementById(project.getAttribute('aria-describedby'));
-  assert.equal(hint.textContent, 'This switch applies to every folder, not just this one.');
+  assert.equal(hint.textContent, 'This switch applies to every folder, not just this one. A workspace can set its own on its workspace page.');
   assert.equal(ui.card('workspace').contains(hint), true);
   assert.equal(ui.doc.getElementById('memory-send-user').hasAttribute('aria-describedby'), false,
     'the global card already says "applies in every folder" in its title');
@@ -361,7 +361,7 @@ test('the project memory switch says that it applies to every folder', async (t)
   ui.setLocale('de');
   await flush();
   const again = ui.doc.getElementById(ui.doc.getElementById('memory-send-workspace').getAttribute('aria-describedby'));
-  assert.equal(again.textContent, 'Dieser Schalter gilt für alle Ordner, nicht nur für diesen.');
+  assert.equal(again.textContent, 'Dieser Schalter gilt für alle Ordner, nicht nur für diesen. Ein Arbeitsraum kann auf seiner Raumseite einen eigenen Wert festlegen.');
 });
 
 // Item 3: the self switch's status sits in the markup and kept its language.
@@ -384,4 +384,27 @@ test('a "Not saved" next to the self switch is gone after a language change and 
   await fail();
   await ui.panel.refresh();
   assert.equal(status.textContent, '');
+});
+
+// #1582: the switch is the base kit; the open workspace can set its folder's memory itself.
+test('the project memory card says where the open workspace differs from the switch (#1582)', async (t) => {
+  const memory = bothMemories();
+  Object.assign(memory.scopes[0], { enabled: true, enabledHere: false, workspace: false });
+  const ui = await mount({ memory });
+  t.after(ui.cleanup);
+  const project = ui.doc.getElementById('memory-send-workspace');
+  assert.equal(project.checked, true, 'the switch still shows the base kit');
+  const hint = ui.card('workspace').querySelector('.settings-scope-hint');
+  assert.equal(hint?.textContent, 'Off here in snotra');
+  assert.equal(hint.dataset.scope, 'offHere');
+  assert.deepEqual(project.getAttribute('aria-describedby').split(' '), [hint.id, 'memory-send-workspace-hint']);
+  assert.equal(ui.card('user').querySelector('.settings-scope-hint'), null, 'your memory is the same everywhere');
+});
+
+test('no hint when the workspace follows the base kit or sets the same value (#1582)', async (t) => {
+  const memory = bothMemories();
+  Object.assign(memory.scopes[0], { enabled: false, enabledHere: false, workspace: false });
+  const ui = await mount({ memory });
+  t.after(ui.cleanup);
+  assert.equal(ui.card('workspace').querySelector('.settings-scope-hint'), null);
 });

@@ -7753,6 +7753,16 @@ select.modal-input {
   margin: 2px 0 4px;
 }
 
+/* Where the open workspace sets a knowledge switch or the interpreter for
+ * itself (#1582): a line of its own under the switch or the field. */
+.settings-scope-hint--interpreter,
+.memory-card__scope-hint,
+.knowledge-level__scope-hint,
+.knowledge-agents__scope-hint {
+  display: flex;
+  margin: 4px 0 2px;
+}
+
 /* "Make global" under a skill of the open folder (#764). */
 .settings-skill-item__actions {
   margin: 10px 0 4px;
@@ -14032,6 +14042,7 @@ select.modal-input {
 /* The dialog: program and hosts in the typeface they are typed in, folders
    as a list of rows with their own remove button. */
 #dialog-program-allowance .modal-input--mono,
+.ws-interpreter-dialog .modal-input--mono,
 .settings-tools-card .modal-input--mono {
   font-family: var(--font-mono);
   font-size: var(--ds-font-size-md);
@@ -18444,6 +18455,47 @@ code.ws-row__name {
 .ws-menu__item:hover .ws-menu__desc,
 .ws-menu__item:focus-visible .ws-menu__desc {
   color: var(--text-muted-strong);
+}
+
+/* A long list — the models to start with (#1582) — scrolls inside the menu. */
+.ws-menu {
+  max-height: min(360px, 70vh);
+  overflow-y: auto;
+}
+
+.ws-menu__item[aria-checked='true'] .ws-menu__icon {
+  color: var(--ds-blue);
+}
+
+/* The interpreter dialog (#1582): the dialog specs, a path field and its hint. */
+.ws-interpreter-dialog {
+  margin: 0;
+}
+
+.ws-interpreter-dialog__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-interpreter-dialog__intro {
+  margin: 12px 0 16px;
+  font-size: var(--ds-font-size-md);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.ws-interpreter-dialog__body .modal-field-group {
+  margin-bottom: 4px;
+}
+
+.ws-interpreter-dialog__error:empty {
+  display: none;
+}
+
+.ws-interpreter-dialog .modal-input[aria-invalid='true'] {
+  border-color: var(--ds-error);
 }
 
 /* What a change that did not go through says, under the row's name. */

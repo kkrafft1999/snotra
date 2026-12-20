@@ -67,6 +67,7 @@ What you say in the chat wins over every rule. Between two rules, the one with t
 *Settings › Knowledge › Rules* shows the rules files of both levels — *Project* for the open folder, *Global · every folder* for your own — each with its description, its path and how many characters it holds.
 
 - The switch next to a level, *Send the rules: Project*, leaves all its files out without deleting them; the switch on a file's row, *Use the rules file commit-messages*, leaves out that one file.
+- [since 1.41] The *Project* switch holds for every folder. To switch the rules of one folder off or on without touching the others, use ⋯ on *Rules of this folder* on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only). While that workspace is open, its level here says so, for example *Off here in garden-planner*, and its files are shown as not used.
 - *Open* opens the file in your editor.
 - *New rules file* asks for the *Name* and *When does it apply?*, with a box for *Applies in every turn (always)*, then writes the file with that description and opens it in your editor.
 

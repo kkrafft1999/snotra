@@ -67,6 +67,7 @@ Was du im Chat sagst, geht jeder Regel vor. Zwischen zwei Regeln gewinnt die mit
 *Einstellungen › Wissen › Regeln* zeigt die Regeldateien beider Ebenen — *Projekt* für den geöffneten Ordner, *Global · in jedem Ordner* für deine eigenen —, jede mit ihrer Beschreibung, ihrem Pfad und wie viele Zeichen sie hat.
 
 - Der Schalter neben einer Ebene, *Regeln mitschicken: Projekt*, lässt alle ihre Dateien weg, ohne sie zu löschen; der Schalter in der Zeile einer Datei, *Regeldatei commit-messages verwenden*, lässt nur diese eine weg.
+- [seit 1.41] Der Schalter *Projekt* gilt für jeden Ordner. Um die Regeln eines Ordners aus- oder einzuschalten, ohne die anderen anzufassen, nimm ⋯ bei *Regeln dieses Ordners* auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt). Solange dieser Arbeitsraum offen ist, sagt seine Ebene es hier, etwa *Hier aus in garden-planner*, und seine Dateien erscheinen als nicht verwendet.
 - *Öffnen* öffnet die Datei in deinem Editor.
 - *Neue Regeldatei* fragt nach *Name* und *Wann gilt sie?*, mit einem Kästchen für *Gilt in jedem Zug (always)*, schreibt dann die Datei mit dieser Beschreibung und öffnet sie in deinem Editor.
 

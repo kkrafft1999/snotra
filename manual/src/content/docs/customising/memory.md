@@ -57,7 +57,7 @@ Both are ordinary Markdown files: you can read and edit them in any editor. The 
 ![Settings › Knowledge › Facts: the switch "Snotra may remember things on its own", the project memory of the folder garden-planner in .agents/memory.md with three entries — one marked "remembered on its own", with the hint "Reads like a rule" under it — each with a bin, and the count of characters used.](screenshots/memory-settings.webp)
 
 - The bin next to an entry deletes it.
-- *Send along* switches a level off without deleting it.
+- *Send along* switches a level off without deleting it. The switch of the project level holds for every folder; [since 1.41] one workspace can set its own on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only) — ⋯ on *Memory of this folder*, then *Off here* or *On here only*. While that workspace is open, the card says so under the switch, for example *Off here in garden-planner*.
 - ***Snotra may remember things on its own*** — Snotra also keeps by itself what looks important for later, always with an approval and visible in the tool log. Switch it off, and Snotra remembers only what you ask for.
 
 Changes in this section take effect at once.

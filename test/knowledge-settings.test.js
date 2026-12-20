@@ -190,3 +190,31 @@ test('the page draws the rules, AGENTS.md with its warning, and the journal with
   assert.deepEqual(undone, ['j1']);
   assert.match(doc.getElementById('settings-knowledge-journal').textContent, /has not changed a knowledge file yet/);
 });
+
+test('Settings › Knowledge says where the open workspace sets its rules and AGENTS.md itself (#1582)', async (t) => {
+  const dom = setupRendererDom();
+  t.after(dom.cleanup);
+  const { initKnowledgePanel } = await importRenderer('components', 'KnowledgePanel.js');
+  const file = { source: 'workspace', name: 'commit-messages', path: '.agents/rules/commit-messages.md', description: 'x', always: false, descriptionDerived: false, chars: 5, truncated: false, shadowed: false, key: 'k', on: true, overBudget: false, givenWay: false, covert: [] };
+  const state = {
+    workspaceRoot: '/work/customer-portal',
+    rules: [
+      { level: 'workspace', enabled: true, enabledHere: false, workspace: false, available: true, dir: '.agents/rules', inSubfolders: 0, overLimit: 0, invalid: [], files: [file] },
+      { level: 'user', enabled: true, enabledHere: true, available: true, dir: '~/.snotra/rules', inSubfolders: 0, overLimit: 0, invalid: [], files: [] },
+    ],
+    agents: { enabled: true, enabledHere: false, workspace: false, files: [] },
+    memoryCovert: [],
+    journal: [],
+  };
+  const panel = initKnowledgePanel({ api: { getKnowledgeState: async () => state } });
+  await panel.refresh();
+  const doc = dom.document;
+  const rules = doc.getElementById('settings-knowledge-rules');
+  const hints = [...rules.querySelectorAll('.settings-scope-hint')];
+  assert.equal(hints.length, 1, 'only the folder level');
+  assert.equal(hints[0].textContent, 'Off here in customer-portal');
+  assert.equal(rules.querySelector('.knowledge-row').classList.contains('knowledge-row--off'), true, 'its files are not used here');
+  const agents = doc.getElementById('settings-knowledge-agents');
+  assert.equal(agents.querySelector('.settings-scope-hint')?.textContent, 'Off here in customer-portal');
+  assert.equal(agents.querySelector('.settings-empty-hint'), null, 'not "No AGENTS.md found": nothing was looked for');
+});

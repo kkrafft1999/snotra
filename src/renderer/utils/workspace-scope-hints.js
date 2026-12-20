@@ -16,6 +16,23 @@ const HINT_SCOPES = new Set([contracts.ITEM_SCOPES.HERE, contracts.ITEM_SCOPES.O
 const PIN = '<path d="M8 14.2s4.6-4.1 4.6-7.6a4.6 4.6 0 0 0-9.2 0c0 3.5 4.6 7.6 4.6 7.6z"/><circle cx="8" cy="6.6" r="1.6"/>';
 const PIN_OFF = '<path d="M8 14.2s4.6-4.1 4.6-7.6a4.6 4.6 0 0 0-9.2 0c0 3.5 4.6 7.6 4.6 7.6z"/><path d="M2.2 2.2 13.8 13.8"/>';
 
+/**
+ * Where a knowledge switch of the open workspace differs from the base kit
+ * (#1582): `here` when the workspace switches on what is off everywhere,
+ * `offHere` when it leaves out what is on. `source` is a level, a memory
+ * scope or the AGENTS.md entry as main reports them: `enabled` the base
+ * kit, `workspace` the workspace's own value (`null` for none).
+ *
+ * @param {{ enabled?: unknown, workspace?: unknown }|null|undefined} source
+ * @returns {'here'|'offHere'|null}
+ */
+export function switchHintScope(source) {
+  if (!source || typeof source.workspace !== 'boolean') return null;
+  const base = source.enabled !== false;
+  if (source.workspace === base) return null;
+  return source.workspace ? contracts.ITEM_SCOPES.HERE : contracts.ITEM_SCOPES.OFF_HERE;
+}
+
 /** No folder open, or the answer could not be read: nothing to hint at. */
 export const NO_SCOPE_HINTS = Object.freeze({ name: '', tools: new Map(), execution: new Map(), mcpServers: new Map(), skills: new Map() });
 
@@ -83,5 +100,23 @@ export function scopeHintElement(scope, name) {
   words.textContent = t(`settings.workspaceScope.${scope}`, { name });
   line.append(words);
   line.title = t(`settings.workspaceScope.${scope}.title`, { name });
+  return line;
+}
+
+/**
+ * The second line under the interpreter field (#1582): the open workspace
+ * runs Python with an interpreter of its own, whatever the field says.
+ *
+ * @param {string} name  the workspace's name
+ * @param {string} path  the interpreter it uses
+ * @returns {HTMLElement|null}
+ */
+export function interpreterHintElement(name, path) {
+  if (!name || !path) return null;
+  const line = scopeHintElement(contracts.ITEM_SCOPES.HERE, name);
+  if (!line) return null;
+  line.classList.add('settings-scope-hint--interpreter');
+  line.querySelector('span').textContent = t('settings.workspaceSetting.python', { name, path });
+  line.title = t('settings.workspaceSetting.python.title', { name });
   return line;
 }

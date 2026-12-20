@@ -51,7 +51,7 @@ Bei Claude, Gemini und Ollama erscheinen die Gedanken des Modells im Chat als *Z
 
 - Die nächste Nachricht geht an das gewählte Modell, mit der gewählten Stufe.
 - Modell und Stufe bleiben beim Chat. Ein Chat aus dem Verlauf kommt mit seinen eigenen zurück, auch nach einem Neustart.
-- Ein neuer Chat startet mit dem Modell, das du zuletzt gewählt hast, mit `medium` — oder, bei einem Modell ohne `medium`, mit der Stufe aus der Spalte *Startet mit* oben.
+- Ein neuer Chat startet mit dem Modell, das du zuletzt gewählt hast, mit `medium` — oder, bei einem Modell ohne `medium`, mit der Stufe aus der Spalte *Startet mit* oben. [seit 1.41] Ein Arbeitsraum kann unter *Standardmodell* auf seiner [Raumseite](../../workspace/workspace-page/#das-startmodell-neuer-chats-festlegen) ein eigenes Modell für neue Chats festlegen; eine Wahl im Chat geht weiter vor.
 - Die Pille nennt Modell und Stufe. Wird es eng, wird der Modellname gekürzt; die Stufe bleibt immer lesbar. Erst wenn zwei Einträge dasselbe Modell haben — dasselbe lokale Modell auf zwei Servern zum Beispiel —, kommt der Name des Eintrags dazu.
 
 ## Wenn es nicht klappt

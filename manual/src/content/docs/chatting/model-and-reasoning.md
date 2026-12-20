@@ -51,7 +51,7 @@ With Claude, Gemini and Ollama the model's thoughts appear in the chat as *Inter
 
 - The next message goes to the chosen model, at the chosen level.
 - Model and level stay with the chat. A chat from the history comes back with its own, also after a restart.
-- A new chat starts with the model you chose last, at `medium` — or, for a model without `medium`, at the level in the *Starts at* column above.
+- A new chat starts with the model you chose last, at `medium` — or, for a model without `medium`, at the level in the *Starts at* column above. [since 1.41] A workspace can name its own model for new chats under *Default model* on its [workspace page](../../workspace/workspace-page/#choose-the-model-new-chats-start-with); a choice in the chat still wins.
 - The pill names the model and the level. When space is short, the model name is shortened; the level always stays readable. Only when two entries have the same model — the same local model on two servers, say — does it add the name of the entry.
 
 ## If it doesn't work

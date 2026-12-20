@@ -5,6 +5,8 @@
 // signal (#1280) is marked with the words of the context breakdown.
 
 import { t, tPlural } from '../i18n.js';
+import { basenameOf } from '../utils/nativePath.js';
+import { scopeHintElement, switchHintScope } from '../utils/workspace-scope-hints.js';
 
 /** @param {string} tag @param {string} [className] @param {string} [text] */
 function el(tag, className, text) {
@@ -108,7 +110,10 @@ export function initKnowledgePanel({ api, hints = null } = {}) {
     if (hints) renderRuleHints(file, body);
     row.appendChild(body);
     row.appendChild(openButton({ path: file.path, request: { kind: 'rule', source: file.source, name: file.name } }));
-    if (!level.enabled) row.classList.add('knowledge-row--off');
+    // Dimmed when the level is off where the files are used: in the open
+    // folder, which can set the folder's level for itself (#1582).
+    const levelOn = typeof level.enabledHere === 'boolean' ? level.enabledHere : level.enabled;
+    if (!levelOn) row.classList.add('knowledge-row--off');
     return row;
   }
 
@@ -209,6 +214,12 @@ export function initKnowledgePanel({ api, hints = null } = {}) {
         take(await api.setRuleSwitch({ level: level.level, enabled }));
       }));
       card.appendChild(head);
+      // The switch is the base kit; the open workspace can set its folder's level (#1582).
+      const scopeHint = scopeHintElement(switchHintScope(level), workspaceName());
+      if (scopeHint) {
+        scopeHint.classList.add('knowledge-level__scope-hint');
+        card.appendChild(scopeHint);
+      }
       if (!level.available) {
         card.appendChild(el('p', 'settings-empty-hint', t('settings.knowledge.rules.noFolder')));
         rulesRoot.appendChild(card);
@@ -235,10 +246,24 @@ export function initKnowledgePanel({ api, hints = null } = {}) {
     }
   }
 
+  /** The open folder's name, for the hints where a workspace differs (#1582). */
+  function workspaceName() {
+    return state.workspaceRoot ? basenameOf(state.workspaceRoot) || state.workspaceRoot : '';
+  }
+
   function renderAgents() {
     agentsRoot.replaceChildren();
+    // The switch above is the base kit; the open workspace can set its own (#1582).
+    const scopeHint = scopeHintElement(switchHintScope(state.agents), workspaceName());
+    if (scopeHint) {
+      scopeHint.classList.add('knowledge-agents__scope-hint');
+      agentsRoot.appendChild(scopeHint);
+    }
     if (state.agents.files.length === 0) {
-      agentsRoot.appendChild(el('p', 'settings-empty-hint', state.agents.enabled ? t('settings.knowledge.agents.empty') : t('settings.knowledge.agents.off')));
+      const onHere = typeof state.agents.enabledHere === 'boolean' ? state.agents.enabledHere : state.agents.enabled;
+      // Left out here: the hint above says so, and nothing was looked for.
+      if (!onHere && scopeHint) return;
+      agentsRoot.appendChild(el('p', 'settings-empty-hint', onHere ? t('settings.knowledge.agents.empty') : t('settings.knowledge.agents.off')));
       return;
     }
     const list = el('ul', 'knowledge-list');

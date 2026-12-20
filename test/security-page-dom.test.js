@@ -838,3 +838,32 @@ test('without an open folder the settings show no workspace hint (#1581)', async
     dom.cleanup();
   }
 });
+
+test('the read_chats switch in Autonomy says when the open workspace has it on for itself (#1582)', async () => {
+  const dom = setupRendererDom();
+  try {
+    const { initSecurityPanel } = await importRenderer('components', 'SecurityPanel.js');
+    const panel = initSecurityPanel({
+      api: {
+        getSecurityOverview: async () => overviewWith({ tools: [...TOOLS, tool('read_chats', ['read-sensitive'])] }),
+        getChatConfiguration: async () => ({
+          workspaceOpen: true,
+          skills: [],
+          mcpServers: [],
+          tools: [{ name: 'read_chats', group: 'read', on: true, scope: 'here', otherWorkspaces: true }],
+        }),
+      },
+      toolPermissions: fakePermissions(),
+      getRoot: () => '/work/customer-portal',
+    });
+    await panel.open();
+    await settle();
+    const doc = dom.document;
+    row(doc, 'read-sensitive').querySelector('.settings-security-row__toggle').click();
+    const item = [...doc.querySelectorAll('.settings-security-item')]
+      .find((li) => li.querySelector('.settings-security-item__code')?.textContent === 'read_chats');
+    assert.equal(item.querySelector('.settings-scope-hint')?.textContent, 'Only here in customer-portal');
+  } finally {
+    dom.cleanup();
+  }
+});
