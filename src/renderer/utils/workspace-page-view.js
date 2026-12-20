@@ -8,6 +8,7 @@ import { tildePath } from './program-allowance-view.js';
 const {
   CONFIG_SKILL_STATES,
   CONFIG_TOOL_GROUPS,
+  ITEM_SCOPES,
   MEMORY_SCOPES,
   PROGRAM_FILE_STATES,
   SKILL_SOURCES,
@@ -15,6 +16,8 @@ const {
   TOOL_PERMISSION_MODE_LABEL_KEYS,
   TOOL_SETUPS,
   TOOL_EXECUTION_KINDS,
+  WORKSPACE_SCOPE_CHOICES,
+  WORKSPACE_SCOPE_KINDS,
   programName,
   toolSettingsPlace,
 } = contracts;
@@ -98,6 +101,66 @@ function groupChip(tools) {
   return 'everywhere';
 }
 
+const KNOWN_ITEM_SCOPES = new Set(Object.values(ITEM_SCOPES));
+
+/**
+ * What the row menu offers (#1581, #1583): where a tool group, an MCP server
+ * or a skill applies in this workspace, changed on the page itself.
+ *
+ * `members` are the items behind the row, each with the scope main reported
+ * (`everywhere`, `here`, `offHere` or `off`). A single item gets the one
+ * choice that changes it:
+ *
+ *  - on everywhere → *Off here*
+ *  - left out here → *As everywhere*
+ *  - off in the base kit → *On here only*
+ *  - added here → *As everywhere*
+ *
+ * A group row offers every choice one of its members needs, so a group that
+ * is partly on can offer two. *Off here* and *As everywhere* take all of the
+ * group's tools: the whole group stays out of this workspace, or the whole
+ * group follows the base kit again. *On here only* takes only the tools that
+ * are off in the base kit, so a tool that is on already is not confirmed a
+ * second time. No scope reported means main could not say — no menu then.
+ *
+ * @param {string} kind  a WORKSPACE_SCOPE_KINDS value
+ * @param {Array<{ name?: unknown, scope?: unknown }>} members
+ * @returns {{ kind: string, items: Array<{ choice: string, names: string[], label: string, description: string }> } | null}
+ */
+export function scopeMenuOf(kind, members) {
+  const items = list(members).filter((m) => m && typeof m.name === 'string' && m.name);
+  if (items.length === 0 || !items.every((m) => KNOWN_ITEM_SCOPES.has(m.scope))) return null;
+  const has = (scope) => items.some((m) => m.scope === scope);
+  const all = items.map((m) => m.name);
+  const group = items.length > 1;
+  const out = [];
+  if (has(ITEM_SCOPES.OFF)) {
+    out.push({
+      choice: WORKSPACE_SCOPE_CHOICES.HERE,
+      names: items.filter((m) => m.scope === ITEM_SCOPES.OFF).map((m) => m.name),
+      label: t('workspacePage.menu.here'),
+      description: t(group ? 'workspacePage.menu.here.group' : 'workspacePage.menu.here.desc'),
+    });
+  }
+  if (has(ITEM_SCOPES.EVERYWHERE)) {
+    out.push({
+      choice: WORKSPACE_SCOPE_CHOICES.OFF_HERE,
+      names: all,
+      label: t('workspacePage.menu.offHere'),
+      description: t(group ? 'workspacePage.menu.offHere.group' : 'workspacePage.menu.offHere.desc'),
+    });
+  }
+  const added = has(ITEM_SCOPES.HERE);
+  const leftOut = has(ITEM_SCOPES.OFF_HERE);
+  if (added || leftOut) {
+    let description = 'workspacePage.menu.inherit.both';
+    if (!added) description = 'workspacePage.menu.inherit.backOn';
+    else if (!leftOut) description = 'workspacePage.menu.inherit.backOff';
+    out.push({ choice: WORKSPACE_SCOPE_CHOICES.INHERIT, names: all, label: t('workspacePage.menu.inherit'), description: t(description) });
+  }
+  return out.length > 0 ? { kind, items: out } : null;
+}
+
 /** The way to a setting: where it opens, and what its button says. */
 function linkTo(place, name) {
   if (!place) return null;
@@ -118,8 +181,8 @@ function state(kind, text) {
 const ON = () => state('on', t('workspacePage.state.on'));
 const OFF = () => state('off', t('workspacePage.state.off'));
 
-function row({ id, icon, name, code = false, description = '', scope = null, status, place = null }) {
-  return { id, icon, name, code, description, scope, state: status, link: linkTo(place, name) };
+function row({ id, icon, name, code = false, description = '', scope = null, status, place = null, menu = null }) {
+  return { id, icon, name, code, description, scope, state: status, link: linkTo(place, name), menu };
 }
 
 // ── Data ────────────────────────────────────────────────────────────────
@@ -205,6 +268,7 @@ function builtInRows(config) {
       scope: groupChip(members),
       status,
       place: (missing && toolSettingsPlace(missing)) || PLACES.autonomy,
+      menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, members),
     });
   });
 }
@@ -237,7 +301,16 @@ function mcpRows(catalog, config = null) {
       description = t('workspacePage.mcp.lazy');
     }
     return {
-      ...row({ id: `mcp:${server.id}`, icon: 'plug', name, description, scope, status: shown, place: PLACES.mcp }),
+      ...row({
+        id: `mcp:${server.id}`,
+        icon: 'plug',
+        name,
+        description,
+        scope,
+        status: shown,
+        place: PLACES.mcp,
+        menu: reported ? scopeMenuOf(WORKSPACE_SCOPE_KINDS.MCP_SERVERS, [{ name: server.id, scope: reported.scope }]) : null,
+      }),
       failedConnection: available && status.kind === 'error',
     };
   });
@@ -371,6 +444,10 @@ function skillRows(config) {
         scope: skill.source === SKILL_SOURCES.WORKSPACE_AGENTS ? 'here' : chipOf(skill.scope),
         status,
         place: PLACES.skills,
+        // A folder skill belongs to its folder already; a broken one has nothing to switch.
+        menu: skill.source === SKILL_SOURCES.WORKSPACE_AGENTS || skill.state === CONFIG_SKILL_STATES.INVALID
+          ? null
+          : scopeMenuOf(WORKSPACE_SCOPE_KINDS.SKILLS, [skill]),
       });
     });
 }

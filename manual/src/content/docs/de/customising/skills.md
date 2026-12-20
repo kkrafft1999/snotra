@@ -32,6 +32,16 @@ Mit den drei System-Skills beantwortet Snotra Fragen zu sich selbst (`snotra-cap
 
 Ein Skill aus einem Ordner ist nie von selbst an: Er ist fremder Inhalt, ihn einzuschalten ist also deine Entscheidung — und es gilt nur für diesen Ordner. Hakst du in einem Projekt einen `review`-Skill an, ist damit im nächsten kein `review`-Skill eingeschaltet.
 
+### Überall, nur hier, hier aus
+
+[seit 1.41] Die Haken bei deinen eigenen Skills und den System-Skills sind die Grundausstattung: Sie gelten in jedem Arbeitsraum. Ein einzelner Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen, mit ⋯ in der Zeile des Skills unter *Wissen*:
+
+- ***Überall*** — der Haken entscheidet, in diesem Arbeitsraum wie in jedem anderen.
+- ***Nur hier*** — nicht angehakt, aber in diesem einen Arbeitsraum an.
+- ***Hier aus*** — angehakt, aber in diesem einen Arbeitsraum weggelassen. Ein Aufruf mit `/name` holt ihn dort nicht zurück.
+
+Weicht der offene Arbeitsraum ab, sagt der Skill das in dieser Liste unter seinem Namen — etwa *Hier aus in gartenplaner*. Die Skills eines Ordners gelten ohnehin nur dort und haben diese Wahl nicht.
+
 ## Einen Skill des Ordners global machen
 
 [seit 1.22] Einen Skill, den du in einem Projekt geschrieben hast und nun in jedem Ordner haben willst, musst du nicht von Hand verschieben.

@@ -1051,3 +1051,32 @@ test('a folder comes from the native picker and is checked in main (#1272)', asy
   const [, payload] = calls.find(([kind]) => kind === 'save');
   assert.deepEqual(payload.sandbox.folders, ['/srv/data']);
 });
+
+test('a server the open workspace leaves out or adds says so under its switch (#1581)', async () => {
+  setupRendererDom();
+  const { setLocale } = await importRenderer('i18n.js');
+  setLocale('de', { force: true });
+  const { initMcpPanel } = await importRenderer('components', 'McpPanel.js');
+  const panel = initMcpPanel({
+    api: {
+      getMcpCatalog: async () => katalog(),
+      getChatConfiguration: async () => ({
+        workspaceOpen: true,
+        tools: [],
+        skills: [],
+        mcpServers: [
+          { id: 'github', enabled: true, available: false, scope: 'offHere' },
+          { id: 'files', enabled: false, available: true, scope: 'here' },
+        ],
+      }),
+    },
+    getRoot: () => '/Users/u/Projekte/kundenportal',
+  });
+  await panel.open();
+  await flush();
+  const [github, files] = rows();
+  assert.equal(github.querySelector('.mcp-row__main .settings-scope-hint').textContent, 'Hier aus in kundenportal');
+  assert.equal(files.querySelector('.mcp-row__main .settings-scope-hint').textContent, 'Nur hier in kundenportal');
+  assert.equal(files.querySelector('input.ds-switch').checked, false, 'the switch stays the base kit');
+  setLocale('en', { force: true });
+});

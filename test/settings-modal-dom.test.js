@@ -2420,3 +2420,37 @@ test('the model for delegated tasks offers the entries switched on and is saved 
   assert.equal(sent.uiPrefs.delegatePresetId, 'big');
   assert.equal(sent.uiPrefs.delegateModelChoice, true);
 });
+
+test('a skill the open Arbeitsraum leaves out or adds says so under its tick (#1581)', async (t) => {
+  const skills = [
+    { name: 'meeting-protocol', description: 'Protokolle', source: 'user-snotra', status: 'active', path: '/u/.snotra/skills/meeting-protocol', detail: '', builtin: false },
+    { name: 'mr-review', description: 'Reviews', source: 'user-snotra', status: 'available', path: '/u/.snotra/skills/mr-review', detail: '', builtin: false },
+    { name: 'frontend', description: 'Ordner-Skill', source: 'workspace-agents', status: 'active', path: '/w/.agents/skills/frontend', detail: '', builtin: false },
+  ];
+  const { dom, appStore } = await mountSettings({
+    getSkillCatalog: async () => ({ skills }),
+    getChatConfiguration: async () => ({
+      workspaceOpen: true,
+      tools: [],
+      mcpServers: [],
+      skills: [
+        { name: 'meeting-protocol', source: 'user-snotra', state: 'off', scope: 'offHere' },
+        { name: 'mr-review', source: 'user-snotra', state: 'on', scope: 'here' },
+        { name: 'frontend', source: 'workspace-agents', state: 'on', scope: 'here' },
+      ],
+    }),
+  });
+  t.after(dom.cleanup);
+  appStore.rootPath = '/Users/u/kundenportal';
+  t.after(() => { appStore.rootPath = null; });
+  await dom.reopenSettings();
+  tabFor('memory').click();
+  await flush();
+  const hintOf = (name) => document.querySelector(`#settings-skill-list li[data-skill-item="${name}"] .settings-scope-hint`);
+  assert.equal(hintOf('meeting-protocol')?.textContent, 'Hier aus in kundenportal');
+  assert.equal(hintOf('mr-review')?.textContent, 'Nur hier in kundenportal');
+  assert.equal(hintOf('frontend'), null, 'a folder skill belongs to its folder anyway');
+  const box = (name) => document.querySelector(`#settings-skill-list input[data-skill-name="${name}"]`);
+  assert.equal(box('meeting-protocol').checked, true, 'the tick stays the base kit');
+  assert.equal(box('mr-review').checked, false);
+});

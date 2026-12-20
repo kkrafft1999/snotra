@@ -1,6 +1,7 @@
 import contracts from '../generated/contracts.js';
 import { t, tPlural, tMessage, onLocaleChange } from '../i18n.js';
 import { describeConnection, connectionStatusElement } from '../utils/mcp-connection-view.js';
+import { NO_SCOPE_HINTS, readWorkspaceScopeHints, scopeHintElement } from '../utils/workspace-scope-hints.js';
 
 const {
   MCP_CONNECTION_STATES, MCP_TRANSPORTS, MCP_ISOLATION_REASONS, parseMcpServersBlock, toMcpServerInput,
@@ -153,7 +154,7 @@ function el(tag, className, text) {
   return node;
 }
 
-export function initMcpPanel({ api }) {
+export function initMcpPanel({ api, getRoot = () => null }) {
   const list = document.getElementById('settings-mcp-list');
   const empty = document.getElementById('settings-mcp-empty');
   const errorEl = document.getElementById('settings-mcp-error');
@@ -269,6 +270,8 @@ export function initMcpPanel({ api }) {
   let formUnsaved = false;
   /** The catalogue could not be read — then "no server yet" would be a claim. */
   let readFailed = false;
+  /** Where the open workspace adds a server or leaves one out (#1581). */
+  let scopeHints = NO_SCOPE_HINTS;
   /** The kind of import error last said out loud (see refreshImportPreview). */
   let announcedImportError = null;
   /** Erkannte Kandidaten des Import-Dialogs, in der Reihenfolge der Anzeige. */
@@ -361,6 +364,9 @@ export function initMcpPanel({ api }) {
       const meta = el('span', 'mcp-row__meta', endpointLine(server));
       meta.title = meta.textContent;
       main.append(meta);
+      // The switch is the base kit; the open workspace may differ (#1581).
+      const hint = scopeHintElement(scopeHints.mcpServers.get(server.id), scopeHints.name);
+      if (hint) main.append(hint);
       const isolation = isolationOf(server, connection);
       if (isolation) main.append(isolationPill(isolation));
       row.append(main);
@@ -423,7 +429,11 @@ export function initMcpPanel({ api }) {
 
   async function load() {
     try {
-      const catalog = typeof api.getMcpCatalog === 'function' ? await api.getMcpCatalog() : null;
+      const [catalog, hints] = await Promise.all([
+        typeof api.getMcpCatalog === 'function' ? api.getMcpCatalog() : null,
+        readWorkspaceScopeHints(api, getRoot()),
+      ]);
+      scopeHints = hints;
       adopt(catalog);
       // The list is there, but the running service never got it (#1002).
       setError(errorEl, catalog?.loadFailed === true ? t('settings.mcp.loadFailed') : '');

@@ -17,6 +17,7 @@ import { initRemoteAccessSettings, initRemoteSectionVisibility } from './RemoteA
 import { initModelNameCombobox } from './ModelNameCombobox.js';
 import { initChatGptAccountRow } from './ChatGptAccountRow.js';
 import { accountName } from '../file-views/comment-author.js';
+import { NO_SCOPE_HINTS, readWorkspaceScopeHints, scopeHintElement } from '../utils/workspace-scope-hints.js';
 
 /**
  * Sections that take effect **at once** rather than on Apply: permissions
@@ -341,6 +342,7 @@ export function initSettingsModal(deps) {
     onNavigate: navigateToSetting,
     onOpenSandbox: () => openSandboxPage('sandbox'),
     onToggleTool: setToolEnabled,
+    getRoot: () => appStore.rootPath || null,
   });
   // Umgebungsangaben im Systemprompt (Issue #138). Voreingestellt an — der
   // Schalter ist da, weil der absolute Pfad den Benutzernamen enthaelt.
@@ -1427,6 +1429,8 @@ export function initSettingsModal(deps) {
   }
 
   let skillBodyId = 0;
+  /** Where the open workspace differs from the ticked skills (#1581). */
+  let skillScopeHints = NO_SCOPE_HINTS;
 
   function isUsableSkill(skill) {
     return skill.status === SKILL_STATUS.ACTIVE || skill.status === SKILL_STATUS.AVAILABLE;
@@ -1466,6 +1470,14 @@ export function initSettingsModal(deps) {
     label.appendChild(input);
     label.appendChild(main);
     li.appendChild(label);
+
+    // The tick is the base kit; the open workspace may add the skill or
+    // leave it out (#1581).
+    const scopeHint = scopeHintElement(skillScopeHints.skills.get(skill.name), skillScopeHints.name);
+    if (scopeHint) {
+      scopeHint.classList.add('settings-scope-hint--skill');
+      li.appendChild(scopeHint);
+    }
 
     const detailText = usable ? skill.description : tMessage(skill.detail) || skill.description;
     if (!detailText && !skill.path) return li;
@@ -1588,7 +1600,11 @@ export function initSettingsModal(deps) {
     try {
       // Der Workspace-Root kommt aus dem Main-Prozess (Issue #68).
       const call = reload ? api.reloadSkills : api.getSkillCatalog;
-      const result = typeof call === 'function' ? await call() : null;
+      const [result, hints] = await Promise.all([
+        typeof call === 'function' ? call() : null,
+        readWorkspaceScopeHints(api, appStore.rootPath || null),
+      ]);
+      skillScopeHints = hints;
       adoptSkillCatalog(result);
     } catch {
       adoptSkillCatalog(null);

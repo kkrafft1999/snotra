@@ -3,15 +3,17 @@
 // pane, with the chat beside it.
 //
 // Step 1 of the concept makes the workspace *visible*: the page reads today's
-// settings and changes none of them. Each row leads to the setting that
-// changes it today; editing on the page itself is #1583.
+// settings, and each row leads to the setting that changes it. Tool groups,
+// MCP servers and the user's skills are changed on the page itself (#1581):
+// a row menu sets them to *Off here*, *On here only* or back to *As
+// everywhere* for this workspace; the base kit stays in the settings.
 //
 // The host (`file-views/host.js`) shows the page where a file would be and
 // takes it down when the next file comes. While it is shown it reads again
 // when the folder changes, when a permission, a skill or the phone's access
 // changes, and when the language switches.
 
-import { t, tPlural } from '../i18n.js';
+import { t, tMessage, tPlural } from '../i18n.js';
 import { describeWorkspacePage, programPathsOf } from '../utils/workspace-page-view.js';
 
 export const WORKSPACE_PAGE_ID = 'workspace';
@@ -58,7 +60,11 @@ const ICONS = Object.freeze({
   dot: '<circle cx="8" cy="8" r="3.2"/>',
   open: '<path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5"/><path d="M12 9.5v3.2c0 .5-.4.8-.8.8H3.3c-.5 0-.8-.3-.8-.8V4.8c0-.4.3-.8.8-.8h3.2"/>',
   chevron: '<path d="m6 3.5 4.5 4.5L6 12.5"/>',
+  more: '<circle cx="3.5" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12.5" cy="8" r=".9" fill="currentColor"/>',
 });
+
+/** The icon of each choice in the row menu: where the item ends up. */
+const CHOICE_ICONS = Object.freeze({ here: 'pin', offHere: 'pinOff', inherit: 'globeSmall' });
 
 const AREA_ICONS = Object.freeze({ data: 'folder', tools: 'wrench', knowledge: 'book', connections: 'link', mode: 'sliders' });
 const STATE_ICONS = Object.freeze({ on: 'check', off: null, partly: 'partly', attention: 'alert', warning: 'shieldOff', neutral: 'dot', value: null });
@@ -112,6 +118,12 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     let ticket = 0;
     let loadingTimer = null;
     let unmounted = false;
+    // The row whose menu is open, kept across redraws (#1581).
+    let menuRow = null;
+    // A row whose change is under way: its menu button takes no second click.
+    let busyRow = null;
+    // A short word under a row after a change that did not go through.
+    const notes = new Map();
 
     /** Reads again; a failure is logged, the page keeps what it showed. */
     function reload() {
@@ -225,9 +237,210 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       page.removeAttribute('aria-busy');
       page.append(renderGaps(model.gaps), renderJumps(model.areas));
       for (const area of model.areas) page.append(renderArea(area));
+      // A menu open before the redraw stays open, as long as its row is shown.
+      const menuEntry = menuRow ? rowEntry(menuRow) : null;
+      if (menuEntry?.menu && menuButton(menuRow)?.isConnected) showMenu(menuRow, menuEntry);
+      else menuRow = null;
       page.scrollTop = scrollTop;
       if (focusKey) page.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)?.focus();
     }
+
+    // ── The row menu (#1581) ────────────────────────────────────────────
+    //
+    // The keyboard model of the folder switcher (#583, #638): the focus goes
+    // into the menu when it opens, the arrows, Home and End move it, Escape
+    // hands it back to the button, and Tab past it closes it.
+
+    function rowEntry(id) {
+      for (const area of model?.areas || []) {
+        for (const group of area.groups) {
+          const found = group.rows.find((entry) => entry.id === id);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    function rowNode(id) {
+      return page.querySelector(`.ws-row[data-row="${CSS.escape(id)}"]`);
+    }
+
+    function menuButton(id) {
+      return rowNode(id)?.querySelector('.ws-row__menu-btn') || null;
+    }
+
+    function menuItems(id) {
+      return [...(rowNode(id)?.querySelectorAll('.ws-menu [role="menuitem"]') || [])];
+    }
+
+    /** Draws the menu of row `id` under its button, without moving the focus. */
+    function showMenu(id, entry) {
+      const button = menuButton(id);
+      const actions = button?.parentElement;
+      if (!actions) return null;
+      actions.querySelector('.ws-menu')?.remove();
+      const menu = el('div', 'ws-menu');
+      menu.id = `ws-menu-${String(id).replace(/[^A-Za-z0-9_-]/g, '-')}`;
+      menu.setAttribute('role', 'menu');
+      menu.setAttribute('aria-label', t('workspacePage.menu.label', { name: entry.name }));
+      for (const item of entry.menu.items) {
+        const option = el('button', 'ws-menu__item');
+        option.type = 'button';
+        option.setAttribute('role', 'menuitem');
+        option.tabIndex = -1;
+        option.dataset.choice = item.choice;
+        option.dataset.focusKey = `menu:${id}:${item.choice}`;
+        const lead = icon(CHOICE_ICONS[item.choice] || 'dot', 14);
+        lead.classList.add('ws-menu__icon');
+        const words = el('span', 'ws-menu__text');
+        // The choice is the item's name; what it does is its description.
+        const label = el('span', 'ws-menu__label', item.label);
+        label.id = `${menu.id}-${item.choice}`;
+        const description = el('span', 'ws-menu__desc', item.description);
+        description.id = `${menu.id}-${item.choice}-desc`;
+        words.append(label, description);
+        option.setAttribute('aria-labelledby', label.id);
+        option.setAttribute('aria-describedby', description.id);
+        option.append(lead, words);
+        option.addEventListener('click', (e) => {
+          e.stopPropagation();
+          choose(id, entry, item).catch((err) => console.warn('[workspace page] the choice could not be applied:', err?.message ?? err));
+        });
+        menu.append(option);
+      }
+      menu.addEventListener('keydown', (e) => onMenuKey(e, id));
+      actions.append(menu);
+      button.setAttribute('aria-expanded', 'true');
+      button.setAttribute('aria-controls', menu.id);
+      menuRow = id;
+      placeMenu(menu, button);
+      return menu;
+    }
+
+    /** Upwards when the page has no room under the row but has it above. */
+    function placeMenu(menu, button) {
+      const room = page.getBoundingClientRect();
+      const at = button.getBoundingClientRect();
+      const height = menu.getBoundingClientRect().height;
+      const up = at.bottom + height + 8 > room.bottom && at.top - height - 8 >= room.top;
+      menu.classList.toggle('ws-menu--up', up);
+    }
+
+    function openMenu(id) {
+      const entry = rowEntry(id);
+      if (!entry?.menu) return;
+      if (menuRow && menuRow !== id) closeMenu();
+      notes.delete(id);
+      const note = rowNode(id)?.querySelector('.ws-row__note');
+      if (note) note.textContent = '';
+      showMenu(id, entry);
+      menuItems(id)[0]?.focus();
+    }
+
+    /**
+     * `focusButton`: back to the button after Escape or a choice; a click
+     * elsewhere or Tab past the menu leaves the focus where it went.
+     */
+    function closeMenu({ focusButton = false } = {}) {
+      const id = menuRow;
+      menuRow = null;
+      if (!id) return;
+      const button = menuButton(id);
+      button?.parentElement?.querySelector('.ws-menu')?.remove();
+      button?.setAttribute('aria-expanded', 'false');
+      button?.removeAttribute('aria-controls');
+      if (focusButton) button?.focus();
+    }
+
+    function onMenuKey(e, id) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMenu({ focusButton: true });
+        return;
+      }
+      if (e.key === 'Tab') {
+        // The focus moves on by itself; the menu does not stay open behind it.
+        closeMenu();
+        return;
+      }
+      const items = menuItems(id);
+      if (items.length === 0) return;
+      const index = items.indexOf(document.activeElement?.closest('[role="menuitem"]'));
+      let next = null;
+      if (e.key === 'ArrowDown') next = items[(index + 1) % items.length];
+      else if (e.key === 'ArrowUp') next = items[index <= 0 ? items.length - 1 : index - 1];
+      else if (e.key === 'Home') next = items[0];
+      else if (e.key === 'End') next = items[items.length - 1];
+      if (!next) return;
+      e.preventDefault();
+      next.focus();
+    }
+
+    /** Says `text` under row `id`, and keeps it there across redraws. */
+    function noteRow(id, text) {
+      if (text) notes.set(id, text);
+      else notes.delete(id);
+      const note = rowNode(id)?.querySelector('.ws-row__note');
+      if (note) note.textContent = text || '';
+    }
+
+    async function choose(id, entry, item) {
+      if (busyRow) return;
+      const root = getRoot();
+      closeMenu({ focusButton: true });
+      if (!root || typeof api.setWorkspaceScope !== 'function') return;
+      busyRow = id;
+      menuButton(id)?.setAttribute('aria-disabled', 'true');
+      let answer = null;
+      try {
+        answer = await api.setWorkspaceScope({ root, kind: entry.menu.kind, names: item.names, scope: item.choice });
+      } catch (err) {
+        console.warn('[workspace page] the scope could not be set:', err?.message ?? err);
+        answer = null;
+      }
+      busyRow = null;
+      if (unmounted) return;
+      menuButton(id)?.removeAttribute('aria-disabled');
+      if (!answer?.ok) {
+        noteRow(id, (answer && tMessage(answer.error)) || t('workspacePage.menu.failed'));
+        return;
+      }
+      const declined = Array.isArray(answer.notConfirmed) ? answer.notConfirmed : [];
+      noteRow(id, declined.length > 0 ? t('workspacePage.menu.notConfirmed', { names: declined.join(', ') }) : '');
+      // The page reads again at once rather than waiting for the change
+      // event, so the keyboard lands on the button of the row as it is now.
+      const focusHere = page.contains(document.activeElement) || document.activeElement === document.body;
+      await load();
+      if (focusHere && !unmounted) menuButton(id)?.focus();
+    }
+
+    function onDocumentClick(e) {
+      if (!menuRow) return;
+      const actions = menuButton(menuRow)?.parentElement;
+      if (actions?.contains(e.target)) return;
+      closeMenu();
+    }
+    document.addEventListener('click', onDocumentClick);
+
+    // Focus that leaves the menu and its button closes it (#638). Focus that
+    // goes nowhere is judged a moment later: a redraw drops it on the way
+    // and gives it straight back.
+    page.addEventListener('focusout', (e) => {
+      if (!menuRow) return;
+      const actions = menuButton(menuRow)?.parentElement;
+      if (!actions || !actions.contains(e.target)) return;
+      if (e.relatedTarget) {
+        if (!actions.contains(e.relatedTarget)) closeMenu();
+        return;
+      }
+      if (!document.hasFocus()) return;
+      queueMicrotask(() => {
+        if (!menuRow) return;
+        const now = menuButton(menuRow)?.parentElement;
+        if (now && !now.contains(document.activeElement)) closeMenu();
+      });
+    });
 
     function renderEmpty() {
       const box = el('div', 'ws-page__empty');
@@ -399,14 +612,51 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       meta.append(workspaceStateBadge(entry.state.kind, entry.state.text));
       item.append(meta);
 
+      const actions = el('span', 'ws-row__actions');
+      if (entry.menu) {
+        // Where the item applies in this workspace (#1581), changed here.
+        const chip = SCOPE_CHIPS[entry.scope] || SCOPE_CHIPS.everywhere;
+        const more = el('button', 'ws-row__menu-btn');
+        more.type = 'button';
+        more.innerHTML = SVG(ICONS.more, 16);
+        more.dataset.focusKey = `menu-btn:${entry.id}`;
+        more.setAttribute('aria-haspopup', 'menu');
+        more.setAttribute('aria-expanded', 'false');
+        more.setAttribute('aria-label', t('workspacePage.menu.button', { name: entry.name, scope: t(chip.key) }));
+        more.title = t('workspacePage.menu.label', { name: entry.name });
+        if (busyRow === entry.id) more.setAttribute('aria-disabled', 'true');
+        more.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (more.getAttribute('aria-disabled') === 'true') return;
+          if (menuRow === entry.id) closeMenu();
+          else openMenu(entry.id);
+        });
+        more.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          if (more.getAttribute('aria-disabled') === 'true') return;
+          e.preventDefault();
+          openMenu(entry.id);
+          if (e.key === 'ArrowUp') menuItems(entry.id).at(-1)?.focus();
+        });
+        actions.append(more);
+      } else {
+        actions.append(el('span', 'ws-row__menu-gap'));
+      }
       if (entry.link) {
         const button = linkButton(entry.link, 'ws-row__open', entry.id);
         button.innerHTML = SVG(ICONS.open, 14);
         button.setAttribute('aria-label', entry.link.ariaLabel);
         button.title = entry.link.label;
-        item.append(button);
+        actions.append(button);
       } else {
-        item.append(el('span', 'ws-row__open-gap'));
+        actions.append(el('span', 'ws-row__open-gap'));
+      }
+      item.append(actions);
+      if (entry.menu) {
+        // A change that did not go through says so here, politely.
+        const note = el('p', 'ws-row__note', notes.get(entry.id) || '');
+        note.setAttribute('role', 'status');
+        item.append(note);
       }
       return item;
     }
@@ -421,6 +671,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       unmount() {
         unmounted = true;
         clearTimeout(loadingTimer);
+        document.removeEventListener('click', onDocumentClick);
         for (const off of subscriptions) off();
       },
     };
