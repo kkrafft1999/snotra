@@ -470,6 +470,9 @@ function createToolRegistry(initialDefinitions = []) {
           group: definition.mcp ? CONFIG_TOOL_GROUPS.MCP : definition.configGroup,
           reason,
           setup,
+          // Reaches the chats of other folders (#1569): on the workspace page
+          // it is a connection, not just another reading tool (#1579).
+          ...(definition.approval?.warning === TOOL_APPROVAL_WARNINGS.OTHER_FOLDERS ? { otherWorkspaces: /** @type {true} */ (true) } : {}),
         };
       });
   }

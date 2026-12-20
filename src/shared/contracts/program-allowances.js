@@ -684,8 +684,48 @@ function isNarrowing(previous, next) {
   return next.writePaths.every((entry) => previous.writePaths.includes(entry));
 }
 
+/**
+ * Whether an allowance's program is on this computer (#1579), for the
+ * workspace page's *not installed*. Main answers per path with one of these;
+ * a script needs to be a file, a program an executable one.
+ */
+const PROGRAM_FILE_STATES = Object.freeze({
+  EXECUTABLE: 'executable',
+  FILE: 'file',
+  MISSING: 'missing',
+});
+
+/**
+ * At most this many paths per question: every allowance of the workspace and
+ * of all workspaces, each with an interpreter for a helper script.
+ */
+const MAX_PROGRAM_FILE_CHECKS = PROGRAM_ALLOWANCE_LIMITS.MAX_ENTRIES * 4;
+
+/**
+ * The paths a renderer asks about, or null when the question is malformed:
+ * a list of at most `MAX_PROGRAM_FILE_CHECKS` plain absolute paths, each once.
+ * Reading only — but a path is still never taken as the renderer wrote it.
+ *
+ * @param {unknown} raw
+ * @returns {string[]|null}
+ */
+function normalizeProgramFileCheck(raw) {
+  if (!Array.isArray(raw) || raw.length > MAX_PROGRAM_FILE_CHECKS) return null;
+  /** @type {string[]} */
+  const paths = [];
+  for (const value of raw) {
+    const normalized = normalizeAllowancePath(value);
+    if (!normalized || normalized !== value) return null;
+    if (!paths.includes(normalized)) paths.push(normalized);
+  }
+  return paths;
+}
+
 module.exports = {
   PROGRAM_ALLOWANCE_LIMITS,
+  PROGRAM_FILE_STATES,
+  MAX_PROGRAM_FILE_CHECKS,
+  normalizeProgramFileCheck,
   PROGRAM_ALLOWANCE_SKIP_REASONS,
   CREDENTIAL_NAME_PROBLEMS,
   CREDENTIAL_VALUE_PROBLEMS,

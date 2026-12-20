@@ -126,6 +126,10 @@ export function createPreviewHistory({ limit = HISTORY_LIMIT } = {}) {
       root = null;
     },
 
+    /** Where `current` sits in the list, -1 when it is empty. */
+    get index() {
+      return index;
+    },
     get current() {
       const entry = at(index);
       return entry ? { ...entry } : null;

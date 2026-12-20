@@ -1,0 +1,416 @@
+// The workspace page (#1579, concept `docs/concepts/workspace-concept.md`
+// section 4): everything the open folder has, in one place in the centre
+// pane, with the chat beside it.
+//
+// Step 1 of the concept makes the workspace *visible*: the page reads today's
+// settings and changes none of them. Each row leads to the setting that
+// changes it today; editing on the page itself is #1583.
+//
+// The host (`file-views/host.js`) shows the page where a file would be and
+// takes it down when the next file comes. While it is shown it reads again
+// when the folder changes, when a permission, a skill or the phone's access
+// changes, and when the language switches.
+
+import { t, tPlural } from '../i18n.js';
+import { describeWorkspacePage, programPathsOf } from '../utils/workspace-page-view.js';
+
+export const WORKSPACE_PAGE_ID = 'workspace';
+
+/** A read that answers within this shows no loading line at all. */
+const LOADING_DELAY_MS = 150;
+
+const SVG = (body, size = 16) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+
+/** Outline icons in one stroke; decorative — the words carry the meaning. */
+const ICONS = Object.freeze({
+  room: '<path d="M2.5 7 8 2.5 13.5 7v6.5h-11z"/><path d="M6.5 13.5V10h3v3.5"/>',
+  folder: '<path d="M1.8 4.2c0-.6.5-1 1-1h3.3l1.4 1.6h5.7c.6 0 1 .4 1 1v6.6c0 .6-.4 1-1 1H2.8c-.5 0-1-.4-1-1z"/>',
+  wrench: '<path d="M9.8 2.3a3.2 3.2 0 0 0-3.9 4.1L2.4 9.9a1.3 1.3 0 0 0 1.8 1.8l3.5-3.5a3.2 3.2 0 0 0 4.1-3.9L9.9 6.2 8.4 5.8 8 4.3z"/>',
+  book: '<path d="M2.5 3c2-.6 3.8-.4 5.5.9 1.7-1.3 3.5-1.5 5.5-.9v9.6c-2-.6-3.8-.4-5.5.9-1.7-1.3-3.5-1.5-5.5-.9z"/><path d="M8 3.9v9.6"/>',
+  link: '<path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.1-2.1a2.6 2.6 0 0 0-3.7-3.7l-.8.8"/><path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.4 8.9a2.6 2.6 0 0 0 3.7 3.7l.8-.8"/>',
+  sliders: '<path d="M3 4h6M12 4h1M3 8h1M7 8h6M3 12h5M11 12h2"/><circle cx="10.5" cy="4" r="1.5"/><circle cx="5.5" cy="8" r="1.5"/><circle cx="9.5" cy="12" r="1.5"/>',
+  search: '<circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.3 3.3"/>',
+  file: '<path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3"/>',
+  term: '<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.2"/><path d="m4.5 6.3 2 1.7-2 1.7M8 10h3.5"/>',
+  globe: '<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c1.7 1.8 2.5 3.8 2.5 6S9.7 12.2 8 14c-1.7-1.8-2.5-3.8-2.5-6S6.3 3.8 8 2z"/>',
+  image: '<rect x="2" y="2.8" width="12" height="10.4" rx="1.2"/><circle cx="5.7" cy="6.2" r="1.1"/><path d="m2.5 12 3.6-3.5 2.4 2.3 1.8-1.6 3.2 2.8"/>',
+  plug: '<path d="M6 1.8v3M10 1.8v3M4.2 4.8h7.6v2.6a3.8 3.8 0 0 1-7.6 0z"/><path d="M8 11.2v3"/>',
+  list: '<path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><circle cx="3" cy="4" r=".6"/><circle cx="3" cy="8" r=".6"/><circle cx="3" cy="12" r=".6"/>',
+  bulb: '<path d="M5.6 10.4A4.3 4.3 0 1 1 10.4 10.4c-.6.5-.9 1.1-.9 1.8H6.5c0-.7-.3-1.3-.9-1.8z"/><path d="M6.5 14.2h3"/>',
+  chat: '<path d="M2.2 3.8c0-.6.4-1 1-1h9.6c.6 0 1 .4 1 1v6.4c0 .6-.4 1-1 1H7l-3 2.5v-2.5h-.8c-.6 0-1-.4-1-1z"/>',
+  shield: '<path d="M8 1.6 3.2 3.4v3.9c0 3 2 5.5 4.8 6.7 2.8-1.2 4.8-3.7 4.8-6.7V3.4z"/>',
+  shieldOff: '<path d="M8 1.6 3.2 3.4v3.9c0 3 2 5.5 4.8 6.7 2.8-1.2 4.8-3.7 4.8-6.7V3.4z"/><path d="M1.8 1.8 14.2 14.2"/>',
+  phone: '<rect x="4.2" y="1.6" width="7.6" height="12.8" rx="1.4"/><path d="M7 12h2"/>',
+  globeSmall: '<circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.6 1.7 2.3 3.6 2.3 5.6S9.6 11.9 8 13.6C6.4 11.9 5.7 10 5.7 8S6.4 4.1 8 2.4z"/>',
+  pin: '<path d="M8 14.2s4.6-4.1 4.6-7.6a4.6 4.6 0 0 0-9.2 0c0 3.5 4.6 7.6 4.6 7.6z"/><circle cx="8" cy="6.6" r="1.6"/>',
+  check: '<path d="m3.2 8.4 3 3 6.6-6.8"/>',
+  alert: '<path d="M8 1.9 14.6 13.6H1.4z"/><path d="M8 6.4v3.4M8 11.7v.01"/>',
+  partly: '<circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/>',
+  dot: '<circle cx="8" cy="8" r="3.2"/>',
+  open: '<path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5"/><path d="M12 9.5v3.2c0 .5-.4.8-.8.8H3.3c-.5 0-.8-.3-.8-.8V4.8c0-.4.3-.8.8-.8h3.2"/>',
+  chevron: '<path d="m6 3.5 4.5 4.5L6 12.5"/>',
+});
+
+const AREA_ICONS = Object.freeze({ data: 'folder', tools: 'wrench', knowledge: 'book', connections: 'link', mode: 'sliders' });
+const STATE_ICONS = Object.freeze({ on: 'check', off: null, partly: 'partly', attention: 'alert', warning: 'shieldOff', neutral: 'dot', value: null });
+
+function icon(name, size) {
+  const span = document.createElement('span');
+  span.className = 'ws-icon';
+  span.innerHTML = SVG(ICONS[name] || ICONS.dot, size);
+  return span;
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/**
+ * @param {object} deps
+ * @param {object} deps.api
+ * @param {() => string|null} deps.getRoot  the open folder
+ * @param {() => string} [deps.getHomeDir]  for `~` in paths
+ * @param {(request: object) => void} [deps.openSettings]  `settingsModal.openSettingsModal`
+ */
+export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openSettings = () => {} }) {
+  /** Folded or not, per area — kept across redraws and folder switches. */
+  const expanded = new Set(['tools']);
+
+  function mount(hostEl) {
+    const page = el('div', 'ws-page');
+    page.setAttribute('role', 'region');
+    hostEl.append(page);
+    let model = null;
+    let loading = false;
+    // The loading line, once a read has taken long enough to need one.
+    let loadingShown = false;
+    let failed = false;
+    let ticket = 0;
+    let loadingTimer = null;
+    let unmounted = false;
+
+    /** Reads again; a failure is logged, the page keeps what it showed. */
+    function reload() {
+      load().catch((err) => console.warn('[workspace page] could not be drawn:', err));
+    }
+
+    const subscriptions = [
+      api.onToolPermissionsChanged?.(reload),
+      api.onSkillsChanged?.(reload),
+      api.remote?.onReleasesChanged?.(reload),
+      api.developerMode?.onChange?.(reload),
+    ].filter((off) => typeof off === 'function');
+
+    async function ask(fn) {
+      try {
+        return typeof fn === 'function' ? (await fn()) ?? null : null;
+      } catch (err) {
+        console.warn('[workspace page] a source failed:', err?.message ?? err);
+        return null;
+      }
+    }
+
+    async function read(root) {
+      const [config, catalog, python, overview, permissions, knowledge, memory, releases, developer] = await Promise.all([
+        ask(() => api.getChatConfiguration?.({ invokedSkills: [], scope: 'workspace' })),
+        ask(() => api.getMcpCatalog?.()),
+        ask(() => api.getPythonState?.()),
+        ask(() => api.getSandboxOverview?.()),
+        ask(() => api.getToolPermissionState?.()),
+        ask(() => api.getKnowledgeState?.()),
+        ask(() => api.getMemory?.()),
+        ask(() => api.remote?.getReleases?.()),
+        ask(() => api.developerMode?.get?.()),
+      ]);
+      const workspace = (overview?.workspaces || []).find((ws) => ws?.root === root) || null;
+      const paths = programPathsOf(workspace, overview);
+      let files = null;
+      if (paths.length > 0 && typeof api.checkProgramFiles === 'function') {
+        const answer = await ask(() => api.checkProgramFiles(paths));
+        files = answer?.ok ? answer.files : null;
+      }
+      return { config, catalog, python, overview, permissions, knowledge, memory, releases, files, developer: developer?.on === true };
+    }
+
+    async function load() {
+      if (unmounted) return;
+      const root = getRoot();
+      const mine = ++ticket;
+      if (!root) {
+        model = null;
+        render();
+        return;
+      }
+      loading = true;
+      failed = false;
+      clearTimeout(loadingTimer);
+      // Only a slow read shows the loading line; a quick one would flash it.
+      loadingTimer = setTimeout(() => {
+        if (mine !== ticket || !loading) return;
+        loadingShown = true;
+        render();
+      }, LOADING_DELAY_MS);
+      let sources;
+      try {
+        sources = await read(root);
+      } catch (err) {
+        console.warn('[workspace page] reading failed:', err?.message ?? err);
+        sources = null;
+      }
+      if (unmounted || mine !== ticket) return;
+      loading = false;
+      loadingShown = false;
+      clearTimeout(loadingTimer);
+      if (!sources) {
+        failed = true;
+        render();
+        return;
+      }
+      model = describeWorkspacePage(sources, { root, homeDir: getHomeDir() || sources.overview?.homeDir || '' });
+      render();
+    }
+
+    function render() {
+      // Where the focus was, by what it is rather than which node it was.
+      const focusKey = page.contains(document.activeElement) ? document.activeElement.dataset.focusKey || null : null;
+      const scrollTop = page.scrollTop;
+      page.replaceChildren();
+      const root = getRoot();
+      if (!root) {
+        page.append(renderEmpty());
+        return;
+      }
+      page.setAttribute('aria-label', t('workspacePage.region', { name: model?.name || '' }));
+      page.append(renderHead(model?.fullPath === root ? model : null, root));
+      const status = el('p', 'ws-page__status');
+      status.setAttribute('role', 'status');
+      page.append(status);
+      if (failed) {
+        status.textContent = t('workspacePage.failed');
+        status.classList.add('ws-page__status--error');
+      }
+      const showing = model && model.fullPath === root;
+      if (!showing) {
+        page.setAttribute('aria-busy', 'true');
+        if (loading && loadingShown) {
+          status.classList.add('ws-page__status--loading');
+          status.textContent = t('workspacePage.loading');
+        }
+        return;
+      }
+      page.removeAttribute('aria-busy');
+      page.append(renderGaps(model.gaps), renderJumps(model.areas));
+      for (const area of model.areas) page.append(renderArea(area));
+      page.scrollTop = scrollTop;
+      if (focusKey) page.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)?.focus();
+    }
+
+    function renderEmpty() {
+      const box = el('div', 'ws-page__empty');
+      box.append(icon('room', 28), el('h2', 'ws-page__empty-title', t('workspacePage.noFolder.title')), el('p', 'ws-page__empty-text', t('workspacePage.noFolder.text')));
+      return box;
+    }
+
+    function renderHead(shown, root) {
+      const head = el('header', 'ws-page__head');
+      const tile = el('span', 'ws-page__tile');
+      tile.append(icon('room', 20));
+      const text = el('div', 'ws-page__head-text');
+      const name = shown?.name || root.split(/[\\/]/).filter(Boolean).pop() || root;
+      const heading = el('h2', 'ws-page__name', name);
+      heading.title = name;
+      // Where opening the page from a menu puts the keyboard (#1579).
+      heading.tabIndex = -1;
+      heading.dataset.focusKey = 'heading';
+      const path = el('p', 'ws-page__path', shown?.path || root);
+      path.title = root;
+      text.append(heading, path);
+      head.append(tile, text);
+      return head;
+    }
+
+    function linkButton(link, className, label) {
+      const button = el('button', className);
+      button.type = 'button';
+      button.dataset.focusKey = `link:${className}:${link.panel}:${link.target || ''}:${label || ''}`;
+      button.addEventListener('click', () => openSettings({
+        panel: link.panel,
+        ...(link.target ? { target: link.target } : {}),
+        ...(link.focus ? { focus: link.focus } : {}),
+      }));
+      return button;
+    }
+
+    function renderGaps(gaps) {
+      const section = el('section', 'ws-gaps');
+      section.setAttribute('aria-labelledby', 'ws-gaps-heading');
+      const heading = el('h3', 'sr-only', t('workspacePage.missing.heading'));
+      heading.id = 'ws-gaps-heading';
+      section.append(heading);
+      if (gaps.length === 0) {
+        const fine = el('p', 'ws-gaps__none');
+        fine.append(icon('check', 14), el('span', '', t('workspacePage.missing.none')));
+        section.append(fine);
+        return section;
+      }
+      const items = el('ul', 'ws-gaps__list');
+      for (const gap of gaps) {
+        const item = el('li', 'ws-gap');
+        const body = el('div', 'ws-gap__text');
+        body.append(el('strong', '', gap.text));
+        if (gap.detail) body.append(el('span', 'ws-gap__detail', gap.detail));
+        item.append(icon('alert', 16), body);
+        if (gap.link) {
+          const button = linkButton(gap.link, 'btn-secondary ws-gap__action', gap.id);
+          button.textContent = t('workspacePage.missing.open');
+          button.setAttribute('aria-label', gap.link.ariaLabel);
+          button.title = gap.link.label;
+          item.append(button);
+        }
+        items.append(item);
+      }
+      section.append(items);
+      return section;
+    }
+
+    function renderJumps(areas) {
+      const nav = el('nav', 'ws-jumps');
+      nav.setAttribute('aria-label', t('workspacePage.areas.label'));
+      for (const area of areas) {
+        const chip = el('button', 'ws-jump');
+        chip.type = 'button';
+        chip.dataset.focusKey = `jump:${area.id}`;
+        chip.dataset.area = area.id;
+        chip.classList.toggle('ws-jump--open', expanded.has(area.id));
+        chip.append(el('span', '', area.title));
+        if (area.id !== 'mode') {
+          const count = el('span', 'ws-jump__count', String(area.count));
+          count.setAttribute('aria-hidden', 'true');
+          chip.append(count);
+          chip.setAttribute('aria-label', tPlural('workspacePage.jump.label', area.count, { area: area.title }));
+        }
+        chip.addEventListener('click', () => {
+          expanded.add(area.id);
+          render();
+          const toggle = page.querySelector(`[data-focus-key="area:${area.id}"]`);
+          try {
+            toggle?.closest('.ws-area')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          } catch { /* happy-dom */ }
+          toggle?.focus({ preventScroll: true });
+        });
+        nav.append(chip);
+      }
+      return nav;
+    }
+
+    function renderArea(area) {
+      const open = expanded.has(area.id);
+      const section = el('section', 'ws-area');
+      section.dataset.area = area.id;
+      const bodyId = `ws-area-${area.id}-body`;
+      const heading = el('h3', 'ws-area__heading');
+      const toggle = el('button', 'ws-area__toggle');
+      toggle.type = 'button';
+      toggle.dataset.focusKey = `area:${area.id}`;
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-controls', bodyId);
+      const chevron = icon('chevron', 14);
+      chevron.classList.add('ws-area__chevron');
+      const title = el('span', 'ws-area__title', area.title);
+      const summary = el('span', 'ws-area__summary', area.summary);
+      toggle.append(chevron, icon(AREA_ICONS[area.id], 16), title, summary);
+      toggle.addEventListener('click', () => {
+        if (expanded.has(area.id)) expanded.delete(area.id);
+        else expanded.add(area.id);
+        render();
+      });
+      heading.append(toggle);
+      section.append(heading);
+
+      const body = el('div', 'ws-area__body');
+      body.id = bodyId;
+      body.hidden = !open;
+      const rows = area.groups.reduce((sum, group) => sum + group.rows.length, 0);
+      if (rows === 0) body.append(el('p', 'ws-area__empty', t('workspacePage.area.empty')));
+      for (const group of area.groups) {
+        if (group.label) body.append(el('h4', 'ws-area__group', group.label));
+        const items = el('ul', 'ws-rows');
+        for (const entry of group.rows) items.append(renderRow(entry));
+        body.append(items);
+      }
+      if (area.failed) body.append(el('p', 'ws-area__failed', t('workspacePage.area.failed')));
+      section.append(body);
+      return section;
+    }
+
+    function renderRow(entry) {
+      const item = el('li', 'ws-row');
+      item.dataset.row = entry.id;
+      item.dataset.state = entry.state.kind;
+      const lead = icon(entry.icon, 16);
+      lead.classList.add('ws-row__icon');
+      const main = el('span', 'ws-row__main');
+      const name = el(entry.code ? 'code' : 'span', 'ws-row__name', entry.name);
+      name.title = entry.name;
+      main.append(name);
+      if (entry.description) {
+        const description = el('span', 'ws-row__desc', entry.description);
+        description.title = entry.description;
+        main.append(description);
+      }
+      item.append(lead, main);
+
+      const scope = el('span', 'ws-scope');
+      if (entry.scope) {
+        scope.dataset.scope = entry.scope;
+        const here = entry.scope === 'here';
+        scope.append(icon(here ? 'pin' : 'globeSmall', 12), el('span', '', t(here ? 'workspacePage.scope.here' : 'workspacePage.scope.everywhere')));
+        scope.title = t(here ? 'workspacePage.scope.here.title' : 'workspacePage.scope.everywhere.title');
+      }
+      const meta = el('span', 'ws-row__meta');
+      meta.append(scope);
+
+      const stateEl = el('span', `ws-state ws-state--${entry.state.kind}`);
+      const stateIcon = STATE_ICONS[entry.state.kind];
+      if (stateIcon) stateEl.append(icon(stateIcon, 12));
+      stateEl.append(el('span', '', entry.state.text));
+      meta.append(stateEl);
+      item.append(meta);
+
+      if (entry.link) {
+        const button = linkButton(entry.link, 'ws-row__open', entry.id);
+        button.innerHTML = SVG(ICONS.open, 14);
+        button.setAttribute('aria-label', entry.link.ariaLabel);
+        button.title = entry.link.label;
+        item.append(button);
+      } else {
+        item.append(el('span', 'ws-row__open-gap'));
+      }
+      return item;
+    }
+
+    // The heading is there at once, so that the keyboard has somewhere to go.
+    render();
+    reload();
+
+    return {
+      refresh: () => load(),
+      applyLabels: reload,
+      unmount() {
+        unmounted = true;
+        clearTimeout(loadingTimer);
+        for (const off of subscriptions) off();
+      },
+    };
+  }
+
+  return {
+    id: WORKSPACE_PAGE_ID,
+    title: () => t('workspacePage.title'),
+    mount,
+  };
+}

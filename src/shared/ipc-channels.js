@@ -205,6 +205,8 @@ const REQUEST_CHANNELS = Object.freeze({
   TOOL_PERMISSIONS_REMOVE_PROGRAM_ALLOWANCE: 'toolPermissions:removeProgramAllowance',
   TOOL_PERMISSIONS_RESOLVE_PROGRAM: 'toolPermissions:resolveProgram',
   TOOL_PERMISSIONS_CHOOSE_ALLOWANCE_FOLDER: 'toolPermissions:chooseAllowanceFolder',
+  /** Whether allowances' programs exist on this computer (#1579); reading only. */
+  TOOL_PERMISSIONS_CHECK_PROGRAM_FILES: 'toolPermissions:checkProgramFiles',
   // Settings › Tools › Security (#1119): every workspace's sandbox, and what
   // applies in every workspace.
   TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW: 'toolPermissions:getSandboxOverview',

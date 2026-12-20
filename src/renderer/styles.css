@@ -17766,3 +17766,563 @@ select.modal-input {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.22em;
 }
+
+/* ── Workspace page (#1579) ──────────────────────────────────────────────
+ * What the open folder has, in the middle column where a file would be
+ * (concept docs/concepts/workspace-concept.md, section 4). The header row
+ * stays the pane's: on the page it names the page in the interface face
+ * instead of a file name in mono, and the size pill is gone. */
+
+#preview-meta[hidden] {
+  display: none;
+}
+
+#file-preview[data-page] #preview-filename {
+  font-family: inherit;
+  font-size: var(--ds-font-size-base);
+  letter-spacing: 0;
+}
+
+.ws-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+  padding: 24px 28px 40px;
+  color: var(--text-primary);
+  font-size: var(--ds-font-size-base);
+  line-height: 1.45;
+}
+
+.ws-page > * {
+  max-width: 880px;
+  margin-inline: auto;
+}
+
+.ws-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.ws-page__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.ws-page__tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-blue-soft);
+  border: 1px solid var(--ds-blue-border);
+  color: var(--ds-blue-strong);
+}
+
+.ws-page__head-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ws-page__name {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0;
+  font-size: var(--ds-font-size-h3);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-page__name:focus-visible {
+  outline-offset: 1px;
+}
+
+.ws-page__path {
+  margin: 2px 0 0;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-page__status:empty {
+  display: none;
+}
+
+.ws-page__status {
+  margin-block: 0 16px;
+  font-size: var(--ds-font-size-md);
+  color: var(--text-muted);
+}
+
+.ws-page__status--error {
+  color: var(--ds-error);
+}
+
+/* What is missing, on top (concept section 4). */
+.ws-gaps {
+  margin-bottom: 16px;
+}
+
+.ws-gaps__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-gap {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-grey-bg);
+}
+
+.ws-gap > .ws-icon {
+  align-self: flex-start;
+  margin-top: 2px;
+  color: var(--text-primary);
+}
+
+.ws-gap__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ws-gap__text strong {
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.ws-gap__detail {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-gap__action {
+  flex: none;
+}
+
+.ws-gaps__none {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--ds-font-size-md);
+  color: var(--text-muted);
+}
+
+.ws-gaps__none .ws-icon {
+  color: var(--ds-blue);
+}
+
+/* One chip per area: it unfolds the area and goes there. The inviting hover
+ * of chips (ui-design-tokens.md). */
+.ws-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ws-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--ds-touch-min);
+  padding: 4px 12px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--ds-font-size-md);
+  font-weight: var(--ds-font-weight-medium);
+  cursor: pointer;
+  transition: border-color var(--ds-motion-fast), background var(--ds-motion-fast);
+}
+
+.ws-jump:hover,
+.ws-jump--open {
+  border-color: var(--ds-blue);
+  background: var(--ds-blue-soft);
+}
+
+.ws-jump:focus-visible {
+  border-radius: var(--ds-radius-pill);
+}
+
+.ws-jump__count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted-strong);
+}
+
+/* The five areas: a card each, folded to one line. */
+.ws-area {
+  margin-bottom: 12px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface);
+}
+
+.ws-area__heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.ws-area__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--ds-motion-fast);
+}
+
+.ws-area__toggle:hover {
+  background: var(--ds-blue-soft);
+}
+
+.ws-area__toggle:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--ds-radius-md);
+}
+
+.ws-area__toggle[aria-expanded='true'] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.ws-area__chevron {
+  color: var(--text-muted-strong);
+  transition: transform var(--ds-motion-fast);
+}
+
+.ws-area__toggle[aria-expanded='true'] .ws-area__chevron {
+  transform: rotate(90deg);
+}
+
+.ws-area__title {
+  flex: none;
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.ws-area__summary {
+  flex: 1;
+  min-width: 0;
+  margin-left: 6px;
+  font-size: var(--ds-font-size-md);
+  color: var(--text-muted-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-area__body {
+  padding: 2px 0 8px;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.ws-area__body[hidden] {
+  display: none;
+}
+
+.ws-area__group {
+  margin: 12px 14px 4px;
+  font-size: var(--ds-font-size-xs);
+  font-weight: var(--ds-font-weight-bold);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ws-area__empty,
+.ws-area__failed {
+  margin: 12px 14px 4px;
+  font-size: var(--ds-font-size-md);
+  color: var(--text-muted);
+}
+
+.ws-area__failed {
+  color: var(--ds-error);
+}
+
+.ws-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row: icon, name and description, where it applies, its state, and the way
+ * to the setting that changes it. */
+.ws-row {
+  display: grid;
+  /* Fixed columns for scope and state, so that they line up from row to row. */
+  grid-template-columns: 16px minmax(0, 1fr) 7.5em 10em var(--ds-touch-min);
+  align-items: center;
+  column-gap: 12px;
+  min-height: 48px;
+  padding: 4px 8px 4px 14px;
+}
+
+.ws-row + .ws-row {
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.ws-row__icon {
+  color: var(--text-muted-strong);
+}
+
+.ws-row__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ws-row__name,
+.ws-row__desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+code.ws-row__name {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-font-size-md);
+  background: none;
+  padding: 0;
+}
+
+.ws-row__desc {
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+}
+
+.ws-row[data-state='off'] .ws-row__name {
+  color: var(--text-secondary);
+}
+
+.ws-row__meta {
+  display: contents;
+}
+
+.ws-scope {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ws-scope[data-scope] {
+  padding: 2px 9px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-grey-bg);
+  color: var(--text-muted-strong);
+  font-size: var(--ds-font-size-xs);
+  font-weight: var(--ds-font-weight-medium);
+  white-space: nowrap;
+}
+
+/* What belongs to this workspace carries the one accent. */
+.ws-scope[data-scope='here'] {
+  border-color: var(--ds-blue-border);
+  background: var(--ds-blue-soft);
+  color: var(--ds-blue-strong);
+}
+
+.ws-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-medium);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.ws-state > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-state--on .ws-icon {
+  color: var(--ds-blue);
+}
+
+.ws-state--off,
+.ws-state--neutral {
+  color: var(--text-muted);
+  font-weight: var(--ds-font-weight-regular);
+}
+
+.ws-state--attention {
+  font-weight: var(--ds-font-weight-bold);
+}
+
+/* Without isolation (ui-design-tokens.md, the warning status colour): the
+ * words "not isolated" and the struck-through shield go with it. */
+.ws-state--warning {
+  color: var(--ds-warning);
+}
+
+.ws-row__open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-touch-min);
+  height: var(--ds-touch-min);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted-strong);
+  cursor: pointer;
+  transition: background var(--ds-motion-fast), color var(--ds-motion-fast);
+}
+
+.ws-row__open:hover {
+  background: var(--ds-grey-bg);
+  color: var(--text-primary);
+}
+
+.ws-row__open:active {
+  box-shadow: var(--ds-icon-btn-active-shadow);
+}
+
+.ws-row__open:focus-visible {
+  border-radius: 50%;
+}
+
+/* A narrow column: name and description take the row, scope and state go
+ * under them. Below 640 px four columns left a name of a host or a skill
+ * fewer than twenty characters. */
+@container (max-width: 640px) {
+  .ws-row {
+    grid-template-columns: 16px minmax(0, 1fr) var(--ds-touch-min);
+    grid-template-areas:
+      'icon main open'
+      '.    meta open';
+    row-gap: 4px;
+    padding-block: 8px;
+  }
+
+  .ws-row__icon { grid-area: icon; }
+  .ws-row__main { grid-area: main; }
+  .ws-row__open,
+  .ws-row__open-gap { grid-area: open; }
+
+  .ws-row__meta {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+}
+
+/* Narrower still: the summary goes under the title instead of being cut to
+ * nothing, and the way to a setting under the gap it closes. */
+@container (max-width: 460px) {
+  .ws-area__toggle {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .ws-area__summary {
+    flex-basis: calc(100% - 52px);
+    margin-left: 52px;
+    white-space: normal;
+  }
+
+  .ws-gap__action {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+.ws-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 64px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.ws-page__empty-title {
+  margin: 0;
+  font-size: var(--ds-font-size-h3);
+  font-weight: var(--ds-font-weight-bold);
+  color: var(--text-primary);
+}
+
+.ws-page__empty-text {
+  margin: 0;
+}
+
+/* The workspace pill in the composer (#1579): the folder's name, cut at the
+ * end when the bar is short of room. */
+.chat-workspace-icon {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Short of room, the workspace's name gives way before the model's: the
+ * model is what the pill row is looked at for, the folder's name stands in
+ * the title bar and the tree as well. Down to its icon and an ellipsis. */
+.chat-workspace-wrap {
+  flex-shrink: 8;
+  min-width: 4.5em;
+}
+
+.chat-model-pill.chat-model-pill--btn.chat-workspace-pill {
+  max-width: 14em;
+}
+
+#chat-workspace-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

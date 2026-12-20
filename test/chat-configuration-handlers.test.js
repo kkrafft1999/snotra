@@ -49,3 +49,13 @@ test('a request without a list, or with something else, invokes nothing', async 
   await ipcMain.invoke(REQ.CHAT_GET_CONFIGURATION, { invokedSkills: 'release' });
   assert.deepEqual(asked.map((input) => input.chatSkillNames), [[], []]);
 });
+
+// The workspace page (#1579) describes the settings of the folder, not the
+// chat on screen: a chat's cards must not make a switch look different there.
+test('the workspace page asks without the chat\'s overrides', async () => {
+  let read = 0;
+  const { ipcMain, asked } = setup({ getChatOverrides: async () => { read += 1; return { tools: { on: ['fetch_url'] } }; } });
+  await ipcMain.invoke(REQ.CHAT_GET_CONFIGURATION, { invokedSkills: [], scope: 'workspace' });
+  assert.equal(asked[0].overrides, null);
+  assert.equal(read, 0, 'the chat is not even asked');
+});

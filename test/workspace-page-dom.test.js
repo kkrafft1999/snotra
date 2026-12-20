@@ -1,0 +1,418 @@
+// The workspace page (#1579) on the real markup: opened from the folder menu
+// and from the pill in the composer, shown in the content pane where a file
+// would be, built from today's settings only. Main is faked — every source
+// the page reads answers from memory; what main decides is tested where each
+// source lives.
+//
+// Nodes are compared as booleans: a failing `assert.equal` on a happy-dom node
+// formats the whole DOM graph and hangs.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { importRenderer, setupRendererDom, flush } = require('./helpers/dom.js');
+
+const ROOT = '/Users/u/customer-portal';
+const OTHER = '/Users/u/proposal-utilities';
+const GLAB = '/opt/homebrew/bin/glab';
+const GIT = '/usr/bin/git';
+
+function sources(patch = {}) {
+  return {
+    config: {
+      workspaceOpen: true,
+      skills: [
+        { name: 'mr-review', state: 'on', source: 'workspace-agents', description: 'Reviews merge requests', chatOnly: false },
+        { name: 'meeting-protocol', state: 'off', source: 'user-snotra', description: 'Writes minutes', chatOnly: false },
+      ],
+      tools: [
+        { name: 'read_file', group: 'read', on: true, reason: null, setup: null },
+        { name: 'read_chats', group: 'read', on: false, reason: 'switchedOff', setup: null, otherWorkspaces: true },
+        { name: 'write_file', group: 'write', on: true, reason: null, setup: null },
+        { name: 'shell_execute', group: 'exec', on: true, reason: null, setup: null },
+        { name: 'web_search', group: 'web', on: false, reason: 'notConfigured', setup: 'webSearch' },
+        { name: 'generate_image', group: 'image', on: false, reason: 'switchedOff', setup: null },
+        { name: 'gitlab_issue', group: 'mcp', mcpServer: 'GitLab', on: true, reason: null, setup: null },
+      ],
+    },
+    catalog: {
+      servers: [
+        { id: 'gitlab', label: 'GitLab', enabled: true },
+        { id: 'atlassian', label: 'Atlassian', enabled: true },
+      ],
+      connections: [
+        { serverId: 'gitlab', state: 'ready', toolCount: 14 },
+        { serverId: 'atlassian', state: 'failed', error: 'refused' },
+      ],
+    },
+    python: { available: true, found: true, enabled: true, command: 'python3', version: 'Python 3.12.4' },
+    overview: {
+      homeDir: '/Users/u',
+      sandbox: { isolated: true, status: 'isolated' },
+      platformCapabilities: { executionSandbox: true },
+      activeRoot: ROOT,
+      global: {
+        programs: [{ path: GIT, domains: ['github.com'], writePaths: [], trustd: false }],
+        hosts: ['registry.npmjs.org'],
+        readFolders: [],
+      },
+      workspaces: [
+        {
+          root: ROOT,
+          open: true,
+          sandboxOff: false,
+          programs: [{ path: GLAB, domains: ['gitlab.example.com'], writePaths: [], trustd: true, credentials: [{ name: 'GITLAB_TOKEN', id: 'abcdefgh' }] }],
+          hosts: ['gitlab.example.com'],
+          readFolders: [{ path: '/Users/u/Templates/Styleguide' }, { path: '/Users/u/Exports/customer-portal', write: true }],
+        },
+      ],
+    },
+    permissions: { workspaceMode: 'smart' },
+    knowledge: {
+      rules: [
+        { level: 'workspace', enabled: true, available: true, files: [{ name: 'frontend', description: 'Frontend conventions', on: true }] },
+        { level: 'user', enabled: true, available: true, files: [{ name: 'writing', description: 'How I write', on: false }] },
+      ],
+      agents: { enabled: true, files: [{ source: 'workspace-agents', path: 'AGENTS.md', inFolder: true }] },
+    },
+    memory: {
+      available: true,
+      scopes: [
+        { scope: 'workspace', path: '/x/.agents/memory.md', enabled: true, entries: [{}, {}] },
+        { scope: 'user', path: '~/.snotra/memory.md', enabled: true, entries: [] },
+      ],
+    },
+    releases: { available: true, paired: false, released: [] },
+    files: { [GLAB]: 'missing', [GIT]: 'executable' },
+    ...patch,
+  };
+}
+
+async function setup(t, { data = sources(), locale = 'en', withPage = true } = {}) {
+  const dom = setupRendererDom();
+  t.after(dom.cleanup);
+  const { setLocale } = await importRenderer('i18n.js');
+  setLocale(locale, { force: true });
+  const { initFileTree } = await importRenderer('components', 'FileTree.js');
+  const { createWorkspacePage } = await importRenderer('components', 'WorkspacePage.js');
+  const { initWorkspacePill } = await importRenderer('components', 'WorkspacePill.js');
+  const { appStore } = await importRenderer('state', 'store.js');
+  appStore.rootPath = null;
+  appStore.activeTreeItem = null;
+  appStore.showHiddenFiles = false;
+
+  const calls = [];
+  const settings = [];
+  const listeners = { permissions: new Set(), skills: new Set(), releases: new Set() };
+  const subscribe = (set) => (fn) => { set.add(fn); return () => set.delete(fn); };
+  let current = data;
+  const api = {
+    activateFolder: async () => ({ ok: true }),
+    openFolder: async () => null,
+    getFolderHistory: async () => ({ paths: [ROOT, OTHER] }),
+    removeFolderFromHistory: async () => ({ paths: [] }),
+    readDirectory: async () => ({ entries: [{ name: 'README.md', path: `${appStore.rootPath}/README.md`, isDirectory: false, size: 5 }], hidden: 0 }),
+    readFile: async () => ({ content: '# Hi', size: 4, modified: 0 }),
+    onFsTreeChanged: () => () => {},
+    onFsItemDeleted: () => {},
+    getChatConfiguration: async (request) => { calls.push(['config', request]); return current.config; },
+    getMcpCatalog: async () => current.catalog,
+    getPythonState: async () => current.python,
+    getSandboxOverview: async () => ({ ...current.overview, activeRoot: appStore.rootPath, workspaces: current.overview.workspaces.map((ws) => ({ ...ws, root: appStore.rootPath })) }),
+    getToolPermissionState: async () => current.permissions,
+    getKnowledgeState: async () => current.knowledge,
+    getMemory: async () => current.memory,
+    checkProgramFiles: async (paths) => { calls.push(['files', paths]); return { ok: true, files: current.files }; },
+    onToolPermissionsChanged: subscribe(listeners.permissions),
+    onSkillsChanged: subscribe(listeners.skills),
+    remote: { getReleases: async () => current.releases, onReleasesChanged: subscribe(listeners.releases) },
+  };
+  const page = withPage
+    ? createWorkspacePage({ api, getRoot: () => appStore.rootPath, getHomeDir: () => '/Users/u', openSettings: (request) => settings.push(request) })
+    : null;
+  let revealed = 0;
+  const tree = initFileTree({
+    api,
+    appStore,
+    workspacePage: page,
+    onInputChanged() {},
+    onWorkspaceChanged(folderPath) { pill.setWorkspace(folderPath); },
+    onProjectOpened() {},
+    sendChatMessage() {},
+    activeProviderConfigured: () => true,
+    revealContentPane: () => { revealed += 1; },
+  });
+  const pill = initWorkspacePill({ onOpen: ({ focus }) => void tree.openWorkspacePage({ focus }) });
+  await flush();
+  const { document } = dom;
+  const settle = async () => {
+    for (let i = 0; i < 6; i += 1) await flush();
+  };
+  return {
+    dom,
+    document,
+    tree,
+    appStore,
+    calls,
+    settings,
+    listeners,
+    setData(next) { current = next; },
+    revealed: () => revealed,
+    settle,
+    pageEl: () => document.querySelector('#preview-body .ws-page'),
+    row: (id) => document.querySelector(`.ws-row[data-row="${id}"]`),
+    area: (id) => document.querySelector(`.ws-area[data-area="${id}"]`),
+    async openFolder(root = ROOT) {
+      await tree.openProject(root);
+      await settle();
+    },
+    async openMenu() {
+      document.getElementById('btn-workspace').click();
+      await settle();
+      return [...document.querySelectorAll('#folder-history-menu [role="menuitem"]')];
+    },
+  };
+}
+
+const text = (node) => (node?.textContent || '').replace(/\s+/g, ' ').trim();
+
+test('the folder menu offers the workspace page under "Open folder…" once a folder is open', async (t) => {
+  const s = await setup(t);
+  let items = await s.openMenu();
+  assert.equal(items.some((item) => item.dataset.action === 'workspace-page'), false, 'no folder, no page');
+  s.document.getElementById('btn-workspace').click();
+  await s.openFolder();
+  items = await s.openMenu();
+  const actions = items.map((item) => item.dataset.action || 'folder');
+  assert.deepEqual(actions.slice(-2), ['open-folder', 'workspace-page']);
+  const entry = items.at(-1);
+  assert.equal(entry.textContent, 'Workspace page');
+  entry.click();
+  await s.settle();
+  assert.equal(Boolean(s.pageEl()), true, 'the page is in the content pane');
+  assert.equal(s.document.getElementById('folder-history-menu').classList.contains('hidden'), true, 'the menu closed');
+  assert.equal(s.document.activeElement === s.document.querySelector('.ws-page__name'), true, 'reading starts at the heading');
+  assert.equal(s.revealed() > 0, true, 'a hidden content pane is shown');
+  assert.equal(s.document.getElementById('preview-filename').textContent, 'Workspace');
+  assert.equal(s.document.getElementById('preview-meta').hidden, true, 'no size pill on a page');
+});
+
+test('without a page the menu has no entry, as in a build that has none', async (t) => {
+  const s = await setup(t, { withPage: false });
+  await s.openFolder();
+  const items = await s.openMenu();
+  assert.equal(items.some((item) => item.dataset.action === 'workspace-page'), false);
+  assert.equal(await s.tree.openWorkspacePage(), false);
+});
+
+test('the pill names the workspace, is hidden without one, and opens the page', async (t) => {
+  const s = await setup(t);
+  const wrap = s.document.getElementById('chat-workspace-wrap');
+  const button = s.document.getElementById('btn-chat-workspace');
+  assert.equal(wrap.classList.contains('hidden'), true);
+  await s.openFolder();
+  assert.equal(wrap.classList.contains('hidden'), false);
+  assert.equal(s.document.getElementById('chat-workspace-label').textContent, 'customer-portal');
+  assert.equal(button.getAttribute('aria-label'), 'Workspace customer-portal. Open the workspace page');
+  assert.equal(button.title, `Workspace page of ${ROOT}`);
+  button.click();
+  await s.settle();
+  assert.equal(Boolean(s.pageEl()), true);
+  assert.equal(text(s.document.querySelector('.ws-page__name')), 'customer-portal');
+  assert.equal(text(s.document.querySelector('.ws-page__path')), '~/customer-portal');
+});
+
+test('what is missing comes first: a program that is not installed and a server that cannot be reached', async (t) => {
+  const s = await setup(t);
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  const gaps = [...s.document.querySelectorAll('.ws-gap')].map((gap) => text(gap.querySelector('strong')));
+  assert.deepEqual(gaps, ['The MCP server Atlassian could not be reached.', 'glab is not installed on this computer.'], 'in the order of the rows');
+  assert.deepEqual(s.calls.find((call) => call[0] === 'files')[1], [GLAB, GIT], 'main is asked about the allowances\' programs');
+  assert.deepEqual(s.calls.find((call) => call[0] === 'config')[1], { invokedSkills: [], scope: 'workspace' }, 'the settings, not the chat');
+  const actions = [...s.document.querySelectorAll('.ws-gap .ws-gap__action')];
+  actions[0].click();
+  assert.deepEqual(s.settings.at(-1), { panel: 'tools', target: 'heading-mcp-servers' });
+  actions[1].click();
+  assert.deepEqual(s.settings.at(-1), { panel: 'sandbox', focus: 'programs' });
+  assert.equal(actions[1].getAttribute('aria-label'), 'glab: change in Settings › Tools › Security');
+
+  s.setData(sources({ files: { [GLAB]: 'executable', [GIT]: 'executable' }, catalog: { servers: [], connections: [] } }));
+  for (const fn of s.listeners.permissions) fn({});
+  await s.settle();
+  assert.equal(s.document.querySelectorAll('.ws-gap').length, 0);
+  assert.equal(text(s.document.querySelector('.ws-gaps__none')), 'Nothing is missing here.');
+  assert.equal(text(s.row('program-here:/opt/homebrew/bin/glab').querySelector('.ws-state')), 'ready');
+});
+
+test('five areas, each folded to a summary; Tools is unfolded and its rows carry scope, state and the way to the setting', async (t) => {
+  const s = await setup(t);
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  const areas = [...s.document.querySelectorAll('.ws-area')];
+  assert.deepEqual(areas.map((area) => area.dataset.area), ['data', 'tools', 'knowledge', 'connections', 'mode']);
+  const headings = areas.map((area) => area.querySelector('h3 > button.ws-area__toggle'));
+  assert.equal(headings.every(Boolean), true, 'each area header is a button inside a heading');
+  assert.deepEqual(headings.map((button) => button.getAttribute('aria-expanded')), ['false', 'true', 'false', 'false', 'false']);
+  for (const button of headings) {
+    const body = s.document.getElementById(button.getAttribute('aria-controls'));
+    assert.equal(body.hidden, button.getAttribute('aria-expanded') !== 'true');
+  }
+  assert.equal(text(s.area('data').querySelector('.ws-area__summary')), 'This folder · reads 1 more · writes 1 more');
+  assert.equal(text(s.area('tools').querySelector('.ws-area__summary')), '3 built-in tools on · 2 MCP servers · 2 programs with more room');
+  assert.equal(text(s.area('knowledge').querySelector('.ws-area__summary')), '1 skill on · 2 rules · AGENTS.md · memory');
+  assert.equal(text(s.area('connections').querySelector('.ws-area__summary')), '2 hosts · reads no other workspaces');
+  assert.equal(text(s.area('mode').querySelector('.ws-area__summary')), 'Smart · sandbox on');
+
+  const groups = [...s.area('tools').querySelectorAll('h4')].map(text);
+  assert.deepEqual(groups, ['Built in', 'MCP servers', 'Programs with more room']);
+  const read = s.row('tools:read');
+  assert.equal(text(read.querySelector('.ws-scope')), 'Everywhere');
+  assert.equal(text(read.querySelector('.ws-state')), '1 of 2 on');
+  const web = s.row('tools:web');
+  assert.equal(text(web.querySelector('.ws-state')), 'key missing');
+  web.querySelector('.ws-row__open').click();
+  assert.deepEqual(s.settings.at(-1), { panel: 'tools', target: 'heading-web-search' });
+  assert.equal(web.querySelector('.ws-row__open').getAttribute('aria-label'), 'Web: change in Settings › Tools › Setup');
+  assert.equal(text(s.row('tools:image').querySelector('.ws-state')), 'off');
+  const glab = s.row('program-here:/opt/homebrew/bin/glab');
+  assert.equal(text(glab.querySelector('.ws-scope')), 'Only here');
+  assert.equal(text(glab.querySelector('.ws-state')), 'not installed');
+  assert.equal(text(glab.querySelector('.ws-row__desc')), 'Network: gitlab.example.com · 1 secret');
+  assert.equal(text(s.row('program-everywhere:/usr/bin/git').querySelector('.ws-scope')), 'Everywhere');
+  assert.equal(text(s.row('mcp:gitlab').querySelector('.ws-row__desc')), '14 tools');
+  assert.equal(text(s.row('python').querySelector('.ws-state')), 'ready');
+});
+
+test('unfolding an area by its header or its chip, and the rows of the other areas', async (t) => {
+  const s = await setup(t);
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  s.area('knowledge').querySelector('.ws-area__toggle').click();
+  await s.settle();
+  const toggle = s.area('knowledge').querySelector('.ws-area__toggle');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(text(s.row('skill:mr-review').querySelector('.ws-scope')), 'Only here', 'a folder skill belongs here');
+  assert.equal(text(s.row('skill:meeting-protocol').querySelector('.ws-state')), 'off');
+  assert.equal(text(s.row('rule:workspace:frontend').querySelector('.ws-scope')), 'Only here');
+  assert.equal(text(s.row('rule:user:writing').querySelector('.ws-scope')), 'Everywhere');
+  assert.equal(text(s.row('memory:workspace').querySelector('.ws-row__desc')), '2 entries');
+  s.row('memory:workspace').querySelector('.ws-row__open').click();
+  assert.deepEqual(s.settings.at(-1), { panel: 'memory', target: 'knowledge-section-facts' });
+
+  const jump = s.document.querySelector('.ws-jump[data-area="connections"]');
+  assert.equal(jump.getAttribute('aria-label'), 'Connections: 3 entries');
+  jump.click();
+  await s.settle();
+  assert.equal(s.area('connections').querySelector('.ws-area__toggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(s.document.activeElement === s.area('connections').querySelector('.ws-area__toggle'), true, 'the chip hands the focus to the area');
+  assert.equal(text(s.row('host-here:gitlab.example.com').querySelector('.ws-scope')), 'Only here');
+  assert.equal(text(s.row('host-everywhere:registry.npmjs.org').querySelector('.ws-scope')), 'Everywhere');
+  assert.equal(text(s.row('read-chats').querySelector('.ws-state')), 'off');
+
+  s.document.querySelector('.ws-jump[data-area="data"]').click();
+  await s.settle();
+  assert.equal(text(s.row('folder').querySelector('.ws-row__name')), '~/customer-portal');
+  assert.equal(text(s.row('read-here:/Users/u/Exports/customer-portal').querySelector('.ws-state')), 'read and write');
+
+  s.document.querySelector('.ws-jump[data-area="mode"]').click();
+  await s.settle();
+  assert.equal(text(s.row('mode').querySelector('.ws-state')), 'Smart');
+  assert.equal(text(s.row('sandbox').querySelector('.ws-state')), 'on');
+  assert.equal(Boolean(s.row('phone')), false, 'phone access stays hidden while no phone is paired (#1216)');
+
+  // Folded again, and the state survives a redraw.
+  toggle.click();
+  await s.settle();
+  assert.equal(s.area('knowledge').querySelector('.ws-area__toggle').getAttribute('aria-expanded'), 'false');
+  for (const fn of s.listeners.skills) fn({});
+  await s.settle();
+  assert.equal(s.area('knowledge').querySelector('.ws-area__toggle').getAttribute('aria-expanded'), 'false');
+});
+
+test('a sandbox switched off reads "not isolated"; a paired phone shows its access; an empty area says so', async (t) => {
+  const base = sources();
+  const data = sources({
+    overview: { ...base.overview, global: { programs: [], hosts: [], readFolders: [] }, workspaces: [{ ...base.overview.workspaces[0], sandboxOff: true, hosts: [], programs: [] }] },
+    config: { ...base.config, tools: base.config.tools.filter((tool) => tool.name !== 'read_chats') },
+    releases: { available: true, paired: true, released: [ROOT] },
+  });
+  const s = await setup(t, { data });
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  s.document.querySelector('.ws-jump[data-area="mode"]').click();
+  s.document.querySelector('.ws-jump[data-area="connections"]').click();
+  await s.settle();
+  const sandbox = s.row('sandbox').querySelector('.ws-state');
+  assert.equal(text(sandbox), 'off, not isolated');
+  assert.equal(sandbox.classList.contains('ws-state--warning'), true);
+  assert.equal(text(s.row('phone').querySelector('.ws-state')), 'on');
+  assert.equal(text(s.area('mode').querySelector('.ws-area__summary')), 'Smart · sandbox off · phone on');
+  assert.equal(text(s.area('connections').querySelector('.ws-area__empty')), 'Nothing here yet.');
+});
+
+test('a source that fails is said in its area instead of looking empty', async (t) => {
+  const s = await setup(t, { data: sources({ knowledge: null }) });
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  assert.equal(text(s.area('knowledge').querySelector('.ws-area__failed')), 'Part of this could not be read.');
+  assert.equal(Boolean(s.area('tools').querySelector('.ws-area__failed')), false);
+});
+
+test('a file opened from the tree replaces the page, and back returns to the file the page replaced', async (t) => {
+  const s = await setup(t);
+  await s.openFolder();
+  const row = s.document.querySelector('#tree-container .tree-item');
+  row.click();
+  await s.settle();
+  assert.equal(s.document.getElementById('preview-filename').textContent, 'README.md');
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  assert.equal(Boolean(s.pageEl()), true);
+  assert.equal(row.classList.contains('active'), false, 'no row claims to be on show');
+  const back = s.document.querySelector('.preview-history__button[data-direction="back"]');
+  assert.equal(back.disabled, false);
+  assert.equal(back.getAttribute('aria-label'), 'Back to README.md');
+  await s.tree.previewBack();
+  await s.settle();
+  assert.equal(Boolean(s.pageEl()), false);
+  assert.equal(s.document.getElementById('preview-filename').textContent, 'README.md');
+  assert.equal(s.document.getElementById('preview-meta').hidden, false);
+});
+
+test('switching folders keeps the page and shows the new folder; the language follows', async (t) => {
+  const s = await setup(t);
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  await s.openFolder(OTHER);
+  await s.settle();
+  assert.equal(Boolean(s.pageEl()), true, 'the page stays');
+  assert.equal(text(s.document.querySelector('.ws-page__name')), 'proposal-utilities');
+  assert.equal(s.document.getElementById('chat-workspace-label').textContent, 'proposal-utilities');
+
+  const { setLocale } = await importRenderer('i18n.js');
+  setLocale('de', { force: true });
+  await s.settle();
+  assert.equal(s.document.getElementById('preview-filename').textContent, 'Arbeitsraum');
+  assert.deepEqual([...s.document.querySelectorAll('.ws-area__title')].map(text), ['Daten', 'Werkzeuge', 'Wissen', 'Verbindungen', 'Arbeitsweise']);
+  assert.equal(text(s.row('tools:read').querySelector('.ws-scope')), 'Überall');
+  assert.equal(text(s.row('program-here:/opt/homebrew/bin/glab').querySelector('.ws-scope')), 'Nur hier');
+});
+
+test('the page stops listening once a file takes its place', async (t) => {
+  const s = await setup(t);
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  assert.equal(s.listeners.permissions.size, 1);
+  s.document.querySelector('#tree-container .tree-item').click();
+  await s.settle();
+  assert.equal(s.listeners.permissions.size, 0);
+  assert.equal(s.listeners.skills.size, 0);
+  assert.equal(s.listeners.releases.size, 0);
+});

@@ -51,7 +51,13 @@ const {
 const { createSettingsOk, createSettingsError } = require('../../shared/contracts/settings');
 const { createMessage } = require('../../shared/contracts/message');
 const { createTranslator } = require('../../shared/i18n');
-const { isNarrowing, normalizeAllowancePath, normalizeProgramAllowance, PROGRAM_ALLOWANCE_LIMITS } = require('../../shared/contracts/program-allowances');
+const {
+  isNarrowing,
+  normalizeAllowancePath,
+  normalizeProgramAllowance,
+  normalizeProgramFileCheck,
+  PROGRAM_ALLOWANCE_LIMITS,
+} = require('../../shared/contracts/program-allowances');
 const { grantedHosts } = require('./sandbox-violations');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
@@ -111,7 +117,8 @@ const {
  * @param {() => unknown} [deps.getLocale]
  * @param {SecurityPageData['describeExecutionTools']|null} [deps.describeExecutionTools]
  * @param {Pick<ReturnType<typeof import('./program-allowances-service').createProgramAllowances>,
- *   'prepareEntry' | 'resolveProgram' | 'validateWritePath' | 'validateReadPath'>|null} [deps.programAllowances]
+ *   'prepareEntry' | 'resolveProgram' | 'validateWritePath' | 'validateReadPath'> &
+ *   Partial<Pick<ReturnType<typeof import('./program-allowances-service').createProgramAllowances>, 'fileState'>>|null} [deps.programAllowances]
  * @param {SecurityPageData['describeChats']} [deps.describeChats]
  * @param {SecurityPageData['describeTools']} [deps.describeTools]
  * @param {SecurityPageData['describeWorkspaceChats']} [deps.describeWorkspaceChats]
@@ -948,6 +955,27 @@ function createToolPermissionService({
     return createSettingsOk();
   }
 
+  /**
+   * Whether the programs of allowances are on this computer (#1579), for the
+   * workspace page's *not installed*. Reading only: the renderer names paths
+   * it read from the allowances, main answers per path and changes nothing.
+   *
+   * @param {unknown} raw
+   */
+  async function checkProgramFiles(raw) {
+    const paths = normalizeProgramFileCheck(raw);
+    if (!paths) return createSettingsError(createMessage('permissions.allowance.error.invalid'));
+    if (!programAllowances || typeof programAllowances.fileState !== 'function') {
+      return createSettingsError(createMessage('permissions.allowance.error.unavailable'));
+    }
+    const fileState = programAllowances.fileState;
+    const states = await Promise.all(paths.map((entry) => fileState(entry)));
+    /** @type {Record<string, string>} */
+    const files = {};
+    paths.forEach((entry, index) => { files[entry] = states[index]; });
+    return { ...createSettingsOk(), files };
+  }
+
   // What the dialog's program field means, as the user's shell would find it.
   // A helper script (#1418) comes back with its interpreter and fingerprint.
   /**
@@ -1380,6 +1408,7 @@ function createToolPermissionService({
     resetWorkspaceSandbox,
     resetSandboxEverywhere,
     resolveProgram,
+    checkProgramFiles,
     checkAllowanceFolder,
     canCheckAllowanceFolders: () => !!programAllowances,
     resetAll,
