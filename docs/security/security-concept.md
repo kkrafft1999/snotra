@@ -1889,8 +1889,7 @@ planned in #992. The spike #1271 checked the network path on both systems with
 ### Revision: Claude Code as a provider (#428)
 
 Since #428 a chat can run through the `claude` binary the user installed and
-signed in to, on the user's own Claude plan, without an API key. The provider
-is experimental. Four things keep it inside this concept:
+signed in to, on the user's own Claude plan, without an API key. Four things keep it inside this concept:
 
 - **Credentials stay with the CLI.** Snotra never reads, copies or stores
   Claude Code's login. It checks the state with `claude auth status` and

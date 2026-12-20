@@ -13,7 +13,7 @@
  * - One process per chat while the app runs; a process that has to pick up a
  *   chat gets Snotra's history as a transcript. Claude Code keeps no sessions
  *   of its own (`--no-session-persistence`).
- * - Experimental, labelled so, and described rather than branded.
+ * - Described rather than branded.
  *
  * @typedef {import('../ports/provider-runtime-port').ProviderAdapter} ProviderAdapter
  * @typedef {import('../ports/provider-runtime-port').ChatRoundResult} ChatRoundResult
@@ -379,7 +379,6 @@ module.exports = {
     // The aliases come from the CLI check; a missing CLI is an error to fix,
     // not a reason to type a model name.
     manualModel: false,
-    experimental: true,
     notice: createMessage('provider.claudeCode.notice'),
   },
   listModels,

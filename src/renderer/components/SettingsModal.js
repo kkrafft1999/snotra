@@ -849,7 +849,6 @@ export function initSettingsModal(deps) {
       // An account provider's state is its sign-in, shown in its own row (#1449).
       if (p.configured && !p.form?.account) tags.push(t('settings.models.provider.tag.configured'));
       if (p.keyUnreadable) tags.push(t('settings.models.provider.tag.keyUnreadable'));
-      if (p.form?.experimental) tags.push(t('settings.models.provider.tag.experimental'));
       opt.textContent = tags.length ? `${p.name} – ${tags.join(', ')}` : p.name;
       selectProvider.appendChild(opt);
     }

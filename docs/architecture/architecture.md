@@ -1950,7 +1950,7 @@ an invalid user drops the sign-in, so the next attempt asks for a new one.
 
 ### A provider that runs an agent: `claude-code`
 
-`claude-code` (#428, experimental) speaks no HTTP API. It starts the `claude`
+`claude-code` (#428) speaks no HTTP API. It starts the `claude`
 binary the user installed and signed in to, as `claude -p` with stream-json in
 and out, and the chat runs on the user's own Claude plan. The provider is split
 into five modules:

@@ -69,7 +69,6 @@
  * @property {ProviderOption[]} [apiStyleOptions]
  * @property {ProviderTemplate[]} [templates]
  * @property {ProviderPresetField[]} [presetFields]
- * @property {boolean} [experimental]  the settings mark the provider as experimental (#428)
  * @property {ProviderText} [notice]  what the dialog says about the provider before it is used (#428)
  * @property {'chatgpt'} [account]  the provider signs in to an account instead of taking a key; the dialog shows the account row (#1449)
  *
