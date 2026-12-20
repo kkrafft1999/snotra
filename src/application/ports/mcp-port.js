@@ -42,11 +42,12 @@
 
 /**
  * @typedef {Object} McpPort
- * @property {() => Promise<McpToolDescriptor[]>} listTools — Tools aller
+ * @property {(options?: { workspaceRoot?: string|null }) => Promise<McpToolDescriptor[]>} listTools — Tools aller
  *   verbundenen Server; ein Server, der nicht startet, liefert keine Tools,
- *   lässt die übrigen aber unberührt
+ *   lässt die übrigen aber unberührt. `workspaceRoot` starts the servers available there (#1581)
  * @property {(call: { serverId: string, name: string, args?: Record<string, unknown> },
- *   options?: { signal?: AbortSignal, timeoutMs?: number }) => Promise<McpToolResult>} callTool
+ *   options?: { signal?: AbortSignal, timeoutMs?: number, workspaceRoot?: string|null }) => Promise<McpToolResult>} callTool
+ *   `workspaceRoot` is the calling run's folder: a server not available there is refused (#1581)
  * @property {() => McpConnectionStatus[]} describeConnections — synchron, weil
  *   die Statusanzeige nicht auf einen hängenden Server warten darf
  */

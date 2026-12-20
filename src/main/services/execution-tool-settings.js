@@ -1,5 +1,7 @@
 'use strict';
 
+const { EXECUTION_TOOL_PREFS, WORKSPACE_SCOPE_KINDS, isOnInAnyWorkspace } = require('../../shared/contracts/workspace-scopes');
+
 /**
  * The switch in front of an execution tool — `run_python` (#86) and
  * `shell_execute` (#102).
@@ -30,7 +32,15 @@
  * @param {string} deps.switchSetup     what is missing with the switch off: the switch (#773)
  */
 function createExecutionToolSettings({ runnerService, sandboxService, readUIPrefs, enabledPref, setup, switchSetup }) {
+  // The tool the switch belongs to, for a workspace that switches it on for itself (#1581).
+  const toolName = Object.keys(EXECUTION_TOOL_PREFS)
+    .find((name) => EXECUTION_TOOL_PREFS[/** @type {keyof typeof EXECUTION_TOOL_PREFS} */ (name)] === enabledPref) || '';
+  // The global switch: what Settings shows and what "needs switching on" means.
   let enabled = false;
+  // The runner runs where the global switch or a workspace's *Only here*
+  // switched it on (#1581); which workspace a run may use it in is the
+  // engine's call, from the effective set of the run's folder.
+  let active = false;
 
   const settings = {
     describe: () => ({
@@ -41,14 +51,15 @@ function createExecutionToolSettings({ runnerService, sandboxService, readUIPref
     async refresh() {
       const prefs = await readUIPrefs();
       enabled = prefs?.[enabledPref] === true;
+      active = enabled || (Boolean(toolName) && isOnInAnyWorkspace(prefs?.workspaceScopes, WORKSPACE_SCOPE_KINDS.TOOLS, toolName));
       await runnerService.detect();
-      if (enabled) await sandboxService.detect();
+      if (active) await sandboxService.detect();
       return settings.describe();
     },
   };
 
   const runner = {
-    isAvailable: () => enabled && runnerService.isAvailable(),
+    isAvailable: () => active && runnerService.isAvailable(),
     describe: () => runnerService.describe(),
     setupNeeded: () => (enabled ? setup : switchSetup),
     /** @param {TRequest} request */

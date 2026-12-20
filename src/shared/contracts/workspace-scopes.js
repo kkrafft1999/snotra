@@ -1,0 +1,460 @@
+'use strict';
+
+/**
+ * Tools, MCP servers and skills per workspace (#1581, concept decision 2):
+ * the base kit plus what a workspace adds or leaves out.
+ *
+ * The base kit is what the settings say for every folder — `disabledTools`,
+ * the execution switches, the `enabled` flag of an MCP server, the global
+ * skill selection. A workspace can add an item that is off there (*Only
+ * here*) or leave out one that is on (*Off here*). There is no third layer.
+ *
+ * Stored in the UI preferences as `workspaceScopes`, keyed by the resolved
+ * workspace root like `activeWorkspaceSkills`. The caller resolves the root:
+ * this module runs in the renderer too and knows no platform paths.
+ *
+ * Absence means "inherit", so nothing needs migrating: today's global values
+ * are the base kit, and nothing a user switched off comes back on.
+ */
+
+const { isRecord } = require('../runtime/is-record');
+const { parseQualifiedMcpToolName } = require('./mcp');
+
+/** The three kinds of item a workspace can scope. */
+const WORKSPACE_SCOPE_KINDS = Object.freeze({
+  TOOLS: 'tools',
+  MCP_SERVERS: 'mcpServers',
+  SKILLS: 'skills',
+});
+
+/** What the user picks for an item in a workspace. */
+const WORKSPACE_SCOPE_CHOICES = Object.freeze({
+  INHERIT: 'inherit',
+  HERE: 'here',
+  OFF_HERE: 'offHere',
+});
+
+/**
+ * Where an item applies, as a row on the workspace page reports it:
+ * on in every workspace, on only here, on everywhere but left out here, or off.
+ */
+const ITEM_SCOPES = Object.freeze({
+  EVERYWHERE: 'everywhere',
+  HERE: 'here',
+  OFF_HERE: 'offHere',
+  OFF: 'off',
+});
+
+/**
+ * The execution tools and the preference that switches each on globally
+ * (#86, #102). Switching one on — globally or for a workspace — needs the
+ * user's confirmation (#1104).
+ */
+const EXECUTION_TOOL_PREFS = Object.freeze({
+  shell_execute: 'shellExecutionEnabled',
+  run_python: 'pythonExecutionEnabled',
+});
+
+/** More workspaces than this with a scope of their own are not kept. */
+const MAX_WORKSPACE_SCOPE_ROOTS = 500;
+/** More names than this per list are not kept. */
+const MAX_WORKSPACE_SCOPE_NAMES = 500;
+/** A name longer than this is no tool, server or skill name. */
+const MAX_WORKSPACE_SCOPE_NAME_CHARS = 200;
+
+const KIND_LIST = Object.values(WORKSPACE_SCOPE_KINDS);
+
+/**
+ * @typedef {{ on: string[], off: string[] }} ScopeLists
+ * @typedef {{ tools?: ScopeLists, mcpServers?: ScopeLists, skills?: ScopeLists }} WorkspaceScope
+ * @typedef {Record<string, WorkspaceScope>} WorkspaceScopes
+ */
+
+/** @param {unknown} value */
+function isWorkspaceScopeKind(value) {
+  return KIND_LIST.some((kind) => kind === value);
+}
+
+/** @param {unknown} value */
+function isWorkspaceScopeChoice(value) {
+  return Object.values(WORKSPACE_SCOPE_CHOICES).some((choice) => choice === value);
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {string[]}
+ */
+function cleanNames(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  for (const entry of raw) {
+    if (seen.size >= MAX_WORKSPACE_SCOPE_NAMES) break;
+    if (typeof entry !== 'string') continue;
+    const name = entry.trim();
+    if (!name || name.length > MAX_WORKSPACE_SCOPE_NAME_CHARS || name === '__proto__') continue;
+    seen.add(name);
+  }
+  return [...seen];
+}
+
+/**
+ * One kind's lists, an item in at most one of them (`on` wins a clash).
+ *
+ * @param {unknown} raw
+ * @returns {ScopeLists|null}
+ */
+function normalizeScopeLists(raw) {
+  if (!isRecord(raw)) return null;
+  const on = cleanNames(raw.on);
+  const onSet = new Set(on);
+  const off = cleanNames(raw.off).filter((name) => !onSet.has(name));
+  return on.length || off.length ? { on, off } : null;
+}
+
+/**
+ * The stored scopes, cleaned: unknown kinds, empty lists and empty roots
+ * dropped. `null` when nothing is left.
+ *
+ * @param {unknown} raw
+ * @returns {WorkspaceScopes|null}
+ */
+function normalizeWorkspaceScopes(raw) {
+  if (!isRecord(raw) || Array.isArray(raw)) return null;
+  /** @type {WorkspaceScopes} */
+  const out = {};
+  let count = 0;
+  for (const [root, value] of Object.entries(raw)) {
+    if (count >= MAX_WORKSPACE_SCOPE_ROOTS) break;
+    // `__proto__` would set the prototype instead of a key; no root is named so.
+    if (typeof root !== 'string' || !root.trim() || root === '__proto__' || !isRecord(value)) continue;
+    /** @type {WorkspaceScope} */
+    const scope = {};
+    for (const kind of KIND_LIST) {
+      const lists = normalizeScopeLists(value[kind]);
+      if (lists) scope[kind] = lists;
+    }
+    if (Object.keys(scope).length === 0) continue;
+    out[root] = scope;
+    count += 1;
+  }
+  return count > 0 ? out : null;
+}
+
+/**
+ * One workspace's lists of one kind; empty lists when it has none.
+ *
+ * @param {unknown} scopes
+ * @param {string|null|undefined} root  resolved by the caller
+ * @param {string} kind
+ * @returns {ScopeLists}
+ */
+function scopeFor(scopes, root, kind) {
+  if (!root || !isRecord(scopes) || !Object.prototype.hasOwnProperty.call(scopes, root)) return { on: [], off: [] };
+  const scope = scopes[root];
+  const lists = isRecord(scope) ? scope[kind] : null;
+  if (!isRecord(lists)) return { on: [], off: [] };
+  return {
+    on: Array.isArray(lists.on) ? lists.on.filter((name) => typeof name === 'string') : [],
+    off: Array.isArray(lists.off) ? lists.off.filter((name) => typeof name === 'string') : [],
+  };
+}
+
+/**
+ * The scopes after the user picked `choice` for `names` of `kind` in `root`.
+ * `inherit` takes the names out of both lists.
+ *
+ * @param {unknown} scopes
+ * @param {string} root
+ * @param {string} kind
+ * @param {string[]} names
+ * @param {string} choice
+ * @returns {WorkspaceScopes|null}
+ */
+function applyWorkspaceScope(scopes, root, kind, names, choice) {
+  const current = normalizeWorkspaceScopes(scopes) || {};
+  if (!root || !isWorkspaceScopeKind(kind) || !isWorkspaceScopeChoice(choice)) return normalizeWorkspaceScopes(current);
+  const picked = new Set(cleanNames(names));
+  const lists = scopeFor(current, root, kind);
+  const on = lists.on.filter((name) => !picked.has(name));
+  const off = lists.off.filter((name) => !picked.has(name));
+  if (choice === WORKSPACE_SCOPE_CHOICES.HERE) on.push(...picked);
+  if (choice === WORKSPACE_SCOPE_CHOICES.OFF_HERE) off.push(...picked);
+  const scope = { ...(current[root] || {}), [kind]: { on, off } };
+  return normalizeWorkspaceScopes({ ...current, [root]: scope });
+}
+
+/**
+ * Is `name` on in some workspace's `on` list of `kind`?
+ *
+ * @param {unknown} scopes
+ * @param {string} kind
+ * @param {string} name
+ */
+function isOnInAnyWorkspace(scopes, kind, name) {
+  if (!isRecord(scopes)) return false;
+  return Object.keys(scopes).some((root) => scopeFor(scopes, root, kind).on.includes(name));
+}
+
+/**
+ * The base kit's switched-off tools: the settings' list, and an execution
+ * tool whose global switch is off — but that one only while a workspace has
+ * it *Only here*. Otherwise its runner is not available at all and it is
+ * reported as "needs switching on" (#773), as before workspaces had scopes.
+ *
+ * @param {{ disabledTools?: unknown, workspaceScopes?: unknown, [pref: string]: unknown }} prefs
+ * @returns {string[]}
+ */
+function baseDisabledTools(prefs) {
+  const list = Array.isArray(prefs?.disabledTools)
+    ? prefs.disabledTools.filter((name) => typeof name === 'string' && name)
+    : [];
+  const out = new Set(list);
+  for (const [tool, pref] of Object.entries(EXECUTION_TOOL_PREFS)) {
+    if (prefs?.[pref] === true) continue;
+    if (isOnInAnyWorkspace(prefs?.workspaceScopes, WORKSPACE_SCOPE_KINDS.TOOLS, tool)) out.add(tool);
+  }
+  return [...out];
+}
+
+/**
+ * Is the item on in the base kit? An execution tool needs its switch on as
+ * well as no tick-off (#449).
+ *
+ * @param {{ disabledTools?: unknown, [pref: string]: unknown }} prefs
+ * @param {string} name
+ */
+function isToolOnInBaseKit(prefs, name) {
+  const disabled = Array.isArray(prefs?.disabledTools) ? prefs.disabledTools : [];
+  if (disabled.includes(name)) return false;
+  const pref = Object.prototype.hasOwnProperty.call(EXECUTION_TOOL_PREFS, name)
+    ? EXECUTION_TOOL_PREFS[/** @type {keyof typeof EXECUTION_TOOL_PREFS} */ (name)]
+    : null;
+  return pref ? prefs?.[pref] === true : true;
+}
+
+/**
+ * Is the MCP server available in `root`: on in the base kit and not left out
+ * here, or added here?
+ *
+ * @param {{ id?: unknown, enabled?: unknown }|null|undefined} server
+ * @param {unknown} scopes
+ * @param {string|null|undefined} root
+ */
+function isMcpServerAvailable(server, scopes, root) {
+  if (!server || typeof server.id !== 'string') return false;
+  const lists = scopeFor(scopes, root, WORKSPACE_SCOPE_KINDS.MCP_SERVERS);
+  if (lists.on.includes(server.id)) return true;
+  return server.enabled === true && !lists.off.includes(server.id);
+}
+
+/**
+ * The servers of `servers` that are not available in `root`.
+ *
+ * @param {unknown} servers
+ * @param {unknown} scopes
+ * @param {string|null|undefined} root
+ * @returns {string[]}
+ */
+function unavailableMcpServerIds(servers, scopes, root) {
+  return (Array.isArray(servers) ? servers : [])
+    .filter((server) => server && typeof server.id === 'string' && !isMcpServerAvailable(server, scopes, root))
+    .map((server) => server.id);
+}
+
+/**
+ * The tools a workspace blocks, whatever a chat's card says (#774): what it
+ * leaves out, an execution tool that is only on in other workspaces, and —
+ * with `mcpServers` and `toolNames` — every tool of an MCP server that is
+ * not available here. The MCP tools come from servers, and a server left out
+ * leaves out all of its tools.
+ *
+ * @param {{ workspaceScopes?: unknown, [pref: string]: unknown }} prefs
+ * @param {string|null|undefined} root
+ * @param {{ mcpServers?: unknown, toolNames?: unknown }} [options]
+ * @returns {string[]}
+ */
+function workspaceBlockedToolNames(prefs, root, { mcpServers, toolNames } = {}) {
+  const lists = scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS);
+  const out = new Set(lists.off);
+  for (const [tool, pref] of Object.entries(EXECUTION_TOOL_PREFS)) {
+    if (prefs?.[pref] === true || lists.on.includes(tool)) continue;
+    if (isOnInAnyWorkspace(prefs?.workspaceScopes, WORKSPACE_SCOPE_KINDS.TOOLS, tool)) out.add(tool);
+  }
+  if (Array.isArray(mcpServers) && Array.isArray(toolNames)) {
+    const unavailable = new Set(unavailableMcpServerIds(mcpServers, prefs?.workspaceScopes, root));
+    if (unavailable.size > 0) {
+      for (const name of toolNames) {
+        const parsed = parseQualifiedMcpToolName(name);
+        if (parsed && unavailable.has(parsed.serverId)) out.add(name);
+      }
+    }
+  }
+  return [...out];
+}
+
+/**
+ * The tools switched off in `root`: the base kit without what the workspace
+ * adds, and with what it blocks (`workspaceBlockedToolNames`).
+ *
+ * The essential tools stay on whatever this list says; the registry's
+ * `isSwitchedOff` knows them (#195).
+ *
+ * @param {{ disabledTools?: unknown, workspaceScopes?: unknown, [pref: string]: unknown }} prefs
+ * @param {string|null|undefined} root
+ * @param {{ mcpServers?: unknown, toolNames?: unknown }} [options]
+ * @returns {string[]}
+ */
+function effectiveDisabledToolNames(prefs, root, options = {}) {
+  const on = new Set(scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS).on);
+  const out = new Set(baseDisabledTools(prefs).filter((name) => !on.has(name)));
+  for (const name of workspaceBlockedToolNames(prefs, root, options)) out.add(name);
+  return [...out];
+}
+
+/**
+ * The tools off in one chat of `root`: the workspace's effective set, the
+ * chat's card overrides on top (#774), and what the workspace blocks once
+ * more — a card cannot bring back a tool that is off here.
+ *
+ * @param {{ disabledTools?: unknown, workspaceScopes?: unknown, [pref: string]: unknown }} prefs
+ * @param {string|null|undefined} root
+ * @param {{ tools?: { on?: string[], off?: string[] } }|null|undefined} overrides
+ * @param {{ mcpServers?: unknown, toolNames?: unknown }} [options]
+ * @returns {string[]}
+ */
+function chatDisabledToolNames(prefs, root, overrides, options = {}) {
+  const cardOn = new Set(Array.isArray(overrides?.tools?.on) ? overrides.tools.on : []);
+  const cardOff = Array.isArray(overrides?.tools?.off) ? overrides.tools.off : [];
+  const out = new Set(effectiveDisabledToolNames(prefs, root, options).filter((name) => !cardOn.has(name)));
+  for (const name of cardOff) out.add(name);
+  for (const name of workspaceBlockedToolNames(prefs, root, options)) out.add(name);
+  return [...out];
+}
+
+/**
+ * Is a tool off because the workspace left it out — itself, or its MCP
+ * server? Decides how a refusal is worded, not whether there is one.
+ *
+ * @param {{ workspaceScopes?: unknown }} prefs
+ * @param {string|null|undefined} root
+ * @param {string} name
+ * @param {unknown} [mcpServers]
+ */
+function isToolOffHere(prefs, root, name, mcpServers) {
+  if (scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS).off.includes(name)) return true;
+  const parsed = parseQualifiedMcpToolName(name);
+  if (!parsed) return false;
+  if (scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.MCP_SERVERS).off.includes(parsed.serverId)) return true;
+  const server = (Array.isArray(mcpServers) ? mcpServers : []).find((entry) => entry?.id === parsed.serverId);
+  return Boolean(server) && !isMcpServerAvailable(server, prefs?.workspaceScopes, root);
+}
+
+/**
+ * The names on in `root`: `baseNames` with what the workspace adds and
+ * without what it leaves out. For the user's own and the system skills; a
+ * folder skill has its own list (#576).
+ *
+ * @param {string[]} baseNames
+ * @param {unknown} scopes
+ * @param {string|null|undefined} root
+ * @param {string} [kind]
+ * @returns {string[]}
+ */
+function applyScopeToNames(baseNames, scopes, root, kind = WORKSPACE_SCOPE_KINDS.SKILLS) {
+  const lists = scopeFor(scopes, root, kind);
+  const off = new Set(lists.off);
+  const out = new Set((Array.isArray(baseNames) ? baseNames : []).filter((name) => !off.has(name)));
+  for (const name of lists.on) out.add(name);
+  return [...out];
+}
+
+/**
+ * Where one item applies.
+ *
+ * @param {boolean} inBaseKit  on in the base kit
+ * @param {ScopeLists} lists  the workspace's lists of the item's kind
+ * @param {string} name
+ * @returns {string} an ITEM_SCOPES value
+ */
+function classifyItemScope(inBaseKit, lists, name) {
+  if (lists.off.includes(name)) return inBaseKit ? ITEM_SCOPES.OFF_HERE : ITEM_SCOPES.OFF;
+  if (lists.on.includes(name)) return inBaseKit ? ITEM_SCOPES.EVERYWHERE : ITEM_SCOPES.HERE;
+  return inBaseKit ? ITEM_SCOPES.EVERYWHERE : ITEM_SCOPES.OFF;
+}
+
+/**
+ * @param {{ disabledTools?: unknown, workspaceScopes?: unknown, [pref: string]: unknown }} prefs
+ * @param {string|null|undefined} root
+ * @param {string} name
+ * @param {{ essential?: boolean }} [options]
+ */
+function toolScope(prefs, root, name, { essential = false } = {}) {
+  if (essential) return ITEM_SCOPES.EVERYWHERE;
+  return classifyItemScope(isToolOnInBaseKit(prefs, name), scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS), name);
+}
+
+/**
+ * @param {{ id?: unknown, enabled?: unknown }} server
+ * @param {unknown} scopes
+ * @param {string|null|undefined} root
+ */
+function mcpServerScope(server, scopes, root) {
+  const id = typeof server?.id === 'string' ? server.id : '';
+  return classifyItemScope(server?.enabled === true, scopeFor(scopes, root, WORKSPACE_SCOPE_KINDS.MCP_SERVERS), id);
+}
+
+/**
+ * @param {boolean} onInBaseKit  on in the global selection
+ * @param {unknown} scopes
+ * @param {string|null|undefined} root
+ * @param {string} name
+ */
+function skillScope(onInBaseKit, scopes, root, name) {
+  return classifyItemScope(onInBaseKit, scopeFor(scopes, root, WORKSPACE_SCOPE_KINDS.SKILLS), name);
+}
+
+/**
+ * The renderer's request to set a scope (`settings:setWorkspaceScope`),
+ * checked field by field. `null` for anything malformed.
+ *
+ * @param {unknown} raw
+ * @returns {{ root: string, kind: string, names: string[], scope: string }|null}
+ */
+function normalizeWorkspaceScopeRequest(raw) {
+  if (!isRecord(raw)) return null;
+  const root = typeof raw.root === 'string' ? raw.root.trim() : '';
+  if (!root || root.length > 4096) return null;
+  if (!isWorkspaceScopeKind(raw.kind) || !isWorkspaceScopeChoice(raw.scope)) return null;
+  const names = cleanNames(raw.names);
+  if (names.length === 0) return null;
+  return { root, kind: /** @type {string} */ (raw.kind), names, scope: /** @type {string} */ (raw.scope) };
+}
+
+module.exports = {
+  WORKSPACE_SCOPE_KINDS,
+  WORKSPACE_SCOPE_CHOICES,
+  ITEM_SCOPES,
+  EXECUTION_TOOL_PREFS,
+  MAX_WORKSPACE_SCOPE_ROOTS,
+  MAX_WORKSPACE_SCOPE_NAMES,
+  isWorkspaceScopeKind,
+  isWorkspaceScopeChoice,
+  normalizeWorkspaceScopes,
+  normalizeWorkspaceScopeRequest,
+  scopeFor,
+  applyWorkspaceScope,
+  isOnInAnyWorkspace,
+  baseDisabledTools,
+  isToolOnInBaseKit,
+  isMcpServerAvailable,
+  unavailableMcpServerIds,
+  workspaceBlockedToolNames,
+  effectiveDisabledToolNames,
+  chatDisabledToolNames,
+  isToolOffHere,
+  applyScopeToNames,
+  classifyItemScope,
+  toolScope,
+  mcpServerScope,
+  skillScope,
+};

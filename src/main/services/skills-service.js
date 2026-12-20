@@ -27,6 +27,7 @@ const {
   WORKSPACE_SKILLS_DIR,
   isValidSkillName,
 } = require('../../shared/contracts/skills');
+const { skillScope } = require('../../shared/contracts/workspace-scopes');
 const { renameWithRetry } = require('./rename-with-retry');
 const {
   switchedOn,
@@ -46,6 +47,7 @@ const {
  * @property {string|null} [workspaceRoot]
  * @property {string[]|null} [activeSkills]  `null` means the default set
  * @property {Record<string, string[]>|null} [activeWorkspaceSkills]
+ * @property {unknown} [workspaceScopes]  per workspace (#1581); the base kit without
  */
 
 /**
@@ -291,10 +293,18 @@ function createSkillsService({ fs, path, os, systemSkillsDir = null, maxSkillBod
     workspaceRoot = null,
     activeSkills = null,
     activeWorkspaceSkills = null,
+    workspaceScopes = null,
     locale = null,
   } = {}) {
     const { skills } = await scan(workspaceRoot);
-    const isOn = switchedOn(skills, { workspaceKey: cacheKey(workspaceRoot), activeSkills, activeWorkspaceSkills });
+    const workspaceKey = cacheKey(workspaceRoot);
+    // Without `workspaceScopes` the catalogue is the base kit — what the
+    // settings show and store. With them, the effective set of this
+    // workspace (#1581), and where each skill applies.
+    const isOn = switchedOn(skills, { workspaceKey, activeSkills, activeWorkspaceSkills, workspaceScopes });
+    const isOnInBaseKit = workspaceScopes
+      ? switchedOn(skills, { workspaceKey, activeSkills, activeWorkspaceSkills })
+      : isOn;
     return {
       skills: skills.map((raw) => withMenuPaths(raw, locale)).map((skill) => ({
         name: skill.name,
@@ -303,6 +313,9 @@ function createSkillsService({ fs, path, os, systemSkillsDir = null, maxSkillBod
         status: isOn(skill) ? SKILL_STATUS.ACTIVE : skill.status,
         path: skill.path,
         detail: skill.detail,
+        ...(workspaceScopes && skill.source !== SKILL_SOURCES.WORKSPACE_AGENTS
+          ? { scope: skillScope(isOnInBaseKit(skill), workspaceScopes, workspaceKey, skill.name) }
+          : {}),
       })),
     };
   }
@@ -321,11 +334,12 @@ function createSkillsService({ fs, path, os, systemSkillsDir = null, maxSkillBod
     activeSkills = null,
     activeWorkspaceSkills = null,
     invokedSkills = null,
+    workspaceScopes = null,
     locale = null,
   } = {}) {
     const { skills } = await scan(workspaceRoot);
     const selected = selectActiveSkills(skills, {
-      workspaceKey: cacheKey(workspaceRoot), activeSkills, activeWorkspaceSkills, invokedSkills,
+      workspaceKey: cacheKey(workspaceRoot), activeSkills, activeWorkspaceSkills, invokedSkills, workspaceScopes,
     });
     return selected.map(({ skill: raw, invoked }) => {
       const skill = withMenuPaths(raw, locale);

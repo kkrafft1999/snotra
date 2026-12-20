@@ -2,6 +2,7 @@
 
 const { describeRememberedMcpTools } = require('../tools/mcp-remembered-tools');
 const { estimateToolDefinitionTokens } = require('../../shared/contracts/context-breakdown');
+const { effectiveDisabledToolNames } = require('../../shared/contracts/workspace-scopes');
 
 /**
  * @typedef {NonNullable<NonNullable<Parameters<typeof describeRememberedMcpTools>[0]>['servers']>} McpServers
@@ -39,6 +40,7 @@ const { estimateToolDefinitionTokens } = require('../../shared/contracts/context
  * @param {Pick<typeof import('fs/promises'), 'stat'>|null} [deps.fs]
  * @param {() => void} [deps.onSandboxDetected]
  * @param {() => Promise<string | undefined>} [deps.tokenizerProfile]  the active model's, for the context cost (#1219)
+ * @param {() => string|null} [deps.getActiveWorkspaceRoot]  the open folder, whose execution tools count (#1581)
  */
 function createSecurityPageData({
   chatHistoryStore,
@@ -55,6 +57,7 @@ function createSecurityPageData({
   /** Called once a sandbox detection started from here is done. */
   onSandboxDetected = () => {},
   tokenizerProfile = async () => undefined,
+  getActiveWorkspaceRoot = () => null,
 }) {
   /**
    * Titles of the given chats, for the list of session approvals (#447).
@@ -177,7 +180,9 @@ function createSecurityPageData({
     let disabledTools = [];
     try {
       const prefs = await uiPrefsStore.readUIPrefs();
-      disabledTools = Array.isArray(prefs.disabledTools) ? prefs.disabledTools : [];
+      // The open folder's effective set (#1581): an execution tool switched
+      // on only in another workspace does not count here.
+      disabledTools = effectiveDisabledToolNames(prefs, getActiveWorkspaceRoot());
     } catch {
       disabledTools = [];
     }

@@ -416,3 +416,74 @@ test('the page stops listening once a file takes its place', async (t) => {
   assert.equal(s.listeners.skills.size, 0);
   assert.equal(s.listeners.releases.size, 0);
 });
+
+test('rows follow the scopes main reports: Only here, Off here, and an MCP server left out of this workspace (#1581)', async (t) => {
+  const base = sources();
+  const data = sources({
+    config: {
+      ...base.config,
+      skills: [
+        { name: 'mr-review', state: 'on', source: 'workspace-agents', description: '', chatOnly: false, scope: 'here' },
+        { name: 'meeting-protocol', state: 'on', source: 'user-snotra', description: '', chatOnly: false, scope: 'here' },
+        { name: 'snotra-capabilities', state: 'off', source: 'system', description: '', chatOnly: false, scope: 'offHere' },
+      ],
+      tools: [
+        { name: 'read_file', group: 'read', on: true, reason: null, setup: null, scope: 'everywhere' },
+        { name: 'read_chats', group: 'read', on: true, reason: null, setup: null, otherWorkspaces: true, scope: 'here' },
+        { name: 'write_file', group: 'write', on: true, reason: null, setup: null, scope: 'everywhere' },
+        { name: 'web_search', group: 'web', on: false, reason: 'switchedOff', setup: null, scope: 'offHere' },
+        { name: 'run_python', group: 'exec', on: true, reason: null, setup: null, scope: 'here', execution: 'python' },
+      ],
+      mcpServers: [
+        { id: 'gitlab', label: 'GitLab', enabled: true, available: false, scope: 'offHere' },
+        { id: 'atlassian', label: 'Atlassian', enabled: false, available: true, scope: 'here' },
+      ],
+    },
+    // Python's global switch is off; this workspace switched it on for itself.
+    python: { available: true, found: true, enabled: false, command: 'python3', version: 'Python 3.12.4' },
+  });
+  const s = await setup(t, { data });
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+
+  const chip = (id) => s.row(id).querySelector('.ws-scope');
+  assert.equal(text(chip('tools:web')), 'Off here');
+  assert.equal(chip('tools:web').dataset.scope, 'offHere');
+  assert.equal(chip('tools:web').title, 'On in every other workspace, switched off in this one');
+  assert.equal(text(s.row('tools:web').querySelector('.ws-state')), 'off');
+  assert.equal(text(chip('tools:read')), 'Only here', 'a group with a member added here');
+  assert.equal(text(chip('tools:write')), 'Everywhere');
+  assert.equal(text(chip('python')), 'Only here');
+  assert.equal(text(s.row('python').querySelector('.ws-state')), 'ready');
+
+  assert.equal(text(chip('mcp:gitlab')), 'Off here');
+  assert.equal(text(s.row('mcp:gitlab').querySelector('.ws-state')), 'off');
+  assert.equal(text(s.row('mcp:gitlab').querySelector('.ws-row__desc')), 'Switched off in this workspace');
+  assert.equal(text(chip('mcp:atlassian')), 'Only here');
+  assert.equal(text(s.row('mcp:atlassian').querySelector('.ws-state')), 'error', 'available here, so its failed connection counts');
+
+  s.area('knowledge').querySelector('h3 > button.ws-area__toggle').click();
+  await s.settle();
+  assert.equal(text(chip('skill:meeting-protocol')), 'Only here');
+  assert.equal(text(chip('skill:snotra-capabilities')), 'Off here');
+  assert.equal(text(chip('skill:mr-review')), 'Only here');
+  s.area('connections').querySelector('h3 > button.ws-area__toggle').click();
+  await s.settle();
+  assert.equal(text(chip('read-chats')), 'Only here');
+});
+
+test('the German page says "Hier aus" for what this Arbeitsraum leaves out (#1581)', async (t) => {
+  const base = sources();
+  const data = sources({
+    config: {
+      ...base.config,
+      tools: [{ name: 'web_search', group: 'web', on: false, reason: 'switchedOff', setup: null, scope: 'offHere' }],
+    },
+  });
+  const s = await setup(t, { data, locale: 'de' });
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  assert.equal(text(s.row('tools:web').querySelector('.ws-scope')), 'Hier aus');
+});

@@ -155,6 +155,8 @@
  *   lists them, and without any it is not offered (#1275)
  * @property {boolean} [imagesAccepted]  whether this turn's model takes images: `view_image` is
  *   offered only then (#1478)
+ * @property {string|null} [workspaceRoot]  read by `prepare` only: the run's folder, whose MCP
+ *   servers are connected (#1581)
  */
 
 /**
@@ -233,6 +235,8 @@
  * @property {(name: string, disabledNames: string[]) => boolean} [isSwitchedOff]  whether the user's
  *   switch-off applies to this tool; never to the basic equipment (#552). Without it, the name list decides
  *   on its own
+ * @property {() => string[]} [listToolNames]  every tool the registry knows right now, the MCP
+ *   tools of connected servers included — whose server is not available in a workspace (#1581)
  * @property {(options?: ToolListOptions) => string[]} [listDeferredTools]  MCP tools the prompt only
  *   lists by name and whose schema the run has not loaded (#188); calling one is refused. Without it,
  *   every tool has its schema

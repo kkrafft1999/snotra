@@ -5,8 +5,12 @@
  *
  * @typedef {Object} UiPrefsStorePort
  * @property {() => Promise<UiPrefs>} readUIPrefs
- * @property {(updater: (prefs: UiPrefs) => UiPrefs|Promise<UiPrefs>, options?: { confirmations?: Record<string, unknown> }) => Promise<UiPrefs>} updateUIPrefs
- *   `confirmations`: the receipts for execution tools switched on, keyed by preference (#1104)
+ * @property {(updater: (prefs: UiPrefs) => UiPrefs|Promise<UiPrefs>, options?: {
+ *   confirmations?: Record<string, unknown>,
+ *   scopeConfirmations?: Array<{ root: string, tool: string, receipt: unknown }>,
+ * }) => Promise<UiPrefs>} updateUIPrefs
+ *   `confirmations`: the receipts for execution tools switched on, keyed by preference (#1104);
+ *   `scopeConfirmations`: the same for one switched on for a single workspace, bound to its root (#1581)
  */
 
 module.exports = {};

@@ -7,8 +7,8 @@
 /**
  * @typedef {Object} SkillCatalog
  * @property {(options: { workspaceRoot?: string | null, activeSkills?: string[] | null,
- *   activeWorkspaceSkills?: Record<string, string[]> | null, locale?: string | null }) =>
- *   Promise<{ skills: Array<Omit<import('../../shared/contracts/skills').SkillSummary, 'builtin'>> }>} listCatalog
+ *   activeWorkspaceSkills?: Record<string, string[]> | null, workspaceScopes?: unknown, locale?: string | null }) =>
+ *   Promise<{ skills: Array<Omit<import('../../shared/contracts/skills').SkillSummary, 'builtin'> & { scope?: string }> }>} listCatalog
  */
 
 module.exports = {};

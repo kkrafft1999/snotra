@@ -24,8 +24,10 @@ const { createTranslator } = require('../../shared/i18n');
  * @param {Array<{ id: string, label?: string, enabled?: boolean, knownTools?: string[] }>} [input.servers]  the saved servers
  * @param {Array<{ name?: string }>} [input.present]  the tools the registry already has
  * @param {unknown} [input.locale]
+ * @param {(server: { id: string, enabled?: boolean }) => boolean} [input.isAvailable]  whether a server
+ *   is available where the list is for — its own switch unless a workspace adds or leaves it out (#1581)
  */
-function describeRememberedMcpTools({ servers, present, locale } = {}) {
+function describeRememberedMcpTools({ servers, present, locale, isAvailable = (server) => server.enabled === true } = {}) {
   const t = createTranslator(locale);
   const known = new Set((Array.isArray(present) ? present : []).map((tool) => tool?.name));
   /** @type {Array<{ name: string, shortDescription: string, riskClasses: string[], available: boolean, mayOverwrite: boolean, mcpServer: string, mcpServerId: string }>} */
@@ -43,7 +45,7 @@ function describeRememberedMcpTools({ servers, present, locale } = {}) {
         name,
         shortDescription: t('tools.mcp.short.remembered', { server: label }),
         riskClasses: mcpRiskClassesFor(null),
-        available: server.enabled === true,
+        available: isAvailable(server) === true,
         mayOverwrite: false,
         mcpServer: label,
         mcpServerId: server.id,

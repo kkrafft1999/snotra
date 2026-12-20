@@ -26,8 +26,8 @@ const { LOAD_SKILL_TOOL, SKILL_SOURCES } = require('../../shared/contracts/skill
 const {
   PROPOSE_CONFIG_CHANGE_TOOL,
   CONFIG_PROPOSAL_KINDS,
-  effectiveDisabledTools,
 } = require('../../shared/contracts/chat-configuration');
+const { chatDisabledToolNames, isToolOffHere } = require('../../shared/contracts/workspace-scopes');
 const {
   parseQualifiedMcpToolName,
   LOAD_MCP_TOOLS_TOOL,
@@ -264,6 +264,12 @@ const CHAT_ENGINE_EVENTS = Object.freeze({
 
 /** Wie oft ein Aufruf nach geändertem Plan neu bewertet wird, bevor er verfällt. */
 const MAX_PLAN_ATTEMPTS = 3;
+
+/**
+ * What the model reads when a tool is refused because the run's workspace
+ * leaves it out (#1581): English like every sentence to the model (#276).
+ */
+const TOOL_OFF_HERE_MESSAGE = 'Tool is switched off in this workspace. The user can switch it on for this workspace on its workspace page.';
 
 /**
  * Hinweis an den **Nutzer**, wenn ein Tool-Aufruf den Lauf beendet (Konzept §6)
@@ -1339,7 +1345,8 @@ function createChatEngine({
   /**
    * One run per window *and* chat (#320). Until then a window had exactly one
    * run, and a second send — from another chat — aborted the first.
-   * @type {Map<string, { sessionId: string|number, chatId: string|null, controller: AbortController }>}
+   * `workspaceRoot` is the folder the run started in (#1581), set once it is known.
+   * @type {Map<string, { sessionId: string|number, chatId: string|null, controller: AbortController, workspaceRoot?: string|null }>}
    */
   const activeRuns = new Map();
   /**
@@ -1353,7 +1360,7 @@ function createChatEngine({
    * Delegated tasks that run in the background (#1475), by task id. They
    * outlive the turn that started them, not the window: its end aborts
    * `life`. Their chats count as running, so that their cards stay.
-   * @type {Map<string, { sessionId: string|number, chatId: string, life: AbortController, title: string, number: number }>}
+   * @type {Map<string, { sessionId: string|number, chatId: string, life: AbortController, title: string, number: number, workspaceRoot?: string|null }>}
    */
   const backgroundTasks = new Map();
   /**
@@ -1645,6 +1652,22 @@ function createChatEngine({
   }
 
   /**
+   * The folders runs and background tasks are working in right now (#1581).
+   * A run stays bound to the folder it started in (#320); main keeps the MCP
+   * servers those folders need connected when the user opens another one.
+   *
+   * @returns {Set<string>}
+   */
+  function runningWorkspaceRoots() {
+    /** @type {Set<string>} */
+    const roots = new Set();
+    for (const entry of [...activeRuns.values(), ...backgroundTasks.values()]) {
+      if (typeof entry.workspaceRoot === 'string' && entry.workspaceRoot) roots.add(entry.workspaceRoot);
+    }
+    return roots;
+  }
+
+  /**
    * The window went away (#1475, decision 3): its tasks in the background
    * stop with it. Their cards end as stopped; no turn follows them.
    *
@@ -1803,6 +1826,11 @@ function createChatEngine({
       const providerLabel = buildProviderLabel(target, sendBundle);
 
       const workspaceRoot = workspacePaths.resolveRoot(payload?.workspaceRoot);
+      // The run is bound to this folder from here on (#320, #1581).
+      if (!sub) {
+        const record = activeRuns.get(key);
+        if (record && record.controller === abortController) record.workspaceRoot = workspaceRoot;
+      }
       const selection = workspaceRoot
         ? workspacePaths.resolveSelection(
             workspaceRoot,
@@ -1916,13 +1944,53 @@ function createChatEngine({
         : [];
 
       /**
+       * The tools off in this run (#1581): the effective set of the run's
+       * folder — base kit, what the workspace adds and leaves out, the tools
+       * of MCP servers not available here — with the chat's cards on top
+       * (#774), and what the workspace blocks once more.
+       *
+       * @param {ChatPreferences} prefs
+       */
+      function runDisabledNames(prefs) {
+        return chatDisabledToolNames(prefs, workspaceRoot, configOverrides, {
+          mcpServers: prefs?.mcpServers,
+          toolNames: typeof tools.listToolNames === 'function' ? tools.listToolNames() : [],
+        });
+      }
+
+      /**
+       * Whether a tool is off right now, read afresh (#1581): permissions are
+       * evaluated immediately before a call runs, so a tool switched off — or
+       * left out of this workspace — while the run went on, or while its card
+       * waited, does not run. `here` says the workspace is why.
+       *
+       * @param {string} toolName
+       * @returns {Promise<{ off: boolean, here: boolean }>}
+       */
+      async function toolOffNow(toolName) {
+        /** @type {ChatPreferences} */
+        let prefs;
+        try {
+          prefs = await preferences.read();
+        } catch {
+          // Unreadable now: the set the run started with still applies.
+          return { off: false, here: false };
+        }
+        const names = runDisabledNames(prefs);
+        const off = typeof tools.isSwitchedOff === 'function'
+          ? tools.isSwitchedOff(toolName, names) === true
+          : names.includes(toolName);
+        return { off, here: off && isToolOffHere(prefs, workspaceRoot, toolName, prefs?.mcpServers) };
+      }
+
+      /**
        * The run's skills and tools, and the prompt parts that name them.
        * Worked out when the run starts and again when a card in it switched
        * something (#774): everything below reads these bindings, so the rest
        * of the run goes on with the new set.
        */
       async function setupCapabilities({ refresh = false } = {}) {
-        disabledNames = effectiveDisabledTools(uiPrefs.disabledTools, configOverrides);
+        disabledNames = runDisabledNames(uiPrefs);
         const invokedByName = collectInvokedSkillNames(messages);
         const cardSkillsOff = new Set(configOverrides?.skills?.off || []);
         activeSkills = [];
@@ -1934,6 +2002,8 @@ function createChatEngine({
               activeSkills: Array.isArray(uiPrefs.activeSkills) ? uiPrefs.activeSkills : null,
               // A workspace skill is on only where it was ticked (#576).
               activeWorkspaceSkills: uiPrefs.activeWorkspaceSkills || null,
+              // What this workspace adds to the global skills or leaves out (#1581).
+              ...(uiPrefs.workspaceScopes ? { workspaceScopes: uiPrefs.workspaceScopes } : {}),
               // Aufrufe aus dem gesamten Verlauf, nicht nur aus der letzten
               // Nachricht: Ein einmal gerufener Skill soll auch die Folgeantworten
               // prägen (Issue #124). A skill a card switched on for this chat
@@ -1979,7 +2049,11 @@ function createChatEngine({
         // Tools, die erst zur Laufzeit feststehen, einmal je Lauf auffrischen
         // (Issue #107). Danach ist die Liste fuer diesen Lauf fest — ein Server,
         // der mittendrin dazukommt, wirkt ab der naechsten Nachricht.
-        if (!refresh && typeof tools.prepare === 'function') await tools.prepare(toolOptions);
+        if (!refresh && typeof tools.prepare === 'function') await tools.prepare({ ...toolOptions, workspaceRoot });
+        // The MCP tools are known now: those of a server not available in
+        // this workspace go off with it (#1581).
+        disabledNames = runDisabledNames(uiPrefs);
+        toolOptions.disabledNames = disabledNames;
         // A sub-agent starts no tasks of its own (#264): one level is what
         // the user can follow, and what the limits are set for.
         if (sub && !disabledNames.includes(DELEGATE_TASK_TOOL)) {
@@ -2879,7 +2953,7 @@ function createChatEngine({
           number = slot?.backgroundNumber || nextBackgroundNumber(taskChatId);
           // Title and number travel with it (#1525): the next run of this chat
           // is told which tasks are still writing in its folder.
-          backgroundTasks.set(taskId, { sessionId, chatId: taskChatId, life, title, number });
+          backgroundTasks.set(taskId, { sessionId, chatId: taskChatId, life, title, number, workspaceRoot });
         }
         const parentSignal = life ? life.signal : abortSignal;
         /** @type {Record<string, any>} */
@@ -3757,10 +3831,13 @@ function createChatEngine({
           };
         }
         // The registry knows which switch-offs count — a stale one for the
-        // basic equipment does not (#552).
-        const toolDisabled = typeof tools.isSwitchedOff === 'function'
+        // basic equipment does not (#552). The current state counts as well,
+        // read afresh: a tool off in the run's workspace by now is refused
+        // (#1581).
+        const offNow = await toolOffNow(toolName);
+        const toolDisabled = offNow.off || (typeof tools.isSwitchedOff === 'function'
           ? tools.isSwitchedOff(toolName, disabledNames) === true
-          : disabledNames.includes(toolName);
+          : disabledNames.includes(toolName));
         // A proposal is answered by its own card (#774), not by the policy:
         // the call changes nothing, the click does. Switched off, it is
         // refused like any other tool below.
@@ -3869,6 +3946,7 @@ function createChatEngine({
               riskClasses,
               mode: policy.mode,
               targets: plan.targets,
+              ...(verdict.reason === PERMISSION_DENIAL_REASONS.TOOL_DISABLED && offNow.here ? { message: TOOL_OFF_HERE_MESSAGE } : {}),
             });
           }
           // `decideToolPolicy` denies a call without valid classes above; this
@@ -3971,6 +4049,20 @@ function createChatEngine({
               lastPlanKey = plan.planKey;
               continue;
             }
+          }
+
+          // Evaluated once more immediately before the call runs (#1581): a
+          // card may have waited while the tool was switched off, or left out
+          // of the run's workspace. The card approved the call, not the tool.
+          const offLate = await toolOffNow(toolName);
+          if (offLate.off) {
+            return permissionDenied(entry, {
+              reason: PERMISSION_DENIAL_REASONS.TOOL_DISABLED,
+              riskClasses,
+              mode: policy.mode,
+              targets: plan.targets,
+              ...(offLate.here ? { message: TOOL_OFF_HERE_MESSAGE } : {}),
+            });
           }
 
           entry.permission = createPermissionAuditEntry({
@@ -4774,7 +4866,7 @@ function createChatEngine({
     return { taskKind, ...rest };
   }
 
-  return { send, abort, stopTask, stopBackgroundTasks, runningChatIds, generateTitle, classifyTaskKind, sessionGrants };
+  return { send, abort, stopTask, stopBackgroundTasks, runningChatIds, runningWorkspaceRoots, generateTitle, classifyTaskKind, sessionGrants };
 }
 
 module.exports = {

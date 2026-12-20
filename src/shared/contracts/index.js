@@ -136,6 +136,24 @@ const {
   clipConfigDescription,
 } = require('./chat-configuration');
 const {
+  WORKSPACE_SCOPE_KINDS,
+  WORKSPACE_SCOPE_CHOICES,
+  ITEM_SCOPES,
+  EXECUTION_TOOL_PREFS,
+  normalizeWorkspaceScopes,
+  normalizeWorkspaceScopeRequest,
+  scopeFor,
+  applyWorkspaceScope,
+  effectiveDisabledToolNames,
+  chatDisabledToolNames,
+  isMcpServerAvailable,
+  applyScopeToNames,
+  classifyItemScope,
+  toolScope,
+  mcpServerScope,
+  skillScope,
+} = require('./workspace-scopes');
+const {
   CHAT_ACTIVATION,
   CHAT_TITLE_MAX_LENGTH,
   inferChatTitle,
@@ -400,6 +418,23 @@ const {
 } = require('./remote/message-origin');
 
 module.exports = {
+  // Tools, MCP servers and skills per workspace (#1581).
+  WORKSPACE_SCOPE_KINDS,
+  WORKSPACE_SCOPE_CHOICES,
+  ITEM_SCOPES,
+  EXECUTION_TOOL_PREFS,
+  normalizeWorkspaceScopes,
+  normalizeWorkspaceScopeRequest,
+  scopeFor,
+  applyWorkspaceScope,
+  effectiveDisabledToolNames,
+  chatDisabledToolNames,
+  isMcpServerAvailable,
+  applyScopeToNames,
+  classifyItemScope,
+  toolScope,
+  mcpServerScope,
+  skillScope,
   createMessage,
   isMessage,
   CHAT_ERROR_CODES,

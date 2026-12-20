@@ -80,7 +80,7 @@ const { readRegularFile } = require('../services/read-regular-file');
  * @param {((filePath: string) => Promise<string | null>) | null} [deps.fingerprintScript]  (#1418)
  * @param {number} [deps.maxScanBytes]
  * @param {{ record(written: object): { relativePath: string } }} [deps.fileChangeRecorder]  keeps before/after of every write (#348)
- * @param {(options?: object) => Promise<void>} [deps.refreshDynamicTools]  the tools only known at run time (#107)
+ * @param {(options?: { workspaceRoot?: string|null }) => Promise<void>} [deps.refreshDynamicTools]  the tools only known at run time (#107), for the run's folder (#1581)
  * @param {OutsideAccess} [deps.outsideAccess]  what a card may open outside the open folder (#792)
  * @returns {import('../../application/ports/tool-port').ToolPort}
  */
@@ -178,13 +178,18 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
      * oder die zuletzt bekannten MCP-Tools. Ein nicht erreichbarer Server darf
      * den Chat nicht anhalten.
      */
-    async prepare() {
+    async prepare(options) {
       if (typeof refreshDynamicTools !== 'function') return;
       try {
-        await refreshDynamicTools();
+        // The run's folder: its MCP servers are the ones connected (#1581).
+        await refreshDynamicTools({ workspaceRoot: options?.workspaceRoot ?? null });
       } catch {
         /* der Verbindungsstatus zeigt den Grund, der Chat laeuft weiter */
       }
+    },
+    listToolNames() {
+      if (typeof toolRegistry.listDefinitions !== 'function') return [];
+      return toolRegistry.listDefinitions().map((definition) => definition.name);
     },
     getTools(options) {
       return toolRegistry.getTools(options);

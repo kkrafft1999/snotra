@@ -46,6 +46,7 @@ const { createOwnSecretsAdapter } = require('../adapters/own-secrets-adapter');
  * @param {Parameters<typeof createProviderLlmAdapter>[0]['modelPrices']} [deps.modelPrices]
  * @param {(chatId: string) => Promise<unknown>} [deps.onCloudTurn]  a turn goes to a cloud model (#1315)
  * @param {((event: import('../../application/chat/chat-engine').BackgroundTaskEvent) => void) | null} [deps.onBackgroundTask]  a task in the background reports (#1475)
+ * @param {{ readMcpServers?: () => Promise<Array<{ id?: unknown, enabled?: unknown }>> } | null} [deps.mcpConfigStore]  the saved MCP servers (#1581)
  */
 function createChatApplication({
   llmConfigStore,
@@ -84,6 +85,8 @@ function createChatApplication({
   // The chat is no longer local (#1315): marked before the turn is sent.
   onCloudTurn = async () => {},
   onBackgroundTask = null,
+  // The saved MCP servers (#1581); without them their availability is not checked per workspace.
+  mcpConfigStore = null,
 }) {
   const llm = createProviderLlmAdapter({
     providerRuntime,
@@ -94,7 +97,9 @@ function createChatApplication({
     modelPrices,
   });
   const tools = createWorkspaceToolAdapter(toolRegistry, toolAdapterDeps);
-  const preferences = createChatPreferencesAdapter({ uiPrefsStore });
+  // The MCP servers' switches join the preferences: a server's availability
+  // per workspace decides over its tools in a run (#1581).
+  const preferences = createChatPreferencesAdapter({ uiPrefsStore, mcpConfigStore });
   const workspacePaths = createNodeWorkspacePathAdapter({ path });
   const skills = skillsService ? createSkillsAdapter(skillsService) : null;
   const toolPolicy = toolPolicyStore ? createToolPolicyAdapter({ toolPolicyStore, resolveChatMode }) : null;
