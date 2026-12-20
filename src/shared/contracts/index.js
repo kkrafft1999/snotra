@@ -96,6 +96,7 @@ const {
   normalizeContextBreakdown,
   groupContextParts,
 } = require('./context-breakdown');
+const { CHAT_COMPACTION_SUMMARY_MAX_CHARS, normalizeChatCompaction } = require('./chat-compaction');
 const { endpointHost, isLocalEndpoint } = require('./provider-endpoint');
 const {
   TOOL_CATEGORIES,
@@ -742,4 +743,6 @@ module.exports = {
   MESSAGE_ORIGIN_CLIENT_MAX,
   normalizeMessageOrigin,
   normalizeRemotePairingState,
+  CHAT_COMPACTION_SUMMARY_MAX_CHARS,
+  normalizeChatCompaction,
 };

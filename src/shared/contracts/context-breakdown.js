@@ -423,6 +423,7 @@ function historyBudgetLevel(usedChars, budgetChars) {
  * @property {'ok'|'warn'|'critical'} level
  * @property {number} dropped     messages left out when the turn was built
  * @property {number} shortened   tool outputs replaced during the turn
+ * @property {number} compacted   the chat's oldest messages that went out as a summary (#1621)
  * @property {boolean} counted    whether `usedChars` is the provider's count (#1599)
  *
  * @param {unknown} raw
@@ -440,6 +441,7 @@ function normalizeContextBudget(raw) {
     level: historyBudgetLevel(usedChars, chars),
     dropped: toCount(raw.dropped),
     shortened: toCount(raw.shortened),
+    compacted: toCount(raw.compacted),
     counted: raw.counted === true,
   };
 }
@@ -469,6 +471,7 @@ function projectContextBudget(last, chosenChars) {
     usedChars: Math.min(fill.usedChars, chars),
     dropped: fill.dropped,
     shortened: fill.shortened,
+    compacted: fill.compacted,
     counted: fill.counted,
   });
 }

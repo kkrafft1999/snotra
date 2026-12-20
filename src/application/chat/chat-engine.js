@@ -107,6 +107,23 @@ const {
   toolOutputRoom,
   capToolOutput,
 } = require('./chat-history-trim');
+const {
+  compactionSystemPrompt,
+  compactionFingerprint,
+  summaryMessage,
+  isSummaryMessage,
+  planCompaction,
+  compactionChunks,
+  compactionInput,
+  cleanSummary,
+} = require('./chat-history-compaction');
+const { CHAT_PROGRESS_TYPES } = require('../../shared/contracts/enums');
+
+/**
+ * How long one request that condenses the history may take (#1621). It reads
+ * up to three quarters of the budget, so it is given far longer than a title.
+ */
+const COMPACTION_TIMEOUT_MS = 180_000;
 
 /** Room a tool image leaves for the text of its result, in characters (#1478). */
 const MIN_TOOL_TEXT_ROOM = 2000;
@@ -159,6 +176,7 @@ const {
  * @property {string|null} [workspaceRoot]
  * @property {string|null} [selectedPath]
  * @property {boolean} [selectedIsDirectory]
+ * @property {unknown} [compaction]  the chat's condensed beginning as stored (#1621); main sets it
  *
  * What a card's answer comes to (`askUser`): an answer, or a lapse.
  * @typedef {{ response?: string, reason?: string, invalidated?: boolean, ruleId?: string,
@@ -689,7 +707,9 @@ function estimateHistoryMessageTokens(message, profile) {
 }
 
 /**
- * Der Verlauf in drei Zeilen: Nachrichten, Tool-Ergebnisse, Bilder. Feiner
+ * Der Verlauf in drei Zeilen: Nachrichten, Tool-Ergebnisse, Bilder — und die
+ * Zusammenfassung des verdichteten Anfangs als vierte, wenn es sie gibt (#1621,
+ * `compactedCount` Nachrichten stehen dahinter). Feiner
  * aufzuloesen (je Nachricht eine Zeile) hilft niemandem — abschalten laesst
  * sich eine einzelne Nachricht ohnehin nicht, wohl aber ein Verlauf, der zu
  * lang geworden ist.
@@ -697,7 +717,8 @@ function estimateHistoryMessageTokens(message, profile) {
  * @param {LlmMessage[]|null|undefined} messages
  * @returns {ContextPart[]}
  */
-function buildHistoryContextParts(messages) {
+function buildHistoryContextParts(messages, compactedCount = 0) {
+  let summaryChars = 0;
   let messageChars = 0;
   let toolChars = 0;
   let imageChars = 0;
@@ -705,6 +726,11 @@ function buildHistoryContextParts(messages) {
   let toolCount = 0;
   for (const message of Array.isArray(messages) ? messages : []) {
     if (!message || message.role === 'system') continue;
+    // The condensed beginning of the chat is a row of its own (#1621).
+    if (isSummaryMessage(message)) {
+      summaryChars += messageContentChars(message);
+      continue;
+    }
     if (message.role === 'tool') {
       toolChars += messageContentChars(message);
       toolCount += 1;
@@ -726,6 +752,20 @@ function buildHistoryContextParts(messages) {
 
   /** @type {ContextPart[]} */
   const parts = [];
+  if (summaryChars > 0) {
+    parts.push(
+      createContextPart({
+        id: 'history:summary',
+        group: CONTEXT_PART_GROUPS.HISTORY,
+        labelKey: 'context.part.history.summary',
+        detailKey: 'context.detail.condensedMessages',
+        params: { count: compactedCount },
+        chars: summaryChars,
+        contentKind: CONTEXT_CONTENT_KINDS.PROSE,
+        count: compactedCount,
+      })
+    );
+  }
   if (messageChars > 0) {
     parts.push(
       createContextPart({
@@ -2183,6 +2223,8 @@ function createChatEngine({
       // the chat so that raising the budget is not guesswork.
       let historyDropped = 0;
       let historyShortened = 0;
+      // How many of the chat's messages went out as a summary (#1621).
+      let historyCompacted = 0;
       // Bild-Anhaenge (Issue #84) reisen als eigenes Feld mit, nicht im
       // Content — und werden hier normalisiert, weil der Payload aus dem
       // Renderer ungeprueft ist. Nachrichten ohne Anhang behalten exakt ihre
@@ -2200,9 +2242,46 @@ function createChatEngine({
       // and the tool schemas come off the top before the history is windowed.
       const toolDefsChars = estimateToolDefsChars(availableToolDefs);
       let messageCharLimit = windowCharLimit - toolDefsChars;
+      const historyRoom = Math.max(0, messageCharLimit - estimateMessagesChars(apiMessages));
+      // What no longer fits is condensed rather than left out (#1621): the
+      // stored summary is reused, or extended by the chat's model. A
+      // sub-agent's history is its task, a local model would spend minutes
+      // reading it again, and a turn outside a chat has nowhere to keep it —
+      // those keep the trim.
+      /** @type {LlmMessage|null} */
+      let summaryRow = null;
+      let windowSource = historyRows;
+      if (!sub && chatId && !runsLocally && historyRows.length === messages.length) {
+        const compacted = await compactHistory({
+          rows: historyRows,
+          room: historyRoom,
+          stored: payload?.compaction,
+          target,
+          sendBundle,
+          abortSignal,
+          onEvent,
+          countUsage: (/** @type {any} */ round) => {
+            requestUsage = mergeUsage(requestUsage, round?.usage);
+            if (round?.cost) {
+              turnCost.value = mergeSessionCost(turnCost.value, {
+                models: [round.cost.entry],
+                priceTable: round.cost.priceTable,
+              });
+            }
+          },
+        });
+        if (abortSignal.aborted) {
+          return returnCancelledChat(onEvent, toolTrace, '', requestUsage, contextUsage, contextBreakdown);
+        }
+        if (compacted) {
+          summaryRow = summaryMessage(compacted.summary);
+          windowSource = historyRows.slice(compacted.through);
+          historyCompacted = compacted.through;
+        }
+      }
       const { messages: windowedHistory, dropped: droppedFromHistory } = trimHistoryMessages(
-        historyRows,
-        Math.max(0, messageCharLimit - estimateMessagesChars(apiMessages))
+        windowSource,
+        Math.max(0, historyRoom - (summaryRow ? estimateMessagesChars([summaryRow]) : 0))
       );
       historyDropped = droppedFromHistory;
       // Die App-Begrüßung steht als Assistant-Nachricht am Chat-Anfang; einige
@@ -2212,6 +2291,8 @@ function createChatEngine({
       while (windowedHistory.length > 1 && windowedHistory[0].role !== 'user') {
         windowedHistory.shift();
       }
+      // The summary stands for the messages before the window (#1621).
+      if (summaryRow) apiMessages.push(summaryRow);
       apiMessages.push(...windowedHistory);
 
       // Eine leere Liste ist kein „keine Tools": manche Provider lehnen ein
@@ -4137,7 +4218,7 @@ function createChatEngine({
         // Tool-Ergebnisse kommen hinzu (Issue #174).
         const roundContextParts = [
           ...staticContextParts,
-          ...buildHistoryContextParts(sentMessages),
+          ...buildHistoryContextParts(sentMessages, historyCompacted),
         ];
 
         awaitingProvider = true;
@@ -4203,6 +4284,7 @@ function createChatEngine({
             counted: reportedTokens > 0,
             dropped: historyDropped,
             shortened: historyShortened,
+            compacted: historyCompacted,
           },
           history: countedHistory,
           // Der Teiler Zeichen→Token gehoert dem Tokenizer am anderen Ende
@@ -4480,6 +4562,86 @@ function createChatEngine({
   }
 
   /** Callbacks-Attrappe: Der Titel-Aufruf soll keine Chat-Ereignisse ausloesen. */
+  /**
+   * Makes the history fit by condensing its oldest part (#1621). Answers with
+   * the summary to send and how many messages it stands for, or null when
+   * the history goes out as it is — it fits, the room is too small to
+   * condense into, or condensing failed and the trim takes over as before.
+   *
+   * A summary written here is announced with a `done` event that carries it
+   * whole: the conversation keeps it with the chat, the screen shows it.
+   *
+   * @param {{
+   *   rows: LlmMessage[],
+   *   room: number,
+   *   stored: unknown,
+   *   target: any,
+   *   sendBundle: any,
+   *   abortSignal: AbortSignal,
+   *   onEvent: ChatEventSink|undefined,
+   *   countUsage: (round: any) => void,
+   * }} input
+   * @returns {Promise<{ summary: string, through: number } | null>}
+   */
+  async function compactHistory({ rows, room, stored, target, sendBundle, abortSignal, onEvent, countUsage }) {
+    const plan = planCompaction({ messages: rows, room, stored });
+    if (plan.action === 'none') return null;
+    if (plan.action === 'reuse') return { summary: plan.compaction.summary, through: plan.compaction.through };
+
+    const progress = (/** @type {Record<string, unknown>} */ fields) =>
+      emit(onEvent, CHAT_ENGINE_EVENTS.PROGRESS, { type: CHAT_PROGRESS_TYPES.HISTORY_COMPACTION, ...fields });
+    // A failure leaves the summary there was, if any: better an older summary
+    // than none (and the trim cuts what it does not cover).
+    const fallback = plan.previous ? { summary: plan.previous.summary, through: plan.previous.through } : null;
+    progress({ state: 'start', count: plan.through - plan.from });
+    let summary = plan.previous?.summary ?? '';
+    const systemPrompt = compactionSystemPrompt(plan.summaryChars);
+    for (const chunk of compactionChunks(rows, plan.from, plan.through, room, plan.summaryChars)) {
+      const timeout = new AbortController();
+      const timer = setTimeout(() => timeout.abort(createChatAbortError()), COMPACTION_TIMEOUT_MS);
+      const stop = () => timeout.abort(createChatAbortError());
+      abortSignal.addEventListener('abort', stop, { once: true });
+      /** @type {any} */
+      let round = null;
+      try {
+        round = await llm.streamRound({
+          target,
+          sendBundle,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: compactionInput(summary, chunk.text) },
+          ],
+          tools: [],
+          callbacks: silentStreamCallbacks(),
+          abortSignal: timeout.signal,
+        });
+      } catch (error) {
+        round = { error: isAbortError(error) ? 'cancelled' : llm.formatRoundError(error) };
+      } finally {
+        clearTimeout(timer);
+        abortSignal.removeEventListener('abort', stop);
+      }
+      // Billed whatever came of it, like any other round (#1266).
+      countUsage(round);
+      if (abortSignal.aborted) return fallback;
+      const next = round?.cancelled || round?.error ? '' : cleanSummary(round?.message?.content);
+      if (!next) {
+        console.warn('[chat-engine] the history could not be condensed:', round?.error || (round?.cancelled ? 'timed out' : 'empty answer'));
+        progress({ state: 'failed' });
+        return fallback;
+      }
+      summary = next;
+    }
+    const compaction = {
+      summary,
+      through: plan.through,
+      fingerprint: compactionFingerprint(rows, plan.through),
+      at: new Date().toISOString(),
+    };
+    progress({ state: 'done', compaction });
+    return { summary, through: plan.through };
+  }
+
   function silentStreamCallbacks() {
     const noop = () => {};
     return {

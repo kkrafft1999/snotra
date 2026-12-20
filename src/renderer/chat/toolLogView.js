@@ -552,7 +552,9 @@ export function syncPhaseLine(phaseEl, message) {
   // ab fünf Sekunden steht die Dauer dahinter (Issue #87).
   const elapsedMs = show ? thinkingElapsedMs(message) : 0;
   const suffix = elapsedMs >= THINKING_ELAPSED_MIN_MS ? ` · ${formatElapsedLabel(elapsedMs)}` : '';
-  phaseEl.textContent = show ? `${thinkingLabel()}${suffix}` : '';
+  // While the chat's oldest messages are condensed (#1621), the line says so.
+  const label = message?.compacting ? t('chat.compaction.running') : thinkingLabel();
+  phaseEl.textContent = show ? `${label}${suffix}` : '';
 }
 
 export function finalizeAllToolLines(wrap) {

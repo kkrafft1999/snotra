@@ -39,6 +39,7 @@ import { buildSentFromLine, messageOriginOf, taskOriginOf } from '../chat/messag
 import { leadOf, turnGroupsOf, withLead } from '../chat/turnGroups.js';
 import { initBackgroundTasksBar } from './BackgroundTasksBar.js';
 import { buildTurnDurationLine, turnDurationOf } from '../chat/turnDuration.js';
+import { buildCompactionMarker, compactionMarkerDue } from '../chat/compactionMarker.js';
 import { buildCopyButton, buildMessageActions, copyTextOf } from '../chat/messageActions.js';
 // What a writing call changed (#348): summaries from main, diffs on demand.
 import { changedFilesOf, changesAreLive, markChangesLive, normalizeChanges } from '../chat/fileChanges.js';
@@ -371,9 +372,12 @@ export function initChatStream({
     onOpenPriceSettings: (model) => openPriceSettings?.(model),
   });
 
-  function setChatTokenUsage(usage, { breakdown = null, cost = null } = {}) {
+  function setChatTokenUsage(usage, { breakdown = null, cost = null, compaction = null } = {}) {
     appStore.chatTokenUsage = coerceUsage(usage);
     appStore.chatContextBreakdown = breakdown;
+    // The chat's condensed beginning comes with it as well (#1621); drawn with
+    // the messages, which whoever hands it over draws next.
+    appStore.chatCompaction = contracts.normalizeChatCompaction(compaction);
     // The chat's cost travels with its tokens (#949): whoever puts a chat on
     // screen hands over both, a new chat starts at none.
     appStore.chatCost = normalizeSessionCost(cost);
@@ -980,7 +984,14 @@ export function initChatStream({
     // ab und steht deshalb erst nach dem Rendern der Nachrichten fest.
     syncChatTitle?.();
     chatMessagesEl.innerHTML = '';
+    // Where the summary that went out in their place ends (#1621).
+    const compaction = compactionInEffect();
+    let drawnMessages = 0;
     for (const m of appStore.chatMessages) {
+      if (compactionMarkerDue(compaction, drawnMessages)) {
+        chatMessagesEl.appendChild(buildCompactionMarker(compaction, { renderSummary: renderFinishedAnswer }));
+      }
+      if (!m.greeting) drawnMessages += 1;
       if (m.isError) {
         chatMessagesEl.appendChild(buildErrorMessage(m.content, m));
         continue;
@@ -1196,7 +1207,7 @@ export function initChatStream({
         appStore.currentChatTaskKind = restore.taskKind || null;
         // The chat's last breakdown comes with it (#1565): the counter keeps its
         // budget figures, the panel its rows.
-        setChatTokenUsage(restore.tokenUsage, { breakdown: restore.contextBreakdown ?? null, cost: restore.cost });
+        setChatTokenUsage(restore.tokenUsage, { breakdown: restore.contextBreakdown ?? null, cost: restore.cost, compaction: restore.compaction });
       }
       syncChatInFlight(); // before the round trips, see startNewChat (#411)
       // Drawn before the round trips as well: from here on this chat's run
@@ -1379,6 +1390,7 @@ export function initChatStream({
       tokenUsage: appStore.chatTokenUsage,
       contextBreakdown: appStore.chatContextBreakdown,
       cost: appStore.chatCost,
+      compaction: appStore.chatCompaction,
     };
   }
 
@@ -1406,7 +1418,7 @@ export function initChatStream({
     appStore.chatMessages = chat.messages;
     appStore.currentChatTitle = chat.title;
     appStore.currentChatTaskKind = chat.taskKind || null;
-    setChatTokenUsage(chat.tokenUsage, { breakdown: chat.contextBreakdown, cost: chat.cost });
+    setChatTokenUsage(chat.tokenUsage, { breakdown: chat.contextBreakdown, cost: chat.cost, compaction: chat.compaction });
     return true;
   }
 
@@ -1547,6 +1559,7 @@ export function initChatStream({
       run.chat.title = session.title || '';
       run.chat.tokenUsage = session.tokenUsage ?? null;
       run.chat.contextBreakdown = session.contextBreakdown ?? null;
+      run.chat.compaction = session.compaction ?? null;
       run.chat.cost = session.cost ?? null;
     } else if (isOnScreen(run)) {
       renderChatMessages({ follow: true });
@@ -1578,7 +1591,7 @@ export function initChatStream({
     if (!session || !Array.isArray(session.messages) || appStore.currentChatId !== run.chatId || appStore.chatRuns.has(run.chatId)) return;
     appStore.chatMessages = session.messages;
     appStore.currentChatTaskKind = session.taskKind || null;
-    setChatTokenUsage(session.tokenUsage, { breakdown: session.contextBreakdown ?? null, cost: session.cost });
+    setChatTokenUsage(session.tokenUsage, { breakdown: session.contextBreakdown ?? null, cost: session.cost, compaction: session.compaction });
     renderChatMessages({ follow: true });
     if (session.title) showChatName(run.chatId, session.title);
   }
@@ -1868,6 +1881,55 @@ export function initChatStream({
     tasksBar.sync();
   }
 
+  /**
+   * The chat's summary, while it stands for its beginning (#1621). A chat
+   * whose budget was raised since may have sent everything again: once its
+   * last request went out without the summary, the marker would say what is
+   * no longer true. While a turn runs, the summary it may reuse still shows.
+   */
+  function compactionInEffect() {
+    const compaction = appStore.chatCompaction;
+    if (!compaction) return null;
+    if (isRunning(appStore.chatRuns.get(appStore.currentChatId))) return compaction;
+    const budget = lastRequestBudget();
+    return !budget || budget.compacted > 0 ? compaction : null;
+  }
+
+  /**
+   * The chat's oldest messages are being condensed (#1621). While the model
+   * writes the summary, the turn's status line says so instead of
+   * "Thinking"; once it is there, the marker shows where it ends. A failure
+   * is said where the token figure stands — the request then goes out
+   * without the oldest messages, as before.
+   */
+  function onHistoryCompaction(run, last, onScreen, p) {
+    if (p.state === 'start') {
+      last.compacting = true;
+      if (onScreen) {
+        updateStreamingChrome();
+        announce(t('chat.compaction.running'));
+      }
+      return;
+    }
+    delete last.compacting;
+    if (p.state === 'done') {
+      const compaction = contracts.normalizeChatCompaction(p.compaction);
+      if (onScreen) {
+        appStore.chatCompaction = compaction;
+        renderChatMessages({ follow: true });
+        const count = compaction?.through ?? 0;
+        flashTokenUsageNote(t(count === 1 ? 'chat.compaction.done.one' : 'chat.compaction.done.other', { count: tokenCount(count) }));
+      } else if (run.chat) {
+        run.chat.compaction = compaction;
+      }
+      return;
+    }
+    if (onScreen) {
+      updateStreamingChrome();
+      flashTokenUsageNote(t('chat.compaction.failed'));
+    }
+  }
+
   function onChatProgress(p) {
     // Before runForEvent: an aborted run is no longer streaming, but its end
     // still has to come in (#721).
@@ -1889,6 +1951,10 @@ export function initChatStream({
     if (!run) return;
     const last = run.assistantMessage;
     const onScreen = isOnScreen(run);
+    if (p.type === CHAT_PROGRESS_TYPES.HISTORY_COMPACTION) {
+      onHistoryCompaction(run, last, onScreen, p);
+      return;
+    }
     if (p.type === 'phase' && p.phase) {
       toolLogDebug.record('phase', { phase: p.phase });
       last.phase = p.phase;
