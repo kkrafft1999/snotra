@@ -38,9 +38,14 @@ proven on the same day.
    [`language.md`](./language.md). A change a user can see carries its
    manual page along, or ticks *User manual not affected* in the template —
    see [`user-manual.md`](./user-manual.md).
-2. **Merge as soon as the pipeline is green** and the review below finds
-   nothing. By **squash**: `main` carries one commit per pull request, with the
-   pull request number in the title. GitHub deletes the head branch on merge
+2. **Switch on auto-merge and Auto-fix right after opening the pull request**
+   — always, for every pull request in this repository (user decision,
+   2026-12-20). The review below runs on the diff *before* auto-merge goes
+   on; the details are in the next section.
+3. **Merge as soon as the pipeline is green** and the review below finds
+   nothing — with auto-merge on, GitHub does this itself. By **squash**:
+   `main` carries one commit per pull request, with the pull request number
+   in the title. GitHub deletes the head branch on merge
    (*Automatically delete head branches*, `delete_branch_on_merge`, on since
    at least 2026-10-15, #965) — check that it is gone and tidy up the local
    branch, but don't delete it by hand. Never delete it *before* the merge
@@ -49,6 +54,34 @@ proven on the same day.
 The user is told afterwards, in one sentence, what happened: pull request
 number, merge, deleted branch. They don't have to approve it beforehand, but
 they shouldn't have to go looking for it either.
+
+## Auto-merge and Auto-fix are always on
+
+Since 2026-12-20 every pull request an agent opens here gets both switches,
+without asking — the user decided so once for the whole project:
+
+- **Auto-merge** (squash): in the Claude desktop app with
+  `mcp__ccd_pr__set_auto_merge` (`enabled: true`, `merge_method: "squash"`);
+  elsewhere with `gh pr merge <nr> --auto --squash`. GitHub then merges the
+  moment the required checks are green — no one has to watch the pipeline.
+- **Auto-fix**: in the desktop app with `mcp__ccd_pr__set_monitor`
+  (`auto_fix: true`, `address_comments: true`). The app wakes the session on
+  a failed check, a merge conflict or a new review comment, so it can fix or
+  answer instead of polling. Outside the app there is no equivalent; the
+  session reports the open pull request and the user follows up.
+
+Because GitHub merges on its own, the review in the next section moves
+forward: it runs on the diff before auto-merge is switched on, and again
+whenever Auto-fix wakes the session. **Switch auto-merge off**
+(`set_auto_merge` with `enabled: false`, or `gh pr merge <nr> --disable-auto`)
+as soon as a point there fails — a comment with a real objection, a change
+that turns out to need the user's decision, a diff that grew beyond the task.
+A flaky check that fails is rerun or fixed; auto-merge stays on and takes the
+pull request once it is green.
+
+The exceptions under *Ask first* still hold: a pull request that touches the
+ruleset, the workflows under `.github/` or the release process gets neither
+switch until the user has agreed.
 
 ## What is checked before merging
 
@@ -98,5 +131,5 @@ process, and that is to be reported rather than worked around.
 ## Order
 
 Issue → branch → commits → local tests → push → pull request with `Closes #N` →
-pipeline → the review above → squash merge → branch gone (GitHub) → one
-sentence to the user.
+the review above → auto-merge and Auto-fix on → pipeline → squash merge
+(GitHub) → branch gone (GitHub) → one sentence to the user.
