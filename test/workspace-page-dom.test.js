@@ -87,7 +87,7 @@ function sources(patch = {}) {
   };
 }
 
-async function setup(t, { data = sources(), locale = 'en', withPage = true } = {}) {
+async function setup(t, { data = sources(), locale = 'en', withPage = true, setScope = null } = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const { setLocale } = await importRenderer('i18n.js');
@@ -125,6 +125,10 @@ async function setup(t, { data = sources(), locale = 'en', withPage = true } = {
     onToolPermissionsChanged: subscribe(listeners.permissions),
     onSkillsChanged: subscribe(listeners.skills),
     remote: { getReleases: async () => current.releases, onReleasesChanged: subscribe(listeners.releases) },
+    setWorkspaceScope: async (request) => {
+      calls.push(['setScope', request]);
+      return setScope ? setScope(request, { setData: (next) => { current = next; } }) : { ok: true, root: request.root };
+    },
   };
   const page = withPage
     ? createWorkspacePage({ api, getRoot: () => appStore.rootPath, getHomeDir: () => '/Users/u', openSettings: (request) => settings.push(request) })
@@ -486,4 +490,216 @@ test('the German page says "Hier aus" for what this Arbeitsraum leaves out (#158
   await s.tree.openWorkspacePage();
   await s.settle();
   assert.equal(text(s.row('tools:web').querySelector('.ws-scope')), 'Hier aus');
+});
+
+// ── The row menu (#1581): where a tool group, an MCP server or a skill applies ──
+
+function scopedSources() {
+  const base = sources();
+  return sources({
+    config: {
+      ...base.config,
+      skills: [
+        { name: 'mr-review', state: 'on', source: 'workspace-agents', description: '', chatOnly: false, scope: 'here' },
+        { name: 'meeting-protocol', state: 'on', source: 'user-snotra', description: '', chatOnly: false, scope: 'everywhere' },
+        { name: 'snotra-capabilities', state: 'off', source: 'system', description: '', chatOnly: false, scope: 'offHere' },
+        { name: 'broken', state: 'invalid', source: 'user-snotra', description: '', chatOnly: false, scope: 'off' },
+      ],
+      tools: [
+        { name: 'read_file', group: 'read', on: true, reason: null, setup: null, scope: 'everywhere' },
+        { name: 'read_chats', group: 'read', on: false, reason: 'switchedOff', setup: null, otherWorkspaces: true, scope: 'off' },
+        { name: 'write_file', group: 'write', on: true, reason: null, setup: null, scope: 'here' },
+        { name: 'shell_execute', group: 'exec', on: false, reason: 'switchedOff', setup: null, scope: 'off', execution: 'shell' },
+        { name: 'run_python', group: 'exec', on: false, reason: 'switchedOff', setup: null, scope: 'off', execution: 'python' },
+        { name: 'web_search', group: 'web', on: false, reason: 'switchedOff', setup: null, scope: 'offHere' },
+        { name: 'generate_image', group: 'image', on: true, reason: null, setup: null, scope: 'everywhere' },
+      ],
+      mcpServers: [
+        { id: 'gitlab', label: 'GitLab', enabled: true, available: true, scope: 'everywhere' },
+        { id: 'atlassian', label: 'Atlassian', enabled: true, available: false, scope: 'offHere' },
+      ],
+    },
+  });
+}
+
+async function openScopedPage(t, options = {}) {
+  const s = await setup(t, { data: scopedSources(), ...options });
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  return s;
+}
+
+const menuButtonOf = (s, id) => s.row(id).querySelector('.ws-row__menu-btn');
+const menuItemsOf = (s, id) => [...s.row(id).querySelectorAll('.ws-menu [role="menuitem"]')];
+const key = (s, target, name) => {
+  target.dispatchEvent(new s.dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+};
+
+test('the row menu offers what changes each scope: Off here, On here only, As everywhere (#1581)', async (t) => {
+  const s = await openScopedPage(t);
+  const choices = (id) => {
+    menuButtonOf(s, id).click();
+    const out = menuItemsOf(s, id).map((item) => item.dataset.choice);
+    menuButtonOf(s, id).click();
+    return out;
+  };
+  assert.deepEqual(choices('tools:image'), ['offHere'], 'on everywhere');
+  assert.deepEqual(choices('tools:web'), ['inherit'], 'left out here');
+  assert.deepEqual(choices('tools:exec'), ['here'], 'off in the base kit');
+  assert.deepEqual(choices('tools:write'), ['inherit'], 'added here');
+  assert.deepEqual(choices('tools:read'), ['here', 'offHere'], 'a group that is partly on offers both');
+  assert.deepEqual(choices('mcp:gitlab'), ['offHere']);
+  assert.deepEqual(choices('mcp:atlassian'), ['inherit']);
+
+  const button = menuButtonOf(s, 'tools:web');
+  assert.equal(button.getAttribute('aria-haspopup'), 'menu');
+  assert.equal(button.getAttribute('aria-label'), 'Where Web applies: Off here');
+  button.click();
+  const menu = s.row('tools:web').querySelector('.ws-menu');
+  assert.equal(menu.getAttribute('role'), 'menu');
+  assert.equal(menu.getAttribute('aria-label'), 'Where Web applies');
+  assert.equal(button.getAttribute('aria-expanded'), 'true');
+  assert.equal(button.getAttribute('aria-controls'), menu.id);
+  const item = menuItemsOf(s, 'tools:web')[0];
+  assert.equal(s.document.getElementById(item.getAttribute('aria-labelledby')).textContent, 'As everywhere');
+  assert.equal(s.document.getElementById(item.getAttribute('aria-describedby')).textContent, 'Switch it back on, as in every other workspace.');
+  button.click();
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.equal(Boolean(s.row('tools:web').querySelector('.ws-menu')), false);
+
+  // Programs, hosts, folders and the folder's own skills keep their arrow only.
+  assert.equal(Boolean(menuButtonOf(s, 'python')), false);
+  assert.equal(Boolean(s.row(`program-here:${GLAB}`).querySelector('.ws-row__menu-btn')), false);
+  s.area('knowledge').querySelector('h3 > button.ws-area__toggle').click();
+  await s.settle();
+  assert.equal(Boolean(menuButtonOf(s, 'skill:mr-review')), false, 'a folder skill is only here by nature');
+  assert.equal(Boolean(menuButtonOf(s, 'skill:broken')), false, 'a broken skill has nothing to switch');
+  assert.deepEqual(choices('skill:meeting-protocol'), ['offHere']);
+  assert.deepEqual(choices('skill:snotra-capabilities'), ['inherit']);
+  assert.equal(Boolean(s.row('folder').querySelector('.ws-row__menu-btn')), false);
+});
+
+test('a choice calls setWorkspaceScope with the kind, the names and the scope; a group passes its tools (#1581)', async (t) => {
+  const s = await openScopedPage(t);
+  const pick = async (id, choice) => {
+    menuButtonOf(s, id).click();
+    menuItemsOf(s, id).find((item) => item.dataset.choice === choice).click();
+    await s.settle();
+    return s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1];
+  };
+  assert.deepEqual(await pick('tools:read', 'offHere'), { root: ROOT, kind: 'tools', names: ['read_file', 'read_chats'], scope: 'offHere' });
+  assert.deepEqual(await pick('tools:read', 'here'), { root: ROOT, kind: 'tools', names: ['read_chats'], scope: 'here' }, 'only what is off');
+  assert.deepEqual(await pick('tools:exec', 'here'), { root: ROOT, kind: 'tools', names: ['shell_execute', 'run_python'], scope: 'here' });
+  assert.deepEqual(await pick('tools:web', 'inherit'), { root: ROOT, kind: 'tools', names: ['web_search'], scope: 'inherit' });
+  assert.deepEqual(await pick('mcp:gitlab', 'offHere'), { root: ROOT, kind: 'mcpServers', names: ['gitlab'], scope: 'offHere' });
+  s.area('knowledge').querySelector('h3 > button.ws-area__toggle').click();
+  await s.settle();
+  assert.deepEqual(await pick('skill:snotra-capabilities', 'inherit'), { root: ROOT, kind: 'skills', names: ['snotra-capabilities'], scope: 'inherit' });
+});
+
+test('after a change the page reads again and the keyboard is back on the row\'s menu button (#1581)', async (t) => {
+  const s = await openScopedPage(t, {
+    setScope: (request, { setData }) => {
+      const next = scopedSources();
+      next.config.tools = next.config.tools.map((tool) => (tool.group === 'image' ? { ...tool, on: false, reason: 'switchedOff', scope: 'offHere' } : tool));
+      setData(next);
+      return { ok: true, root: request.root };
+    },
+  });
+  const configReads = () => s.calls.filter(([kind]) => kind === 'config').length;
+  const before = configReads();
+  menuButtonOf(s, 'tools:image').focus();
+  menuButtonOf(s, 'tools:image').click();
+  menuItemsOf(s, 'tools:image')[0].click();
+  await s.settle();
+  assert.equal(configReads() > before, true, 'read again');
+  assert.equal(text(s.row('tools:image').querySelector('.ws-scope')), 'Off here');
+  assert.equal(s.document.activeElement === menuButtonOf(s, 'tools:image'), true, 'focus on the new button');
+  assert.equal(menuButtonOf(s, 'tools:image').getAttribute('aria-label'), 'Where Images applies: Off here');
+  assert.equal(text(s.row('tools:image').querySelector('.ws-row__note')), '', 'nothing to say when it worked');
+});
+
+test('the menu follows the keyboard model of the folder switcher: arrows, Home, End, Escape, Tab (#1581)', async (t) => {
+  const s = await openScopedPage(t);
+  const button = menuButtonOf(s, 'tools:read');
+  button.focus();
+  button.click();
+  const items = menuItemsOf(s, 'tools:read');
+  const active = () => s.document.activeElement;
+  assert.equal(active() === items[0], true, 'the focus goes into the menu');
+  assert.equal(items.every((item) => item.tabIndex === -1), true);
+  key(s, items[0], 'ArrowDown');
+  assert.equal(active() === items[1], true);
+  key(s, items[1], 'ArrowDown');
+  assert.equal(active() === items[0], true, 'wraps around');
+  key(s, items[0], 'ArrowUp');
+  assert.equal(active() === items[1], true);
+  key(s, items[1], 'Home');
+  assert.equal(active() === items[0], true);
+  key(s, items[0], 'End');
+  assert.equal(active() === items[1], true);
+  key(s, items[1], 'Escape');
+  assert.equal(Boolean(s.row('tools:read').querySelector('.ws-menu')), false, 'Escape closes');
+  assert.equal(active() === button, true, 'and hands the focus back');
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+
+  key(s, button, 'ArrowDown');
+  assert.equal(active() === menuItemsOf(s, 'tools:read')[0], true, 'ArrowDown on the button opens it');
+  key(s, active(), 'Tab');
+  assert.equal(Boolean(s.row('tools:read').querySelector('.ws-menu')), false, 'Tab closes it');
+
+  button.click();
+  s.document.querySelector('.ws-page__name').click();
+  assert.equal(Boolean(s.row('tools:read').querySelector('.ws-menu')), false, 'a click elsewhere closes it');
+
+  // A redraw while it is open keeps it open, on the same entry.
+  button.click();
+  key(s, active(), 'End');
+  for (const fn of s.listeners.permissions) fn();
+  await s.settle();
+  assert.equal(Boolean(s.row('tools:read').querySelector('.ws-menu')), true);
+  assert.equal(s.document.activeElement?.dataset.choice, 'offHere');
+});
+
+test('a declined confirmation changes nothing and says so politely; an error is said under the row (#1581)', async (t) => {
+  let answer = { ok: true, root: ROOT, notConfirmed: ['shell_execute', 'run_python'] };
+  const s = await openScopedPage(t, { setScope: () => answer });
+  menuButtonOf(s, 'tools:exec').click();
+  menuItemsOf(s, 'tools:exec')[0].click();
+  await s.settle();
+  const note = s.row('tools:exec').querySelector('.ws-row__note');
+  assert.equal(note.getAttribute('role'), 'status');
+  assert.equal(note.getAttribute('aria-live'), null, 'polite, not assertive');
+  assert.equal(text(note), 'Nothing changed for shell_execute, run_python: switching it on was not confirmed.');
+  assert.equal(text(s.row('tools:exec').querySelector('.ws-scope')), 'Everywhere', 'nothing changed');
+  for (const fn of s.listeners.permissions) fn();
+  await s.settle();
+  assert.equal(text(s.row('tools:exec').querySelector('.ws-row__note')), 'Nothing changed for shell_execute, run_python: switching it on was not confirmed.', 'kept across a redraw');
+
+  answer = { ok: false, error: { key: 'settings.error.workspaceScope.essential' } };
+  menuButtonOf(s, 'tools:image').click();
+  menuItemsOf(s, 'tools:image')[0].click();
+  await s.settle();
+  assert.equal(text(s.row('tools:image').querySelector('.ws-row__note')), 'The basic tools stay on in every workspace and cannot be switched off here.');
+
+  answer = Promise.reject(new Error('gone'));
+  answer.catch(() => {});
+  menuButtonOf(s, 'mcp:gitlab').click();
+  menuItemsOf(s, 'mcp:gitlab')[0].click();
+  await s.settle();
+  assert.equal(text(s.row('mcp:gitlab').querySelector('.ws-row__note')), 'The change could not be made.');
+
+  // Opening the menu again clears what the row said.
+  menuButtonOf(s, 'mcp:gitlab').click();
+  assert.equal(text(s.row('mcp:gitlab').querySelector('.ws-row__note')), '');
+});
+
+test('the German menu says "Hier aus", "Nur hier an" and "Wie überall" (#1581)', async (t) => {
+  const s = await openScopedPage(t, { locale: 'de' });
+  menuButtonOf(s, 'tools:read').click();
+  assert.deepEqual(menuItemsOf(s, 'tools:read').map((item) => item.querySelector('.ws-menu__label').textContent), ['Nur hier an', 'Hier aus']);
+  menuButtonOf(s, 'tools:web').click();
+  assert.equal(menuItemsOf(s, 'tools:web')[0].querySelector('.ws-menu__label').textContent, 'Wie überall');
+  assert.equal(menuButtonOf(s, 'tools:web').getAttribute('aria-label'), 'Wo Web gilt: Hier aus');
 });

@@ -609,6 +609,43 @@ async function offerUpdate(app, page, overrides = {}) {
  * process before the app's own code, for a state the app only reads while it
  * starts.
  */
+/**
+ * The demo project's workspace page (#1579, #1581): a program allowed for this
+ * workspace, one for every workspace, one that is gone from this computer,
+ * a host kept open here, and the image tools left out of this workspace.
+ */
+async function openDemoWorkspacePage(app, page) {
+  await app.evaluate(({ dialog }) => {
+    dialog.showMessageBox = async () => ({ response: 0 });
+  });
+  const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
+  const overview = await poll(async () => {
+    const answer = await call('getSandboxOverview');
+    return answer?.activeRoot ? answer : null;
+  }, { what: 'the demo project open' });
+  // A program that was allowed and then uninstalled: allowed by its file,
+  // which is gone again before the page is opened.
+  const bin = path.join(overview.homeDir, '.local', 'bin');
+  const glab = path.join(bin, 'glab');
+  await mkdir(bin, { recursive: true });
+  await writeFile(glab, '#!/bin/sh\n', { encoding: 'utf8', mode: 0o755 });
+  await call('setProgramAllowance', { program: glab, domains: ['gitlab.example.com'], writePaths: [], trustd: false, scope: 'workspace' });
+  await rm(glab, { force: true });
+  await call('setProgramAllowance', { program: 'git', domains: ['github.com'], writePaths: [], trustd: false, scope: 'workspace' });
+  await call('setProgramAllowance', { program: 'curl', domains: ['registry.npmjs.org'], writePaths: [], trustd: false, scope: 'global' });
+  await call('addSandboxHosts', { hosts: ['gitlab.example.com:443'], scope: 'workspace' });
+  const config = await call('getChatConfiguration', { invokedSkills: [], scope: 'workspace' });
+  const images = (config?.tools || []).filter((tool) => tool.group === 'image').map((tool) => tool.name);
+  if (images.length > 0) {
+    const answer = await call('setWorkspaceScope', { root: overview.activeRoot, kind: 'tools', names: images, scope: 'offHere' });
+    if (!answer?.ok) throw new Error(`the image tools could not be left out: ${JSON.stringify(answer)}`);
+  }
+  await page.click('#btn-chat-workspace');
+  await poll(() => page.evaluate(() => document.querySelectorAll('.ws-gap').length === 1
+    && Boolean(document.querySelector('.ws-row[data-row^="program-here"]'))
+    && document.querySelector('.ws-row[data-row="tools:image"] .ws-scope')?.dataset.scope === 'offHere'), { what: 'the workspace page with its gap and a tool group off here' });
+}
+
 const MOTIFS = {
   /** The first start: no folder, no usable model, the hint above the composer. */
   'first-run': {
@@ -1213,37 +1250,14 @@ const MOTIFS = {
    * The workspace page (#1579), opened from the pill in the composer: the demo
    * project with `git` for this workspace, `curl` for every workspace and a
    * program that is gone from this computer, so that *What is missing* has a
-   * line. Tools folded to its summary, Connections unfolded, so that the
-   * five areas and both scope chips fit on one screen.
+   * line. Tools unfolded, as the page opens, with the image tools left out of
+   * this workspace (#1581), so that all three scope chips show.
    */
   'workspace-page': {
-    prefs: { shellExecutionEnabled: true },
+    // A narrow chat leaves the page room for its wide rows, one line each.
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     async setUp({ app, page }) {
-      await app.evaluate(({ dialog }) => {
-        dialog.showMessageBox = async () => ({ response: 0 });
-      });
-      const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
-      const overview = await poll(async () => {
-        const answer = await call('getSandboxOverview');
-        return answer?.activeRoot ? answer : null;
-      }, { what: 'the demo project open' });
-      // A program that was allowed and then uninstalled: allowed by its file,
-      // which is gone again before the page is opened.
-      const bin = path.join(overview.homeDir, '.local', 'bin');
-      const glab = path.join(bin, 'glab');
-      await mkdir(bin, { recursive: true });
-      await writeFile(glab, '#!/bin/sh\n', { encoding: 'utf8', mode: 0o755 });
-      await call('setProgramAllowance', { program: glab, domains: ['gitlab.example.com'], writePaths: [], trustd: false, scope: 'workspace' });
-      await rm(glab, { force: true });
-      await call('setProgramAllowance', { program: 'git', domains: ['github.com'], writePaths: [], trustd: false, scope: 'workspace' });
-      await call('setProgramAllowance', { program: 'curl', domains: ['registry.npmjs.org'], writePaths: [], trustd: false, scope: 'global' });
-      await call('addSandboxHosts', { hosts: ['gitlab.example.com:443'], scope: 'workspace' });
-      await page.click('#btn-chat-workspace');
-      await poll(() => page.evaluate(() => document.querySelectorAll('.ws-gap').length === 1
-        && Boolean(document.querySelector('.ws-row[data-row^="program-here"]'))), { what: 'the workspace page with its gap' });
-      await page.click('.ws-area[data-area="tools"] .ws-area__toggle');
-      await page.click('.ws-area[data-area="connections"] .ws-area__toggle');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row^="host-here"]'))), { what: 'the connections unfolded' });
+      await openDemoWorkspacePage(app, page);
       await page.evaluate(() => document.activeElement?.blur());
       await page.mouse.move(0, 0);
       await pause(200);
@@ -1251,6 +1265,31 @@ const MOTIFS = {
         const column = document.getElementById('file-preview').getBoundingClientRect();
         const last = document.querySelector('.ws-area[data-area="mode"]').getBoundingClientRect();
         return { x: column.left, y: column.top, width: column.width, height: Math.min(column.bottom, last.bottom + 24) - column.top };
+      });
+    },
+  },
+
+  /**
+   * The row menu on the workspace page (#1581): the web tools, on in every
+   * workspace, with *Off here* offered, focused as after opening it with
+   * the keyboard; the image tools below are left out already.
+   */
+  'workspace-row-menu': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    async setUp({ app, page }) {
+      await openDemoWorkspacePage(app, page);
+      await page.focus('.ws-row[data-row="tools:web"] .ws-row__menu-btn');
+      await page.keyboard.press('Enter');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="tools:web"] .ws-menu'))), { what: 'the row menu open' });
+      await page.keyboard.press('ArrowDown');
+      await page.mouse.move(0, 0);
+      await pause(200);
+      return page.evaluate(() => {
+        const area = document.querySelector('.ws-area[data-area="tools"]').getBoundingClientRect();
+        const menu = document.querySelector('.ws-menu').getBoundingClientRect();
+        const top = area.top - 12;
+        const bottom = Math.max(menu.bottom, document.querySelector('.ws-row[data-row="tools:image"]').getBoundingClientRect().bottom) + 16;
+        return { x: area.left - 12, y: top, width: area.width + 24, height: bottom - top };
       });
     },
   },

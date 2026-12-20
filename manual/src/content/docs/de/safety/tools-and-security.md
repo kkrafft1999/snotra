@@ -31,6 +31,16 @@ Klapp die Zeile auf und nutze den Schalter des Tools. Zwei Tools sind aus, bis d
 
 Jedes eingeschaltete Tool schickt seine Beschreibung mit jeder Anfrage mit, ob das Modell es benutzt oder nicht. Willst du den Kontext klein halten — etwa für ein lokales Modell mit kleinem Kontextfenster —, schalte die Tools aus, die du nicht brauchst. [seit 1.27.2] Der Wert neben jedem Schalter zeigt, was du dabei sparst.
 
+### Überall, nur hier, hier aus
+
+[seit 1.41] Diese Schalter sind die Grundausstattung: Sie gelten in jedem Arbeitsraum. Ein einzelner Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen:
+
+- ***Überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
+- ***Nur hier*** — hier aus, aber für diesen einen Arbeitsraum eingeschaltet.
+- ***Hier aus*** — hier an, aber in diesem einen Arbeitsraum weggelassen. Ein Aufruf wird dort abgewiesen.
+
+Weicht der offene Arbeitsraum ab, sagt die Zeile des Tools das unter seinem Schalter — etwa *Hier aus in gartenplaner* oder *Nur hier in gartenplaner*. Der Schalter selbst zeigt weiter die Grundausstattung.
+
 ## Etwas sperren
 
 1. Klapp die Zeile auf, zum Beispiel *Ändern*, und klick auf *Sperre anlegen…*. Das Formular öffnet sich an Ort und Stelle, mit der Risikoklasse schon ausgewählt.

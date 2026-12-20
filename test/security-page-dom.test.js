@@ -761,3 +761,80 @@ test('a tool that is sensitive by itself is switched in the sensitive row, path 
     dom.cleanup();
   }
 });
+
+test('a tool, an execution switch and an MCP server the open workspace scopes say so under the base-kit switch (#1581)', async () => {
+  const dom = setupRendererDom();
+  try {
+    const { initSecurityPanel } = await importRenderer('components', 'SecurityPanel.js');
+    const requests = [];
+    const panel = initSecurityPanel({
+      api: {
+        getSecurityOverview: async () => overviewWith(),
+        getMcpCatalog: async () => ({ servers: [{ id: 'gh', label: 'GitHub', enabled: true }], connections: [] }),
+        getChatConfiguration: async (request) => {
+          requests.push(request);
+          return {
+            workspaceOpen: true,
+            skills: [],
+            tools: [
+              { name: 'read_file_text', group: 'read', on: false, scope: 'offHere' },
+              { name: 'find_files', group: 'read', on: true, scope: 'everywhere' },
+              { name: 'shell_execute', group: 'exec', on: true, scope: 'here', execution: 'shell' },
+              { name: 'mcp__gh__issues', group: 'mcp', mcpServer: 'gh', on: false, scope: 'offHere' },
+            ],
+            mcpServers: [{ id: 'gh', label: 'GitHub', enabled: true, available: false, scope: 'offHere' }],
+          };
+        },
+      },
+      toolPermissions: fakePermissions(),
+      getRoot: () => '/work/customer-portal',
+    });
+    await panel.open();
+    await settle();
+    const doc = dom.document;
+    assert.deepEqual(requests[0], { invokedSkills: [], scope: 'workspace' }, 'the settings only, no chat card');
+    row(doc, 'read').querySelector('.settings-security-row__toggle').click();
+    const item = (name) => [...doc.querySelectorAll('.settings-security-item')]
+      .find((li) => li.querySelector('.settings-security-item__code')?.textContent === name);
+    const hint = item('read_file_text').querySelector('.settings-scope-hint');
+    assert.equal(hint?.textContent, 'Off here in customer-portal');
+    assert.equal(hint.dataset.scope, 'offHere');
+    assert.match(hint.title, /leaves this out, whatever this switch says/);
+    assert.equal(Boolean(item('find_files').querySelector('.settings-scope-hint')), false, 'the base kit holds: nothing to say');
+
+    row(doc, 'execute').querySelector('.settings-security-row__toggle').click();
+    const shell = doc.getElementById('settings-shell-card');
+    assert.equal(shell.querySelector('.settings-scope-hint')?.textContent, 'Only here in customer-portal');
+    assert.equal(doc.getElementById('settings-python-card').querySelector('.settings-scope-hint'), null);
+
+    row(doc, 'external').querySelector('.settings-security-row__toggle').click();
+    const server = doc.querySelector('.settings-security-server[data-mcp-server="gh"]');
+    assert.equal(server.querySelectorAll(':scope > .settings-scope-hint').length, 1, 'said once, on the server');
+    assert.equal(server.querySelector(':scope > .settings-scope-hint').textContent, 'Off here in customer-portal');
+    assert.equal(server.querySelector('.settings-security-item .settings-scope-hint'), null, 'not again on each of its tools');
+  } finally {
+    dom.cleanup();
+  }
+});
+
+test('without an open folder the settings show no workspace hint (#1581)', async () => {
+  const dom = setupRendererDom();
+  try {
+    const { initSecurityPanel } = await importRenderer('components', 'SecurityPanel.js');
+    let asked = 0;
+    const panel = initSecurityPanel({
+      api: {
+        getSecurityOverview: async () => overviewWith(),
+        getChatConfiguration: async () => { asked += 1; return { workspaceOpen: false, tools: [], skills: [], mcpServers: [] }; },
+      },
+      toolPermissions: fakePermissions(),
+      getRoot: () => null,
+    });
+    await panel.open();
+    await settle();
+    assert.equal(asked, 0);
+    assert.equal(dom.document.querySelector('.settings-scope-hint'), null);
+  } finally {
+    dom.cleanup();
+  }
+});

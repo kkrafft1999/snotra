@@ -32,6 +32,16 @@ The three system skills let Snotra answer questions about itself (`snotra-capabi
 
 A skill from a folder is never on by itself: it is someone else's content, so switching it on is your decision — and it applies to that folder only. Ticking a `review` skill in one project does not switch on a `review` skill in the next.
 
+### Everywhere, only here, off here
+
+[since 1.41] The ticks for your own skills and the system skills are the base kit: they apply in every workspace. A single workspace can differ on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only), with ⋯ in the skill's row under *Knowledge*:
+
+- ***Everywhere*** — the tick decides, in this workspace as in every other.
+- ***Only here*** — not ticked, but on in that one workspace.
+- ***Off here*** — ticked, but left out of that one workspace. Calling it with `/name` does not bring it back there.
+
+Where the open workspace differs, the skill says so under its name in this list — *Off here in garden-planner*, say. The skills of a folder are only here anyway and have no such choice.
+
 ## Make a skill of the folder global
 
 [since 1.22] A skill you wrote in one project, and now want in every folder, does not have to be moved by hand.

@@ -98,6 +98,16 @@ Importierte Server starten **ausgeschaltet**. [seit 1.27.1] Jeder lokale fragt t
 
 Ein Server, der nicht startet, nicht erreichbar ist oder abstürzt, legt den Chat nicht lahm; der Fehler wird gemeldet, und alles andere läuft weiter.
 
+## Einen Server nur in einem Arbeitsraum nutzen
+
+[seit 1.41] Der Schalter neben einem Server ist die Grundausstattung: An heißt, in jedem Arbeitsraum verfügbar. Ein einzelner Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen, mit ⋯ in der Zeile des Servers unter *Werkzeuge*:
+
+- ***Überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
+- ***Nur hier*** — in den Einstellungen ausgeschaltet, in diesem einen Arbeitsraum verfügbar. Ein Server, den du für ein Projekt brauchst, bleibt allen anderen fern.
+- ***Hier aus*** — überall an, in diesem einen Arbeitsraum weggelassen, mit allen seinen Tools.
+
+Je Arbeitsraum unterscheidet sich nur die Verfügbarkeit: Befehl, Adresse, Umgebungsvariablen und Header richtest du einmal ein, und sie bleiben überall gleich. Wechselst du in einen anderen Arbeitsraum, wird ein Server getrennt, der dort nicht verfügbar ist — es sei denn, ein Chat in einem Arbeitsraum, der ihn nutzt, läuft noch. Unter *Einstellungen › Tools › Einrichtung* sagt ein Server, den der offene Arbeitsraum dazunimmt oder weglässt, das unter seinem Namen — etwa *Hier aus in gartenplaner*.
+
 ## Wenn es nicht klappt
 
 - ***Nicht gespeichert: Du hast den Start des Programms nicht erlaubt.*** — du hast im Dialog deines Betriebssystems *Abbrechen* gewählt. Prüf das Kommando, speichere dann noch einmal und wähl *Programm erlauben*.

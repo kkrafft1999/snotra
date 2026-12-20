@@ -404,7 +404,7 @@ const approvalCards = initToolApprovalCards({
   },
 });
 const toolPermissionsPanel = initToolPermissionsPanel({ toolPermissions });
-const mcpPanel = initMcpPanel({ api });
+const mcpPanel = initMcpPanel({ api, getRoot: () => appStore.rootPath || null });
 // Settings › Knowledge (#1278): the facts and the rest of the page refresh
 // together — the rest first, since it brings the review's hints (#1279) the
 // facts draw under their entries.

@@ -7713,6 +7713,46 @@ select.modal-input {
   margin-top: 4px;
 }
 
+/* Where the open workspace differs from the base kit (#1581): a quiet
+ * second line under a settings row — the struck pin for *Off here*, the pin
+ * for *Only here*, the words carry it. */
+.settings-scope-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--font-ui);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-regular);
+  color: var(--text-muted-strong);
+}
+
+.settings-scope-hint > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-scope-hint > svg {
+  flex: 0 0 auto;
+}
+
+.settings-scope-hint[data-scope='here'] {
+  color: var(--ds-blue-strong);
+}
+
+.settings-scope-hint--skill {
+  display: flex;
+  margin: 2px 0 0 24px;
+}
+
+.settings-scope-hint--slot {
+  display: flex;
+  margin: 2px 0 4px;
+}
+
 /* "Make global" under a skill of the open folder (#764). */
 .settings-skill-item__actions {
   margin: 10px 0 4px;
@@ -18130,7 +18170,7 @@ select.modal-input {
 .ws-row {
   display: grid;
   /* Fixed columns for scope and state, so that they line up from row to row. */
-  grid-template-columns: 16px minmax(0, 1fr) 7.5em 10em var(--ds-touch-min);
+  grid-template-columns: 16px minmax(0, 1fr) 7.5em 10em auto;
   align-items: center;
   column-gap: 12px;
   min-height: 48px;
@@ -18275,12 +18315,155 @@ code.ws-row__name {
   border-radius: 50%;
 }
 
+/* The row's actions: the menu of where it applies (#1581), then the way to
+ * its setting. A row without a menu keeps the gap, so the arrows line up. */
+.ws-row__actions {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ws-row__menu-gap,
+.ws-row__open-gap {
+  display: inline-block;
+  width: var(--ds-touch-min);
+  height: var(--ds-touch-min);
+}
+
+.ws-row__menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-touch-min);
+  height: var(--ds-touch-min);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted-strong);
+  cursor: pointer;
+  transition: background var(--ds-motion-fast), color var(--ds-motion-fast);
+}
+
+.ws-row__menu-btn:hover,
+.ws-row__menu-btn[aria-expanded='true'] {
+  background: var(--ds-grey-bg);
+  color: var(--text-primary);
+}
+
+.ws-row__menu-btn:active {
+  box-shadow: var(--ds-icon-btn-active-shadow);
+}
+
+.ws-row__menu-btn:focus-visible {
+  border-radius: 50%;
+}
+
+/* While a change is under way (a confirmation may be open), the button stays
+ * in the Tab order but takes no second click. */
+.ws-row__menu-btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* The menu: an overlay under the button, right-aligned with it. */
+.ws-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(320px, 80cqi);
+  padding: 4px 0;
+  background: var(--bg-primary);
+  border: 1px solid var(--ds-overlay-border);
+  border-radius: var(--ds-radius-md);
+  box-shadow: var(--ds-overlay-shadow);
+}
+
+.ws-menu--up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.ws-menu__item {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+  width: 100%;
+  padding: 8px 14px 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-menu__item:hover,
+.ws-menu__item:focus-visible {
+  background: var(--bg-hover);
+}
+
+/* Inside the entry, so the menu's rounded edge does not cut the ring off
+ * (as in the folder switcher, #638). */
+.ws-menu__item:focus-visible {
+  outline-offset: calc(-1 * var(--ds-focus-offset));
+}
+
+.ws-menu__icon {
+  margin-top: 2px;
+  color: var(--text-muted-strong);
+}
+
+.ws-menu__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ws-menu__label {
+  font-size: var(--ds-font-size-md);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.ws-menu__desc {
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+  white-space: normal;
+}
+
+/* On the hover ground the secondary grey drops below 4.5:1; the small line
+ * takes the stronger step there (ui-design-tokens.md, #610). */
+.ws-menu__item:hover .ws-menu__desc,
+.ws-menu__item:focus-visible .ws-menu__desc {
+  color: var(--text-muted-strong);
+}
+
+/* What a change that did not go through says, under the row's name. */
+.ws-row__note {
+  grid-column: 2 / -1;
+  margin: 0 0 4px;
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+.ws-row__note:empty {
+  display: none;
+}
+
 /* A narrow column: name and description take the row, scope and state go
  * under them. Below 640 px four columns left a name of a host or a skill
  * fewer than twenty characters. */
 @container (max-width: 640px) {
   .ws-row {
-    grid-template-columns: 16px minmax(0, 1fr) var(--ds-touch-min);
+    grid-template-columns: 16px minmax(0, 1fr) auto;
     grid-template-areas:
       'icon main open'
       '.    meta open';
@@ -18290,8 +18473,8 @@ code.ws-row__name {
 
   .ws-row__icon { grid-area: icon; }
   .ws-row__main { grid-area: main; }
-  .ws-row__open,
-  .ws-row__open-gap { grid-area: open; }
+  .ws-row__actions { grid-area: open; }
+  .ws-row__note { grid-column: 2 / -1; }
 
   .ws-row__meta {
     grid-area: meta;

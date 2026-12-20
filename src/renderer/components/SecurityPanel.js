@@ -10,6 +10,7 @@ import {
 } from '../utils/security-overview-view.js';
 import { connectionStatusElement } from '../utils/mcp-connection-view.js';
 import { initWorkspaceModeSetting } from './WorkspaceModeSetting.js';
+import { NO_SCOPE_HINTS, readWorkspaceScopeHints, scopeHintElement, scopeHintsKey } from '../utils/workspace-scope-hints.js';
 
 /**
  * Settings › Security (#448, #449): what Snotra may do in the open workspace,
@@ -91,6 +92,8 @@ export function initSecurityPanel({
   onOpenSandbox = () => {},
   // Writes `disabledTools` at once; resolves to whether it was stored.
   onToggleTool = async () => false,
+  // The open folder, for where it differs from the base kit (#1581).
+  getRoot = () => null,
 }) {
   const panel = document.getElementById('panel-settings-security');
   const nameEl = document.getElementById('settings-security-workspace-name');
@@ -128,6 +131,8 @@ export function initSecurityPanel({
   let pendingTimer = null;
   /** The rule form opened in a row: `{ riskClass, effect }`, or null. */
   let ruleDraft = null;
+  /** Where the open workspace differs from the base kit (#1581). */
+  let scopeHints = NO_SCOPE_HINTS;
   /** What to focus after the next draw (a removed rule's list, say). */
   let pendingFocus = null;
 
@@ -168,7 +173,7 @@ export function initSecurityPanel({
    * An entry of a list inside an answer: text, optional code, a quiet tag and
    * at most one control — a tool switch, a remove or a revoke button.
    */
-  function itemRow({ label, code, tag, scope, muted = false, codeFirst = false, control = null, tokens = null }) {
+  function itemRow({ label, code, tag, scope, muted = false, codeFirst = false, control = null, tokens = null, hint = null }) {
     const li = el('li', `settings-security-item${muted ? ' settings-security-item--muted' : ''}${codeFirst ? ' settings-security-item--tool' : ''}`);
     const main = el('span', 'settings-security-item__main');
     const labelEl = label ? el('span', 'settings-security-item__label', label) : null;
@@ -181,6 +186,9 @@ export function initSecurityPanel({
     // line, cut to one line with the whole sentence on hover.
     if (codeFirst && labelEl) labelEl.title = label;
     for (const node of codeFirst ? [codeEl, labelEl] : [labelEl, codeEl]) if (node) main.appendChild(node);
+    // The base-kit switch is not the whole truth where the open workspace
+    // adds the tool or leaves it out (#1581).
+    if (hint) main.appendChild(hint);
     li.appendChild(main);
     const end = el('span', 'settings-security-item__end');
     const tokensEl = tokens ? tokenFigure(tokens, code) : null;
@@ -271,6 +279,23 @@ export function initSecurityPanel({
     input?.setAttribute('aria-describedby', figure.id);
   }
 
+  /** The kind of execution behind each slot. */
+  const SLOT_KINDS = Object.freeze({ shell: contracts.TOOL_EXECUTION_KINDS.SHELL, python: contracts.TOOL_EXECUTION_KINDS.PYTHON });
+
+  /**
+   * Under an execution switch, where the open workspace differs from it
+   * (#1581). The slot outlives the redraws, so the old line goes first.
+   */
+  function slotScopeHint(key) {
+    const row = slots[key]?.querySelector('.settings-switch-row');
+    if (!row) return;
+    row.parentNode.querySelector(':scope > .settings-scope-hint--slot')?.remove();
+    const hint = scopeHintElement(scopeHints.execution.get(SLOT_KINDS[key]), scopeHints.name);
+    if (!hint) return;
+    hint.classList.add('settings-scope-hint--slot');
+    row.after(hint);
+  }
+
   /** Every slot back home, before the rows it sits in are replaced. */
   function parkSlots() {
     if (!slotsHome) return;
@@ -306,6 +331,7 @@ export function initSecurityPanel({
       // the link under the list say where it is set up.
       control: tool.switchable && !tool.switchDisabled ? toolSwitch(tool) : null,
       tokens: tool.tokens,
+      hint: scopeHintElement(scopeHints.tools.get(tool.name), scopeHints.name),
     })));
   }
 
@@ -315,7 +341,10 @@ export function initSecurityPanel({
     if (view.execution) {
       placeSlot('shell', body);
       placeSlot('python', body);
-      for (const key of ['shell', 'python']) slotTokens(key, view.executionTokens?.[key] || null);
+      for (const key of ['shell', 'python']) {
+        slotTokens(key, view.executionTokens?.[key] || null);
+        slotScopeHint(key);
+      }
     }
     if (view.tools.length > 0) body.appendChild(toolList(view.tools));
     for (const group of view.mcpGroups) body.appendChild(serverGroup(group));
@@ -337,6 +366,9 @@ export function initSecurityPanel({
     wrap.appendChild(head);
     wrap.setAttribute('role', 'group');
     wrap.setAttribute('aria-labelledby', name.id);
+    // A server the open workspace adds or leaves out (#1581).
+    const hint = scopeHintElement(scopeHints.mcpServers.get(group.id), scopeHints.name);
+    if (hint) wrap.appendChild(hint);
     if (group.detail) wrap.appendChild(el('p', 'settings-security-server__detail', group.detail));
     if (group.tools.length > 0) wrap.appendChild(toolList(group.tools));
     return wrap;
@@ -682,14 +714,16 @@ export function initSecurityPanel({
     const catalog = typeof api.getMcpCatalog === 'function'
       ? Promise.resolve().then(() => api.getMcpCatalog()).catch(() => null)
       : Promise.resolve(null);
+    let nextHints = NO_SCOPE_HINTS;
     try {
-      [next, nextMcp] = await Promise.all([api.getSecurityOverview(), catalog]);
+      [next, nextMcp, nextHints] = await Promise.all([api.getSecurityOverview(), catalog, readWorkspaceScopeHints(api, getRoot())]);
     } catch {
       next = null;
     }
     // A slower answer to an older request must not overwrite a newer one.
     if (seq !== requestSeq) return;
     mcp = nextMcp && Array.isArray(nextMcp.servers) ? nextMcp : null;
+    scopeHints = nextHints || NO_SCOPE_HINTS;
     followStartingServers();
     if (!next || !Array.isArray(next.classes)) {
       showError(tMessage(next?.error) || t('security.error.load'));
@@ -697,7 +731,7 @@ export function initSecurityPanel({
     }
     showError('');
     overview = next;
-    const key = JSON.stringify({ next, mcp });
+    const key = JSON.stringify({ next, mcp, hints: scopeHintsKey(scopeHints) });
     if (key === drawnKey) {
       // The mode control follows the renderer state, which may have moved.
       modeSetting.render();

@@ -31,6 +31,16 @@ Open the row and use the tool's switch. Two tools are off until you switch them 
 
 Every tool that is on sends its description with each request, whether the model uses it or not. To keep the context small — for a local model with a small context window, say — switch off the tools you don't need. [since 1.27.2] The figure next to each switch shows what you save.
 
+### Everywhere, only here, off here
+
+[since 1.41] These switches are the base kit: they apply in every workspace. A single workspace can differ from them on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only):
+
+- ***Everywhere*** — the switch decides, in this workspace as in every other.
+- ***Only here*** — off here, but switched on for that one workspace.
+- ***Off here*** — on here, but left out of that one workspace. A call to it is refused there.
+
+Where the open workspace differs, the tool's row says so under its switch — *Off here in garden-planner*, say, or *Only here in garden-planner*. The switch itself still shows the base kit.
+
 ## Block something
 
 1. Open the row, for example *Change*, and click *Add a block…*. The form opens in place, with the risk class already chosen.
