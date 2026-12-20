@@ -36,6 +36,8 @@ import { createKnowledgeHints } from './components/KnowledgeHints.js';
 import { initAppVersionBadge } from './components/AppVersionBadge.js';
 import { initRemoteIndicator } from './components/RemoteIndicator.js';
 import { initWorkspaceHeader } from './components/WorkspaceHeader.js';
+import { createWorkspacePage } from './components/WorkspacePage.js';
+import { initWorkspacePill } from './components/WorkspacePill.js';
 import { contentPaneVisibleOnStart } from './utils/startupLayout.js';
 import { restoreMarkdownZoom } from './file-views/markdown-zoom.js';
 import { t, setLocale, onLocaleChange } from './i18n.js';
@@ -606,7 +608,11 @@ const settingsModal = initSettingsModal({
   getTheme: theme.getTheme,
   setTheme: theme.setTheme,
   DEFAULT_MAX_TOOL_ROUNDS,
-  onClosed: () => void chatConfig.refresh(),
+  onClosed: () => {
+    void chatConfig.refresh();
+    // What was changed there shows on the workspace page at once (#1579).
+    fileTree.refreshWorkspacePage().catch((err) => console.warn('[workspace page] could not follow the settings:', err));
+  },
 });
 
 // The feedback form (#1045), and the sidebar's foot that opens it and the
@@ -631,9 +637,24 @@ for (const type of ['dragover', 'drop']) {
   });
 }
 
+// The workspace page (#1579): what the open folder has, in the middle column.
+// Its rows lead to the settings; the pill in the composer opens it, and so
+// does the folder menu.
+const workspacePage = createWorkspacePage({
+  api,
+  getRoot: () => appStore.rootPath || null,
+  getHomeDir: () => toolPermissions.get()?.homeDir || '',
+  openSettings: (request) => settingsModal.openSettingsModal(request),
+});
+const workspacePill = initWorkspacePill({
+  onOpen: ({ focus }) => fileTree.openWorkspacePage({ focus })
+    .catch((err) => console.error('[workspace page] could not be opened:', err)),
+});
+
 const fileTree = initFileTree({
   api,
   appStore,
+  workspacePage,
   // `~` for the home folder in the header's path (#676).
   workspaceHeader: initWorkspaceHeader({
     getHomeDir: () => toolPermissions.get()?.homeDir || '',
@@ -641,6 +662,7 @@ const fileTree = initFileTree({
   }),
   onInputChanged: syncChatInputHeight,
   onWorkspaceChanged: async (folderPath) => {
+    workspacePill.setWorkspace(folderPath);
     mentionAutocomplete.invalidate();
     // Ordner-Skills haengen am Workspace, der Katalog ist damit hinfaellig.
     skillCatalog.invalidate();

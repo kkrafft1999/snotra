@@ -88,6 +88,10 @@ test('registers as a sensitive read with a card of its own', () => {
   assert.equal(definition.contentScan, 'output');
   assert.deepEqual(definition.approval, { verb: 'chats', warning: 'other-folders' });
   assert.equal(definition.preview, 'chats');
+  // The workspace page lists it under Connections, told by its offer (#1579).
+  const offers = registry.describeOffers({});
+  assert.equal(offers.find((offer) => offer.name === 'read_chats').otherWorkspaces, true);
+  assert.deepEqual(offers.filter((offer) => offer.otherWorkspaces).map((offer) => offer.name), ['read_chats'], 'no other tool claims it');
   const without = createWorkspaceToolRegistry({ fsService: {} });
   assert.equal(without.getTools({}).some((tool) => tool.function.name === 'read_chats'), false);
 });

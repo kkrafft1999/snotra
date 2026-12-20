@@ -595,6 +595,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setNewWorkspaceSandbox: (enabled) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, enabled),
   resetWorkspaceSandbox: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX, root ?? null),
   resetSandboxEverywhere: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE),
+  // Whether allowances' programs exist here (#1579): absolute paths in, a state per path out.
+  checkProgramFiles: (paths) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_CHECK_PROGRAM_FILES, Array.isArray(paths) ? paths : []),
   resolveAllowanceProgram: (text, asScript = false) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESOLVE_PROGRAM, String(text ?? ''), asScript === true),
   // `access: 'read'` picks a read folder of an allowance (#1538); with
   // `file: true` a single file instead of a folder.

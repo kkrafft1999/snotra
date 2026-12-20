@@ -42,6 +42,7 @@ const { describeRememberedMcpTools } = require('../tools/mcp-remembered-tools');
  * @property {string|null} reason  a TOOL_OFFER_REASONS value; null when the tool is offered
  * @property {string|null} setup  a TOOL_SETUPS value; null when nothing is missing
  * @property {true} [chatOnly]  on or off by a card in this chat (#774)
+ * @property {true} [otherWorkspaces]  reads what belongs to other folders (#1569, #1579)
  */
 
 /**
@@ -242,6 +243,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
         on: tool.reason === null,
         reason: tool.reason,
         setup: tool.setup,
+        ...('otherWorkspaces' in tool && tool.otherWorkspaces === true ? { otherWorkspaces: /** @type {true} */ (true) } : {}),
         // On or off by a card in this chat, against the settings (#774).
         ...(toolsChanged.has(tool.name) && (tool.reason === null || tool.reason === TOOL_OFFER_REASONS.SWITCHED_OFF)
           ? { chatOnly: true }

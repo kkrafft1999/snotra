@@ -38,6 +38,15 @@
 // `openFile` like a link, so the tree selects the file as well, and the view
 // mounted for it gets back what it reported as it was left (`viewState`).
 //
+// **Pages (#1579).** Not everything the pane shows is a file: the workspace
+// page lists what the open folder has. `showPage(page)` puts it where a file
+// would be — through `askToLeave()` like any switch, with the history buttons
+// leading back to the file it replaced — and the next file replaces it in
+// turn. A page is `{ id, title(), mount(el, context) }`; what `mount` returns
+// has `unmount()`, and may have `refresh()` (the folder or its settings
+// changed) and `applyLabels()` (the language changed). A page is not a step in
+// the history: it has no path to come back to.
+//
 // The interface of a view is documented in the header of `registry.js`.
 
 import { t, onLocaleChange } from '../i18n.js';
@@ -128,6 +137,8 @@ export function createFileViewHost({
     previewBody.replaceChildren();
     setTools(null);
     setStatus(null);
+    delete filePreview.dataset.page;
+    previewMeta.hidden = false;
   }
 
   /**
@@ -154,7 +165,7 @@ export function createFileViewHost({
    * after them, in the same place for every type.
    */
   function syncChangesSwitch(shown, { focus = false } = {}) {
-    if (current !== shown || !shown.view) return;
+    if (current !== shown || !shown.view || shown.page) return;
     const ids = shown.view === changesView ? shown.changes?.ids || [] : idsFor(shown.file.path);
     if (ids.length === 0) {
       if (shown.changesSwitch) {
@@ -232,12 +243,24 @@ export function createFileViewHost({
     return t(direction === 'back' ? 'preview.history.back.shortcut' : 'preview.history.forward.shortcut');
   }
 
+  /**
+   * The entry one step back (-1) or forward (+1). On a page (#1579) back is
+   * the file the page replaced, which is still the history's current entry,
+   * and there is no forward: the page is no step of its own.
+   */
+  function stepFor(direction) {
+    if (!current?.page) return history.step(direction);
+    if (direction > 0) return null;
+    const entry = history.current;
+    return entry && !entry.gone ? { index: history.index, entry } : history.step(-1);
+  }
+
   /** ‹ and ›: on or off, and named after the file they lead to. */
   function renderHistoryNav() {
     const focused = ['back', 'forward'].find((direction) => document.activeElement === historyNav[direction]);
     for (const direction of ['back', 'forward']) {
       const button = historyNav[direction];
-      const step = history.step(direction === 'back' ? -1 : 1);
+      const step = stepFor(direction === 'back' ? -1 : 1);
       const name = step ? baseName(step.entry.path) : '';
       button.disabled = !step;
       const label = name
@@ -277,7 +300,7 @@ export function createFileViewHost({
    */
   async function walk(direction) {
     for (;;) {
-      const step = history.step(direction);
+      const step = stepFor(direction);
       if (!step) return false;
       const outcome = await goToEntry(step.index, step.entry);
       if (outcome !== 'gone') return outcome === 'shown';
@@ -311,7 +334,14 @@ export function createFileViewHost({
 
   function openHistoryMenu(direction, button) {
     if (typeof showHistoryMenu !== 'function') return;
-    const entries = history.list(direction === 'back' ? -1 : 1).map((entry) => ({
+    const listed = history.list(direction === 'back' ? -1 : 1);
+    // On a page, back starts at the file the page replaced.
+    if (current?.page) {
+      if (direction !== 'back') return;
+      const here = history.current;
+      if (here) listed.unshift({ index: history.index, path: here.path, gone: here.gone });
+    }
+    const entries = listed.map((entry) => ({
       index: entry.index,
       name: baseName(entry.path),
       folder: folderLabel(entry.path),
@@ -367,6 +397,12 @@ export function createFileViewHost({
   }
 
   function renderHeader() {
+    if (current.page) {
+      previewFilename.textContent = current.page.title();
+      previewFilename.removeAttribute('title');
+      previewMeta.hidden = true;
+      return;
+    }
     previewFilename.textContent = current.file.name;
     // A long name gives way to the tool area and ends in an ellipsis (#344).
     previewFilename.title = current.file.name;
@@ -636,6 +672,59 @@ export function createFileViewHost({
     return ticket === generation;
   }
 
+  /**
+   * Show a page that is no file (#1579) where a file would be. Resolves to
+   * true when the pane shows it, false when an editor kept the pane or a
+   * newer open overtook this one. The same page again is a refresh.
+   */
+  async function showPage(page) {
+    if (current?.page && current.page.id === page.id) {
+      await refreshPage();
+      return true;
+    }
+    const ticket = ++generation;
+    if ((await askToLeave('switch-file')) === 'keep') return false;
+    if (ticket !== generation) return false;
+    teardown();
+    const shown = {
+      page, item: null, file: { path: null, name: '' }, view: { id: page.id }, instance: null,
+      content: null, dirty: false, error: null, detail: null, changes: null, changesSwitch: null, toolNodes: [], metaText: null,
+    };
+    current = shown;
+    filePreview.dataset.page = page.id;
+    showPane('preview');
+    renderHeader();
+    const hostEl = document.createElement('div');
+    hostEl.className = 'file-view file-view--page';
+    hostEl.dataset.view = page.id;
+    previewBody.append(hostEl);
+    let instance;
+    try {
+      instance = await page.mount(hostEl, { api, workspaceRoot: getWorkspaceRoot() ?? null });
+    } catch (err) {
+      console.error(`Page "${page.id}" failed to mount:`, err);
+      if (current === shown) showWelcome();
+      return false;
+    }
+    if (current !== shown) {
+      instance?.unmount?.();
+      return false;
+    }
+    shown.instance = instance;
+    return ticket === generation;
+  }
+
+  /** The page on show reads again — another folder, a changed setting. */
+  async function refreshPage() {
+    const instance = current?.page ? current.instance : null;
+    if (typeof instance?.refresh !== 'function') return;
+    try {
+      await instance.refresh({ workspaceRoot: getWorkspaceRoot() ?? null });
+    } catch (err) {
+      console.warn(`Page "${current?.page?.id}" failed to refresh:`, err?.message ?? err);
+    }
+  }
+
   /** A view's link to another file, perhaps with a `#section` in it (#641). */
   async function openFromView(path, { fragment = '' } = {}) {
     pendingFragment = fragment ? { path, fragment } : null;
@@ -741,6 +830,11 @@ export function createFileViewHost({
   const stopFollowingLocale = onLocaleChange(() => {
     renderHistoryNav();
     if (!current) return;
+    if (current.page) {
+      current.instance?.applyLabels?.();
+      renderHeader();
+      return;
+    }
     current.changesSwitch?.applyLabels();
     if (current.view === changesView) current.instance?.applyLabels?.();
     if (current.instance) renderHeader();
@@ -767,11 +861,16 @@ export function createFileViewHost({
     /** Is the diff on show, rather than the file? */
     showsChanges: () => current?.view === changesView,
     openPath: () => current?.file.path ?? null,
+    /** Shows a page that is no file — the workspace page (#1579). */
+    showPage,
+    refreshPage,
+    /** Is a page on show — `id`'s, or any? */
+    showsPage: (id) => (id ? current?.page?.id === id : Boolean(current?.page)),
     /** Back and forward through what the pane showed (#822). */
     goBack,
     goForward,
-    canGoBack: () => history.canGo(-1),
-    canGoForward: () => history.canGo(1),
+    canGoBack: () => Boolean(stepFor(-1)),
+    canGoForward: () => Boolean(stepFor(1)),
     chooseFromHistory,
     /** The tree renamed or moved `oldPath`: the history follows. */
     renamePath(oldPath, newPath) {

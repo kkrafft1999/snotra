@@ -1199,6 +1199,52 @@ const MOTIFS = {
     },
   },
 
+  /**
+   * The workspace page (#1579), opened from the pill in the composer: the demo
+   * project with `git` for this workspace, `curl` for every workspace and a
+   * program that is gone from this computer, so that *What is missing* has a
+   * line. Tools folded to its summary, Connections unfolded, so that the
+   * five areas and both scope chips fit on one screen.
+   */
+  'workspace-page': {
+    prefs: { shellExecutionEnabled: true },
+    async setUp({ app, page }) {
+      await app.evaluate(({ dialog }) => {
+        dialog.showMessageBox = async () => ({ response: 0 });
+      });
+      const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
+      const overview = await poll(async () => {
+        const answer = await call('getSandboxOverview');
+        return answer?.activeRoot ? answer : null;
+      }, { what: 'the demo project open' });
+      // A program that was allowed and then uninstalled: allowed by its file,
+      // which is gone again before the page is opened.
+      const bin = path.join(overview.homeDir, '.local', 'bin');
+      const glab = path.join(bin, 'glab');
+      await mkdir(bin, { recursive: true });
+      await writeFile(glab, '#!/bin/sh\n', { encoding: 'utf8', mode: 0o755 });
+      await call('setProgramAllowance', { program: glab, domains: ['gitlab.example.com'], writePaths: [], trustd: false, scope: 'workspace' });
+      await rm(glab, { force: true });
+      await call('setProgramAllowance', { program: 'git', domains: ['github.com'], writePaths: [], trustd: false, scope: 'workspace' });
+      await call('setProgramAllowance', { program: 'curl', domains: ['registry.npmjs.org'], writePaths: [], trustd: false, scope: 'global' });
+      await call('addSandboxHosts', { hosts: ['gitlab.example.com:443'], scope: 'workspace' });
+      await page.click('#btn-chat-workspace');
+      await poll(() => page.evaluate(() => document.querySelectorAll('.ws-gap').length === 1
+        && Boolean(document.querySelector('.ws-row[data-row^="program-here"]'))), { what: 'the workspace page with its gap' });
+      await page.click('.ws-area[data-area="tools"] .ws-area__toggle');
+      await page.click('.ws-area[data-area="connections"] .ws-area__toggle');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row^="host-here"]'))), { what: 'the connections unfolded' });
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(0, 0);
+      await pause(200);
+      return page.evaluate(() => {
+        const column = document.getElementById('file-preview').getBoundingClientRect();
+        const last = document.querySelector('.ws-area[data-area="mode"]').getBoundingClientRect();
+        return { x: column.left, y: column.top, width: column.width, height: Math.min(column.bottom, last.bottom + 24) - column.top };
+      });
+    },
+  },
+
   /** An image generated into the folder, shown as a card in the answer. */
   'image-card': {
     prefs: { chatPanelWidth: WIDE_CHAT },

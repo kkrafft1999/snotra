@@ -20,8 +20,11 @@ function registerChatConfigurationHandlers({
     const invoked = Array.isArray(request?.invokedSkills) ? request.invokedSkills : [];
     /** @type {Awaited<ReturnType<typeof getChatOverrides>> | null} */
     let overrides = null;
+    // The workspace page (#1579) describes the settings, not one chat: what
+    // the chat on screen switched on a card stays out of it.
+    const settingsOnly = request?.scope === 'workspace';
     try {
-      overrides = await getChatOverrides();
+      overrides = settingsOnly ? null : await getChatOverrides();
     } catch {
       overrides = null;
     }

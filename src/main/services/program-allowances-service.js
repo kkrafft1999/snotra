@@ -32,6 +32,7 @@ const {
   CREDENTIAL_VALUE_PROBLEMS,
   VARIABLE_VALUE_PROBLEMS,
   PROGRAM_ALLOWANCE_LIMITS,
+  PROGRAM_FILE_STATES,
 } = require('../../shared/contracts/program-allowances');
 const { createMessage } = require('../../shared/contracts/message');
 const { isRecord } = require('../../shared/runtime/is-record');
@@ -144,6 +145,26 @@ function createProgramAllowances({
     } catch {
       return false;
     }
+  }
+
+  /**
+   * What a path is on this computer (#1579): an executable file, a file that
+   * cannot be started on its own (a helper script runs through its
+   * interpreter), or nothing — a folder, a dangling link and an unreadable
+   * path all count as missing. Reading only.
+   *
+   * @param {string} target
+   * @returns {Promise<'executable'|'file'|'missing'>}
+   */
+  async function fileState(target) {
+    try {
+      const stat = await fs.stat(target);
+      if (!stat.isFile()) return PROGRAM_FILE_STATES.MISSING;
+    } catch {
+      // Not there, or not readable: either way nothing this allowance could start.
+      return PROGRAM_FILE_STATES.MISSING;
+    }
+    return (await isExecutableFile(target)) ? PROGRAM_FILE_STATES.EXECUTABLE : PROGRAM_FILE_STATES.FILE;
   }
 
   /**
@@ -700,7 +721,7 @@ function createProgramAllowances({
     return { path: scriptPath, name: programName(scriptPath), script: { interpreter, sha256 } };
   }
 
-  return { resolveProgram, validateWritePath, validateReadPath, prepareEntry, match, locate, fingerprint, scriptPaths, candidateFor };
+  return { resolveProgram, validateWritePath, validateReadPath, prepareEntry, match, locate, fingerprint, scriptPaths, candidateFor, fileState };
 }
 
 module.exports = { createProgramAllowances };
