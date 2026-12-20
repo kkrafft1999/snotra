@@ -34,7 +34,7 @@ Jedes eingeschaltete Tool schickt seine Beschreibung mit jeder Anfrage mit, ob d
 ## Etwas sperren
 
 1. Klapp die Zeile auf, zum Beispiel *Ändern*, und klick auf *Sperre anlegen…*. Das Formular öffnet sich an Ort und Stelle, mit der Risikoklasse schon ausgewählt.
-2. Wähle, ob die Sperre für *Dieser Workspace* oder *Alle Workspaces* gilt und ob sie ein *Einzelnes Tool* oder die ganze *Risikoklasse* erfasst.
+2. Wähle, ob die Sperre für *Dieser Arbeitsraum* oder *Alle Räume* gilt und ob sie ein *Einzelnes Tool* oder die ganze *Risikoklasse* erfasst.
 3. Gib ein *Pfadmuster* ein: `*` bleibt innerhalb eines Ordners, `**` geht auch durch Unterordner. `docs/**` erfasst alles unter `docs`.
 4. Klick auf *Regel anlegen*.
 
@@ -51,12 +51,12 @@ Die Zeile *Sensible Daten lesen* listet die eingebauten Muster — `.env*`, `*.p
 ## Eine Freigabe widerrufen oder zurücksetzen
 
 - ***Sitzungsfreigaben*** listet jedes *Für diese Sitzung erlauben*, das noch gilt, nach Chat gruppiert, mit dem, was es umfasst, und wann du es gegeben hast. Widerruf sie einzeln oder mit *Alle widerrufen*.
-- ***Offen gehaltene Hosts*** [seit 1.22] — jeder Host, den eine Verbindungskarte *Für diesen Workspace* offen gehalten hat — zählt die zugeklappte Zeile *Ausführen*. [seit 1.26] Aufgelistet und geschlossen werden sie unter *Einstellungen › Tools › Sicherheit*, zusammen mit den Programmen, die mehr Spielraum haben: siehe [Befehle in der Sandbox ausführen](../sandbox/#einen-host-offen-halten).
-- ***Workspace-Regeln zurücksetzen*** löscht die Sperren und Erlaubnisse nur des geöffneten Ordners, schließt die für ihn offen gehaltenen Hosts, entfernt seine eigenen Programmfreigaben, schaltet seine Sandbox wieder ein und setzt seinen Standardmodus zurück auf *Intelligent*.
-- ***Alle Berechtigungen zurücksetzen*** löscht jede Regel, deine eigenen sensiblen Muster, jede Freigabe pro Programm, jeden offen gehaltenen Host und jede Sitzungsfreigabe, schaltet die Sandbox überall wieder ein — auch für neue Workspaces — und stellt *Intelligent* wieder her, auch als Standard jedes Ordners. Das fragt immer in einem Systemdialog nach, der aufzählt, welcher Schutz dabei wegfällt.
+- ***Offen gehaltene Hosts*** [seit 1.22] — jeder Host, den eine Verbindungskarte *Für diesen Arbeitsraum* offen gehalten hat — zählt die zugeklappte Zeile *Ausführen*. [seit 1.26] Aufgelistet und geschlossen werden sie unter *Einstellungen › Tools › Sicherheit*, zusammen mit den Programmen, die mehr Spielraum haben: siehe [Befehle in der Sandbox ausführen](../sandbox/#einen-host-offen-halten).
+- ***Regeln dieses Arbeitsraums zurücksetzen*** löscht die Sperren und Erlaubnisse nur des geöffneten Ordners, schließt die für ihn offen gehaltenen Hosts, entfernt seine eigenen Programmfreigaben, schaltet seine Sandbox wieder ein und setzt seinen Standardmodus zurück auf *Intelligent*.
+- ***Alle Berechtigungen zurücksetzen*** löscht jede Regel, deine eigenen sensiblen Muster, jede Freigabe pro Programm, jeden offen gehaltenen Host und jede Sitzungsfreigabe, schaltet die Sandbox überall wieder ein — auch für neue Arbeitsräume — und stellt *Intelligent* wieder her, auch als Standard jedes Ordners. Das fragt immer in einem Systemdialog nach, der aufzählt, welcher Schutz dabei wegfällt.
 
 ## Wenn es nicht klappt
 
-- **Die Seite sagt *Kein Workspace offen*.** Sie zeigt dann, was in jedem Ordner gilt, bis du einen öffnest. Regeln für *Dieser Workspace* brauchen einen geöffneten Ordner.
+- **Die Seite sagt *Kein Arbeitsraum offen*.** Sie zeigt dann, was in jedem Ordner gilt, bis du einen öffnest. Regeln für *Dieser Arbeitsraum* brauchen einen geöffneten Ordner.
 - **Eine Zeile steht auf *Aus*.** Kein Tool dieser Art ist eingeschaltet, oder eine Sperre erfasst jeden Pfad.
 - **Die Seite meldet, die Berechtigungsdatei sei beschädigt oder verändert.** Snotra läuft dann in *Intelligent*, oder in *Immer fragen*, wenn das eingestellt war; Erlaubnisse werden verworfen, Sperren bleiben in Kraft. Richte ein, was du brauchst, neu ein.

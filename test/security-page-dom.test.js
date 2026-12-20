@@ -430,7 +430,7 @@ test('German: the same page, derived and complete', async () => {
       const doc = dom.document;
       assert.equal(
         doc.getElementById('settings-security-summary').textContent,
-        'In diesem Workspace gilt: Snotra liest ohne Rückfrage, fragt vor jeder Dateiänderung, fragt vor jedem Befehl (in der Sandbox) und fragt, bevor sie Web oder MCP nutzt.'
+        'In diesem Arbeitsraum gilt: Snotra liest ohne Rückfrage, fragt vor jeder Dateiänderung, fragt vor jedem Befehl (in der Sandbox) und fragt, bevor sie Web oder MCP nutzt.'
       );
       assert.deepEqual(pill(doc, 'read'), ['Läuft']);
       assert.match(row(doc, 'read').textContent, /„Intelligent“ liest/);

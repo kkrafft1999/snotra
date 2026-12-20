@@ -5,7 +5,7 @@ sidebar:
   order: 10
 ---
 
-[seit 1.29] Jeder Chat zählt unter einer von sieben Aufgabenarten: *Programmieren*, *Schreiben & Überarbeiten*, *Recherche & Fragen*, *Daten & Analyse*, *Planung & Konzepte*, *Organisation & Verwaltung* [seit 1.30] oder *Sonstiges*. Bei *Planung & Konzepte* geht es darum, was gebaut wird und wie; Zeiten buchen, To-dos und Kalender pflegen oder einen Workspace aufräumen zählt als *Organisation & Verwaltung*. Die Art gibt es, damit du sehen kannst, für welche Art von Arbeit deine Ausgaben angefallen sind. Snotra wählt sie für dich; du kannst sie jederzeit korrigieren.
+[seit 1.29] Jeder Chat zählt unter einer von sieben Aufgabenarten: *Programmieren*, *Schreiben & Überarbeiten*, *Recherche & Fragen*, *Daten & Analyse*, *Planung & Konzepte*, *Organisation & Verwaltung* [seit 1.30] oder *Sonstiges*. Bei *Planung & Konzepte* geht es darum, was gebaut wird und wie; Zeiten buchen, To-dos und Kalender pflegen oder einen Arbeitsraum aufräumen zählt als *Organisation & Verwaltung*. Die Art gibt es, damit du sehen kannst, für welche Art von Arbeit deine Ausgaben angefallen sind. Snotra wählt sie für dich; du kannst sie jederzeit korrigieren.
 
 ![Der Chat-Kopf mit dem Titel „Plan für die Sommeraussaat“ und daneben der Pille „Planung & Konzepte“, aufgeklappt: unter „Aufgabenart“ die sieben Arten, jede mit einer einzeiligen Erklärung, „Planung & Konzepte“ abgehakt, und unten „Vom Modell vorgeschlagen“.](screenshots/task-kind.webp)
 

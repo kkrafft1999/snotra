@@ -204,7 +204,7 @@ try {
   }
 
   // 6. All workspaces.
-  await choose(locale === 'de' ? 'Alle Workspaces' : 'All workspaces');
+  await choose(locale === 'de' ? 'Alle Räume' : 'All workspaces');
   await pause();
   await page.evaluate(() => document.querySelector('.settings-dialog__panel-wrap').scrollTo(0, 0));
   await shoot('all');
@@ -242,7 +242,7 @@ try {
     await openSettings('sandbox');
     await pause(600);
     await shoot('windows');
-    await choose(locale === 'de' ? 'Alle Workspaces' : 'All workspaces');
+    await choose(locale === 'de' ? 'Alle Räume' : 'All workspaces');
     await pause();
     await shoot('windows-all');
   }

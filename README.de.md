@@ -24,7 +24,7 @@ die App selbst Snotra AI — siehe
 OpenAI-kompatiblen API (LM Studio, MLX-LM, llama.cpp, vLLM, OpenRouter …)
 
 **Erweiterbar mit** Agent Skills (`SKILL.md`) · MCP-Servern (lokal oder über
-Streamable HTTP) · eingebauten Workspace-Werkzeugen · jedem CLI auf deinem Rechner
+Streamable HTTP) · eingebauten Werkzeugen für den Arbeitsraum · jedem CLI auf deinem Rechner
 
 **Läuft auf** macOS (Apple Silicon) · Windows (x64) · Linux (x64)
 
@@ -50,7 +50,7 @@ Streamable HTTP) · eingebauten Workspace-Werkzeugen · jedem CLI auf deinem Rec
   ausführen ist aus, bis du es einschaltest, und dann bekommt jeder Befehl
   seine eigene Freigabe-Karte.
 - **Auto ist deine Entscheidung, nicht der Standard.** Der Modus *Auto* lässt
-  die Rückfragen weg — Workspace-Grenzen, Sperren und der Schutz der
+  die Rückfragen weg — die Grenzen des Arbeitsraums, Sperren und der Schutz der
   Snotra-Schlüssel bleiben. Du schaltest ihn bewusst ein, für einen Chat oder
   als Standard eines Ordners, dem du vertraust.
 - **Du siehst, was er hat.** Eine Pille neben dem Modell zählt die Skills, die
@@ -160,7 +160,7 @@ Agent Harness von Snotra. Die Architektur ist so geschnitten, dass sich das
 Backend vom Frontend trennen lässt.
 
 Der Name stammt aus der nordischen Mythologie: Snotra ist die Göttin der
-Klugheit und Besonnenheit — ein Assistent, der den Kontext seines Workspace
+Klugheit und Besonnenheit — ein Assistent, der den Kontext seines Arbeitsraums
 kennt und überlegt handelt.
 
 ## Aktueller Stand & Planung
@@ -268,7 +268,7 @@ Welche Aktion in welchem Modus deine Freigabe braucht und was die Sandbox daran 
 Die Einzelheiten stehen im [Sicherheitskonzept](docs/security/security-concept.md) (englisch).
 
 - API-Keys werden **lokal** gespeichert und nicht an Dritte weitergegeben.
-- Der Workspace-Zugriff der Datei-Tools ist auf den jeweils geöffneten Projektordner beschränkt. Ausnahmen: die **Lese**-Tools erreichen zusätzlich die Verzeichnisse der eingeschalteten Skills über `skill:<name>/…` (siehe [Skills nutzen](https://docs.snotra-ai.dev/de/customising/skills/), geschrieben wird dort nie) — und die beiden **Ausführungs**-Tools `run_python` und `shell_execute` kennen diese Grenze grundsätzlich nicht: nicht Snotra greift dort auf Dateien zu, sondern der Interpreter bzw. die Shell. Beide sind deshalb im Lieferzustand abgeschaltet und brauchen außerhalb von *Auto* vor jedem Lauf eine Freigabe. Unter macOS und Linux laufen sie in einer Sandbox, die das Schreiben auf den Projektordner begrenzt und das Netzwerk auf die freigegebenen Domains (siehe [Befehle in der Sandbox ausführen](https://docs.snotra-ai.dev/de/safety/sandbox/)); unter Windows nicht.
+- Der Zugriff der Datei-Tools ist auf den jeweils geöffneten Projektordner beschränkt. Ausnahmen: die **Lese**-Tools erreichen zusätzlich die Verzeichnisse der eingeschalteten Skills über `skill:<name>/…` (siehe [Skills nutzen](https://docs.snotra-ai.dev/de/customising/skills/), geschrieben wird dort nie) — und die beiden **Ausführungs**-Tools `run_python` und `shell_execute` kennen diese Grenze grundsätzlich nicht: nicht Snotra greift dort auf Dateien zu, sondern der Interpreter bzw. die Shell. Beide sind deshalb im Lieferzustand abgeschaltet und brauchen außerhalb von *Auto* vor jedem Lauf eine Freigabe. Unter macOS und Linux laufen sie in einer Sandbox, die das Schreiben auf den Projektordner begrenzt und das Netzwerk auf die freigegebenen Domains (siehe [Befehle in der Sandbox ausführen](https://docs.snotra-ai.dev/de/safety/sandbox/)); unter Windows nicht.
 - Jeder Tool-Aufruf durchläuft im Main-Prozess eine Policy (Risikoklasse × Modus, Sperr-Regeln, harte Grenzen); Dateiänderungen und der Zugriff auf sensible Dateien brauchen im Standardmodus eine Freigabe (siehe [Sehen und ändern, was Snotra darf](https://docs.snotra-ai.dev/de/safety/tools-and-security/)). Ein Tool-Text, eine Datei oder ein Skill kann keine Berechtigung erteilen.
 - Trotzdem gilt: lass das Modell nichts in Ordnern arbeiten, in denen sensible Daten liegen, denen du nicht traust.
 

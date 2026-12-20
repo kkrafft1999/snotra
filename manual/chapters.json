@@ -3,7 +3,7 @@
   "chapters": [
     { "directory": "getting-started", "label": { "en": "Getting started", "de": "Erste Schritte" } },
     { "directory": "chatting", "label": { "en": "Chatting", "de": "Chatten" } },
-    { "directory": "workspace", "label": { "en": "The workspace", "de": "Der Arbeitsbereich" } },
+    { "directory": "workspace", "label": { "en": "The workspace", "de": "Der Arbeitsraum" } },
     { "directory": "safety", "label": { "en": "Modes, permissions and safety", "de": "Modi, Freigaben und Sicherheit" } },
     { "directory": "customising", "label": { "en": "Customising", "de": "Anpassen" } },
     { "directory": "updating", "label": { "en": "Updating", "de": "Aktualisieren" } },

@@ -146,7 +146,7 @@ test('dauerhafte Allow-Regel braucht den Dialog, Deny-Regel nicht; Workspace-Reg
   assert.equal(allow.ok, true);
   assert.equal(dialogCalls.length, 1);
   assert.match(dialogCalls[0].message, /Dauerhafte Erlaubnis anlegen\?/);
-  assert.match(dialogCalls[0].detail, /Alle Workspaces/);
+  assert.match(dialogCalls[0].detail, /Alle Räume/);
   state = await toolPolicyStore.read();
   assert.equal(state.globalRules.length, 1);
   assert.equal(state.globalRules[0].effect, 'allow');
@@ -1043,8 +1043,8 @@ test('workspace host: the German dialog speaks German and names the page', async
   const { sender, pending, dto } = await openCard(invoke, approvals, connectionCard());
   await invoke(REQ.TOOL_APPROVAL_RESPOND, sender, { requestId: dto.requestId, response: 'allow-workspace' });
   await pending;
-  assert.equal(dialogCalls[0].title, 'Diese Verbindungen für diesen Workspace erlauben?');
-  assert.equal(dialogCalls[0].buttons[0], 'Für diesen Workspace erlauben');
+  assert.equal(dialogCalls[0].title, 'Diese Verbindungen für diesen Arbeitsraum erlauben?');
+  assert.equal(dialogCalls[0].buttons[0], 'Für diesen Arbeitsraum erlauben');
   assert.match(dialogCalls[0].detail, /Einstellungen › Tools › Sicherheit/);
 });
 
