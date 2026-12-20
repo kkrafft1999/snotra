@@ -21,6 +21,7 @@
 import contracts from '../generated/contracts.js';
 import { getLocale, t, tMessage, tPlural, onLocaleChange } from '../i18n.js';
 import { bindInstantSwitch } from './InstantSetting.js';
+import { scopeHintElement, switchHintScope } from '../utils/workspace-scope-hints.js';
 
 const { MEMORY_SCOPES, MEMORY_ORIGINS, MAX_MEMORY_CHARS } = contracts;
 
@@ -203,13 +204,23 @@ export function initMemoryPanel({ api, hints = null }) {
     row.append(label, status, box);
     card.appendChild(row);
     if (scope.scope === MEMORY_SCOPES.WORKSPACE) {
+      const describedBy = [];
+      // The switch is the base kit; the open workspace can set its own (#1582).
+      const scopeHint = scopeHintElement(switchHintScope(scope), scope.folderName);
+      if (scopeHint) {
+        scopeHint.id = `${box.id}-scope`;
+        scopeHint.classList.add('memory-card__scope-hint');
+        card.appendChild(scopeHint);
+        describedBy.push(scopeHint.id);
+      }
       // The card names one folder, the preference behind the switch is one
       // for all of them: on in a trusted folder is on in any other (CR-B14-09).
       const hint = document.createElement('p');
       hint.className = 'modal-hint';
       hint.id = `${box.id}-hint`;
       hint.textContent = t('settings.memory.scope.workspace.allFolders');
-      box.setAttribute('aria-describedby', hint.id);
+      describedBy.push(hint.id);
+      box.setAttribute('aria-describedby', describedBy.join(' '));
       card.appendChild(hint);
     }
 

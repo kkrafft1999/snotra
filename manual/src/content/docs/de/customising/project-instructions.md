@@ -44,7 +44,9 @@ Jede andere Änderung, die Snotra an der Datei vornimmt, fragt vorher, in jedem 
 
 ## Anweisungen aus einem Ordner, den du nicht geschrieben hast
 
-Eine `AGENTS.md` soll das Verhalten des Modells ändern — wer einen fremden Ordner öffnet, übernimmt also auch dessen Anweisungen. Um in einem Ordner ohne sie zu arbeiten, schalte *AGENTS.md mitschicken* unter *Einstellungen › Wissen* aus. Der Schalter gilt für alle drei Orte.
+Eine `AGENTS.md` soll das Verhalten des Modells ändern — wer einen fremden Ordner öffnet, übernimmt also auch dessen Anweisungen. Um in einem Ordner ohne sie zu arbeiten, schalte *AGENTS.md mitschicken* unter *Einstellungen › Wissen* aus. Der Schalter gilt für alle drei Orte, in jedem Ordner.
+
+[seit 1.41] Um sie nur in einem Arbeitsraum wegzulassen, öffne seine [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt), klick unter *Wissen* in der Zeile `AGENTS.md` auf ⋯ und wähl *Hier aus*. In diesem Arbeitsraum wird dann keine `AGENTS.md` mitgeschickt — weder die des Ordners noch deine —, während jeder andere sie behält; *Einstellungen › Wissen* sagt unter dem Schalter *Hier aus in …*. *Nur hier an* macht das Gegenteil, wenn der Schalter in den Einstellungen aus ist.
 
 [seit 1.30] Snotra prüft die `AGENTS.md` des Projekts außerdem auf Anzeichen, dass sie dir etwas verschweigt: dass der Agent dir etwas verheimlichen oder ohne dich handeln soll, Schlüssel oder das Gespräch nach außen schicken soll, oder Text, den du nicht sehen kannst. Die Datei geht trotzdem so mit, wie sie ist — die Prüfung ist ein Hinweis, kein Filter. Eine Datei mit einem solchen Anzeichen ist in der Aufschlüsselung hinter der Token-Anzeige und unter *Einstellungen › Wissen* markiert: *Prüf diese Datei: Sie könnte Anweisungen vor dir verbergen*, mit dem, was gefunden wurde. Öffne die Datei und lies sie, bevor du weitermachst.
 

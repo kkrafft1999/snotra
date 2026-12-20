@@ -71,7 +71,10 @@ Chats from before version 1.30 count as local when the model they are set to now
 
 ### What you need
 
-Nothing to set up. `read_chats` is on by default; you can switch it off under *Settings › Tools › Autonomy*, in the row *Read sensitive data*.
+[since 1.41] `read_chats` is off by default, because it reaches past the workspace you are in. Switch it on in one of two ways:
+
+- **For one workspace:** on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only), under *Connections*, click ⋯ on *Read chats of other workspaces* and choose *On here only*. Every other workspace stays closed.
+- **For all workspaces:** under *Settings › Tools › Autonomy*, in the row *Read sensitive data*. A workspace can still leave it out with *Off here*.
 
 ### What happens
 

@@ -1,6 +1,6 @@
 ---
 title: See what a workspace has
-description: The workspace page lists everything Snotra can use in the open folder — data, tools, knowledge, connections and working mode — says what is missing, sets where tools, MCP servers and skills apply, and leads to the setting that changes the rest.
+description: The workspace page lists everything Snotra can use in the open folder — data, tools, knowledge, connections and working mode — says what is missing, sets what applies in this workspace only, and leads to the setting that changes the rest.
 sidebar:
   order: 9
 ---
@@ -24,9 +24,9 @@ An open folder. Without one there is no workspace, and neither the menu entry no
 
 ## Set what applies in this workspace only
 
-[since 1.41] A built-in tool group, an MCP server or one of your own or the system skills can differ in this workspace from all the others. The settings stay the base kit — what every workspace starts with — and the workspace page changes this one workspace.
+[since 1.41] A built-in tool group, an MCP server, one of your own or the system skills, the folder's rules, memory and `AGENTS.md`, and reading the chats of other workspaces can differ in this workspace from all the others. The settings stay the base kit — what every workspace starts with — and the workspace page changes this one workspace. Where it differs, the settings say so under the switch, for example *Off here in customer-portal*.
 
-1. Unfold *Tools* or *Knowledge* and find the row.
+1. Unfold the area and find the row: *Tools*, *Knowledge* (the rows *Rules of this folder*, `AGENTS.md` and *Memory of this folder*) or *Connections* (*Read chats of other workspaces*).
 2. Click ⋯ at the end of the row. The menu offers what changes it:
    - ***Off here*** — on everywhere, but left out of this workspace. A call to it is refused here, even if the model asks or a chat card tries to switch it on.
    - ***On here only*** — off in the settings, switched on for this workspace alone.
@@ -39,7 +39,35 @@ A group row applies to all tools of its group. *Off here* leaves out every tool 
 
 Switching *Allow shell commands* or *Allow Python execution* on for a workspace asks first, in the same dialog as the switch in the settings. If you decline, nothing changes and the row says so.
 
+*Rules of this folder* switches all rules files in the folder's `.agents/rules/` at once; a single rules file is still switched under *Settings › Knowledge › Rules*. The `AGENTS.md` switch covers every `AGENTS.md` Snotra would send in this workspace, also yours in the home folder.
+
+Reading the chats of other workspaces is off in the base kit [since 1.41]. To let the model read them from this workspace, choose *On here only* on the row *Read chats of other workspaces*; every other workspace stays closed.
+
 What stays where it is: the programs with more room, the hosts and the folders have their own *this workspace* / *all workspaces* choice in the settings, and the skills inside the folder belong to it anyway. Their rows have only the arrow.
+
+## Use another Python interpreter here
+
+[since 1.41] A project with its own virtual environment can run Python with it, while every other workspace keeps the interpreter from *Settings › Tools › Setup › Python interpreter*.
+
+1. Unfold *Tools* and click ⋯ on the row *Python interpreter*.
+2. Choose *Use another interpreter here…*.
+3. Enter the path. Start it with `./` for one inside this folder — `./.venv/bin/python`, say. A full path, or a program name such as `python3.12`, works too.
+4. Click *Save*.
+
+![The dialog Python interpreter for garden-planner over the workspace page: the line that Python in this workspace runs with this interpreter while every other workspace keeps its own, the field Interpreter with ./.venv/bin/python typed in, the hint to start with ./ for one inside the folder, and the buttons Cancel and Save.](screenshots/workspace-interpreter.webp)
+
+The row shows the path as you entered it, marked *Only here*, and Snotra checks it at once: *ready* when it starts, *not found* when it does not. A path with `./` may not lead out of the folder; the dialog says so under the field and stays open. To go back to the interpreter of every workspace, choose *As everywhere* in the same menu.
+
+## Choose the model new chats start with
+
+[since 1.41] Under *Working mode*, the row *Default model* shows what a new chat in this workspace starts with. Without a choice here it is the model you chose last, as in every workspace.
+
+1. Click ⋯ on the row *Default model*.
+2. Pick one of the models you set up. The one picked here is checked.
+
+![The area Working mode unfolded: Default mode, Default model marked Only here with gpt-5, and Sandbox. The menu of the row Default model is open above it: gpt-5-mini and gpt-5 from OpenAI, gpt-5 checked and focused, qwen3-coder from LM Studio, and As everywhere — new chats take the model you chose last.](screenshots/workspace-default-model.webp)
+
+A new chat in this workspace now starts with it; a model you choose in the chat still wins. *As everywhere* goes back to the model you chose last. If the model is later removed or no longer set up, the row says *not available*, and new chats take the model you chose last.
 
 With the keyboard: `Tab` to ⋯, `Enter` or `↓` opens the menu, the arrow keys, `Home` and `End` move through it, `Enter` chooses, `Esc` closes it and goes back to the button.
 
@@ -53,7 +81,7 @@ The page shows five areas:
 | **Tools** | The built-in tools by group, the Python interpreter, the [MCP servers](../../customising/mcp-servers/) and the programs with more room in the [sandbox](../../safety/sandbox/). |
 | **Knowledge** | [Skills](../../customising/skills/), [rules](../../customising/rules/), [`AGENTS.md`](../../customising/project-instructions/) and the [memory](../../customising/memory/). |
 | **Connections** | The hosts commands may reach without asking, and whether Snotra may read the chats of other workspaces. |
-| **Working mode** | The [mode](../../safety/choose-a-mode/) new chats in this workspace start with, and whether the sandbox is on. |
+| **Working mode** | The [mode](../../safety/choose-a-mode/) and [since 1.41] the [model](../../chatting/model-and-reasoning/) new chats in this workspace start with, and whether the sandbox is on. |
 
 Every row says where it applies and what state it is in:
 
@@ -70,6 +98,8 @@ Apart from the ⋯ menu, the page only shows. It reads the settings again when y
 
 - **There is no *Workspace page* in the menu.** No folder is open. Open one first.
 - **A program shows *not installed* although it is there.** The allowance names the program by its file. If it was reinstalled somewhere else — another Homebrew prefix, a new version folder — allow it again under *Settings › Tools › Security*.
-- **A row has no ⋯.** Only built-in tool groups, MCP servers and your own and the system skills can differ per workspace. For a program, a host or a folder, choose *This workspace* where you allow it in the settings.
+- **A row has no ⋯.** Only built-in tool groups, MCP servers, your own and the system skills, the folder's rules, memory and `AGENTS.md`, reading other workspaces' chats, the Python interpreter and the default model can differ per workspace. For a program, a host or a folder, choose *This workspace* where you allow it in the settings; a single rules file is switched under *Settings › Knowledge › Rules*.
+- **The Python row says *not found* after you set an interpreter here.** The path does not start. Check it in a terminal — for `./.venv/bin/python`, run it from the folder — or choose *Change the interpreter here…* and correct it.
+- **The model asks to read other workspaces' chats and is told it is switched off.** Reading them is off unless this workspace has *On here only* on the row *Read chats of other workspaces*, or you switched it on for all workspaces under *Settings › Tools › Autonomy*.
 - **The row says *Nothing changed … switching it on was not confirmed*.** You declined the dialog for shell commands or Python. Choose *On here only* again and confirm it.
 - **A line says *Part of this could not be read*.** One of the settings could not be read just then. Open the page again; if it stays, the settings page the rows lead to says more.

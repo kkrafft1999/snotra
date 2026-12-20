@@ -57,7 +57,7 @@ Beide sind gewöhnliche Markdown-Dateien: Du kannst sie in jedem Editor lesen un
 ![Einstellungen › Wissen › Fakten: der Schalter „Snotra darf sich von selbst etwas merken“, das Projektgedächtnis des Ordners gartenplaner in .agents/memory.md mit drei Einträgen — einer als „selbst gemerkt“ markiert —, jeder mit Papierkorb, und die Zahl der genutzten Zeichen.](screenshots/memory-settings.webp)
 
 - Der Papierkorb neben einem Eintrag löscht ihn.
-- *Mitschicken* schaltet eine Ebene ab, ohne sie zu löschen.
+- *Mitschicken* schaltet eine Ebene ab, ohne sie zu löschen. Der Schalter der Projekt-Ebene gilt für jeden Ordner; [seit 1.41] ein Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) einen eigenen Wert festlegen — ⋯ bei *Gedächtnis dieses Ordners*, dann *Hier aus* oder *Nur hier an*. Solange dieser Arbeitsraum offen ist, sagt die Karte es unter dem Schalter, etwa *Hier aus in garden-planner*.
 - ***Snotra darf sich von selbst etwas merken*** — Snotra behält auch von sich aus, was für später wichtig aussieht, immer mit Freigabe und sichtbar im Tool-Protokoll. Schalte es aus, und Snotra merkt sich nur, worum du bittest.
 
 Änderungen in diesem Bereich wirken sofort.

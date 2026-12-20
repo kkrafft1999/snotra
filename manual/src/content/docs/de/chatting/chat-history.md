@@ -71,7 +71,10 @@ Chats aus der Zeit vor Version 1.30 gelten als lokal, wenn das Modell, auf das s
 
 ### Was du brauchst
 
-Nichts einzurichten. `read_chats` ist ab Werk eingeschaltet; du kannst es unter *Einstellungen › Tools › Autonomie* in der Zeile *Sensible Daten lesen* ausschalten.
+[seit 1.41] `read_chats` ist ab Werk aus, weil es über den Arbeitsraum hinausreicht, in dem du bist. Du schaltest es auf einem von zwei Wegen ein:
+
+- **Für einen Arbeitsraum:** auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) unter *Verbindungen* bei *Chats anderer Arbeitsräume lesen* auf ⋯ klicken und *Nur hier an* wählen. Jeder andere Arbeitsraum bleibt zu.
+- **Für alle Arbeitsräume:** unter *Einstellungen › Tools › Autonomie* in der Zeile *Sensible Daten lesen*. Ein Arbeitsraum kann es trotzdem mit *Hier aus* weglassen.
 
 ### Was passiert
 

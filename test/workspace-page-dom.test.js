@@ -87,7 +87,7 @@ function sources(patch = {}) {
   };
 }
 
-async function setup(t, { data = sources(), locale = 'en', withPage = true, setScope = null } = {}) {
+async function setup(t, { data = sources(), locale = 'en', withPage = true, setScope = null, setSetting = null } = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const { setLocale } = await importRenderer('i18n.js');
@@ -129,6 +129,12 @@ async function setup(t, { data = sources(), locale = 'en', withPage = true, setS
       calls.push(['setScope', request]);
       return setScope ? setScope(request, { setData: (next) => { current = next; } }) : { ok: true, root: request.root };
     },
+    // The workspace's own values (#1582).
+    setWorkspaceSetting: async (request) => {
+      calls.push(['setSetting', request]);
+      return setSetting ? setSetting(request, { setData: (next) => { current = next; } }) : { ok: true, root: request.root, settings: null };
+    },
+    getLLMState: async () => current.llm || null,
   };
   const page = withPage
     ? createWorkspacePage({ api, getRoot: () => appStore.rootPath, getHomeDir: () => '/Users/u', openSettings: (request) => settings.push(request) })
@@ -531,7 +537,7 @@ async function openScopedPage(t, options = {}) {
 }
 
 const menuButtonOf = (s, id) => s.row(id).querySelector('.ws-row__menu-btn');
-const menuItemsOf = (s, id) => [...s.row(id).querySelectorAll('.ws-menu [role="menuitem"]')];
+const menuItemsOf = (s, id) => [...s.row(id).querySelectorAll('.ws-menu [role^="menuitem"]')];
 const key = (s, target, name) => {
   target.dispatchEvent(new s.dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
 };
@@ -702,4 +708,301 @@ test('the German menu says "Hier aus", "Nur hier an" and "Wie überall" (#1581)'
   menuButtonOf(s, 'tools:web').click();
   assert.equal(menuItemsOf(s, 'tools:web')[0].querySelector('.ws-menu__label').textContent, 'Wie überall');
   assert.equal(menuButtonOf(s, 'tools:web').getAttribute('aria-label'), 'Wo Web gilt: Hier aus');
+});
+
+// ── The workspace's own values (#1582): knowledge, interpreter, model, read_chats ──
+
+function settingSources({ knowledge = {}, python = {}, model = {}, readChats = 'off' } = {}) {
+  const base = sources();
+  const readChatsTool = {
+    off: { on: false, reason: 'switchedOff', scope: 'off' },
+    here: { on: true, reason: null, scope: 'here' },
+  }[readChats];
+  return sources({
+    config: {
+      ...base.config,
+      tools: [
+        { name: 'read_file', group: 'read', on: true, reason: null, setup: null, scope: 'everywhere' },
+        { name: 'read_chats', group: 'read', setup: null, otherWorkspaces: true, ...readChatsTool },
+        { name: 'run_python', group: 'exec', on: true, reason: null, setup: null, scope: 'everywhere', execution: 'python' },
+      ],
+      workspaceSettings: {
+        root: ROOT,
+        knowledge: {},
+        pythonInterpreter: { base: '', workspace: null, effective: '', source: 'base', ...python },
+        defaultModel: { base: 'p-gpt', workspace: null, workspaceUsable: null, effective: 'p-gpt', ...model },
+        readChats: { base: false, workspace: readChats === 'here' ? 'here' : null, effective: readChats === 'here' },
+      },
+    },
+    knowledge: {
+      rules: [
+        { level: 'workspace', enabled: true, enabledHere: true, workspace: null, available: true, dir: '.agents/rules/', files: [{ name: 'frontend', description: 'Frontend conventions', on: true }], ...knowledge.rules },
+        { level: 'user', enabled: true, enabledHere: true, available: true, files: [{ name: 'writing', description: 'How I write', on: true }] },
+      ],
+      agents: { enabled: true, enabledHere: true, workspace: null, files: [{ source: 'workspace-agents', path: 'AGENTS.md', inFolder: true }], ...knowledge.agents },
+    },
+    memory: {
+      available: true,
+      scopes: [
+        { scope: 'workspace', path: '/x/.agents/memory.md', enabled: true, enabledHere: true, workspace: null, entries: [{}], ...knowledge.memory },
+        { scope: 'user', path: '~/.snotra/memory.md', enabled: true, entries: [] },
+      ],
+    },
+    python: { available: true, found: true, enabled: true, command: 'python3', version: 'Python 3.12.4', source: 'auto', ...(python.state || {}) },
+    llm: {
+      providers: [{ id: 'openai', name: 'OpenAI' }, { id: 'ollama', name: 'Ollama' }],
+      presets: [
+        { id: 'p-gpt', providerId: 'openai', model: 'gpt-5.2', entryName: 'OpenAI', configured: true, menuVisible: true },
+        { id: 'p-qwen', providerId: 'ollama', model: 'qwen3:32b', entryName: 'Ollama', configured: true, menuVisible: true },
+        { id: 'p-hidden', providerId: 'ollama', model: 'llama4', entryName: 'Ollama', configured: true, menuVisible: false },
+        { id: 'p-unset', providerId: 'openai', model: 'o5', entryName: 'OpenAI', configured: false, menuVisible: true },
+      ],
+    },
+  });
+}
+
+async function openSettingsPage(t, { data = settingSources(), ...options } = {}) {
+  const s = await setup(t, { data, ...options });
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  for (const id of ['knowledge', 'connections', 'mode']) {
+    s.area(id).querySelector('h3 > button.ws-area__toggle').click();
+    await s.settle();
+  }
+  return s;
+}
+
+const choicesOf = (s, id) => {
+  menuButtonOf(s, id).click();
+  const out = menuItemsOf(s, id).map((item) => item.dataset.choice);
+  menuButtonOf(s, id).click();
+  return out;
+};
+const UNKNOWN_ROOT = 'Snotra does not know this workspace. Open it once, then try again.';
+const lastSetting = (s) => s.calls.filter(([kind]) => kind === 'setSetting').at(-1)?.[1];
+
+test('the folder\'s rules, AGENTS.md and memory get the row menu: Off here, On here only, As everywhere (#1582)', async (t) => {
+  const data = settingSources({
+    knowledge: {
+      agents: { enabledHere: false, workspace: false, files: [] },
+      memory: { enabled: false, enabledHere: false, workspace: null },
+    },
+  });
+  const s = await openSettingsPage(t, { data });
+  const chip = (id) => text(s.row(id).querySelector('.ws-scope'));
+
+  assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__name')), 'Rules of this folder');
+  assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__desc')), '1 rule in .agents/rules/');
+  assert.equal(chip('rules:workspace'), 'Only here');
+  assert.deepEqual(choicesOf(s, 'rules:workspace'), ['offHere'], 'on in the base kit');
+  assert.equal(Boolean(menuButtonOf(s, 'rule:workspace:frontend')), false, 'a single rule keeps its switch in the settings');
+
+  assert.equal(chip('agents'), 'Off here');
+  assert.equal(text(s.row('agents').querySelector('.ws-row__desc')), 'Switched off in this workspace');
+  assert.equal(text(s.row('agents').querySelector('.ws-state')), 'off');
+  assert.deepEqual(choicesOf(s, 'agents'), ['inherit']);
+  menuButtonOf(s, 'agents').click();
+  const back = menuItemsOf(s, 'agents')[0];
+  assert.equal(s.document.getElementById(back.getAttribute('aria-describedby')).textContent, 'Switch it back on, as in every other workspace.');
+  menuButtonOf(s, 'agents').click();
+
+  assert.equal(text(s.row('memory:workspace').querySelector('.ws-state')), 'off');
+  assert.deepEqual(choicesOf(s, 'memory:workspace'), ['here'], 'off in the base kit');
+  assert.equal(Boolean(menuButtonOf(s, 'memory:user')), false, 'your memory is the same everywhere');
+  // The knowledge summary counts rules, not the folder's switch.
+  assert.match(text(s.area('knowledge').querySelector('.ws-area__summary')), /1 rule|2 rules/);
+});
+
+test('a knowledge choice calls setWorkspaceSetting with the key and the value; the page reads again (#1582)', async (t) => {
+  let data = settingSources();
+  const s = await openSettingsPage(t, {
+    data,
+    setSetting: (request, { setData }) => {
+      if (request.key === 'rulesWorkspaceEnabled') {
+        data = settingSources({ knowledge: { rules: { enabledHere: false, workspace: false } } });
+        setData(data);
+      }
+      return { ok: true, root: request.root };
+    },
+  });
+  const pick = async (id, choice) => {
+    menuButtonOf(s, id).focus();
+    menuButtonOf(s, id).click();
+    menuItemsOf(s, id).find((item) => item.dataset.choice === choice).click();
+    await s.settle();
+    return lastSetting(s);
+  };
+  assert.deepEqual(await pick('rules:workspace', 'offHere'), { root: ROOT, key: 'rulesWorkspaceEnabled', value: false });
+  assert.equal(text(s.row('rules:workspace').querySelector('.ws-scope')), 'Off here');
+  assert.equal(text(s.row('rule:workspace:frontend').querySelector('.ws-state')), 'off', 'its files are off here too');
+  assert.equal(s.document.activeElement === menuButtonOf(s, 'rules:workspace'), true, 'the keyboard is back on the button');
+  assert.deepEqual(await pick('rules:workspace', 'inherit'), { root: ROOT, key: 'rulesWorkspaceEnabled', value: null });
+  assert.deepEqual(await pick('agents:workspace-agents', 'offHere'), { root: ROOT, key: 'projectInstructionsEnabled', value: false });
+  assert.deepEqual(await pick('memory:workspace', 'offHere'), { root: ROOT, key: 'memoryWorkspaceEnabled', value: false });
+});
+
+test('an error from main is said under the row (#1582)', async (t) => {
+  const s = await openSettingsPage(t, { setSetting: () => ({ ok: false, error: { key: 'settings.error.workspaceScope.unknownRoot' } }) });
+  menuButtonOf(s, 'memory:workspace').click();
+  menuItemsOf(s, 'memory:workspace')[0].click();
+  await s.settle();
+  assert.notEqual(text(s.row('memory:workspace').querySelector('.ws-row__note')), '');
+});
+
+test('the Python row shows the interpreter set here and offers another one through a dialog (#1582)', async (t) => {
+  const data = settingSources({
+    python: { base: '/usr/bin/python3', workspace: './.venv/bin/python', effective: `${ROOT}/.venv/bin/python`, source: 'workspace', state: { command: `${ROOT}/.venv/bin/python`, source: 'workspace' } },
+  });
+  const s = await openSettingsPage(t, { data });
+  const py = s.row('python');
+  assert.equal(text(py.querySelector('.ws-row__desc')), './.venv/bin/python · Python 3.12.4');
+  assert.equal(py.querySelector('.ws-row__desc').title, `${ROOT}/.venv/bin/python`, 'the whole path in the tooltip');
+  assert.equal(text(py.querySelector('.ws-scope')), 'Only here');
+  assert.deepEqual(choicesOf(s, 'python'), ['interpreter', 'inherit']);
+  menuButtonOf(s, 'python').click();
+  const labels = menuItemsOf(s, 'python').map((item) => item.querySelector('.ws-menu__label').textContent);
+  assert.deepEqual(labels, ['Change the interpreter here…', 'As everywhere']);
+  assert.equal(menuItemsOf(s, 'python')[1].querySelector('.ws-menu__desc').textContent, 'Use /usr/bin/python3 again, as in every other workspace.');
+  menuItemsOf(s, 'python')[1].click();
+  await s.settle();
+  assert.deepEqual(lastSetting(s), { root: ROOT, key: 'pythonInterpreterPath', value: null });
+});
+
+test('the interpreter dialog: inline errors, Escape returns the focus, Save stores the path (#1582)', async (t) => {
+  let answer = { ok: false, error: { key: 'settings.error.workspaceScope.unknownRoot' } };
+  const s = await openSettingsPage(t, { setSetting: () => answer });
+  assert.equal(text(s.row('python').querySelector('.ws-scope')), 'Everywhere');
+  assert.deepEqual(choicesOf(s, 'python'), ['interpreter'], 'nothing set here: no way back to offer');
+  const open = () => {
+    menuButtonOf(s, 'python').focus();
+    menuButtonOf(s, 'python').click();
+    menuItemsOf(s, 'python')[0].click();
+    return s.document.querySelector('.ws-interpreter-modal [role="dialog"]');
+  };
+  let dialog = open();
+  assert.equal(Boolean(dialog), true);
+  assert.equal(dialog.getAttribute('aria-modal'), 'true');
+  assert.equal(s.document.getElementById(dialog.getAttribute('aria-labelledby')).textContent, 'Python interpreter for customer-portal');
+  const input = dialog.querySelector('input');
+  assert.equal(s.document.activeElement === input, true, 'the field takes the focus');
+  assert.match(text(dialog), /Start with \.\/ for one inside this folder, such as \.\/\.venv\/bin\/python/);
+  key(s, input, 'Escape');
+  assert.equal(Boolean(s.document.querySelector('.ws-interpreter-modal')), false, 'Escape closes it');
+  assert.equal(s.document.activeElement === menuButtonOf(s, 'python'), true, 'and hands the focus back');
+
+  dialog = open();
+  const field = dialog.querySelector('input');
+  const submit = () => dialog.querySelector('button[type="submit"]').click();
+  const error = () => text(dialog.querySelector('.ws-interpreter-dialog__error'));
+  submit();
+  await s.settle();
+  assert.match(error(), /^Enter a path/);
+  field.value = './../outside/python';
+  submit();
+  await s.settle();
+  assert.equal(error(), 'A path starting with ./ has to point to a file inside this workspace\'s folder.');
+  assert.equal(field.getAttribute('aria-invalid'), 'true');
+  assert.equal(lastSetting(s), undefined, 'caught before asking main');
+
+  field.value = 'venv/bin/python';
+  submit();
+  await s.settle();
+  assert.match(error(), /^Enter the interpreter as a full path/, 'relative without ./');
+  field.value = '/opt/py/bin/python';
+  field.dispatchEvent(new s.dom.window.Event('input', { bubbles: true }));
+  assert.equal(error(), '', 'typing clears it');
+  submit();
+  await s.settle();
+  assert.deepEqual(lastSetting(s), { root: ROOT, key: 'pythonInterpreterPath', value: '/opt/py/bin/python' });
+  assert.equal(error(), UNKNOWN_ROOT, 'main\'s refusal, in the dialog');
+  assert.equal(Boolean(s.document.querySelector('.ws-interpreter-modal')), true, 'still open');
+
+  answer = { ok: true, root: ROOT };
+  field.value = './.venv/bin/python';
+  submit();
+  await s.settle();
+  assert.deepEqual(lastSetting(s), { root: ROOT, key: 'pythonInterpreterPath', value: './.venv/bin/python' });
+  assert.equal(Boolean(s.document.querySelector('.ws-interpreter-modal')), false, 'closed after it went through');
+  assert.equal(s.document.activeElement === menuButtonOf(s, 'python'), true, 'focus back on the row');
+});
+
+test('an interpreter set here that cannot be started says so in the row (#1582)', async (t) => {
+  const data = settingSources({
+    python: { workspace: './.venv/bin/python', source: 'workspace', state: { found: false, command: `${ROOT}/.venv/bin/python`, source: 'workspace', version: '' } },
+  });
+  const s = await openSettingsPage(t, { data });
+  assert.equal(text(s.row('python').querySelector('.ws-state')), 'not found');
+  assert.equal(text(s.row('python').querySelector('.ws-row__desc')), './.venv/bin/python cannot be started');
+});
+
+test('the default model: last choice as everywhere, the models to pick from, and a default that is gone (#1582)', async (t) => {
+  const s = await openSettingsPage(t);
+  const model = () => s.row('model');
+  assert.equal(text(model().querySelector('.ws-row__name')), 'Default model');
+  assert.equal(text(model().querySelector('.ws-state')), 'gpt-5.2');
+  assert.equal(text(model().querySelector('.ws-scope')), 'Everywhere');
+  assert.equal(text(model().querySelector('.ws-row__desc')), 'The model you chose last, as everywhere');
+  const order = [...s.area('mode').querySelectorAll('.ws-row')].map((node) => node.dataset.row);
+  assert.deepEqual(order.slice(0, 2), ['mode', 'model'], 'next to the mode a new chat starts in');
+
+  menuButtonOf(s, 'model').click();
+  const items = menuItemsOf(s, 'model');
+  assert.deepEqual(items.map((item) => item.dataset.choice), ['model:p-gpt', 'model:p-qwen'], 'set up and in the menu only');
+  assert.equal(items.every((item) => item.getAttribute('role') === 'menuitemradio'), true);
+  assert.equal(items.every((item) => item.getAttribute('aria-checked') === 'false'), true, 'none set here');
+  assert.equal(items[1].querySelector('.ws-menu__desc').textContent, 'Ollama');
+  items[1].click();
+  await s.settle();
+  assert.deepEqual(lastSetting(s), { root: ROOT, key: 'defaultPresetId', value: 'p-qwen' });
+});
+
+test('a default model set here is checked, offers As everywhere, and one no longer set up shows its state in words (#1582)', async (t) => {
+  let s = await openSettingsPage(t, { data: settingSources({ model: { workspace: 'p-hidden', workspaceUsable: true, effective: 'p-hidden' } }) });
+  assert.equal(text(s.row('model').querySelector('.ws-state')), 'llama4');
+  assert.equal(text(s.row('model').querySelector('.ws-scope')), 'Only here');
+  menuButtonOf(s, 'model').click();
+  const items = menuItemsOf(s, 'model');
+  assert.deepEqual(items.map((item) => item.dataset.choice), ['model:p-gpt', 'model:p-qwen', 'model:p-hidden', 'inherit'], 'the one in use is offered even when hidden');
+  assert.equal(items[2].getAttribute('aria-checked'), 'true');
+  assert.equal(s.document.activeElement === items[2], true, 'the keyboard starts on the one picked');
+  items[3].click();
+  await s.settle();
+  assert.deepEqual(lastSetting(s), { root: ROOT, key: 'defaultPresetId', value: null });
+  t.diagnostic('gone');
+  s.dom.cleanup();
+
+  s = await openSettingsPage(t, { data: settingSources({ model: { workspace: 'p-unset', workspaceUsable: false, effective: 'p-gpt' } }) });
+  const row = s.row('model');
+  assert.equal(row.dataset.state, 'attention');
+  assert.equal(text(row.querySelector('.ws-state')), 'not available');
+  assert.equal(text(row.querySelector('.ws-row__desc')), 'o5 is no longer set up — new chats take the model you chose last');
+});
+
+test('reading other workspaces\' chats is off until set here, and its menu switches it on for this workspace (#1582)', async (t) => {
+  const s = await openSettingsPage(t);
+  const row = s.row('read-chats');
+  assert.equal(text(row.querySelector('.ws-state')), 'off');
+  assert.equal(text(row.querySelector('.ws-row__desc')), 'Off: no chat of another workspace is read from here');
+  assert.deepEqual(choicesOf(s, 'read-chats'), ['here']);
+  menuButtonOf(s, 'read-chats').click();
+  menuItemsOf(s, 'read-chats')[0].click();
+  await s.settle();
+  assert.deepEqual(s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1], { root: ROOT, kind: 'tools', names: ['read_chats'], scope: 'here' });
+
+  s.setData(settingSources({ readChats: 'here' }));
+  for (const fn of s.listeners.permissions) fn();
+  await s.settle();
+  assert.equal(text(s.row('read-chats').querySelector('.ws-scope')), 'Only here');
+  assert.deepEqual(choicesOf(s, 'read-chats'), ['inherit']);
+});
+
+test('the German page: Standardmodell, Regeln dieses Ordners, a different interpreter (#1582)', async (t) => {
+  const s = await openSettingsPage(t, { locale: 'de' });
+  assert.equal(text(s.row('model').querySelector('.ws-row__name')), 'Standardmodell');
+  assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__name')), 'Regeln dieses Ordners');
+  menuButtonOf(s, 'python').click();
+  assert.equal(menuItemsOf(s, 'python')[0].querySelector('.ws-menu__label').textContent, 'Hier einen anderen Interpreter nutzen …');
+  menuButtonOf(s, 'rules:workspace').click();
+  assert.equal(menuItemsOf(s, 'rules:workspace')[0].querySelector('.ws-menu__label').textContent, 'Hier aus');
 });

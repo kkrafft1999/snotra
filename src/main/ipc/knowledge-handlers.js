@@ -14,6 +14,7 @@
 
 const { createSettingsError } = require('../../shared/contracts/settings');
 const { createMessage } = require('../../shared/contracts/message');
+const { withWorkspaceKnowledge, workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
 const {
   RULE_LEVELS,
   RULE_SOURCES,
@@ -73,10 +74,17 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
 
   async function buildState() {
     const workspaceRoot = getActiveWorkspaceRoot();
-    const prefs = await uiPrefsStore.readUIPrefs();
+    // `enabled` is the base kit's switch, which Settings › Knowledge flips;
+    // what applies in the open folder (#1582) decides what counts and is
+    // reported as `enabledHere`, the folder's own value as `workspace`.
+    const base = await uiPrefsStore.readUIPrefs();
+    const prefs = withWorkspaceKnowledge(base, workspaceRoot);
+    const own = /** @type {Record<string, unknown>} */ (workspaceSettingsFor(base.workspaceScopes, workspaceRoot));
+    const ownValue = (/** @type {string} */ key) => (typeof own[key] === 'boolean' ? own[key] : null);
     const listing = await rules.load({ workspaceRoot });
     const switchedOff = new Set(Array.isArray(prefs.disabledRules) ? prefs.disabledRules : []);
     const levelOn = (/** @type {string} */ level) => (level === RULE_LEVELS.WORKSPACE ? prefs.rulesWorkspaceEnabled !== false : prefs.rulesUserEnabled !== false);
+    const levelOnInBaseKit = (/** @type {string} */ level) => (level === RULE_LEVELS.WORKSPACE ? base.rulesWorkspaceEnabled !== false : base.rulesUserEnabled !== false);
     const usable = listing.files.filter((/** @type {any} */ file) => !file.shadowed && levelOn(file.level) && !switchedOff.has(ruleSwitchKey(file, workspaceRoot)));
 
     const agentsFiles = prefs.projectInstructionsEnabled === false ? [] : await projectInstructions.load({ workspaceRoot });
@@ -97,7 +105,9 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
       const sources = level === RULE_LEVELS.WORKSPACE ? [RULE_SOURCES.WORKSPACE] : [RULE_SOURCES.USER_SNOTRA, RULE_SOURCES.USER_AGENTS];
       return {
         level,
-        enabled: levelOn(level),
+        enabled: levelOnInBaseKit(level),
+        enabledHere: levelOn(level),
+        ...(level === RULE_LEVELS.WORKSPACE ? { workspace: ownValue('rulesWorkspaceEnabled') } : {}),
         available: level === RULE_LEVELS.USER || Boolean(workspaceRoot),
         dir: RULE_SOURCE_PATHS[sources[0]],
         files: listing.files.filter((/** @type {any} */ file) => file.level === level).map((/** @type {any} */ file) => {
@@ -156,7 +166,9 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
       workspaceRoot,
       rules: levels,
       agents: {
-        enabled: prefs.projectInstructionsEnabled !== false,
+        enabled: base.projectInstructionsEnabled !== false,
+        enabledHere: prefs.projectInstructionsEnabled !== false,
+        workspace: ownValue('projectInstructionsEnabled'),
         files: agentsFiles.map((/** @type {any} */ file) => ({
           source: file.source,
           path: PROJECT_INSTRUCTION_SOURCE_PATHS[file.source],

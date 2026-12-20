@@ -11,10 +11,11 @@
  * @param {Pick<ReturnType<typeof import('../../application/chat/chat-configuration-service').createChatConfigurationService>, 'describe'>} deps.chatConfiguration
  * @param {() => string|null} [deps.getActiveWorkspaceRoot]
  * @param {() => Promise<unknown>} [deps.getChatOverrides]  what the open chat switched on a card
+ * @param {(root: string|null) => Promise<unknown>} [deps.describeWorkspaceSettings]  the workspace's four values (#1582)
  * @param {Record<string, string>} deps.REQ
  */
 function registerChatConfigurationHandlers({
-  ipcMain, chatConfiguration, getActiveWorkspaceRoot, getChatOverrides = async () => null, REQ,
+  ipcMain, chatConfiguration, getActiveWorkspaceRoot, getChatOverrides = async () => null, describeWorkspaceSettings = async () => null, REQ,
 }) {
   ipcMain.handle(REQ.CHAT_GET_CONFIGURATION, async (_event, request) => {
     const invoked = Array.isArray(request?.invokedSkills) ? request.invokedSkills : [];
@@ -28,13 +29,25 @@ function registerChatConfigurationHandlers({
     } catch {
       overrides = null;
     }
-    return chatConfiguration.describe({
-      workspaceRoot: typeof getActiveWorkspaceRoot === 'function' ? getActiveWorkspaceRoot() : null,
+    const workspaceRoot = typeof getActiveWorkspaceRoot === 'function' ? getActiveWorkspaceRoot() : null;
+    const config = await chatConfiguration.describe({
+      workspaceRoot,
       chatSkillNames: invoked,
       // What this chat switched on a card (#774) comes from main, never from
       // the renderer.
       overrides,
     });
+    if (!settingsOnly || !workspaceRoot) return config;
+    // The workspace page also shows the four values a workspace sets for
+    // itself (#1582): base kit, its own, and what applies.
+    let workspaceSettings = null;
+    try {
+      workspaceSettings = await describeWorkspaceSettings(workspaceRoot);
+    } catch {
+      // The page shows the rest; the four values are drawn as unknown.
+      workspaceSettings = null;
+    }
+    return { ...config, workspaceSettings };
   });
 }
 

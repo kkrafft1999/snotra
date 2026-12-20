@@ -2454,3 +2454,23 @@ test('a skill the open Arbeitsraum leaves out or adds says so under its tick (#1
   assert.equal(box('meeting-protocol').checked, true, 'the tick stays the base kit');
   assert.equal(box('mr-review').checked, false);
 });
+
+test('Settings › Tools › Setup says when the open Arbeitsraum runs Python with an interpreter of its own (#1582)', async (t) => {
+  const { dom, appStore } = await mountSettings({
+    getPythonState: async () => ({
+      available: true, found: true, enabled: true, source: 'workspace',
+      command: '/Users/u/kundenportal/.venv/bin/python', version: 'Python 3.12.4', pathSource: 'system',
+    }),
+  });
+  t.after(dom.cleanup);
+  appStore.rootPath = '/Users/u/kundenportal';
+  t.after(() => { appStore.rootPath = null; });
+  await dom.reopenSettings();
+  const python = dom.document.getElementById('settings-python-status');
+  await until(() => python.textContent, 'the status line');
+  assert.match(python.textContent, /^Eigener Interpreter dieses Arbeitsraums: \/Users\/u\/kundenportal\/\.venv\/bin\/python/);
+  const field = dom.document.getElementById('input-python-interpreter');
+  const hint = dom.document.getElementById(field.getAttribute('aria-describedby'));
+  assert.equal(hint?.textContent, 'kundenportal nutzt einen eigenen Interpreter: /Users/u/kundenportal/.venv/bin/python');
+  assert.match(hint.title, /egal was in diesem Feld steht/);
+});

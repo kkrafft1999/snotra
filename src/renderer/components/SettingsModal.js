@@ -17,7 +17,8 @@ import { initRemoteAccessSettings, initRemoteSectionVisibility } from './RemoteA
 import { initModelNameCombobox } from './ModelNameCombobox.js';
 import { initChatGptAccountRow } from './ChatGptAccountRow.js';
 import { accountName } from '../file-views/comment-author.js';
-import { NO_SCOPE_HINTS, readWorkspaceScopeHints, scopeHintElement } from '../utils/workspace-scope-hints.js';
+import { NO_SCOPE_HINTS, interpreterHintElement, readWorkspaceScopeHints, scopeHintElement } from '../utils/workspace-scope-hints.js';
+import { basenameOf } from '../utils/nativePath.js';
 
 /**
  * Sections that take effect **at once** rather than on Apply: permissions
@@ -1799,11 +1800,16 @@ export function initSettingsModal(deps) {
     }
     if (!state.found) {
       const reason = state.error ? ` (${tMessage(state.error)})` : '';
+      if (state.source === 'workspace') {
+        return { text: t('settings.python.status.workspaceStartFailed', { reason }), isError: true };
+      }
       return state.source === 'override'
         ? { text: t('settings.python.status.startFailed', { reason }), isError: true }
         : { text: t('settings.python.status.notFound', { reason }), isError: true };
     }
-    const wo = t(state.source === 'override' ? 'settings.python.status.custom' : 'settings.python.status.found');
+    // The check runs for the open folder, which can have an interpreter of its own (#1582).
+    const wo = t(state.source === 'workspace' ? 'settings.python.status.workspace'
+      : state.source === 'override' ? 'settings.python.status.custom' : 'settings.python.status.found');
     const version = state.version ? ` — ${state.version}` : '';
     // Woher der PATH kam, gehoert sichtbar dazu (Issue #111): aus dem Finder
     // gestartet faende die App sonst still einen anderen Python als im
@@ -1833,8 +1839,30 @@ export function initSettingsModal(deps) {
     }
     pythonReady = state?.found === true && state?.enabled === true;
     setPythonStatus(describePythonState(state));
+    showInterpreterHint(state);
     pythonSandboxState = state?.sandbox || null;
     syncExecutionTools();
+  }
+
+  /**
+   * The field holds the base kit's interpreter; the open workspace may run
+   * Python with one of its own (#1582). Said under the field, as the other
+   * places say where a workspace differs.
+   */
+  function showInterpreterHint(state) {
+    const group = inputPythonInterpreter?.closest('.modal-field-group');
+    if (!group) return;
+    group.querySelector('.settings-scope-hint--interpreter')?.remove();
+    const root = appStore.rootPath || null;
+    if (state?.source !== 'workspace' || !root || !state.command) {
+      inputPythonInterpreter.removeAttribute('aria-describedby');
+      return;
+    }
+    const hint = interpreterHintElement(basenameOf(root) || root, state.command);
+    if (!hint) return;
+    hint.id = 'settings-python-interpreter-scope';
+    group.append(hint);
+    inputPythonInterpreter.setAttribute('aria-describedby', hint.id);
   }
 
   /** Both isolation lines; a workspace without sandbox says so in each (#357). */

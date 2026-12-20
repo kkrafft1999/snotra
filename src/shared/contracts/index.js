@@ -152,7 +152,17 @@ const {
   toolScope,
   mcpServerScope,
   skillScope,
+  CONNECTION_TOOLS,
 } = require('./workspace-scopes');
+const {
+  WORKSPACE_KNOWLEDGE_KEYS,
+  WORKSPACE_SETTING_KEYS,
+  INTERPRETER_PATH_PROBLEMS,
+  interpreterPathProblem,
+  normalizeWorkspaceSettingRequest,
+  workspaceSettingsFor,
+  effectiveKnowledgeSwitch,
+} = require('./workspace-settings');
 const {
   CHAT_ACTIVATION,
   CHAT_TITLE_MAX_LENGTH,
@@ -435,6 +445,15 @@ module.exports = {
   toolScope,
   mcpServerScope,
   skillScope,
+  CONNECTION_TOOLS,
+  // The workspace's own values: knowledge, interpreter, default model (#1582).
+  WORKSPACE_KNOWLEDGE_KEYS,
+  WORKSPACE_SETTING_KEYS,
+  INTERPRETER_PATH_PROBLEMS,
+  interpreterPathProblem,
+  normalizeWorkspaceSettingRequest,
+  workspaceSettingsFor,
+  effectiveKnowledgeSwitch,
   createMessage,
   isMessage,
   CHAT_ERROR_CODES,

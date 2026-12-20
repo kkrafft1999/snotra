@@ -614,7 +614,7 @@ async function offerUpdate(app, page, overrides = {}) {
  * workspace, one for every workspace, one that is gone from this computer,
  * a host kept open here, and the image tools left out of this workspace.
  */
-async function openDemoWorkspacePage(app, page) {
+async function openDemoWorkspacePage(app, page, { prepare = null } = {}) {
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBox = async () => ({ response: 0 });
   });
@@ -640,6 +640,8 @@ async function openDemoWorkspacePage(app, page) {
     const answer = await call('setWorkspaceScope', { root: overview.activeRoot, kind: 'tools', names: images, scope: 'offHere' });
     if (!answer?.ok) throw new Error(`the image tools could not be left out: ${JSON.stringify(answer)}`);
   }
+  // What a motif sets for this workspace on top (#1582), before the page reads it.
+  if (prepare) await prepare({ call, root: overview.activeRoot });
   await page.click('#btn-chat-workspace');
   await poll(() => page.evaluate(() => document.querySelectorAll('.ws-gap').length === 1
     && Boolean(document.querySelector('.ws-row[data-row^="program-here"]'))
@@ -1289,6 +1291,63 @@ const MOTIFS = {
         const menu = document.querySelector('.ws-menu').getBoundingClientRect();
         const top = area.top - 12;
         const bottom = Math.max(menu.bottom, document.querySelector('.ws-row[data-row="tools:image"]').getBoundingClientRect().bottom) + 16;
+        return { x: area.left - 12, y: top, width: area.width + 24, height: bottom - top };
+      });
+    },
+  },
+
+  /**
+   * *Use another interpreter here…* on the workspace page (#1582): the
+   * dialog with a path inside the folder typed in, over the page.
+   */
+  'workspace-interpreter': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    async setUp({ app, page }) {
+      await openDemoWorkspacePage(app, page);
+      await page.click('.ws-row[data-row="python"] .ws-row__menu-btn');
+      await page.click('.ws-row[data-row="python"] .ws-menu [data-choice="interpreter"]');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-interpreter-dialog input'))), { what: 'the interpreter dialog' });
+      await page.keyboard.type('./.venv/bin/python');
+      await page.mouse.move(0, 0);
+      await pause(200);
+      return page.evaluate(() => {
+        const box = document.querySelector('.ws-interpreter-dialog').getBoundingClientRect();
+        return { x: box.left - 32, y: box.top - 32, width: box.width + 64, height: box.height + 64 };
+      });
+    },
+  },
+
+  /**
+   * The default model of a workspace (#1582): *Working mode* unfolded, the
+   * workspace starting new chats with gpt-5, its menu open with the models
+   * that are set up and *As everywhere*, the keyboard on the one picked.
+   */
+  'workspace-default-model': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    configure: threeModels,
+    async setUp({ app, page, config }) {
+      // The OpenAI entries count as set up with a key; nothing is sent to OpenAI.
+      await storeOpenAiKey(page, config);
+      await openDemoWorkspacePage(app, page, {
+        prepare: async ({ call, root }) => {
+          const answer = await call('setWorkspaceSetting', { root, key: 'defaultPresetId', value: 'gpt-5' });
+          if (!answer?.ok) throw new Error(`the default model could not be set: ${JSON.stringify(answer)}`);
+        },
+      });
+      await page.click('.ws-area[data-area="tools"] .ws-area__toggle');
+      await page.click('.ws-area[data-area="mode"] .ws-area__toggle');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="model"] .ws-row__menu-btn'))), { what: 'the default model row' });
+      await page.focus('.ws-row[data-row="model"] .ws-row__menu-btn');
+      await page.keyboard.press('Enter');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="model"] .ws-menu'))), { what: 'the model menu open' });
+      await page.mouse.move(0, 0);
+      await pause(200);
+      return page.evaluate(() => {
+        const area = document.querySelector('.ws-area[data-area="mode"]').getBoundingClientRect();
+        const menu = document.querySelector('.ws-row[data-row="model"] .ws-menu').getBoundingClientRect();
+        // Near the end of the page the menu opens upwards, over the rows above.
+        const top = Math.min(area.top, menu.top) - 12;
+        const bottom = Math.max(menu.bottom, area.bottom) + 16;
         return { x: area.left - 12, y: top, width: area.width + 24, height: bottom - top };
       });
     },

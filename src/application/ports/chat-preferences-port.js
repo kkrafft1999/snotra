@@ -20,7 +20,9 @@
  * @property {string[]} [disabledRules]  rules files switched off one by one, by `ruleSwitchKey` (#1275)
  * @property {string} [delegatePresetId]  the model entry delegated tasks run on; unset means the chat's (#1477)
  * @property {boolean} [delegateModelChoice]  true lets the chat's model name another entry per task (#1477)
- * @property {Record<string, any>} [workspaceScopes]  tools, MCP servers and skills per workspace root (#1581)
+ * @property {Record<string, any>} [workspaceScopes]  tools, MCP servers and skills per workspace root (#1581),
+ *   and each root's own `settings` (#1582). The three folder-level knowledge switches above are the
+ *   base kit; a run reads them through `withWorkspaceKnowledge` for its own folder.
  * @property {boolean} [shellExecutionEnabled]  the global switch of `shell_execute` (#102); the base kit for #1581
  * @property {boolean} [pythonExecutionEnabled]  the global switch of `run_python` (#86); the base kit for #1581
  * @property {Array<{ id: string, enabled: boolean }>} [mcpServers]  the saved MCP servers and their

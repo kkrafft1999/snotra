@@ -258,6 +258,35 @@ function normalizeDisabledTools(raw) {
   return out;
 }
 
+/**
+ * Tools that came after their users and start off in the base kit (#1582):
+ * `read_chats` reads every folder's chats (#1569) and became a workspace's
+ * *Connection* — off unless a workspace has it or the user switches it on
+ * again in the base kit. For everyone, existing installations included.
+ */
+const DEFAULT_OFF_TOOLS = Object.freeze(['read_chats']);
+
+/**
+ * The switched-off tools with the default-off ones put in, once each
+ * (#1582). `toolDefaultsApplied` remembers which were put in, so a tool the
+ * user switches back on in the base kit stays on, and nothing a user
+ * switched off comes back on — it only ever adds to the list.
+ *
+ * @param {unknown} rawDisabled
+ * @param {unknown} rawApplied
+ * @returns {{ disabledTools: string[], toolDefaultsApplied: string[] }}
+ */
+function applyDefaultOffTools(rawDisabled, rawApplied) {
+  const disabledTools = normalizeDisabledTools(rawDisabled) || [];
+  const toolDefaultsApplied = (normalizeDisabledTools(rawApplied) || []).filter((name) => DEFAULT_OFF_TOOLS.includes(name));
+  for (const tool of DEFAULT_OFF_TOOLS) {
+    if (toolDefaultsApplied.includes(tool)) continue;
+    if (!disabledTools.includes(tool)) disabledTools.push(tool);
+    toolDefaultsApplied.push(tool);
+  }
+  return { disabledTools, toolDefaultsApplied };
+}
+
 /** @returns {{ ok: true }} */
 function createSettingsOk() {
   return { ok: true };
@@ -861,6 +890,7 @@ function normalizeUiPrefs(raw) {
   const activeSkills = normalizeActiveSkills(data.activeSkills);
   const activeWorkspaceSkills = normalizeActiveWorkspaceSkills(data.activeWorkspaceSkills);
   const workspaceScopes = normalizeWorkspaceScopes(data.workspaceScopes);
+  const { disabledTools, toolDefaultsApplied } = applyDefaultOffTools(data.disabledTools, data.toolDefaultsApplied);
   const ignoredUpdateVersion = typeof data.ignoredUpdateVersion === 'string'
     ? data.ignoredUpdateVersion
     : undefined;
@@ -949,7 +979,10 @@ function normalizeUiPrefs(raw) {
     // `allowWorkspaceWrite` (bis v1.3.1) wird bewusst nicht mehr übernommen: das
     // Berechtigungsmodell aus Issue #66 ersetzt den Schalter durch den Modus in
     // der Policy-Datei; beide Altwerte laufen auf `smart` hinaus.
-    disabledTools: normalizeDisabledTools(data.disabledTools) || [],
+    disabledTools,
+    // Which default-off tools went into `disabledTools` already (#1582).
+    // Written by main only — never through the patch below.
+    toolDefaultsApplied,
     ...(activeSkills ? { activeSkills } : {}),
     // Per folder, and written by main only: the renderer sends its ticks, and
     // the settings handler binds them to the open folder (#576).
@@ -1484,6 +1517,7 @@ function buildProviderFormView(provider, say = plainText) {
 
 module.exports = {
   normalizeImageModel,
+  DEFAULT_OFF_TOOLS,
   LLM_CONFIG_VERSION,
   MAX_OUTPUT_TOKENS_MIN,
   MAX_OUTPUT_TOKENS_MAX,

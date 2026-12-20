@@ -40,7 +40,7 @@
  * @property {string} [command]   the interpreter
  * @property {string[]} [args]    its fixed arguments (`py -3`)
  * @property {string} [version]
- * @property {'override'|'auto'} [source]  a path from the settings, or found on its own
+ * @property {'override'|'workspace'|'auto'} [source]  a path from the settings, the open folder's own path (#1582), or found on its own
  * @property {'login-shell'|'inherited'} [pathSource]  where PATH came from (#111)
  * @property {string|import('../../shared/contracts/message').Message} [error]  a catalogue
  *   message, or the quoted output of the probe (#338); shown in Settings, never to the model
