@@ -92,3 +92,19 @@ test('a provider name in the file that this version does not know reads as Tavil
   await fs.writeFile(file, JSON.stringify({ provider: 'staan', keys: {} }), 'utf8');
   assert.equal(await storage.getWebSearchProvider(), 'tavily');
 });
+
+test('the ChatGPT plan can be chosen but has no key of its own (#1597)', async (t) => {
+  const { storage, readFile } = await setup(t);
+  await storage.setWebSearchApiKey('tvly-a', 'tavily');
+  assert.deepEqual(await storage.setWebSearchProvider('chatgptPlan'), { ok: true, provider: 'chatgptPlan' });
+  assert.equal((await readFile()).provider, 'chatgptPlan');
+  // The keys stay, and the plan is not listed among them.
+  assert.deepEqual(await storage.getWebSearchState(), { provider: 'chatgptPlan', keys: { tavily: true, perplexity: false } });
+  assert.equal(await storage.getWebSearchApiKey(), null);
+
+  // A key for the plan, named or chosen, is refused and stores nothing.
+  assert.deepEqual(await storage.setWebSearchApiKey('sk-plan', 'chatgptPlan'), { ok: false, hasApiKey: false });
+  assert.deepEqual(await storage.setWebSearchApiKey('sk-plan'), { ok: false, hasApiKey: false });
+  assert.deepEqual(Object.keys((await readFile()).keys), ['tavily']);
+  assert.deepEqual(await storage.getWebSearchApiKeys(), ['tvly-a']);
+});

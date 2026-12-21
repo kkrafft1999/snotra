@@ -165,6 +165,8 @@ function createApplication({
     providerHost: chatgpt.providerHost,
   });
   const { getAppLocale, uiPrefsStore, chatSessionSettings } = core;
+  // web_search on the ChatGPT plan follows a sign-in or sign-out at once (#1597).
+  chatgpt.onStatus((status) => core.webSearchSettings.noteChatGptStatus(status));
   const getActiveWorkspaceRoot = workspaceState.getActiveWorkspaceRoot;
 
   const updates = updatesOverride || createUpdateAdapter(createUpdateService({

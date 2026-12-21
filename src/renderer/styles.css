@@ -6758,6 +6758,19 @@ button.chat-msg-attachment:hover {
   outline-offset: var(--ds-focus-offset);
 }
 
+/* A choice that is not open yet (the ChatGPT plan without its sign-in, #1597):
+ * muted, no hover, and a hint next to the control says why. */
+.ds-segmented__option:has(:disabled) {
+  color: var(--text-muted);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ds-segmented__option:hover:has(:disabled):not(:has(:checked)) {
+  background: transparent;
+  color: var(--text-muted);
+}
+
 /* "Saved" fades after a moment; "Not saved" stays until the next attempt. */
 .settings-instant-status {
   font-size: var(--ds-font-size-sm);

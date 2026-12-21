@@ -1037,7 +1037,7 @@
               <details class="settings-note settings-note--tight">
                 <summary class="settings-note__summary">
                   <span data-i18n-html="settings.webSearch.note.summary"><code>web_search</code> asks the search provider you choose &mdash;
-                  without its key the tool is not offered to the model at all.</span>
+                  without its key or sign-in, the tool is not offered to the model at all.</span>
                 </summary>
                 <div class="settings-note__body" data-i18n-html="settings.webSearch.note.body">
                   <p>
@@ -1055,6 +1055,11 @@
                     Perplexity may keep your queries and use them to improve its products &mdash; leave personal data
                     out of them.
                   </p>
+                  <p>
+                    <strong>ChatGPT plan</strong> needs no key: it uses the sign-in of &ldquo;ChatGPT (your plan)&rdquo;
+                    under Models. Each search is a request to OpenAI with its web search tool and counts against your
+                    plan&rsquo;s usage.
+                  </p>
                 </div>
               </details>
               <div class="modal-field-group">
@@ -1069,14 +1074,19 @@
                       <input type="radio" class="ds-segmented__input" name="web-search-provider" value="perplexity">
                       <span lang="en">Perplexity</span>
                     </label>
+                    <label class="ds-segmented__option">
+                      <input type="radio" class="ds-segmented__input" name="web-search-provider" value="chatgptPlan" aria-describedby="settings-web-search-chatgpt-hint">
+                      <span data-i18n="settings.webSearch.provider.chatgpt">ChatGPT plan</span>
+                    </label>
                   </div>
                 </div>
+                <p id="settings-web-search-chatgpt-hint" class="modal-hint hidden"></p>
               </div>
-              <div class="modal-field-group">
+              <div class="modal-field-group" id="settings-web-search-key-group">
                 <label for="input-web-search-key" id="label-web-search-key" class="modal-field-label eyebrow-row">Tavily API key</label>
                 <input type="password" id="input-web-search-key" class="modal-input modal-input--mono" autocomplete="off" spellcheck="false" placeholder="tvly-…">
               </div>
-              <div class="settings-web-search-actions">
+              <div class="settings-web-search-actions" id="settings-web-search-actions">
                 <button type="button" id="btn-web-search-save" class="btn-primary" data-i18n="settings.webSearch.save">Save key</button>
                 <button type="button" id="btn-web-search-clear" class="btn-secondary" data-i18n="settings.webSearch.clear">Remove key</button>
               </div>

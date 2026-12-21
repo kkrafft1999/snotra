@@ -17,7 +17,7 @@ const {
 const { createTranslator } = require('../../shared/i18n');
 const { CONFIRMATION_ACTIONS, createRefusingConfirmation } = require('../../application/permissions/user-confirmation');
 const { mcpLaunchDialog } = require('../services/settings-confirmation-dialogs');
-const { isWebSearchProvider } = require('../../shared/contracts/web-search');
+const { isWebSearchProvider, isWebSearchKeyProvider } = require('../../shared/contracts/web-search');
 
 /**
  * What the handlers use of each collaborator the composition root hands in.
@@ -33,11 +33,11 @@ const { isWebSearchProvider } = require('../../shared/contracts/web-search');
  *   'listCatalog' | 'reload'>} SettingsSkillCatalog
  * @typedef {{ listCatalog: (options: { locale?: string }) => unknown }} SettingsToolCatalog
  * @typedef {import('../../shared/contracts/message').Message} Message
- * @typedef {{ provider: string, keys: Record<string, boolean> }} WebSearchProviderState
+ * @typedef {{ provider: string, keys: Record<string, boolean>, chatgpt?: { signedIn: boolean, eligible: boolean } }} WebSearchProviderState
  * @typedef {{ refresh: () => Promise<boolean>,
  *   getState?: () => Promise<WebSearchProviderState>,
  *   setApiKey: (plaintext: string, provider?: string) => Promise<{ ok: boolean, error?: Message|string, hasApiKey?: boolean } & Partial<WebSearchProviderState>>,
- *   setProvider?: (provider: string) => Promise<{ ok: boolean } & WebSearchProviderState> }} SettingsWebSearch
+ *   setProvider?: (provider: string) => Promise<{ ok: boolean, error?: Message|string } & WebSearchProviderState> }} SettingsWebSearch
  * @typedef {Pick<ReturnType<typeof import('../services/image-generation-settings').createImageGenerationSettings>,
  *   'refresh' | 'listModels'>} SettingsImageGeneration
  * @typedef {Pick<ReturnType<typeof import('../services/mcp-settings').createMcpSettings>,
@@ -270,7 +270,11 @@ function registerSettingsHandlers({
     if (!webSearchSettings) return { available: false, hasApiKey: false };
     const hasApiKey = await webSearchSettings.refresh();
     const state = typeof webSearchSettings.getState === 'function' ? await webSearchSettings.getState() : null;
-    return { available: true, hasApiKey, ...(state ? { provider: state.provider, keys: state.keys } : {}) };
+    return {
+      available: true,
+      hasApiKey,
+      ...(state ? { provider: state.provider, keys: state.keys } : {}),
+    };
   });
 
   // Image generation (#85). The key never leaves main — the renderer learns
@@ -383,6 +387,10 @@ function registerSettingsHandlers({
       return createSettingsError(createMessage('settings.error.webSearch.unavailable'));
     }
     const value = typeof apiKey === 'string' ? apiKey : '';
+    // The ChatGPT plan has no key to store (#1597).
+    if (isWebSearchProvider(provider) && !isWebSearchKeyProvider(provider)) {
+      return createSettingsError(createMessage('settings.webSearch.saveFailed'));
+    }
     const which = isWebSearchProvider(provider) ? provider : undefined;
     const result = await webSearchSettings.setApiKey(value, which);
     if (!result?.ok) return createSettingsError(result?.error || createMessage('settings.webSearch.saveFailed'));
@@ -400,7 +408,10 @@ function registerSettingsHandlers({
     }
     if (!isWebSearchProvider(provider)) return createSettingsError(createMessage('settings.webSearch.saveFailed'));
     const result = await webSearchSettings.setProvider(provider);
-    if (!result?.ok) return createSettingsError(createMessage('settings.webSearch.saveFailed'));
+    if (!result?.ok) {
+      // The plan without its sign-in says why (#1597).
+      return createSettingsError(result?.error || createMessage('settings.webSearch.saveFailed'));
+    }
     return { ...createSettingsOk(), provider: result.provider, keys: result.keys };
   });
 

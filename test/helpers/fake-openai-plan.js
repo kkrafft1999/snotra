@@ -88,6 +88,30 @@ async function startFakeOpenAiPlan({ answer = 'Hello from your plan.' } = {}) {
       if (body.store !== false) return json(400, { detail: 'Store must be set to false' });
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      // Web search on the plan (#1597): the hosted tool, answered as OpenAI
+      // documents it — a web_search_call and a message with URL citations.
+      if (Array.isArray(body.tools) && body.tools.some((tool) => tool?.type === 'web_search')) {
+        const text = `Found for ${body.input?.[0]?.content}. ([example.com](https://example.com/found?utm_source=openai))`;
+        const start = text.indexOf('([');
+        send('response.completed', {
+          response: {
+            output: [
+              { type: 'web_search_call', status: 'completed', action: { type: 'search', query: body.input?.[0]?.content } },
+              {
+                type: 'message',
+                role: 'assistant',
+                content: [{
+                  type: 'output_text',
+                  text,
+                  annotations: [{ type: 'url_citation', url: 'https://example.com/found?utm_source=openai', title: 'Found', start_index: start, end_index: text.length }],
+                }],
+              },
+            ],
+          },
+        });
+        res.end();
+        return undefined;
+      }
       send('response.output_text.delta', { delta: answer });
       send('response.completed', { response: { usage: { input_tokens: 10, output_tokens: 5 } } });
       res.end();

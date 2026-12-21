@@ -285,6 +285,55 @@ The spike with the sources is on issue #1470. The choice and one key per
 provider live in `web-search-config.json`; the adapter that runs is picked in
 the composition, the `web_search` handler does not know which one it is.
 
+### ChatGPT plan (built in since #1597)
+
+Someone who chats on "ChatGPT (your plan)" (#1449) can search on the same
+plan, without a search key. OpenAI has no search endpoint for a plan token,
+but a plan-backed Responses request may use the hosted `web_search` tool —
+the spike on #1596 found it on the list of what plan tokens support. So the
+third adapter (`chatgpt-web-search-adapter.js`) sends a Responses request of
+its own per search:
+
+- the query as the input, `tools: [{ type: 'web_search' }]`, `stream: true`,
+  on the first model the plan lists (`reasoning.effort: 'low'` where it
+  offers it);
+- the plan's request rules — `store: false`, the prompt as `instructions`, no
+  output limits — and its refusals come from `providers/chatgpt-plan.js`,
+  which the chat provider uses too; the token, refresh included, from the
+  account service. Nothing about the plan is duplicated.
+
+The answer comes back as OpenAI documents it: a `web_search_call` item (its
+`action` may list `sources`) and a `message` whose `output_text` carries
+`url_citation` annotations `{ url, title, start_index, end_index }`. Every
+cited URL becomes a hit, with the sentence it backs as the excerpt and
+OpenAI's `utm_source=openai` taken off; sources the search found but the text
+did not cite follow without an excerpt; the text itself becomes the short
+answer, as with Tavily.
+
+This is variant A of #1597 on purpose: the search runs inside Snotra's tool
+loop, not as a hosted tool of the chat request. The approval in *Smart*, the
+tool card, the per-run limits and the provider abstraction stay as they are,
+and it works whichever model the chat runs on. The price is a second model
+call per search, which counts against the plan's usage.
+
+The choice is open only while the sign-in holds with plan usage allowed and
+the account is not refused as ineligible; the account's status changes reach
+the web search settings at once, so signing out takes `web_search` away.
+Refusals map onto the port's codes: the usage limit to `RATE_LIMITED`,
+`subscription_sharing_user_not_eligible` and
+`subscription_sharing_unsupported_capability` to `NOT_ELIGIBLE`, an expired or
+missing sign-in to `SIGNED_OUT`.
+
+Live check on a real plan (2026-12-19, recorded on #1597): the request is
+accepted — HTTP 200, the stream opens, the response echoes `store: false`,
+the `instructions` and the `web_search` tool, so the plan does not refuse the
+hosted tool. That account had reached its plan limit, though: the stream
+carried an `error` event with `subscription_sharing_usage_limit_exceeded` and
+ended with `response.failed` — inside a 200, not as a 429, which the adapter
+reads as `RATE_LIMITED`. A successful answer, and with it the citation
+format, is still unseen on the plan; the parser follows OpenAI's documented
+format until a run with plan usage left says otherwise. That run is #1607.
+
 ### Serper
 
 Serper is interesting when users explicitly want results from the Google search

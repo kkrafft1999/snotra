@@ -16,7 +16,7 @@ This page is the overview. Every row links to the page that explains it.
 | Read | Lists folders, finds files by name, searches their text, reads them, outlines code and reads the text of PDF, Word, Excel and PowerPoint files | [Set up the built-in tools](../../customising/built-in-tools/) |
 | Change | Creates and edits files in the open folder; before a file is replaced as a whole, a copy goes to the trash | [See what Snotra changed](../../chatting/review-changes/) |
 | Run | Runs shell commands and Python code — off until you switch them on, and isolated in a sandbox on macOS and Linux | [Run commands in the sandbox](../../safety/sandbox/) |
-| The web | Searches the web (with a Tavily or Perplexity key) and fetches a single page | [Set up the built-in tools](../../customising/built-in-tools/#web-search) |
+| The web | Searches the web (with a Tavily or Perplexity key, or on your ChatGPT plan) and fetches a single page | [Set up the built-in tools](../../customising/built-in-tools/#web-search) |
 | Images | Draws an image with your OpenAI key and saves it in the folder; reads screenshots you paste into a message, and [since 1.36] looks at images in the folder itself, when the model understands images | [Generate an image](../../chatting/generate-images/), [Write a message](../../chatting/write-a-message/), [Let Snotra look at an image](../../chatting/look-at-images/) |
 | Dictation | Turns speech into text in the message field, with OpenAI access | [Write a message](../../chatting/write-a-message/) |
 | Memory | Keeps facts for this folder or for you across chats; [since 1.30] on your request also rules and procedures, and draws out of a chat what is worth keeping | [Let Snotra remember](../../customising/memory/) |

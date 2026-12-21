@@ -30,13 +30,17 @@ const { isRecord } = require('../../shared/runtime/is-record');
 const { withRequestTimeout, userMessageOf, CLOUD_MODELS_TIMEOUT_MS } = require('../services/request-timeout');
 const { describeFetchErrorMessage, readErrorDetails } = require('./stream-helpers');
 const { streamResponsesRound } = require('./openai-responses-transport');
+const {
+  CHATGPT_API_BASE: API_BASE,
+  MANAGE_USAGE_URL,
+  planRequestFields,
+  parsePlanModels,
+  planRefusalKind,
+} = require('./chatgpt-plan');
 
-const API_BASE = 'https://api.openai.com/v1';
-const MANAGE_USAGE_URL = 'https://chatgpt.com/settings/usage';
 // The levels Snotra offers when the model list has not said otherwise. The
 // plan knows more ("ultra", "persistent"); a model's own list wins.
 const DEFAULT_LEVELS = Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']);
-const KNOWN_LEVELS = new Set(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']);
 
 /**
  * What the composition root hands in (#1449).
@@ -134,28 +138,14 @@ async function listModelsRequest(signal) {
  * @param {unknown} json
  */
 function parseModelList(json) {
-  if (!isRecord(json) || !Array.isArray(json.models)) {
+  const listed = parsePlanModels(json);
+  if (!listed) {
     return { error: createMessage('provider.error.unexpectedAnswer.api', { provider: 'ChatGPT' }) };
   }
-  /** @type {Array<{ id: string, label: string, priority: number }>} */
-  const listed = [];
   levelsByModel.clear();
-  for (const raw of json.models) {
-    if (!isRecord(raw) || typeof raw.slug !== 'string' || !raw.slug) continue;
-    if (raw.visibility !== undefined && raw.visibility !== 'list') continue;
-    const levels = Array.isArray(raw.supported_reasoning_levels)
-      ? raw.supported_reasoning_levels
-        .map((entry) => (isRecord(entry) ? entry.effort : entry))
-        .filter((effort) => typeof effort === 'string' && KNOWN_LEVELS.has(effort))
-      : [];
-    if (levels.length) levelsByModel.set(raw.slug, /** @type {string[]} */ (levels));
-    listed.push({
-      id: raw.slug,
-      label: typeof raw.display_name === 'string' && raw.display_name ? raw.display_name : raw.slug,
-      priority: typeof raw.priority === 'number' ? raw.priority : Number.MAX_SAFE_INTEGER,
-    });
+  for (const { id, levels } of listed) {
+    if (levels.length) levelsByModel.set(id, levels);
   }
-  listed.sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   return { models: listed.map(({ id, label }) => ({ id, label })) };
 }
 
@@ -196,8 +186,7 @@ async function streamChatRound({ config, model, messages, tools, callbacks, abor
 
   const split = splitInstructions(messages);
   /** @type {Record<string, unknown>} */
-  const extraBody = { store: false };
-  if (split.instructions) extraBody.instructions = split.instructions;
+  const extraBody = planRequestFields({ instructions: split.instructions });
   if (typeof cacheKey === 'string' && cacheKey.trim()) extraBody.prompt_cache_key = cacheKey.trim();
   const effort = typeof config?.reasoningEffort === 'string' ? config.reasoningEffort.trim() : '';
   if (effort && levelsOf(model).includes(effort)) extraBody.reasoning = { effort };
@@ -231,25 +220,22 @@ async function streamChatRound({ config, model, messages, tools, callbacks, abor
  * @param {string|import('../../shared/contracts/message').Message} fallback
  */
 async function explainRefusal(status, apiCode, fallback) {
-  const text = `${apiCode} ${typeof fallback === 'string' ? fallback : ''}`;
-  if (/subscription_sharing_usage_limit_exceeded/.test(text) || (status === 429 && !apiCode)) {
-    return createMessage('provider.chatgpt.error.limit', { url: MANAGE_USAGE_URL });
+  switch (planRefusalKind(status, apiCode, typeof fallback === 'string' ? fallback : '')) {
+    case 'limit':
+      return createMessage('provider.chatgpt.error.limit', { url: MANAGE_USAGE_URL });
+    case 'notEligible':
+      account?.markNotEligible();
+      return createMessage('provider.chatgpt.error.notEligible');
+    case 'expired':
+      await account?.invalidate();
+      return createMessage('provider.chatgpt.error.expired');
+    case 'unavailable':
+      return createMessage('provider.chatgpt.error.unavailable');
+    case 'unsupported':
+      return createMessage('provider.chatgpt.error.unsupported', { detail: typeof fallback === 'string' ? fallback : '' });
+    default:
+      return fallback;
   }
-  if (/subscription_sharing_user_not_eligible/.test(text)) {
-    account?.markNotEligible();
-    return createMessage('provider.chatgpt.error.notEligible');
-  }
-  if (/subscription_sharing_invalid_user/.test(text) || status === 401) {
-    await account?.invalidate();
-    return createMessage('provider.chatgpt.error.expired');
-  }
-  if (/subscription_sharing_usage_unavailable/.test(text)) {
-    return createMessage('provider.chatgpt.error.unavailable');
-  }
-  if (/subscription_sharing_unsupported_capability/.test(text)) {
-    return createMessage('provider.chatgpt.error.unsupported', { detail: typeof fallback === 'string' ? fallback : '' });
-  }
-  return fallback;
 }
 
 /** @type {ProviderAdapter} */

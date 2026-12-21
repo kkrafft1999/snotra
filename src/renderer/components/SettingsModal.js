@@ -285,9 +285,17 @@ export function initSettingsModal(deps) {
   // Since #1470 the user picks the provider; each keeps its own key.
   const choiceWebSearchProvider = document.getElementById('choice-web-search-provider');
   const labelWebSearchKey = document.getElementById('label-web-search-key');
+  // Since #1597 the ChatGPT plan is a third choice: no key, the plan's sign-in.
+  const webSearchKeyGroup = document.getElementById('settings-web-search-key-group');
+  const webSearchActions = document.getElementById('settings-web-search-actions');
+  const webSearchChatGptHint = document.getElementById('settings-web-search-chatgpt-hint');
+  const WEB_SEARCH_PROVIDERS = ['tavily', 'perplexity', 'chatgptPlan'];
+  /** The providers with a key of their own, by product name. */
   const WEB_SEARCH_PROVIDER_NAMES = { tavily: 'Tavily', perplexity: 'Perplexity' };
   const WEB_SEARCH_KEY_PLACEHOLDERS = { tavily: 'tvly-…', perplexity: 'pplx-…' };
   let webSearchProvider = 'tavily';
+  /** The ChatGPT sign-in as far as the search needs it (#1597). */
+  let webSearchChatGpt = { signedIn: false, eligible: true, email: '' };
   /** @type {Record<string, boolean>} which providers have a key */
   let webSearchKeys = {};
   let webSearchHasKey = false;
@@ -1663,11 +1671,35 @@ export function initSettingsModal(deps) {
   function syncWebSearchUI({ keepInput = false } = {}) {
     if (!inputWebSearchKey) return;
     if (!keepInput) inputWebSearchKey.value = '';
-    const provider = WEB_SEARCH_PROVIDER_NAMES[webSearchProvider] ? webSearchProvider : 'tavily';
-    const name = WEB_SEARCH_PROVIDER_NAMES[provider];
+    const provider = WEB_SEARCH_PROVIDERS.includes(webSearchProvider) ? webSearchProvider : 'tavily';
+    const chatgptReady = webSearchChatGpt.signedIn && webSearchChatGpt.eligible;
     for (const radio of choiceWebSearchProvider?.querySelectorAll('input[type="radio"]') || []) {
       radio.checked = radio.value === provider;
+      // The plan is chosen only while its sign-in holds; chosen already, it
+      // stays checked so the card can say why it does not search (#1597).
+      if (radio.value === 'chatgptPlan') radio.disabled = !chatgptReady && provider !== 'chatgptPlan';
     }
+    const place = t('settings.nav.models');
+    if (webSearchChatGptHint) {
+      const showHint = !chatgptReady && provider !== 'chatgptPlan';
+      webSearchChatGptHint.classList.toggle('hidden', !showHint);
+      webSearchChatGptHint.textContent = !showHint ? ''
+        : webSearchChatGpt.signedIn
+          ? t('settings.webSearch.chatgpt.hintNotEligible')
+          : t('settings.webSearch.chatgpt.hint', { place });
+    }
+    // No key for the plan: the key field and its buttons step aside.
+    webSearchKeyGroup?.classList.toggle('hidden', provider === 'chatgptPlan');
+    webSearchActions?.classList.toggle('hidden', provider === 'chatgptPlan');
+    if (provider === 'chatgptPlan') {
+      if (webSearchStateUnknown) setWebSearchStatus(t('settings.webSearch.status.loadFailed'), true);
+      else if (chatgptReady) {
+        setWebSearchStatus(t('settings.webSearch.status.chatgpt.ready', { email: webSearchChatGpt.email || 'ChatGPT' }));
+      } else if (webSearchChatGpt.signedIn) setWebSearchStatus(t('settings.webSearch.status.chatgpt.notEligible'), true);
+      else setWebSearchStatus(t('settings.webSearch.status.chatgpt.signedOut', { place }), true);
+      return;
+    }
+    const name = WEB_SEARCH_PROVIDER_NAMES[provider];
     if (labelWebSearchKey) labelWebSearchKey.textContent = t('settings.webSearch.key.label', { provider: name });
     inputWebSearchKey.placeholder = webSearchHasKey ? t('settings.webSearch.key.stored') : WEB_SEARCH_KEY_PLACEHOLDERS[provider];
     // With the state unknown, removing stays possible: removing a key that is
@@ -1701,7 +1733,7 @@ export function initSettingsModal(deps) {
 
   /** Takes over what main reported: the chosen provider and its keys. */
   function takeWebSearchState(state) {
-    if (typeof state?.provider === 'string' && WEB_SEARCH_PROVIDER_NAMES[state.provider]) webSearchProvider = state.provider;
+    if (typeof state?.provider === 'string' && WEB_SEARCH_PROVIDERS.includes(state.provider)) webSearchProvider = state.provider;
     if (state?.keys && typeof state.keys === 'object') webSearchKeys = { ...state.keys };
     webSearchHasKey = state?.keys && typeof state.keys === 'object'
       ? webSearchKeys[webSearchProvider] === true
@@ -1942,8 +1974,38 @@ export function initSettingsModal(deps) {
     else takeWebSearchState(state);
     // Whether a key can be stored is the platform's, read once at start (#1156).
     webSearchEncryption = appStore.llmState.platformCapabilities?.secureStorage !== false;
+    await loadWebSearchChatGpt();
     syncWebSearchUI();
   }
+
+  /**
+   * What the ChatGPT account says, for the plan's choice (#1597). The account
+   * gives a status only, never a token.
+   * @param {any} status
+   */
+  function takeChatGptStatus(status) {
+    webSearchChatGpt = {
+      signedIn: status?.state === 'signedIn' && status?.planUsage === true,
+      eligible: status?.error !== 'notEligible',
+      email: typeof status?.email === 'string' ? status.email : '',
+    };
+  }
+
+  async function loadWebSearchChatGpt() {
+    if (typeof api.chatgptAccount?.status !== 'function') return;
+    try {
+      takeChatGptStatus(await api.chatgptAccount.status());
+    } catch {
+      // Unreadable is not signed in: the plan stays unselectable.
+      takeChatGptStatus(null);
+    }
+  }
+
+  // A sign-in or sign-out elsewhere (the model dialog) redraws the card.
+  api.chatgptAccount?.onStatus?.((status) => {
+    takeChatGptStatus(status);
+    syncWebSearchUI({ keepInput: true });
+  });
 
   async function saveWebSearchApiKey(value) {
     if (typeof api.setWebSearchApiKey !== 'function') return;
@@ -1969,7 +2031,7 @@ export function initSettingsModal(deps) {
   // stays in the field — it may well be the one for the provider just picked.
   choiceWebSearchProvider?.addEventListener('change', async (event) => {
     const wanted = event.target?.value;
-    if (!WEB_SEARCH_PROVIDER_NAMES[wanted] || wanted === webSearchProvider) return;
+    if (!WEB_SEARCH_PROVIDERS.includes(wanted) || wanted === webSearchProvider) return;
     const previous = webSearchProvider;
     let result = null;
     try {
