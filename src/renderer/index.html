@@ -658,6 +658,32 @@
     <div id="empty-canvas" aria-hidden="true"></div>
   </main>
 
+  <!-- The workspace page (#1579) in a dialog (#1640). First among the modals on
+       purpose: they share one z-index, so the settings its rows lead to and
+       the dialogs it opens stack above it. The head and the page are drawn by
+       WorkspacePage.js; the dialog's name is set with them. -->
+  <div id="modal-workspace" class="modal modal-workspace hidden" aria-hidden="true">
+    <div class="modal-backdrop" id="modal-workspace-backdrop"></div>
+    <div
+      class="modal-dialog ws-dialog"
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true">
+      <div class="ws-dialog__header">
+        <div id="modal-workspace-head" class="ws-dialog__head"></div>
+        <button type="button" id="modal-workspace-close" class="modal-dialog__close" aria-label="Close workspace page" data-i18n-attr="aria-label:workspacePage.dialog.close">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/>
+          </svg>
+        </button>
+      </div>
+      <div id="modal-workspace-body" class="ws-dialog__body"></div>
+      <footer class="modal-dialog__footer ws-dialog__footer">
+        <button type="button" id="modal-workspace-done" class="btn-primary" data-i18n="workspacePage.dialog.done">Close</button>
+      </footer>
+    </div>
+  </div>
+
   <div id="modal-settings" class="modal modal-settings-root hidden" aria-hidden="true">
     <div class="modal-backdrop" id="modal-settings-backdrop"></div>
     <div

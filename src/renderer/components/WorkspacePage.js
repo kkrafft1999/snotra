@@ -1,6 +1,7 @@
 // The workspace page (#1579, concept `docs/concepts/workspace-concept.md`
-// section 4): everything the open folder has, in one place in the centre
-// pane, with the chat beside it.
+// section 4): everything the open folder has, in one place. Since #1640 it
+// opens in a dialog over the window (`WorkspaceDialog.js`) instead of in the
+// middle column, where it took the place of the file on show.
 //
 // Step 1 of the concept makes the workspace *visible*: the page reads today's
 // settings, and each row leads to the setting that changes it. Tool groups,
@@ -14,10 +15,16 @@
 // page, a group's `add` that #1583 reuses for the other areas — and edited
 // or removed through their row menu.
 //
-// The host (`file-views/host.js`) shows the page where a file would be and
-// takes it down when the next file comes. While it is shown it reads again
-// when the folder changes, when a permission, a skill or the phone's access
-// changes, and when the language switches.
+// The dialog mounts the page when it opens and takes it down when it closes.
+// While it is shown it reads again when the folder changes, when a
+// permission, a skill or the phone's access changes, and when the language
+// switches.
+//
+// The page scrolls only itself (#1639). `focus()` and `scrollIntoView()`
+// scroll every scrollable ancestor, and the window is one of them: once the
+// page had scrolled as far as it could, the rest of the way came from the
+// document, and title bar and headers slid out of sight. So every focus here
+// passes `preventScroll`, and `reveal()` scrolls the page alone.
 
 import { t, tMessage, tPlural } from '../i18n.js';
 import {
@@ -30,10 +37,11 @@ import {
 import { openInterpreterDialog } from './WorkspaceInterpreterDialog.js';
 import { openEnvironmentVariableDialog } from './EnvironmentVariableDialog.js';
 
-export const WORKSPACE_PAGE_ID = 'workspace';
-
 /** A read that answers within this shows no loading line at all. */
 const LOADING_DELAY_MS = 150;
+
+/** Room left above or below what the page scrolls to, in px. */
+const REVEAL_MARGIN_PX = 16;
 
 /** The chip each scope carries (#1579, #1581): icon and message key. */
 const SCOPE_CHIPS = Object.freeze({
@@ -123,9 +131,16 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
   /** Folded or not, per area — kept across redraws and folder switches. */
   const expanded = new Set(['tools']);
 
-  function mount(hostEl) {
+  /**
+   * Draws the page into `hostEl`. `headHost` takes the head — the folder's
+   * name and path — where it should stay in sight, the dialog's header; and
+   * `labelHost` carries the page's name. Without them both stay on the page,
+   * which is then a region of its own.
+   */
+  function mount(hostEl, { headHost = null, labelHost = null } = {}) {
     const page = el('div', 'ws-page');
-    page.setAttribute('role', 'region');
+    const labelled = labelHost || page;
+    if (!labelHost) page.setAttribute('role', 'region');
     hostEl.append(page);
     let model = null;
     let loading = false;
@@ -227,18 +242,61 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       render();
     }
 
+    /** Is `node` part of the page — its body or its head? */
+    function holds(node) {
+      return Boolean(node) && (page.contains(node) || Boolean(headHost?.contains(node)));
+    }
+
+    function byFocusKey(key) {
+      const selector = `[data-focus-key="${CSS.escape(key)}"]`;
+      return page.querySelector(selector) || headHost?.querySelector(selector) || null;
+    }
+
+    function prefersReducedMotion() {
+      return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+    }
+
+    /**
+     * Scrolls the page — and nothing around it — so that `node` is in sight:
+     * `nearest` only when it is not, `start` with its top near the page's.
+     */
+    function reveal(node, { block = 'nearest', smooth = false } = {}) {
+      if (!node || !page.contains(node)) return;
+      const view = page.getBoundingClientRect();
+      const box = node.getBoundingClientRect();
+      let top = null;
+      if (block === 'start' || box.top < view.top) top = page.scrollTop + box.top - view.top - REVEAL_MARGIN_PX;
+      else if (box.bottom > view.bottom) top = page.scrollTop + box.bottom - view.bottom + REVEAL_MARGIN_PX;
+      if (top === null) return;
+      const behavior = smooth && !prefersReducedMotion() ? 'smooth' : 'auto';
+      if (typeof page.scrollTo === 'function') page.scrollTo({ top: Math.max(0, top), behavior });
+      else page.scrollTop = Math.max(0, top);
+    }
+
+    /** Focus without the browser scrolling for it; the page shows `node` itself. */
+    function focusOn(node, { scroll = true } = {}) {
+      if (!node) return;
+      node.focus({ preventScroll: true });
+      if (scroll) reveal(node);
+    }
+
     function render() {
       // Where the focus was, by what it is rather than which node it was.
-      const focusKey = page.contains(document.activeElement) ? document.activeElement.dataset.focusKey || null : null;
+      const focusKey = holds(document.activeElement) ? document.activeElement.dataset.focusKey || null : null;
       const scrollTop = page.scrollTop;
       page.replaceChildren();
+      headHost?.replaceChildren();
       const root = getRoot();
       if (!root) {
+        labelled.removeAttribute('aria-label');
         page.append(renderEmpty());
         return;
       }
-      page.setAttribute('aria-label', t('workspacePage.region', { name: model?.name || '' }));
-      page.append(renderHead(model?.fullPath === root ? model : null, root));
+      const shownModel = model?.fullPath === root ? model : null;
+      const head = renderHead(shownModel, root);
+      labelled.setAttribute('aria-label', t('workspacePage.region', { name: head.dataset.name }));
+      if (headHost) headHost.append(head);
+      else page.append(head);
       const status = el('p', 'ws-page__status');
       status.setAttribute('role', 'status');
       page.append(status);
@@ -263,7 +321,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       if (menuEntry?.menu && menuButton(menuRow)?.isConnected) showMenu(menuRow, menuEntry);
       else menuRow = null;
       page.scrollTop = scrollTop;
-      if (focusKey) page.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)?.focus();
+      // The scroll position is back already; the focus must not move it.
+      if (focusKey) focusOn(byFocusKey(focusKey), { scroll: false });
     }
 
     // ── The row menu (#1581) ────────────────────────────────────────────
@@ -322,18 +381,13 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         }
         lead.classList.add('ws-menu__icon');
         const words = el('span', 'ws-menu__text');
-        // The choice is the item's name; what it does is its description.
+        // The item is named by what it shows — the choice, then what it does
+        // (WCAG 2.5.3, label in name): a name of the choice alone left the
+        // visible description out of it.
         const label = el('span', 'ws-menu__label', item.label);
-        label.id = `${menu.id}-${index}`;
         if (item.labelLang) label.lang = item.labelLang;
         words.append(label);
-        option.setAttribute('aria-labelledby', label.id);
-        if (item.description) {
-          const description = el('span', 'ws-menu__desc', item.description);
-          description.id = `${menu.id}-${index}-desc`;
-          words.append(description);
-          option.setAttribute('aria-describedby', description.id);
-        }
+        if (item.description) words.append(el('span', 'ws-menu__desc', item.description));
         option.append(lead, words);
         option.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -369,7 +423,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       showMenu(id, entry);
       // In a list to pick from, the keyboard starts on what is picked.
       const items = menuItems(id);
-      (items.find((item) => item.getAttribute('aria-checked') === 'true') || items[0])?.focus();
+      focusOn(items.find((item) => item.getAttribute('aria-checked') === 'true') || items[0]);
     }
 
     /**
@@ -384,7 +438,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       button?.parentElement?.querySelector('.ws-menu')?.remove();
       button?.setAttribute('aria-expanded', 'false');
       button?.removeAttribute('aria-controls');
-      if (focusButton) button?.focus();
+      if (focusButton) focusOn(button);
     }
 
     function onMenuKey(e, id) {
@@ -409,7 +463,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       else if (e.key === 'End') next = items[items.length - 1];
       if (!next) return;
       e.preventDefault();
-      next.focus();
+      focusOn(next);
     }
 
     /** Says `text` under row `id`, and keeps it there across redraws. */
@@ -441,7 +495,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
      */
     async function settle(id, focusHere) {
       await load();
-      if (focusHere && !unmounted) menuButton(id)?.focus();
+      if (focusHere && !unmounted) focusOn(menuButton(id));
     }
 
     async function choose(id, entry, item) {
@@ -475,7 +529,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       }
       const declined = Array.isArray(answer.notConfirmed) ? answer.notConfirmed : [];
       noteRow(id, declined.length > 0 ? t('workspacePage.menu.notConfirmed', { names: declined.join(', ') }) : '');
-      const focusHere = page.contains(document.activeElement) || document.activeElement === document.body;
+      const focusHere = holds(document.activeElement) || document.activeElement === document.body;
       await settle(id, focusHere);
     }
 
@@ -498,7 +552,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
           if (saved) {
             settle(id, true).catch((err) => console.warn('[workspace page] could not be drawn:', err));
           } else {
-            menuButton(id)?.focus();
+            focusOn(menuButton(id));
           }
         },
       });
@@ -535,14 +589,14 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
             noteRow(id, '');
           }
           if (!saved) {
-            back()?.focus();
+            focusOn(back());
             return;
           }
           // The keyboard lands on the saved variable's row.
           load()
             .then(() => {
               if (unmounted) return;
-              (menuButton(`env-here:${name}`) || back())?.focus();
+              focusOn(menuButton(`env-here:${name}`) || back());
             })
             .catch((err) => console.warn('[workspace page] could not be drawn:', err));
         },
@@ -590,14 +644,15 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     }
 
     function renderHead(shown, root) {
-      const head = el('header', 'ws-page__head');
+      const head = el('div', 'ws-page__head');
       const tile = el('span', 'ws-page__tile');
       tile.append(icon('room', 20));
       const text = el('div', 'ws-page__head-text');
       const name = shown?.name || root.split(/[\\/]/).filter(Boolean).pop() || root;
+      head.dataset.name = name;
       const heading = el('h2', 'ws-page__name', name);
       heading.title = name;
-      // Where opening the page from a menu puts the keyboard (#1579).
+      // Where opening the page puts the keyboard (#1579, #1640).
       heading.tabIndex = -1;
       heading.dataset.focusKey = 'heading';
       const path = el('p', 'ws-page__path', shown?.path || root);
@@ -662,19 +717,20 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         chip.classList.toggle('ws-jump--open', expanded.has(area.id));
         chip.append(el('span', '', area.title));
         if (area.id !== 'mode') {
-          const count = el('span', 'ws-jump__count', String(area.count));
-          count.setAttribute('aria-hidden', 'true');
-          chip.append(count);
-          chip.setAttribute('aria-label', tPlural('workspacePage.jump.label', area.count, { area: area.title }));
+          // The name is what the chip shows plus the noun for the count —
+          // "Tools 7 entries" — so that it starts with the visible words
+          // (WCAG 2.5.3, label in name).
+          chip.append(
+            el('span', 'ws-jump__count', String(area.count)),
+            el('span', 'sr-only', ` ${tPlural('workspacePage.jump.unit', area.count)}`),
+          );
         }
         chip.addEventListener('click', () => {
           expanded.add(area.id);
           render();
           const toggle = page.querySelector(`[data-focus-key="area:${area.id}"]`);
-          try {
-            toggle?.closest('.ws-area')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-          } catch { /* happy-dom */ }
-          toggle?.focus({ preventScroll: true });
+          focusOn(toggle, { scroll: false });
+          reveal(toggle?.closest('.ws-area'), { block: 'start', smooth: true });
         });
         nav.append(chip);
       }
@@ -812,7 +868,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
           if (more.getAttribute('aria-disabled') === 'true') return;
           e.preventDefault();
           openMenu(entry.id);
-          if (e.key === 'ArrowUp') menuItems(entry.id).at(-1)?.focus();
+          if (e.key === 'ArrowUp') focusOn(menuItems(entry.id).at(-1));
         });
         actions.append(more);
       } else {
@@ -854,9 +910,5 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     };
   }
 
-  return {
-    id: WORKSPACE_PAGE_ID,
-    title: () => t('workspacePage.title'),
-    mount,
-  };
+  return { mount };
 }

@@ -1,0 +1,151 @@
+/**
+ * The workspace page in a dialog (#1640).
+ *
+ * Until 1.41 the page opened in the middle column, where a file would be. It
+ * took the file's place there, and its look-and-adjust rhythm fitted a
+ * dialog better: open it, set what this workspace should differ in, close
+ * it — the file on show stays where it was.
+ *
+ * The dialog is a frame around the page (`WorkspacePage.js`): the head with
+ * the folder's name and path sits in the dialog's header, out of the page's
+ * scroll area, and the page scrolls below it. It is mounted on open and taken
+ * down on close, so nothing listens while the dialog is shut.
+ *
+ * Its markup comes first among the modals in `index.html`. All modals share
+ * one z-index, so the order is the stacking: the settings a row leads to,
+ * and every dialog the page opens, come up above it.
+ */
+
+import { onLocaleChange } from '../i18n.js';
+
+const FOCUSABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+/**
+ * @param {object} deps
+ * @param {{ mount: Function }|null} deps.page  `createWorkspacePage(...)`
+ * @param {() => string|null} deps.getRoot  the open folder
+ */
+export function initWorkspaceDialog({ page, getRoot }) {
+  const root = document.getElementById('modal-workspace');
+  const backdrop = document.getElementById('modal-workspace-backdrop');
+  const dialog = root?.querySelector('.ws-dialog');
+  const head = document.getElementById('modal-workspace-head');
+  const body = document.getElementById('modal-workspace-body');
+  const closeBtn = document.getElementById('modal-workspace-close');
+  const doneBtn = document.getElementById('modal-workspace-done');
+
+  if (!page || !root || !dialog || !head || !body) {
+    return { open: () => false, close() {}, isOpen: () => false, refresh: async () => {} };
+  }
+
+  /** The mounted page while the dialog is open. */
+  let instance = null;
+  /** Where the keyboard goes back to on close. */
+  let returnTo = null;
+
+  function isOpen() {
+    return !root.classList.contains('hidden');
+  }
+
+  function focusHeading() {
+    const heading = head.querySelector('.ws-page__name');
+    (heading || dialog).focus({ preventScroll: true });
+  }
+
+  /**
+   * Opens the page of the folder open now. `returnTo` is where the keyboard
+   * goes on close — the control that opened it, when the opener itself is
+   * gone by then (a menu item). False without a folder.
+   */
+  function open({ returnTo: opener = null } = {}) {
+    if (!getRoot()) return false;
+    if (isOpen()) {
+      focusHeading();
+      return true;
+    }
+    returnTo = opener || document.activeElement;
+    root.classList.remove('hidden');
+    root.setAttribute('aria-hidden', 'false');
+    instance = page.mount(body, { headHost: head, labelHost: dialog });
+    focusHeading();
+    return true;
+  }
+
+  function close() {
+    if (!isOpen()) return;
+    try {
+      instance?.unmount?.();
+    } catch (err) {
+      console.warn('[workspace dialog] the page failed to unmount:', err?.message ?? err);
+    }
+    instance = null;
+    body.replaceChildren();
+    head.replaceChildren();
+    dialog.removeAttribute('aria-label');
+    root.classList.add('hidden');
+    root.setAttribute('aria-hidden', 'true');
+    const back = returnTo;
+    returnTo = null;
+    if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true });
+  }
+
+  /** The folder or one of its settings changed: the page reads again. */
+  async function refresh() {
+    if (!isOpen()) return;
+    if (!getRoot()) {
+      close();
+      return;
+    }
+    try {
+      await instance?.refresh?.();
+    } catch (err) {
+      console.warn('[workspace dialog] the page failed to refresh:', err?.message ?? err);
+    }
+  }
+
+  closeBtn?.addEventListener('click', close);
+  doneBtn?.addEventListener('click', close);
+  backdrop?.addEventListener('click', close);
+
+  // Focus cage: Tab runs in a circle inside the dialog, Escape closes it. A
+  // row menu takes its Escape for itself first and stops it there.
+  root.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      close();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const items = Array.from(dialog.querySelectorAll(FOCUSABLE))
+      .filter((node) => !node.closest('[hidden], .hidden') && node.getClientRects().length > 0);
+    if (items.length === 0) {
+      event.preventDefault();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !dialog.contains(active) || active === head.querySelector('.ws-page__name'))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  // The page's rows are built at runtime; the frame's labels follow data-i18n.
+  onLocaleChange(() => {
+    if (isOpen()) instance?.applyLabels?.();
+  });
+
+  return { open, close, isOpen, refresh };
+}

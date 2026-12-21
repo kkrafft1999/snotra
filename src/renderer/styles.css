@@ -17899,19 +17899,43 @@ select.modal-input {
 }
 
 /* ── Workspace page (#1579) ──────────────────────────────────────────────
- * What the open folder has, in the middle column where a file would be
- * (concept docs/concepts/workspace-concept.md, section 4). The header row
- * stays the pane's: on the page it names the page in the interface face
- * instead of a file name in mono, and the size pill is gone. */
+ * What the open folder has (concept docs/concepts/workspace-concept.md,
+ * section 4), in a dialog over the window since #1640. Wide like the usage
+ * report, for rows with a scope and a state column, and of a fixed height:
+ * a dialog that grew with every area unfolded would move its own top edge
+ * under the pointer. The head — tile, name, path — stands in the header, out
+ * of the scroll area; the page scrolls below it, and only the page (#1639). */
 
-#preview-meta[hidden] {
-  display: none;
+.modal-workspace .modal-dialog.ws-dialog {
+  max-width: 920px;
+  height: min(92vh, 880px);
+  max-height: min(92vh, 880px);
 }
 
-#file-preview[data-page] #preview-filename {
-  font-family: inherit;
-  font-size: var(--ds-font-size-base);
-  letter-spacing: 0;
+.ws-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 16px 16px 16px 24px;
+  border-bottom: 1px solid var(--ds-grey-divider);
+}
+
+.ws-dialog__head {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ws-dialog__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ws-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .ws-page {
@@ -17919,15 +17943,10 @@ select.modal-input {
   min-height: 0;
   overflow: auto;
   container-type: inline-size;
-  padding: 24px 28px 40px;
+  padding: 20px 24px 28px;
   color: var(--text-primary);
   font-size: var(--ds-font-size-base);
   line-height: 1.45;
-}
-
-.ws-page > * {
-  max-width: 880px;
-  margin-inline: auto;
 }
 
 .ws-icon {
@@ -17941,7 +17960,6 @@ select.modal-input {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 16px;
 }
 
 .ws-page__tile {
@@ -17967,7 +17985,8 @@ select.modal-input {
   align-self: flex-start;
   max-width: 100%;
   margin: 0;
-  font-size: var(--ds-font-size-h3);
+  /* The dialog title's size (16px/600), as on every other dialog. */
+  font-size: 16px;
   font-weight: var(--ds-font-weight-bold);
   line-height: 1.3;
   overflow: hidden;

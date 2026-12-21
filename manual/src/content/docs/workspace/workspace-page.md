@@ -5,9 +5,9 @@ sidebar:
   order: 9
 ---
 
-[since 1.41] A workspace is the open folder together with everything Snotra may use in it. The workspace page shows all of that in one place, in the middle column, with the chat beside it — so you can ask while you look ("What is this workspace still missing?").
+[since 1.41] A workspace is the open folder together with everything Snotra may use in it. The workspace page shows all of that in one place. [since 1.42] It opens in a dialog over the window, and the file you were looking at stays where it was.
 
-![The workspace page of the demo project: on top the line that glab is not installed on this computer, below it a chip per area, then the areas Data and Tools. Tools is unfolded: the built-in groups Read & search, Write, Run, Web and Other marked Everywhere, the group Images marked Off here and off; each group row has a ⋯ button and an arrow at its end.](screenshots/workspace-page.webp)
+![The workspace page of the demo project in its dialog: in the header the folder's name and path and the close button; on top the line that glab is not installed on this computer, below it a chip per area, then the areas Data and Tools. Tools is unfolded: the built-in groups Read & search, Write, Run, Web and Other marked Everywhere, the group Images marked Off here and off; each group row has a ⋯ button and an arrow at its end. At the bottom the button Close.](screenshots/workspace-page.webp)
 
 ## What you need
 
@@ -20,7 +20,8 @@ An open folder. Without one there is no workspace, and neither the menu entry no
    - Click the pill with the folder's name in the chat's input field, next to the model and the mode.
 2. Read the top first. One line per thing that is set up but does not work — a program with more room that is no longer installed on this computer, an MCP server that could not be reached. *Open setting* goes to where it is fixed. When nothing is missing, the page says so.
 3. Click an area's heading to unfold it, or a chip with its name to unfold it and go there. *Tools* is unfolded at first; folded, each area sums itself up in one line.
-4. To change a row, click the arrow at its end: it opens the settings page that changes it, at the right section.
+4. To change a row, click the arrow at its end: it opens the settings page that changes it, at the right section, above the page. Close the settings and the page shows what you changed.
+5. Close the page with *Close*, with `Esc` or with × at the top right. The keyboard goes back to where you opened it.
 
 ## Set what applies in this workspace only
 
@@ -108,7 +109,7 @@ Every row says where it applies and what state it is in:
 
 The folder menu at the top of the file tree counts the same top lines for every folder you opened: *ready* when there are none, *1 missing* when there is one — see [Open a folder](../../getting-started/open-a-folder/).
 
-Apart from the ⋯ menu and *Add variable…*, the page only shows. It reads the settings again when you switch folders, when a permission or a skill changes, and when you switch the language. Opening a file in the tree takes its place, and `‹` in the header goes back to the file the page replaced.
+Apart from the ⋯ menu and *Add variable…*, the page only shows. It reads the settings again when you switch folders, when a permission or a skill changes, and when you switch the language. [since 1.42] While it is open, the chat and the files wait behind it; the folder's name and path stay at the top of the dialog as you scroll the page.
 
 ## If it doesn't work
 

@@ -65,7 +65,7 @@ Inside the folder Snotra only ever reads instructions — `AGENTS.md` and
 | - | -------- | -------- |
 | 1 | Where a workspace's setup lives | **What it needs** in the folder, **what it may** with the user |
 | 2 | How global and workspace combine | **Base kit plus workspace**: a workspace adds items or leaves base-kit items out; no tri-state, no named profiles |
-| 3 | Where the workspace lives in the window | A **workspace page** in the centre pane, the chat stays beside it |
+| 3 | Where the workspace lives in the window | A **workspace page** — in the centre pane until 1.41, in a **dialog** over the window since #1640 (user decision of 2026-12-21) |
 | 4 | The German name | **Arbeitsraum**, short **Raum**; *Ordner* stays for the folder on disk |
 | 5 | What happens on first open | A **welcome with suggestions**, always skippable |
 | 6 | What else becomes per workspace | **All four**: Python interpreter, default model, knowledge switches, reading other workspaces' chats |
@@ -188,6 +188,11 @@ everything in the folder (incompatible with the security model).
 Clicking the workspace's name at the top of the tree opens its page in the
 centre pane, where a file would otherwise be shown. The chat stays beside it,
 so you can ask while you set up ("What is this workspace still missing?").
+
+> **Changed in #1640 (2026-12-21).** The page opens in a dialog over the
+> window instead: it is looked at and adjusted, then closed, and in the centre
+> pane it took the place of the file on show. The chat is behind the dialog
+> while it is open. The user chose the dialog over a window of its own.
 
 - **Header:** name, path, the setup list it came from and when it was
   accepted.
