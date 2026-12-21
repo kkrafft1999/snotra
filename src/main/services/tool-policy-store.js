@@ -35,6 +35,10 @@
  * Hosts can be kept open per workspace (#946) or in every workspace
  * (`globalHosts`), and new workspaces can start with the sandbox off
  * (`newWorkspaceSandboxOff`) — every one of them a loosening as well.
+ * Environment variables for every shell and Python run (#1560) sit next to
+ * the allowances, for every workspace (`environment`) and per workspace
+ * (`workspaceEnvironment`); a new one or another value needs a receipt, see
+ * `tool-policy-environment.js`.
  *
  * The default mode per workspace (#413) is a map of canonical root → mode.
  * `smart` is the absence of an entry. `auto` loosens and follows the rules
@@ -79,6 +83,7 @@ const {
   credentialValueProblem,
 } = require('../../shared/contracts/program-allowances');
 
+const { createPolicyEnvironment } = require('./tool-policy-environment');
 const { readFileWithRetry } = require('./rename-with-retry');
 const { writeFileAtomic } = require('./atomic-write');
 const { grantedHosts } = require('../../shared/runtime/granted-hosts');
@@ -154,6 +159,8 @@ class PolicyKeyUnreadableError extends Error {
  * @property {string[]} unsandboxedWorkspaces
  * @property {ProgramAllowance[]} programAllowances
  * @property {Record<string, ProgramAllowance[]>} workspaceProgramAllowances
+ * @property {import('../../shared/contracts/workspace-environment').EnvironmentVariable[]} environment
+ * @property {Record<string, import('../../shared/contracts/workspace-environment').EnvironmentVariable[]>} workspaceEnvironment
  * @property {Record<string, ToolPermissionMode>} workspaceModes
  * @property {Record<string, string[]>} workspaceHosts
  * @property {string[]} globalHosts
@@ -489,6 +496,8 @@ function createToolPolicyStore({
       unsandboxedWorkspaces: payload.unsandboxedWorkspaces,
       programAllowances: payload.programAllowances,
       workspaceProgramAllowances: payload.workspaceProgramAllowances,
+      environment: payload.environment,
+      workspaceEnvironment: payload.workspaceEnvironment,
       workspaceModes: payload.workspaceModes,
       workspaceHosts: payload.workspaceHosts,
       globalHosts: payload.globalHosts,
@@ -1170,6 +1179,7 @@ function createToolPolicyStore({
       ...Object.keys(draft.workspaceHosts),
       ...Object.keys(draft.workspaceProgramAllowances),
       ...Object.keys(draft.workspaceReadFolders),
+      ...Object.keys(draft.workspaceEnvironment),
     ];
   }
 
@@ -1310,6 +1320,7 @@ function createToolPolicyStore({
         delete draft.workspaceHosts[root];
         delete draft.workspaceProgramAllowances[root];
         delete draft.workspaceReadFolders[root];
+        delete draft.workspaceEnvironment[root];
         rememberWorkspace(draft, root);
       }
       return null;
@@ -1332,6 +1343,8 @@ function createToolPolicyStore({
       draft.unsandboxedWorkspaces = [];
       draft.programAllowances = [];
       draft.workspaceProgramAllowances = {};
+      draft.environment = [];
+      draft.workspaceEnvironment = {};
       draft.workspaceModes = {};
       draft.workspaceHosts = {};
       draft.globalHosts = [];
@@ -1351,6 +1364,9 @@ function createToolPolicyStore({
       return null;
     });
   }
+
+  // Environment variables for every run (#1560), under the store's rules.
+  const environment = createPolicyEnvironment({ update, read, confirmedBy });
 
   return {
     INTEGRITY,
@@ -1372,6 +1388,9 @@ function createToolPolicyStore({
     readProgramAllowances,
     readAllowanceCredentials,
     readAllowanceSecretValues,
+    setEnvironmentVariable: environment.setEnvironmentVariable,
+    removeEnvironmentVariable: environment.removeEnvironmentVariable,
+    readEnvironment: environment.readEnvironment,
     addWorkspaceHosts,
     removeWorkspaceHost,
     addGlobalHosts,

@@ -841,6 +841,8 @@ function sanitizeKnowledgeChange(raw) {
  * @property {string} [stdin]
  * @property {string[]} [argv]
  * @property {ApprovalIsolation} [isolation]
+ * @property {Array<{ name: string, value: string, scope: 'workspace'|'global' }>} [environment]
+ *   the workspace's environment variables the run starts with (#1560)
  *
  * @typedef {Object} ToolApprovalRequestDto
  * @property {number} contractVersion
@@ -1052,6 +1054,17 @@ function createToolApprovalRequestDto({
     // if so, the domains it may reach; if not, why not.
     const isolation = sanitizeIsolation(preview.isolation);
     if (isolation) dto.preview.isolation = isolation;
+    // The environment variables of the workspace (#1560): name and value —
+    // they are no secrets, and what they point at is part of the decision.
+    const environment = (Array.isArray(preview.environment) ? preview.environment : [])
+      .filter((entry) => isRecord(entry) && typeof entry.name === 'string' && entry.name && typeof entry.value === 'string')
+      .slice(0, 40)
+      .map((entry) => ({
+        name: entry.name.slice(0, 64),
+        value: entry.value.slice(0, 1024),
+        scope: /** @type {'workspace'|'global'} */ (entry.scope === 'workspace' ? 'workspace' : 'global'),
+      }));
+    if (environment.length > 0) dto.preview.environment = environment;
   }
   return dto;
 }

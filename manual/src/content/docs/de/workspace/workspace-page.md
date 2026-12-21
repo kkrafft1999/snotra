@@ -58,6 +58,22 @@ Was bleibt, wo es ist: Die Programme mit mehr Spielraum, die Hosts und die Ordne
 
 Die Zeile zeigt den Pfad so, wie du ihn eingegeben hast, markiert mit *Nur hier*, und Snotra prüft ihn sofort: *bereit*, wenn er startet, *nicht gefunden*, wenn nicht. Ein Pfad mit `./` darf nicht aus dem Ordner herausführen; der Dialog sagt das unter dem Feld und bleibt offen. Zurück zum Interpreter aller Arbeitsräume kommst du mit *Wie überall* im selben Menü.
 
+## Umgebungsvariablen für diesen Arbeitsraum setzen
+
+[seit 1.41] Eine Variable, die jeder Befehl und jeder Python-Lauf in diesem Arbeitsraum braucht – ein `LANG`, ein `GOFLAGS`, ein Build-Cache –, setzt du am Ende von *Werkzeuge*, unter *Umgebungsvariablen*. Die Befehle bleiben einfach, und ein Programm mit mehr Spielraum behält seine Freigabe.
+
+1. Klapp *Werkzeuge* auf und klick unter *Umgebungsvariablen* auf *Variable hinzufügen …*.
+2. Gib den Namen ein, etwa `CACHE_DIR`, und den Wert, etwa `./.cache/build`. Ein Wert, der mit `./` beginnt, meint diesen Ordner; ein Ordner, den er nennt, wird vor dem Lauf angelegt.
+3. Klick auf *Speichern* und bestätige im Dialog des Systems, der die Variable mit ihrem Wert nennt.
+
+![Der Dialog Umgebungsvariable hinzufügen über der Raumseite: die Zeile, dass sie für jeden Befehl und jeden Python-Lauf in garden-planner gilt und andere Arbeitsräume ihre behalten, das Feld Name mit CACHE_DIR, das Feld Wert mit ./.cache/build, der Hinweis, dass ./ den Projektordner meint und nichts ersetzt wird, und die Knöpfe Abbrechen und Speichern.](screenshots/workspace-environment.webp)
+
+![Die Gruppe Umgebungsvariablen am Ende von Werkzeuge: CACHE_DIR mit ./.cache/build und LANG mit de_DE.UTF-8, beide Nur hier, LANG mit ersetzt Überall; darunter LANG mit en_US.UTF-8, markiert mit Überall und hier ersetzt, und NO_COLOR mit 1, markiert mit Überall und gesetzt. Die Zeilen dieses Arbeitsraums enden mit ⋯, die anderen mit einem Pfeil; unten der Knopf Variable hinzufügen ….](screenshots/workspace-environment-rows.webp)
+
+Die Zeile zeigt den Namen, den Wert, wie du ihn eingegeben hast, und *Nur hier*. Ihr ⋯-Menü bietet *Bearbeiten …*, um Name oder Wert zu ändern, und *Entfernen*. Variablen für alle Räume stehen in derselben Gruppe, markiert mit *Überall*, mit dem Pfeil zu *Einstellungen › Tools › Sicherheit*, wo du sie änderst. Setzt dieser Arbeitsraum denselben Namen, sagt seine Zeile *ersetzt Überall* und die andere *hier ersetzt*: Der Lauf bekommt den Wert dieses Arbeitsraums. Eine Variable an einer [Programmfreigabe](../../safety/sandbox/#ein-programm-auf-einen-pfad-lenken) geht für Läufe dieses Programms weiter beiden vor.
+
+Jede Freigabekarte für einen Befehl oder Python nennt die Variablen unter *Umgebung*. Was abgelehnt wird und warum, steht unter [Umgebungsvariablen für jeden Lauf setzen](../../safety/tools-and-security/#umgebungsvariablen-für-jeden-lauf-setzen).
+
 ## Das Startmodell neuer Chats festlegen
 
 [seit 1.41] Unter *Arbeitsweise* zeigt die Zeile *Standardmodell*, womit ein neuer Chat in diesem Arbeitsraum beginnt. Ohne eigene Wahl ist es das Modell, das du zuletzt gewählt hast, wie in jedem Arbeitsraum.
@@ -78,7 +94,7 @@ Die Seite zeigt fünf Bereiche:
 | Bereich | Was er auflistet |
 | --- | --- |
 | **Daten** | Den Ordner selbst und Ordner außerhalb, die Snotra ohne Rückfrage lesen oder schreiben darf. |
-| **Werkzeuge** | Die eingebauten Tools nach Gruppen, den Python-Interpreter, die [MCP-Server](../../customising/mcp-servers/) und die Programme mit mehr Spielraum in der [Sandbox](../../safety/sandbox/). |
+| **Werkzeuge** | Die eingebauten Tools nach Gruppen, den Python-Interpreter, die [MCP-Server](../../customising/mcp-servers/), die Programme mit mehr Spielraum in der [Sandbox](../../safety/sandbox/) und [seit 1.41] die Umgebungsvariablen. |
 | **Wissen** | [Skills](../../customising/skills/), [Regeln](../../customising/rules/), [`AGENTS.md`](../../customising/project-instructions/) und das [Gedächtnis](../../customising/memory/). |
 | **Verbindungen** | Die Hosts, die Befehle ohne Rückfrage erreichen, und ob Snotra die Chats anderer Arbeitsräume lesen darf. |
 | **Arbeitsweise** | Den [Modus](../../safety/choose-a-mode/) und [seit 1.41] das [Modell](../../chatting/model-and-reasoning/), mit denen neue Chats in diesem Raum beginnen, und ob die Sandbox an ist. |
@@ -92,13 +108,13 @@ Jede Zeile sagt, wo sie gilt und in welchem Zustand sie ist:
 
 Das Ordner-Menü oben im Dateibaum zählt dieselben Zeilen oben für jeden Ordner, den du geöffnet hast: *bereit*, wenn es keine gibt, *1 fehlt*, wenn es eine gibt — siehe [Einen Ordner öffnen](../../getting-started/open-a-folder/).
 
-Abgesehen vom ⋯-Menü zeigt die Seite nur. Sie liest die Einstellungen neu, wenn du den Ordner wechselst, wenn sich eine Berechtigung oder ein Skill ändert und wenn du die Sprache umstellst. Öffnest du eine Datei im Baum, nimmt sie ihren Platz ein, und `‹` in der Kopfzeile führt zurück zu der Datei, die die Seite ersetzt hat.
+Abgesehen vom ⋯-Menü und *Variable hinzufügen …* zeigt die Seite nur. Sie liest die Einstellungen neu, wenn du den Ordner wechselst, wenn sich eine Berechtigung oder ein Skill ändert und wenn du die Sprache umstellst. Öffnest du eine Datei im Baum, nimmt sie ihren Platz ein, und `‹` in der Kopfzeile führt zurück zu der Datei, die die Seite ersetzt hat.
 
 ## Wenn es nicht klappt
 
 - **Im Menü steht keine *Raumseite*.** Es ist kein Ordner offen. Öffne zuerst einen.
 - **Ein Programm steht auf *nicht installiert*, obwohl es da ist.** Die Freigabe nennt das Programm über seine Datei. Wurde es an anderer Stelle neu installiert — ein anderes Homebrew-Präfix, ein neuer Versionsordner —, erlaube es unter *Einstellungen › Tools › Sicherheit* noch einmal.
-- **Eine Zeile hat kein ⋯.** Nur eingebaute Tool-Gruppen, MCP-Server, deine eigenen und die System-Skills, Regeln, Gedächtnis und `AGENTS.md` des Ordners, das Lesen der Chats anderer Arbeitsräume, der Python-Interpreter und das Standardmodell können je Arbeitsraum anders sein. Für ein Programm, einen Host oder einen Ordner wählst du *Dieser Arbeitsraum*, wo du es in den Einstellungen erlaubst; eine einzelne Regeldatei schaltest du unter *Einstellungen › Wissen › Regeln*.
+- **Eine Zeile hat kein ⋯.** Nur eingebaute Tool-Gruppen, MCP-Server, deine eigenen und die System-Skills, Regeln, Gedächtnis und `AGENTS.md` des Ordners, das Lesen der Chats anderer Arbeitsräume, der Python-Interpreter, das Standardmodell und die eigenen Umgebungsvariablen dieses Arbeitsraums können je Arbeitsraum anders sein. Eine Variable mit *Überall* änderst du unter *Einstellungen › Tools › Sicherheit*. Für ein Programm, einen Host oder einen Ordner wählst du *Dieser Arbeitsraum*, wo du es in den Einstellungen erlaubst; eine einzelne Regeldatei schaltest du unter *Einstellungen › Wissen › Regeln*.
 - **Die Python-Zeile sagt *nicht gefunden*, nachdem du hier einen Interpreter gesetzt hast.** Der Pfad startet nicht. Prüf ihn im Terminal — `./.venv/bin/python` aus dem Ordner heraus — oder wähl *Interpreter hier ändern …* und korrigier ihn.
 - **Das Modell will die Chats anderer Arbeitsräume lesen und bekommt zu hören, dass das ausgeschaltet ist.** Das Lesen ist aus, solange dieser Arbeitsraum in der Zeile *Chats anderer Arbeitsräume lesen* nicht *Nur hier an* hat oder du es nicht unter *Einstellungen › Tools › Autonomie* für alle Arbeitsräume eingeschaltet hast.
 - **Die Zeile sagt *Für … hat sich nichts geändert: Das Einschalten wurde nicht bestätigt*.** Du hast den Dialog für Shell-Befehle oder Python abgelehnt. Wähl noch einmal *Nur hier an* und bestätige ihn.

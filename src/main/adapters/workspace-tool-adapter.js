@@ -78,6 +78,7 @@ const { readRegularFile } = require('../services/read-regular-file');
  * @param {import('../../application/tools/tool-call-planner').ProgramAllowanceCandidate | null} [deps.programAllowanceCandidate]  (#1471)
  * @param {((workspaceRoot: string | null) => Promise<object[]>) | null} [deps.readProgramAllowances]  (#408)
  * @param {((filePath: string) => Promise<string | null>) | null} [deps.fingerprintScript]  (#1418)
+ * @param {((workspaceRoot: string | null) => Promise<Array<{ name: string, value: string, scope: string }>>) | null} [deps.readEnvironment]  (#1560)
  * @param {number} [deps.maxScanBytes]
  * @param {{ record(written: object): { relativePath: string } }} [deps.fileChangeRecorder]  keeps before/after of every write (#348)
  * @param {(options?: { workspaceRoot?: string|null }) => Promise<void>} [deps.refreshDynamicTools]  the tools only known at run time (#107), for the run's folder (#1581)
@@ -101,6 +102,7 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
     programAllowanceCandidate = null,
     readProgramAllowances = null,
     fingerprintScript = null,
+    readEnvironment = null,
     refreshDynamicTools = null,
     fileChangeRecorder = null,
     // What a card may open outside the open folder (#792, step 4).
@@ -124,6 +126,7 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
           programAllowanceCandidate,
           readProgramAllowances,
           fingerprintScript,
+          readEnvironment,
           outsideAccess,
         })
       : null;

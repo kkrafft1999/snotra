@@ -29,6 +29,7 @@ const { PYTHON_EXECUTION_LIMITS } = require('../../shared/contracts/code-executi
 const { createChildRunner } = require('./child-run');
 const { pythonJobArgs } = require('./windows-job');
 const { planSpawn } = require('./sandboxed-spawn');
+const { resolveAllowanceVariables, runVariables } = require('../../shared/runtime/allowance-variables');
 const { createMessage } = require('../../shared/contracts/message');
 
 /** Interpreters of other folders kept between two detections (#1582). */
@@ -353,6 +354,8 @@ function createPythonRunnerService({
     // Asks the user about a connection while the script waits (#792).
     onSandboxNetworkAsk = null,
     sandboxDisabled = false,
+    // The workspace's environment variables (#1560), from the approved plan.
+    environment = [],
     abortSignal,
   } = {}) {
     // Read once: `detected` is replaced as a whole by a later detection.
@@ -383,6 +386,18 @@ function createPythonRunnerService({
     const limit = clampTimeout(timeoutMs);
     const startedAt = Date.now();
 
+    // The workspace's environment variables (#1560), as a shell run gets
+    // them: `./…` against the open folder, a directory inside it made first.
+    const variables = resolveAllowanceVariables(path, {
+      variables: runVariables({ environment }),
+      workspaceRoot: typeof workspaceRoot === 'string' ? workspaceRoot : '',
+    });
+    for (const folder of variables.folders) {
+      await fs.mkdir(folder, { recursive: true }).catch(() => {
+        // Unmade, the variable still points there; the script says what failed.
+      });
+    }
+
     // Isolation (#329): the script's temp directory doubles as the run's own
     // writable place next to the workspace.
     // What the script printed so far, for the card about a waiting connection.
@@ -409,6 +424,8 @@ function createPythonRunnerService({
         workspaceRoot,
         runTmp: dir,
         domains: networkDomains,
+        // Exported inside the wrapper, after the sandbox's own (#1560).
+        variables: variables.env,
         commandId: `python-${randomId()}`,
         commandText: `python ${path.basename(scriptPath)}`,
         onNetworkAsk: onSandboxNetworkAsk,
@@ -431,7 +448,9 @@ function createPythonRunnerService({
         command: target.command,
         args: target.args,
         cwd: cwd || os.homedir(),
-        env: { ...childEnv({ PYTHONIOENCODING: 'utf-8' }), ...target.env },
+        // The workspace's variables (#1560) for a run without isolation; an
+        // isolated one gets them inside the wrapper as well.
+        env: { ...childEnv({ PYTHONIOENCODING: 'utf-8' }), ...variables.env, ...target.env },
         stdin,
         maxStdinChars: PYTHON_EXECUTION_LIMITS.MAX_STDIN_CHARS,
         maxOutputBytes: PYTHON_EXECUTION_LIMITS.MAX_OUTPUT_BYTES,

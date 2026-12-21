@@ -2,8 +2,12 @@ import { t, tMessage, onLocaleChange, getLocale } from '../i18n.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
 import { describeAllowanceRow, tildePath } from '../utils/program-allowance-view.js';
 import { integrityWarning, modeLabel, sessionGrantGroups } from '../utils/tool-approval-view.js';
+import contracts from '../generated/contracts.js';
+import { scopeHintElement } from '../utils/workspace-scope-hints.js';
+import { openEnvironmentVariableDialog } from './EnvironmentVariableDialog.js';
 import {
   ALL_WORKSPACES,
+  folderName,
   describeGlobalDetail,
   describeWorkspaceDetail,
   describeWorkspaceList,
@@ -27,6 +31,10 @@ import {
  * The details are drawn afresh on every change. Every control carries a
  * `data-focus` key, so the keyboard stays where it was across a redraw, and
  * a status that is still showing is drawn again next to its control.
+ *
+ * Environment variables (#1560): those for every workspace are set on All
+ * workspaces; a single workspace shows its own read-only, since they are
+ * set on its page.
  */
 
 const SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
@@ -95,6 +103,8 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
   let statusTimer = null;
   /** The open "Add host" form: `{ scope, value, error }`, or null. */
   let hostForm = null;
+  /** The environment variable dialog while it is open (#1560). */
+  let environmentDialog = null;
   /** What to focus after the next draw, by `data-focus` key. */
   let pendingFocus = null;
   /**
@@ -433,6 +443,87 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     });
   }
 
+  // ── Environment variables (#1560) ──────────────────────────────────────
+
+  /**
+   * One variable: name and value in the typeface they are typed in. Those
+   * for every workspace are changed here; a workspace's own are only shown,
+   * with an inherited one marked when the workspace replaces it.
+   */
+  function environmentRow(entry, { editable, inherited = false, replaced = false }) {
+    const row = el('li', 'allowance-row settings-env-row');
+    row.dataset.name = entry.name;
+    const main = el('div', 'allowance-row__main settings-env-row__main');
+    main.append(el('code', 'settings-env-row__name', entry.name));
+    const value = el('code', 'settings-env-row__value', entry.value);
+    value.title = entry.value;
+    main.append(value);
+    row.append(main);
+    const actions = el('div', 'allowance-row__actions');
+    if (editable) {
+      const edit = button('btn-secondary', t('toolSecurity.environment.edit'), `env-edit:${entry.name}`);
+      edit.dataset.action = 'edit-env';
+      edit.dataset.name = entry.name;
+      edit.setAttribute('aria-label', t('toolSecurity.environment.edit.label', { name: entry.name }));
+      const remove = button('btn-secondary', t('toolSecurity.environment.remove'), `env-remove:${entry.name}`);
+      remove.dataset.action = 'remove-env';
+      remove.dataset.name = entry.name;
+      remove.setAttribute('aria-label', t('toolSecurity.environment.remove.label', { name: entry.name }));
+      if (busy.has(remove.dataset.focus)) remove.setAttribute('aria-disabled', 'true');
+      actions.append(edit, remove);
+    } else if (inherited) {
+      if (replaced) actions.append(el('span', 'allowance-tag', t('toolSecurity.environment.replaced')));
+      actions.append(inheritedChip(entry.name, `inherited-env:${entry.name}`));
+    }
+    row.append(actions);
+    return row;
+  }
+
+  /** For every workspace: the list with *Add variable…*. */
+  function environmentBlock(list) {
+    let body;
+    if (list.length > 0) {
+      body = el('ul', 'allowance-list');
+      for (const entry of list) body.append(environmentRow(entry, { editable: true }));
+    } else {
+      body = el('p', 'settings-sandbox-empty', t('toolSecurity.environment.emptyAll'));
+    }
+    const add = button('btn-secondary', t('toolSecurity.environment.add'), 'env-add');
+    add.dataset.action = 'add-env';
+    return block({
+      title: t('toolSecurity.environment'),
+      count: list.length,
+      hint: t('toolSecurity.environment.allHint'),
+      body,
+      foot: [add, statusSlot('environment')],
+    });
+  }
+
+  /** For one workspace: read-only, with where its own are set (#1560). */
+  function workspaceEnvironmentBlock(own, inherited, root) {
+    const name = folderName(root);
+    let body;
+    if (own.length + inherited.length > 0) {
+      body = el('ul', 'allowance-list');
+      for (const entry of own) body.append(environmentRow(entry, { editable: false }));
+      for (const entry of inherited) {
+        body.append(environmentRow(entry, { editable: false, inherited: true, replaced: own.some((other) => other.name === entry.name) }));
+      }
+    } else {
+      body = el('p', 'settings-sandbox-empty', t('toolSecurity.environment.wsEmpty'));
+    }
+    const wrap = block({ title: t('toolSecurity.environment'), count: own.length, body });
+    // Where they are changed, in the hint style of the per-workspace settings.
+    const hint = scopeHintElement(contracts.ITEM_SCOPES.HERE, name);
+    if (hint) {
+      hint.classList.add('settings-env-hint');
+      hint.querySelector('span').textContent = t('toolSecurity.environment.wsHint', { name });
+      hint.title = t('toolSecurity.environment.wsHint.title');
+      wrap.querySelector('.settings-sandbox-block__title')?.after(hint);
+    }
+    return wrap;
+  }
+
   function resetRow({ titleText, descText, buttonText, action, focusKey, statusKey }) {
     const row = el('div', 'settings-reset-row');
     const text = el('div', 'settings-reset-row__text');
@@ -607,8 +698,9 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     card.append(el('p', 'settings-sandbox-sub', detail.sub));
     card.append(sandboxTile(detail));
     const readFolders = readFoldersBlock({ own: detail.readFolders, inherited: detail.inheritedReadFolders, root: detail.root });
+    const environment = workspaceEnvironmentBlock(detail.environment, detail.inheritedEnvironment, detail.root);
     if (detail.noSandbox) {
-      card.append(notice(t('toolSecurity.windows.title'), t('toolSecurity.windows.body')), readFolders);
+      card.append(notice(t('toolSecurity.windows.title'), t('toolSecurity.windows.body')), readFolders, environment);
       return [card, ...phoneCards];
     }
     card.append(programsBlock({
@@ -628,6 +720,7 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
       emptyKey: 'toolSecurity.hosts.empty',
     }));
     card.append(readFolders);
+    card.append(environment);
     card.append(resetRow({
       titleText: t('toolSecurity.reset.ws'),
       descText: t('toolSecurity.reset.wsDesc'),
@@ -662,7 +755,7 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     const base = block({ title: t('toolSecurity.base'), hint: t('toolSecurity.base.hint'), body: facts });
     const readFolders = readFoldersBlock({ own: detail.readFolders, root: null });
     if (detail.noSandbox) {
-      card.append(notice(t('toolSecurity.windows.title'), t('toolSecurity.windows.body')), readFolders, base);
+      card.append(notice(t('toolSecurity.windows.title'), t('toolSecurity.windows.body')), readFolders, environmentBlock(detail.environment), base);
       out.push(card);
       return out;
     }
@@ -696,6 +789,7 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
       emptyKey: 'toolSecurity.hosts.emptyAll',
     }));
     card.append(readFolders);
+    card.append(environmentBlock(detail.environment));
     card.append(base);
     card.append(resetRow({
       titleText: t('toolSecurity.reset.all'),
@@ -1012,6 +1106,50 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     await refresh();
   }
 
+  /** The variables for every workspace (#1560): the only ones changed on this page. */
+  function environmentOf() {
+    return Array.isArray(overview?.global?.environment) ? overview.global.environment : [];
+  }
+
+  function openEnvironmentDialog(current) {
+    if (environmentDialog) return;
+    const list = environmentOf();
+    const back = current ? `env-edit:${current.name}` : 'env-add';
+    environmentDialog = openEnvironmentVariableDialog({
+      workspaceName: null,
+      current,
+      taken: list.map((entry) => entry.name).filter((name) => name !== current?.name),
+      save: (entry) => toolPermissions.setEnvironmentVariable({ scope: 'global', root: null, ...entry }),
+      onClose: ({ saved, name }) => {
+        environmentDialog = null;
+        if (saved) {
+          setStatus('environment', true);
+          pendingFocus = `env-edit:${name}`;
+          drawnKey = '';
+          refresh().catch(failed);
+          return;
+        }
+        restoreFocus(back);
+      },
+    });
+  }
+
+  async function removeEnvironment(name) {
+    const list = environmentOf();
+    const at = list.findIndex((entry) => entry.name === name);
+    const result = await run(`env-remove:${name}`,
+      () => toolPermissions.removeEnvironmentVariable({ scope: 'global', root: null, name }), 'environment');
+    if (!result?.ok) {
+      pendingFocus = `env-remove:${name}`;
+      return;
+    }
+    const rest = list.filter((entry) => entry.name !== name);
+    const next = rest[Math.min(at, rest.length - 1)];
+    pendingFocus = next ? `env-edit:${next.name}` : 'env-add';
+    drawnKey = '';
+    await refresh();
+  }
+
   async function addHost(form) {
     const scopeKey = form.dataset.scope;
     const root = scopeKey === ALL_WORKSPACES ? null : scopeKey;
@@ -1149,6 +1287,15 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
       case 'remove-read-folder':
         removeReadFolder(node.dataset.path).catch(failed);
         break;
+      case 'add-env':
+        openEnvironmentDialog(null);
+        break;
+      case 'edit-env':
+        openEnvironmentDialog(environmentOf().find((entry) => entry.name === node.dataset.name) || null);
+        break;
+      case 'remove-env':
+        removeEnvironment(node.dataset.name).catch(failed);
+        break;
       case 'add-host':
         hostForm = { scope: scopeRoot() || ALL_WORKSPACES, value: '', error: '' };
         pendingFocus = `host-input:${hostForm.scope}`;
@@ -1226,6 +1373,7 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     // The next visit starts on the open workspace again.
     selected = null;
     allowanceDialog?.close?.();
+    environmentDialog?.close();
     if (typeof unsubscribe === 'function') unsubscribe();
     unsubscribe = null;
     if (typeof unsubscribePhone === 'function') unsubscribePhone();
@@ -1250,7 +1398,11 @@ export function initToolSecurityPanel({ api, toolPermissions, allowanceDialog = 
     drawnKey = '';
     const scopeKey = selected;
     let key = '#title';
-    if (selected !== ALL_WORKSPACES && target === 'sandbox') key = `sandbox:${selected}`;
+    // The variables for every workspace (#1560) live on All workspaces.
+    if (target === 'environment') {
+      selected = ALL_WORKSPACES;
+      key = 'env-add';
+    } else if (selected !== ALL_WORKSPACES && target === 'sandbox') key = `sandbox:${selected}`;
     else if (target === 'programs') key = `program-add:${scopeKey}`;
     pendingFocus = key;
     render();

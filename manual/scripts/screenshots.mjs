@@ -1318,6 +1318,61 @@ const MOTIFS = {
   },
 
   /**
+   * *Add variable…* on the workspace page (#1560): the dialog with a build
+   * cache inside the folder typed in, over the page.
+   */
+  'workspace-environment': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    async setUp({ app, page }) {
+      await openDemoWorkspacePage(app, page);
+      await page.click('.ws-area[data-area="tools"] .ws-group__add');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.env-variable-dialog input'))), { what: 'the variable dialog' });
+      await page.keyboard.type('CACHE_DIR');
+      await page.keyboard.press('Tab');
+      await page.keyboard.type('./.cache/build');
+      await page.mouse.move(0, 0);
+      await pause(200);
+      return page.evaluate(() => {
+        const box = document.querySelector('.env-variable-dialog').getBoundingClientRect();
+        return { x: box.left - 32, y: box.top - 32, width: box.width + 64, height: box.height + 64 };
+      });
+    },
+  },
+
+  /**
+   * The environment variables of a workspace on its page (#1560): two of its
+   * own — one replacing the value for all workspaces — and two for all
+   * workspaces, one of them replaced here; the group's *Add variable…* below.
+   */
+  'workspace-environment-rows': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    async setUp({ app, page }) {
+      await openDemoWorkspacePage(app, page, {
+        prepare: async ({ call, root }) => {
+          for (const [scope, name, value] of [
+            ['global', 'LANG', 'en_US.UTF-8'], ['global', 'NO_COLOR', '1'],
+            ['workspace', 'LANG', 'de_DE.UTF-8'], ['workspace', 'CACHE_DIR', './.cache/build'],
+          ]) {
+            const answer = await call('setEnvironmentVariable', { scope, root: scope === 'workspace' ? root : null, name, value });
+            if (!answer?.ok) throw new Error(`the variable ${name} could not be set: ${JSON.stringify(answer)}`);
+          }
+        },
+      });
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="env-here:CACHE_DIR"]'))), { what: 'the variables on the page' });
+      await page.evaluate(() => document.getElementById('ws-group-environment').scrollIntoView({ block: 'center' }));
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(0, 0);
+      await pause(200);
+      return page.evaluate(() => {
+        const label = document.getElementById('ws-group-environment').getBoundingClientRect();
+        const foot = document.querySelector('.ws-area[data-area="tools"] .ws-group__foot').getBoundingClientRect();
+        const area = document.querySelector('.ws-area[data-area="tools"]').getBoundingClientRect();
+        return { x: area.left - 12, y: label.top - 16, width: area.width + 24, height: foot.bottom - label.top + 28 };
+      });
+    },
+  },
+
+  /**
    * The default model of a workspace (#1582): *Working mode* unfolded, the
    * workspace starting new chats with gpt-5, its menu open with the models
    * that are set up and *As everywhere*, the keyboard on the one picked.

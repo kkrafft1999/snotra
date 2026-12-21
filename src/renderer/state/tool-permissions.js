@@ -111,6 +111,9 @@ export function initToolPermissionState({ api, whenChatSettled = async () => {} 
     // widening is confirmed natively by main.
     setProgramAllowance: (payload) => call('setProgramAllowance', payload),
     removeProgramAllowance: (programPath, scope) => call('removeProgramAllowance', programPath, scope),
+    // Environment variables for every run (#1560), confirmed natively by main.
+    setEnvironmentVariable: (payload) => call('setEnvironmentVariable', payload),
+    removeEnvironmentVariable: (payload) => call('removeEnvironmentVariable', payload),
     // Tools › Security (#1119).
     addHosts: (payload) => call('addSandboxHosts', payload),
     removeGlobalHost: (host) => call('removeGlobalToolHost', host),

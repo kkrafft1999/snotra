@@ -87,7 +87,7 @@ function sources(patch = {}) {
   };
 }
 
-async function setup(t, { data = sources(), locale = 'en', withPage = true, setScope = null, setSetting = null } = {}) {
+async function setup(t, { data = sources(), locale = 'en', withPage = true, setScope = null, setSetting = null, setEnvironment = null } = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const { setLocale } = await importRenderer('i18n.js');
@@ -135,6 +135,15 @@ async function setup(t, { data = sources(), locale = 'en', withPage = true, setS
       return setSetting ? setSetting(request, { setData: (next) => { current = next; } }) : { ok: true, root: request.root, settings: null };
     },
     getLLMState: async () => current.llm || null,
+    // The workspace's environment variables (#1560).
+    setEnvironmentVariable: async (request) => {
+      calls.push(['setEnv', request]);
+      return setEnvironment ? setEnvironment(request, { setData: (next) => { current = next; } }) : { ok: true, root: request.root };
+    },
+    removeEnvironmentVariable: async (request) => {
+      calls.push(['removeEnv', request]);
+      return { ok: true };
+    },
   };
   const page = withPage
     ? createWorkspacePage({ api, getRoot: () => appStore.rootPath, getHomeDir: () => '/Users/u', openSettings: (request) => settings.push(request) })
@@ -276,7 +285,7 @@ test('five areas, each folded to a summary; Tools is unfolded and its rows carry
   assert.equal(text(s.area('mode').querySelector('.ws-area__summary')), 'Smart · sandbox on');
 
   const groups = [...s.area('tools').querySelectorAll('h4')].map(text);
-  assert.deepEqual(groups, ['Built in', 'MCP servers', 'Programs with more room']);
+  assert.deepEqual(groups, ['Built in', 'MCP servers', 'Programs with more room', 'Environment variables']);
   const read = s.row('tools:read');
   assert.equal(text(read.querySelector('.ws-scope')), 'Everywhere');
   assert.equal(text(read.querySelector('.ws-state')), '1 of 2 on');
@@ -1005,4 +1014,166 @@ test('the German page: Standardmodell, Regeln dieses Ordners, a different interp
   assert.equal(menuItemsOf(s, 'python')[0].querySelector('.ws-menu__label').textContent, 'Hier einen anderen Interpreter nutzen …');
   menuButtonOf(s, 'rules:workspace').click();
   assert.equal(menuItemsOf(s, 'rules:workspace')[0].querySelector('.ws-menu__label').textContent, 'Hier aus');
+});
+
+// ── Environment variables (#1560) ─────────────────────────────────────────
+
+function envSources({ own = [], base = [] } = {}) {
+  const data = sources();
+  return {
+    ...data,
+    overview: {
+      ...data.overview,
+      global: { ...data.overview.global, environment: base },
+      workspaces: data.overview.workspaces.map((ws) => ({ ...ws, environment: own })),
+    },
+  };
+}
+
+const lastEnv = (s, kind = 'setEnv') => s.calls.filter(([name]) => name === kind).at(-1)?.[1];
+
+test('Tools lists the environment variables: this workspace\'s with its menu, those for all workspaces with the way to the settings (#1560)', async (t) => {
+  const data = envSources({
+    own: [{ name: 'CACHE_DIR', value: './cache' }, { name: 'LANG', value: 'de_DE.UTF-8' }],
+    base: [{ name: 'LANG', value: 'en_US.UTF-8' }, { name: 'NO_COLOR', value: '1' }],
+  });
+  const s = await setup(t, { data });
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  assert.match(text(s.area('tools').querySelector('.ws-area__summary')), /· 4 variables$/);
+  const cache = s.row('env-here:CACHE_DIR');
+  assert.equal(text(cache.querySelector('.ws-row__name')), 'CACHE_DIR');
+  assert.equal(cache.querySelector('code.ws-row__desc').textContent, './cache', 'the value as typed, as code');
+  assert.equal(cache.querySelector('.ws-row__desc').title, './cache');
+  assert.equal(text(cache.querySelector('.ws-scope')), 'Only here');
+  assert.equal(text(cache.querySelector('.ws-state')), 'set');
+  assert.equal(Boolean(cache.querySelector('.ws-row__open')), false, 'changed here, not in the settings');
+  const lang = s.row('env-here:LANG');
+  assert.equal(text(lang.querySelector('.ws-state')), 'replaces Everywhere');
+  assert.equal(lang.querySelector('.ws-row__desc').title, 'de_DE.UTF-8\nInstead of en_US.UTF-8, the value for all workspaces');
+  const baseLang = s.row('env-everywhere:LANG');
+  assert.equal(text(baseLang.querySelector('.ws-scope')), 'Everywhere');
+  assert.equal(text(baseLang.querySelector('.ws-state')), 'replaced here');
+  assert.equal(Boolean(baseLang.querySelector('.ws-row__menu-btn')), false, 'no edit menu for the base kit');
+  baseLang.querySelector('.ws-row__open').click();
+  assert.deepEqual(s.settings.at(-1), { panel: 'sandbox', focus: 'environment' });
+  assert.equal(text(s.row('env-everywhere:NO_COLOR').querySelector('.ws-state')), 'set');
+
+  assert.deepEqual(choicesOf(s, 'env-here:CACHE_DIR'), ['edit', 'remove']);
+  menuButtonOf(s, 'env-here:LANG').click();
+  const descs = menuItemsOf(s, 'env-here:LANG').map((item) => item.querySelector('.ws-menu__desc').textContent);
+  assert.deepEqual(descs, ['Change its name or value for this workspace', 'The value for all workspaces applies here again']);
+  menuItemsOf(s, 'env-here:LANG')[1].click();
+  await s.settle();
+  assert.deepEqual(lastEnv(s, 'removeEnv'), { scope: 'workspace', root: ROOT, name: 'LANG' });
+});
+
+test('an empty group says so and still offers Add variable…; the dialog checks, sends, and lands on the new row (#1560)', async (t) => {
+  let data = envSources();
+  let answer = { ok: false, error: { key: 'permissions.environment.error.notSaved' }, reason: 'cancelled' };
+  const s = await setup(t, { data, setEnvironment: () => answer });
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  const group = s.document.getElementById('ws-group-environment');
+  assert.equal(text(group), 'Environment variables');
+  assert.equal(text(s.area('tools').querySelector('.ws-group__empty')), 'None set. Commands and Python here start with the usual environment.');
+  const add = () => s.area('tools').querySelector('.ws-group__add');
+  assert.equal(text(add()), 'Add variable…');
+  add().focus();
+  add().click();
+  let dialog = s.document.querySelector('.env-variable-modal [role="dialog"]');
+  assert.equal(Boolean(dialog), true);
+  assert.equal(s.document.getElementById(dialog.getAttribute('aria-labelledby')).textContent, 'Add an environment variable');
+  assert.equal(text(s.document.getElementById(dialog.getAttribute('aria-describedby'))),
+    'For every command and Python run in customer-portal. Other workspaces keep theirs.');
+  const [name, value] = dialog.querySelectorAll('input');
+  assert.equal(s.document.activeElement === name, true, 'the name takes the focus');
+  key(s, name, 'Escape');
+  assert.equal(Boolean(s.document.querySelector('.env-variable-modal')), false);
+  assert.equal(s.document.activeElement === add(), true, 'Escape hands the focus back to Add');
+
+  add().click();
+  dialog = s.document.querySelector('.env-variable-modal [role="dialog"]');
+  const [nameField, valueField] = dialog.querySelectorAll('input');
+  const submit = () => dialog.querySelector('button[type="submit"]').click();
+  const errors = () => [...dialog.querySelectorAll('.env-variable-dialog__error')].map(text);
+  nameField.value = 'PATH';
+  valueField.value = '/x';
+  submit();
+  await s.settle();
+  assert.deepEqual(errors(), ['PATH decides how a program starts and cannot be set here.', '']);
+  nameField.value = 'PYTHONPATH';
+  submit();
+  await s.settle();
+  assert.match(errors()[0], /^PYTHONPATH makes programs load code from where it points/);
+  nameField.value = 'TMPDIR';
+  nameField.dispatchEvent(new s.dom.window.Event('input', { bubbles: true }));
+  assert.deepEqual(errors(), ['', ''], 'typing clears it');
+  assert.match(text(dialog.querySelector('.env-variable-dialog__note:not([hidden])')), /^The sandbox sets TMPDIR for every run/);
+  valueField.value = '';
+  submit();
+  await s.settle();
+  assert.deepEqual(errors(), ['', 'Give TMPDIR a value. To take it away, remove it.']);
+  assert.equal(lastEnv(s), undefined, 'caught before asking main');
+
+  valueField.value = './tmp';
+  submit();
+  await s.settle();
+  assert.deepEqual(lastEnv(s), { scope: 'workspace', root: ROOT, name: 'TMPDIR', value: './tmp', previousName: null });
+  assert.equal(errors()[1], 'Not saved — the confirmation was cancelled.', 'a declined confirmation is said in the dialog');
+  assert.equal(Boolean(s.document.querySelector('.env-variable-modal')), true, 'still open');
+
+  answer = { ok: true, root: ROOT };
+  data = envSources({ own: [{ name: 'TMPDIR', value: './tmp' }] });
+  s.setData(data);
+  submit();
+  await s.settle();
+  assert.equal(Boolean(s.document.querySelector('.env-variable-modal')), false, 'closed after it went through');
+  assert.equal(Boolean(s.row('env-here:TMPDIR')), true);
+  assert.equal(s.document.activeElement === menuButtonOf(s, 'env-here:TMPDIR'), true, 'focus on the new row');
+});
+
+test('Edit… opens the dialog with the variable, refuses a name set already, and sends the previous name (#1560)', async (t) => {
+  const data = envSources({ own: [{ name: 'CACHE_DIR', value: './cache' }, { name: 'LANG', value: 'de_DE.UTF-8' }], base: [{ name: 'GOFLAGS', value: '-mod=mod' }] });
+  const s = await setup(t, { data });
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  menuButtonOf(s, 'env-here:CACHE_DIR').focus();
+  menuButtonOf(s, 'env-here:CACHE_DIR').click();
+  menuItemsOf(s, 'env-here:CACHE_DIR')[0].click();
+  const dialog = s.document.querySelector('.env-variable-modal [role="dialog"]');
+  assert.equal(s.document.getElementById(dialog.getAttribute('aria-labelledby')).textContent, 'Edit CACHE_DIR');
+  const [name, value] = dialog.querySelectorAll('input');
+  assert.equal(name.value, 'CACHE_DIR');
+  assert.equal(value.value, './cache');
+  assert.equal(s.document.activeElement === value, true, 'the value takes the focus');
+  const submit = () => dialog.querySelector('button[type="submit"]').click();
+  name.value = 'LANG';
+  submit();
+  await s.settle();
+  assert.equal(text(dialog.querySelector('.env-variable-dialog__error')), 'LANG is set already. Edit that row instead.');
+  name.value = 'GOFLAGS';
+  name.dispatchEvent(new s.dom.window.Event('input', { bubbles: true }));
+  assert.equal(text(dialog.querySelector('.env-variable-dialog__note:not([hidden])')), 'Replaces -mod=mod, the value for all workspaces, here.');
+  name.value = 'BUILD_CACHE';
+  value.value = './.cache/build';
+  submit();
+  await s.settle();
+  assert.deepEqual(lastEnv(s), { scope: 'workspace', root: ROOT, name: 'BUILD_CACHE', value: './.cache/build', previousName: 'CACHE_DIR' });
+});
+
+test('the German page: Umgebungsvariablen, Nur hier, ersetzt Überall (#1560)', async (t) => {
+  const data = envSources({ own: [{ name: 'LANG', value: 'de_DE.UTF-8' }], base: [{ name: 'LANG', value: 'en_US.UTF-8' }] });
+  const s = await setup(t, { data, locale: 'de' });
+  await s.openFolder();
+  await s.tree.openWorkspacePage();
+  await s.settle();
+  assert.equal(text(s.document.getElementById('ws-group-environment')), 'Umgebungsvariablen');
+  assert.equal(text(s.row('env-here:LANG').querySelector('.ws-scope')), 'Nur hier');
+  assert.equal(text(s.row('env-here:LANG').querySelector('.ws-state')), 'ersetzt Überall');
+  assert.equal(text(s.row('env-everywhere:LANG').querySelector('.ws-state')), 'hier ersetzt');
+  assert.equal(text(s.area('tools').querySelector('.ws-group__add')), 'Variable hinzufügen …');
 });

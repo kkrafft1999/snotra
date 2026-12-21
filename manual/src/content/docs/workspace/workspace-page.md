@@ -58,6 +58,22 @@ What stays where it is: the programs with more room, the hosts and the folders h
 
 The row shows the path as you entered it, marked *Only here*, and Snotra checks it at once: *ready* when it starts, *not found* when it does not. A path with `./` may not lead out of the folder; the dialog says so under the field and stays open. To go back to the interpreter of every workspace, choose *As everywhere* in the same menu.
 
+## Set environment variables for this workspace
+
+[since 1.41] A variable every command and every Python run in this workspace needs — a `LANG`, a `GOFLAGS`, a build cache — is set at the end of *Tools*, under *Environment variables*. The commands stay simple, so a program with more room keeps its allowance.
+
+1. Unfold *Tools* and click *Add variable…* under *Environment variables*.
+2. Type the name, such as `CACHE_DIR`, and the value, such as `./.cache/build`. A value that starts with `./` means this folder; a folder it names is created before the run.
+3. Click *Save* and confirm in the system dialog, which names the variable with its value.
+
+![The dialog Add an environment variable over the workspace page: the line that it is for every command and Python run in garden-planner while other workspaces keep theirs, the field Name with CACHE_DIR, the field Value with ./.cache/build, the hint that ./ means the project folder and nothing is expanded, and the buttons Cancel and Save.](screenshots/workspace-environment.webp)
+
+![The group Environment variables at the end of Tools: CACHE_DIR with ./.cache/build and LANG with de_DE.UTF-8, both Only here, LANG saying replaces Everywhere; below them LANG with en_US.UTF-8 marked Everywhere and replaced here, and NO_COLOR with 1 marked Everywhere and set. The rows of this workspace end in ⋯, the others in an arrow; at the bottom the button Add variable….](screenshots/workspace-environment-rows.webp)
+
+The row shows the name, the value as you typed it and *Only here*. Its ⋯ menu offers *Edit…* to change the name or the value, and *Remove*. Variables set for all workspaces are listed in the same group, marked *Everywhere*, with the arrow to *Settings › Tools › Security*, where they are changed. Where this workspace sets the same name, its row says *replaces Everywhere* and the other one *replaced here*: the run gets this workspace's value. A variable on a [program allowance](../../safety/sandbox/#point-a-program-at-a-path) still wins over both for runs of that program.
+
+Every approval card for a command or Python lists the variables under *Environment*. What is refused, and why, is on [Set environment variables for every run](../../safety/tools-and-security/#set-environment-variables-for-every-run).
+
 ## Choose the model new chats start with
 
 [since 1.41] Under *Working mode*, the row *Default model* shows what a new chat in this workspace starts with. Without a choice here it is the model you chose last, as in every workspace.
@@ -78,7 +94,7 @@ The page shows five areas:
 | Area | What it lists |
 | --- | --- |
 | **Data** | The folder itself, and folders outside it that Snotra may read or write without asking. |
-| **Tools** | The built-in tools by group, the Python interpreter, the [MCP servers](../../customising/mcp-servers/) and the programs with more room in the [sandbox](../../safety/sandbox/). |
+| **Tools** | The built-in tools by group, the Python interpreter, the [MCP servers](../../customising/mcp-servers/), the programs with more room in the [sandbox](../../safety/sandbox/) and [since 1.41] the environment variables. |
 | **Knowledge** | [Skills](../../customising/skills/), [rules](../../customising/rules/), [`AGENTS.md`](../../customising/project-instructions/) and the [memory](../../customising/memory/). |
 | **Connections** | The hosts commands may reach without asking, and whether Snotra may read the chats of other workspaces. |
 | **Working mode** | The [mode](../../safety/choose-a-mode/) and [since 1.41] the [model](../../chatting/model-and-reasoning/) new chats in this workspace start with, and whether the sandbox is on. |
@@ -92,13 +108,13 @@ Every row says where it applies and what state it is in:
 
 The folder menu at the top of the file tree counts the same top lines for every folder you opened: *ready* when there are none, *1 missing* when there is one — see [Open a folder](../../getting-started/open-a-folder/).
 
-Apart from the ⋯ menu, the page only shows. It reads the settings again when you switch folders, when a permission or a skill changes, and when you switch the language. Opening a file in the tree takes its place, and `‹` in the header goes back to the file the page replaced.
+Apart from the ⋯ menu and *Add variable…*, the page only shows. It reads the settings again when you switch folders, when a permission or a skill changes, and when you switch the language. Opening a file in the tree takes its place, and `‹` in the header goes back to the file the page replaced.
 
 ## If it doesn't work
 
 - **There is no *Workspace page* in the menu.** No folder is open. Open one first.
 - **A program shows *not installed* although it is there.** The allowance names the program by its file. If it was reinstalled somewhere else — another Homebrew prefix, a new version folder — allow it again under *Settings › Tools › Security*.
-- **A row has no ⋯.** Only built-in tool groups, MCP servers, your own and the system skills, the folder's rules, memory and `AGENTS.md`, reading other workspaces' chats, the Python interpreter and the default model can differ per workspace. For a program, a host or a folder, choose *This workspace* where you allow it in the settings; a single rules file is switched under *Settings › Knowledge › Rules*.
+- **A row has no ⋯.** Only built-in tool groups, MCP servers, your own and the system skills, the folder's rules, memory and `AGENTS.md`, reading other workspaces' chats, the Python interpreter, the default model and this workspace's own environment variables can differ per workspace. A variable marked *Everywhere* is changed under *Settings › Tools › Security*. For a program, a host or a folder, choose *This workspace* where you allow it in the settings; a single rules file is switched under *Settings › Knowledge › Rules*.
 - **The Python row says *not found* after you set an interpreter here.** The path does not start. Check it in a terminal — for `./.venv/bin/python`, run it from the folder — or choose *Change the interpreter here…* and correct it.
 - **The model asks to read other workspaces' chats and is told it is switched off.** Reading them is off unless this workspace has *On here only* on the row *Read chats of other workspaces*, or you switched it on for all workspaces under *Settings › Tools › Autonomy*.
 - **The row says *Nothing changed … switching it on was not confirmed*.** You declined the dialog for shell commands or Python. Choose *On here only* again and confirm it.

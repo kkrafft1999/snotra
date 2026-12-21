@@ -59,6 +59,7 @@ const {
   PROGRAM_ALLOWANCE_LIMITS,
 } = require('../../shared/contracts/program-allowances');
 const { grantedHosts } = require('./sandbox-violations');
+const { createEnvironmentPermissions } = require('./environment-permissions');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
 const {
@@ -306,6 +307,7 @@ function createToolPermissionService({
       ...Object.keys(state.workspaceProgramAllowances || {}),
       ...Object.keys(state.workspaceHosts || {}),
       ...Object.keys(state.workspaceReadFolders || {}),
+      ...Object.keys(state.workspaceEnvironment || {}),
     ])];
   }
 
@@ -393,6 +395,8 @@ function createToolPermissionService({
       programs: state.workspaceProgramAllowances?.[root] || [],
       hosts: state.workspaceHosts?.[root] || [],
       readFolders: state.workspaceReadFolders?.[root] || [],
+      // Its own environment variables (#1560), shown read-only there.
+      environment: state.workspaceEnvironment?.[root] || [],
     })));
     const sandbox = platformCapabilities.executionSandbox === false
       ? { isolated: false, status: 'unavailable', reason: 'platform', platform }
@@ -409,6 +413,7 @@ function createToolPermissionService({
         programs: Array.isArray(state.programAllowances) ? state.programAllowances : [],
         hosts: Array.isArray(state.globalHosts) ? state.globalHosts : [],
         readFolders: Array.isArray(state.globalReadFolders) ? state.globalReadFolders : [],
+        environment: Array.isArray(state.environment) ? state.environment : [],
       },
       workspaces,
       sessionGrants: grants.filter((grant) => grant.sandbox && (grant.current || chatIds.has(grant.chatId))),
@@ -1383,6 +1388,18 @@ function createToolPermissionService({
     return { ...createSettingsOk(), path: checked.path };
   }
 
+  // Environment variables for every run (#1560): a workspace's from its
+  // page, every workspace's from Tools › Security.
+  const environment = createEnvironmentPermissions({
+    toolPolicyStore,
+    scopeFor: allowanceScopeFor,
+    confirmLoosening,
+    canStoreLoosening,
+    getLocale,
+    homeDir,
+    afterPolicyChange,
+  });
+
   return {
     buildState,
     buildSecurityOverview,
@@ -1399,6 +1416,8 @@ function createToolPermissionService({
     setWorkspaceMode,
     setProgramAllowance,
     removeProgramAllowance,
+    setEnvironmentVariable: environment.setEnvironmentVariable,
+    removeEnvironmentVariable: environment.removeEnvironmentVariable,
     addHosts,
     removeGlobalHost,
     addReadFolder,

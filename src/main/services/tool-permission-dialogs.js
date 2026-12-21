@@ -443,7 +443,45 @@ function programAllowanceDialog(entry, t, homeDir = '', root = null) {
   };
 }
 
+/**
+ * An environment variable for every shell and Python run of a workspace, or
+ * of every workspace (#1560). Name and value in full: the value is what is
+ * decided on. A name the sandbox sets for every run (TMPDIR and the caches)
+ * says that it takes the sandbox's place.
+ *
+ * @param {{ name: string, value: string }} entry
+ * @param {Translator} t
+ * @param {{ homeDir?: string, root?: string|null, redirect?: boolean }} [options]
+ * @returns {ConfirmationPrompt}
+ */
+function environmentVariableDialog(entry, t, { homeDir = '', root = null, redirect = false } = {}) {
+  const title = root
+    ? t('permissionDialog.environment.title.workspace', { name: entry.name })
+    : t('permissionDialog.environment.title', { name: entry.name });
+  const detail = [
+    root
+      ? t('permissionDialog.environment.intro.workspace', { root: tildePath(root, homeDir) })
+      : t('permissionDialog.environment.intro'),
+    `${entry.name}=${entry.value}`,
+    ...(redirect ? [t('permissionDialog.environment.redirect', { name: entry.name })] : []),
+    t('permissionDialog.environment.precedence'),
+    root
+      ? t('permissionDialog.environment.footer.workspace')
+      : t('permissionDialog.environment.footer', { place: menuPath(t.locale, SANDBOX_SETTING_PAGE) }),
+  ];
+  return {
+    type: 'warning',
+    title,
+    message: title,
+    detail: detail.join('\n\n'),
+    buttons: [t('permissionDialog.environment.confirm'), t('permissionDialog.cancel')],
+    defaultId: 1,
+    cancelId: 1,
+  };
+}
+
 module.exports = {
+  environmentVariableDialog,
   autoModeDialog,
   allowRuleDialog,
   removeDenyRuleDialog,

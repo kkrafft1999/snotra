@@ -589,6 +589,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setProgramAllowance: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_PROGRAM_ALLOWANCE, payload),
   removeProgramAllowance: (programPath, scope) =>
     ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REMOVE_PROGRAM_ALLOWANCE, String(programPath ?? ''), scope ?? undefined),
+  // Environment variables for every run (#1560): `{ scope, root, name, value, previousName }`.
+  setEnvironmentVariable: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_ENVIRONMENT_VARIABLE, payload),
+  removeEnvironmentVariable: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REMOVE_ENVIRONMENT_VARIABLE, payload),
   // Settings › Tools › Security (#1119).
   getSandboxOverview: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW),
   addSandboxHosts: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ADD_HOSTS, payload),

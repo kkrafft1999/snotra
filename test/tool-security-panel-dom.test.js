@@ -124,6 +124,24 @@ async function mount({ overview = overviewWith(), answers = {}, chosen = { ok: t
       sent.push(['reset-all']);
       return answer('resetAll');
     },
+    // Environment variables for all workspaces (#1560).
+    async setEnvironmentVariable(payload) {
+      sent.push(['env', payload]);
+      const result = answer('env');
+      if (!result.ok) return result;
+      const list = (current.global.environment ||= []);
+      const at = list.findIndex((entry) => entry.name === (payload.previousName || payload.name));
+      if (at >= 0) list.splice(at, 1);
+      list.push({ name: payload.name, value: payload.value });
+      notify();
+      return result;
+    },
+    async removeEnvironmentVariable(payload) {
+      sent.push(['remove-env', payload]);
+      current.global.environment = (current.global.environment || []).filter((entry) => entry.name !== payload.name);
+      notify();
+      return { ok: true };
+    },
     async revokeSessionGrant(id) {
       sent.push(['revoke', id]);
       current.sessionGrants = current.sessionGrants.filter((grant) => grant.id !== id);
@@ -986,4 +1004,76 @@ test('variables: a saved one comes back editable and shows on the settings row (
   await wait(5);
   await flush();
   assert.deepEqual(page.sent[0][1].variables, []);
+});
+
+// ── Environment variables (#1560) ───────────────────────────────────────────
+
+const envBlock = (page) => [...page.detail().querySelectorAll('.settings-sandbox-block')]
+  .find((node) => node.querySelector('.settings-sandbox-block__title')?.textContent.startsWith('Environment variables'));
+
+test('All workspaces: variables are added, edited and removed there, confirmed by main (#1560)', async (t) => {
+  const page = await mount({ overview: overviewWith({ global: { programs: [], hosts: [], environment: [{ name: 'NO_COLOR', value: '1' }] } }) });
+  t.after(page.dom.cleanup);
+  page.listItem('*').click();
+  await flush();
+  let block = envBlock(page);
+  assert.equal(Boolean(block), true);
+  assert.match(block.querySelector('.settings-sandbox-block__hint').textContent, /^Every shell command and Python run in every workspace starts with these/);
+  assert.equal(block.querySelector('.settings-env-row__name').textContent, 'NO_COLOR');
+  assert.equal(block.querySelector('.settings-env-row__value').textContent, '1');
+  assert.equal(page.focus('env-edit:NO_COLOR').getAttribute('aria-label'), 'Edit NO_COLOR');
+
+  page.focus('env-add').click();
+  let dialog = page.doc.querySelector('.env-variable-modal [role="dialog"]');
+  assert.equal(page.doc.getElementById(dialog.getAttribute('aria-describedby')).textContent,
+    'For every command and Python run in every workspace. A workspace’s own value of the same name wins.');
+  const [name, value] = dialog.querySelectorAll('input');
+  name.value = 'LANG';
+  value.value = 'de_DE.UTF-8';
+  dialog.querySelector('button[type="submit"]').click();
+  for (let i = 0; i < 6; i += 1) await flush();
+  assert.deepEqual(page.sent.at(-1), ['env', { scope: 'global', root: null, name: 'LANG', value: 'de_DE.UTF-8', previousName: null }]);
+  assert.equal(Boolean(page.doc.querySelector('.env-variable-modal')), false);
+  block = envBlock(page);
+  assert.deepEqual([...block.querySelectorAll('.settings-env-row__name')].map((node) => node.textContent), ['NO_COLOR', 'LANG']);
+  assert.equal(page.doc.activeElement, page.focus('env-edit:LANG'), 'focus on the saved row');
+
+  page.focus('env-edit:NO_COLOR').click();
+  dialog = page.doc.querySelector('.env-variable-modal [role="dialog"]');
+  assert.equal(dialog.querySelectorAll('input')[0].value, 'NO_COLOR');
+  dialog.querySelector('.btn-secondary').click();
+  assert.equal(page.doc.activeElement, page.focus('env-edit:NO_COLOR'), 'cancel hands the focus back');
+
+  page.focus('env-remove:NO_COLOR').click();
+  for (let i = 0; i < 6; i += 1) await flush();
+  assert.deepEqual(page.sent.at(-1), ['remove-env', { scope: 'global', root: null, name: 'NO_COLOR' }]);
+  assert.deepEqual([...envBlock(page).querySelectorAll('.settings-env-row__name')].map((node) => node.textContent), ['LANG']);
+});
+
+test('one workspace: its variables are shown read-only, with where they are set and what it replaces (#1560)', async (t) => {
+  const page = await mount({ overview: overviewWith({
+    global: { programs: [], hosts: [], environment: [{ name: 'LANG', value: 'en_US.UTF-8' }] },
+    workspaces: [
+      { root: OPEN, open: true, missing: false, sandboxOff: false, programs: [], hosts: [], environment: [{ name: 'LANG', value: 'de_DE.UTF-8' }, { name: 'CACHE_DIR', value: './cache' }] },
+    ],
+  }) });
+  t.after(page.dom.cleanup);
+  const block = envBlock(page);
+  const hint = block.querySelector('.settings-scope-hint');
+  assert.equal(hint.textContent, 'Set on the workspace page of garden-planner');
+  assert.equal(hint.dataset.scope, 'here');
+  const rows = [...block.querySelectorAll('.settings-env-row')];
+  assert.deepEqual(rows.map((row) => `${row.querySelector('.settings-env-row__name').textContent}=${row.querySelector('.settings-env-row__value').textContent}`),
+    ['LANG=de_DE.UTF-8', 'CACHE_DIR=./cache', 'LANG=en_US.UTF-8']);
+  assert.equal(block.querySelectorAll('[data-action="edit-env"], [data-action="remove-env"], [data-action="add-env"]').length, 0, 'nothing to change here');
+  assert.equal(rows[2].querySelector('.allowance-tag').textContent, 'replaced here');
+  assert.equal(rows[2].querySelector('.settings-sandbox-chip').dataset.action, 'show-all');
+});
+
+test('reveal for the environment opens All workspaces on Add variable… (#1560)', async (t) => {
+  const page = await mount({ open: false });
+  t.after(page.dom.cleanup);
+  assert.equal(await page.panel.reveal('environment'), true);
+  assert.equal(page.listItem('*').getAttribute('aria-current'), 'true');
+  assert.equal(page.doc.activeElement, page.focus('env-add'));
 });

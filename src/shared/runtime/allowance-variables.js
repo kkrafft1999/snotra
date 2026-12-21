@@ -88,4 +88,26 @@ function resolveAllowanceVariables(pathMod, { variables = [], workspaceRoot = ''
   return { env, folders, dropped };
 }
 
-module.exports = { resolveAllowanceVariables, namesDirectory };
+/**
+ * The variables of one run in the order they take precedence (#1560): an
+ * allowance's own first, then the workspace's environment variables —
+ * whose list already puts the workspace's own over those for every
+ * workspace. A name the allowance hands over as a credential is left out
+ * of the environment: the token wins, and inside the sandbox an export of
+ * the same name would otherwise overwrite it. `resolveAllowanceVariables`
+ * keeps the first of each name.
+ *
+ * @param {object} [request]
+ * @param {Array<{name: string, value: string}>} [request.allowanceVariables]
+ * @param {Array<{name: string}>} [request.credentials]  the allowance's, by name
+ * @param {Array<{name: string, value: string}>} [request.environment]
+ * @returns {Array<{name: string, value: string}>}
+ */
+function runVariables({ allowanceVariables = [], credentials = [], environment = [] } = {}) {
+  const own = Array.isArray(allowanceVariables) ? allowanceVariables : [];
+  const tokens = new Set((Array.isArray(credentials) ? credentials : []).map((entry) => entry?.name).filter(Boolean));
+  const shared = (Array.isArray(environment) ? environment : []).filter((entry) => !tokens.has(entry?.name));
+  return [...own, ...shared];
+}
+
+module.exports = { resolveAllowanceVariables, namesDirectory, runVariables };

@@ -76,7 +76,7 @@ test('planner: switched off for the workspace — the card says why, without ask
   for (const tool of ['shell_execute', 'run_python']) {
     const args = tool === 'shell_execute' ? { command: 'gh pr list' } : { code: 'print(1)' };
     const plan = await planner.plan(registry.getDefinition(tool), args, { workspaceRoot: WORKSPACE });
-    assert.deepEqual(plan.sandbox, { disabled: true, root: WORKSPACE });
+    assert.deepEqual(plan.sandbox, { disabled: true, root: WORKSPACE, environment: [] });
     assert.deepEqual(plan.preview.isolation, { isolated: false, reason: 'workspace', missing: [] });
   }
   assert.deepEqual(asked, [], 'the user’s choice needs no detection');
@@ -88,7 +88,7 @@ test('planner: the switch is part of the plan key; other workspaces and tools ar
   const { planner } = makePlanner({ disabled: () => off });
   const shell = registry.getDefinition('shell_execute');
   const on = await planner.plan(shell, { command: 'ls' }, { workspaceRoot: WORKSPACE });
-  assert.deepEqual(on.sandbox, { disabled: false, root: WORKSPACE });
+  assert.deepEqual(on.sandbox, { disabled: false, root: WORKSPACE, environment: [] });
   assert.deepEqual(on.preview.isolation, { isolated: true, domains: [] });
   off = true;
   const switched = await planner.plan(shell, { command: 'ls' }, { workspaceRoot: WORKSPACE });

@@ -123,7 +123,7 @@ test('the overview lists the open workspace first, then every one with a sandbox
   assert.equal(invoice.sandboxOff, true);
   assert.equal(old.missing, true, 'a folder that is gone says so');
   assert.deepEqual(old.hosts, ['huggingface.co:443']);
-  assert.deepEqual(overview.global, { programs: [], hosts: ['gitlab.example.com:22'], readFolders: [] });
+  assert.deepEqual(overview.global, { programs: [], hosts: ['gitlab.example.com:22'], readFolders: [], environment: [] });
   assert.equal(overview.newWorkspaceSandbox, true);
   assert.equal(overview.activeRoot, OPEN);
 });

@@ -12188,6 +12188,11 @@ select.modal-input {
   gap: 4px 6px;
 }
 
+/* A value can be a long path (#1560): it breaks rather than widening the card. */
+.chat-approval-card__environment code {
+  overflow-wrap: anywhere;
+}
+
 .chat-approval-card__note {
   margin: 8px 0 0;
   font-size: var(--ds-font-size-sm);
@@ -13982,6 +13987,41 @@ select.modal-input {
   gap: 8px;
 }
 
+/* An environment variable (#1560): its name over its value, both as typed;
+ * a long value is cut, whole in the tooltip. */
+.settings-env-row {
+  align-items: center;
+}
+
+.settings-env-row__name {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--ds-font-size-md);
+  font-weight: 600;
+  background: none;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-env-row__value {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-secondary);
+  background: none;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Where a workspace's own variables are set: under the block's title. */
+.settings-env-hint {
+  display: flex;
+  margin: 2px 0 8px;
+}
+
 .allowance-row__facts {
   grid-column: 1 / -1;
   display: grid;
@@ -14043,6 +14083,7 @@ select.modal-input {
    as a list of rows with their own remove button. */
 #dialog-program-allowance .modal-input--mono,
 .ws-interpreter-dialog .modal-input--mono,
+.env-variable-dialog .modal-input--mono,
 .settings-tools-card .modal-input--mono {
   font-family: var(--font-mono);
   font-size: var(--ds-font-size-md);
@@ -18496,6 +18537,67 @@ code.ws-row__name {
 
 .ws-interpreter-dialog .modal-input[aria-invalid='true'] {
   border-color: var(--ds-error);
+}
+
+/* The environment variable dialog (#1560): the interpreter dialog's specs,
+ * two fields — name and value — with their hints. */
+.env-variable-dialog {
+  margin: 0;
+}
+
+.env-variable-dialog__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.env-variable-dialog__intro {
+  margin: 12px 0 16px;
+  font-size: var(--ds-font-size-md);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.env-variable-dialog__body .modal-field-group {
+  margin-bottom: 12px;
+}
+
+.env-variable-dialog__error:empty,
+.env-variable-dialog__note[hidden] {
+  display: none;
+}
+
+.env-variable-dialog .modal-input[aria-invalid='true'] {
+  border-color: var(--ds-error);
+}
+
+/* A value in a row — an environment variable's (#1560) — in the typeface it
+ * is typed in, cut like any description. */
+code.ws-row__desc--code {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-font-size-sm);
+  background: none;
+  padding: 0;
+}
+
+/* A group that is empty says so, and a group's *Add …* sits under its rows. */
+.ws-group__empty {
+  margin: 4px 14px 2px;
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+}
+
+.ws-group__foot {
+  padding: 6px 14px 6px;
+}
+
+.ws-group__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  font-size: var(--ds-font-size-sm);
 }
 
 /* What a change that did not go through says, under the row's name. */

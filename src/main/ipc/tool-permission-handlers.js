@@ -86,6 +86,10 @@ function registerToolPermissionHandlers({
     permissions.setProgramAllowance(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_PROGRAM_ALLOWANCE, async (event, rawPath, rawScope) =>
     permissions.removeProgramAllowance(notifier(event.sender), rawPath, rawScope));
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_SET_ENVIRONMENT_VARIABLE, async (event, raw) =>
+    permissions.setEnvironmentVariable(notifier(event.sender), raw));
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_ENVIRONMENT_VARIABLE, async (event, raw) =>
+    permissions.removeEnvironmentVariable(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_ADD_HOSTS, async (event, raw) =>
     permissions.addHosts(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST, async (event, rawHost) =>
