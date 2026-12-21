@@ -164,3 +164,23 @@ test('a folder Snotra keeps nothing for moves nothing', async (t) => {
   assert.equal(result.ok, true);
   assert.equal(result.unchanged, true);
 });
+
+test('a helper script in the folder keeps its fingerprint at the new place (#1418)', async (t) => {
+  const { store, issue, confirmMove } = await makeStore(t);
+  const { programAllowanceSubject } = require('../src/application/permissions/user-confirmation');
+  const { normalizeProgramAllowance } = require('../src/shared/contracts/program-allowances');
+  const entry = normalizeProgramAllowance({
+    path: path.join(FROM, 'tools', 'run.py'),
+    domains: ['api.example.com'], writePaths: [], readPaths: [], trustd: false, credentials: [], variables: [],
+    script: { interpreter: path.join(FROM, '.venv', 'bin', 'python'), sha256: 'c'.repeat(64) },
+  });
+  const set = await store.setProgramAllowance(entry, {
+    root: FROM, confirmation: issue(CONFIRMATION_ACTIONS.PROGRAM_ALLOWANCE, programAllowanceSubject(entry.path, FROM)),
+  });
+  assert.equal(set.ok, true, JSON.stringify(set.error));
+  const moved = await store.moveWorkspace(FROM, TO, { confirmation: confirmMove() });
+  assert.equal(moved.ok, true, JSON.stringify(moved.error));
+  const [there] = moved.workspaceProgramAllowances[TO];
+  assert.equal(there.path, path.join(TO, 'tools', 'run.py'));
+  assert.deepEqual(there.script, { interpreter: path.join(TO, '.venv', 'bin', 'python'), sha256: 'c'.repeat(64) });
+});

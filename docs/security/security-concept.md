@@ -2128,8 +2128,9 @@ that workspace must not.
   nothing. Hosts, programs with their hosts and outside folders come unticked
   and need the native confirmation (`set-up-like`, bound to exactly these
   grants in this workspace). The sandbox off, *Auto*, allow rules,
-  environment variables and a program's credentials, folders and certificate
-  check are listed as not copied and refused by `acceptSetUpLike`. A Python
+  environment variables, a program's credentials, folders and certificate
+  check, and a helper script, whose allowance hangs on its fingerprint (#1418),
+  are listed as not copied and refused by `acceptSetUpLike`. A Python
   interpreter given relative to the folder is unticked: here the same path is
   another file, from whoever made this folder.
 - ***Find…*** (`dialog:findFolder`) opens the folder the user picks in the

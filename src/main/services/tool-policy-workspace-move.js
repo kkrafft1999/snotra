@@ -90,6 +90,38 @@ function workspaceHoldings(payload, root) {
 }
 
 /**
+ * A path inside the folder that is gone, moved along into the open one; any
+ * other path as it was.
+ *
+ * @param {typeof import('path')} path
+ * @param {string} from
+ * @param {string} to
+ * @param {string} candidate
+ */
+function rebasePath(path, from, to, candidate) {
+  if (typeof candidate !== 'string' || !isPathInside(path, from, candidate)) return candidate;
+  const rel = path.relative(from, candidate);
+  return rel ? path.join(to, rel) : to;
+}
+
+/**
+ * The holdings as they will be at `to`: what the confirmation has to name.
+ *
+ * @param {WorkspacePolicyHoldings} holdings
+ * @param {typeof import('path')} path
+ * @param {string} from
+ * @param {string} to
+ * @returns {WorkspacePolicyHoldings}
+ */
+function movedHoldings(holdings, path, from, to) {
+  return {
+    ...holdings,
+    programs: holdings.programs.map((program) => ({ ...program, path: rebasePath(path, from, to, program.path) })),
+    folders: holdings.folders.map((folder) => ({ ...folder, path: rebasePath(path, from, to, folder.path) })),
+  };
+}
+
+/**
  * @param {WorkspacePolicyHoldings} holdings
  */
 function holdsAnything(holdings) {
@@ -117,19 +149,8 @@ function loosens(holdings) {
  * @param {typeof import('path')} deps.path
  */
 function createPolicyWorkspaceMove({ update, confirmedBy, path }) {
-  /**
-   * A path inside the folder that is gone, moved along into the open one;
-   * any other path as it was.
-   *
-   * @param {string} from
-   * @param {string} to
-   * @param {string} candidate
-   */
-  function rebase(from, to, candidate) {
-    if (typeof candidate !== 'string' || !isPathInside(path, from, candidate)) return candidate;
-    const rel = path.relative(from, candidate);
-    return rel ? path.join(to, rel) : to;
-  }
+  /** @param {string} from @param {string} to @param {string} candidate */
+  const rebase = (from, to, candidate) => rebasePath(path, from, to, candidate);
 
   /**
    * Carries the policy of the workspace at `from` to `to`, and forgets it
@@ -202,6 +223,9 @@ function createPolicyWorkspaceMove({ update, confirmedBy, path }) {
 
       const movedPrograms = (draft.workspaceProgramAllowances[from] || []).map((entry) => ({
         ...entry,
+        // A program or helper script in the folder itself is at its new place.
+        path: rebase(from, to, entry.path),
+        ...(entry.script ? { script: { ...entry.script, interpreter: rebase(from, to, entry.script.interpreter) } } : {}),
         writePaths: entry.writePaths.map((p) => rebase(from, to, p)),
         readPaths: (entry.readPaths || []).map((p) => rebase(from, to, p)),
       }));
@@ -249,4 +273,4 @@ function createPolicyWorkspaceMove({ update, confirmedBy, path }) {
   return { moveWorkspace };
 }
 
-module.exports = { createPolicyWorkspaceMove, workspaceHoldings, holdsAnything, loosens };
+module.exports = { createPolicyWorkspaceMove, workspaceHoldings, movedHoldings, holdsAnything, loosens };

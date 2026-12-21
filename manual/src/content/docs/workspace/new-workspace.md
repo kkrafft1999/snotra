@@ -39,7 +39,7 @@ When another workspace of yours has something of its own, the welcome ends with 
 2. Go through the list:
    - ***Comes over*** — what that workspace switched on or left out for itself, its settings, *Always ask*, and rules that block. Ticked for you.
    - ***To grant*** — connections, programs with their hosts, and folders outside. None is ticked: what one folder may do says nothing about the other, so you decide each.
-   - ***Not copied*** — the sandbox switched off, *Auto*, rules that allow, environment variables, and what a program may do beyond its hosts. Set those up on the workspace page if you need them here.
+   - ***Not copied*** — the sandbox switched off, *Auto*, rules that allow, environment variables, helper scripts, and what a program may do beyond its hosts. Set those up on the workspace page if you need them here.
 3. Click ***Take over***. The system dialog names every connection, program and folder you ticked; confirm it there.
 
 It is a copy. What you change later in one workspace does not reach the other.

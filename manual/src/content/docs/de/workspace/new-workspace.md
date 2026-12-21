@@ -39,7 +39,7 @@ Hat ein anderer deiner Arbeitsräume etwas Eigenes, endet die Begrüßung mit *E
 2. Geh die Liste durch:
    - ***Kommt mit*** — was dieser Arbeitsraum für sich ein- oder ausgeschaltet hat, seine Einstellungen, *Immer fragen* und Regeln, die blockieren. Schon angehakt.
    - ***Zu gewähren*** — Verbindungen, Programme mit ihren Hosts und Ordner außerhalb. Nichts davon ist angehakt: Was ein Ordner darf, sagt nichts über den anderen, deshalb entscheidest du jedes für sich.
-   - ***Nicht kopiert*** — die ausgeschaltete Sandbox, *Auto*, Regeln, die erlauben, Umgebungsvariablen und was ein Programm über seine Hosts hinaus darf. Brauchst du es hier, richte es auf der Raumseite ein.
+   - ***Nicht kopiert*** — die ausgeschaltete Sandbox, *Auto*, Regeln, die erlauben, Umgebungsvariablen, Hilfsskripte und was ein Programm über seine Hosts hinaus darf. Brauchst du es hier, richte es auf der Raumseite ein.
 3. Klick auf ***übernehmen***. Der Systemdialog nennt jede Verbindung, jedes Programm und jeden Ordner, den du angehakt hast; bestätige ihn dort.
 
 Es ist eine Kopie. Was du später in einem der beiden änderst, ändert den anderen nicht.

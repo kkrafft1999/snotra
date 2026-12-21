@@ -41,7 +41,7 @@ const {
   normalizeWorkspaceScopes,
 } = require('../../shared/contracts/workspace-scopes');
 const { CONFIRMATION_ACTIONS, moveWorkspaceSubject } = require('../../application/permissions/user-confirmation');
-const { workspaceHoldings, holdsAnything, loosens } = require('./tool-policy-workspace-move');
+const { workspaceHoldings, movedHoldings, holdsAnything, loosens } = require('./tool-policy-workspace-move');
 const { moveWorkspaceDialog } = require('./tool-permission-dialogs');
 
 /**
@@ -397,7 +397,7 @@ function createWorkspaceMove({
       confirmation = await confirmLoosening(
         CONFIRMATION_ACTIONS.MOVE_WORKSPACE,
         moveWorkspaceSubject(from, to),
-        moveWorkspaceDialog({ from, to, holdings: summary.policy }, t, homeDir),
+        moveWorkspaceDialog({ from, to, holdings: movedHoldings(summary.policy, path, from, to) }, t, homeDir),
       );
       if (!confirmation) return createSettingsError(createMessage('workspaceMove.error.notConfirmed'), 'cancelled');
     }

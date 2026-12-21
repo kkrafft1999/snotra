@@ -222,6 +222,12 @@ function createWorkspaceSetUpLike({
     const extras = [];
     for (const program of policy.workspaceProgramAllowances?.[from] || []) {
       const name = program.path.split(/[\\/]/).pop() || program.path;
+      // A helper script is allowed by its fingerprint (#1418), which a grant of
+      // hosts does not carry: copied without it, any content would do.
+      if (program.script) {
+        extras.push(name);
+        continue;
+      }
       const has = programsHere.filter((entry) => entry.path === program.path).flatMap((entry) => entry.domains);
       const hosts = program.domains.filter((/** @type {string} */ host) => !has.includes(host));
       if (hosts.length > 0) rows.push({ id: `program:${program.path}`, group: 'grant', kind: 'program', name, target: program.path, hosts, preselected: false });

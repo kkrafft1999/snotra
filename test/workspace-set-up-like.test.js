@@ -15,9 +15,11 @@ const {
   CONFIRMATION_ACTIONS,
   createConfirmationReceipts,
   environmentVariableSubject,
+  programAllowanceSubject,
   setupListSubject,
 } = require('../src/application/permissions/user-confirmation');
 const { normalizeSetupGrants } = require('../src/application/permissions/tool-policy-rules');
+const { normalizeProgramAllowance } = require('../src/shared/contracts/program-allowances');
 const { removeTempDir } = require('./helpers/temp-dir');
 
 const NEW = path.resolve('/work/proposal-new');
@@ -26,7 +28,7 @@ const GONE = path.resolve('/work/gone');
 const SHARED = path.resolve('/work/shared');
 const GLAB = path.resolve('/opt/bin/glab');
 
-async function setup(t, { decline = false, notConfirmed = [] } = {}) {
+async function setup(t, { decline = false, notConfirmed = [], script = false } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-like-'));
   t.after(() => removeTempDir(dir));
   const receipts = createConfirmationReceipts();
@@ -58,6 +60,16 @@ async function setup(t, { decline = false, notConfirmed = [] } = {}) {
   ok(await store.setEnvironmentVariable({ name: 'TZ', value: 'UTC' }, {
     root: OLD, confirmation: issue(CONFIRMATION_ACTIONS.ENVIRONMENT_VARIABLE, environmentVariableSubject('TZ', 'UTC', OLD)),
   }));
+
+  if (script) {
+    const entry = normalizeProgramAllowance({
+      path: path.resolve('/work/tools/run.py'), domains: ['api.example.com'], writePaths: [], readPaths: [], trustd: false, credentials: [], variables: [],
+      script: { interpreter: path.resolve('/usr/bin/python3'), sha256: 'c'.repeat(64) },
+    });
+    ok(await store.setProgramAllowance(entry, {
+      root: OLD, confirmation: issue(CONFIRMATION_ACTIONS.PROGRAM_ALLOWANCE, programAllowanceSubject(entry.path, OLD)),
+    }));
+  }
 
   const prefs = {
     workspaceScopes: {
@@ -140,6 +152,13 @@ test('only the ticked allowances are granted, behind a system dialog that names 
 
   const { rows } = await service.describe({ from: OLD });
   assert.equal(rows.some((row) => row.id === 'host:api.example.com' || row.id === 'blocks'), false, 'what is here is not offered again');
+});
+
+test('a helper script is not copied: its allowance hangs on a fingerprint (#1418)', async (t) => {
+  const { service } = await setup(t, { script: true });
+  const { rows } = await service.describe({ from: OLD });
+  assert.equal(rows.some((row) => row.group === 'grant' && row.name === 'run.py'), false);
+  assert.equal(rows.find((row) => row.id === 'left:programExtra').name, 'run.py');
 });
 
 test('a cancelled system dialog copies nothing at all', async (t) => {

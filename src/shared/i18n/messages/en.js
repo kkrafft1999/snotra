@@ -4214,7 +4214,7 @@ module.exports = {
   'workspaceLike.left.allowRules.other': '{count} rules that allow',
   'workspaceLike.left.allowRulesDetail': 'They were made for files and commands there.',
   'workspaceLike.left.variables': '{names}. Set them on the workspace page if you need them here.',
-  'workspaceLike.left.programExtra': '{names}: folders, keys and certificate check stay there; only hosts are copied.',
+  'workspaceLike.left.programExtra': '{names}: folders, keys, certificate check and helper scripts stay there; only a program’s hosts are copied.',
   // The setup list's dialog and its line on the workspace page (#1584).
   'setupList.mode.askAll': 'Always ask',
   'setupList.mode.smart': 'Smart',
