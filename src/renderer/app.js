@@ -37,18 +37,22 @@ import { initAppVersionBadge } from './components/AppVersionBadge.js';
 import { initRemoteIndicator } from './components/RemoteIndicator.js';
 import { initWorkspaceHeader } from './components/WorkspaceHeader.js';
 import { createWorkspacePage } from './components/WorkspacePage.js';
+import { initWorkspaceDialog } from './components/WorkspaceDialog.js';
 import { createWorkspaceReadiness } from './utils/workspace-readiness.js';
 import { initWorkspacePill } from './components/WorkspacePill.js';
 import { contentPaneVisibleOnStart } from './utils/startupLayout.js';
 import { restoreMarkdownZoom } from './file-views/markdown-zoom.js';
 import { t, setLocale, onLocaleChange } from './i18n.js';
 import { reportUncaughtErrors } from './utils/uncaught-errors.js';
+import { pinDocumentScroll } from './utils/pin-document-scroll.js';
 
 const api = window.electronAPI;
 
 // First thing, so that whatever goes wrong while the rest starts up is
 // counted too (#978): main logs it and shows the background-error notice.
 reportUncaughtErrors(window, (report) => api?.reportUncaughtError?.(report));
+// The panes scroll, the window does not (#1639).
+pinDocumentScroll(document);
 const DEFAULT_MAX_TOOL_ROUNDS = 14;
 
 // app.js hält nur noch die Elemente, die es selbst bedient (Input-Höhe,
@@ -612,7 +616,7 @@ const settingsModal = initSettingsModal({
   onClosed: () => {
     void chatConfig.refresh();
     // What was changed there shows on the workspace page at once (#1579).
-    fileTree.refreshWorkspacePage().catch((err) => console.warn('[workspace page] could not follow the settings:', err));
+    workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the settings:', err));
   },
 });
 
@@ -638,24 +642,27 @@ for (const type of ['dragover', 'drop']) {
   });
 }
 
-// The workspace page (#1579): what the open folder has, in the middle column.
-// Its rows lead to the settings; the pill in the composer opens it, and so
-// does the folder menu.
+// The workspace page (#1579): what the open folder has, in a dialog over the
+// window (#1640). Its rows lead to the settings, which open above it; the
+// pill in the composer opens it, and so does the folder menu.
 const workspacePage = createWorkspacePage({
   api,
   getRoot: () => appStore.rootPath || null,
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
   openSettings: (request) => settingsModal.openSettingsModal(request),
 });
+const workspaceDialog = initWorkspaceDialog({
+  page: workspacePage,
+  getRoot: () => appStore.rootPath || null,
+});
 const workspacePill = initWorkspacePill({
-  onOpen: ({ focus }) => fileTree.openWorkspacePage({ focus })
-    .catch((err) => console.error('[workspace page] could not be opened:', err)),
+  onOpen: () => workspaceDialog.open(),
 });
 
 const fileTree = initFileTree({
   api,
   appStore,
-  workspacePage,
+  workspaceDialog,
   // "ready" or "1 missing" for each workspace in the switcher (#1579).
   workspaceReadiness: createWorkspaceReadiness({ api }),
   // `~` for the home folder in the header's path (#676).

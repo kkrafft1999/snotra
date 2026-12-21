@@ -643,7 +643,8 @@ async function openDemoWorkspacePage(app, page, { prepare = null } = {}) {
   // What a motif sets for this workspace on top (#1582), before the page reads it.
   if (prepare) await prepare({ call, root: overview.activeRoot });
   await page.click('#btn-chat-workspace');
-  await poll(() => page.evaluate(() => document.querySelectorAll('.ws-gap').length === 1
+  // The page opens in its dialog (#1640).
+  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-gap').length === 1
     && Boolean(document.querySelector('.ws-row[data-row^="program-here"]'))
     && document.querySelector('.ws-row[data-row="tools:image"] .ws-scope')?.dataset.scope === 'offHere'), { what: 'the workspace page with its gap and a tool group off here' });
 }
@@ -1249,14 +1250,14 @@ const MOTIFS = {
   },
 
   /**
-   * The workspace page (#1579), opened from the pill in the composer: the demo
-   * project with `git` for this workspace, `curl` for every workspace and a
-   * program that is gone from this computer, so that *What is missing* has a
-   * line. Tools unfolded, as the page opens, with the image tools left out of
-   * this workspace (#1581), so that all three scope chips show.
+   * The workspace page (#1579) in its dialog (#1640), opened from the pill in
+   * the composer: the demo project with `git` for this workspace, `curl` for
+   * every workspace and a program that is gone from this computer, so that
+   * *What is missing* has a line. Tools unfolded, as the page opens, with the
+   * image tools left out of this workspace (#1581), so that all three scope
+   * chips show. The whole dialog, with a strip of the window behind it.
    */
   'workspace-page': {
-    // A narrow chat leaves the page room for its wide rows, one line each.
     prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     async setUp({ app, page }) {
       await openDemoWorkspacePage(app, page);
@@ -1264,9 +1265,8 @@ const MOTIFS = {
       await page.mouse.move(0, 0);
       await pause(200);
       return page.evaluate(() => {
-        const column = document.getElementById('file-preview').getBoundingClientRect();
-        const last = document.querySelector('.ws-area[data-area="mode"]').getBoundingClientRect();
-        return { x: column.left, y: column.top, width: column.width, height: Math.min(column.bottom, last.bottom + 24) - column.top };
+        const box = document.querySelector('#modal-workspace .ws-dialog').getBoundingClientRect();
+        return { x: box.left - 24, y: box.top - 24, width: box.width + 48, height: box.height + 48 };
       });
     },
   },

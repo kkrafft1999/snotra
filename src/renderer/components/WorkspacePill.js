@@ -1,6 +1,6 @@
 // The workspace pill in the composer (#1579): next to model and mode it names
-// the workspace the chat runs in, and a click opens the workspace page in the
-// middle column. Without an open folder there is no workspace to name, and
+// the workspace the chat runs in, and a click opens the workspace page in its
+// dialog (#1640). Without an open folder there is no workspace to name, and
 // the pill is hidden.
 
 import { t, onLocaleChange } from '../i18n.js';
@@ -8,8 +8,8 @@ import { basenameOf } from '../utils/nativePath.js';
 
 /**
  * @param {object} deps
- * @param {(options: { focus: boolean }) => void} deps.onOpen  shows the workspace page;
- *   `focus` when the pill was pressed from the keyboard, so that reading goes on there
+ * @param {() => void} deps.onOpen  shows the workspace page; the dialog takes the
+ *   keyboard and hands it back to the pill when it closes
  */
 export function initWorkspacePill({ onOpen }) {
   const wrap = document.getElementById('chat-workspace-wrap');
@@ -32,8 +32,7 @@ export function initWorkspacePill({ onOpen }) {
     button.title = t('chat.workspacePill.title', { path: root });
   }
 
-  // A click from the keyboard has no pointer position (`detail` 0).
-  button.addEventListener('click', (event) => onOpen?.({ focus: event.detail === 0 }));
+  button.addEventListener('click', () => onOpen?.());
   onLocaleChange(render);
   render();
 

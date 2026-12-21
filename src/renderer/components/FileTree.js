@@ -76,9 +76,9 @@ export function initFileTree(deps) {
     workspaceHeader = initWorkspaceHeader(),
     // Marks a chat switch as under way and returns its end (#721).
     holdChatSwitch = () => () => {},
-    // The workspace page (#1579), shown in the content pane; app.js hands in
-    // the one that knows the settings. Without one the menu has no entry.
-    workspacePage = null,
+    // The workspace page (#1579) in its dialog (#1640); app.js hands in the
+    // one that knows the settings. Without one the menu has no entry.
+    workspaceDialog = null,
     // Whether each workspace in the switcher is ready (#1579); app.js hands
     // in the reader. Without one the entries carry no readiness line.
     workspaceReadiness = null,
@@ -360,13 +360,11 @@ export function initFileTree(deps) {
     // next question would tell the model about a file of the folder just
     // left (#633).
     clearSelection();
-    // The workspace page stays and shows the new folder (#1579); anything
-    // else on show belonged to the folder left.
-    const pageStays = contentPane.showsPage();
-    if (!pageStays) contentPane.clear();
+    contentPane.clear();
     // And so does the way back through its files (#822).
     contentPane.resetHistory();
-    if (pageStays) contentPane.refreshPage().catch((err) => console.warn('[tree] the workspace page could not follow the folder:', err));
+    // An open workspace page shows the new folder (#1579, #1640).
+    workspaceDialog?.refresh().catch((err) => console.warn('[tree] the workspace page could not follow the folder:', err));
     // The folder left goes at once, not when the queue gets round to it: its
     // rows would stay clickable under the new name meanwhile.
     treeContainer.innerHTML = '';
@@ -519,12 +517,14 @@ export function initFileTree(deps) {
     folderHistoryMenu.appendChild(heading);
     fillFolderHistoryEntries(entries);
     folderHistoryMenu.appendChild(openFolderEntry());
-    if (workspacePage && appStore.rootPath) folderHistoryMenu.appendChild(workspacePageEntry());
+    if (workspaceDialog && appStore.rootPath) folderHistoryMenu.appendChild(workspacePageEntry());
   }
 
   /**
    * "Workspace page" under "Open folder…" (#1579): the open folder's page in
-   * the content pane, as the workspace pill in the composer opens it.
+   * its dialog (#1640), as the workspace pill in the composer opens it. The
+   * menu is gone by the time the dialog closes, so the keyboard goes back to
+   * the button that opened it.
    */
   function workspacePageEntry() {
     const entry = document.createElement('div');
@@ -535,7 +535,7 @@ export function initFileTree(deps) {
     entry.textContent = t('sidebar.workspacePage');
     const run = () => {
       closeFolderHistoryMenu();
-      openWorkspacePage({ focus: true }).catch((err) => console.error('[tree] the workspace page could not be opened:', err));
+      workspaceDialog?.open({ returnTo: btnWorkspace });
     };
     entry.addEventListener('click', run);
     entry.addEventListener('keydown', (e) => {
@@ -544,26 +544,6 @@ export function initFileTree(deps) {
       run();
     });
     return entry;
-  }
-
-  /**
-   * Shows the open folder's page where a file would be (#1579). True when
-   * the pane shows it; false without a folder, or when an editor with unsaved
-   * changes kept the pane. With `focus`, the keyboard goes to the page's
-   * heading, so that it starts reading there.
-   */
-  async function openWorkspacePage({ focus = false } = {}) {
-    if (!workspacePage || !appStore.rootPath) return false;
-    revealContentPane?.();
-    const generation = treeGeneration;
-    if (!(await contentPane.showPage(workspacePage))) return false;
-    if (generation !== treeGeneration) return false;
-    // No file is on show any more, so no row claims to be.
-    clearSelection();
-    if (focus) {
-      document.querySelector('#preview-body .ws-page__name')?.focus();
-    }
-    return true;
   }
 
   /**
@@ -1698,7 +1678,7 @@ export function initFileTree(deps) {
    * meanwhile, wins.
    */
   async function showFolderReadme(readme) {
-    if (!readme || contentPane.openPath() || contentPane.showsPage() || !isInsideDir(readme.path, appStore.rootPath)) return false;
+    if (!readme || contentPane.openPath() || !isInsideDir(readme.path, appStore.rootPath)) return false;
     return contentPane.open(readme);
   }
 
@@ -2811,10 +2791,6 @@ export function initFileTree(deps) {
     /** Opens the diff of a file the chat changed, from under a message (#348). */
     showFileChanges,
     openWorkspaceFile,
-    /** The open folder's page in the content pane (#1579). */
-    openWorkspacePage,
-    /** Reads the page again if it is on show — after the settings closed, say. */
-    refreshWorkspacePage: () => contentPane.refreshPage(),
     /** Hidden files on or off (#436); resolves once the tree is redrawn. */
     setShowHiddenFiles,
     toggleHiddenFiles,

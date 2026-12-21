@@ -235,6 +235,26 @@ test('the workspace and every settings section pass axe, light and dark; System 
   await poll(() => page.evaluate(() => !document.getElementById('btn-chat-send').classList.contains('chat-send--stop')),
     { what: 'the phone\'s turn, ended' });
 
+  // The workspace page in its dialog (#1640), every area unfolded and a row
+  // menu open — the dialog only, as for the settings below.
+  await page.click('#btn-chat-workspace');
+  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-area__toggle').length === 5),
+    { what: 'the workspace page' });
+  await page.evaluate(() => {
+    for (const toggle of document.querySelectorAll('#modal-workspace .ws-area__toggle[aria-expanded="false"]')) toggle.click();
+  });
+  await poll(() => page.evaluate(() => !document.querySelector('#modal-workspace .ws-area__toggle[aria-expanded="false"]')),
+    { what: 'every area unfolded' });
+  await page.mouse.move(0, 0);
+  await checkScreen(page, 'workspace page', findings, { context: '#modal-workspace' });
+  await page.click('#modal-workspace .ws-row__menu-btn');
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('#modal-workspace .ws-menu'))), { what: 'a row menu' });
+  await checkScreen(page, 'workspace page › row menu', findings, { context: '#modal-workspace' });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await poll(() => page.evaluate(() => document.getElementById('modal-workspace').classList.contains('hidden')),
+    { what: 'the workspace page closed' });
+
   // Each section of the settings, the dialog only: the window behind it is
   // inert while it is open and was checked above.
   await openSettings(app, page);

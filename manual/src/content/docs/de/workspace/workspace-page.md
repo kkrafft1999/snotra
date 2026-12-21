@@ -5,9 +5,9 @@ sidebar:
   order: 9
 ---
 
-[seit 1.41] Ein Arbeitsraum ist der offene Ordner mit allem, was Snotra darin nutzen darf. Die Raumseite zeigt das alles an einer Stelle, in der mittleren Spalte, mit dem Chat daneben — so kannst du fragen, während du schaust („Was fehlt diesem Raum noch?“).
+[seit 1.41] Ein Arbeitsraum ist der offene Ordner mit allem, was Snotra darin nutzen darf. Die Raumseite zeigt das alles an einer Stelle. [seit 1.42] Sie öffnet sich als Dialog über dem Fenster, und die Datei, die du gerade angesehen hast, bleibt, wo sie war.
 
-![Die Raumseite des Demoprojekts: oben die Zeile, dass glab auf diesem Computer nicht installiert ist, darunter ein Chip je Bereich, dann die Bereiche Daten und Werkzeuge. Werkzeuge ist aufgeklappt: die eingebauten Gruppen Lesen & Suchen, Schreiben, Ausführen, Web und Weitere als Überall markiert, die Gruppe Bilder als Hier aus und aus; jede Gruppenzeile hat am Ende einen ⋯-Knopf und einen Pfeil.](screenshots/workspace-page.webp)
+![Die Raumseite des Demoprojekts in ihrem Dialog: in der Kopfzeile Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, darunter ein Chip je Bereich, dann die Bereiche Daten und Werkzeuge. Werkzeuge ist aufgeklappt: die eingebauten Gruppen Lesen & Suchen, Schreiben, Ausführen, Web und Weitere als Überall markiert, die Gruppe Bilder als Hier aus und aus; jede Gruppenzeile hat am Ende einen ⋯-Knopf und einen Pfeil. Unten der Knopf Schließen.](screenshots/workspace-page.webp)
 
 ## Was du brauchst
 
@@ -20,7 +20,8 @@ Einen offenen Ordner. Ohne ihn gibt es keinen Arbeitsraum, und weder der Menüei
    - Klick im Eingabefeld des Chats auf die Pille mit dem Namen des Ordners, neben Modell und Modus.
 2. Lies zuerst oben. Dort steht eine Zeile für alles, was eingerichtet ist, aber nicht funktioniert — ein Programm mit mehr Spielraum, das auf diesem Computer nicht mehr installiert ist, ein MCP-Server, der nicht erreichbar war. *Einstellung öffnen* führt dorthin, wo du es behebst. Fehlt nichts, sagt die Seite das.
 3. Klick auf die Überschrift eines Bereichs, um ihn aufzuklappen, oder auf den Chip mit seinem Namen, um ihn aufzuklappen und hinzuspringen. *Werkzeuge* ist zu Beginn aufgeklappt; zugeklappt fasst sich jeder Bereich in einer Zeile zusammen.
-4. Um eine Zeile zu ändern, klick auf den Pfeil an ihrem Ende: Er öffnet die Einstellungsseite, die sie ändert, am richtigen Abschnitt.
+4. Um eine Zeile zu ändern, klick auf den Pfeil an ihrem Ende: Er öffnet die Einstellungsseite, die sie ändert, am richtigen Abschnitt, über der Seite. Schließt du die Einstellungen, zeigt die Seite, was du geändert hast.
+5. Schließ die Seite mit *Schließen*, mit `Esc` oder mit × oben rechts. Die Tastatur kehrt dorthin zurück, wo du sie geöffnet hast.
 
 ## Festlegen, was nur in diesem Arbeitsraum gilt
 
@@ -108,7 +109,7 @@ Jede Zeile sagt, wo sie gilt und in welchem Zustand sie ist:
 
 Das Ordner-Menü oben im Dateibaum zählt dieselben Zeilen oben für jeden Ordner, den du geöffnet hast: *bereit*, wenn es keine gibt, *1 fehlt*, wenn es eine gibt — siehe [Einen Ordner öffnen](../../getting-started/open-a-folder/).
 
-Abgesehen vom ⋯-Menü und *Variable hinzufügen …* zeigt die Seite nur. Sie liest die Einstellungen neu, wenn du den Ordner wechselst, wenn sich eine Berechtigung oder ein Skill ändert und wenn du die Sprache umstellst. Öffnest du eine Datei im Baum, nimmt sie ihren Platz ein, und `‹` in der Kopfzeile führt zurück zu der Datei, die die Seite ersetzt hat.
+Abgesehen vom ⋯-Menü und *Variable hinzufügen …* zeigt die Seite nur. Sie liest die Einstellungen neu, wenn du den Ordner wechselst, wenn sich eine Berechtigung oder ein Skill ändert und wenn du die Sprache umstellst. [seit 1.42] Solange sie offen ist, warten Chat und Dateien dahinter; Name und Pfad des Ordners bleiben oben im Dialog stehen, während du die Seite scrollst.
 
 ## Wenn es nicht klappt
 

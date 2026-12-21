@@ -94,6 +94,7 @@ async function setup(t, { data = sources(), locale = 'en', withPage = true, setS
   setLocale(locale, { force: true });
   const { initFileTree } = await importRenderer('components', 'FileTree.js');
   const { createWorkspacePage } = await importRenderer('components', 'WorkspacePage.js');
+  const { initWorkspaceDialog } = await importRenderer('components', 'WorkspaceDialog.js');
   const { initWorkspacePill } = await importRenderer('components', 'WorkspacePill.js');
   const { appStore } = await importRenderer('state', 'store.js');
   appStore.rootPath = null;
@@ -148,11 +149,12 @@ async function setup(t, { data = sources(), locale = 'en', withPage = true, setS
   const page = withPage
     ? createWorkspacePage({ api, getRoot: () => appStore.rootPath, getHomeDir: () => '/Users/u', openSettings: (request) => settings.push(request) })
     : null;
+  const dialog = page ? initWorkspaceDialog({ page, getRoot: () => appStore.rootPath }) : null;
   let revealed = 0;
   const tree = initFileTree({
     api,
     appStore,
-    workspacePage: page,
+    workspaceDialog: dialog,
     onInputChanged() {},
     onWorkspaceChanged(folderPath) { pill.setWorkspace(folderPath); },
     onProjectOpened() {},
@@ -160,7 +162,7 @@ async function setup(t, { data = sources(), locale = 'en', withPage = true, setS
     activeProviderConfigured: () => true,
     revealContentPane: () => { revealed += 1; },
   });
-  const pill = initWorkspacePill({ onOpen: ({ focus }) => void tree.openWorkspacePage({ focus }) });
+  const pill = initWorkspacePill({ onOpen: () => dialog?.open() });
   await flush();
   const { document } = dom;
   const settle = async () => {
@@ -170,6 +172,7 @@ async function setup(t, { data = sources(), locale = 'en', withPage = true, setS
     dom,
     document,
     tree,
+    dialog,
     appStore,
     calls,
     settings,
@@ -177,7 +180,12 @@ async function setup(t, { data = sources(), locale = 'en', withPage = true, setS
     setData(next) { current = next; },
     revealed: () => revealed,
     settle,
-    pageEl: () => document.querySelector('#preview-body .ws-page'),
+    pageEl: () => document.querySelector('#modal-workspace .ws-page'),
+    shown: () => !document.getElementById('modal-workspace').classList.contains('hidden'),
+    async openPage() {
+      dialog.open();
+      await settle();
+    },
     row: (id) => document.querySelector(`.ws-row[data-row="${id}"]`),
     area: (id) => document.querySelector(`.ws-area[data-area="${id}"]`),
     async openFolder(root = ROOT) {
@@ -207,12 +215,25 @@ test('the folder menu offers the workspace page under "Open folder…" once a fo
   assert.equal(entry.textContent, 'Workspace page');
   entry.click();
   await s.settle();
-  assert.equal(Boolean(s.pageEl()), true, 'the page is in the content pane');
+  assert.equal(s.shown(), true, 'the dialog is open');
+  assert.equal(Boolean(s.pageEl()), true, 'the page is in the dialog (#1640)');
+  assert.equal(Boolean(s.document.querySelector('#preview-body .ws-page')), false, 'not in the content pane');
+  assert.equal(s.revealed(), 0, 'the content pane is left as it was');
   assert.equal(s.document.getElementById('folder-history-menu').classList.contains('hidden'), true, 'the menu closed');
-  assert.equal(s.document.activeElement === s.document.querySelector('.ws-page__name'), true, 'reading starts at the heading');
-  assert.equal(s.revealed() > 0, true, 'a hidden content pane is shown');
-  assert.equal(s.document.getElementById('preview-filename').textContent, 'Workspace');
-  assert.equal(s.document.getElementById('preview-meta').hidden, true, 'no size pill on a page');
+  const heading = s.document.querySelector('#modal-workspace-head .ws-page__name');
+  assert.equal(Boolean(heading), true, 'the head stands in the dialog header, out of the scroll area');
+  assert.equal(s.document.activeElement === heading, true, 'reading starts at the heading');
+  const box = s.document.querySelector('#modal-workspace .ws-dialog');
+  assert.equal(box.getAttribute('role'), 'dialog');
+  assert.equal(box.getAttribute('aria-modal'), 'true');
+  assert.equal(box.getAttribute('aria-label'), 'Workspace page of customer-portal');
+  assert.equal(s.pageEl().hasAttribute('role'), false, 'the dialog carries the name, the page is no region of its own');
+
+  s.document.getElementById('modal-workspace-close').click();
+  await s.settle();
+  assert.equal(s.shown(), false);
+  assert.equal(Boolean(s.pageEl()), false, 'closed, the page is taken down');
+  assert.equal(s.document.activeElement === s.document.getElementById('btn-workspace'), true, 'the keyboard is back on the folder button, the menu is gone');
 });
 
 test('without a page the menu has no entry, as in a build that has none', async (t) => {
@@ -220,7 +241,7 @@ test('without a page the menu has no entry, as in a build that has none', async 
   await s.openFolder();
   const items = await s.openMenu();
   assert.equal(items.some((item) => item.dataset.action === 'workspace-page'), false);
-  assert.equal(await s.tree.openWorkspacePage(), false);
+  assert.equal(s.dialog, null);
 });
 
 test('the pill names the workspace, is hidden without one, and opens the page', async (t) => {
@@ -233,18 +254,24 @@ test('the pill names the workspace, is hidden without one, and opens the page', 
   assert.equal(s.document.getElementById('chat-workspace-label').textContent, 'customer-portal');
   assert.equal(button.getAttribute('aria-label'), 'Workspace customer-portal. Open the workspace page');
   assert.equal(button.title, `Workspace page of ${ROOT}`);
+  button.focus();
   button.click();
   await s.settle();
   assert.equal(Boolean(s.pageEl()), true);
   assert.equal(text(s.document.querySelector('.ws-page__name')), 'customer-portal');
   assert.equal(text(s.document.querySelector('.ws-page__path')), '~/customer-portal');
+
+  // Escape closes it and hands the keyboard back to the pill.
+  s.document.activeElement.dispatchEvent(new s.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  await s.settle();
+  assert.equal(s.shown(), false);
+  assert.equal(s.document.activeElement === button, true);
 });
 
 test('what is missing comes first: a program that is not installed and a server that cannot be reached', async (t) => {
   const s = await setup(t);
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   const gaps = [...s.document.querySelectorAll('.ws-gap')].map((gap) => text(gap.querySelector('strong')));
   assert.deepEqual(gaps, ['The MCP server Atlassian could not be reached.', 'glab is not installed on this computer.'], 'in the order of the rows');
   assert.deepEqual(s.calls.find((call) => call[0] === 'files')[1], [GLAB, GIT], 'main is asked about the allowances\' programs');
@@ -267,8 +294,7 @@ test('what is missing comes first: a program that is not installed and a server 
 test('five areas, each folded to a summary; Tools is unfolded and its rows carry scope, state and the way to the setting', async (t) => {
   const s = await setup(t);
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   const areas = [...s.document.querySelectorAll('.ws-area')];
   assert.deepEqual(areas.map((area) => area.dataset.area), ['data', 'tools', 'knowledge', 'connections', 'mode']);
   const headings = areas.map((area) => area.querySelector('h3 > button.ws-area__toggle'));
@@ -307,8 +333,7 @@ test('five areas, each folded to a summary; Tools is unfolded and its rows carry
 test('unfolding an area by its header or its chip, and the rows of the other areas', async (t) => {
   const s = await setup(t);
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   s.area('knowledge').querySelector('.ws-area__toggle').click();
   await s.settle();
   const toggle = s.area('knowledge').querySelector('.ws-area__toggle');
@@ -322,7 +347,9 @@ test('unfolding an area by its header or its chip, and the rows of the other are
   assert.deepEqual(s.settings.at(-1), { panel: 'memory', target: 'knowledge-section-facts' });
 
   const jump = s.document.querySelector('.ws-jump[data-area="connections"]');
-  assert.equal(jump.getAttribute('aria-label'), 'Connections: 3 entries');
+  assert.equal(jump.hasAttribute('aria-label'), false, 'named by what it shows (#1640, label in name)');
+  assert.equal(text(jump), 'Connections3 entries');
+  assert.equal(text(jump.querySelector('.sr-only')), 'entries');
   jump.click();
   await s.settle();
   assert.equal(s.area('connections').querySelector('.ws-area__toggle').getAttribute('aria-expanded'), 'true');
@@ -360,8 +387,7 @@ test('a sandbox switched off reads "not isolated"; a paired phone shows its acce
   });
   const s = await setup(t, { data });
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   s.document.querySelector('.ws-jump[data-area="mode"]').click();
   s.document.querySelector('.ws-jump[data-area="connections"]').click();
   await s.settle();
@@ -376,64 +402,127 @@ test('a sandbox switched off reads "not isolated"; a paired phone shows its acce
 test('a source that fails is said in its area instead of looking empty', async (t) => {
   const s = await setup(t, { data: sources({ knowledge: null }) });
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   assert.equal(text(s.area('knowledge').querySelector('.ws-area__failed')), 'Part of this could not be read.');
   assert.equal(Boolean(s.area('tools').querySelector('.ws-area__failed')), false);
 });
 
-test('a file opened from the tree replaces the page, and back returns to the file the page replaced', async (t) => {
+test('the dialog leaves the file on show where it was (#1640)', async (t) => {
   const s = await setup(t);
   await s.openFolder();
   const row = s.document.querySelector('#tree-container .tree-item');
   row.click();
   await s.settle();
   assert.equal(s.document.getElementById('preview-filename').textContent, 'README.md');
-  await s.tree.openWorkspacePage();
+  await s.openPage();
+  assert.equal(s.shown(), true);
+  assert.equal(s.document.getElementById('preview-filename').textContent, 'README.md', 'the file stays under the dialog');
+  assert.equal(row.classList.contains('active'), true, 'and so does its row');
+  s.document.getElementById('modal-workspace-done').click();
   await s.settle();
-  assert.equal(Boolean(s.pageEl()), true);
-  assert.equal(row.classList.contains('active'), false, 'no row claims to be on show');
-  const back = s.document.querySelector('.preview-history__button[data-direction="back"]');
-  assert.equal(back.disabled, false);
-  assert.equal(back.getAttribute('aria-label'), 'Back to README.md');
-  await s.tree.previewBack();
-  await s.settle();
-  assert.equal(Boolean(s.pageEl()), false);
+  assert.equal(s.shown(), false);
   assert.equal(s.document.getElementById('preview-filename').textContent, 'README.md');
-  assert.equal(s.document.getElementById('preview-meta').hidden, false);
 });
 
-test('switching folders keeps the page and shows the new folder; the language follows', async (t) => {
+test('switching folders while it is open shows the new folder; the language follows', async (t) => {
   const s = await setup(t);
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   await s.openFolder(OTHER);
   await s.settle();
-  assert.equal(Boolean(s.pageEl()), true, 'the page stays');
+  assert.equal(s.shown(), true, 'the dialog stays open');
   assert.equal(text(s.document.querySelector('.ws-page__name')), 'proposal-utilities');
+  assert.equal(s.document.querySelector('#modal-workspace .ws-dialog').getAttribute('aria-label'), 'Workspace page of proposal-utilities');
   assert.equal(s.document.getElementById('chat-workspace-label').textContent, 'proposal-utilities');
 
   const { setLocale } = await importRenderer('i18n.js');
   setLocale('de', { force: true });
   await s.settle();
-  assert.equal(s.document.getElementById('preview-filename').textContent, 'Arbeitsraum');
+  assert.equal(s.document.querySelector('#modal-workspace .ws-dialog').getAttribute('aria-label'), 'Raumseite von proposal-utilities');
+  assert.equal(s.document.getElementById('modal-workspace-close').getAttribute('aria-label'), 'Raumseite schließen');
+  assert.equal(s.document.getElementById('modal-workspace-done').textContent, 'Schließen');
   assert.deepEqual([...s.document.querySelectorAll('.ws-area__title')].map(text), ['Daten', 'Werkzeuge', 'Wissen', 'Verbindungen', 'Arbeitsweise']);
   assert.equal(text(s.row('tools:read').querySelector('.ws-scope')), 'Überall');
   assert.equal(text(s.row('program-here:/opt/homebrew/bin/glab').querySelector('.ws-scope')), 'Nur hier');
 });
 
-test('the page stops listening once a file takes its place', async (t) => {
+test('the page stops listening once the dialog is closed, and reads afresh when it opens again', async (t) => {
   const s = await setup(t);
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   assert.equal(s.listeners.permissions.size, 1);
-  s.document.querySelector('#tree-container .tree-item').click();
+  s.document.getElementById('modal-workspace-backdrop').click();
   await s.settle();
+  assert.equal(s.shown(), false, 'a click beside the dialog closes it');
   assert.equal(s.listeners.permissions.size, 0);
   assert.equal(s.listeners.skills.size, 0);
   assert.equal(s.listeners.releases.size, 0);
+  // Refreshing a closed dialog does nothing — the settings call it on close.
+  const before = s.calls.length;
+  await s.dialog.refresh();
+  await s.settle();
+  assert.equal(s.calls.length, before);
+  await s.openPage();
+  assert.equal(s.listeners.permissions.size, 1);
+  assert.equal(s.calls.length > before, true, 'opened again, it reads again');
+});
+
+test('Tab runs in a circle inside the dialog; Escape in a row menu closes the menu, not the dialog', async (t) => {
+  const s = await openScopedPage(t);
+  const box = s.document.querySelector('#modal-workspace .ws-dialog');
+  const close = s.document.getElementById('modal-workspace-close');
+  const done = s.document.getElementById('modal-workspace-done');
+  done.focus();
+  key(s, done, 'Tab');
+  assert.equal(s.document.activeElement === close, true, 'from the last control back to the first');
+  key(s, close, 'Tab', { shiftKey: true });
+  assert.equal(s.document.activeElement === done, true, 'and the other way round');
+  const heading = s.document.querySelector('.ws-page__name');
+  heading.focus();
+  key(s, heading, 'Tab', { shiftKey: true });
+  assert.equal(box.contains(s.document.activeElement), true, 'Shift+Tab from the heading stays inside');
+
+  const button = menuButtonOf(s, 'tools:web');
+  button.click();
+  await s.settle();
+  const item = menuItemsOf(s, 'tools:web')[0];
+  key(s, item, 'Escape');
+  await s.settle();
+  assert.equal(menuItemsOf(s, 'tools:web').length, 0, 'the menu closed');
+  assert.equal(s.shown(), true, 'the dialog stays');
+  assert.equal(s.document.activeElement === menuButtonOf(s, 'tools:web'), true);
+});
+
+test('the page scrolls itself and nothing around it (#1639)', async (t) => {
+  const s = await openScopedPage(t);
+  const page = s.pageEl();
+  const intoView = [];
+  const proto = s.dom.window.Element.prototype;
+  const original = proto.scrollIntoView;
+  proto.scrollIntoView = function scrollIntoView(...args) { intoView.push(this); return original?.apply(this, args); };
+  t.after(() => { proto.scrollIntoView = original; });
+  const focused = [];
+  const focus = s.dom.window.HTMLElement.prototype.focus;
+  s.dom.window.HTMLElement.prototype.focus = function spy(options) { focused.push([this, options]); return focus.call(this, options); };
+  t.after(() => { s.dom.window.HTMLElement.prototype.focus = focus; });
+  const scrolled = [];
+  page.scrollTo = (options) => { scrolled.push(options); };
+
+  s.document.querySelector('.ws-jump[data-area="connections"]').click();
+  await s.settle();
+  s.area('knowledge').querySelector('.ws-area__toggle').click();
+  await s.settle();
+  menuButtonOf(s, 'tools:web').click();
+  await s.settle();
+  key(s, menuItemsOf(s, 'tools:web')[0], 'ArrowDown');
+  key(s, menuItemsOf(s, 'tools:web')[0], 'Escape');
+  await s.settle();
+
+  assert.deepEqual(intoView, [], 'no scrollIntoView: it scrolls the window as well');
+  assert.equal(focused.length > 0, true);
+  assert.deepEqual(focused.filter(([, options]) => options?.preventScroll !== true).map(([node]) => node.className), [], 'every focus on the page leaves the scrolling to the page');
+  assert.equal(scrolled.length >= 1, true, 'the chip scrolls the page to its area');
+  assert.equal(['smooth', 'auto'].includes(scrolled[0].behavior), true);
 });
 
 test('rows follow the scopes main reports: Only here, Off here, and an MCP server left out of this workspace (#1581)', async (t) => {
@@ -463,8 +552,7 @@ test('rows follow the scopes main reports: Only here, Off here, and an MCP serve
   });
   const s = await setup(t, { data });
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
 
   const chip = (id) => s.row(id).querySelector('.ws-scope');
   assert.equal(text(chip('tools:web')), 'Off here');
@@ -502,8 +590,7 @@ test('the German page says "Hier aus" for what this Arbeitsraum leaves out (#158
   });
   const s = await setup(t, { data, locale: 'de' });
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   assert.equal(text(s.row('tools:web').querySelector('.ws-scope')), 'Hier aus');
 });
 
@@ -540,15 +627,15 @@ function scopedSources() {
 async function openScopedPage(t, options = {}) {
   const s = await setup(t, { data: scopedSources(), ...options });
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   return s;
 }
 
 const menuButtonOf = (s, id) => s.row(id).querySelector('.ws-row__menu-btn');
+const wordsOf = (item) => [...item.querySelectorAll('.ws-menu__label, .ws-menu__desc')].map((node) => node.textContent);
 const menuItemsOf = (s, id) => [...s.row(id).querySelectorAll('.ws-menu [role^="menuitem"]')];
-const key = (s, target, name) => {
-  target.dispatchEvent(new s.dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+const key = (s, target, name, { shiftKey = false } = {}) => {
+  target.dispatchEvent(new s.dom.window.KeyboardEvent('keydown', { key: name, shiftKey, bubbles: true, cancelable: true }));
 };
 
 test('the row menu offers what changes each scope: Off here, On here only, As everywhere (#1581)', async (t) => {
@@ -577,8 +664,8 @@ test('the row menu offers what changes each scope: Off here, On here only, As ev
   assert.equal(button.getAttribute('aria-expanded'), 'true');
   assert.equal(button.getAttribute('aria-controls'), menu.id);
   const item = menuItemsOf(s, 'tools:web')[0];
-  assert.equal(s.document.getElementById(item.getAttribute('aria-labelledby')).textContent, 'As everywhere');
-  assert.equal(s.document.getElementById(item.getAttribute('aria-describedby')).textContent, 'Switch it back on, as in every other workspace.');
+  assert.deepEqual(wordsOf(item), ['As everywhere', 'Switch it back on, as in every other workspace.']);
+  assert.equal(item.hasAttribute('aria-labelledby') || item.hasAttribute('aria-describedby'), false, 'named by all it shows (label in name)');
   button.click();
   assert.equal(button.getAttribute('aria-expanded'), 'false');
   assert.equal(Boolean(s.row('tools:web').querySelector('.ws-menu')), false);
@@ -773,8 +860,7 @@ function settingSources({ knowledge = {}, python = {}, model = {}, readChats = '
 async function openSettingsPage(t, { data = settingSources(), ...options } = {}) {
   const s = await setup(t, { data, ...options });
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   for (const id of ['knowledge', 'connections', 'mode']) {
     s.area(id).querySelector('h3 > button.ws-area__toggle').click();
     await s.settle();
@@ -813,7 +899,7 @@ test('the folder\'s rules, AGENTS.md and memory get the row menu: Off here, On h
   assert.deepEqual(choicesOf(s, 'agents'), ['inherit']);
   menuButtonOf(s, 'agents').click();
   const back = menuItemsOf(s, 'agents')[0];
-  assert.equal(s.document.getElementById(back.getAttribute('aria-describedby')).textContent, 'Switch it back on, as in every other workspace.');
+  assert.equal(wordsOf(back)[1], 'Switch it back on, as in every other workspace.');
   menuButtonOf(s, 'agents').click();
 
   assert.equal(text(s.row('memory:workspace').querySelector('.ws-state')), 'off');
@@ -1039,8 +1125,7 @@ test('Tools lists the environment variables: this workspace\'s with its menu, th
   });
   const s = await setup(t, { data });
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   assert.match(text(s.area('tools').querySelector('.ws-area__summary')), /· 4 variables$/);
   const cache = s.row('env-here:CACHE_DIR');
   assert.equal(text(cache.querySelector('.ws-row__name')), 'CACHE_DIR');
@@ -1074,8 +1159,7 @@ test('an empty group says so and still offers Add variable…; the dialog checks
   let answer = { ok: false, error: { key: 'permissions.environment.error.notSaved' }, reason: 'cancelled' };
   const s = await setup(t, { data, setEnvironment: () => answer });
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   const group = s.document.getElementById('ws-group-environment');
   assert.equal(text(group), 'Environment variables');
   assert.equal(text(s.area('tools').querySelector('.ws-group__empty')), 'None set. Commands and Python here start with the usual environment.');
@@ -1139,8 +1223,7 @@ test('Edit… opens the dialog with the variable, refuses a name set already, an
   const data = envSources({ own: [{ name: 'CACHE_DIR', value: './cache' }, { name: 'LANG', value: 'de_DE.UTF-8' }], base: [{ name: 'GOFLAGS', value: '-mod=mod' }] });
   const s = await setup(t, { data });
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   menuButtonOf(s, 'env-here:CACHE_DIR').focus();
   menuButtonOf(s, 'env-here:CACHE_DIR').click();
   menuItemsOf(s, 'env-here:CACHE_DIR')[0].click();
@@ -1169,8 +1252,7 @@ test('the German page: Umgebungsvariablen, Nur hier, ersetzt Überall (#1560)', 
   const data = envSources({ own: [{ name: 'LANG', value: 'de_DE.UTF-8' }], base: [{ name: 'LANG', value: 'en_US.UTF-8' }] });
   const s = await setup(t, { data, locale: 'de' });
   await s.openFolder();
-  await s.tree.openWorkspacePage();
-  await s.settle();
+  await s.openPage();
   assert.equal(text(s.document.getElementById('ws-group-environment')), 'Umgebungsvariablen');
   assert.equal(text(s.row('env-here:LANG').querySelector('.ws-scope')), 'Nur hier');
   assert.equal(text(s.row('env-here:LANG').querySelector('.ws-state')), 'ersetzt Überall');
