@@ -34,6 +34,20 @@ Einen Ordner, in dem `.agents/workspace.json` liegt. Ein Ordner ohne diese Datei
 - Die [Raumseite](../workspace-page/) sagt, woraus und wann der Arbeitsraum eingerichtet wurde und wie viele Anfragen du nicht gewährt hast. *Liste zeigen …* öffnet den Dialog wieder mit jeder offenen Anfrage, sodass du eine noch gewähren kannst. Nach einer Änderung steht dort *Ansehen …*.
 - Eine Freigabe entfernst du auf der Raumseite, wie jede andere.
 
+## Eine Freigabe in die Liste aufnehmen
+
+Was du auf einer Karte freigibst, kann auch in die Liste, damit wer den Ordner als Nächstes öffnet ebenfalls danach gefragt wird.
+
+![Der untere Teil einer Freigabekarte vor dem Lesen einer Datei in gartenfotos, dem Ordner neben dem Projekt. Unter Freigeben für ist der Ordner gartenfotos gewählt und unter Wie lange Immer für diesen Arbeitsraum. Darunter ist das Kästchen Auch in die Einrichtungsliste aufnehmen angehakt, mit den Worten wer diesen Ordner öffnet, bekommt das ebenfalls zur Freigabe vorgelegt.](screenshots/setup-list-tick.webp)
+
+1. Wähl auf einer Karte zu einer Verbindung, einem Programm, das einen Host erreicht, oder einem Ordner außerhalb dieses einen *Immer für diesen Arbeitsraum* oder *Für diesen Arbeitsraum*.
+2. Hak *Auch in die Einrichtungsliste aufnehmen* an. Das Kästchen ist anfangs leer: etwas für dich freizugeben und alle anderen danach zu fragen, sind zwei Entscheidungen.
+3. Gib frei und bestätige den Systemdialog.
+
+Snotra nimmt die Freigabe in `.agents/workspace.json` auf — und legt die Datei mit einer `id` an, wenn es keine gibt — und lässt alles andere darin, wie es war. Die Karte sagt dann *In die Einrichtungsliste dieses Ordners aufgenommen*. Nach deinem eigenen Eintrag wirst du beim nächsten Öffnen nicht gefragt. Committe die Datei, dann bekommen die anderen sie mit ihrem nächsten `git pull`.
+
+Eine Liste nennt Hosts, ein Programm mit seinem Namen und den Hosts, die es erreichen darf, und Ordner: neben dem Arbeitsraum relativ zu ihm (`../gartenfotos`), sonst in deinem Benutzerordner von dort aus (`~/Dokumente/…`). Ordner oder ein Hilfsskript eines Programms bleiben auf diesem Rechner, und eine einzelne Datei kann nicht in die Liste: Ist oben die Datei gewählt, wartet das Kästchen, bis du ihren Ordner wählst. Kann die Liste die Freigabe nicht aufnehmen — die Datei ist keine gültige Liste, oder sie ist voll —, sagt die Karte *Nicht in die Einrichtungsliste aufgenommen*; die Freigabe selbst gilt.
+
 ## Worum eine Liste nie bitten darf
 
 Manches entscheidest du, was auch immer eine Liste sagt. Es steht unter *Nicht übernommen*:

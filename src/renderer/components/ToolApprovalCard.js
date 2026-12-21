@@ -499,6 +499,39 @@ export function initToolApprovalCards({
     });
     if (view.durations.length) card.appendChild(radioGroup(requestId, 'duration', t('approval.sandbox.duration.legend'), view.durations));
     if (view.keep) appendKeepNote(card, requestId, view);
+    if (view.shareable) appendSetupListTick(card, requestId, view);
+  }
+
+  /**
+   * *Also add to the setup list* (#1584, concept section 6): under "Always
+   * for this workspace", shown while that duration is picked. Granting and
+   * sharing stay two decisions, so it starts unticked. A list names folders,
+   * not single files: with a file picked above, the tick waits and says why.
+   */
+  function appendSetupListTick(card, requestId, view) {
+    const box = el('label', 'modal-checkbox chat-approval-card__share');
+    box.id = domId(requestId, 'share');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.name = domId(requestId, 'share-input');
+    const words = el('span', 'chat-approval-card__share-text');
+    const hint = el('span', 'chat-approval-card__share-hint');
+    words.append(el('span', null, t('approval.sandbox.share.label')), ' ', hint);
+    box.append(input, words);
+    const picked = (name) => [...card.querySelectorAll(`input[name="${domId(requestId, name)}"]`)].find((radio) => radio.checked)?.value;
+    const sync = () => {
+      box.hidden = picked('duration') !== 'workspace';
+      const files = Array.isArray(view.shareFiles) ? view.shareFiles : [];
+      const file = view.entries.some((item, i) => files[i] && (picked(`scope-${i}`) || item.options[0]?.value) === files[i]);
+      input.disabled = file;
+      box.classList.toggle('chat-approval-card__share--waiting', file);
+      hint.textContent = t(file ? 'approval.sandbox.share.fileHint' : 'approval.sandbox.share.hint');
+    };
+    card.appendChild(box);
+    card.addEventListener('change', (e) => {
+      if (e.target?.matches?.('input[type="radio"]')) sync();
+    });
+    sync();
   }
 
   /**
@@ -562,7 +595,10 @@ export function initToolApprovalCards({
       const response = duration === 'workspace'
         ? APPROVAL_RESPONSES.ALLOW_WORKSPACE
         : duration === 'session' ? APPROVAL_RESPONSES.ALLOW_SESSION : button.dataset.response;
-      void respond(requestId, response, { sandboxPaths });
+      // *Also add to the setup list* (#1584), with a grant for the workspace only.
+      const tick = card.querySelector(`input[name="${domId(requestId, 'share-input')}"]`);
+      const share = response === APPROVAL_RESPONSES.ALLOW_WORKSPACE && tick?.checked === true && tick.disabled !== true;
+      void respond(requestId, response, { sandboxPaths, ...(share ? { setupList: true } : {}) });
     });
     return card;
   }

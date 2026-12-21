@@ -65,6 +65,7 @@
  * @property {{ kind: string, scope: string }} [knowledgeChoice]  on a `remember` card: the kind and reader
  *   the user chose, when they re-sorted it (#1276)
  * @property {{ kind: string, client?: string }} [by]  who answered, when it was not the window (#1197)
+ * @property {'added'|'failed'} [setupList]  with `allow-workspace`: whether *Also add to the setup list* went through (#1584)
  */
 
 /**

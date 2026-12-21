@@ -34,6 +34,20 @@ A folder with `.agents/workspace.json` in it. A folder without one opens as befo
 - The [workspace page](../workspace-page/) says where the workspace was set up from and when, and how many requests you did not grant. *Show list…* opens the dialog with every open request again, so you can still grant one. After a change it says *Review…* instead.
 - You remove a grant on the workspace page, like any other.
 
+## Add a grant to the list
+
+What you allow on a card can go into the list as well, so that the next person who opens the folder is asked about it too.
+
+![The lower part of an approval card before reading a file in garden-photos, the folder next to the project. Under Allow for, the folder garden-photos is picked, and under How long, Always for this workspace. Below it the box Also add to the setup list is ticked, with the words whoever opens this folder is asked whether to grant it too.](screenshots/setup-list-tick.webp)
+
+1. On a card about a connection, a program that reaches a host, or a folder outside this one, pick *Always for this workspace* or *For this workspace*.
+2. Tick *Also add to the setup list*. It starts unticked: allowing something for yourself and asking everyone else are two decisions.
+3. Allow, and confirm the system dialog.
+
+Snotra adds the grant to `.agents/workspace.json` — and creates the file, with an `id`, when there is none — and leaves everything else in it as it was. The card then says *Added to the setup list of this folder*. You are not asked about your own entry when the folder opens again. Commit the file, and the others get it with their next `git pull`.
+
+A list holds hosts, a program by its name with the hosts it may reach, and folders: next to the workspace relative to it (`../garden-photos`), elsewhere in your home folder from there (`~/Documents/…`). A program's folders or a helper script stay on this computer, and a single file cannot go into the list: with the file picked above, the box waits until you pick its folder. When the list cannot take the grant — the file is not a valid list, or it is full — the card says *Not added to the setup list*; the grant itself stands.
+
 ## What a list may never ask for
 
 Some things stay yours to decide, whatever a list says. They show under *Not taken over*:
@@ -87,6 +101,7 @@ A `reason` is optional everywhere; it is what the dialog quotes.
 ## If it doesn't work
 
 - **The dialog says *This setup list can't be used*.** The file is not valid JSON, a value has the wrong type, or a list is too long. The dialog names the field. Nothing of the list is taken over until it is corrected.
+- ***Not added to the setup list*.** The file cannot be read as a list — the dialog says which field, open it from the workspace page — or the grant is something no list can name, such as a single file. Your grant applies all the same.
 - **The dialog does not come back.** You answered this version of the list. Open it from the workspace page with *Show list…*.
 - ***Nothing granted: … encrypted storage*.** Grants are stored signed, and this system offers no encrypted storage for the key — a Linux desktop without a keyring, say. See [Files and folders](../../reference/files-and-folders/).
 - ***The setup list changed while you looked at it*.** The file changed between opening the dialog and *Grant* — a `git pull` in between. The dialog shows what it asks now; grant again.

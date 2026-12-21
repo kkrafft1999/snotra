@@ -1,12 +1,15 @@
 'use strict';
 
+const os = require('os');
 const { createSetupListFiles } = require('../services/workspace-setup-list-files');
+const { createSetupListWriter } = require('../services/workspace-setup-list-writer');
 
 /**
  * What a workspace's setup list (#1584) is read and held against, wired for
  * the tool permission service: the file, the workspace's tools, MCP servers
  * and skills as its page shows them, the switch that turns one on there, and
- * the names of the built-in tools. Kept out of `create-core.js`, which wires
+ * the names of the built-in tools, and the writer behind *Also add to the
+ * setup list*. Kept out of `create-core.js`, which wires
  * and decides nothing (#1005).
  *
  * @param {object} deps
@@ -25,6 +28,7 @@ function createSetupListSources({ fs, path, crypto, chatConfiguration, workspace
     /** @param {unknown} request */
     setWorkspaceScope: (request) => workspaceScopes.setScope(request),
     knownToolNames: () => toolRegistry.describeOffers({}).map((tool) => tool.name),
+    writer: createSetupListWriter({ fs, path, crypto, homeDir: os.homedir() }),
     fs,
     path,
   };

@@ -2062,11 +2062,23 @@ download — so it is input from whoever wrote it, not a grant.
   seen; a failed signature drops the record with the grants
   (`failSafePayload`), so a tampered policy asks again rather than trusting
   less.
+- **Writing a grant into the list.** *Also add to the setup list* on an
+  approval card (`setupList: true` on an `allow-workspace` answer only)
+  writes after the grant was confirmed natively and stored, never instead of
+  it, and grants nothing itself. It writes only inside the workspace (a
+  `.agents` that leads out is refused), keeps every key of an existing list,
+  writes nothing that would not read back as a valid list, and never writes
+  over a list it cannot read. It names a program by its name and hosts only —
+  no path, folders, script or credentials. The author's record is updated
+  without a receipt, since it loosens nothing: it marks as seen only the
+  keys the write added.
 - **Tests.** `test/workspace-setup-list.test.js` checks that a cloned list
   grants nothing until accepted, that no list switches the sandbox off,
   chooses Auto or opens phone access, and that a list changed between review
   and acceptance is refused; `test/tool-policy-setup-lists.test.js` that a
-  loosening without the matching receipt is not stored.
+  loosening without the matching receipt is not stored;
+  `test/workspace-setup-list-writer.test.js` that the list keeps what it has
+  and is not written through a link or over a broken file.
 
 ## 10. Comparison with the official references
 

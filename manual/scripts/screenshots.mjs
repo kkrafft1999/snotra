@@ -1362,6 +1362,64 @@ const MOTIFS = {
   },
 
   /**
+   * *Also add to the setup list* (#1584): the card before reading a file in
+   * the folder next to the project, with that folder picked, *Always for this
+   * workspace* chosen and the tick set.
+   */
+  'setup-list-tick': {
+    prefs: { chatPanelWidth: WIDE_CHAT },
+    text: {
+      en: {
+        title: 'Photos of the beds',
+        question: 'Which beds did I photograph last week?',
+        photos: 'garden-photos',
+        file: 'index.md',
+      },
+      de: {
+        title: 'Fotos der Beete',
+        question: 'Welche Beete habe ich letzte Woche fotografiert?',
+        photos: 'gartenfotos',
+        file: 'index.md',
+      },
+    },
+    async prepare({ workspace, locale }) {
+      const text = MOTIFS['setup-list-tick'].text[locale];
+      const folder = path.join(path.dirname(workspace), text.photos);
+      await mkdir(folder, { recursive: true });
+      await writeFile(path.join(folder, text.file), '# 2026\n', 'utf8');
+    },
+    async setUp({ page, model, text, workspace }) {
+      const file = path.join(path.dirname(workspace), text.photos, text.file);
+      model.queueAnswer({
+        match: text.question,
+        toolCalls: [{ name: 'read_file_text', arguments: { relative_path: file } }],
+      });
+      await send(page, text.question);
+      await waitForCard(page);
+      await page.evaluate((selector) => {
+        const card = document.querySelector(selector);
+        // The folder around the file, then the workspace, then the tick.
+        card.querySelectorAll('.chat-approval-card__choice')[0].querySelectorAll('input')[1].click();
+        card.querySelector('input[value="workspace"]').click();
+        card.querySelector('.chat-approval-card__share input').click();
+        document.activeElement?.blur();
+        card.scrollIntoView({ block: 'end' });
+      }, PENDING_CARD);
+      await page.mouse.move(0, 0);
+      await pause(200);
+      // The card is taller than the chat: from its choices to its status
+      // line, close above so the line before them stays out.
+      return page.evaluate((selector) => {
+        const card = document.querySelector(selector);
+        const top = card.querySelector('.chat-approval-card__choice').getBoundingClientRect().top - 8;
+        const bottom = card.querySelector('.chat-approval-card__status').getBoundingClientRect().bottom + 16;
+        const { left, right } = card.getBoundingClientRect();
+        return { x: left - 12, y: top, width: right - left + 24, height: bottom - top };
+      }, PENDING_CARD);
+    },
+  },
+
+  /**
    * The row menu on the workspace page (#1581): the web tools, on in every
    * workspace, with *Off here* offered, focused as after opening it with
    * the keyboard; the image tools below are left out already.

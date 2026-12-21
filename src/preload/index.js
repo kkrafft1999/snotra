@@ -636,6 +636,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
       ...(extra?.knowledgeChoice && typeof extra.knowledgeChoice === 'object'
         ? { knowledgeChoice: { kind: String(extra.knowledgeChoice.kind), scope: String(extra.knowledgeChoice.scope) } }
         : {}),
+      // `extra.setupList`: *Also add to the setup list* ticked (#1584).
+      ...(extra?.setupList === true ? { setupList: true } : {}),
     }),
   listPendingToolApprovals: () => ipcRenderer.invoke(REQ.TOOL_APPROVAL_LIST_PENDING),
   onToolApprovalRequest: (callback) => {

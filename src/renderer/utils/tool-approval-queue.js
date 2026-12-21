@@ -73,6 +73,8 @@ export function createToolApprovalQueue() {
       // Answered on the phone (#1197): the card says so next to the decision.
       const by = payload.invalidated === true ? null : contracts.normalizeMessageOrigin(payload.by);
       if (by) entry.outcome.by = by;
+      // Whether *Also add to the setup list* went through (#1584).
+      if (payload.setupList === 'added' || payload.setupList === 'failed') entry.outcome.setupList = payload.setupList;
       return entry;
     },
     /** Drops entries outright, whatever their state — a chat that was left (#320). */

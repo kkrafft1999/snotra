@@ -84,7 +84,8 @@ const {
  * @typedef {ReturnType<typeof import('./tool-policy-store').createToolPolicyStore>} ToolPolicyStore
  * @typedef {Awaited<ReturnType<ToolPolicyStore['read']>>} PolicyState
  * @typedef {ReturnType<typeof import('../../application/permissions/security-page-data').createSecurityPageData>} SecurityPageData
- * @typedef {NonNullable<ReturnType<typeof normalizeToolApprovalResponse>> & { ruleId?: string|null, workspaceStored?: boolean }} ApprovalAnswer
+ * @typedef {NonNullable<ReturnType<typeof normalizeToolApprovalResponse>> & { ruleId?: string|null, workspaceStored?: boolean,
+ *   setupListOutcome?: 'added'|'failed' }} ApprovalAnswer
  *   an answer of the renderer, with what main adds before it reaches the waiting call
  * @typedef {{ before?: boolean, entries?: Array<{ kind?: string, target?: string, folder?: boolean, sensitive?: true, allow: string[] }> }} SandboxCardView  what is read of a sandbox card's `sandbox`
  */
@@ -135,6 +136,7 @@ const {
  * @param {Pick<ReturnType<typeof import('./outside-access').createOutsideAccess>, 'isKeepable'>|null} [deps.outsideAccess]
  * @param {{ files: { read: (root: string) => Promise<any> }, describeConfiguration: (root: string) => Promise<any>,
  *   setWorkspaceScope: (request: unknown) => Promise<any>, knownToolNames: () => string[],
+ *   writer?: { add: (root: string, additions: any) => Promise<any> },
  *   fs: Pick<typeof import('fs/promises'), 'stat'|'realpath'>, path: typeof import('path') }|null} [deps.setupList]
  *   what a workspace's setup list is read and switched with (#1584)
  */
@@ -1105,7 +1107,8 @@ function createToolPermissionService({
     const stored = await toolPolicyStore.addWorkspaceHosts(root, hosts, { confirmation });
     if (!stored.ok) return { error: stored.error };
     notify();
-    return { stored: true };
+    // What *Also add to the setup list* would write (#1584).
+    return { stored: true, root, shared: { hosts } };
   }
 
   /**
@@ -1203,7 +1206,10 @@ function createToolPermissionService({
     const stored = await toolPolicyStore.setProgramAllowance(entry, { root, confirmation });
     if (!stored.ok) return { error: stored.error };
     notify();
-    return { stored: true };
+    // A list names a program and the hosts it may reach, nothing more (#1584):
+    // a helper script, or room to write or read, stays on this computer.
+    const sayable = !program.script && domains.length > 0 && typeof program.name === 'string' && program.name;
+    return { stored: true, root, shared: sayable ? { programs: [{ program: program.name, hosts: domains }] } : null };
   }
 
   /**
@@ -1278,7 +1284,15 @@ function createToolPermissionService({
     const stored = await toolPolicyStore.addReadFolders(folders, { root, confirmation });
     if (!stored.ok) return { error: stored.error };
     notify();
-    return { stored: true };
+    // A list names folders, not single files (#1584).
+    const sayable = folders.every((folder) => folder.file !== true);
+    return {
+      stored: true,
+      root,
+      shared: sayable
+        ? { folders: folders.map((folder) => ({ path: folder.path, access: /** @type {'read'|'write'} */ (folder.write ? 'write' : 'read') })) }
+        : null,
+    };
   }
 
   /**
@@ -1366,6 +1380,19 @@ function createToolPermissionService({
           : await keepHostsForWorkspace(sessionId, notify, response);
       if (kept.error) return createSettingsError(kept.error, kept.code);
       response.workspaceStored = kept.stored === true;
+      // *Also add to the setup list* (#1584): only after the grant itself
+      // was confirmed and stored. A list that cannot take it leaves the
+      // grant standing and says so on the answered card.
+      if (response.setupList === true && kept.stored === true) {
+        const shared = kept.shared && setupLists && kept.root
+          ? await setupLists.share(kept.root, kept.shared)
+          : null;
+        response.setupListOutcome = shared?.ok ? 'added' : 'failed';
+        if (!shared?.ok) {
+          const why = /** @type {{ key?: string }|undefined} */ (shared?.error);
+          console.warn('[setup list] the grant was not added to it:', why?.key || 'cannot be said in a list');
+        }
+      }
     }
     const result = approvals.respond(sessionId, response);
     if (!result.ok) return createSettingsError(result.error);
@@ -1439,6 +1466,7 @@ function createToolPermissionService({
       path: setupList.path,
       homeDir,
       getLocale,
+      writer: setupList.writer || null,
     })
     : null;
 

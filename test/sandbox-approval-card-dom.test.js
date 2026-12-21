@@ -344,6 +344,54 @@ test('a connection card main offers it for: "For this workspace" answers with th
     + 'Kept as hosts of this workspace; you can remove them on the workspace page.');
 }));
 
+test('*Also add to the setup list* shows under the workspace answer, starts unticked and travels with it (#1584)', withDom(async () => {
+  const page = await mount();
+  page.request(liveDto('s1', { workspaceAllowed: true }));
+  const el = card('s1');
+  const share = el.querySelector('.chat-approval-card__share');
+  assert.equal(share.hidden, true, 'nothing until the workspace is picked');
+  el.querySelector('input[value="workspace"]').click();
+  assert.equal(share.hidden, false);
+  const tick = share.querySelector('input[type="checkbox"]');
+  assert.equal(tick.checked, false, 'granting and sharing are two decisions');
+  assert.equal(share.textContent, 'Also add to the setup list — whoever opens this folder is asked whether to grant it too.');
+  tick.click();
+  el.querySelector('input[value="session"]').click();
+  assert.equal(share.hidden, true);
+  // Ticked, but answered for the session: it stays behind.
+  el.querySelector('.chat-approval-card__actions button[data-response="allow-once"]').click();
+  assert.deepEqual(page.calls.at(-1).extra, { sandboxPaths: ['download.pytorch.org:443'] });
+  page.resolve({ requestId: 's1', response: 'allow-session' });
+
+  page.request(liveDto('s2', { workspaceAllowed: true }));
+  const second = card('s2');
+  second.querySelector('input[value="workspace"]').click();
+  second.querySelector('.chat-approval-card__share input').click();
+  second.querySelector('.chat-approval-card__actions button[data-response="allow-once"]').click();
+  assert.deepEqual(page.calls.at(-1), { requestId: 's2', response: 'allow-workspace', extra: { sandboxPaths: ['download.pytorch.org:443'], setupList: true } });
+  page.resolve({ requestId: 's2', response: 'allow-workspace', setupList: 'added' });
+  assert.match(card('s2').querySelector('.chat-approval-card__result').textContent, /on the workspace page\. Added to the setup list of this folder\.$/);
+}));
+
+test('a list that could not take it says so; a helper script is not offered for the list (#1584)', withDom(async () => {
+  const page = await mount();
+  page.request(liveDto('s3', { workspaceAllowed: true }));
+  card('s3').querySelector('input[value="workspace"]').click();
+  card('s3').querySelector('.chat-approval-card__share input').click();
+  card('s3').querySelector('.chat-approval-card__actions button[data-response="allow-once"]').click();
+  page.resolve({ requestId: 's3', response: 'allow-workspace', setupList: 'failed' });
+  assert.match(card('s3').querySelector('.chat-approval-card__result').textContent, /Not added to the setup list: a list cannot name this, or the file cannot be read\. The grant itself stands\.$/);
+  page.request(dto('s4', { workspaceAllowed: true, workspaceProgram: { name: 'lauf.py', script: true } }));
+  assert.equal(card('s4').querySelector('.chat-approval-card__share'), null);
+  // A program without a connection: nothing a list could name.
+  page.request(dto('s5', { workspaceAllowed: true, workspaceProgram: { name: 'prisma', script: false } }));
+  assert.equal(card('s5').querySelector('.chat-approval-card__share'), null);
+  const reaching = dto('s6', { workspaceAllowed: true, workspaceProgram: { name: 'prisma', script: false } });
+  reaching.sandbox.entries.push({ kind: 'network', target: 'binaries.prisma.sh:443', count: 1, allow: ['binaries.prisma.sh:443', '*.prisma.sh'] });
+  page.request(reaching);
+  assert.ok(card('s6').querySelector('.chat-approval-card__share'));
+}));
+
 test('without main\'s offer, or in "Always ask", there is no "For this workspace" (#946)', withDom(async () => {
   const page = await mount();
   page.request(liveDto('w1'));
@@ -517,6 +565,29 @@ test('reading outside: the folders further up, and "Always for this workspace" w
   page.resolve({ requestId: 'r1', response: 'allow-workspace' });
   assert.match(card('r1').querySelector('.chat-approval-card__result').textContent,
     /^Allowed for this workspace Every chat in this workspace can read it from now on/);
+}));
+
+test('before reading outside, the tick waits while the file itself is picked — a list names folders (#1584)', withDom(async () => {
+  const page = await mount();
+  const target = `${HOME}/Projects/garden-photos/index.md`;
+  const request = outsideDto('r3', { write: false, target });
+  request.sandbox.entries[0].allow = [target, `${HOME}/Projects/garden-photos`];
+  request.workspaceAllowed = true;
+  page.request(request);
+  const el = card('r3');
+  el.querySelector('input[value="workspace"]').click();
+  const share = el.querySelector('.chat-approval-card__share');
+  const tick = share.querySelector('input');
+  assert.equal(share.hidden, false);
+  assert.equal(tick.disabled, true, 'the file is picked');
+  assert.equal(share.querySelector('.chat-approval-card__share-hint').textContent, '— a list names folders: pick its folder above to add it.');
+  el.querySelectorAll('.chat-approval-card__choice')[0].querySelectorAll('input')[1].click();
+  assert.equal(tick.disabled, false);
+  assert.equal(share.querySelector('.chat-approval-card__share-hint').textContent, '— whoever opens this folder is asked whether to grant it too.');
+  tick.click();
+  el.querySelectorAll('.chat-approval-card__choice')[0].querySelectorAll('input')[0].click();
+  el.querySelector('.chat-approval-card__actions button[data-response="allow-once"]').click();
+  assert.deepEqual(page.calls.at(-1).extra, { sandboxPaths: [target] }, 'a waiting tick does not travel');
 }));
 
 test('without main offering it, the card before reading outside has no workspace choice (#1461)', withDom(async () => {

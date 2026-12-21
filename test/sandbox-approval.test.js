@@ -253,6 +253,16 @@ test('the answer carries the chosen paths, cut to size', () => {
   assert.deepEqual(normalizeToolApprovalResponse({ requestId: 'r', response: 'deny' }), { requestId: 'r', response: 'deny' });
 });
 
+test('*Also add to the setup list* travels only with a grant for the workspace (#1584)', () => {
+  assert.deepEqual(normalizeToolApprovalResponse({ requestId: 'r', response: 'allow-workspace', setupList: true }), {
+    requestId: 'r', response: 'allow-workspace', setupList: true,
+  });
+  for (const response of ['allow-once', 'allow-session', 'deny']) {
+    assert.equal('setupList' in normalizeToolApprovalResponse({ requestId: 'r', response, setupList: true }), false, response);
+  }
+  assert.equal('setupList' in normalizeToolApprovalResponse({ requestId: 'r', response: 'allow-workspace', setupList: 'yes' }), false);
+});
+
 test('main opens only what the card offered, one path per resource', async () => {
   let n = 0;
   const adapter = createToolApprovalAdapter({ randomUUID: () => `req-${(n += 1)}`, PUSH, log: { warn() {} } });

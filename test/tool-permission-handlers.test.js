@@ -17,6 +17,8 @@ const { createMockIpcMain } = require('./helpers/mock-ipc');
 const { createTestConfirmations } = require('./helpers/confirmations');
 const { CONFIRMATION_ACTIONS, programAllowanceSubject } = require('../src/application/permissions/user-confirmation');
 const { removeTempDir } = require('./helpers/temp-dir');
+const { createSetupListFiles } = require('../src/main/services/workspace-setup-list-files');
+const { createSetupListWriter } = require('../src/main/services/workspace-setup-list-writer');
 
 function makeSafeStorage(available = true) {
   return {
@@ -43,6 +45,7 @@ async function setup(t, {
   describeChats = undefined,
   describeTools = undefined,
   describeWorkspaceChats = undefined,
+  setupList = null,
 } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-perm-ipc-'));
   t.after(() => removeTempDir(dir));
@@ -85,6 +88,7 @@ async function setup(t, {
     describeChats,
     describeTools,
     describeWorkspaceChats,
+    setupList,
     platform: 'darwin',
     homeDir: '/Users/u',
   });
@@ -905,6 +909,27 @@ test('an allow rule for a tool that can never be allowed permanently is refused 
 // ── "For this workspace" on a connection card (#946) ────────────────────────
 
 /** A connection card as the engine sends it, offered for the workspace. */
+/**
+ * A real workspace folder and the setup list's sources (#1584), for the tick
+ * *Also add to the setup list*.
+ */
+async function setupListFolder(t) {
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-perm-list-')));
+  t.after(() => removeTempDir(base));
+  const root = path.join(base, 'garden-planner');
+  await fs.mkdir(root);
+  const sources = {
+    files: createSetupListFiles({ fs, path, crypto }),
+    describeConfiguration: async () => ({ tools: [], mcpServers: [], skills: [] }),
+    knownToolNames: () => [],
+    setWorkspaceScope: async () => ({ ok: true }),
+    writer: createSetupListWriter({ fs, path, crypto, homeDir: base }),
+    fs,
+    path,
+  };
+  return { root, sources, file: path.join(root, '.agents', 'workspace.json') };
+}
+
 function connectionCard(overrides = {}) {
   return {
     tool: 'shell_execute',
@@ -962,6 +987,60 @@ test('workspace host: confirmed natively, kept for the run\'s folder, and the ca
   // The run's folder, not the one on screen.
   assert.deepEqual((await toolPolicyStore.read()).workspaceHosts, { '/work/run-root': ['*.example.com'] });
   assert.ok(sender.sent.some((s) => s.channel === PUSH.TOOL_PERMISSIONS_CHANGED));
+});
+
+test('setup list: the tick adds the kept hosts to the folder\'s list, and its author is not asked about them', async (t) => {
+  const { root, sources, file } = await setupListFolder(t);
+  const { invoke, approvals, toolPolicyStore } = await setup(t, { locale: 'en', workspaceRoot: root, setupList: sources });
+  const { sender, pending, dto } = await openCard(invoke, approvals, connectionCard({ workspaceRoot: root }));
+  const result = await invoke(REQ.TOOL_APPROVAL_RESPOND, sender,
+    { requestId: dto.requestId, response: 'allow-workspace', sandboxPaths: ['*.example.com'], setupList: true });
+  assert.equal(result.ok, true);
+  const outcome = await pending;
+  assert.equal(outcome.response, 'allow-workspace');
+  assert.equal(outcome.setupList, 'added');
+  const resolved = sender.sent.find((s) => s.channel === PUSH.TOOL_APPROVAL_RESOLVED).payload;
+  assert.equal(resolved.setupList, 'added', 'the card says so');
+  const list = JSON.parse(await fs.readFile(file, 'utf8'));
+  assert.deepEqual(list.needs.hosts, [{ host: '*.example.com' }]);
+  assert.match(list.id, /^ws_/);
+  assert.deepEqual((await toolPolicyStore.read()).workspaceHosts[root], ['*.example.com'], 'the grant itself stands');
+  // The one who added it is not asked about it when the folder is opened.
+  const review = await invoke(REQ.TOOL_PERMISSIONS_REVIEW_SETUP_LIST, sender, root);
+  assert.equal(review.ok, true);
+  assert.equal(review.pending, 0);
+});
+
+test('setup list: without the tick nothing is written, and a list that cannot take it leaves the grant standing', async (t) => {
+  const { root, sources, file } = await setupListFolder(t);
+  const { invoke, approvals, toolPolicyStore } = await setup(t, { workspaceRoot: root, setupList: sources });
+  const first = await openCard(invoke, approvals, connectionCard({ workspaceRoot: root }));
+  await invoke(REQ.TOOL_APPROVAL_RESPOND, first.sender, { requestId: first.dto.requestId, response: 'allow-workspace' });
+  assert.equal((await first.pending).setupList, undefined);
+  await assert.rejects(fs.stat(file), { code: 'ENOENT' });
+
+  await fs.mkdir(path.dirname(file));
+  await fs.writeFile(file, '{ broken');
+  const second = await openCard(invoke, approvals, connectionCard({ workspaceRoot: root }));
+  const result = await invoke(REQ.TOOL_APPROVAL_RESPOND, second.sender,
+    { requestId: second.dto.requestId, response: 'allow-workspace', sandboxPaths: ['*.example.com'], setupList: true });
+  assert.equal(result.ok, true);
+  const outcome = await second.pending;
+  assert.equal(outcome.response, 'allow-workspace');
+  assert.equal(outcome.setupList, 'failed');
+  assert.equal(await fs.readFile(file, 'utf8'), '{ broken');
+  assert.deepEqual((await toolPolicyStore.read()).workspaceHosts[root], ['gitlab.example.com:22', '*.example.com']);
+});
+
+test('setup list: the tick on any other answer than the workspace is dropped', async (t) => {
+  const { root, sources, file } = await setupListFolder(t);
+  const { invoke, approvals } = await setup(t, { workspaceRoot: root, setupList: sources });
+  const { sender, pending, dto } = await openCard(invoke, approvals, connectionCard({ workspaceRoot: root }));
+  await invoke(REQ.TOOL_APPROVAL_RESPOND, sender, { requestId: dto.requestId, response: 'allow-session', setupList: true });
+  const outcome = await pending;
+  assert.equal(outcome.response, 'allow-session');
+  assert.equal(outcome.setupList, undefined);
+  await assert.rejects(fs.stat(file), { code: 'ENOENT' });
 });
 
 test('workspace host: a pick the card did not offer keeps its first offer', async (t) => {
