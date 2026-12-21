@@ -1309,20 +1309,24 @@ function isToolApprovalRequestDto(value) {
  * resource is opened at. Main checks them against what the card offered.
  *
  * @param {unknown} raw
- * @returns {{ requestId: string, response: ApprovalResponse, sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string } }|null}
+ * @returns {{ requestId: string, response: ApprovalResponse, sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string },
+ *   setupList?: boolean }|null}
  */
 function normalizeToolApprovalResponse(raw) {
   if (!isRecord(raw)) return null;
   const requestId = typeof raw.requestId === 'string' ? raw.requestId.trim() : '';
   const response = normalizeApprovalResponse(raw.response);
   if (!requestId || requestId.length > 128 || !response) return null;
-  /** @type {{ requestId: string, response: ApprovalResponse, sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string } }} */
+  /** @type {{ requestId: string, response: ApprovalResponse, sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string },
+   *   setupList?: boolean }} */
   const out = { requestId, response };
   // A `remember` card the user re-sorted (#1276); main checks it against the card.
   if (isRecord(raw.knowledgeChoice) && CARD_KINDS.includes(/** @type {string} */ (raw.knowledgeChoice.kind))
     && CARD_READERS.includes(/** @type {string} */ (raw.knowledgeChoice.scope))) {
     out.knowledgeChoice = { kind: /** @type {string} */ (raw.knowledgeChoice.kind), scope: /** @type {string} */ (raw.knowledgeChoice.scope) };
   }
+  // *Also add to the setup list* (#1584): only with a grant for the workspace.
+  if (raw.setupList === true && response === APPROVAL_RESPONSES.ALLOW_WORKSPACE) out.setupList = true;
   if (Array.isArray(raw.sandboxPaths)) {
     out.sandboxPaths = raw.sandboxPaths
       .slice(0, SANDBOX_CARD_LIMITS.ENTRIES)

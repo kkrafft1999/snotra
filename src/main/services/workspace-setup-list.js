@@ -69,6 +69,8 @@ const MAX_GRANT_IDS = 400;
  * @param {typeof import('path')} deps.path
  * @param {string} deps.homeDir
  * @param {() => unknown} deps.getLocale
+ * @param {{ add: (root: string, additions: any) => Promise<any> }|null} [deps.writer]
+ *   writes a grant into the list, when the user ticked *Also add to the setup list*
  */
 function createWorkspaceSetupList({
   files,
@@ -86,6 +88,7 @@ function createWorkspaceSetupList({
   path,
   homeDir,
   getLocale,
+  writer = null,
 }) {
   /**
    * The open folder, when `raw` names it; null otherwise. A list is only
@@ -381,7 +384,29 @@ function createWorkspaceSetupList({
     };
   }
 
-  return { review, accept };
+  /**
+   * What the user just granted for the workspace at `root`, added to its
+   * setup list (#1584, concept section 6). The author has seen what they
+   * added: the record takes the new hash and the keys of the added asks, so
+   * the list does not ask them about their own grant. Whatever else the
+   * list asks that they have not answered still asks.
+   *
+   * @param {string} root  resolved, the open folder
+   * @param {import('./workspace-setup-list-writer').SetupListAdditions} additions
+   */
+  async function share(root, additions) {
+    if (!writer) return createSettingsError(createMessage('setupList.error.unwritable'));
+    const written = await writer.add(root, additions);
+    if (!written.ok) return createSettingsError(written.error);
+    const record = toolPolicyStore.setupListRecordOf(await toolPolicyStore.read(), root);
+    const seen = [...new Set([...(Array.isArray(record?.seen) ? record.seen : []), ...written.added])];
+    const nothing = { hosts: [], folders: [], programs: [], mode: null };
+    const stored = await toolPolicyStore.acceptSetupList(root, nothing, { id: written.id, hash: written.hash, seen }, {});
+    if (!stored.ok) return createSettingsError(stored.error);
+    return { ...createSettingsOk(), root, id: written.id };
+  }
+
+  return { review, accept, share };
 }
 
 module.exports = { createWorkspaceSetupList, MAX_GRANT_IDS };

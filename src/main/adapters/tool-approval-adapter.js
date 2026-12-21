@@ -241,6 +241,7 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
         reason: outcome.reason || null,
         // The card in the window says the phone answered it (#1197).
         ...(remote ? { by } : {}),
+        ...(outcome.setupList ? { setupList: outcome.setupList } : {}),
       });
     }
     entry.resolve({ ...outcome, requestId, ...(remote ? { by } : {}) });
@@ -382,9 +383,9 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
      *
      * @param {string|number} sessionId
      * @param {{ requestId?: string, response?: string, ruleId?: string, sandboxPaths?: string[], workspaceStored?: boolean,
-     *   knowledgeChoice?: { kind: string, scope: string } }} [answer]
+     *   knowledgeChoice?: { kind: string, scope: string }, setupListOutcome?: 'added'|'failed' }} [answer]
      */
-    respond(sessionId, { requestId, response, ruleId, sandboxPaths, workspaceStored, knowledgeChoice } = {}) {
+    respond(sessionId, { requestId, response, ruleId, sandboxPaths, workspaceStored, knowledgeChoice, setupListOutcome } = {}) {
       const entry = typeof requestId === 'string' ? pending.get(requestId) : undefined;
       if (!entry || requestId === undefined) return { ok: false, error: createMessage('approval.error.noPending') };
       if (entry.sessionId !== sessionId) return { ok: false, error: createMessage('approval.error.otherWindow') };
@@ -416,9 +417,13 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
       }
       // A `remember` card re-sorted (#1276): only to a kind and reader it offered.
       const choice = response === APPROVAL_RESPONSES.ALLOW_ONCE ? offeredKnowledgeChoice(entry.request, knowledgeChoice) : null;
+      // Whether *Also add to the setup list* went through (#1584): said on the answered card.
+      const shared = response === APPROVAL_RESPONSES.ALLOW_WORKSPACE && (setupListOutcome === 'added' || setupListOutcome === 'failed')
+        ? { setupList: setupListOutcome }
+        : {};
       settle(requestId, response === APPROVAL_RESPONSES.ALLOW_ALWAYS
         ? { response, ruleId }
-        : { response, ...paths, ...(choice ? { knowledgeChoice: choice } : {}) });
+        : { response, ...paths, ...(choice ? { knowledgeChoice: choice } : {}), ...shared });
       return { ok: true, response };
     },
     /**

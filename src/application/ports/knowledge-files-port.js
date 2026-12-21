@@ -30,6 +30,8 @@
  *   writes back what a file held before, and removes one the command added
  * @property {(options: { before: KnowledgeSnapshot, after: KnowledgeSnapshot, changes: KnowledgeChange[] }) => Promise<void>} [keep]
  *   records a change the user kept, for *Undo* in the settings (#1278)
+ * @property {(write: { workspaceRoot: string, path: string, from: string|null, to: string }) => void} [noteOwnWrite]
+ *   a write of Snotra's own while a command ran (#1584), which `compare` does not count as the command's
  */
 
 module.exports = {};

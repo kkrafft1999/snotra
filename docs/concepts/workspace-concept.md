@@ -313,6 +313,22 @@ afterwards the chat says where the grant went: "`glab` with
 opens the folder is asked whether to grant it. Granting and sharing stay two
 separate decisions.
 
+> **Settled in #1584 (2026-12-21).** The tick sits under the duration on
+> every card that offers *For this workspace* or *Always for this
+> workspace*, shown while that duration is picked, unticked by default. It
+> writes only after the grant was confirmed natively and stored, and only
+> what a list can name: hosts, a program with the hosts it may reach, and
+> folders — relative to the workspace when they lie next to it, else under
+> `~`. A program's folders and helper scripts stay on this computer, a
+> single file cannot be named (the tick waits until its folder is picked),
+> and a program card without a connection offers no tick. The file keeps
+> every key it has; a missing one is created with an `id`. The author's
+> record takes the new hash and the added keys, so the list does not ask
+> them about their own entry. A list that cannot take the grant — not a
+> valid list, past its limits — is left alone; the card says so and the
+> grant stands. The chat line with *Show workspace page · Undo* is not part
+> of #1584.
+
 ## 7. All workspaces at a glance
 
 *Settings › All workspaces* has two views: the base kit, and an **overview**

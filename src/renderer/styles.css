@@ -19278,3 +19278,29 @@ label.setup-list-row__main {
   font-size: var(--ds-font-size-md);
   color: var(--text-secondary);
 }
+
+/* *Also add to the setup list* under "Always for this workspace" (#1584):
+ * a tick of its own, since granting and sharing are two decisions. */
+.chat-approval-card__share {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.chat-approval-card__share input[type='checkbox'] {
+  flex: none;
+  margin-top: 2px;
+}
+
+[data-theme='dark'] .chat-approval-card__share input[type='checkbox'] {
+  color-scheme: dark;
+}
+
+.chat-approval-card__share-hint {
+  color: var(--text-secondary);
+}
+
+.chat-approval-card__share--waiting {
+  color: var(--text-secondary);
+}

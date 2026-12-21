@@ -141,6 +141,10 @@ function buildOutsideCardView(dto, sandbox, { homeDir }) {
             : []),
         ]
       : [],
+    // *Also add to the setup list* under "Always for this workspace" (#1584).
+    // A list names folders: per entry, the choice that would be a single file.
+    shareable: dto.workspaceAllowed === true && dto.sessionAllowed === true,
+    shareFiles: entries.map((entry) => (entry.folder === true ? null : entry.target)),
     warning: '',
     actions: {
       once: {
@@ -248,6 +252,12 @@ export function buildSandboxCardView(dto, { homeDir = '' } = {}) {
           ? { list: 'program', program: dto.workspaceProgram.name, script: dto.workspaceProgram.script === true }
           : { list: 'hosts', program: '', script: false })
       : null,
+    // *Also add to the setup list* (#1584): a list names a program by the
+    // hosts it may reach — a program card without a connection has nothing
+    // to say there, and a helper script stays on this computer.
+    shareable: dto.workspaceAllowed === true && dto.sessionAllowed === true
+      && (!dto.workspaceProgram
+        || (dto.workspaceProgram.script !== true && (sandbox.entries || []).some((entry) => entry.kind === 'network'))),
     warning: t(live ? 'approval.sandbox.warning.live' : 'approval.sandbox.warning'),
     // The card's buttons, in the shape the other cards use, so the shared
     // code can switch them off and on; "once" — the primary button — answers once or for the
@@ -303,7 +313,16 @@ export function describeWorkspaceKeep(view, chosen, { homeDir = '' } = {}) {
  * card about a waiting connection (`live`) lets the command carry on rather
  * than run it again, and expires on its own when the command gives up.
  */
-export function describeSandboxOutcome({ response, invalidated, reason, aborted } = {}, { live = false, before = false, program = '' } = {}) {
+export function describeSandboxOutcome(outcome = {}, options = {}) {
+  const said = describeOutcome(outcome, options);
+  // *Also add to the setup list* (#1584): whether it went into the folder's list.
+  if (!said || outcome.response !== APPROVAL_RESPONSES.ALLOW_WORKSPACE) return said;
+  if (outcome.setupList === 'added') return { ...said, detail: `${said.detail} ${t('approval.outcome.setupListAdded.detail')}` };
+  if (outcome.setupList === 'failed') return { ...said, detail: `${said.detail} ${t('approval.outcome.setupListFailed.detail')}` };
+  return said;
+}
+
+function describeOutcome({ response, invalidated, reason, aborted } = {}, { live = false, before = false, program = '' } = {}) {
   if (aborted === true) return null;
   // The card before a call outside the open folder (#792, step 4): the call runs, or it does not.
   if (before) {
