@@ -148,7 +148,8 @@ test('the sandbox: the shield opens the workspace page, the overview changes a w
     const overview = await api('getSandboxOverview');
     const byName = (name) => overview.workspaces.find((ws) => path.basename(ws.root) === name);
     assert.deepEqual(byName('invoice-tool').hosts, ['pypi.org:443']);
-    assert.equal(byName('garden-planner').hosts.includes('pypi.org:443'), false, 'the open one is untouched');
+    // `hosts` is a list of host:port entries; each is compared whole.
+    assert.equal(byName('garden-planner').hosts.some((host) => host === 'pypi.org:443'), false, 'the open one is untouched');
     await checkScreen(page, 'All workspaces › Overview after a change', findings, '#modal-settings');
   }
 
