@@ -60,6 +60,7 @@ const {
 } = require('../../shared/contracts/program-allowances');
 const { grantedHosts } = require('./sandbox-violations');
 const { createEnvironmentPermissions } = require('./environment-permissions');
+const { createWorkspaceGrantPromotion } = require('./workspace-grant-promotion');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
 const {
@@ -1400,6 +1401,19 @@ function createToolPermissionService({
     afterPolicyChange,
   });
 
+  // *Make available everywhere* on the workspace page (#1583): a host, a
+  // kept folder, a program or a variable of one workspace into the base kit.
+  const promotion = createWorkspaceGrantPromotion({
+    toolPolicyStore,
+    rootFor: sandboxRootFor,
+    confirmLoosening,
+    canStoreLoosening,
+    folderAllowed: readFolderAllowed,
+    getLocale,
+    homeDir,
+    afterPolicyChange,
+  });
+
   return {
     buildState,
     buildSecurityOverview,
@@ -1418,6 +1432,7 @@ function createToolPermissionService({
     removeProgramAllowance,
     setEnvironmentVariable: environment.setEnvironmentVariable,
     removeEnvironmentVariable: environment.removeEnvironmentVariable,
+    makeGrantGlobal: promotion.makeGrantGlobal,
     addHosts,
     removeGlobalHost,
     addReadFolder,

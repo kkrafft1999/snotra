@@ -87,7 +87,10 @@ function sources(patch = {}) {
   };
 }
 
-async function setup(t, { data = sources(), locale = 'en', withPage = true, setScope = null, setSetting = null, setEnvironment = null } = {}) {
+async function setup(t, {
+  data = sources(), locale = 'en', withPage = true, setScope = null, setSetting = null, setEnvironment = null,
+  extra = {}, allowanceDialog = null,
+} = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const { setLocale } = await importRenderer('i18n.js');
@@ -146,8 +149,24 @@ async function setup(t, { data = sources(), locale = 'en', withPage = true, setS
       return { ok: true };
     },
   };
+  // The calls of the editing (#1583), each recorded under its own name.
+  const record = (name, fn) => async (...args) => { calls.push([name, ...args]); return fn(...args); };
+  for (const [name, fn] of Object.entries(extra)) {
+    if (name === 'remote') {
+      api.remote = { ...api.remote };
+      for (const [inner, innerFn] of Object.entries(fn)) api.remote[inner] = record(inner, innerFn);
+    } else {
+      api[name] = record(name, fn);
+    }
+  }
   const page = withPage
-    ? createWorkspacePage({ api, getRoot: () => appStore.rootPath, getHomeDir: () => '/Users/u', openSettings: (request) => settings.push(request) })
+    ? createWorkspacePage({
+      api,
+      getRoot: () => appStore.rootPath,
+      getHomeDir: () => '/Users/u',
+      openSettings: (request) => settings.push(request),
+      allowanceDialog,
+    })
     : null;
   const dialog = page ? initWorkspaceDialog({ page, getRoot: () => appStore.rootPath }) : null;
   let revealed = 0;
@@ -279,9 +298,10 @@ test('what is missing comes first: a program that is not installed and a server 
   const actions = [...s.document.querySelectorAll('.ws-gap .ws-gap__action')];
   actions[0].click();
   assert.deepEqual(s.settings.at(-1), { panel: 'tools', target: 'heading-mcp-servers' });
-  actions[1].click();
-  assert.deepEqual(s.settings.at(-1), { panel: 'sandbox', focus: 'programs' });
-  assert.equal(actions[1].getAttribute('aria-label'), 'glab: change in Settings › Tools › Security');
+
+  assert.equal(actions.length, 2);
+  assert.equal(actions[1].textContent, 'Show', 'a program of this workspace is changed on its row (#1583)');
+  assert.equal(actions[1].getAttribute('aria-label'), 'Show glab on this page');
 
   s.setData(sources({ files: { [GLAB]: 'executable', [GIT]: 'executable' }, catalog: { servers: [], connections: [] } }));
   for (const fn of s.listeners.permissions) fn({});
@@ -396,7 +416,9 @@ test('a sandbox switched off reads "not isolated"; a paired phone shows its acce
   assert.equal(sandbox.classList.contains('ws-state--warning'), true);
   assert.equal(text(s.row('phone').querySelector('.ws-state')), 'on');
   assert.equal(text(s.area('mode').querySelector('.ws-area__summary')), 'Smart · sandbox off · phone on');
-  assert.equal(text(s.area('connections').querySelector('.ws-area__empty')), 'Nothing here yet.');
+  // Empty, the hosts still show where one is added (#1583).
+  assert.equal(text(s.area('connections').querySelector('.ws-group__empty')), 'None. Commands here ask before they reach a host.');
+  assert.equal(text(s.area('connections').querySelector('.ws-group__add')), 'Add host…');
 });
 
 test('a source that fails is said in its area instead of looking empty', async (t) => {
@@ -649,7 +671,7 @@ test('the row menu offers what changes each scope: Off here, On here only, As ev
   assert.deepEqual(choices('tools:image'), ['offHere'], 'on everywhere');
   assert.deepEqual(choices('tools:web'), ['inherit'], 'left out here');
   assert.deepEqual(choices('tools:exec'), ['here'], 'off in the base kit');
-  assert.deepEqual(choices('tools:write'), ['inherit'], 'added here');
+  assert.deepEqual(choices('tools:write'), ['inherit', 'promote'], 'added here, and so it can go into the base kit (#1583)');
   assert.deepEqual(choices('tools:read'), ['here', 'offHere'], 'a group that is partly on offers both');
   assert.deepEqual(choices('mcp:gitlab'), ['offHere']);
   assert.deepEqual(choices('mcp:atlassian'), ['inherit']);
@@ -670,12 +692,13 @@ test('the row menu offers what changes each scope: Off here, On here only, As ev
   assert.equal(button.getAttribute('aria-expanded'), 'false');
   assert.equal(Boolean(s.row('tools:web').querySelector('.ws-menu')), false);
 
-  // Programs, hosts, folders and the folder's own skills keep their arrow only.
+  // What this workspace holds itself is changed here too (#1583).
   assert.equal(Boolean(menuButtonOf(s, 'python')), false);
-  assert.equal(Boolean(s.row(`program-here:${GLAB}`).querySelector('.ws-row__menu-btn')), false);
+  assert.deepEqual(choices(`program-here:${GLAB}`), ['edit', 'remove', 'promote']);
+  assert.equal(Boolean(s.row(`program-everywhere:${GIT}`).querySelector('.ws-row__menu-btn')), false, 'the base kit stays in the settings');
   s.area('knowledge').querySelector('h3 > button.ws-area__toggle').click();
   await s.settle();
-  assert.equal(Boolean(menuButtonOf(s, 'skill:mr-review')), false, 'a folder skill is only here by nature');
+  assert.deepEqual(choices('skill:mr-review'), ['promote'], 'a folder skill can only move to every workspace');
   assert.equal(Boolean(menuButtonOf(s, 'skill:broken')), false, 'a broken skill has nothing to switch');
   assert.deepEqual(choices('skill:meeting-protocol'), ['offHere']);
   assert.deepEqual(choices('skill:snotra-capabilities'), ['inherit']);
@@ -1089,7 +1112,7 @@ test('reading other workspaces\' chats is off until set here, and its menu switc
   for (const fn of s.listeners.permissions) fn();
   await s.settle();
   assert.equal(text(s.row('read-chats').querySelector('.ws-scope')), 'Only here');
-  assert.deepEqual(choicesOf(s, 'read-chats'), ['inherit']);
+  assert.deepEqual(choicesOf(s, 'read-chats'), ['inherit', 'promote']);
 });
 
 test('the German page: Standardmodell, Regeln dieses Ordners, a different interpreter (#1582)', async (t) => {
@@ -1145,10 +1168,14 @@ test('Tools lists the environment variables: this workspace\'s with its menu, th
   assert.deepEqual(s.settings.at(-1), { panel: 'sandbox', focus: 'environment' });
   assert.equal(text(s.row('env-everywhere:NO_COLOR').querySelector('.ws-state')), 'set');
 
-  assert.deepEqual(choicesOf(s, 'env-here:CACHE_DIR'), ['edit', 'remove']);
+  assert.deepEqual(choicesOf(s, 'env-here:CACHE_DIR'), ['edit', 'remove', 'promote']);
   menuButtonOf(s, 'env-here:LANG').click();
   const descs = menuItemsOf(s, 'env-here:LANG').map((item) => item.querySelector('.ws-menu__desc').textContent);
-  assert.deepEqual(descs, ['Change its name or value for this workspace', 'The value for all workspaces applies here again']);
+  assert.deepEqual(descs, [
+    'Change its name or value for this workspace',
+    'The value for all workspaces applies here again',
+    'Move it into the base kit, in place of the value every workspace has now.',
+  ]);
   menuItemsOf(s, 'env-here:LANG')[1].click();
   await s.settle();
   assert.deepEqual(lastEnv(s, 'removeEnv'), { scope: 'workspace', root: ROOT, name: 'LANG' });
@@ -1163,7 +1190,7 @@ test('an empty group says so and still offers Add variable…; the dialog checks
   const group = s.document.getElementById('ws-group-environment');
   assert.equal(text(group), 'Environment variables');
   assert.equal(text(s.area('tools').querySelector('.ws-group__empty')), 'None set. Commands and Python here start with the usual environment.');
-  const add = () => s.area('tools').querySelector('.ws-group__add');
+  const add = () => s.area('tools').querySelector('.ws-group__add[data-add="environment"]');
   assert.equal(text(add()), 'Add variable…');
   add().focus();
   add().click();
@@ -1257,5 +1284,372 @@ test('the German page: Umgebungsvariablen, Nur hier, ersetzt Überall (#1560)', 
   assert.equal(text(s.row('env-here:LANG').querySelector('.ws-scope')), 'Nur hier');
   assert.equal(text(s.row('env-here:LANG').querySelector('.ws-state')), 'ersetzt Überall');
   assert.equal(text(s.row('env-everywhere:LANG').querySelector('.ws-state')), 'hier ersetzt');
-  assert.equal(text(s.area('tools').querySelector('.ws-group__add')), 'Variable hinzufügen …');
+  assert.equal(text(s.area('tools').querySelector('.ws-group__add[data-add="environment"]')), 'Variable hinzufügen …');
+});
+
+// ── Editing a workspace in its dialog (#1583): add, remove, everywhere ────
+
+const choicesOf2 = (s, id) => {
+  menuButtonOf(s, id).click();
+  const out = menuItemsOf(s, id).map((item) => item.dataset.choice);
+  menuButtonOf(s, id).click();
+  return out;
+};
+const lastCall = (s, name) => s.calls.filter(([kind]) => kind === name).at(-1)?.slice(1);
+const pick = async (s, id, choice) => {
+  menuButtonOf(s, id).click();
+  const item = menuItemsOf(s, id).find((node) => node.dataset.choice === choice);
+  assert.equal(Boolean(item), true, `${id} offers ${choice}`);
+  item.click();
+  await s.settle();
+};
+const addButton = (s, action) => s.document.querySelector(`.ws-group__add[data-add="${action}"]`);
+const addItems = (s, action) => [...addButton(s, action).parentElement.querySelectorAll('.ws-menu [role^="menuitem"]')];
+
+test('a tool on only here goes into the base kit: switched on there first, then as everywhere (#1583)', async (t) => {
+  const s = await openScopedPage(t, {
+    extra: {
+      getUIPrefs: () => ({ disabledTools: ['write_file', 'web_search'] }),
+      setUIPrefs: (patch) => ({ ...patch }),
+    },
+  });
+  menuButtonOf(s, 'tools:write').click();
+  const promote = menuItemsOf(s, 'tools:write').at(-1);
+  assert.deepEqual(wordsOf(promote), ['Make available everywhere', 'Switch it on for every workspace.']);
+  promote.click();
+  await s.settle();
+  assert.deepEqual(lastCall(s, 'setUIPrefs'), [{ disabledTools: ['web_search'] }], 'only this tool leaves the off-list');
+  assert.deepEqual(lastCall(s, 'setScope'),
+    [{ root: ROOT, kind: 'tools', names: ['write_file'], scope: 'inherit' }]);
+  assert.equal(s.document.activeElement === menuButtonOf(s, 'tools:write'), true, 'the keyboard stays on the row');
+});
+
+test('an execution tool whose switch is not confirmed stays only here and says so (#1583)', async (t) => {
+  const base = scopedSources();
+  const data = { ...base, config: { ...base.config, tools: base.config.tools.map((tool) => (tool.group === 'exec' ? { ...tool, on: true, reason: null, scope: 'here' } : tool)) } };
+  const s = await setup(t, {
+    data,
+    extra: {
+      getUIPrefs: () => ({ disabledTools: [] }),
+      setUIPrefs: (patch) => ({ ...patch, notConfirmed: ['shellExecutionEnabled'] }),
+    },
+  });
+  await s.openFolder();
+  await s.openPage();
+  await pick(s, 'tools:exec', 'promote');
+  assert.deepEqual(lastCall(s, 'setUIPrefs'), [{ disabledTools: [], shellExecutionEnabled: true, pythonExecutionEnabled: true }]);
+  const scope = s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1];
+  assert.deepEqual(scope.names, ['run_python'], 'only what went into the base kit follows it');
+  assert.equal(text(s.row('tools:exec').querySelector('.ws-row__note')),
+    'Nothing changed for shell_execute: switching it on was not confirmed.');
+});
+
+test('an MCP server on only here is switched on for every workspace with all else as stored (#1583)', async (t) => {
+  const base = scopedSources();
+  const data = {
+    ...base,
+    catalog: { ...base.catalog, servers: [{ id: 'gitlab', label: 'GitLab', enabled: false, command: 'glab-mcp', env: [{ key: 'GITLAB_TOKEN', secret: true }] }, base.catalog.servers[1]] },
+    config: { ...base.config, mcpServers: [{ id: 'gitlab', label: 'GitLab', enabled: true, available: true, scope: 'here' }, base.config.mcpServers[1]] },
+  };
+  const s = await setup(t, { data, extra: { saveMcpServer: () => ({ ok: true }) } });
+  await s.openFolder();
+  await s.openPage();
+  assert.deepEqual(choicesOf2(s, 'mcp:gitlab'), ['inherit', 'promote']);
+  await pick(s, 'mcp:gitlab', 'promote');
+  const [saved] = lastCall(s, 'saveMcpServer');
+  assert.equal(saved.id, 'gitlab');
+  assert.equal(saved.enabled, true);
+  assert.equal(saved.command, 'glab-mcp', 'the command travels unchanged');
+  assert.deepEqual(saved.env, { GITLAB_TOKEN: { secret: true, keep: true } }, 'a secret is kept, never sent');
+  assert.deepEqual(s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1], { root: ROOT, kind: 'mcpServers', names: ['gitlab'], scope: 'inherit' });
+});
+
+test('a skill in the folder moves to ~/.snotra/skills; a cancelled move says nothing (#1583)', async (t) => {
+  let answer = { ok: true };
+  const s = await openScopedPage(t, { extra: { makeSkillGlobal: () => answer } });
+  s.area('knowledge').querySelector('h3 > button.ws-area__toggle').click();
+  await s.settle();
+  menuButtonOf(s, 'skill:mr-review').click();
+  assert.deepEqual(wordsOf(menuItemsOf(s, 'skill:mr-review')[0]),
+    ['Make available everywhere', 'Move the skill to ~/.snotra/skills, so that every workspace can use it.']);
+  menuItemsOf(s, 'skill:mr-review')[0].click();
+  await s.settle();
+  assert.deepEqual(lastCall(s, 'makeSkillGlobal'), ['mr-review']);
+  assert.equal(text(s.row('skill:mr-review').querySelector('.ws-row__note')), '');
+
+  answer = { ok: false, cancelled: true };
+  await pick(s, 'skill:mr-review', 'promote');
+  assert.equal(text(s.row('skill:mr-review').querySelector('.ws-row__note')), '', 'a cancel changes nothing and says nothing');
+});
+
+test('this workspace\'s hosts, folders and programs: Remove and Make available everywhere (#1583)', async (t) => {
+  const s = await setup(t, {
+    extra: {
+      removeWorkspaceToolHost: () => ({ ok: true }),
+      removeReadFolder: () => ({ ok: true }),
+      removeProgramAllowance: () => ({ ok: true }),
+      makeGrantGlobal: () => ({ ok: true }),
+    },
+  });
+  await s.openFolder();
+  await s.openPage();
+  const host = 'host-here:gitlab.example.com';
+  const folder = 'read-here:/Users/u/Templates/Styleguide';
+  const program = `program-here:${GLAB}`;
+  assert.deepEqual(choicesOf2(s, host), ['remove', 'promote']);
+  assert.deepEqual(choicesOf2(s, folder), ['remove', 'promote']);
+  assert.equal(Boolean(s.row(host).querySelector('.ws-row__open')), false, 'changed here, not in the settings');
+  assert.equal(menuButtonOf(s, host).getAttribute('aria-label'), 'What to do with gitlab.example.com');
+  menuButtonOf(s, host).click();
+  assert.deepEqual(wordsOf(menuItemsOf(s, host)[0]), ['Remove', 'Commands here ask again before they reach this host.']);
+  menuButtonOf(s, host).click();
+
+  await pick(s, host, 'remove');
+  assert.deepEqual(lastCall(s, 'removeWorkspaceToolHost'), ['gitlab.example.com', ROOT]);
+  await pick(s, folder, 'remove');
+  assert.deepEqual(lastCall(s, 'removeReadFolder'), ['/Users/u/Templates/Styleguide', { scope: 'workspace', root: ROOT }]);
+  await pick(s, program, 'remove');
+  assert.deepEqual(lastCall(s, 'removeProgramAllowance'), [GLAB, { scope: 'workspace', root: ROOT }]);
+
+  await pick(s, host, 'promote');
+  assert.deepEqual(lastCall(s, 'makeGrantGlobal'), [{ kind: 'host', key: 'gitlab.example.com', root: ROOT }]);
+  await pick(s, folder, 'promote');
+  assert.deepEqual(lastCall(s, 'makeGrantGlobal'), [{ kind: 'folder', key: '/Users/u/Templates/Styleguide', root: ROOT }]);
+  await pick(s, program, 'promote');
+  assert.deepEqual(lastCall(s, 'makeGrantGlobal'), [{ kind: 'program', key: GLAB, root: ROOT }]);
+});
+
+test('a variable goes into the base kit; a refusal from main is said under the row (#1583)', async (t) => {
+  let answer = { ok: true };
+  const data = envSources({ own: [{ name: 'CACHE_DIR', value: './cache' }] });
+  const s = await setup(t, { data, extra: { makeGrantGlobal: () => answer } });
+  await s.openFolder();
+  await s.openPage();
+  await pick(s, 'env-here:CACHE_DIR', 'promote');
+  assert.deepEqual(lastCall(s, 'makeGrantGlobal'), [{ kind: 'environment', key: 'CACHE_DIR', root: ROOT }]);
+
+  answer = { ok: false, error: { key: 'permissions.makeGlobal.error.needsEncryption' } };
+  await pick(s, 'env-here:CACHE_DIR', 'promote');
+  assert.match(text(s.row('env-here:CACHE_DIR').querySelector('.ws-row__note')), /encrypt/i);
+  answer = { ok: false, error: { key: 'permissions.makeGlobal.error.notConfirmed' }, code: 'cancelled' };
+  await pick(s, 'env-here:CACHE_DIR', 'promote');
+  assert.equal(text(s.row('env-here:CACHE_DIR').querySelector('.ws-row__note')), '', 'a cancel says nothing');
+});
+
+test('Add tool… lists what this workspace can switch on, then the way to the settings; the keyboard runs through it (#1583)', async (t) => {
+  const s = await openScopedPage(t);
+  const add = addButton(s, 'tool');
+  assert.equal(text(add), 'Add tool…');
+  assert.equal(add.getAttribute('aria-haspopup'), 'menu');
+  assert.equal(add.getAttribute('aria-expanded'), 'false');
+  add.focus();
+  key(s, add, 'ArrowDown');
+  await s.settle();
+  assert.equal(add.getAttribute('aria-expanded'), 'true');
+  const items = addItems(s, 'tool');
+  assert.deepEqual(items.map((item) => item.dataset.choice), ['add:tools:read', 'add:tools:exec', 'add:tools:web', 'settings'],
+    'a group partly on, one off everywhere, one left out here');
+  assert.equal(s.document.activeElement === items[0], true, 'the first item takes the keyboard');
+  assert.equal(items[3].classList.contains('ws-menu__item--separated'), true, 'the way out is set off');
+  assert.equal(add.parentElement.querySelector('.ws-menu').getAttribute('aria-label'), 'Add tool…');
+  key(s, items[0], 'End');
+  assert.equal(s.document.activeElement === items[3], true);
+  key(s, items[3], 'Escape');
+  assert.equal(add.getAttribute('aria-expanded'), 'false');
+  assert.equal(s.document.activeElement === add, true, 'Escape returns to the button');
+
+  add.click();
+  addItems(s, 'tool')[1].click();
+  await s.settle();
+  assert.deepEqual(s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1],
+    { root: ROOT, kind: 'tools', names: ['shell_execute', 'run_python'], scope: 'here' });
+  assert.equal(s.document.activeElement === menuButtonOf(s, 'tools:exec'), true, 'the keyboard lands on the row switched on');
+
+  add.click();
+  addItems(s, 'tool').at(-1).click();
+  assert.deepEqual(s.settings.at(-1), { panel: 'tools' });
+});
+
+test('Add MCP server… and Add skill… offer what is left out here; a group with nothing to add only leads to the settings (#1583)', async (t) => {
+  const s = await openScopedPage(t);
+  addButton(s, 'mcp').click();
+  assert.deepEqual(addItems(s, 'mcp').map((item) => item.dataset.choice), ['add:mcp:atlassian', 'settings']);
+  addItems(s, 'mcp')[0].click();
+  await s.settle();
+  assert.deepEqual(s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1],
+    { root: ROOT, kind: 'mcpServers', names: ['atlassian'], scope: 'inherit' });
+  s.area('knowledge').querySelector('h3 > button.ws-area__toggle').click();
+  await s.settle();
+  addButton(s, 'skill').click();
+  assert.deepEqual(addItems(s, 'skill').map((item) => item.dataset.choice), ['add:skill:snotra-capabilities', 'settings']);
+  assert.equal(addItems(s, 'skill')[0].querySelector('.ws-menu__label').tagName, 'CODE', 'a skill is named as code');
+  addButton(s, 'skill').click();
+
+  const base = scopedSources();
+  s.setData({ ...base, config: { ...base.config, mcpServers: [{ id: 'gitlab', label: 'GitLab', enabled: true, available: true, scope: 'everywhere' }] } });
+  for (const fn of s.listeners.permissions) fn();
+  await s.settle();
+  addButton(s, 'mcp').click();
+  const only = addItems(s, 'mcp');
+  assert.deepEqual(only.map((item) => item.dataset.choice), ['settings']);
+  assert.equal(only[0].classList.contains('ws-menu__item--separated'), false);
+  only[0].click();
+  assert.deepEqual(s.settings.at(-1), { panel: 'tools', target: 'heading-mcp-servers' });
+});
+
+test('Add folder… asks main for a folder to read or to write in this workspace (#1583)', async (t) => {
+  const s = await setup(t, { extra: { addReadFolder: () => ({ ok: true }) } });
+  await s.openFolder();
+  await s.openPage();
+  const add = addButton(s, 'folder');
+  assert.equal(text(add), 'Add folder…');
+  add.click();
+  assert.deepEqual(addItems(s, 'folder').map(wordsOf), [
+    ['Folder to read…', 'Snotra reads in it without asking.'],
+    ['Folder to write…', 'Snotra reads and changes files in it without asking.'],
+  ]);
+  addItems(s, 'folder')[1].click();
+  await s.settle();
+  assert.deepEqual(lastCall(s, 'addReadFolder'), [{ scope: 'workspace', root: ROOT, write: true }]);
+  add.click();
+  addItems(s, 'folder')[0].click();
+  await s.settle();
+  assert.deepEqual(lastCall(s, 'addReadFolder'), [{ scope: 'workspace', root: ROOT, write: false }]);
+});
+
+test('Add host…: the small dialog checks, sends for this workspace, and Escape returns to the button (#1583)', async (t) => {
+  let answer = { ok: false, error: { key: 'permissions.hosts.error.invalid' } };
+  const s = await setup(t, { extra: { addSandboxHosts: () => answer } });
+  await s.openFolder();
+  await s.openPage();
+  const add = addButton(s, 'host');
+  assert.equal(text(add), 'Add host…');
+  assert.equal(add.getAttribute('aria-haspopup'), 'dialog');
+  add.focus();
+  add.click();
+  let dialog = s.document.querySelector('.host-modal [role="dialog"]');
+  assert.equal(Boolean(dialog), true);
+  assert.equal(s.document.getElementById(dialog.getAttribute('aria-labelledby')).textContent, 'Add host');
+  assert.equal(text(s.document.getElementById(dialog.getAttribute('aria-describedby'))),
+    'Commands and Python in customer-portal reach this host without asking. Every other workspace keeps asking.');
+  const input = dialog.querySelector('input');
+  assert.equal(s.document.activeElement === input, true);
+  dialog.querySelector('button[type="submit"]').click();
+  await s.settle();
+  assert.equal(s.calls.some(([kind]) => kind === 'addSandboxHosts'), false, 'an empty field is not sent');
+  assert.equal(input.getAttribute('aria-invalid'), 'true');
+
+  input.value = 'api.example.com';
+  dialog.querySelector('button[type="submit"]').click();
+  await s.settle();
+  assert.deepEqual(lastCall(s, 'addSandboxHosts'), [{ hosts: ['api.example.com'], scope: 'workspace', root: ROOT }]);
+  assert.equal(Boolean(s.document.querySelector('.host-modal')), true, 'a refusal keeps the dialog open');
+
+  key(s, input, 'Escape');
+  await s.settle();
+  assert.equal(Boolean(s.document.querySelector('.host-modal')), false);
+  assert.equal(s.document.activeElement === add, true);
+
+  answer = { ok: true, hosts: ['api.example.com'] };
+  add.click();
+  dialog = s.document.querySelector('.host-modal [role="dialog"]');
+  dialog.querySelector('input').value = 'api.example.com';
+  dialog.querySelector('button[type="submit"]').click();
+  await s.settle();
+  assert.equal(Boolean(s.document.querySelector('.host-modal')), false, 'saved, it closes');
+});
+
+test('Add program… and Edit… open the program dialog for this workspace (#1583)', async (t) => {
+  const opened = [];
+  const allowanceDialog = { open: (options) => opened.push(options), close() {} };
+  const s = await setup(t, { allowanceDialog });
+  await s.openFolder();
+  await s.openPage();
+  const add = addButton(s, 'program');
+  assert.equal(text(add), 'Add program…');
+  add.click();
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0].entry, null);
+  assert.equal(opened[0].scope, 'workspace');
+  assert.deepEqual(opened[0].workspace, { root: ROOT, label: '~/customer-portal' });
+
+  await pick(s, `program-here:${GLAB}`, 'edit');
+  assert.equal(opened.length, 2);
+  assert.equal(opened[1].entry.path, GLAB, 'the allowance as stored');
+  assert.equal(opened[1].entryRoot, ROOT);
+});
+
+test('the working mode is set here: the default mode, the sandbox and phone access each have a menu (#1583)', async (t) => {
+  const data = sources({
+    permissions: { workspaceMode: 'smart', encryptionAvailable: true },
+    releases: { available: true, paired: true, released: [] },
+  });
+  const s = await setup(t, {
+    data,
+    extra: {
+      setWorkspaceMode: () => ({ ok: true }),
+      setWorkspaceSandbox: () => ({ ok: true }),
+      remote: { setReleased: () => ({ ok: true, released: true }) },
+    },
+  });
+  await s.openFolder();
+  await s.openPage();
+  s.area('mode').querySelector('h3 > button.ws-area__toggle').click();
+  await s.settle();
+  menuButtonOf(s, 'mode').click();
+  const modes = menuItemsOf(s, 'mode');
+  assert.equal(modes.every((item) => item.getAttribute('role') === 'menuitemradio'), true);
+  assert.deepEqual(modes.filter((item) => item.getAttribute('aria-checked') === 'true').map((item) => item.dataset.choice), ['mode:smart']);
+  modes.find((item) => item.dataset.choice === 'mode:ask-all').click();
+  await s.settle();
+  assert.deepEqual(lastCall(s, 'setWorkspaceMode'), ['ask-all']);
+
+  assert.deepEqual(choicesOf2(s, 'sandbox'), ['sandbox-off']);
+  await pick(s, 'sandbox', 'sandbox-off');
+  assert.deepEqual(lastCall(s, 'setWorkspaceSandbox'), [false, ROOT]);
+
+  assert.equal(Boolean(s.row('phone').querySelector('.ws-row__open')), false, 'opened here, paired in the settings');
+  await pick(s, 'phone', 'phone-open');
+  assert.deepEqual(lastCall(s, 'setReleased'), [ROOT, true]);
+});
+
+test('a program of this workspace that is missing leads to its row; Show opens the area and lands on its menu (#1583)', async (t) => {
+  const s = await setup(t);
+  await s.openFolder();
+  await s.openPage();
+  const tools = s.area('tools');
+  if (tools.querySelector('h3 > button.ws-area__toggle').getAttribute('aria-expanded') === 'true') {
+    tools.querySelector('h3 > button.ws-area__toggle').click();
+    await s.settle();
+  }
+  const show = [...s.document.querySelectorAll('.ws-gap button')].find((button) => button.textContent === 'Show');
+  assert.equal(Boolean(show), true);
+  show.click();
+  await s.settle();
+  assert.equal(s.area('tools').querySelector('h3 > button.ws-area__toggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(s.document.activeElement === menuButtonOf(s, `program-here:${GLAB}`), true);
+});
+
+test('without a sandbox there are no programs or hosts to add (#1583)', async (t) => {
+  const base = sources();
+  const data = { ...base, overview: { ...base.overview, platformCapabilities: { executionSandbox: false }, sandbox: { isolated: false, status: 'unavailable' } } };
+  const s = await setup(t, { data });
+  await s.openFolder();
+  await s.openPage();
+  assert.equal(Boolean(addButton(s, 'program')), false);
+  assert.equal(Boolean(addButton(s, 'host')), false);
+  assert.equal(Boolean(addButton(s, 'folder')), true, 'folders are read by Snotra itself');
+});
+
+test('the German dialog: Überall verfügbar machen, Entfernen, Werkzeug hinzufügen … (#1583)', async (t) => {
+  const s = await setup(t, { data: scopedSources(), locale: 'de' });
+  await s.openFolder();
+  await s.openPage();
+  menuButtonOf(s, 'host-here:gitlab.example.com').click();
+  assert.deepEqual(menuItemsOf(s, 'host-here:gitlab.example.com').map((item) => item.querySelector('.ws-menu__label').textContent),
+    ['Entfernen', 'Überall verfügbar machen']);
+  menuButtonOf(s, 'host-here:gitlab.example.com').click();
+  assert.equal(text(addButton(s, 'tool')), 'Werkzeug hinzufügen …');
+  assert.equal(text(addButton(s, 'folder')), 'Ordner hinzufügen …');
+  assert.equal(text(addButton(s, 'host')), 'Host hinzufügen …');
 });

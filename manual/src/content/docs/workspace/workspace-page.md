@@ -1,13 +1,13 @@
 ---
 title: See what a workspace has
-description: The workspace page lists everything Snotra can use in the open folder — data, tools, knowledge, connections and working mode — says what is missing, sets what applies in this workspace only, and leads to the setting that changes the rest.
+description: The workspace page lists everything Snotra can use in the open folder — data, tools, knowledge, connections and working mode — says what is missing, adds and removes what applies in this workspace only, makes it available everywhere, and leads to the setting that changes the rest.
 sidebar:
   order: 9
 ---
 
 [since 1.41] A workspace is the open folder together with everything Snotra may use in it. The workspace page shows all of that in one place. [since 1.42] It opens in a dialog over the window, and the file you were looking at stays where it was.
 
-![The workspace page of the demo project in its dialog: in the header the folder's name and path and the close button; on top the line that glab is not installed on this computer, below it a chip per area, then the areas Data and Tools. Tools is unfolded: the built-in groups Read & search, Write, Run, Web and Other marked Everywhere, the group Images marked Off here and off; each group row has a ⋯ button and an arrow at its end. At the bottom the button Close.](screenshots/workspace-page.webp)
+![The workspace page of the demo project in its dialog: in the header the folder's name and path and the close button; on top the line that glab is not installed on this computer, with the button Show; below it a chip per area, then the areas Data and Tools. Tools is unfolded: the built-in groups Read & search, Write, Run, Web and Other marked Everywhere, the group Images marked Off here and off; each group row has a ⋯ button and an arrow at its end. At the bottom the button Close.](screenshots/workspace-page.webp)
 
 ## What you need
 
@@ -18,9 +18,9 @@ An open folder. Without one there is no workspace, and neither the menu entry no
 1. Open the page in one of two ways:
    - Click the folder's name at the top of the file tree and choose *Workspace page*.
    - Click the pill with the folder's name in the chat's input field, next to the model and the mode.
-2. Read the top first. One line per thing that is set up but does not work — a program with more room that is no longer installed on this computer, an MCP server that could not be reached. *Open setting* goes to where it is fixed. When nothing is missing, the page says so.
+2. Read the top first. One line per thing that is set up but does not work — a program with more room that is no longer installed on this computer, an MCP server that could not be reached. *Open setting* goes to where it is fixed; [since 1.42] for something this workspace holds itself, *Show* unfolds its area and goes to its row. When nothing is missing, the page says so.
 3. Click an area's heading to unfold it, or a chip with its name to unfold it and go there. *Tools* is unfolded at first; folded, each area sums itself up in one line.
-4. To change a row, click the arrow at its end: it opens the settings page that changes it, at the right section, above the page. Close the settings and the page shows what you changed.
+4. To change a row, click ⋯ at its end. A row that is changed in the settings has an arrow: it opens the settings page that changes it, at the right section, above the page. Close the settings and the page shows what you changed.
 5. Close the page with *Close*, with `Esc` or with × at the top right. The keyboard goes back to where you opened it.
 
 ## Set what applies in this workspace only
@@ -44,7 +44,45 @@ Switching *Allow shell commands* or *Allow Python execution* on for a workspace 
 
 Reading the chats of other workspaces is off in the base kit [since 1.41]. To let the model read them from this workspace, choose *On here only* on the row *Read chats of other workspaces*; every other workspace stays closed.
 
-What stays where it is: the programs with more room, the hosts and the folders have their own *this workspace* / *all workspaces* choice in the settings, and the skills inside the folder belong to it anyway. Their rows have only the arrow.
+[since 1.42] The folders, programs and hosts you allowed for this workspace, its environment variables and the skills inside the folder have a ⋯ menu too: see the next two sections. What is set for every workspace keeps its arrow to the settings.
+
+## Add something to this workspace
+
+[since 1.42] Every group on the page ends in a button that adds to it, for this workspace only. A group with nothing in it still shows the button, under a line that says what is missing.
+
+| Button | Where | What it adds |
+| --- | --- | --- |
+| *Add folder…* | *Data*, under *Outside this folder* | Choose *Folder to read…* or *Folder to write…*, then pick the folder in the system dialog. Snotra reads in it — or reads and changes files in it — without asking. |
+| *Add tool…* | *Tools*, under the built-in groups | Lists the groups that are off here and switches the one you pick on, for this workspace. |
+| *Add MCP server…* | *Tools*, under *MCP servers* | The same for the servers set up in the settings. |
+| *Add program…* | *Tools*, under *Programs with more room* | Opens the program dialog of the [sandbox](../../safety/sandbox/), set to this workspace. |
+| *Add variable…* | *Tools*, under *Environment variables* | See [Set environment variables for this workspace](#set-environment-variables-for-this-workspace). |
+| *Add skill…* | *Knowledge*, under *Skills* | Lists your own and the system skills that are off here and switches the one you pick on. |
+| *Add host…* | *Connections*, under *Hosts commands may reach* | Type a host, such as `api.example.com`. Commands and Python here reach it without asking; every other workspace keeps asking. |
+
+![The menu of Add tool… open under the built-in tool groups and the Python interpreter, the keyboard on its first item: Read & search and Run, each Switch on the group's tools that are off, for this workspace only; Images, Switch it back on, as in every other workspace; set off below them, Set up tools…, Keys for web search and images, and the Python interpreter, in the settings. Each item has the sign of its row.](screenshots/workspace-add-menu.webp)
+
+The menus of *Add tool…*, *Add MCP server…* and *Add skill…* end in a way to the settings — *Set up tools…*, *Set up a new server…*, *Manage skills…*. An MCP server is set up once, there; afterwards you switch it on here. When everything of a kind is on already, the menu offers only that way.
+
+Programs and hosts are only shown where commands run in a sandbox. Without one there is nothing to give more room to.
+
+## Remove something or make it available everywhere
+
+[since 1.42] Click ⋯ on a row of this workspace — a folder, a program, a host, a variable — and choose:
+
+- ***Remove*** — it no longer belongs to this workspace. A folder or a host is asked about again, a program runs in the sandbox like any other.
+- ***Make available everywhere*** — it moves into the base kit, and every workspace gets it. Confirm in the system dialog, which names what moves. This workspace keeps it, now marked *Everywhere*.
+- ***Edit…*** — for a program and a variable: the same dialog that added it.
+
+![The ⋯ menu of the program git, marked Only here and ready: Edit…, Change hosts, folders, keys and variables; Remove, The program runs in the sandbox like any other again; and Make available everywhere, Move it into the base kit: every workspace gets it. Confirmed in the system dialog. The keyboard is on the last one. Below the row curl, Everywhere, and the button Add program….](screenshots/workspace-promote.webp)
+
+*Make available everywhere* also comes with what you switched *On here only*:
+
+- A tool group, an MCP server or a skill is switched on in the base kit. Turning on shell commands or Python for every workspace is confirmed in the system dialog first; if you decline, the row stays *Only here*.
+- A skill inside the folder moves to `~/.snotra/skills`, where every workspace finds it. The folder no longer has it.
+- A variable that replaces one for all workspaces takes its place: every workspace then starts with this value.
+
+Moving something into the base kit needs encrypted storage, as every permission does. Without it the row says so, and nothing moves.
 
 ## Use another Python interpreter here
 
@@ -88,6 +126,13 @@ A new chat in this workspace now starts with it; a model you choose in the chat 
 
 With the keyboard: `Tab` to ⋯, `Enter` or `↓` opens the menu, the arrow keys, `Home` and `End` move through it, `Enter` chooses, `Esc` closes it and goes back to the button.
 
+## Set the working mode here
+
+[since 1.42] *Working mode* holds what this workspace starts with. Each row has a ⋯ menu:
+
+- ***Default mode*** — the [mode](../../safety/choose-a-mode/) new chats here start in. Pick one; the menu checks the one set. *Auto* asks first in the system dialog.
+- ***Sandbox*** — *Switch off here…* lets commands and Python in this workspace run with your full rights, after the system dialog; *Switch on here* isolates them again.
+
 ## What happens
 
 The page shows five areas:
@@ -109,13 +154,15 @@ Every row says where it applies and what state it is in:
 
 The folder menu at the top of the file tree counts the same top lines for every folder you opened: *ready* when there are none, *1 missing* when there is one — see [Open a folder](../../getting-started/open-a-folder/).
 
-Apart from the ⋯ menu and *Add variable…*, the page only shows. It reads the settings again when you switch folders, when a permission or a skill changes, and when you switch the language. [since 1.42] While it is open, the chat and the files wait behind it; the folder's name and path stay at the top of the dialog as you scroll the page.
+[since 1.42] Everything you change on the page applies to this workspace, unless you choose *Make available everywhere*. It reads the settings again when you switch folders, when a permission or a skill changes, and when you switch the language. [since 1.42] While it is open, the chat and the files wait behind it; the folder's name and path stay at the top of the dialog as you scroll the page.
 
 ## If it doesn't work
 
 - **There is no *Workspace page* in the menu.** No folder is open. Open one first.
 - **A program shows *not installed* although it is there.** The allowance names the program by its file. If it was reinstalled somewhere else — another Homebrew prefix, a new version folder — allow it again under *Settings › Tools › Security*.
-- **A row has no ⋯.** Only built-in tool groups, MCP servers, your own and the system skills, the folder's rules, memory and `AGENTS.md`, reading other workspaces' chats, the Python interpreter, the default model and this workspace's own environment variables can differ per workspace. A variable marked *Everywhere* is changed under *Settings › Tools › Security*. For a program, a host or a folder, choose *This workspace* where you allow it in the settings; a single rules file is switched under *Settings › Knowledge › Rules*.
+- **A row has no ⋯.** It is set for every workspace: a program, a host, a folder or a variable marked *Everywhere* is changed under *Settings › Tools › Security*, and a single rules file under *Settings › Knowledge › Rules*. A skill that cannot be read has nothing to switch.
+- **There is no *Add program…* or *Add host…*.** Commands do not run in a sandbox on this computer, or not yet: see [the sandbox](../../safety/sandbox/).
+- **The row says it needs encrypted storage.** *Make available everywhere* stores a permission, and this computer cannot encrypt it right now. See [Keychain and storage](../../troubleshooting/keychain-and-storage/).
 - **The Python row says *not found* after you set an interpreter here.** The path does not start. Check it in a terminal — for `./.venv/bin/python`, run it from the folder — or choose *Change the interpreter here…* and correct it.
 - **The model asks to read other workspaces' chats and is told it is switched off.** Reading them is off unless this workspace has *On here only* on the row *Read chats of other workspaces*, or you switched it on for all workspaces under *Settings › Tools › Autonomy*.
 - **The row says *Nothing changed … switching it on was not confirmed*.** You declined the dialog for shell commands or Python. Choose *On here only* again and confirm it.

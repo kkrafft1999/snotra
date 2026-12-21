@@ -18619,6 +18619,80 @@ code.ws-row__desc--code {
   font-size: var(--ds-font-size-sm);
 }
 
+/* An *Add …* with a choice first (#1583) carries its menu: the foot is the
+ * anchor, the menu opens under the button from its start. */
+.ws-group__foot {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.ws-menu--start {
+  right: auto;
+  left: 14px;
+}
+
+.ws-group__add[aria-expanded='true'] {
+  border-color: var(--ds-grey-muted);
+}
+
+.ws-group__add[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* What an *Add …* that did not go through says, next to the button. */
+.ws-group__note {
+  margin: 0;
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+.ws-group__note:empty {
+  display: none;
+}
+
+/* A name in an *Add …* menu — a skill, a server — in the face it has on its row. */
+.ws-menu__label--code {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-font-size-sm);
+  background: none;
+  padding: 0;
+}
+
+/* The entry that leads into the settings, set off from the choices above it. */
+.ws-menu__item--separated {
+  margin-top: 4px;
+  border-top: 1px solid var(--ds-grey-divider);
+  padding-top: 10px;
+}
+
+/* The host dialog (#1583): the environment variable dialog's specs, one field. */
+.host-dialog {
+  margin: 0;
+}
+
+.host-dialog__intro {
+  margin: 12px 0 16px;
+  font-size: var(--ds-font-size-md);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.host-dialog__body .modal-field-group {
+  margin-bottom: 12px;
+}
+
+.host-dialog__error:empty {
+  display: none;
+}
+
+.host-dialog .modal-input[aria-invalid='true'] {
+  border-color: var(--ds-error);
+}
+
 /* What a change that did not go through says, under the row's name. */
 .ws-row__note {
   grid-column: 2 / -1;

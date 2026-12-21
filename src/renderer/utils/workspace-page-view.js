@@ -4,6 +4,7 @@ import { basenameOf } from './nativePath.js';
 import { settingsMenuPath } from './settings-pages.js';
 import { describeConnection } from './mcp-connection-view.js';
 import { tildePath } from './program-allowance-view.js';
+import { toolModeOptions } from './tool-approval-view.js';
 
 const {
   CONFIG_SKILL_STATES,
@@ -76,6 +77,8 @@ const PLACES = Object.freeze({
   sandbox: { panel: 'sandbox', focus: 'sandbox' },
   programs: { panel: 'sandbox', focus: 'programs' },
   python: { panel: 'tools', target: 'heading-python' },
+  // Keys and the interpreter: where a tool that is not set up gets set up.
+  setup: { panel: 'tools' },
   mcp: { panel: 'tools', target: 'heading-mcp-servers' },
   skills: { panel: 'memory', target: 'knowledge-section-skills' },
   rules: { panel: 'memory', target: 'knowledge-section-rules' },
@@ -86,6 +89,56 @@ const PLACES = Object.freeze({
 });
 
 const list = (value) => (Array.isArray(value) ? value : []);
+
+/**
+ * What a row menu item does beyond the scope and setting menus of #1581 and
+ * #1582 (#1583): the page reads `action` first, then the menu's `kind`.
+ */
+export const MENU_ACTIONS = Object.freeze({
+  /** A tool, MCP server or skill *Only here* switched on in the base kit. */
+  PROMOTE_SCOPE: 'promote-scope',
+  /** A skill of this folder moved to `~/.snotra/skills` (#764). */
+  MOVE_SKILL: 'move-skill',
+  /** A host, folder, program or variable of this workspace taken away. */
+  REMOVE_GRANT: 'remove-grant',
+  /** A host, folder, program or variable of this workspace into the base kit. */
+  PROMOTE_GRANT: 'promote-grant',
+  /** A program allowance of this workspace in its dialog. */
+  EDIT_PROGRAM: 'edit-program',
+  /** The mode new chats here start with. */
+  MODE: 'mode',
+  /** The sandbox of this workspace on or off. */
+  SANDBOX: 'sandbox',
+  /** This workspace open to the paired phone or closed. */
+  PHONE: 'phone',
+  /** An *Add …* entry: an item that is off here, switched on here. */
+  ADD_SCOPE: 'add-scope',
+  /** An *Add …* entry: a folder outside, to read or to write. */
+  ADD_FOLDER: 'add-folder',
+  /** An *Add …* entry that leads to where such things are set up. */
+  SETTINGS: 'settings',
+});
+
+/** The grants a workspace holds of its own, by the key main knows them by (#1583). */
+export const GRANT_KINDS = Object.freeze({ HOST: 'host', FOLDER: 'folder', PROGRAM: 'program', ENVIRONMENT: 'environment' });
+
+/** A choice that moves an item into the base kit. */
+const PROMOTE_CHOICE = 'promote';
+
+/**
+ * The menu of a grant this workspace holds (#1583): *Edit…* for a program,
+ * *Remove*, and *Make available everywhere*.
+ *
+ * @param {string} kind  a GRANT_KINDS value
+ * @param {string} key  the host, the path or the variable's name
+ * @param {string} removeKey  what *Remove* says it does
+ */
+function grantItems(kind, key, removeKey) {
+  return [
+    { choice: 'remove', action: MENU_ACTIONS.REMOVE_GRANT, grant: { kind, key }, label: t('workspacePage.menu.remove'), description: t(removeKey) },
+    { choice: PROMOTE_CHOICE, action: MENU_ACTIONS.PROMOTE_GRANT, grant: { kind, key }, label: t('workspacePage.menu.promote'), description: t('workspacePage.menu.promote.desc') },
+  ];
+}
 
 /**
  * The chip for an item's scope as main reports it (#1581). An item that is
@@ -161,6 +214,16 @@ export function scopeMenuOf(kind, members) {
     if (!added) description = 'workspacePage.menu.inherit.backOn';
     else if (!leftOut) description = 'workspacePage.menu.inherit.backOff';
     out.push({ choice: WORKSPACE_SCOPE_CHOICES.INHERIT, names: all, label: t('workspacePage.menu.inherit'), description: t(description) });
+  }
+  // What only this workspace has can go into the base kit (#1583).
+  if (added) {
+    out.push({
+      choice: PROMOTE_CHOICE,
+      action: MENU_ACTIONS.PROMOTE_SCOPE,
+      names: items.filter((m) => m.scope === ITEM_SCOPES.HERE).map((m) => m.name),
+      label: t('workspacePage.menu.promote'),
+      description: t(group ? 'workspacePage.menu.promote.group' : 'workspacePage.menu.promote.switch'),
+    });
   }
   return out.length > 0 ? { kind, items: out } : null;
 }
@@ -272,18 +335,31 @@ function row({ id, icon, name, code = false, description = '', scope = null, sta
 function folderRows(folders, scope, idPrefix, homeDir) {
   return list(folders)
     .filter((folder) => folder && typeof folder.path === 'string')
-    .map((folder) => row({
-      id: `${idPrefix}:${folder.path}`,
-      icon: folder.file ? 'file' : 'folder',
-      name: tildePath(folder.path, homeDir),
-      code: true,
-      description: t(folder.file ? 'workspacePage.data.file' : 'workspacePage.data.folder'),
-      scope,
-      status: folder.write
-        ? state('on', t('workspacePage.state.readWrite'))
-        : state('on', t('workspacePage.state.read')),
-      place: PLACES.security,
+    .map((folder) => ({
+      ...row({
+        id: `${idPrefix}:${folder.path}`,
+        icon: folder.file ? 'file' : 'folder',
+        name: tildePath(folder.path, homeDir),
+        code: true,
+        description: t(folder.file ? 'workspacePage.data.file' : 'workspacePage.data.folder'),
+        scope,
+        status: folder.write
+          ? state('on', t('workspacePage.state.readWrite'))
+          : state('on', t('workspacePage.state.read')),
+        // A folder of this workspace is changed here (#1583); one for every workspace in the settings.
+        place: scope === 'here' ? null : PLACES.security,
+        menu: scope === 'here' ? { kind: GRANT_KINDS.FOLDER, items: grantItems(GRANT_KINDS.FOLDER, folder.path, 'workspacePage.menu.remove.folder') } : null,
+      }),
+      descriptionTitle: folder.path,
     }));
+}
+
+/** *Add folder…* (#1583): a folder outside this one, to read or to write, picked natively by main. */
+function folderAddMenu() {
+  return [
+    { choice: 'add-read', action: MENU_ACTIONS.ADD_FOLDER, write: false, label: t('workspacePage.data.add.read'), description: t('workspacePage.data.add.readDesc') },
+    { choice: 'add-write', action: MENU_ACTIONS.ADD_FOLDER, write: true, label: t('workspacePage.data.add.write'), description: t('workspacePage.data.add.writeDesc') },
+  ];
 }
 
 function describeData({ root, homeDir, workspace, overview }) {
@@ -306,14 +382,24 @@ function describeData({ root, homeDir, workspace, overview }) {
   const parts = [t('workspacePage.data.summary.folder')];
   if (reads > 0) parts.push(tPlural('workspacePage.data.summary.reads', reads));
   if (writes > 0) parts.push(tPlural('workspacePage.data.summary.writes', writes));
+  const groups = [{ label: null, rows }];
+  // Shown empty as well, once the grants could be read: it is where a folder is added (#1583).
+  if (overview) {
+    groups.push({
+      id: 'outside',
+      label: t('workspacePage.group.outside'),
+      rows: outside,
+      empty: t('workspacePage.data.outside.empty'),
+      add: { action: ADD_ACTIONS.FOLDER, label: t('workspacePage.data.add'), menu: folderAddMenu() },
+    });
+  } else if (outside.length) {
+    groups.push({ label: t('workspacePage.group.outside'), rows: outside });
+  }
   return {
     id: 'data',
     count: rows.length + outside.length,
     summary: parts.join(' · '),
-    groups: [
-      { label: null, rows },
-      ...(outside.length ? [{ label: t('workspacePage.group.outside'), rows: outside }] : []),
-    ],
+    groups,
     failed: !overview,
   };
 }
@@ -448,10 +534,21 @@ function programRows(workspace, overview, files, homeDir) {
         status: ok === false
           ? state('attention', t('workspacePage.state.notInstalled'))
           : ok === true ? state('on', t('workspacePage.state.ready')) : state('neutral', t('workspacePage.state.unchecked')),
-        place: PLACES.programs,
+        // A program of this workspace is changed here (#1583); one for every workspace in the settings.
+        place: scope === 'here' ? null : PLACES.programs,
+        menu: scope === 'here'
+          ? {
+            kind: GRANT_KINDS.PROGRAM,
+            items: [
+              { choice: 'edit', action: MENU_ACTIONS.EDIT_PROGRAM, label: t('workspacePage.menu.edit'), description: t('workspacePage.program.menu.editDesc') },
+              ...grantItems(GRANT_KINDS.PROGRAM, allowance.path, 'workspacePage.menu.remove.program'),
+            ],
+          }
+          : null,
       }),
       notInstalled: ok === false,
       path: tildePath(allowance.path, homeDir),
+      ...(scope === 'here' ? { allowance } : {}),
     };
   };
   return [
@@ -528,7 +625,51 @@ function pythonRow(python, config = null, homeDir = '') {
 export const ENVIRONMENT_MENU_KIND = 'environment';
 
 /** What a group's *Add …* opens (#1560; #1583 adds the other areas'). */
-export const ADD_ACTIONS = Object.freeze({ ENVIRONMENT: 'environment' });
+export const ADD_ACTIONS = Object.freeze({
+  ENVIRONMENT: 'environment',
+  FOLDER: 'folder',
+  TOOL: 'tool',
+  MCP: 'mcp',
+  PROGRAM: 'program',
+  SKILL: 'skill',
+  HOST: 'host',
+});
+
+/**
+ * The entries of an *Add …* menu for tools, MCP servers or skills (#1583):
+ * every row that is not on here and that this workspace can switch on — off
+ * in the base kit (*On here only*) or left out here (*As everywhere*) — in
+ * the order of the rows, then the way to where more are set up.
+ *
+ * @param {Array<object>} rows  the group's rows
+ * @param {{ label: string, description: string, link: object|null }} setup
+ */
+export function addMenuOf(rows, setup) {
+  const items = [];
+  for (const entry of rows) {
+    if (!entry?.menu || entry.state?.kind === 'on') continue;
+    const on = entry.menu.items.find((item) => item.choice === WORKSPACE_SCOPE_CHOICES.HERE)
+      || (entry.scope === 'offHere' ? entry.menu.items.find((item) => item.choice === WORKSPACE_SCOPE_CHOICES.INHERIT) : null);
+    if (!on) continue;
+    items.push({
+      choice: `add:${entry.id}`,
+      action: MENU_ACTIONS.ADD_SCOPE,
+      kind: entry.menu.kind,
+      names: on.names,
+      scope: on.choice,
+      row: entry.id,
+      icon: entry.icon || null,
+      label: entry.name,
+      labelCode: entry.code === true,
+      description: on.description,
+    });
+  }
+  if (setup?.link) {
+    // Set off from what is switched on here: this one leads away, into the settings.
+    items.push({ choice: 'settings', action: MENU_ACTIONS.SETTINGS, link: setup.link, label: setup.label, description: setup.description, separated: items.length > 0 });
+  }
+  return items;
+}
 
 /**
  * The row menu of one of the workspace's own variables (#1560): *Edit…*
@@ -545,6 +686,14 @@ export function environmentMenuOf(entry, replaced) {
         name: entry.name,
         label: t('workspacePage.env.menu.remove'),
         description: t(replaced ? 'workspacePage.env.menu.removeBack' : 'workspacePage.env.menu.removeDesc'),
+      },
+      // Into the base kit (#1583): every workspace starts with it.
+      {
+        choice: PROMOTE_CHOICE,
+        action: MENU_ACTIONS.PROMOTE_GRANT,
+        grant: { kind: GRANT_KINDS.ENVIRONMENT, key: entry.name },
+        label: t('workspacePage.menu.promote'),
+        description: t(replaced ? 'workspacePage.env.menu.promoteReplace' : 'workspacePage.menu.promote.desc'),
       },
     ],
   };
@@ -599,6 +748,11 @@ function environmentRows(workspace, overview) {
   return [...ownRows, ...baseRows];
 }
 
+/** Whether commands run in a sandbox here at all: programs and hosts only mean something then. */
+function hasSandbox(overview) {
+  return overview?.platformCapabilities?.executionSandbox !== false && overview?.sandbox?.status !== 'unavailable';
+}
+
 function describeTools({ config, catalog, python, workspace, overview, files, homeDir }) {
   const builtIn = builtInRows(config);
   const py = pythonRow(python, config, homeDir);
@@ -613,9 +767,50 @@ function describeTools({ config, catalog, python, workspace, overview, files, ho
   if (environment.length) parts.push(tPlural('workspacePage.tools.summary.environment', environment.length));
   const groups = [];
   const builtInGroup = [...builtIn, ...(py ? [py] : [])];
-  if (builtInGroup.length) groups.push({ label: t('workspacePage.group.builtIn'), rows: builtInGroup });
-  if (servers.length) groups.push({ label: t('workspacePage.group.mcp'), rows: servers });
-  if (programs.length) groups.push({ label: t('toolSecurity.programs'), rows: programs });
+  if (builtInGroup.length) {
+    // What is off here can be added; tools without a key are set up in the settings (#1583).
+    const menu = addMenuOf(builtIn, {
+      label: t('workspacePage.tools.add.setup'),
+      description: t('workspacePage.tools.add.setupDesc'),
+      link: linkTo(PLACES.setup, t('workspacePage.group.builtIn')),
+    });
+    groups.push({
+      id: 'built-in',
+      label: t('workspacePage.group.builtIn'),
+      rows: builtInGroup,
+      add: { action: ADD_ACTIONS.TOOL, label: t('workspacePage.tools.add'), menu },
+    });
+  }
+  if (catalog) {
+    groups.push({
+      id: 'mcp',
+      label: t('workspacePage.group.mcp'),
+      rows: servers,
+      empty: t('workspacePage.mcp.empty'),
+      add: {
+        action: ADD_ACTIONS.MCP,
+        label: t('workspacePage.mcp.add'),
+        menu: addMenuOf(servers, {
+          label: t('workspacePage.mcp.add.setup'),
+          description: t('workspacePage.mcp.add.setupDesc'),
+          link: linkTo(PLACES.mcp, t('workspacePage.group.mcp')),
+        }),
+      },
+    });
+  } else if (servers.length) {
+    groups.push({ label: t('workspacePage.group.mcp'), rows: servers });
+  }
+  if (overview && hasSandbox(overview)) {
+    groups.push({
+      id: 'programs',
+      label: t('toolSecurity.programs'),
+      rows: programs,
+      empty: t('workspacePage.program.empty'),
+      add: { action: ADD_ACTIONS.PROGRAM, label: t('workspacePage.program.add') },
+    });
+  } else if (programs.length) {
+    groups.push({ label: t('toolSecurity.programs'), rows: programs });
+  }
   // Shown empty as well: it is where a variable is added (#1560).
   if (overview) {
     groups.push({
@@ -637,6 +832,22 @@ function describeTools({ config, catalog, python, workspace, overview, files, ho
 
 // ── Knowledge ───────────────────────────────────────────────────────────
 
+/** The menu of a skill row: where it applies, or — for one of this folder — *Make available everywhere*. */
+function skillMenuOf(skill) {
+  if (skill.state === CONFIG_SKILL_STATES.INVALID) return null;
+  if (skill.source !== SKILL_SOURCES.WORKSPACE_AGENTS) return scopeMenuOf(WORKSPACE_SCOPE_KINDS.SKILLS, [skill]);
+  return {
+    kind: WORKSPACE_SCOPE_KINDS.SKILLS,
+    items: [{
+      choice: PROMOTE_CHOICE,
+      action: MENU_ACTIONS.MOVE_SKILL,
+      name: skill.name,
+      label: t('workspacePage.menu.promote'),
+      description: t('workspacePage.menu.promote.skill'),
+    }],
+  };
+}
+
 function skillRows(config) {
   const skills = list(config?.skills).filter(Boolean);
   const rank = (skill) => (skill.state === CONFIG_SKILL_STATES.ON ? 0 : skill.state === CONFIG_SKILL_STATES.OFF ? 1 : 2);
@@ -656,10 +867,9 @@ function skillRows(config) {
         scope: skill.source === SKILL_SOURCES.WORKSPACE_AGENTS ? 'here' : chipOf(skill.scope),
         status,
         place: PLACES.skills,
-        // A folder skill belongs to its folder already; a broken one has nothing to switch.
-        menu: skill.source === SKILL_SOURCES.WORKSPACE_AGENTS || skill.state === CONFIG_SKILL_STATES.INVALID
-          ? null
-          : scopeMenuOf(WORKSPACE_SCOPE_KINDS.SKILLS, [skill]),
+        // A folder skill belongs to its folder: it can only move to every
+        // workspace (#764, #1583). A broken one has nothing to switch.
+        menu: skillMenuOf(skill),
       });
     });
 }
@@ -793,7 +1003,25 @@ function describeKnowledge({ config, knowledge, memory }) {
   if (agents.some((entry) => entry.state.kind === 'on')) parts.push('AGENTS.md');
   if (memories.some((entry) => entry.state.kind === 'on')) parts.push(t('workspacePage.knowledge.summary.memory'));
   const groups = [];
-  if (skills.length) groups.push({ label: t('workspacePage.group.skills'), rows: skills });
+  if (config) {
+    groups.push({
+      id: 'skills',
+      label: t('workspacePage.group.skills'),
+      rows: skills,
+      empty: t('workspacePage.skills.empty'),
+      add: {
+        action: ADD_ACTIONS.SKILL,
+        label: t('workspacePage.skills.add'),
+        menu: addMenuOf(skills, {
+          label: t('workspacePage.skills.add.setup'),
+          description: t('workspacePage.skills.add.setupDesc'),
+          link: linkTo(PLACES.skills, t('workspacePage.group.skills')),
+        }),
+      },
+    });
+  } else if (skills.length) {
+    groups.push({ label: t('workspacePage.group.skills'), rows: skills });
+  }
   if (rules.length) groups.push({ label: t('workspacePage.group.rules'), rows: rules });
   if (agents.length || memories.length) groups.push({ label: t('workspacePage.group.instructions'), rows: [...agents, ...memories] });
   return {
@@ -816,7 +1044,9 @@ function hostRows(hosts, scope) {
     description: t(scope === 'here' ? 'workspacePage.hosts.here' : 'workspacePage.hosts.everywhere'),
     scope,
     status: state('on', t('workspacePage.state.open')),
-    place: PLACES.security,
+    // A host of this workspace is changed here (#1583); one for every workspace in the settings.
+    place: scope === 'here' ? null : PLACES.security,
+    menu: scope === 'here' ? { kind: GRANT_KINDS.HOST, items: grantItems(GRANT_KINDS.HOST, host, 'workspacePage.menu.remove.host') } : null,
   }));
 }
 
@@ -843,7 +1073,17 @@ function describeConnections({ config, workspace, overview }) {
   const parts = [hosts.length ? tPlural('workspacePage.connections.summary.hosts', hosts.length) : t('workspacePage.connections.summary.noHosts')];
   if (chats) parts.push(t(chats.state.kind === 'on' ? 'workspacePage.connections.summary.readsChats' : 'workspacePage.connections.summary.noChats'));
   const groups = [];
-  if (hosts.length) groups.push({ label: t('workspacePage.group.hosts'), rows: hosts });
+  if (overview && hasSandbox(overview)) {
+    groups.push({
+      id: 'hosts',
+      label: t('workspacePage.group.hosts'),
+      rows: hosts,
+      empty: t('workspacePage.hosts.empty'),
+      add: { action: ADD_ACTIONS.HOST, label: t('workspacePage.hosts.add') },
+    });
+  } else if (hosts.length) {
+    groups.push({ label: t('workspacePage.group.hosts'), rows: hosts });
+  }
   if (chats) groups.push({ label: t('workspacePage.group.otherWorkspaces'), rows: [chats] });
   return {
     id: 'connections',
@@ -951,6 +1191,55 @@ function modelRow(view, llm) {
   });
 }
 
+/**
+ * The menu of the default mode (#1583): the modes to pick from, the one this
+ * workspace starts with checked. *Auto* without encrypted storage cannot be
+ * stored, so it is not offered.
+ */
+export function modeMenuOf(permissions) {
+  const mode = permissions?.workspaceMode;
+  if (!mode || !TOOL_PERMISSION_MODE_LABEL_KEYS[mode]) return null;
+  const items = toolModeOptions(permissions, mode)
+    .filter((option) => !option.unavailable)
+    .map((option) => ({
+      choice: `mode:${option.value}`,
+      action: MENU_ACTIONS.MODE,
+      value: option.value,
+      label: option.label,
+      description: option.description,
+      checked: option.value === mode,
+    }));
+  return items.length ? { kind: MENU_ACTIONS.MODE, items } : null;
+}
+
+/**
+ * The menu of the sandbox row (#1583): off here — asked natively by main —
+ * or on again. Nothing where there is no sandbox to switch.
+ */
+export function sandboxMenuOf(workspace, overview) {
+  if (!overview || !hasSandbox(overview)) return null;
+  const off = workspace?.sandboxOff === true;
+  return {
+    kind: MENU_ACTIONS.SANDBOX,
+    items: [off
+      ? { choice: 'sandbox-on', action: MENU_ACTIONS.SANDBOX, value: true, label: t('workspacePage.sandbox.menu.on'), description: t('workspacePage.sandbox.menu.onDesc') }
+      : { choice: 'sandbox-off', action: MENU_ACTIONS.SANDBOX, value: false, label: t('workspacePage.sandbox.menu.off'), description: t('workspacePage.sandbox.menu.offDesc') }],
+  };
+}
+
+/**
+ * The menu of phone access (#1583): open to the paired phone — only with
+ * one paired and real encryption — or closed again, which always works.
+ */
+export function phoneMenuOf(releases, released) {
+  if (!releases) return null;
+  if (released) {
+    return { kind: MENU_ACTIONS.PHONE, items: [{ choice: 'phone-close', action: MENU_ACTIONS.PHONE, value: false, label: t('workspacePage.phone.menu.close'), description: t('workspacePage.phone.menu.closeDesc') }] };
+  }
+  if (releases.available === false || !releases.paired) return null;
+  return { kind: MENU_ACTIONS.PHONE, items: [{ choice: 'phone-open', action: MENU_ACTIONS.PHONE, value: true, label: t('workspacePage.phone.menu.open'), description: t('workspacePage.phone.menu.openDesc') }] };
+}
+
 function describeMode({ root, permissions, workspace, overview, releases, developer, config, llm }) {
   const rows = [];
   const mode = permissions?.workspaceMode;
@@ -963,7 +1252,7 @@ function describeMode({ root, permissions, workspace, overview, releases, develo
       description: t('workspacePage.mode.defaultHint'),
       scope: 'here',
       status: state('value', t(modeKey)),
-      place: PLACES.autonomy,
+      menu: modeMenuOf(permissions),
     }));
   }
   // What a new chat here starts with (#1582), next to the mode it starts in.
@@ -978,7 +1267,7 @@ function describeMode({ root, permissions, workspace, overview, releases, develo
       description: t('workspacePage.mode.sandboxHint'),
       scope: 'here',
       status: sandbox,
-      place: PLACES.sandbox,
+      menu: sandboxMenuOf(workspace, overview),
     }));
   }
   let phone = null;
@@ -993,7 +1282,9 @@ function describeMode({ root, permissions, workspace, overview, releases, develo
       description: t(releases.paired ? 'workspacePage.mode.phoneHint' : 'workspacePage.mode.phoneUnpaired'),
       scope: 'here',
       status: released ? ON() : OFF(),
-      place: PLACES.remote,
+      // Pairing a phone stays in the settings; this workspace is opened or closed here (#1583).
+      place: releases.paired || released ? null : PLACES.remote,
+      menu: phoneMenuOf(releases, released),
     });
     rows.push(phone);
   }
@@ -1016,16 +1307,21 @@ function describeMode({ root, permissions, workspace, overview, releases, develo
 
 // ── The page ────────────────────────────────────────────────────────────
 
-/** What goes on top: what is set up here but does not work (#1579). */
+/**
+ * What goes on top: what is set up here but does not work (#1579). Each
+ * gap leads to where it is changed: the setting, or — for what this
+ * workspace holds itself (#1583) — its row on the page.
+ */
 function describeGaps(areas) {
   const gaps = [];
   for (const area of areas) {
     for (const group of area.groups) {
       for (const entry of group.rows) {
+        const way = entry.link ? { link: entry.link } : { row: { id: entry.id, area: area.id, name: entry.name } };
         if (entry.notInstalled) {
-          gaps.push({ id: entry.id, text: t('workspacePage.missing.program', { name: entry.name }), detail: entry.path, link: entry.link });
+          gaps.push({ id: entry.id, text: t('workspacePage.missing.program', { name: entry.name }), detail: entry.path, ...way });
         } else if (entry.failedConnection) {
-          gaps.push({ id: entry.id, text: t('workspacePage.missing.mcp', { name: entry.name }), detail: entry.description, link: entry.link });
+          gaps.push({ id: entry.id, text: t('workspacePage.missing.mcp', { name: entry.name }), detail: entry.description, ...way });
         }
       }
     }

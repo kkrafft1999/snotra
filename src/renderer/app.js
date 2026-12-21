@@ -650,6 +650,8 @@ const workspacePage = createWorkspacePage({
   getRoot: () => appStore.rootPath || null,
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
   openSettings: (request) => settingsModal.openSettingsModal(request),
+  // *Add program…* on the page opens the dialog of the settings (#1583).
+  allowanceDialog: settingsModal.programAllowanceDialog || null,
 });
 const workspaceDialog = initWorkspaceDialog({
   page: workspacePage,

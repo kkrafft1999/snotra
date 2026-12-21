@@ -1325,7 +1325,7 @@ const MOTIFS = {
     prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     async setUp({ app, page }) {
       await openDemoWorkspacePage(app, page);
-      await page.click('.ws-area[data-area="tools"] .ws-group__add');
+      await page.click('.ws-group__add[data-add="environment"]');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.env-variable-dialog input'))), { what: 'the variable dialog' });
       await page.keyboard.type('CACHE_DIR');
       await page.keyboard.press('Tab');
@@ -1365,10 +1365,67 @@ const MOTIFS = {
       await pause(200);
       return page.evaluate(() => {
         const label = document.getElementById('ws-group-environment').getBoundingClientRect();
-        const foot = document.querySelector('.ws-area[data-area="tools"] .ws-group__foot').getBoundingClientRect();
+        const foot = document.querySelector('.ws-group__add[data-add="environment"]').closest('.ws-group__foot').getBoundingClientRect();
         const area = document.querySelector('.ws-area[data-area="tools"]').getBoundingClientRect();
         return { x: area.left - 12, y: label.top - 16, width: area.width + 24, height: foot.bottom - label.top + 28 };
       });
+    },
+  },
+
+  /**
+   * *Add tool…* on the workspace page (#1583): the menu under the built-in
+   * groups, opened with the keyboard, listing what is off here — the image
+   * tools left out of this workspace — and, set off, the way to the settings.
+   */
+  'workspace-add-menu': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    async setUp({ app, page }) {
+      await openDemoWorkspacePage(app, page);
+      await page.focus('.ws-group__add[data-add="tool"]');
+      await page.keyboard.press('ArrowDown');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-group__add[data-add="tool"]')
+        ?.parentElement.querySelector('.ws-menu'))), { what: 'the Add tool menu open' });
+      await page.mouse.move(0, 0);
+      await pause(200);
+      return page.evaluate(() => {
+        const area = document.querySelector('.ws-area[data-area="tools"]').getBoundingClientRect();
+        const add = document.querySelector('.ws-group__add[data-add="tool"]');
+        const menu = add.parentElement.querySelector('.ws-menu').getBoundingClientRect();
+        const above = document.querySelector('.ws-row[data-row="tools:image"]').getBoundingClientRect();
+        const top = Math.min(menu.top, above.top) - 12;
+        const bottom = Math.max(menu.bottom, add.getBoundingClientRect().bottom) + 16;
+        return { x: area.left - 12, y: top, width: area.width + 24, height: bottom - top };
+      });
+    },
+  },
+
+  /**
+   * The ⋯ menu of a program this workspace allowed (#1583): *Edit…*,
+   * *Remove* and *Make available everywhere*, the keyboard on the last one.
+   */
+  'workspace-promote': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    async setUp({ app, page }) {
+      await openDemoWorkspacePage(app, page);
+      const id = await page.evaluate(() => [...document.querySelectorAll('.ws-row[data-row^="program-here"]')]
+        .find((row) => row.querySelector('.ws-row__name')?.textContent.trim() === 'git')?.dataset.row);
+      if (!id) throw new Error('the git row is not on the page');
+      const row = `.ws-row[data-row="${id}"]`;
+      await page.evaluate((selector) => document.querySelector(selector).scrollIntoView({ block: 'center' }), row);
+      await page.focus(`${row} .ws-row__menu-btn`);
+      await page.keyboard.press('Enter');
+      await poll(() => page.evaluate((selector) => Boolean(document.querySelector(`${selector} .ws-menu`)), row), { what: 'the program menu open' });
+      await page.keyboard.press('End');
+      await page.mouse.move(0, 0);
+      await pause(200);
+      return page.evaluate((selector) => {
+        const area = document.querySelector('.ws-area[data-area="tools"]').getBoundingClientRect();
+        const box = document.querySelector(selector).getBoundingClientRect();
+        const menu = document.querySelector(`${selector} .ws-menu`).getBoundingClientRect();
+        const top = Math.min(box.top, menu.top) - 12;
+        const bottom = Math.max(box.bottom, menu.bottom) + 16;
+        return { x: area.left - 12, y: top, width: area.width + 24, height: bottom - top };
+      }, row);
     },
   },
 

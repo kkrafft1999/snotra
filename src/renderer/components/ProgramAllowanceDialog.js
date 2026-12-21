@@ -997,11 +997,31 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     renderSummaries();
   });
   fieldDomains?.addEventListener('blur', () => showInvalidDomains(true));
-  // Escape closes only this dialog, not Settings underneath.
+  // Escape closes only this dialog, not Settings or the workspace page
+  // underneath. Since #1583 the dialog sits outside Settings, so it keeps
+  // the Tab key in a circle itself rather than relying on Settings' cage.
   dialog.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    event.stopPropagation();
-    close();
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      close();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const items = [...dialog.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
+    )].filter((node) => node.getClientRects().length > 0 && !node.closest('[hidden], .hidden'));
+    if (items.length === 0) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      event.stopPropagation();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      event.stopPropagation();
+      first.focus();
+    }
   });
 
   onLocaleChange(() => {

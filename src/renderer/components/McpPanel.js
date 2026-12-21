@@ -1,6 +1,7 @@
 import contracts from '../generated/contracts.js';
 import { t, tPlural, tMessage, onLocaleChange } from '../i18n.js';
 import { describeConnection, connectionStatusElement } from '../utils/mcp-connection-view.js';
+import { mcpServerPayload } from '../utils/mcp-server-payload.js';
 import { NO_SCOPE_HINTS, readWorkspaceScopeHints, scopeHintElement } from '../utils/workspace-scope-hints.js';
 
 const {
@@ -459,7 +460,7 @@ export function initMcpPanel({ api, getRoot = () => null }) {
 
   /** Ein-/Ausschalten geht ohne Umweg über den Dialog. */
   async function setEnabled(server, enabled) {
-    const payload = toPayload(server, { enabled });
+    const payload = mcpServerPayload(server, { enabled });
     let result = null;
     try {
       result = await api.saveMcpServer?.(payload);
@@ -476,37 +477,6 @@ export function initMcpPanel({ api, getRoot = () => null }) {
     }
     setError(errorEl, tMessage(result?.errors?.[0]) || tMessage(result?.error) || t('settings.mcp.updateFailed'));
     return false;
-  }
-
-  /** Beim bloßen Umschalten bleiben alle env- und Header-Werte, wie sie sind. */
-  function keepAll(entries) {
-    const out = {};
-    for (const entry of entries || []) {
-      out[entry.key] = entry.secret ? { secret: true, keep: true } : { secret: false, value: entry.value ?? '' };
-    }
-    return out;
-  }
-
-  /** The stored server as a save payload — with its transport (B16 review on #341). */
-  function toPayload(server, patch = {}) {
-    const endpoint = isRemote(server)
-      ? { transport: MCP_TRANSPORTS.HTTP, url: server.url, headers: keepAll(server.headers) }
-      : {
-        transport: MCP_TRANSPORTS.STDIO, command: server.command, args: server.args, cwd: server.cwd, env: keepAll(server.env),
-        // Sent as stored, so a switch or a rename never narrows it (#1272).
-        sandbox: normalizeMcpSandbox(server.sandbox),
-      };
-    return {
-      id: server.id,
-      label: server.label,
-      ...endpoint,
-      enabled: server.enabled,
-      // One switch per tool since #449, on the Security page; the server keeps
-      // no deselection of its own (mcp-disabled-tools-migration.js).
-      disabledTools: [],
-      knownTools: server.knownTools,
-      ...patch,
-    };
   }
 
   // --- Unterdialog -------------------------------------------------------
