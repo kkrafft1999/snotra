@@ -152,6 +152,7 @@ const {
   toolScope,
   mcpServerScope,
   skillScope,
+  isToolOnInBaseKit,
   CONNECTION_TOOLS,
 } = require('./workspace-scopes');
 const {
@@ -451,6 +452,7 @@ module.exports = {
   toolScope,
   mcpServerScope,
   skillScope,
+  isToolOnInBaseKit,
   CONNECTION_TOOLS,
   // The workspace's own values: knowledge, interpreter, default model (#1582).
   WORKSPACE_KNOWLEDGE_KEYS,

@@ -16,7 +16,7 @@ Snotra comes with its own tools for reading, changing, running and searching. Mo
 | *Execute* | `shell_execute`, `run_python` | off until you switch them on |
 | *External services* | `fetch_url`, `web_search` | `web_search` needs a key for Tavily or Perplexity |
 
-Each tool can be switched off on its own under *Settings › Tools › Autonomy*, in the row of its risk class. What the classes mean is on [Why Snotra asks before it acts](../../safety/why-snotra-asks/).
+Each tool can be switched off on its own under *Settings › All workspaces › Autonomy*, in the row of its risk class. What the classes mean is on [Why Snotra asks before it acts](../../safety/why-snotra-asks/).
 
 **Questions about Snotra itself.** [since 1.22] Ask how to do something in Snotra, where a setting is or why something does not work, and the model looks it up in this manual with `search_manual` and reads the page with `read_manual_page` — in the language of the app — and links the page it used; the link opens in the help window. Both read only the manual that ships with your version: none of your files, nothing on the internet, so they never ask first.
 
@@ -24,14 +24,14 @@ Each tool can be switched off on its own under *Settings › Tools › Autonomy*
 
 **Questions about earlier chats.** [since 1.30] Ask what you decided or how you solved something in an earlier conversation, and the model searches the earlier chats of the open folder with `search_chats` and reads the one that fits. It sees only this folder's chats, never the one you are in, and a chat that ran only on local models only from a local chat. It only reads, so it never asks first. See [Ask about earlier chats](../../chatting/chat-history/#ask-about-earlier-chats).
 
-**Chats across all folders.** [since 1.38.1] Ask for something that spans your folders — "Summarise what I worked on this week", "Which folders did I use since Monday?" — and the model reads the chats of every folder with `read_chats`, narrowed down by date and time. Because that crosses the boundary between folders, it asks on a card before every call; on the card you can allow it for the rest of the chat. [since 1.41] It is off by default: switch it on for one workspace on its workspace page, under *Connections*, or for all of them in *Settings › Tools › Autonomy*. See [Read chats across all folders](../../chatting/chat-history/#read-chats-across-all-folders).
+**Chats across all folders.** [since 1.38.1] Ask for something that spans your folders — "Summarise what I worked on this week", "Which folders did I use since Monday?" — and the model reads the chats of every folder with `read_chats`, narrowed down by date and time. Because that crosses the boundary between folders, it asks on a card before every call; on the card you can allow it for the rest of the chat. [since 1.41] It is off by default: switch it on for one workspace on its workspace page, under *Connections*, or for all of them in *Settings › All workspaces › Autonomy*. See [Read chats across all folders](../../chatting/chat-history/#read-chats-across-all-folders).
 
 ## Python
 
 `run_python` runs Python code the model writes — for calculations, data and charts.
 
-1. Switch it on under *Settings › Tools › Autonomy › Execute › Allow Python execution*, and confirm *Switch on* in the dialog that follows [since 1.27.1]. Read [Run commands in the sandbox](../../safety/sandbox/) first.
-2. Snotra looks for Python 3 by itself. To use a particular interpreter — a virtual environment with `pandas`, say — enter its path under *Settings › Tools › Setup › Python interpreter* and click *Apply*.
+1. Switch it on under *Settings › All workspaces › Autonomy › Execute › Allow Python execution*, and confirm *Switch on* in the dialog that follows [since 1.27.1]. Read [Run commands in the sandbox](../../safety/sandbox/) first.
+2. Snotra looks for Python 3 by itself. To use a particular interpreter — a virtual environment with `pandas`, say — enter its path under *Settings › Setup › Python interpreter* and click *Apply*.
 3. [since 1.41] For one project only — its own `.venv`, say — set the interpreter on its [workspace page](../../workspace/workspace-page/#use-another-python-interpreter-here) instead: ⋯ on the row *Python interpreter*, *Use another interpreter here…*, and a path such as `./.venv/bin/python`. While that workspace is open, the field in the settings says *… uses its own interpreter* under it.
 
 Snotra never installs packages by itself; the interpreter you choose decides which ones the model has.
@@ -47,24 +47,24 @@ Snotra never installs packages by itself; the interpreter you choose decides whi
 | Extra | a short answer next to the hits | — |
 | Your queries | handled by Tavily | Perplexity may keep them and use them to improve its products |
 
-1. Under *Settings › Tools › Setup › Web search*, pick the provider under *Search provider*.
+1. Under *Settings › Setup › Web search*, pick the provider under *Search provider*.
 2. Enter its key in the field below — it is labelled with the provider, *Tavily API key* or *Perplexity API key* — and click *Save key*.
 
 ![The web search card with Perplexity chosen and no key of its own; the line below says that a Tavily key is still stored](screenshots/web-search.webp)
 
 Each provider keeps its own key: switching back and forth loses neither, and the line under the buttons says when the other provider still has one. `web_search` always asks the provider that is chosen; with no key for it, the tool is not offered.
 
-The search query leaves your computer, so in *Smart* Snotra asks before every search. With Perplexity, leave personal data out of what you ask the model to search for. The Security page names the provider under *What leaves your computer?* To read a whole page, the model uses `fetch_url`, which needs no key.
+The search query leaves your computer, so in *Smart* Snotra asks before every search. With Perplexity, leave personal data out of what you ask the model to search for. *Settings › All workspaces › Autonomy* names the provider under *What leaves your computer?* To read a whole page, the model uses `fetch_url`, which needs no key.
 
 ## Image generation
 
-`generate_image` draws with your OpenAI key — see [Generate an image](../../chatting/generate-images/). Under *Settings › Tools › Setup › Image generation* you choose which of OpenAI's image models draws, then click *Apply*.
+`generate_image` draws with your OpenAI key — see [Generate an image](../../chatting/generate-images/). Under *Settings › Setup › Image generation* you choose which of OpenAI's image models draws, then click *Apply*.
 
 ## If it doesn't work
 
 - ***No Python 3 found.*** Install Python 3, or enter the path of your interpreter. The line under the field says where Snotra looked.
 - ***Snotra could not check for Python.*** The search itself failed — it says nothing about whether Python is installed. Close the settings and open them again; Snotra then searches anew.
 - **The model does not search the web.** Without a key for the chosen provider, `web_search` is not offered to the model at all. A key stored for the other provider does not count — choose that provider, or enter a key for this one.
-- **The model says the Perplexity key was rejected.** Check the key under *Settings › Tools › Setup › Web search*. A new Perplexity account also needs credit before its key works.
+- **The model says the Perplexity key was rejected.** Check the key under *Settings › Setup › Web search*. A new Perplexity account also needs credit before its key works.
 - **The model says Perplexity is limiting the searches.** Too many searches in a short time, or no credit left on the account; try again a little later, or top up the account.
-- **A tool is never used.** Click the skills pill in the chat bar: a missing tool is listed first, with the reason and a button to the setting. Under *Settings › Tools › Autonomy* its row says *Off* or names the tool as switched off.
+- **A tool is never used.** Click the skills pill in the chat bar: a missing tool is listed first, with the reason and a button to the setting. Under *Settings › All workspaces › Autonomy* its row says *Off* or names the tool as switched off.

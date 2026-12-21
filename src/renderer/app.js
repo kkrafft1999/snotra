@@ -357,11 +357,18 @@ async function chatSwitchesSettled() {
 // Einstellungen, Freigabe-Karten melden sich beim Main als Oberfläche an.
 const toolPermissions = initToolPermissionState({ api, whenChatSettled: chatSwitchesSettled });
 // The way to the sandbox switch — from the card (#357), the mode menu (#396),
-// the shield next to the folder name (#398) and the blocked-resource box: since
-// #1119 Settings › Tools › Security, the open workspace selected. The settings
-// are built further down and only reached on a click.
-const openSandboxSettings = () => settingsModal.openSettingsModal({ panel: 'sandbox', focus: 'sandbox' });
-const openAllowanceSettings = () => settingsModal.openSettingsModal({ panel: 'sandbox', focus: 'programs' });
+// the shield next to the folder name (#398) and the blocked-resource box.
+// Since #1583 a workspace's sandbox and programs are set on its page: the
+// dialog opens at the row. Without a folder, the base kit in the settings.
+// Both are built further down and only reached on a click.
+const openSandboxSettings = () => {
+  if (appStore.rootPath && workspaceDialog.open({ reveal: { area: 'mode', id: 'sandbox' } })) return;
+  settingsModal.openSettingsModal({ panel: 'sandbox', focus: 'sandbox' });
+};
+const openAllowanceSettings = () => {
+  if (appStore.rootPath && workspaceDialog.open({ reveal: { area: 'tools', id: 'add:program' } })) return;
+  settingsModal.openSettingsModal({ panel: 'sandbox', focus: 'programs' });
+};
 // The box "The sandbox blocked …" under a message asks for it with an event
 // (#1119): it is drawn deep inside the chat, which knows nothing of the settings.
 document.addEventListener(SANDBOX_SETTINGS_EVENT, () => openSandboxSettings());
@@ -599,6 +606,13 @@ document.getElementById('chat-plan-manage')?.addEventListener('click', (event) =
 const settingsModal = initSettingsModal({
   api,
   appStore,
+  // A column header of All workspaces › Overview (#1583): that workspace's
+  // page, its folder opened first when another one is open.
+  openWorkspace: async (root, reveal = null) => {
+    if (typeof root !== 'string' || !root) return;
+    if (root !== appStore.rootPath && !(await fileTree.openProject(root))) return;
+    workspaceDialog.open(reveal ? { reveal } : {});
+  },
   stopChatVoiceListening: voice.stopChatVoiceListening,
   closeChatModelMenu: () => modelPicker.closeChatModelMenu(),
   refreshLLMState: () => modelPicker.refreshLLMState(),

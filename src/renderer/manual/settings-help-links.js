@@ -22,6 +22,10 @@ export const SETTINGS_HELP = Object.freeze({
     slug: 'customising/models',
     title: { en: 'Manage your models', de: 'Deine Modelle verwalten' },
   },
+  'panel.workspaces': {
+    slug: 'customising/settings',
+    section: { en: 'See every workspace at a glance', de: 'Alle Arbeitsräume auf einen Blick' },
+  },
   'panel.security': {
     slug: 'safety/tools-and-security',
     title: { en: 'See and change what Snotra may do', de: 'Sehen und ändern, was Snotra darf' },
@@ -53,10 +57,6 @@ export const SETTINGS_HELP = Object.freeze({
   preferredModels: {
     slug: 'customising/models',
     section: { en: 'The list', de: 'Die Liste' },
-  },
-  defaultMode: {
-    slug: 'safety/choose-a-mode',
-    section: { en: 'The folder\'s default mode', de: 'Der Standardmodus des Ordners' },
   },
   sessionGrants: {
     slug: 'safety/tools-and-security',

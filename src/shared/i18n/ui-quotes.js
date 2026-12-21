@@ -25,19 +25,21 @@ const MENU_SEPARATOR = ' › ';
 /** @type {Readonly<Record<string, readonly string[]>>} */
 const MENU_PATHS = Object.freeze({
   settings: ['settings.title'],
-  // Since #1119 the three tool pages sit in one group: Tools › Autonomy,
-  // Tools › Security, Tools › Setup.
-  'settings.tools': ['settings.title', 'settings.nav.group.tools', 'settings.nav.tools'],
+  // Since #1583 Setup stands on its own; Autonomy, Security and Knowledge
+  // sit in the group All workspaces, the base kit (before: Tools, #1119).
+  'settings.tools': ['settings.title', 'settings.nav.tools'],
   // Since #449 the one page for what a tool call may do; Permissions is gone.
-  'settings.security': ['settings.title', 'settings.nav.group.tools', 'settings.nav.security'],
+  'settings.security': ['settings.title', 'settings.nav.group.workspaces', 'settings.nav.security'],
   // The sandbox, the program allowances and the hosts kept open (#1119).
-  'settings.sandbox': ['settings.title', 'settings.nav.group.tools', 'settings.nav.sandbox'],
+  'settings.sandbox': ['settings.title', 'settings.nav.group.workspaces', 'settings.nav.sandbox'],
   // Skills live on the knowledge page since #1278.
-  'settings.skills': ['settings.title', 'settings.nav.memory'],
-  'settings.skills.suggestions': ['settings.title', 'settings.nav.memory', 'settings.skills.suggestion.label'],
-  'settings.memory': ['settings.title', 'settings.nav.memory'],
-  // Since #767 the servers are part of Tool setup; the name stays for the texts that quote it.
-  'settings.mcp': ['settings.title', 'settings.nav.group.tools', 'settings.nav.tools'],
+  'settings.skills': ['settings.title', 'settings.nav.group.workspaces', 'settings.nav.memory'],
+  'settings.skills.suggestions': ['settings.title', 'settings.nav.group.workspaces', 'settings.nav.memory', 'settings.skills.suggestion.label'],
+  'settings.memory': ['settings.title', 'settings.nav.group.workspaces', 'settings.nav.memory'],
+  // Since #767 the servers are part of Setup; the name stays for the texts that quote it.
+  'settings.mcp': ['settings.title', 'settings.nav.tools'],
+  // Every workspace against the base kit (#1583).
+  'settings.workspaces': ['settings.title', 'settings.nav.group.workspaces', 'settings.nav.workspaces'],
   'settings.general': ['settings.title', 'settings.nav.general'],
   'settings.models': ['settings.title', 'settings.nav.models'],
 });

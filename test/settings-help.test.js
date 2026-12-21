@@ -105,18 +105,18 @@ function mount() {
 
 test('a ? names its target and opens the manual there, in English and in German', async () => {
   const { document, calls, controller } = mount();
-  const button = document.querySelector('[data-manual-help="defaultMode"]');
+  const button = document.querySelector('[data-manual-help="sessionGrants"]');
   try {
     assert.equal(button.getAttribute('type'), 'button');
-    assert.equal(button.getAttribute('aria-label'), 'Help: The folder\'s default mode');
-    assert.equal(button.title, 'Help: The folder\'s default mode');
+    assert.equal(button.getAttribute('aria-label'), 'Help: Revoke an allowance or reset');
+    assert.equal(button.title, 'Help: Revoke an allowance or reset');
     button.click();
-    assert.deepEqual(calls, [{ slug: 'safety/choose-a-mode', fragment: 'the-folders-default-mode' }]);
+    assert.deepEqual(calls, [{ slug: 'safety/tools-and-security', fragment: 'revoke-an-allowance-or-reset' }]);
 
     i18n.setLocale('de', { force: true });
-    assert.equal(button.getAttribute('aria-label'), 'Hilfe: Der Standardmodus des Ordners');
+    assert.equal(button.getAttribute('aria-label'), 'Hilfe: Eine Freigabe widerrufen oder zurücksetzen');
     button.click();
-    assert.deepEqual(calls[1], { slug: 'safety/choose-a-mode', fragment: 'der-standardmodus-des-ordners' });
+    assert.deepEqual(calls[1], { slug: 'safety/tools-and-security', fragment: 'eine-freigabe-widerrufen-oder-zurücksetzen' });
   } finally {
     i18n.setLocale('en', { force: true });
     controller.refresh();

@@ -16,7 +16,7 @@ Snotra bringt eigene Tools zum Lesen, Ändern, Ausführen und Suchen mit. Die me
 | *Ausführen* | `shell_execute`, `run_python` | aus, bis du sie einschaltest |
 | *Externe Dienste* | `fetch_url`, `web_search` | `web_search` braucht einen Schlüssel für Tavily oder Perplexity |
 
-Jedes Tool lässt sich einzeln unter *Einstellungen › Tools › Autonomie* ausschalten, in der Zeile seiner Risikoklasse. Was die Klassen bedeuten, steht unter [Warum Snotra fragt, bevor es handelt](../../safety/why-snotra-asks/).
+Jedes Tool lässt sich einzeln unter *Einstellungen › Alle Arbeitsräume › Autonomie* ausschalten, in der Zeile seiner Risikoklasse. Was die Klassen bedeuten, steht unter [Warum Snotra fragt, bevor es handelt](../../safety/why-snotra-asks/).
 
 **Fragen zu Snotra selbst.** [seit 1.22] Fragst du, wie etwas in Snotra geht, wo eine Einstellung liegt oder warum etwas nicht klappt, schlägt das Modell in diesem Handbuch nach: Es sucht mit `search_manual`, liest die Seite mit `read_manual_page` – in der Sprache der App – und verlinkt die Seite, auf die es sich stützt; der Link öffnet sich im Hilfefenster. Beide lesen nur das Handbuch, das mit deiner Version ausgeliefert wird: keine deiner Dateien, nichts aus dem Internet, deshalb fragen sie nie vorher.
 
@@ -24,14 +24,14 @@ Jedes Tool lässt sich einzeln unter *Einstellungen › Tools › Autonomie* aus
 
 **Fragen zu früheren Chats.** [seit 1.30] Fragst du, was ihr in einem früheren Gespräch entschieden oder wie ihr etwas gelöst habt, durchsucht das Modell die früheren Chats des geöffneten Ordners mit `search_chats` und liest den passenden. Es sieht nur die Chats dieses Ordners, nie den, in dem du gerade bist, und einen Chat, der nur mit lokalen Modellen lief, nur aus einem lokalen Chat. Es liest nur und fragt deshalb nie vorher. Siehe [Nach früheren Chats fragen](../../chatting/chat-history/#nach-früheren-chats-fragen).
 
-**Chats über alle Ordner.** [seit 1.38.1] Bittest du um etwas, das über deine Ordner hinausgeht — „Fass zusammen, woran ich diese Woche gearbeitet habe“, „Welche Ordner habe ich seit Montag benutzt?“ —, liest das Modell die Chats aller Ordner mit `read_chats`, eingegrenzt nach Datum und Uhrzeit. Weil das die Grenze zwischen den Ordnern überschreitet, fragt es vor jedem Aufruf auf einer Karte; dort kannst du es für den Rest des Chats erlauben. [seit 1.41] Ab Werk ist es aus: Schalte es für einen Arbeitsraum auf seiner Raumseite unter *Verbindungen* ein oder für alle unter *Einstellungen › Tools › Autonomie*. Siehe [Chats aus allen Ordnern lesen](../../chatting/chat-history/#chats-aus-allen-ordnern-lesen).
+**Chats über alle Ordner.** [seit 1.38.1] Bittest du um etwas, das über deine Ordner hinausgeht — „Fass zusammen, woran ich diese Woche gearbeitet habe“, „Welche Ordner habe ich seit Montag benutzt?“ —, liest das Modell die Chats aller Ordner mit `read_chats`, eingegrenzt nach Datum und Uhrzeit. Weil das die Grenze zwischen den Ordnern überschreitet, fragt es vor jedem Aufruf auf einer Karte; dort kannst du es für den Rest des Chats erlauben. [seit 1.41] Ab Werk ist es aus: Schalte es für einen Arbeitsraum auf seiner Raumseite unter *Verbindungen* ein oder für alle unter *Einstellungen › Alle Arbeitsräume › Autonomie*. Siehe [Chats aus allen Ordnern lesen](../../chatting/chat-history/#chats-aus-allen-ordnern-lesen).
 
 ## Python
 
 `run_python` führt Python-Code aus, den das Modell schreibt — für Berechnungen, Daten und Diagramme.
 
-1. Schalte es unter *Einstellungen › Tools › Autonomie › Ausführen › Python-Ausführung erlauben* ein und bestätige im folgenden Dialog mit *Einschalten* [seit 1.27.1]. Lies vorher [Befehle in der Sandbox ausführen](../../safety/sandbox/).
-2. Snotra sucht Python 3 selbst. Willst du einen bestimmten Interpreter — eine virtuelle Umgebung mit `pandas` zum Beispiel —, trag seinen Pfad unter *Einstellungen › Tools › Einrichtung › Python-Interpreter* ein und klick auf *Übernehmen*.
+1. Schalte es unter *Einstellungen › Alle Arbeitsräume › Autonomie › Ausführen › Python-Ausführung erlauben* ein und bestätige im folgenden Dialog mit *Einschalten* [seit 1.27.1]. Lies vorher [Befehle in der Sandbox ausführen](../../safety/sandbox/).
+2. Snotra sucht Python 3 selbst. Willst du einen bestimmten Interpreter — eine virtuelle Umgebung mit `pandas` zum Beispiel —, trag seinen Pfad unter *Einstellungen › Einrichtung › Python-Interpreter* ein und klick auf *Übernehmen*.
 3. [seit 1.41] Nur für ein Projekt — etwa sein eigenes `.venv` — setzt du den Interpreter stattdessen auf seiner [Raumseite](../../workspace/workspace-page/#hier-einen-anderen-python-interpreter-nutzen): ⋯ in der Zeile *Python-Interpreter*, *Hier einen anderen Interpreter nutzen …* und ein Pfad wie `./.venv/bin/python`. Solange dieser Arbeitsraum offen ist, steht unter dem Feld in den Einstellungen *… nutzt einen eigenen Interpreter*.
 
 Snotra installiert nie selbst Pakete; der Interpreter, den du wählst, entscheidet, welche das Modell hat.
@@ -47,24 +47,24 @@ Snotra installiert nie selbst Pakete; der Interpreter, den du wählst, entscheid
 | Extra | eine Kurzantwort neben den Treffern | — |
 | Deine Suchanfragen | verarbeitet Tavily | Perplexity darf sie aufbewahren und zur Verbesserung seiner Produkte nutzen |
 
-1. Wähl unter *Einstellungen › Tools › Einrichtung › Websuche* bei *Suchdienst* den Dienst aus.
+1. Wähl unter *Einstellungen › Einrichtung › Websuche* bei *Suchdienst* den Dienst aus.
 2. Trag seinen Schlüssel ins Feld darunter ein — es trägt den Namen des Dienstes, *Tavily-API-Schlüssel* oder *Perplexity-API-Schlüssel* — und klick auf *Schlüssel speichern*.
 
 ![Die Websuche-Karte mit Perplexity gewählt und noch ohne eigenen Schlüssel; die Zeile darunter sagt, dass ein Tavily-Schlüssel hinterlegt ist](screenshots/web-search.webp)
 
 Jeder Dienst behält seinen eigenen Schlüssel: Beim Hin- und Herwechseln geht keiner verloren, und die Zeile unter den Knöpfen sagt, wenn der andere Dienst noch einen hat. `web_search` fragt immer den gewählten Dienst; ohne Schlüssel für ihn wird das Tool nicht angeboten.
 
-Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* vor jeder Suche. Mit Perplexity lass persönliche Daten aus dem heraus, wonach das Modell suchen soll. Die Sicherheitsseite nennt den Dienst unter *Was verlässt deinen Computer?* Um eine ganze Seite zu lesen, nimmt das Modell `fetch_url`, das keinen Schlüssel braucht.
+Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* vor jeder Suche. Mit Perplexity lass persönliche Daten aus dem heraus, wonach das Modell suchen soll. *Einstellungen › Alle Arbeitsräume › Autonomie* nennt den Dienst unter *Was verlässt deinen Computer?* Um eine ganze Seite zu lesen, nimmt das Modell `fetch_url`, das keinen Schlüssel braucht.
 
 ## Bilderzeugung
 
-`generate_image` zeichnet mit deinem OpenAI-Schlüssel — siehe [Ein Bild erzeugen](../../chatting/generate-images/). Unter *Einstellungen › Tools › Einrichtung › Bilderzeugung* wählst du, welches Bildmodell von OpenAI zeichnet, und klickst dann auf *Übernehmen*.
+`generate_image` zeichnet mit deinem OpenAI-Schlüssel — siehe [Ein Bild erzeugen](../../chatting/generate-images/). Unter *Einstellungen › Einrichtung › Bilderzeugung* wählst du, welches Bildmodell von OpenAI zeichnet, und klickst dann auf *Übernehmen*.
 
 ## Wenn es nicht klappt
 
 - ***Kein Python 3 gefunden.*** Installier Python 3 oder trag den Pfad deines Interpreters ein. Die Zeile unter dem Feld sagt, wo Snotra gesucht hat.
 - ***Snotra konnte nicht nach Python suchen.*** Die Suche selbst ist fehlgeschlagen — ob Python installiert ist, sagt das nicht. Schließ die Einstellungen und öffne sie erneut; Snotra sucht dann neu.
 - **Das Modell sucht nicht im Web.** Ohne Schlüssel für den gewählten Dienst wird `web_search` dem Modell gar nicht angeboten. Ein Schlüssel für den anderen Dienst zählt nicht — wähl diesen Dienst oder trag einen Schlüssel für den gewählten ein.
-- **Das Modell meldet, der Perplexity-Schlüssel sei abgelehnt worden.** Prüf den Schlüssel unter *Einstellungen › Tools › Einrichtung › Websuche*. Ein neues Perplexity-Konto braucht außerdem Guthaben, bevor sein Schlüssel funktioniert.
+- **Das Modell meldet, der Perplexity-Schlüssel sei abgelehnt worden.** Prüf den Schlüssel unter *Einstellungen › Einrichtung › Websuche*. Ein neues Perplexity-Konto braucht außerdem Guthaben, bevor sein Schlüssel funktioniert.
 - **Das Modell meldet, Perplexity bremse die Suchen.** Zu viele Suchen in kurzer Zeit oder kein Guthaben mehr auf dem Konto; versuch es etwas später noch einmal oder lade das Konto auf.
-- **Ein Tool wird nie benutzt.** Klick auf die Skills-Pille in der Chat-Leiste: Ein fehlendes Tool steht dort oben, mit dem Grund und einem Knopf zur Einstellung. Unter *Einstellungen › Tools › Autonomie* steht seine Zeile auf *Aus* oder nennt das Tool als ausgeschaltet.
+- **Ein Tool wird nie benutzt.** Klick auf die Skills-Pille in der Chat-Leiste: Ein fehlendes Tool steht dort oben, mit dem Grund und einem Knopf zur Einstellung. Unter *Einstellungen › Alle Arbeitsräume › Autonomie* steht seine Zeile auf *Aus* oder nennt das Tool als ausgeschaltet.

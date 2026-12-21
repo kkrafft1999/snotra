@@ -40,7 +40,7 @@ A group row applies to all tools of its group. *Off here* leaves out every tool 
 
 Switching *Allow shell commands* or *Allow Python execution* on for a workspace asks first, in the same dialog as the switch in the settings. If you decline, nothing changes and the row says so.
 
-*Rules of this folder* switches all rules files in the folder's `.agents/rules/` at once; a single rules file is still switched under *Settings › Knowledge › Rules*. The `AGENTS.md` switch covers every `AGENTS.md` Snotra would send in this workspace, also yours in the home folder.
+*Rules of this folder* switches all rules files in the folder's `.agents/rules/` at once; a single rules file is still switched under *Settings › All workspaces › Knowledge › Rules*. The `AGENTS.md` switch covers every `AGENTS.md` Snotra would send in this workspace, also yours in the home folder.
 
 Reading the chats of other workspaces is off in the base kit [since 1.41]. To let the model read them from this workspace, choose *On here only* on the row *Read chats of other workspaces*; every other workspace stays closed.
 
@@ -86,7 +86,7 @@ Moving something into the base kit needs encrypted storage, as every permission 
 
 ## Use another Python interpreter here
 
-[since 1.41] A project with its own virtual environment can run Python with it, while every other workspace keeps the interpreter from *Settings › Tools › Setup › Python interpreter*.
+[since 1.41] A project with its own virtual environment can run Python with it, while every other workspace keeps the interpreter from *Settings › Setup › Python interpreter*.
 
 1. Unfold *Tools* and click ⋯ on the row *Python interpreter*.
 2. Choose *Use another interpreter here…*.
@@ -109,7 +109,7 @@ The row shows the path as you entered it, marked *Only here*, and Snotra checks 
 
 ![The group Environment variables at the end of Tools: CACHE_DIR with ./.cache/build and LANG with de_DE.UTF-8, both Only here, LANG saying replaces Everywhere; below them LANG with en_US.UTF-8 marked Everywhere and replaced here, and NO_COLOR with 1 marked Everywhere and set. The rows of this workspace end in ⋯, the others in an arrow; at the bottom the button Add variable….](screenshots/workspace-environment-rows.webp)
 
-The row shows the name, the value as you typed it and *Only here*. Its ⋯ menu offers *Edit…* to change the name or the value, and *Remove*. Variables set for all workspaces are listed in the same group, marked *Everywhere*, with the arrow to *Settings › Tools › Security*, where they are changed. Where this workspace sets the same name, its row says *replaces Everywhere* and the other one *replaced here*: the run gets this workspace's value. A variable on a [program allowance](../../safety/sandbox/#point-a-program-at-a-path) still wins over both for runs of that program.
+The row shows the name, the value as you typed it and *Only here*. Its ⋯ menu offers *Edit…* to change the name or the value, and *Remove*. Variables set for all workspaces are listed in the same group, marked *Everywhere*, with the arrow to *Settings › All workspaces › Security*, where they are changed. Where this workspace sets the same name, its row says *replaces Everywhere* and the other one *replaced here*: the run gets this workspace's value. A variable on a [program allowance](../../safety/sandbox/#point-a-program-at-a-path) still wins over both for runs of that program.
 
 Every approval card for a command or Python lists the variables under *Environment*. What is refused, and why, is on [Set environment variables for every run](../../safety/tools-and-security/#set-environment-variables-for-every-run).
 
@@ -133,6 +133,8 @@ With the keyboard: `Tab` to ⋯, `Enter` or `↓` opens the menu, the arrow keys
 - ***Default mode*** — the [mode](../../safety/choose-a-mode/) new chats here start in. Pick one; the menu checks the one set. *Auto* asks first in the system dialog.
 - ***Sandbox*** — *Switch off here…* lets commands and Python in this workspace run with your full rights, after the system dialog; *Switch on here* isolates them again.
 
+[since 1.42] Below them, the group ***Allowances and blocks*** lists the rules that apply only in this workspace: what Snotra may do here without asking, and what it may never do here. *Add rule…* opens a dialog with the *Effect* (*Allow* or *Block*), what the rule is about (a risk class such as *Change*, or a single tool) and a *Path pattern* — `*` stays inside one folder, `**` also crosses subfolders, empty means all paths. An allowance is confirmed in the system dialog first. Each rule's ⋯ menu offers *Remove*. A remembered command — *Always allow* on a command's card — is listed here too. Rules for every workspace are set under *Settings › All workspaces › Autonomy*; see [See and change what Snotra may do](../../safety/tools-and-security/).
+
 ## What happens
 
 The page shows five areas:
@@ -147,7 +149,7 @@ The page shows five areas:
 
 Every row says where it applies and what state it is in:
 
-- ***Everywhere*** — it holds in every workspace: a tool switched under *Settings › Tools › Autonomy*, an MCP server, a program or host you allowed for all workspaces, your own skills and rules.
+- ***Everywhere*** — it holds in every workspace: a tool switched under *Settings › All workspaces › Autonomy*, an MCP server, a program or host you allowed for all workspaces, your own skills and rules.
 - ***Only here*** — it belongs to this workspace: what you allowed *for this workspace*, a tool, server or skill switched *On here only*, the sandbox setting, the default mode, and the skills, rules, memory and `AGENTS.md` inside the folder.
 - [since 1.41] ***Off here*** — on in every other workspace, left out of this one. The chip has a dashed edge and a struck-through pin.
 - **The state** — *on*, *off*, *ready*, *not installed*, *key missing*, *connected* and the like. *1 of 2 on* means some tools of a group are switched off.
@@ -156,14 +158,16 @@ The folder menu at the top of the file tree counts the same top lines for every 
 
 [since 1.42] Everything you change on the page applies to this workspace, unless you choose *Make available everywhere*. It reads the settings again when you switch folders, when a permission or a skill changes, and when you switch the language. [since 1.42] While it is open, the chat and the files wait behind it; the folder's name and path stay at the top of the dialog as you scroll the page.
 
+[since 1.42] To compare workspaces, *Settings › All workspaces › Overview* puts them side by side, with the base kit next to them; see [See every workspace at a glance](../../customising/settings/#see-every-workspace-at-a-glance).
+
 ## If it doesn't work
 
 - **There is no *Workspace page* in the menu.** No folder is open. Open one first.
-- **A program shows *not installed* although it is there.** The allowance names the program by its file. If it was reinstalled somewhere else — another Homebrew prefix, a new version folder — allow it again under *Settings › Tools › Security*.
-- **A row has no ⋯.** It is set for every workspace: a program, a host, a folder or a variable marked *Everywhere* is changed under *Settings › Tools › Security*, and a single rules file under *Settings › Knowledge › Rules*. A skill that cannot be read has nothing to switch.
+- **A program shows *not installed* although it is there.** The allowance names the program by its file. If it was reinstalled somewhere else — another Homebrew prefix, a new version folder — allow it again with *Add program…* on this page, or under *Settings › All workspaces › Security* if it was allowed for every workspace.
+- **A row has no ⋯.** It is set for every workspace: a program, a host, a folder or a variable marked *Everywhere* is changed under *Settings › All workspaces › Security*, and a single rules file under *Settings › All workspaces › Knowledge › Rules*. A skill that cannot be read has nothing to switch.
 - **There is no *Add program…* or *Add host…*.** Commands do not run in a sandbox on this computer, or not yet: see [the sandbox](../../safety/sandbox/).
 - **The row says it needs encrypted storage.** *Make available everywhere* stores a permission, and this computer cannot encrypt it right now. See [Keychain and storage](../../troubleshooting/keychain-and-storage/).
 - **The Python row says *not found* after you set an interpreter here.** The path does not start. Check it in a terminal — for `./.venv/bin/python`, run it from the folder — or choose *Change the interpreter here…* and correct it.
-- **The model asks to read other workspaces' chats and is told it is switched off.** Reading them is off unless this workspace has *On here only* on the row *Read chats of other workspaces*, or you switched it on for all workspaces under *Settings › Tools › Autonomy*.
+- **The model asks to read other workspaces' chats and is told it is switched off.** Reading them is off unless this workspace has *On here only* on the row *Read chats of other workspaces*, or you switched it on for all workspaces under *Settings › All workspaces › Autonomy*.
 - **The row says *Nothing changed … switching it on was not confirmed*.** You declined the dialog for shell commands or Python. Choose *On here only* again and confirm it.
 - **A line says *Part of this could not be read*.** One of the settings could not be read just then. Open the page again; if it stays, the settings page the rows lead to says more.

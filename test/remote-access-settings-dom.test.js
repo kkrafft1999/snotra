@@ -47,11 +47,11 @@ async function mount(t, { state = base, released = [], result = { ok: true }, no
   return { dom, root, q, text, action, buttonNamed, calls, opened, push: (s) => { push({ ...base, ...s }); }, panel };
 }
 
-test('the panel is in the settings, between Memory and General', async (t) => {
+test('the panel is in the settings, between Setup and General', async (t) => {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const tabs = [...dom.document.querySelectorAll('.settings-nav-item[role="tab"]')].map((tab) => tab.dataset.settingsPanel);
-  assert.deepEqual(tabs.slice(-3), ['memory', 'remote', 'general']);
+  assert.deepEqual(tabs.slice(-3), ['tools', 'remote', 'general']);
   assert.ok(dom.document.getElementById('panel-settings-remote')?.hidden);
 });
 
@@ -116,7 +116,7 @@ test('confirm: the six words, untranslated, and the hint that the system asks', 
   assert.equal([...root.querySelectorAll('button')].some((b) => /^Allow$/.test(b.textContent)), false, 'Allow is the system dialog’s');
 });
 
-test('paired: the phone with its status, the released workspaces and a link to Tools › Security', async (t) => {
+test('paired: the phone with its status, the released workspaces and a link to the workspace page', async (t) => {
   const { q, text, action, opened, push } = await mount(t, {
     state: { ...base, state: 'paired', phone: { pairedAt: Date.parse('2026-10-18T12:00:00Z'), connected: true } },
     released: ['/a', '/b'],
@@ -124,8 +124,9 @@ test('paired: the phone with its status, the released workspaces and a link to T
   assert.ok(q('.ra-status--on'), 'a filled dot');
   assert.match(text(), /Your iPhone ?Connected/);
   assert.match(text(), /2 open to it/);
+  assert.equal(q('.ra-link').textContent, 'Change on the workspace page');
   q('.ra-link').click();
-  assert.deepEqual(opened, ['sandbox']);
+  assert.deepEqual(opened, ['workspace-phone']);
   assert.equal(action('replace').disabled, false);
   assert.equal(action('remove').disabled, false);
 

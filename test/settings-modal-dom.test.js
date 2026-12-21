@@ -1101,10 +1101,11 @@ test('ein Klick auf einen Tab schaltet Panel, aria-selected und Ueberschrift um'
   t.after(dom.cleanup);
 
   for (const [key, heading] of [
-    ['security', 'Tools › Autonomie'],
-    ['sandbox', 'Tools › Sicherheit'],
-    ['tools', 'Tools › Einrichtung'],
-    ['memory', 'Wissen'],
+    ['workspaces', 'Alle Arbeitsräume › Übersicht'],
+    ['security', 'Alle Arbeitsräume › Autonomie'],
+    ['sandbox', 'Alle Arbeitsräume › Sicherheit'],
+    ['memory', 'Alle Arbeitsräume › Wissen'],
+    ['tools', 'Einrichtung'],
     ['general', 'Allgemein'],
     ['models', 'Modelle'],
   ]) {
@@ -2456,7 +2457,7 @@ test('a skill the open Arbeitsraum leaves out or adds says so under its tick (#1
   assert.equal(box('mr-review').checked, false);
 });
 
-test('Settings › Tools › Setup says when the open Arbeitsraum runs Python with an interpreter of its own (#1582)', async (t) => {
+test('Settings › Setup says when the open Arbeitsraum runs Python with an interpreter of its own (#1582)', async (t) => {
   const { dom, appStore } = await mountSettings({
     getPythonState: async () => ({
       available: true, found: true, enabled: true, source: 'workspace',

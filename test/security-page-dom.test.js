@@ -62,7 +62,7 @@ function fakePermissions(state = permissionsState()) {
   };
 }
 
-async function openPage(overview, { state, onNavigate, mcp } = {}) {
+async function openPage(overview, { state, onNavigate, mcp, onOpenWorkspace } = {}) {
   const { initSecurityPanel } = await importRenderer('components', 'SecurityPanel.js');
   let current = overview;
   let currentMcp = mcp;
@@ -85,6 +85,7 @@ async function openPage(overview, { state, onNavigate, mcp } = {}) {
     api,
     toolPermissions,
     onNavigate: onNavigate || ((...args) => navigations.push(args)),
+    onOpenWorkspace: onOpenWorkspace || (() => {}),
   });
   await panel.open();
   return {
@@ -118,14 +119,14 @@ test('the header names the folder and sums the page up in one sentence', async (
     const doc = dom.document;
     assert.equal(doc.getElementById('settings-security-workspace-name').textContent, 'snotra');
     assert.equal(doc.getElementById('settings-security-workspace-name').title, ROOT);
-    assert.equal(doc.getElementById('settings-security-mode-row').hidden, false);
+    // Its default mode is set on its page since #1583; the header leads there.
+    assert.equal(doc.getElementById('settings-security-mode-row'), null);
+    assert.equal(doc.getElementById('settings-security-workspace-page').hidden, false);
     assert.match(doc.getElementById('settings-security-other-chats').textContent, /“Check dependencies” runs on Always ask/);
     assert.equal(
       doc.getElementById('settings-security-summary').textContent,
       'In this workspace Snotra reads without asking, asks before changing a file, asks before every command (in the sandbox), and asks before using the web or MCP.'
     );
-    const checked = doc.querySelector('#settings-security-mode-options input:checked');
-    assert.equal(checked?.value, 'smart');
   } finally {
     dom.cleanup();
   }
@@ -164,7 +165,7 @@ test('six rows, each a closed disclosure button with its status in words', async
     assert.equal(link.dataset.tone, 'on');
     assert.match(link.textContent, /Isolated in the sandbox/);
     assert.match(link.textContent, /Nothing has more room in snotra/);
-    assert.match(link.querySelector('.settings-sandbox-link__go').textContent, /^Security$/);
+    assert.match(link.querySelector('.settings-sandbox-link__go').textContent, /^Open workspace page$/);
     toggles[4].click();
     assert.equal(body.hidden, true);
   } finally {
@@ -179,7 +180,7 @@ test('what is set up elsewhere is linked: the interpreter, the search key, MCP s
     const doc = dom.document;
     row(doc, 'external').querySelector('.settings-security-row__toggle').click();
     const labels = [...row(doc, 'external').querySelectorAll('[data-security-link]')].map((b) => b.textContent);
-    assert.deepEqual(labels, ['Add the search key under Tools › Setup', 'Manage MCP servers under Tools › Setup']);
+    assert.deepEqual(labels, ['Add the search key under Setup', 'Manage MCP servers under Setup']);
     row(doc, 'external').querySelector('[data-security-link="mcp"]').click();
     assert.deepEqual(navigations.at(-1), ['tools', 'heading-mcp-servers', null]);
     row(doc, 'execute').querySelector('.settings-security-row__toggle').click();
@@ -233,6 +234,32 @@ test('many rules: the closed row counts, the open row lists each with its scope'
     assert.match(text, /notes\/\*\*/);
     assert.match(text, /only this workspace/);
     assert.match(text, /Blocked, in every mode/);
+  } finally {
+    dom.cleanup();
+  }
+});
+
+test('what only the open workspace has leads to its page; what applies everywhere keeps its trash button (#1583)', async () => {
+  const dom = setupRendererDom();
+  try {
+    const opened = [];
+    const allow = (id, pathPattern, scope) => ({ id, effect: 'allow', scope, root: scope === 'workspace' ? ROOT : null, tool: null, riskClass: 'write', pathPattern });
+    await openPage(overviewWith({
+      globalRules: [allow('g', 'docs/**', 'global')],
+      workspaceRules: [allow('w', 'notes/**', 'workspace')],
+    }), { onOpenWorkspace: (target) => opened.push(target) });
+    const doc = dom.document;
+    row(doc, 'write').querySelector('.settings-security-row__toggle').click();
+    const write = row(doc, 'write');
+    assert.ok(write.querySelector('button[data-rule-remove="g"]'), 'a rule for every workspace is removed here');
+    assert.equal(write.querySelector('button[data-rule-remove="w"]'), null, 'one for this workspace is not');
+    const onPage = write.querySelector('button[data-open-rule="w"]');
+    assert.equal(onPage.textContent, 'On its page');
+    assert.equal(onPage.getAttribute('aria-label'), 'notes/**: change on the workspace page');
+    onPage.click();
+    assert.deepEqual(opened, [{ area: 'mode', id: 'rule:w' }]);
+    doc.getElementById('btn-security-workspace-page').click();
+    assert.deepEqual(opened.at(-1), { area: 'mode', id: 'add:rule' });
   } finally {
     dom.cleanup();
   }
@@ -343,7 +370,7 @@ test('Windows without a sandbox: the platform reason, not the workspace switch',
   }
 });
 
-test('without safeStorage: "Auto" cannot be the default', async () => {
+test('without safeStorage the integrity warning sits in the header', async () => {
   const dom = setupRendererDom();
   try {
     await openPage(overviewWith({ integrity: 'unsigned', platformCapabilities: { secureStorage: false } }), {
@@ -352,22 +379,19 @@ test('without safeStorage: "Auto" cannot be the default', async () => {
     const doc = dom.document;
     // The warning itself is ToolPermissionsPanel's, in the same header.
     assert.ok(doc.querySelector('#settings-security-header #settings-permissions-integrity'));
-    assert.equal(doc.querySelector('#settings-security-mode-options input[value="auto"]').disabled, true);
-    assert.equal(doc.querySelector('#settings-security-mode-options input[value="ask-all"]').disabled, false);
   } finally {
     dom.cleanup();
   }
 });
 
-test('no folder open: the page says so and has no default to set', async () => {
+test('no folder open: the page says so and has no workspace page to lead to', async () => {
   const dom = setupRendererDom();
   try {
     await openPage(overviewWith({ root: null }), { state: permissionsState({ workspaceRoot: null, workspaceMode: null }) });
     const doc = dom.document;
     assert.equal(doc.querySelector('#heading-security-workspace > span').textContent, 'No workspace open');
     assert.equal(doc.getElementById('settings-security-workspace-name').hidden, true);
-    assert.equal(doc.getElementById('settings-security-mode-row').hidden, true);
-    assert.equal(doc.getElementById('settings-security-mode-state').hidden, true);
+    assert.equal(doc.getElementById('settings-security-workspace-page').hidden, true);
     assert.match(doc.getElementById('settings-security-scope').textContent, /Open a folder to see its settings/);
     assert.match(doc.getElementById('settings-security-summary').textContent, /^Without a folder Snotra/);
     assert.match(row(doc, 'read').textContent, /folders of switched-on skills/);

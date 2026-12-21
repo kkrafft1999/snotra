@@ -93,6 +93,6 @@ A sub-agent never has more rights than the chat it came from:
 
 ## If it doesn't work
 
-- **The model never hands anything over.** It decides by itself, and for short questions it does the work directly — that is cheaper. Ask for it in your message, or check that `delegate_task` is on under *Settings › Tools › Autonomy*, see [The built-in tools](../../customising/built-in-tools/).
+- **The model never hands anything over.** It decides by itself, and for short questions it does the work directly — that is cheaper. Ask for it in your message, or check that `delegate_task` is on under *Settings › All workspaces › Autonomy*, see [The built-in tools](../../customising/built-in-tools/).
 - **A task shows *Failed*.** The card says why, for example when the model service could not be reached or the task ran out of steps. The model sees the same reason and usually says how it went on.
 - **A task waits and nothing happens.** If its pill says *Needs you*, click *Go to approval ↓*: a step of the task waits for your answer. If it says *Waiting*, three other tasks are still running; it starts when one of them ends.

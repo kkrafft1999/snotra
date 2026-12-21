@@ -1,8 +1,8 @@
 // A helper script as a program allowance (#1418), in the real app: the dialog
 // recognises a skill script, names its interpreter and what the allowance
-// means, the native confirmation names the script and its fingerprint, the
-// settings row shows it — and a changed script is said in the dialog before
-// saving. Light and dark pass axe.
+// means, the native confirmation names the script and its fingerprint, its
+// row on the workspace page shows it (#1583) — and a changed script is said
+// in the dialog before saving. Light and dark pass axe.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -77,8 +77,9 @@ test('Program allowances: a skill\'s helper script is allowed with its interpret
 
   await poll(() => page.evaluate(() => !document.getElementById('btn-tree-sandbox').hidden), { what: 'the folder shield', timeoutMs: 30000 });
   await page.click('#btn-tree-sandbox');
-  await poll(() => page.evaluate(() => !!document.querySelector('#settings-sandbox-detail [data-action="add-program"]')), { what: 'Tools › Security' });
-  await page.evaluate(() => document.querySelector('#settings-sandbox-detail [data-action="add-program"]').click());
+  // Since #1583 the shield opens the workspace page; Add program… is there.
+  await poll(() => page.evaluate(() => !!document.querySelector('#modal-workspace .ws-group__add[data-add="program"]')), { what: 'the workspace page' });
+  await page.evaluate(() => document.querySelector('#modal-workspace .ws-group__add[data-add="program"]').click());
   await poll(() => page.evaluate(() => !document.getElementById('program-allowance-overlay').classList.contains('hidden')), { what: 'the program dialog' });
 
   await page.fill('#allowance-field-program', script);
@@ -105,16 +106,20 @@ test('Program allowances: a skill\'s helper script is allowed with its interpret
 
   // The list is drawn again after the save, a moment after the overlay closes:
   // the row is waited for, not read once (#1469).
-  const row = await poll(() => page.evaluate(() => [...document.querySelectorAll('#settings-sandbox-detail .allowance-row')]
+  const row = await poll(() => page.evaluate(() => [...document.querySelectorAll('#modal-workspace .ws-row')]
     .find((node) => node.textContent.includes('lauf.py') && /Helper script/.test(node.textContent))?.textContent || ''),
-  { what: 'the helper script row in Tools › Security' });
+  { what: 'the helper script row on the workspace page' });
   assert.match(row, /Helper script/);
   assert.match(row, new RegExp(`run by python3 · fingerprint ${resolved.script.sha256.slice(0, 12)}`));
-  await checkScreen(page, 'Tools › Security with a helper script', findings, '#modal-settings');
+  await checkScreen(page, 'the workspace page with a helper script', findings, '#modal-workspace');
 
   // The script changes: editing says so before anything is saved.
   await writeFile(script, '#!/usr/bin/env python3\nprint("fetch more")\n', 'utf8');
-  await page.evaluate(() => document.querySelector('#settings-sandbox-detail [data-focus^="program-edit"]').click());
+  await page.evaluate(() => {
+    const node = [...document.querySelectorAll('#modal-workspace .ws-row')].find((entry) => entry.textContent.includes('lauf.py'));
+    node.querySelector('.ws-row__menu-btn').click();
+    node.querySelector('[data-choice="edit"]').click();
+  });
   await poll(() => visible(page, 'allowance-script-changed'), { what: 'the changed script noted' });
   assert.match(await page.evaluate(() => document.getElementById('allowance-script-changed').textContent), /changed since you confirmed it/);
   await checkScreen(page, 'the program dialog with a changed script', findings, '#dialog-program-allowance');

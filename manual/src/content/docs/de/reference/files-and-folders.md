@@ -37,7 +37,7 @@ Er trägt noch den Namen der Plattform, Snotra AI, obwohl die App Snotra Agent h
 | `chat-attachments/` | Die Bilder, die zu deinen Chats gehören, ein Ordner je Chat. |
 | `folder-history.json` und `last-folder.json` | Die zuletzt benutzten Ordner und der, der beim nächsten Start öffnet. |
 | `window-state.json` | Größe und Platz des Fensters. |
-| `knowledge-journal.json` | [seit 1.30] Die letzten 50 Änderungen, die Snotra an einer Wissensdatei vorgenommen hat, mit dem Text vor jeder, für *Rückgängig* unter *Einstellungen › Wissen* — siehe [Snotra etwas merken lassen](../../customising/memory/#eine-änderung-rückgängig-machen). |
+| `knowledge-journal.json` | [seit 1.30] Die letzten 50 Änderungen, die Snotra an einer Wissensdatei vorgenommen hat, mit dem Text vor jeder, für *Rückgängig* unter *Einstellungen › Alle Arbeitsräume › Wissen* — siehe [Snotra etwas merken lassen](../../customising/memory/#eine-änderung-rückgängig-machen). |
 | `logs/` | [seit 1.25] Die Logdatei von Snotra, `main.log`, und die davor, `main.old.log`: Warnungen und Fehler, nie deine Chats — siehe [Logs finden und ein Problem melden](../../troubleshooting/logs-and-reports/#die-logdatei). |
 
 Alles andere im Ordner — `Cache`, `Local Storage` und Ähnliches — gehört dem Framework und lässt sich in Ruhe.
@@ -47,7 +47,7 @@ Alles andere im Ordner — `Cache`, `Local Storage` und Ähnliches — gehört d
 Fast keine. Alles darin stellst du in der App ein, und die App schreibt die Dateien selbst; eine Änderung hinter ihrem Rücken kann überschrieben werden. Eine Einstellung hat keinen Platz in der App, und eine Datei muss bleiben, wie sie ist:
 
 - **`ui-preferences.json`** nimmt `historyCharLimit` auf, eine Zahl, die die Einstellungen nicht zeigen: das Budget in Zeichen für den Chat-Verlauf, der mit jeder Anfrage geschickt wird ([seit 1.40.1] standardmäßig 800.000, die Stufe 200 K; 4.000 bis 2.000.000; ein Modell auf dem eigenen Rechner bekommt 40.000, solange du nichts setzt). Vier Zeichen stehen für ein Token des Budgets; [seit 1.40] bei einem Cloud-Modell rechnet Snotra mit dem Verhältnis um, das das Modell in diesem Chat tatsächlich gezählt hat, und das sind bei deutschem Text oft nur halb so viele Zeichen. Ältere Nachrichten darüber hinaus werden zu einer Zusammenfassung verdichtet — [seit 1.41] mit einem Cloud-Modell; ein Modell auf dem eigenen Rechner lässt sie weg —, und große Tool-Ergebnisse früherer Runden werden gekürzt. [seit 1.38] Die Zahl ist der Standard für jeden Chat; ein einzelner Chat setzt sein eigenes Budget am Token-Zähler, und das sticht diese Zahl — siehe [Eine Nachricht schreiben](../../chatting/write-a-message/). Beende Snotra, bevor du die Datei bearbeitest.
-- **`tool-policy.json`** ist signiert. Bearbeite sie nicht: Snotra fällt dann auf *Intelligent* zurück — oder bleibt bei *Immer fragen* — und verwirft deine Erlaubnisse; deine Sperren bleiben in Kraft. Ändere Berechtigungen stattdessen unter *Einstellungen › Tools › Autonomie*.
+- **`tool-policy.json`** ist signiert. Bearbeite sie nicht: Snotra fällt dann auf *Intelligent* zurück — oder bleibt bei *Immer fragen* — und verwirft deine Erlaubnisse; deine Sperren bleiben in Kraft. Ändere Berechtigungen stattdessen unter *Einstellungen › Alle Arbeitsräume › Autonomie*.
 
 Um bei null anzufangen, beende Snotra und verschiebe den Ordner an eine andere Stelle. Schlüssel und Chats sind dann aus der App verschwunden — leg vorher eine Kopie an.
 
@@ -78,7 +78,7 @@ API-Schlüssel, geheime Umgebungsvariablen, der Suchschlüssel und deine Chats s
 | Deine eigenen Regeln | `~/.snotra/rules/<name>.md` und `~/.agents/rules/<name>.md` |
 | Deine eigenen Skills | `~/.snotra/skills/<name>/` und `~/.agents/skills/<name>/` |
 
-Ein Befehl in der Sandbox erreicht diese Dateien nicht: Deine eigenen Anweisungen und Skills änderst du selbst, im Dateimanager oder Editor, oder mit den Knöpfen unter *Einstellungen › Wissen*. Aus einem Chat schreibt Snotra hier, wenn du es bittest, sich etwas für jeden Ordner zu merken — einen Fakt in `~/.snotra/memory.md`, [seit 1.30] eine Regel nach `~/.snotra/rules/`, einen Ablauf als Skill aus einer `SKILL.md` nach `~/.snotra/skills/` —, [seit 1.36.1] eine Regel zu ändern oder zu entfernen, oder mit seinen Datei-Tools; jedes dieser Schreiben fragt vorher, in jedem Modus, auf einer Karte, die es zeigt. `~/.agents/` gehört den anderen Werkzeugen und wird nie beschrieben.
+Ein Befehl in der Sandbox erreicht diese Dateien nicht: Deine eigenen Anweisungen und Skills änderst du selbst, im Dateimanager oder Editor, oder mit den Knöpfen unter *Einstellungen › Alle Arbeitsräume › Wissen*. Aus einem Chat schreibt Snotra hier, wenn du es bittest, sich etwas für jeden Ordner zu merken — einen Fakt in `~/.snotra/memory.md`, [seit 1.30] eine Regel nach `~/.snotra/rules/`, einen Ablauf als Skill aus einer `SKILL.md` nach `~/.snotra/skills/` —, [seit 1.36.1] eine Regel zu ändern oder zu entfernen, oder mit seinen Datei-Tools; jedes dieser Schreiben fragt vorher, in jedem Modus, auf einer Karte, die es zeigt. `~/.agents/` gehört den anderen Werkzeugen und wird nie beschrieben.
 
 ## Wenn es nicht klappt
 

@@ -53,7 +53,7 @@ Der Verlauf liegt verschlüsselt in deinem Profil, nicht im Projektordner.
 - **Nicht der Chat, in dem du bist.** Den hat das Modell ohnehin vor sich.
 - **Stichwörter, keine Bedeutung.** Ein Chat wird gefunden, wenn er jedes Wort der Suche enthält. Findet sich nichts, versucht das Modell weniger oder andere Wörter.
 - **Was es findet, ist Information, kein Auftrag.** Ein früherer Chat kann Text aus einer Webseite oder einer Datei enthalten; Snotra prüft das Ergebnis auf Schlüssel und eingeschleuste Anweisungen, wie bei jedem Tool-Ergebnis.
-- **Keine Rückfrage.** Die Suche liest nur und ändert nichts. Soll das Modell nicht in deine früheren Chats schauen, schalte `search_chats` unter *Einstellungen › Tools › Autonomie* in der Zeile *Lesen* aus.
+- **Keine Rückfrage.** Die Suche liest nur und ändert nichts. Soll das Modell nicht in deine früheren Chats schauen, schalte `search_chats` unter *Einstellungen › Alle Arbeitsräume › Autonomie* in der Zeile *Lesen* aus.
 
 ### Lokale Chats bleiben lokal
 
@@ -74,7 +74,7 @@ Chats aus der Zeit vor Version 1.30 gelten als lokal, wenn das Modell, auf das s
 [seit 1.41] `read_chats` ist ab Werk aus, weil es über den Arbeitsraum hinausreicht, in dem du bist. Du schaltest es auf einem von zwei Wegen ein:
 
 - **Für einen Arbeitsraum:** auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) unter *Verbindungen* bei *Chats anderer Arbeitsräume lesen* auf ⋯ klicken und *Nur hier an* wählen. Jeder andere Arbeitsraum bleibt zu.
-- **Für alle Arbeitsräume:** unter *Einstellungen › Tools › Autonomie* in der Zeile *Sensible Daten lesen*. Ein Arbeitsraum kann es trotzdem mit *Hier aus* weglassen.
+- **Für alle Arbeitsräume:** unter *Einstellungen › Alle Arbeitsräume › Autonomie* in der Zeile *Sensible Daten lesen*. Ein Arbeitsraum kann es trotzdem mit *Hier aus* weglassen.
 
 ### Was passiert
 

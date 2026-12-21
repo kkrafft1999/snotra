@@ -71,6 +71,11 @@ const IDENTICAL_ON_PURPOSE = new Set([
   // The counter against its budget: two figures and a slash (#1555). The two
   // steps that add words to it are worded in each language.
   'chat.tokens.budget',
+  // A cell of the overview of all workspaces (#1583): the item, the
+  // workspace and what happened — placeholders and a preposition both
+  // languages share.
+  'workspacesOverview.failed',
+  'workspacesOverview.switched',
 ]);
 
 test('no value is empty, and none was left identical in both languages by accident', () => {

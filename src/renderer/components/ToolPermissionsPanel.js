@@ -1,6 +1,5 @@
 import {
   ruleEffectOptions,
-  ruleScopeOptions,
   resetActions as resetActionOptions,
   sessionGrantGroups,
   legacyWriteMigrationHint,
@@ -33,7 +32,6 @@ export function initToolPermissionsPanel({ toolPermissions }) {
   const errorEl = document.getElementById('settings-permissions-error');
   const ruleForm = document.getElementById('settings-rule-form');
   const ruleEffect = document.getElementById('rule-effect');
-  const ruleScope = document.getElementById('rule-scope');
   const ruleSubjectType = document.getElementById('rule-subject-type');
   const ruleTool = document.getElementById('rule-tool');
   const ruleClass = document.getElementById('rule-class');
@@ -91,15 +89,8 @@ export function initToolPermissionsPanel({ toolPermissions }) {
     if (previous && options.some((o) => o.value === previous)) select.value = previous;
   }
 
-  function renderRuleForm(state) {
+  function renderRuleForm() {
     fillSelect(ruleEffect, ruleEffectOptions());
-    fillSelect(ruleScope, ruleScopeOptions());
-    if (ruleScope) {
-      const hasWorkspace = typeof state?.workspaceRoot === 'string' && state.workspaceRoot;
-      const workspaceOption = ruleScope.querySelector('option[value="workspace"]');
-      if (workspaceOption) workspaceOption.disabled = !hasWorkspace;
-      if (!hasWorkspace) ruleScope.value = 'global';
-    }
     fillSelect(
       ruleTool,
       toolCatalog.map((tool) => ({ value: tool.name, label: tool.name }))
@@ -122,7 +113,9 @@ export function initToolPermissionsPanel({ toolPermissions }) {
     const state = toolPermissions.get();
     const draft = validateRuleDraft({
       effect: ruleEffect?.value,
-      scope: ruleScope?.value,
+      // Settings hold the base kit (#1583): a rule here applies in every
+      // workspace; one for a single workspace is added on its page.
+      scope: 'global',
       subjectType: ruleSubjectType?.value,
       tool: ruleTool?.value,
       riskClass: ruleClass?.value,
@@ -323,8 +316,9 @@ export function initToolPermissionsPanel({ toolPermissions }) {
     // (CR-B13-03).
     const focusedKey = resetActions.contains(document.activeElement) ? document.activeElement?.dataset?.reset : null;
     resetActions.innerHTML = '';
-    const hasWorkspace = typeof state?.workspaceRoot === 'string' && !!state.workspaceRoot;
-    for (const action of resetActionOptions()) {
+    // Resetting one workspace's rules left with #1583: its rules are removed
+    // on its page. What stays resets everything.
+    for (const action of resetActionOptions().filter((entry) => entry.key !== 'workspace')) {
       const row = document.createElement('div');
       row.className = 'settings-reset-row';
       const text = document.createElement('div');
@@ -352,7 +346,7 @@ export function initToolPermissionsPanel({ toolPermissions }) {
       // "Run" alone does not say what runs: the row's title and text do
       // (CR-B13-06, WCAG 2.4.6).
       button.setAttribute('aria-describedby', `${title.id} ${desc.id}`);
-      button.disabled = !state || (action.key === 'workspace' && !hasWorkspace);
+      button.disabled = !state;
       controls.appendChild(button);
       row.appendChild(controls);
       resetActions.appendChild(row);
@@ -364,7 +358,7 @@ export function initToolPermissionsPanel({ toolPermissions }) {
     const button = e.target.closest('button[data-reset]');
     if (!button) return;
     const key = button.dataset.reset;
-    if (!resetActionOptions().some((a) => a.key === key)) return;
+    if (key === 'workspace' || !resetActionOptions().some((a) => a.key === key)) return;
     let result;
     if (key === 'workspace') result = await toolPermissions.resetWorkspaceRules();
     else result = await toolPermissions.resetAll();
@@ -376,7 +370,7 @@ export function initToolPermissionsPanel({ toolPermissions }) {
   function render(state) {
     if (!isOpen) return;
     lastState = state;
-    renderRuleForm(state);
+    renderRuleForm();
     renderSensitive(state);
     renderGrants(state);
     renderResets(state);

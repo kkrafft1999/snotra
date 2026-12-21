@@ -31,9 +31,9 @@ const { removeTempDir } = require('./helpers/temp-dir');
 // Bildschirm stehen — sonst schickt das Modell den Nutzer zu einem Menuepunkt,
 // den es nicht gibt. Diese Stellen duerfen deutsch sein, alles andere nicht.
 const ERLAUBTE_UI_ZITATE = [
-  'Einstellungen › Tools › Einrichtung',
-  'Einstellungen › Tools › Autonomie',
-  'Einstellungen › Wissen',
+  'Einstellungen › Einrichtung',
+  'Einstellungen › Alle Arbeitsräume › Autonomie',
+  'Einstellungen › Alle Arbeitsräume › Wissen',
 ];
 
 function ohneUiZitate(text) {

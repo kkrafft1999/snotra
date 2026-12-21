@@ -128,7 +128,8 @@ try {
   await page.keyboard.press('Escape');
 
   if (!withoutFolder) {
-    await page.evaluate(() => document.querySelector('#settings-security-mode-options input[value="ask-all"]').click());
+    // The default mode is set on the workspace page since #1583; this page follows it.
+    await page.evaluate(() => window.electronAPI.setWorkspaceMode('ask-all'));
     await poll(() => page.evaluate(() => /Always ask|Immer fragen/.test(document.getElementById('settings-security-summary').textContent)
       || document.querySelector('.settings-security-row[data-risk-class="read"] .settings-security-pill--asks') !== null),
     { what: 'page follows the new default' });

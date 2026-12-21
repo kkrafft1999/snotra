@@ -1,4 +1,4 @@
-// The actions behind the hints of Settings › Knowledge (#1279): Remove, Edit,
+// The actions behind the hints of Settings › All workspaces › Knowledge (#1279): Remove, Edit,
 // Move to rules…, Create a skill…, Merge… — each named by the hint's ref,
 // carried out in main, written to the journal with Undo.
 

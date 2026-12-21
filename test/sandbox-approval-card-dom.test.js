@@ -341,7 +341,7 @@ test('a connection card main offers it for: "For this workspace" answers with th
   page.resolve({ requestId: 'w1', response: 'allow-workspace' });
   assert.equal(card('w1').querySelector('.chat-approval-card__result').textContent,
     'Allowed for this workspace The connection goes through, and the command carries on. '
-    + 'Kept as hosts of this workspace; you can remove them under Settings › Tools › Security.');
+    + 'Kept as hosts of this workspace; you can remove them on the workspace page.');
 }));
 
 test('without main\'s offer, or in "Always ask", there is no "For this workspace" (#946)', withDom(async () => {
@@ -387,7 +387,7 @@ test('a write card main offers it for: the note says it becomes a program allowa
   // The note follows the folder picked above it.
   el.querySelectorAll('.chat-approval-card__choice')[0].querySelectorAll('input')[1].click();
   assert.deepEqual([...note.querySelectorAll('li')].map((li) => li.textContent), ['may write in ~/Library/Caches/prisma/engines']);
-  assert.equal(note.querySelector('.chat-approval-card__keep-remove').textContent, 'You can remove it under Settings › Tools › Security.');
+  assert.equal(note.querySelector('.chat-approval-card__keep-remove').textContent, 'You can remove it on the workspace page.');
   note.querySelector('.chat-approval-card__keep-link').click();
   assert.equal(settingsOpened.length, 1);
   el.querySelector('input[value="session"]').click();
@@ -400,7 +400,7 @@ test('a write card main offers it for: the note says it becomes a program allowa
   });
   page.resolve({ requestId: 'p1', response: 'allow-workspace' });
   assert.match(card('p1').querySelector('.chat-approval-card__result').textContent,
-    /Kept as a program allowance for prisma in this workspace; you can remove it under Settings › Tools › Security\.$/);
+    /Kept as a program allowance for prisma in this workspace; you can remove it on the workspace page\.$/);
 }));
 
 test('a helper script and a connection: the note names the script and the host without its port', withDom(async () => {

@@ -3,8 +3,8 @@ import { APP_LOCALES, t, tPlural } from '../i18n.js';
 import { basenameOf } from './nativePath.js';
 import { settingsMenuPath } from './settings-pages.js';
 import { describeConnection } from './mcp-connection-view.js';
-import { tildePath } from './program-allowance-view.js';
-import { toolModeOptions } from './tool-approval-view.js';
+import { programLabel, tildePath } from './program-allowance-view.js';
+import { describeRule, toolModeOptions } from './tool-approval-view.js';
 
 const {
   CONFIG_SKILL_STATES,
@@ -46,7 +46,7 @@ const {
 export const WORKSPACE_AREAS = Object.freeze(['data', 'tools', 'knowledge', 'connections', 'mode']);
 
 /** The built-in groups, in the order of the chat's indicator. */
-const BUILT_IN_GROUPS = [
+export const BUILT_IN_GROUPS = [
   CONFIG_TOOL_GROUPS.READ,
   CONFIG_TOOL_GROUPS.WRITE,
   CONFIG_TOOL_GROUPS.EXEC,
@@ -55,7 +55,7 @@ const BUILT_IN_GROUPS = [
   CONFIG_TOOL_GROUPS.OTHER,
 ];
 
-const GROUP_ICONS = {
+export const GROUP_ICONS = {
   [CONFIG_TOOL_GROUPS.READ]: 'search',
   [CONFIG_TOOL_GROUPS.WRITE]: 'file',
   [CONFIG_TOOL_GROUPS.EXEC]: 'term',
@@ -111,6 +111,8 @@ export const MENU_ACTIONS = Object.freeze({
   SANDBOX: 'sandbox',
   /** This workspace open to the paired phone or closed. */
   PHONE: 'phone',
+  /** One of this workspace's allowances or blocks taken away. */
+  REMOVE_RULE: 'remove-rule',
   /** An *Add …* entry: an item that is off here, switched on here. */
   ADD_SCOPE: 'add-scope',
   /** An *Add …* entry: a folder outside, to read or to write. */
@@ -512,6 +514,14 @@ function installed(allowance, files) {
 
 function programDescription(allowance) {
   const parts = [];
+  // A helper script (#1418) says so, with its interpreter and fingerprint:
+  // since #1583 this row is the only place a workspace's own one is shown.
+  if (allowance.script && typeof allowance.script.interpreter === 'string') {
+    parts.push(`${t('settings.allowances.fact.script')}, ${t('settings.allowances.script.value', {
+      interpreter: programLabel(allowance.script.interpreter),
+      fingerprint: String(allowance.script.sha256 || '').slice(0, 12),
+    })}`);
+  }
   const domains = list(allowance.domains);
   if (domains.length) parts.push(t('workspacePage.program.network', { hosts: domains.join(', ') }));
   if (list(allowance.writePaths).length) parts.push(tPlural('workspacePage.program.writes', allowance.writePaths.length));
@@ -633,6 +643,7 @@ export const ADD_ACTIONS = Object.freeze({
   PROGRAM: 'program',
   SKILL: 'skill',
   HOST: 'host',
+  RULE: 'rule',
 });
 
 /**
@@ -1296,13 +1307,54 @@ function describeMode({ root, permissions, workspace, overview, releases, develo
       : workspace?.sandboxOff ? 'workspacePage.mode.summary.sandboxOff' : 'workspacePage.mode.summary.sandboxNone'));
   }
   if (phone) parts.push(t(phone.state.kind === 'on' ? 'workspacePage.mode.summary.phoneOn' : 'workspacePage.mode.summary.phoneOff'));
+  const groups = rows.length ? [{ label: null, rows }] : [];
+  // This workspace's own allowances and blocks (#1583): made and removed
+  // here since Settings › Autonomy only holds the ones for every workspace.
+  const rules = permissions && root ? permissionRuleRows(permissions.workspaceRules) : [];
+  if (permissions && root) {
+    groups.push({
+      id: 'rules',
+      label: t('workspacePage.group.permissionRules'),
+      rows: rules,
+      empty: t('workspacePage.rules.empty'),
+      add: { action: ADD_ACTIONS.RULE, label: t('workspacePage.rules.add') },
+    });
+    if (rules.length > 0) parts.push(tPlural('workspacePage.mode.summary.rules', rules.length));
+  }
   return {
     id: 'mode',
-    count: rows.length,
+    count: rows.length + rules.length,
     summary: parts.join(' · '),
-    groups: rows.length ? [{ label: null, rows }] : [],
+    groups,
     failed: !permissions || !overview,
   };
+}
+
+/** One row per allowance or block of this workspace, with *Remove*. */
+function permissionRuleRows(rules) {
+  return list(rules).map(describeRule).filter(Boolean).map((rule) => ({
+    ...row({
+      id: `rule:${rule.id}`,
+      icon: rule.effect === 'allow' ? 'check' : 'block',
+      name: rule.subject,
+      description: rule.patternLabel,
+      scope: 'here',
+      status: state('value', rule.effectLabel),
+      menu: {
+        kind: 'rule',
+        items: [{
+          choice: 'remove',
+          action: MENU_ACTIONS.REMOVE_RULE,
+          ruleId: rule.id,
+          label: t('workspacePage.menu.remove'),
+          description: t(rule.effect === 'allow' ? 'workspacePage.rules.removeAllow' : 'workspacePage.rules.removeDeny'),
+        }],
+      },
+    }),
+    // A path pattern or a remembered command reads as code, as on Autonomy;
+    // "all paths" is words.
+    descriptionCode: rule.command === true || rule.pattern !== '**',
+  }));
 }
 
 // ── The page ────────────────────────────────────────────────────────────

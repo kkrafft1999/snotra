@@ -93,6 +93,6 @@ Ein Sub-Agent hat nie mehr Rechte als der Chat, aus dem er kommt:
 
 ## Wenn es nicht klappt
 
-- **Das Modell gibt nie etwas ab.** Es entscheidet selbst, und bei kurzen Fragen erledigt es die Arbeit direkt – das ist günstiger. Bitte in deiner Nachricht darum, oder prüfe unter *Einstellungen › Tools › Autonomie*, ob `delegate_task` eingeschaltet ist, siehe [Die eingebauten Tools](../../customising/built-in-tools/).
+- **Das Modell gibt nie etwas ab.** Es entscheidet selbst, und bei kurzen Fragen erledigt es die Arbeit direkt – das ist günstiger. Bitte in deiner Nachricht darum, oder prüfe unter *Einstellungen › Alle Arbeitsräume › Autonomie*, ob `delegate_task` eingeschaltet ist, siehe [Die eingebauten Tools](../../customising/built-in-tools/).
 - **Eine Aufgabe zeigt *Fehlgeschlagen*.** Die Karte sagt, warum – etwa wenn der Modelldienst nicht erreichbar war oder die Aufgabe keine Schritte mehr übrig hatte. Das Modell sieht denselben Grund und sagt meist, wie es weitergemacht hat.
 - **Eine Aufgabe wartet, und nichts passiert.** Steht in ihrer Pill *Wartet auf dich*, klick auf *Zur Freigabe ↓*: Ein Schritt der Aufgabe wartet auf deine Antwort. Steht dort *Wartet*, laufen noch drei andere Aufgaben; sie startet, sobald eine davon fertig ist.

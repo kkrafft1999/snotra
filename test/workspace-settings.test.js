@@ -263,7 +263,7 @@ async function storage(t) {
 test('an explicit base-kit enable of read_chats survives a write and a read', async (t) => {
   const store = await storage(t);
   assert.ok((await store.readUIPrefs()).disabledTools.includes('read_chats'), 'off before anything was written');
-  // Settings › Tools › Autonomy ticks it on: the dialog sends its list without read_chats.
+  // Settings › All workspaces › Autonomy ticks it on: the dialog sends its list without read_chats.
   await store.updateUIPrefs((prefs) => ({ ...prefs, disabledTools: prefs.disabledTools.filter((name) => name !== 'read_chats') }));
   assert.equal((await store.readUIPrefs()).disabledTools.includes('read_chats'), false);
   // Any later write keeps it on.

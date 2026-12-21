@@ -1,4 +1,4 @@
-// Settings › Knowledge (#1278): the journal of the agent's changes with Undo,
+// Settings › All workspaces › Knowledge (#1278): the journal of the agent's changes with Undo,
 // the state main hands the page, and the page drawing it.
 
 const test = require('node:test');
@@ -191,7 +191,7 @@ test('the page draws the rules, AGENTS.md with its warning, and the journal with
   assert.match(doc.getElementById('settings-knowledge-journal').textContent, /has not changed a knowledge file yet/);
 });
 
-test('Settings › Knowledge says where the open workspace sets its rules and AGENTS.md itself (#1582)', async (t) => {
+test('Settings › All workspaces › Knowledge says where the open workspace sets its rules and AGENTS.md itself (#1582)', async (t) => {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const { initKnowledgePanel } = await importRenderer('components', 'KnowledgePanel.js');

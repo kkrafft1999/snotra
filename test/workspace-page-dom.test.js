@@ -339,7 +339,7 @@ test('five areas, each folded to a summary; Tools is unfolded and its rows carry
   assert.equal(text(web.querySelector('.ws-state')), 'key missing');
   web.querySelector('.ws-row__open').click();
   assert.deepEqual(s.settings.at(-1), { panel: 'tools', target: 'heading-web-search' });
-  assert.equal(web.querySelector('.ws-row__open').getAttribute('aria-label'), 'Web: change in Settings › Tools › Setup');
+  assert.equal(web.querySelector('.ws-row__open').getAttribute('aria-label'), 'Web: change in Settings › Setup');
   assert.equal(text(s.row('tools:image').querySelector('.ws-state')), 'off');
   const glab = s.row('program-here:/opt/homebrew/bin/glab');
   assert.equal(text(glab.querySelector('.ws-scope')), 'Only here');
@@ -1652,4 +1652,58 @@ test('the German dialog: Überall verfügbar machen, Entfernen, Werkzeug hinzuf�
   assert.equal(text(addButton(s, 'tool')), 'Werkzeug hinzufügen …');
   assert.equal(text(addButton(s, 'folder')), 'Ordner hinzufügen …');
   assert.equal(text(addButton(s, 'host')), 'Host hinzufügen …');
+});
+
+test('allowances and blocks of this workspace: listed under the mode, removed from the menu, added in a dialog (#1583)', async (t) => {
+  const data = sources({
+    permissions: {
+      workspaceMode: 'smart',
+      workspaceRules: [
+        { id: 'r1', effect: 'deny', scope: 'workspace', root: ROOT, tool: null, riskClass: 'write', pathPattern: 'secrets/**' },
+        // A remembered command is a rule of this workspace as well: it is removed here too.
+        { id: 'c1', effect: 'allow', scope: 'workspace', root: ROOT, tool: 'shell_execute', command: 'npm test' },
+      ],
+    },
+  });
+  const s = await setup(t, {
+    data,
+    extra: {
+      removeToolPermissionRule: () => ({ ok: true }),
+      addToolPermissionRule: () => ({ ok: false, code: 'cancelled' }),
+    },
+  });
+  await s.openFolder();
+  await s.openPage();
+  s.area('mode').querySelector('h3 > button.ws-area__toggle').click();
+  await s.settle();
+  assert.match(text(s.area('mode').querySelector('.ws-area__summary')), /2 rules/);
+  const rule = s.row('rule:r1');
+  assert.equal(text(rule.querySelector('.ws-row__name')), 'Class Change');
+  assert.equal(text(rule.querySelector('.ws-state')), 'Block');
+  assert.equal(rule.querySelector('code.ws-row__desc').textContent, 'secrets/**', 'the pattern reads as code');
+  const command = s.row('rule:c1');
+  assert.equal(command.querySelector('code.ws-row__desc').textContent, 'npm test');
+  assert.equal(text(command.querySelector('.ws-state')), 'Allowance');
+  assert.deepEqual(choicesOf2(s, 'rule:c1'), ['remove']);
+  assert.deepEqual(choicesOf2(s, 'rule:r1'), ['remove']);
+  await pick(s, 'rule:r1', 'remove');
+  assert.deepEqual(lastCall(s, 'removeToolPermissionRule'), ['r1']);
+
+  addButton(s, 'rule').click();
+  await s.settle();
+  const dialog = s.document.querySelector('.ws-rule-dialog');
+  assert.equal(dialog.getAttribute('role'), 'dialog');
+  assert.equal(dialog.getAttribute('aria-modal'), 'true');
+  const pattern = dialog.querySelector('input[type="text"]');
+  pattern.value = 'docs/**';
+  dialog.dispatchEvent(new s.dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await s.settle();
+  const [sent] = lastCall(s, 'addToolPermissionRule');
+  assert.equal(sent.scope, 'workspace');
+  assert.equal(sent.pathPattern, 'docs/**');
+  assert.ok(s.document.querySelector('.ws-rule-dialog'), 'cancelled natively: the dialog stays');
+  dialog.dispatchEvent(new s.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await s.settle();
+  assert.equal(s.document.querySelector('.ws-rule-dialog'), null);
+  assert.equal(s.document.activeElement === addButton(s, 'rule'), true, 'the keyboard goes back to Add rule…');
 });

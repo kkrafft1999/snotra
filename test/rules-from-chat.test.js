@@ -144,7 +144,7 @@ test('refused: a missing file, a description too long, team, ~/.agents never, an
   assert.match((await port.describe({ ...user, topic: 'legacy', remove: true })).refusal, /no rules file "legacy"/, '~/.agents is not a home the writer knows');
   assert.match((await port.describe({ ...user, topic: 'github-ssh', remove: true, description: 'x' })).refusal, /takes only its topic/);
   assert.match((await port.describe({ ...user, replaces: 'Use ssh.github.com on port 443.', description: 'x' })).refusal, /replaces alone/);
-  assert.match((await port.describe({ ...user, replaces: 'x', replacesIn: 'memory' })).refusal, /Settings › Knowledge/);
+  assert.match((await port.describe({ ...user, replaces: 'x', replacesIn: 'memory' })).refusal, /Settings › All workspaces › Knowledge/);
   await assert.rejects(port.write({ ...user, topic: 'missing', description: 'x' }), /no rules file/);
   assert.equal(await read(path.join(home, '.agents', 'rules', 'legacy.md')), '- old\n');
 });

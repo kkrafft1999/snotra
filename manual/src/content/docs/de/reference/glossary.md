@@ -65,7 +65,7 @@ Das Sprachmodell, das in einem Chat antwortet, angeboten von einem [Anbieter](#a
 
 Wie oft Snotra dich fragt: *Intelligent*, *Immer fragen* oder *Auto*. Er gehört zum Chat. Siehe [Einen Modus wählen](../../safety/choose-a-mode/).
 
-![Das Modus-Menü über dem Chat-Eingabefeld: Intelligent, Immer fragen und Auto, jeweils mit einer kurzen Beschreibung, „Immer fragen“ ausgewählt. Darunter das Kästchen „„Immer fragen“ auch für neue Chats in gartenplaner“ und der Link „Alle Berechtigungen unter Einstellungen › Tools › Autonomie“.](screenshots/mode-menu.webp)
+![Das Modus-Menü über dem Chat-Eingabefeld: Intelligent, Immer fragen und Auto, jeweils mit einer kurzen Beschreibung, „Immer fragen“ ausgewählt. Darunter das Kästchen „„Immer fragen“ auch für neue Chats in gartenplaner“ und der Link „Alle Berechtigungen unter Einstellungen › Alle Arbeitsräume › Autonomie“.](screenshots/mode-menu.webp)
 
 ### Reasoning-Stufe
 
@@ -93,7 +93,7 @@ Ein Ja von einer Freigabekarte, das für den Rest eines Chats gilt — genau die
 
 ### Skill
 
-Ein Ordner mit einer `SKILL.md`, die dem Modell sagt, wie es eine Art von Aufgabe erledigt. Skills schaltest du unter *Einstellungen › Wissen* ein. Siehe [Skills nutzen](../../customising/skills/).
+Ein Ordner mit einer `SKILL.md`, die dem Modell sagt, wie es eine Art von Aufgabe erledigt. Skills schaltest du unter *Einstellungen › Alle Arbeitsräume › Wissen* ein. Siehe [Skills nutzen](../../customising/skills/).
 
 ### Sperre
 
@@ -133,4 +133,4 @@ Die mittlere Spalte, die eine Datei zeigt — formatiertes Markdown, Code, ein B
 
 ### Wissen
 
-[seit 1.30] Was Snotra in jedem Chat außer deinen Nachrichten liest: Fakten im [Gedächtnis](#gedächtnis), [Regeln](#regel), Abläufe als [Skills](#skill) und `AGENTS.md`. Zusammen zu sehen unter *Einstellungen › Wissen*. Siehe [Snotra etwas merken lassen](../../customising/memory/).
+[seit 1.30] Was Snotra in jedem Chat außer deinen Nachrichten liest: Fakten im [Gedächtnis](#gedächtnis), [Regeln](#regel), Abläufe als [Skills](#skill) und `AGENTS.md`. Zusammen zu sehen unter *Einstellungen › Alle Arbeitsräume › Wissen*. Siehe [Snotra etwas merken lassen](../../customising/memory/).

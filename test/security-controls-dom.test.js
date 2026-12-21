@@ -96,6 +96,11 @@ async function openPage(overview, { toggle = async () => true, results = {} } = 
       for (const listener of listeners) listener(state);
       return { ok: true };
     },
+    async resetAll() {
+      calls.push(['resetAll']);
+      for (const listener of listeners) listener(state);
+      return { ok: true };
+    },
     async setWorkspaceMode() {
       return { ok: true };
     },
@@ -242,7 +247,9 @@ test('"Allow for good…" opens the rule form in its row, prefilled; Cancel and 
     assert.equal(doc.getElementById('rule-effect').value, 'allow');
     assert.equal(doc.getElementById('rule-subject-type').value, 'class');
     assert.equal(doc.getElementById('rule-class').value, 'write');
-    assert.equal(doc.getElementById('rule-scope').value, 'workspace');
+    // The page holds the base kit (#1583): no scope to choose, a rule
+    // applies in every workspace.
+    assert.equal(doc.getElementById('rule-scope'), null);
     assert.equal(doc.getElementById('heading-rule-form').textContent, 'New allowance: Change');
     assert.equal(doc.activeElement === doc.getElementById('rule-pattern'), true);
 
@@ -271,7 +278,7 @@ test('a rule created in place goes to main and the form closes', async () => {
     await settle();
     const [kind, rule] = page.calls[0];
     assert.equal(kind, 'addRule');
-    assert.deepEqual([rule.effect, rule.riskClass, rule.pathPattern, rule.scope], ['deny', 'write', 'secrets/**', 'workspace']);
+    assert.deepEqual([rule.effect, rule.riskClass, rule.pathPattern, rule.scope], ['deny', 'write', 'secrets/**', 'global']);
     assert.equal(row(doc, 'write').querySelector('#settings-rule-form'), null);
   } finally {
     dom.cleanup();
@@ -342,15 +349,17 @@ test('a reset button names what it resets and keeps the focus after its action',
   try {
     const page = await openPage(overviewWith());
     const doc = dom.document;
-    const reset = () => doc.querySelector('#settings-reset-actions button[data-reset="workspace"]');
+    // One workspace's rules are removed on its page since #1583.
+    assert.equal(doc.querySelector('#settings-reset-actions button[data-reset="workspace"]'), null);
+    const reset = () => doc.querySelector('#settings-reset-actions button[data-reset="all"]');
     const describedBy = reset().getAttribute('aria-describedby').split(' ').map((id) => doc.getElementById(id).textContent);
-    assert.equal(describedBy[0], 'Reset workspace rules');
-    assert.match(describedBy[1], /^Deletes blocks and allowances/);
+    assert.equal(describedBy[0], 'Reset all permissions');
+    assert.match(describedBy[1], /^Deletes all rules/);
     reset().focus();
     reset().click();
     await settle();
     focusFixup(doc);
-    assert.deepEqual(page.calls.at(-1), ['resetWorkspace']);
+    assert.deepEqual(page.calls.at(-1), ['resetAll']);
     assert.equal(doc.activeElement === reset(), true);
   } finally {
     dom.cleanup();
@@ -400,46 +409,3 @@ test('a rule form left open does not survive closing and reopening Settings', as
     dom.cleanup();
   }
 });
-
-// CR-B14-09 (#622), item 3.
-test('reopening the page clears a default mode that could not be saved', async () => {
-  const dom = setupRendererDom();
-  try {
-    const page = await openPage(overviewWith());
-    const doc = dom.document;
-    page.toolPermissions.setWorkspaceMode = async () => ({ ok: false });
-    const ask = doc.querySelector('#settings-security-mode-options input[value="ask-all"]');
-    ask.checked = true;
-    ask.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-    await settle();
-    assert.equal(doc.getElementById('settings-security-mode-state').textContent, 'Not saved');
-    page.panel.close();
-    await page.panel.open();
-    assert.equal(doc.getElementById('settings-security-mode-state').hidden, true);
-    assert.equal(doc.getElementById('status-security-mode').textContent, '');
-  } finally {
-    dom.cleanup();
-  }
-});
-
-// The open sequence of Settings reaches the page late; what the user did on
-// it meanwhile must survive the page being opened (#623, Windows CI).
-test('opening the page does not take back a default mode saved a moment ago', async () => {
-  const dom = setupRendererDom();
-  try {
-    const page = await openPage(overviewWith());
-    const doc = dom.document;
-    const ask = doc.querySelector('#settings-security-mode-options input[value="ask-all"]');
-    ask.checked = true;
-    ask.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-    await settle();
-    assert.equal(doc.getElementById('status-security-mode').textContent, 'Saved');
-    await page.panel.open();
-    assert.equal(doc.getElementById('status-security-mode').textContent, 'Saved');
-  } finally {
-    dom.cleanup();
-  }
-});
-
-// CR-B13-04 (#599): in "Auto" no card confirms the domains a run names. Since
-// #1119 the sandbox tile on Tools › Security says so: test/sandbox-opt-out.test.js.

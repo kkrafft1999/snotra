@@ -26,7 +26,7 @@ An MCP server is someone else's code. [since 1.36] On macOS and Linux a local on
 
 ## Add a server
 
-1. Open *Settings › Tools › Setup* and click *Add server* under *MCP servers*.
+1. Open *Settings › Setup* and click *Add server* under *MCP servers*.
 2. Under *Connection*, choose *Local process (stdio)* or *Remote (HTTP)*, and fill in the form; the fields are explained below.
 3. Click *Save*. [since 1.27.1] For a local server, a dialog of your operating system asks *Allow Snotra to start this program?* and shows the command line, the working directory and the names of the environment variables — never their values. [since 1.36] It also names the hosts and folders the server may reach in the sandbox. Choose *Allow program*; *Cancel* saves nothing.
 4. Click *Test connection*. It connects once and shows the tools the server offers — or the error, with what the server sent along.
@@ -89,7 +89,7 @@ Imported servers start **switched off**. [since 1.27.1] Each local one still ask
 
 ## What happens
 
-- The server's tools appear under *Settings › Tools › Autonomy*, in the row *External services*, grouped by server. Each one can be switched off on its own, and each group says how its server is doing: connected with its number of tools ([since 1.27.2] and about how many tokens they take in every request), not connected yet, switched off, or failed, with the reason.
+- The server's tools appear under *Settings › All workspaces › Autonomy*, in the row *External services*, grouped by server. Each one can be switched off on its own, and each group says how its server is doing: connected with its number of tools ([since 1.27.2] and about how many tokens they take in every request), not connected yet, switched off, or failed, with the reason.
 - [since 1.27.5] With **more than 14 MCP tools** switched on, the full description of every one of them would cost more tokens in every message than it is worth. Snotra then sends one line per tool, and the model loads the full description of the tools it needs for the task — in the chat that shows as *MCP tool descriptions loaded*. The token figure in the settings is what the full descriptions would take. This only saves tokens: the model can load any tool that is switched on, so to keep a tool away from it, switch the tool off.
 - In the chat, a tool shows where it comes from: `mcp__github__create_issue`. A tool of a remote server looks and behaves the same as one of a local server.
 - An MCP tool always counts as running a program **and** reaching an external service, so in *Smart* Snotra asks before every call. A server that marks a tool as destructive makes it stricter still: the tool then also counts as *Overwrite with no way back*.
@@ -106,7 +106,7 @@ A server that does not start, cannot be reached or crashes does not break the ch
 - ***Only here*** — switched off in the settings, available in that one workspace. A server you need for one project stays away from all the others.
 - ***Off here*** — on everywhere, left out of that one workspace, with all of its tools.
 
-Only availability differs per workspace: the command, the address, the environment variables and the headers are set up once and stay the same everywhere. When you switch to another workspace, a server that is not available there is disconnected, unless a chat in a workspace that uses it is still running. Under *Settings › Tools › Setup* a server the open workspace adds or leaves out says so under its name — *Off here in garden-planner*, say.
+Only availability differs per workspace: the command, the address, the environment variables and the headers are set up once and stay the same everywhere. When you switch to another workspace, a server that is not available there is disconnected, unless a chat in a workspace that uses it is still running. Under *Settings › Setup* a server the open workspace adds or leaves out says so under its name — *Off here in garden-planner*, say.
 
 ## If it doesn't work
 

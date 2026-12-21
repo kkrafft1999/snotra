@@ -62,12 +62,16 @@ export function initWorkspaceDialog({ page, getRoot }) {
   /**
    * Opens the page of the folder open now. `returnTo` is where the keyboard
    * goes on close — the control that opened it, when the opener itself is
-   * gone by then (a menu item). False without a folder.
+   * gone by then (a menu item). `reveal` — `{ area, id }` — unfolds an
+   * area and goes to a row or an *Add …* there once the page has read
+   * (#1583): the sandbox from the folder shield, say. False without a
+   * folder.
    */
-  function open({ returnTo: opener = null } = {}) {
+  function open({ returnTo: opener = null, reveal = null } = {}) {
     if (!getRoot()) return false;
     if (isOpen()) {
-      focusHeading();
+      if (reveal) instance?.reveal?.(reveal);
+      else focusHeading();
       return true;
     }
     returnTo = opener || document.activeElement;
@@ -75,6 +79,7 @@ export function initWorkspaceDialog({ page, getRoot }) {
     root.setAttribute('aria-hidden', 'false');
     instance = page.mount(body, { headHost: head, labelHost: dialog });
     focusHeading();
+    if (reveal) instance?.reveal?.(reveal);
     return true;
   }
 

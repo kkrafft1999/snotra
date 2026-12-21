@@ -1,4 +1,4 @@
-// Hints for memory and rules (#1279): the review Settings › Knowledge shows,
+// Hints for memory and rules (#1279): the review Settings › All workspaces › Knowledge shows,
 // one heuristic at a time and in every language Snotra has a catalogue for.
 
 const test = require('node:test');

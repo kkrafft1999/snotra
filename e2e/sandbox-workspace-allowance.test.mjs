@@ -146,7 +146,7 @@ test('"Always for this workspace" keeps a program allowance, and the next run ne
   });
   assert.match(note, /Kept as an allowance for the helper script build\.sh, in this workspace only/);
   assert.match(note, /snotra-e2e-1471/);
-  assert.match(note, /Settings › Tools › Security/);
+  assert.match(note, /on the workspace page/);
   await finished();
   assert.equal(await readFile(path.join(cache, 'engine-one'), 'utf8'), 'engine\n', 'the second run wrote the file');
   assert.match(toolResult().sandbox_decision, /for every run of build\.sh in this workspace \(kept as a program allowance\)/);

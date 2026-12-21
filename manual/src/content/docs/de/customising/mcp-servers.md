@@ -26,7 +26,7 @@ Ein MCP-Server ist fremder Code. [seit 1.36] Unter macOS und Linux läuft ein lo
 
 ## Einen Server hinzufügen
 
-1. Öffne *Einstellungen › Tools › Einrichtung* und klick unter *MCP-Server* auf *Server hinzufügen*.
+1. Öffne *Einstellungen › Einrichtung* und klick unter *MCP-Server* auf *Server hinzufügen*.
 2. Wähl unter *Verbindung* *Lokaler Prozess (stdio)* oder *Entfernt (HTTP)* und füll das Formular aus; die Felder sind unten erklärt.
 3. Klick auf *Speichern*. [seit 1.27.1] Bei einem lokalen Server fragt ein Dialog deines Betriebssystems *Darf Snotra dieses Programm starten?* und zeigt die Befehlszeile, das Arbeitsverzeichnis und die Namen der Umgebungsvariablen — nie ihre Werte. [seit 1.36] Er nennt auch die Hosts und Ordner, die der Server in der Sandbox erreichen darf. Wähl *Programm erlauben*; *Abbrechen* speichert nichts.
 4. Klick auf *Verbindung testen*. Das verbindet einmal und zeigt die Tools, die der Server anbietet — oder den Fehler, mit dem, was der Server mitgeschickt hat.
@@ -89,7 +89,7 @@ Importierte Server starten **ausgeschaltet**. [seit 1.27.1] Jeder lokale fragt t
 
 ## Was dann passiert
 
-- Die Tools des Servers erscheinen unter *Einstellungen › Tools › Autonomie* in der Zeile *Externe Dienste*, nach Server gruppiert. Jedes lässt sich einzeln ausschalten, und jede Gruppe sagt, wie es ihrem Server geht: verbunden mit seiner Zahl an Tools ([seit 1.27.2] und wie viele Tokens sie in jeder Anfrage ungefähr belegen), noch nicht verbunden, ausgeschaltet oder mit Grund gescheitert.
+- Die Tools des Servers erscheinen unter *Einstellungen › Alle Arbeitsräume › Autonomie* in der Zeile *Externe Dienste*, nach Server gruppiert. Jedes lässt sich einzeln ausschalten, und jede Gruppe sagt, wie es ihrem Server geht: verbunden mit seiner Zahl an Tools ([seit 1.27.2] und wie viele Tokens sie in jeder Anfrage ungefähr belegen), noch nicht verbunden, ausgeschaltet oder mit Grund gescheitert.
 - [seit 1.27.5] Sind **mehr als 14 MCP-Tools** eingeschaltet, kostet die vollständige Beschreibung jedes einzelnen in jeder Nachricht mehr Tokens, als sie bringt. Snotra schickt dann je Tool eine Zeile, und das Modell lädt die vollständige Beschreibung der Tools, die es für die Aufgabe braucht — im Chat steht dann *Beschreibungen der MCP-Tools geladen*. Die Token-Angabe in den Einstellungen ist das, was die vollständigen Beschreibungen belegen würden. Das spart nur Tokens: Das Modell kann jedes eingeschaltete Tool laden. Soll es ein Tool nicht bekommen, schalte das Tool aus.
 - Im Chat zeigt ein Tool, woher es kommt: `mcp__github__create_issue`. Ein Tool eines entfernten Servers sieht genauso aus und verhält sich genauso wie das eines lokalen.
 - Ein MCP-Tool zählt immer als Programmausführung **und** externer Dienst, in *Intelligent* fragt Snotra also vor jedem Aufruf. Ein Server, der ein Tool als zerstörerisch kennzeichnet, macht es noch strenger: Das Tool zählt dann zusätzlich als *Überschreiben ohne Rückweg*.
@@ -106,7 +106,7 @@ Ein Server, der nicht startet, nicht erreichbar ist oder abstürzt, legt den Cha
 - ***Nur hier*** — in den Einstellungen ausgeschaltet, in diesem einen Arbeitsraum verfügbar. Ein Server, den du für ein Projekt brauchst, bleibt allen anderen fern.
 - ***Hier aus*** — überall an, in diesem einen Arbeitsraum weggelassen, mit allen seinen Tools.
 
-Je Arbeitsraum unterscheidet sich nur die Verfügbarkeit: Befehl, Adresse, Umgebungsvariablen und Header richtest du einmal ein, und sie bleiben überall gleich. Wechselst du in einen anderen Arbeitsraum, wird ein Server getrennt, der dort nicht verfügbar ist — es sei denn, ein Chat in einem Arbeitsraum, der ihn nutzt, läuft noch. Unter *Einstellungen › Tools › Einrichtung* sagt ein Server, den der offene Arbeitsraum dazunimmt oder weglässt, das unter seinem Namen — etwa *Hier aus in gartenplaner*.
+Je Arbeitsraum unterscheidet sich nur die Verfügbarkeit: Befehl, Adresse, Umgebungsvariablen und Header richtest du einmal ein, und sie bleiben überall gleich. Wechselst du in einen anderen Arbeitsraum, wird ein Server getrennt, der dort nicht verfügbar ist — es sei denn, ein Chat in einem Arbeitsraum, der ihn nutzt, läuft noch. Unter *Einstellungen › Einrichtung* sagt ein Server, den der offene Arbeitsraum dazunimmt oder weglässt, das unter seinem Namen — etwa *Hier aus in gartenplaner*.
 
 ## Wenn es nicht klappt
 

@@ -27,7 +27,7 @@ Der Modus entscheidet, wie oft Snotra dich fragt. Jeder Chat hat seinen eigenen,
 
 Zurück zu *Intelligent* oder weiter zu *Immer fragen* fragt nie nach — wer Snotra vorsichtiger macht, muss nichts bestätigen.
 
-![Das Modus-Menü über dem Chat-Eingabefeld: Intelligent, Immer fragen und Auto, jeweils mit einer kurzen Beschreibung, „Immer fragen“ ausgewählt und mit „Standard in gartenplaner“ markiert. Darunter der Link „Alle Berechtigungen unter Einstellungen › Tools › Autonomie“.](screenshots/mode-menu.webp)
+![Das Modus-Menü über dem Chat-Eingabefeld: Intelligent, Immer fragen und Auto, jeweils mit einer kurzen Beschreibung, „Immer fragen“ ausgewählt und mit „Standard in gartenplaner“ markiert. Darunter der Link „Alle Berechtigungen unter Einstellungen › Alle Arbeitsräume › Autonomie“.](screenshots/mode-menu.webp)
 
 ## Der Standardmodus des Ordners
 
@@ -35,7 +35,7 @@ Zurück zu *Intelligent* oder weiter zu *Immer fragen* fragt nie nach — wer Sn
 
 - Das Menü markiert den Standard mit *Standard in ‹Ordner›*.
 - Einen älteren Chat aus dem Verlauf zu öffnen ändert den Standard nicht; das tut nur die Wahl eines Modus.
-- Du kannst den Standard auch ohne Chat festlegen: unter *Standardmodus* oben auf der Seite *Einstellungen › Tools › Autonomie*. *Auto* bestätigst du dort in einem Systemdialog, der den Ordner nennt, mit *„Auto“ als Standard*.
+- [seit 1.42] Du kannst den Standard auch ohne Chat festlegen: auf der [Raumseite](../../workspace/workspace-page/#die-arbeitsweise-hier-festlegen) des Ordners, mit ⋯ in der Zeile *Standardmodus* unter *Arbeitsweise*. *Auto* bestätigst du dort in einem Systemdialog, der den Ordner nennt, mit *„Auto“ als Standard*.
 
 Der Standard liegt bei deinen Berechtigungen, nicht im Ordner. Ein Repository, das du herunterlädst, kann sich nicht selbst auf *Auto* stellen.
 
