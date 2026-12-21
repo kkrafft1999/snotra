@@ -64,8 +64,9 @@ test('setup list: put to the user on opening, granted behind the system dialog, 
   assert.deepEqual(await texts(page, '.setup-list-dialog__section'), ['To grant · 1', 'Not taken over · 1']);
   assert.deepEqual(await texts(page, '.setup-list-row__name'), ['Connection to api.example.com', 'Sandbox off']);
   const before = await call(page, 'getSandboxOverview');
-  const hostsOf = (overview) => (overview?.workspaces || []).find((ws) => ws.open)?.hosts || [];
-  assert.equal(hostsOf(before).includes('api.example.com'), false, 'nothing granted by opening the folder');
+  // Compared as a whole entry: the host is a list item, not a part of a URL.
+  const grants = (overview, host) => ((overview?.workspaces || []).find((ws) => ws.open)?.hosts || []).some((entry) => entry === host);
+  assert.equal(grants(before, 'api.example.com'), false, 'nothing granted by opening the folder');
 
   await page.click('.setup-list-dialog__grant');
   const secure = (await call(page, 'getToolPermissionState'))?.platformCapabilities?.secureStorage === true;
@@ -80,7 +81,7 @@ test('setup list: put to the user on opening, granted behind the system dialog, 
   assert.equal(asked.length, 1, 'one system confirmation');
   assert.match(asked[0], /e2e-portal/);
   const after = await call(page, 'getSandboxOverview');
-  assert.equal(hostsOf(after).includes('api.example.com'), true, 'the host is granted for this workspace');
+  assert.equal(grants(after, 'api.example.com'), true, 'the host is granted for this workspace');
   assert.equal((after?.workspaces || []).find((ws) => ws.open)?.sandboxOff === true, false, 'the sandbox stays on');
 
   // The next start asks nothing: the list is answered, and the page says so.
