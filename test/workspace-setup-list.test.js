@@ -173,7 +173,9 @@ test('accepting grants the ticked rows behind one native dialog that names each 
   const detail = asked[0].prompt.detail;
   assert.match(detail, /gitlab\.example\.com/);
   assert.match(detail, /glab \(\/opt\/homebrew\/bin\/glab\): gitlab\.example\.com/);
-  assert.match(detail, /~\/shared/);
+  // Under the home folder as `~/…` where paths take `/`; Windows shows the whole path,
+  // as every other permission dialog does there.
+  assert.equal(detail.includes(process.platform === 'win32' ? path.join(base, 'shared') : '~/shared'), true);
   const state = await store.read();
   assert.deepEqual(state.workspaceHosts[root], ['gitlab.example.com']);
   assert.deepEqual(state.workspaceReadFolders[root], [{ path: path.join(base, 'shared') }]);
