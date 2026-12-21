@@ -603,6 +603,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   offerWorkspaceMove: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_OFFER_WORKSPACE_MOVE, root ?? null),
   describeWorkspaceMove: (from) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_DESCRIBE_WORKSPACE_MOVE, from),
   moveWorkspace: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_MOVE_WORKSPACE, payload),
+  reviewWorkspaceArrival: (request) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REVIEW_ARRIVAL, request),
+  noteWorkspaceWelcomed: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_NOTE_WELCOMED, root),
+  acceptWorkspaceSuggestions: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ACCEPT_SUGGESTIONS, payload),
   // Settings › Tools › Security (#1119).
   getSandboxOverview: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW),
   addSandboxHosts: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ADD_HOSTS, payload),

@@ -40,6 +40,7 @@ import { createWorkspacePage } from './components/WorkspacePage.js';
 import { initWorkspaceDialog } from './components/WorkspaceDialog.js';
 import { initSetupListPrompt } from './components/SetupListDialog.js';
 import { initWorkspaceMovePrompt } from './components/WorkspaceMoveDialog.js';
+import { initWorkspaceWelcome } from './components/WorkspaceWelcome.js';
 import { createWorkspaceReadiness } from './utils/workspace-readiness.js';
 import { initWorkspacePill } from './components/WorkspacePill.js';
 import { contentPaneVisibleOnStart } from './utils/startupLayout.js';
@@ -153,6 +154,9 @@ function contentPaneShown() {
  * README instead of the start screen.
  */
 async function applyFolderContentPane({ hasFolder, chatWidthRemembered = true }) {
+  // A new workspace is welcomed instead of its README (#1585) — once, also
+  // where the column is kept shut. A folder found with *Find…* is no new one.
+  if (hasFolder && !foundFor && !chatRestoredOnLoad && await workspaceWelcome.showIfDue(appStore.rootPath)) return;
   const readme = hasFolder ? await fileTree.readableFolderReadme().catch(() => null) : null;
   if (!contentPaneToggledByUser) {
     const visible = contentPaneVisibleOnStart({
@@ -670,6 +674,10 @@ const workspacePage = createWorkspacePage({
   allowanceDialog: settingsModal.programAllowanceDialog || null,
   // The folder's setup list, every request still open (#1584).
   openSetupList: (options) => setupListPrompt.open(options),
+  // The welcome with its suggestions, again (#1585): in the pane behind the dialog.
+  openWelcome: async () => {
+    if (await workspaceWelcome.open()) workspaceDialog.close({ returnFocus: false });
+  },
 });
 const workspaceDialog = initWorkspaceDialog({
   page: workspacePage,
@@ -690,25 +698,46 @@ const setupListPrompt = initSetupListPrompt({
     workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the setup list:', err));
   },
 });
+/** What the open workspace has changed at once: everything that shows it reads again. */
+function refreshWorkspaceViews(source) {
+  skillCatalog.invalidate();
+  const views = {
+    'the permission state': () => toolPermissions.refresh(),
+    'the chat configuration': () => chatConfig.refresh(),
+    'the workspace page': () => workspaceDialog.refresh(),
+    'the chat history': () => chatHistory.refreshIfOpen(),
+    'the switcher': () => Promise.all([fileTree.refreshFolderHistory(), fileTree.refreshWelcomeRecent()]),
+  };
+  for (const [what, refresh] of Object.entries(views)) {
+    Promise.resolve().then(refresh).catch((err) => console.warn(`[${source}] ${what} could not follow:`, err?.message ?? err));
+  }
+}
 // A workspace that was moved (#1585): recognised by its list's id, or found
 // by hand from the switcher, and its setup offered to come along.
 const workspaceMovePrompt = initWorkspaceMovePrompt({
   api,
   getRoot: () => appStore.rootPath || null,
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
-  onMoved: () => {
-    skillCatalog.invalidate();
-    const views = {
-      'the permission state': () => toolPermissions.refresh(),
-      'the chat configuration': () => chatConfig.refresh(),
-      'the workspace page': () => workspaceDialog.refresh(),
-      'the chat history': () => chatHistory.refreshIfOpen(),
-      'the switcher': () => Promise.all([fileTree.refreshFolderHistory(), fileTree.refreshWelcomeRecent()]),
-    };
-    for (const [what, refresh] of Object.entries(views)) {
-      Promise.resolve().then(refresh).catch((err) => console.warn(`[workspace move] ${what} could not follow:`, err?.message ?? err));
-    }
+  onMoved: () => refreshWorkspaceViews('workspace move'),
+});
+// The welcome of a new workspace (#1585), in the centre pane.
+const workspaceWelcome = initWorkspaceWelcome({
+  api,
+  host: document.getElementById('workspace-welcome'),
+  getRoot: () => appStore.rootPath || null,
+  getHomeDir: () => toolPermissions.get()?.homeDir || '',
+  present: async () => {
+    if (!(await fileTree.showWorkspaceWelcome())) return false;
+    setContentPaneVisible(true);
+    return true;
   },
+  leave: () => {
+    fileTree.clearPane();
+    applyFolderContentPane({ hasFolder: true })
+      .catch((err) => console.warn('[welcome] the README could not follow:', err?.message ?? err));
+  },
+  openPage: () => workspaceDialog.open(),
+  onTaken: () => refreshWorkspaceViews('welcome'),
 });
 /** The missing folder *Find …* was used on, until the found one is open. */
 let foundFor = null;

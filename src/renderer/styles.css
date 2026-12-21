@@ -19254,10 +19254,97 @@ label.setup-list-row__main {
   margin-left: auto;
 }
 
+/* ── The welcome of a new workspace (#1585) ───────────────────────────────
+ * Variant A of the mockup the user picked: one column in the centre pane,
+ * the rows and chips of the setup list below a page-sized name. */
+#workspace-welcome {
+  height: 100%;
+  overflow-y: auto;
+  color: var(--text-primary);
+}
+
+.ws-welcome {
+  max-width: 624px;
+  margin: 0 auto;
+  padding: 40px 32px;
+}
+
+.ws-welcome__kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-grey-muted);
+}
+
+.ws-welcome__title {
+  margin: 4px 0 6px;
+  font-size: var(--ds-font-size-h1);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-line-height-tight);
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+}
+
+.ws-welcome__title:focus {
+  outline: none;
+}
+
+.ws-welcome__lead {
+  margin: 0 0 8px;
+  font-size: var(--ds-font-size-base);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ws-welcome__section .setup-list-dialog__section {
+  margin-top: 22px;
+}
+
+.ws-welcome__section .setup-list-chips {
+  margin-top: 8px;
+}
+
+.ws-welcome__quiet,
+.ws-welcome__status {
+  margin: 20px 0 0;
+  font-size: var(--ds-font-size-md);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.ws-welcome__status {
+  display: flex;
+  gap: 8px;
+  color: var(--text-primary);
+}
+
+.ws-welcome__status .ws-icon {
+  margin-top: 3px;
+  color: var(--ds-blue);
+}
+
+.ws-welcome__status:empty {
+  display: none;
+}
+
+.ws-welcome > .setup-list-dialog__error {
+  margin-top: 12px;
+}
+
+.ws-welcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
 /* The setup list's line on the workspace page (#1584): a request that is new
  * looks like a gap, since it waits for the user; an answered list is a
  * quiet line above the gaps. */
-.ws-setup-list {
+.ws-setup-list,
+.ws-welcome-line {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
@@ -19266,6 +19353,11 @@ label.setup-list-row__main {
   padding: 10px 14px;
   border: 1px solid var(--ds-grey-divider);
   border-radius: var(--ds-radius-md);
+}
+
+/* The way back to the welcome, at the foot of the page (#1585). */
+.ws-welcome-line {
+  margin: 12px 0 0;
 }
 
 .ws-setup-list--pending,

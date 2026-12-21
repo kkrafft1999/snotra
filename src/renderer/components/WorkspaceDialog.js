@@ -83,7 +83,7 @@ export function initWorkspaceDialog({ page, getRoot }) {
     return true;
   }
 
-  function close() {
+  function close({ returnFocus = true } = {}) {
     if (!isOpen()) return;
     try {
       instance?.unmount?.();
@@ -98,7 +98,7 @@ export function initWorkspaceDialog({ page, getRoot }) {
     root.setAttribute('aria-hidden', 'true');
     const back = returnTo;
     returnTo = null;
-    if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true });
+    if (returnFocus && back && back.isConnected && back !== document.body) back.focus({ preventScroll: true });
   }
 
   /** The folder or one of its settings changed: the page reads again. */
@@ -115,9 +115,7 @@ export function initWorkspaceDialog({ page, getRoot }) {
     }
   }
 
-  closeBtn?.addEventListener('click', close);
-  doneBtn?.addEventListener('click', close);
-  backdrop?.addEventListener('click', close);
+  for (const node of [closeBtn, doneBtn, backdrop]) node?.addEventListener('click', () => close());
 
   // Focus cage: Tab runs in a circle inside the dialog, Escape closes it. A
   // row menu takes its Escape for itself first and stops it there.

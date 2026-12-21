@@ -38,6 +38,13 @@ function createWorkspaceActivation({
   log = console,
 }) {
   /**
+   * Folders opened in this run that the history did not know before (#1585):
+   * a new workspace gets a welcome.
+   * @type {Set<string>}
+   */
+  const newlyOpened = new Set();
+
+  /**
    * @param {unknown} folderPath
    * @returns {string | null}
    */
@@ -80,6 +87,12 @@ function createWorkspaceActivation({
    */
   async function activate(resolved) {
     if (!resolved || !(await isExistingDirectory(resolved))) return null;
+    // Asked before it is remembered: afterwards every folder is known.
+    const known = await isKnownFolder(resolved).catch(() => {
+      // Not to be told: then it is not taken for a new one.
+      return true;
+    });
+    if (!known) newlyOpened.add(resolved);
     // Remembering the folder is a convenience; opening it goes on when that
     // fails — a full disk or a read-only userData (#473, #650).
     try {
@@ -126,7 +139,10 @@ function createWorkspaceActivation({
     return known.has(resolved);
   }
 
-  return { activateChosenFolder, activateKnownFolder, isKnownFolder };
+  /** @param {string} root  resolved */
+  const isNewlyOpened = (root) => newlyOpened.has(root);
+
+  return { activateChosenFolder, activateKnownFolder, isKnownFolder, isNewlyOpened };
 }
 
 module.exports = { createWorkspaceActivation };

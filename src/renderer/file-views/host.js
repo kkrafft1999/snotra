@@ -76,6 +76,8 @@ export function createFileViewHost({
   showHistoryMenu = null,
 }) {
   const welcomeEl = document.getElementById('welcome');
+  // The welcome of a new workspace (#1585): shown in place of a file, closed by any.
+  const arrivalEl = document.getElementById('workspace-welcome');
   const filePreview = document.getElementById('file-preview');
   const previewLead = document.getElementById('preview-lead');
   const previewFilename = document.getElementById('preview-filename');
@@ -344,6 +346,15 @@ export function createFileViewHost({
     return (await goToEntry(index, entry)) === 'shown';
   }
 
+  /** The welcome of a new workspace (#1585). False when an editor kept the pane. */
+  async function showArrival() {
+    if ((await askToLeave('arrival')) === 'keep') return false;
+    generation += 1;
+    teardown();
+    showPane('arrival');
+    return true;
+  }
+
   function idsFor(path) {
     try {
       const ids = changesFor(path);
@@ -355,6 +366,7 @@ export function createFileViewHost({
 
   function showPane(which) {
     welcomeEl.classList.toggle('hidden', which !== 'welcome');
+    arrivalEl?.classList.toggle('hidden', which !== 'arrival');
     filePreview.classList.toggle('hidden', which !== 'preview');
     fileInfo.classList.toggle('hidden', which !== 'info');
     placeHistoryNav(which);
@@ -759,6 +771,7 @@ export function createFileViewHost({
     hasUnsaved: () => !!current?.instance && current.dirty === true,
     /** Back to the welcome screen without asking — for a caller that already settled. */
     clear: showWelcome,
+    showArrival,
     runCommand,
     /** The agent changed a file (#348): the switch may be due on the one on show. */
     syncChanges: () => {

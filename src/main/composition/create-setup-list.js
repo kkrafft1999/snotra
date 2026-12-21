@@ -43,16 +43,19 @@ function createSetupListSources({ fs, path, crypto, chatConfiguration, workspace
 }
 
 /**
- * What a workspace found again under a new path (#1585) carries besides its
- * grants: its preferences, its chats and its entry in the switcher.
+ * What arriving in a workspace needs (#1585): what one found again under a
+ * new path carries besides its grants — its preferences, its chats and its
+ * entry in the switcher — and what the welcome of a new one looks at.
  *
  * @param {object} deps
  * @param {import('../ports/ui-prefs-store-port').UiPrefsStorePort} deps.uiPrefsStore
  * @param {Pick<import('../ports/chat-history-store-port').ChatHistoryStorePort, 'listSessions'|'sessionMatchesWorkspace'|'workspaceRootExists'>} deps.chatHistoryStore
  * @param {{ assignFolderToActiveFolder: (root: unknown) => Promise<unknown> }} deps.chatHistory
  * @param {Pick<import('../ports/workspace-folder-store-port').WorkspaceFolderStorePort, 'getFolderHistoryEntries'|'removeFolderFromHistory'>} deps.workspaceFolderStore
+ * @param {{ isNewlyOpened: (root: string) => boolean }} deps.workspaceActivation
+ * @param {{ listWorkspacePaths: (root: string, options: { maxEntries: number }) => Promise<any> }} deps.fsService
  */
-function createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore }) {
+function createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore, workspaceActivation, fsService }) {
   return {
     uiPrefsStore,
     chats: {
@@ -69,6 +72,12 @@ function createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistor
     },
     /** @param {string} root */
     folderGone: async (root) => !(await chatHistoryStore.workspaceRootExists(root)),
+    isNewlyOpened: workspaceActivation.isNewlyOpened,
+    /**
+     * @param {string} root
+     * @param {{ maxEntries: number }} options
+     */
+    listPaths: (root, options) => fsService.listWorkspacePaths(root, options),
   };
 }
 

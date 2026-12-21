@@ -2835,6 +2835,9 @@ export function initFileTree(deps) {
     /** The folder's README the column opens with, or null (#351). */
     readableFolderReadme,
     showFolderReadme,
+    /** The welcome of a new workspace in the pane (#1585), and the start screen again. */
+    showWorkspaceWelcome: () => contentPane.showArrival(),
+    clearPane: () => contentPane.clear(),
     /** Back and forward through the files the preview showed (#822). */
     previewBack: () => contentPane.goBack(),
     previewForward: () => contentPane.goForward(),

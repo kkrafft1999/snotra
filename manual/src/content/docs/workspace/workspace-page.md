@@ -2,7 +2,7 @@
 title: See what a workspace has
 description: The workspace page lists everything Snotra can use in the open folder — data, tools, knowledge, connections and working mode — says what is missing, adds and removes what applies in this workspace only, makes it available everywhere, and leads to the setting that changes the rest.
 sidebar:
-  order: 9
+  order: 10
 ---
 
 [since 1.41] A workspace is the open folder together with everything Snotra may use in it. The workspace page shows all of that in one place. [since 1.42] It opens in a dialog over the window, and the file you were looking at stays where it was.
@@ -158,6 +158,8 @@ Every row says where it applies and what state it is in:
 The folder menu at the top of the file tree counts the same top lines for every folder you opened: *ready* when there are none, *1 missing* when there is one — see [Open a folder](../../getting-started/open-a-folder/).
 
 [since 1.42] Everything you change on the page applies to this workspace, unless you choose *Make available everywhere*. It reads the settings again when you switch folders, when a permission or a skill changes, and when you switch the language. [since 1.42] While it is open, the chat and the files wait behind it; the folder's name and path stay at the top of the dialog as you scroll the page.
+
+[since 1.42] *Show welcome* at the foot of the page brings back the welcome with its suggestions for this folder: see [Set up a new workspace](../new-workspace/).
 
 [since 1.42] To compare workspaces, *Settings › All workspaces › Overview* puts them side by side, with the base kit next to them; see [See every workspace at a glance](../../customising/settings/#see-every-workspace-at-a-glance).
 

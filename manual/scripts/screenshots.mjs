@@ -1362,6 +1362,49 @@ const MOTIFS = {
   },
 
   /**
+   * The welcome of a new workspace (#1585): the demo project opened for the
+   * first time, with Word files, a skill for them that is off, and an
+   * `AGENTS.md` that points to a folder next to it.
+   */
+  'workspace-welcome': {
+    prefs: { shellExecutionEnabled: true, pythonExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    text: {
+      en: { photos: 'garden-photos', agents: 'Photos of the beds are in ../garden-photos.', files: ['order-list.docx', 'letter-to-the-club.docx'] },
+      de: { photos: 'gartenfotos', agents: 'Fotos der Beete liegen in ../gartenfotos.', files: ['bestellliste.docx', 'brief-an-den-verein.docx'] },
+    },
+    async prepare({ userDataDir, workspace, locale }) {
+      const text = MOTIFS['workspace-welcome'].text[locale];
+      const other = path.join(path.dirname(workspace), 'other');
+      await mkdir(other, { recursive: true });
+      await writeFile(path.join(other, 'README.md'), '# Other\n', 'utf8');
+      await mkdir(path.join(path.dirname(workspace), text.photos), { recursive: true });
+      await writeFile(path.join(workspace, 'AGENTS.md'), `${text.agents}\n`, 'utf8');
+      for (const file of text.files) await writeFile(path.join(workspace, file), '', 'utf8');
+      await writeFile(path.join(userDataDir, 'last-folder.json'), JSON.stringify({ path: other }), 'utf8');
+      await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: [other] }), 'utf8');
+    },
+    async setUp({ app, page, workspace }) {
+      const { homeDir } = await page.evaluate(() => window.electronAPI.getSandboxOverview());
+      const skill = path.join(homeDir, '.snotra', 'skills', 'docx');
+      await mkdir(skill, { recursive: true });
+      await writeFile(path.join(skill, 'SKILL.md'), '---\nname: docx\ndescription: Word files.\n---\nText\n', 'utf8');
+      await page.evaluate(() => window.electronAPI.reloadSkills());
+      await app.evaluate(({ dialog }, folder) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] }); }, workspace);
+      await page.click('#btn-workspace');
+      await page.click('.folder-history-item[data-action="open-folder"]');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-welcome__take'))), { what: 'the welcome' });
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(0, 0);
+      await pause(300);
+      return page.evaluate(() => {
+        const pane = document.getElementById('content').getBoundingClientRect();
+        const column = document.querySelector('.ws-welcome').getBoundingClientRect();
+        return { x: pane.left, y: pane.top, width: pane.width, height: Math.min(pane.height, column.height) };
+      });
+    },
+  },
+
+  /**
    * A moved workspace (#1585): the demo project's folder is renamed after its
    * setup list was accepted there, and opened under the new name. The dialog
    * with what comes along, and a strip of the window behind it.

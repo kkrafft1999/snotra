@@ -37,6 +37,8 @@ To switch later, click the name of the folder at the top of the sidebar. The men
 
 Type a question into the input field and press `Enter`; `Shift+Enter` starts a new line. *What is in this folder?* is a good first question.
 
+[since 1.42] The first time you open a folder, the middle shows what already works there and what Snotra suggests for it: see [Set up a new workspace](../../workspace/new-workspace/).
+
 While the welcome page is in the middle, its quick-start suggestions are another way in: *Explain the repo structure*, *Start a code review*, *Suggest tests* and *Summarise the docs* each write a prompt into the chat and send it, as soon as a folder is open and a model is connected.
 
 To answer, Snotra reads files in the folder by itself. Before it changes, creates or deletes anything there, it asks you first. That is the default mode, *Smart*, shown in the pill below the input field; [Choose a mode](../../safety/choose-a-mode/) explains the others.
