@@ -52,7 +52,8 @@ function namesDirectory(name) {
  * @param {string[]} [request.writePaths]   what the allowance may write in
  * @returns {{ env: Record<string, string>, folders: string[], dropped: string[] }}
  *   `env` as the run gets it, `folders` to create first, `dropped` the names
- *   of variables that could not be resolved.
+ *   of variables that could not be resolved. A dropped name stays unset: no
+ *   later entry of that name fills in for it.
  */
 function resolveAllowanceVariables(pathMod, { variables = [], workspaceRoot = '', writePaths = [] } = {}) {
   /** @type {Record<string, string>} */
@@ -64,7 +65,11 @@ function resolveAllowanceVariables(pathMod, { variables = [], workspaceRoot = ''
   for (const entry of Array.isArray(variables) ? variables : []) {
     const name = typeof entry?.name === 'string' ? entry.name.trim() : '';
     const raw = typeof entry?.value === 'string' ? entry.value.trim() : '';
-    if (!name || !raw || Object.hasOwn(env, name)) continue;
+    // The first entry of a name decides, even when it is dropped: a later
+    // one of the same name — the workspace's under an allowance's — must
+    // not stand in for it, or the run would get a value the card does not
+    // show (it names the allowance's variable, not the one behind it).
+    if (!name || !raw || Object.hasOwn(env, name) || dropped.includes(name)) continue;
     let value = raw;
     const relative = raw === '.' || raw.startsWith('./');
     if (relative) {

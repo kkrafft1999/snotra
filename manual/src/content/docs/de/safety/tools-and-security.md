@@ -58,7 +58,16 @@ Was ein Lauf bekommt, wenn derselbe Name an mehreren Stellen gesetzt ist:
 
 Ein Wert, der mit `./` beginnt, meint den Projektordner, und ein Ordner, den er nennt, wird vor dem Lauf angelegt – wie bei einer Freigabe. Nichts wird ersetzt: `$HOME` bleibt, wie es dasteht. Die Werte sind nicht geheim – sie stehen in den Einstellungen, auf der Raumseite und auf jeder Freigabekarte unter *Umgebung*. Ein Lauf nimmt sie für den Ordner, in dem er gestartet wurde; öffnest du einen anderen Ordner, während er wartet oder läuft, ändert das nichts daran.
 
-Namen, die entscheiden, wie ein Programm startet – `PATH`, `HOME`, die Proxy-Einstellungen, `LD_…`, `DYLD_…` –, werden abgelehnt, wie bei einer Freigabe. Ebenso Namen, die Programme Code von dort laden lassen, wohin sie zeigen, etwa `PYTHONPATH`, `NODE_OPTIONS`, `GIT_SSH_COMMAND` oder `GIT_CONFIG_…`: Hier gesetzt, würden sie jedes Programm mit mehr Spielraum erreichen, samt seinem Token. Setz eine solche Variable stattdessen an der Freigabe des einen Programms.
+Namen, die entscheiden, wie ein Programm startet – `PATH`, `HOME`, die Proxy-Einstellungen, `LD_…`, `DYLD_…` –, werden abgelehnt, wie bei einer Freigabe. Ebenso Namen, die Programme Code von dort laden lassen, wohin sie zeigen, oder ein Programm starten lassen, das sie nennen: Hier gesetzt, würden sie jedes Programm mit mehr Spielraum erreichen, samt seinem Token. Das betrifft `NODE_OPTIONS`, `EDITOR`, `PAGER` und `GH_PAGER`, dazu vier ganze Familien, in denen nur ein paar harmlose Namen offen bleiben:
+
+| Familie | Weiter erlaubt |
+| --- | --- |
+| `PYTHON…` | `PYTHONUNBUFFERED`, `PYTHONIOENCODING`, `PYTHONUTF8`, `PYTHONDONTWRITEBYTECODE`, `PYTHONHASHSEED` |
+| `npm_config_…` | `npm_config_cache`, `npm_config_loglevel`, `npm_config_fund`, `npm_config_update_notifier` |
+| `XDG_…` | `XDG_CACHE_HOME` |
+| `GIT_…` | `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_AUTHOR_DATE`, dieselben drei für `GIT_COMMITTER_…`, `GIT_TERMINAL_PROMPT`, `GIT_OPTIONAL_LOCKS` |
+
+Setz eine solche Variable stattdessen an der Freigabe des einen Programms.
 
 ## Etwas sperren
 

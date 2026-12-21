@@ -16,7 +16,8 @@
  * workspace page, in the settings and on the approval card.
  *
  * The rules for a name and a value are #1554's — `variableNameProblem` and
- * `variableValueProblem` — with one list more, see `LOADS_CODE_NAMES`.
+ * `variableValueProblem` — with more refused, see `LOADS_CODE_FAMILIES` and
+ * `LOADS_CODE_NAMES`.
  */
 
 const { isRecord } = require('../runtime/is-record');
@@ -57,34 +58,85 @@ const ENVIRONMENT_NAME_PROBLEMS = Object.freeze({
  * hard list of #1554 (PATH, HOME, LD_*, DYLD_*, BASH_ENV, ENV, ZDOTDIR, …)
  * is refused here as well, through `variableNameProblem`.
  *
- * The list holds the names known to do that for the interpreters and tools
- * an allowance is typically given to; it is not a proof that no other
- * program reads a variable the same way. Compared in upper case, like the
- * hard list.
+ * Four families are refused as a whole, with a short list of names that
+ * only change output, identity or where a cache lies — see
+ * `LOADS_CODE_FAMILIES`. A family rule instead of single names, because the
+ * single names kept missing one: `PYTHONPYCACHEPREFIX` points Python at
+ * `.pyc` files the model can write, `XDG_DATA_HOME` at the folder `gh`
+ * loads its extensions from, `NPM_CONFIG_GIT` at the program npm runs as
+ * git. Outside the families the names below are refused one by one: the
+ * known ones for the interpreters and tools an allowance is typically given
+ * to. That part is not a proof that no other program reads a variable the
+ * same way. Compared in upper case, like the hard list: Windows reads every
+ * name that way, npm reads `npm_config_*` in any case on every system.
  */
 const LOADS_CODE_NAMES = new Set([
-  // Python
-  'PYTHONPATH', 'PYTHONHOME', 'PYTHONSTARTUP', 'PYTHONUSERBASE', 'PYTHONEXECUTABLE', 'PYTHONINSPECT',
   // Node
   'NODE_OPTIONS', 'NODE_PATH', 'NODE_REPL_EXTERNAL_MODULE',
   // Perl, Ruby
   'PERL5OPT', 'PERL5LIB', 'PERLLIB', 'PERL5DB', 'RUBYOPT', 'RUBYLIB',
   // Java
   'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'CLASSPATH',
-  // git and ssh: the program git starts, and where it reads its config
-  'GIT_SSH', 'GIT_SSH_COMMAND', 'GIT_EXEC_PATH', 'GIT_ASKPASS', 'SSH_ASKPASS', 'GIT_PROXY_COMMAND',
-  'GIT_EXTERNAL_DIFF', 'GIT_TEMPLATE_DIR', 'GIT_EDITOR', 'GIT_PAGER', 'GIT_SEQUENCE_EDITOR',
-  // Which repository git opens: a crafted one runs its hooks and core.fsmonitor
-  'GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE',
-  // Where gh, glab, git and npm read their configuration: gh and glab
-  // aliases run shell commands, and the sandbox keeps their real
-  // configuration locked for that reason (#1262)
-  'GH_CONFIG_DIR', 'GLAB_CONFIG_DIR', 'XDG_CONFIG_HOME', 'NPM_CONFIG_USERCONFIG', 'NPM_CONFIG_GLOBALCONFIG',
-  'NPM_CONFIG_SCRIPT_SHELL', 'NPM_CONFIG_NODE_OPTIONS',
-  // Commands a program runs on its own behalf
-  'EDITOR', 'VISUAL', 'PAGER', 'BROWSER', 'PROMPT_COMMAND', 'PS4', 'SHELLOPTS', 'BASHOPTS',
+  // ssh: the program git or ssh asks for a passphrase
+  'SSH_ASKPASS',
+  // Where gh and glab read their configuration: their aliases run shell
+  // commands, and the sandbox keeps the real configuration locked for that
+  // reason (#1262)
+  'GH_CONFIG_DIR', 'GLAB_CONFIG_DIR',
+  // Commands a program runs on its own behalf — gh's pager runs on every
+  // `gh pr view`, and less runs LESSOPEN on what it shows
+  'EDITOR', 'VISUAL', 'PAGER', 'BROWSER', 'MANPAGER', 'GH_EDITOR', 'GH_PAGER', 'GH_BROWSER',
+  'LESSOPEN', 'LESSCLOSE', 'LESSKEY', 'LESSKEYIN', 'LESSKEY_CONTENT',
+  'PROMPT_COMMAND', 'PS4', 'SHELLOPTS', 'BASHOPTS',
 ]);
-const LOADS_CODE_PREFIXES = ['GIT_CONFIG', 'BASH_FUNC_'];
+const LOADS_CODE_PREFIXES = ['BASH_FUNC_'];
+
+/**
+ * Families refused as a whole, but for the names listed with them (#1560).
+ * Each listed name is one that, by the program's own documentation, neither
+ * names a program nor a place code is read from.
+ *
+ * @type {ReadonlyArray<{ prefix: string, allowed: ReadonlySet<string> }>}
+ */
+const LOADS_CODE_FAMILIES = Object.freeze([
+  // Python: PYTHONPATH, PYTHONSTARTUP, PYTHONPYCACHEPREFIX (.pyc read from
+  // there), PYTHONBREAKPOINT and PYTHONWARNINGS (both import a module they
+  // name), PYTHONHOME, PYTHONUSERBASE, … load code. These five only change
+  // buffering, text encoding (a codec is looked up inside the standard
+  // `encodings` package only), bytecode writing and the hash seed.
+  {
+    prefix: 'PYTHON',
+    allowed: new Set(['PYTHONUNBUFFERED', 'PYTHONIOENCODING', 'PYTHONUTF8', 'PYTHONDONTWRITEBYTECODE', 'PYTHONHASHSEED']),
+  },
+  // npm: every setting can come from the environment — git, shell,
+  // script-shell, node-gyp, editor, browser, prefix, userconfig name
+  // programs or folders npm runs from, registry where packages come from.
+  // These only move the content-addressed cache or change what npm prints.
+  {
+    prefix: 'NPM_CONFIG_',
+    allowed: new Set(['NPM_CONFIG_CACHE', 'NPM_CONFIG_LOGLEVEL', 'NPM_CONFIG_FUND', 'NPM_CONFIG_UPDATE_NOTIFIER']),
+  },
+  // XDG: configuration (aliases), data (gh's extensions, shell
+  // completions), state and the runtime directory (agent sockets) all hold
+  // something a program acts on. The cache is the one a program rebuilds
+  // when it is gone — and the one the sandbox redirects anyway (#1554).
+  {
+    prefix: 'XDG_',
+    allowed: new Set(['XDG_CACHE_HOME']),
+  },
+  // git: GIT_SSH_COMMAND, GIT_CONFIG_*, GIT_DIR, GIT_EXEC_PATH, GIT_PAGER,
+  // GIT_TRACE (writes a file anywhere), … pick the program or repository git
+  // runs. Who a commit is by, when, and whether git may ask in a terminal
+  // or take an optional lock are only data.
+  {
+    prefix: 'GIT_',
+    allowed: new Set([
+      'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_AUTHOR_DATE',
+      'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'GIT_COMMITTER_DATE',
+      'GIT_TERMINAL_PROMPT', 'GIT_OPTIONAL_LOCKS',
+    ]),
+  },
+]);
 
 /**
  * Whether a name can be set for a workspace or every workspace, and why not.
@@ -96,7 +148,11 @@ function environmentNameProblem(value) {
   const problem = variableNameProblem(value);
   if (problem !== null) return problem;
   const upper = String(value).trim().toUpperCase();
-  if (LOADS_CODE_NAMES.has(upper) || LOADS_CODE_PREFIXES.some((prefix) => upper.startsWith(prefix))) {
+  if (
+    LOADS_CODE_NAMES.has(upper)
+    || LOADS_CODE_PREFIXES.some((prefix) => upper.startsWith(prefix))
+    || LOADS_CODE_FAMILIES.some((family) => upper.startsWith(family.prefix) && !family.allowed.has(upper))
+  ) {
     return ENVIRONMENT_NAME_PROBLEMS.LOADS_CODE;
   }
   return null;

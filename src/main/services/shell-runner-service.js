@@ -45,6 +45,7 @@ const { createMessage } = require('../../shared/contracts/message');
 const { expandSecrets } = require('./own-secrets');
 const { lockedConfigDirs } = require('../../shared/contracts/program-allowances');
 const { resolveAllowanceVariables, runVariables } = require('../../shared/runtime/allowance-variables');
+const { makeVariableFolders } = require('./variable-folders');
 const { redactOwnSecrets } = require('../../shared/runtime/sensitive-content');
 
 /** @typedef {import('./sandboxed-spawn').SandboxForSpawn} SandboxForSpawn */
@@ -438,14 +439,12 @@ function createShellRunnerService({
         writePaths: Array.isArray(programAllowance?.writePaths) ? programAllowance.writePaths : [],
       })
       : { env: {}, folders: [], dropped: [] };
-    for (const folder of variables.folders) {
-      try {
-        await fs?.mkdir(folder, { recursive: true });
-      } catch {
-        // Unmade, the variable still points there: the program says what it
-        // could not do, and the sandbox says whether it was refused.
-      }
-    }
+    // Made in main, so only where the real path stays inside the project
+    // folder or a write folder — not through a symlink the model laid.
+    await makeVariableFolders({ fs, path }, variables.folders, [
+      typeof workspaceRoot === 'string' ? workspaceRoot : '',
+      ...(Array.isArray(programAllowance?.writePaths) ? programAllowance.writePaths : []),
+    ]);
     // Every form of the run's credential values (#1262), to mask its output.
     /** @type {string[]} */
     let secrets = [];

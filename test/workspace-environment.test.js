@@ -33,6 +33,7 @@ const { createToolCallPlanner } = require('../src/application/tools/tool-call-pl
 const { createToolApprovalRequestDto } = require('../src/shared/contracts/tool-permissions');
 const { createShellRunnerService } = require('../src/main/services/shell-runner-service');
 const { createPythonRunnerService } = require('../src/main/services/python-runner-service');
+const { makeVariableFolders } = require('../src/main/services/variable-folders');
 const { registerToolPermissionsForTest: registerToolPermissionHandlers } = require('./helpers/tool-permission-handlers');
 const { createToolApprovalAdapter } = require('../src/main/adapters/tool-approval-adapter');
 const { createSessionGrants } = require('../src/application/permissions/session-grants');
@@ -88,6 +89,48 @@ test('names: #1554\'s hard list stays refused, code-loading names are refused he
   }
   assert.equal(environmentNameProblem('1X'), ENVIRONMENT_NAME_PROBLEMS.INVALID);
   assert.equal(environmentNameProblem(''), ENVIRONMENT_NAME_PROBLEMS.EMPTY);
+  assert.equal(environmentNameProblem('SRT_SSH_PROXY_COMMAND'), ENVIRONMENT_NAME_PROBLEMS.RESERVED, 'the sandbox runtime\'s own');
+});
+
+test('names: PYTHON…, NPM_CONFIG_…, XDG_… and GIT_… are refused as families, but for their short allowlists', () => {
+  const families = {
+    // .pyc from a prefix the model writes, a module imported by name, a path searched for modules
+    PYTHON: {
+      refused: ['PYTHONPYCACHEPREFIX', 'PYTHONBREAKPOINT', 'PYTHONWARNINGS', 'PYTHONPATH', 'PYTHONSTARTUP', 'PYTHONHOME',
+        'PYTHONUSERBASE', 'PYTHONSAFEPATH', 'PYTHON_HISTORY', 'pythonpycacheprefix'],
+      allowed: ['PYTHONUNBUFFERED', 'PYTHONIOENCODING', 'PYTHONUTF8', 'PYTHONDONTWRITEBYTECODE', 'PYTHONHASHSEED', 'pythonutf8'],
+    },
+    // programs npm runs, folders it runs them from, where packages come from
+    NPM_CONFIG_: {
+      refused: ['NPM_CONFIG_GIT', 'NPM_CONFIG_NODE_GYP', 'NPM_CONFIG_SHELL', 'NPM_CONFIG_EDITOR', 'NPM_CONFIG_BROWSER',
+        'NPM_CONFIG_PREFIX', 'NPM_CONFIG_SCRIPT_SHELL', 'NPM_CONFIG_USERCONFIG', 'NPM_CONFIG_REGISTRY', 'npm_config_git'],
+      allowed: ['NPM_CONFIG_CACHE', 'NPM_CONFIG_LOGLEVEL', 'NPM_CONFIG_FUND', 'NPM_CONFIG_UPDATE_NOTIFIER', 'npm_config_cache'],
+    },
+    // gh's extensions live under XDG_DATA_HOME; config holds aliases
+    XDG_: {
+      refused: ['XDG_DATA_HOME', 'XDG_DATA_DIRS', 'XDG_CONFIG_HOME', 'XDG_CONFIG_DIRS', 'XDG_STATE_HOME', 'XDG_RUNTIME_DIR', 'xdg_data_home'],
+      allowed: ['XDG_CACHE_HOME', 'xdg_cache_home'],
+    },
+    // the program or the repository git runs
+    GIT_: {
+      refused: ['GIT_SSH_COMMAND', 'GIT_SSH', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_PARAMETERS', 'GIT_DIR', 'GIT_EXEC_PATH', 'GIT_PAGER',
+        'GIT_TRACE', 'GIT_ASKPASS', 'GIT_EXTERNAL_DIFF', 'GIT_TEMPLATE_DIR', 'GIT_SSL_CAINFO', 'git_ssh_command'],
+      allowed: ['GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_AUTHOR_DATE', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL',
+        'GIT_COMMITTER_DATE', 'GIT_TERMINAL_PROMPT', 'GIT_OPTIONAL_LOCKS'],
+    },
+  };
+  for (const [family, { refused, allowed }] of Object.entries(families)) {
+    for (const name of refused) assert.equal(environmentNameProblem(name), ENVIRONMENT_NAME_PROBLEMS.LOADS_CODE, `${family}: ${name}`);
+    for (const name of allowed) assert.equal(environmentNameProblem(name), null, `${family}: ${name}`);
+  }
+  // Commands gh and less run on their own behalf.
+  for (const name of ['GH_PAGER', 'GH_EDITOR', 'GH_BROWSER', 'LESSOPEN', 'LESSCLOSE', 'LESSKEYIN', 'MANPAGER']) {
+    assert.equal(environmentNameProblem(name), ENVIRONMENT_NAME_PROBLEMS.LOADS_CODE, name);
+  }
+  // A name that only resembles a family is not part of it.
+  for (const name of ['GITHUB_REPOSITORY', 'GH_HOST', 'PY_COLORS', 'NPM_TOKEN_FILE_X', 'XDGX']) {
+    assert.equal(environmentNameProblem(name), null, name);
+  }
 });
 
 test('a list keeps valid entries once, sorted; the workspace\'s own wins over the one for every workspace', () => {
@@ -354,6 +397,78 @@ test('python runner: the workspace\'s variables go into the wrapper, and reach a
   await plain.detect();
   const result = await plain.run({ code: 'import os; print(os.environ.get("GREETING"))', cwd: os.tmpdir(), environment: [{ name: 'GREETING', value: 'moin' }] });
   assert.equal(result.stdout.trim(), 'moin');
+});
+
+test('shell runner: an allowance variable that cannot be resolved keeps the workspace\'s value of its name out too', posixOnly, async (t) => {
+  const sandbox = fakeSandbox();
+  const shell = createShellRunnerService({ spawn: childProcess.spawn, os, fs, path, sandbox, env: TEST_ENV });
+  await shell.detect();
+  if (!shell.isAvailable()) return t.skip('no shell');
+  // No open folder: the allowance's ./ value is dropped, and the card says the
+  // allowance sets TMPDIR — so the workspace's TMPDIR must not apply either.
+  await shell.run({
+    command: 'true',
+    cwd: os.tmpdir(),
+    programAllowance: { path: '/opt/bin/go', writePaths: [], variables: [{ name: 'TMPDIR', value: './tmp' }] },
+    environment: [{ name: 'TMPDIR', value: '/ws/tmp' }, { name: 'LANG', value: 'C' }],
+  });
+  assert.deepEqual(sandbox.calls.prepare[0].extraEnv, { LANG: 'C' });
+});
+
+test('folders: made only where the real path stays inside a root — not through a symlink the model laid', posixOnly, async (t) => {
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-env-link-')));
+  t.after(() => removeTempDir(base));
+  const project = path.join(base, 'project');
+  const outside = path.join(base, 'outside');
+  await fs.mkdir(project);
+  await fs.mkdir(outside);
+  await fs.symlink(outside, path.join(project, '.cache'));
+  await fs.symlink(path.join(base, 'missing'), path.join(project, '.dangling'));
+  await fs.writeFile(path.join(project, 'file'), 'x');
+  const exists = (p) => fs.stat(p).then(() => true, () => false);
+
+  const made = await makeVariableFolders({ fs, path }, [
+    path.join(project, '.cache', 'build'),
+    path.join(project, '.dangling', 'x'),
+    path.join(project, 'file', 'below'),
+    path.join(project, 'real', 'cache'),
+  ], [project]);
+  assert.deepEqual(made, [path.join(project, 'real', 'cache')]);
+  assert.equal(await exists(path.join(outside, 'build')), false, 'nothing made through the symlink');
+  assert.equal(await exists(path.join(base, 'missing')), false, 'nor at a dangling symlink\'s target');
+  // A root that is itself reached through a symlink is compared by its real path.
+  await fs.symlink(project, path.join(base, 'alias'));
+  assert.deepEqual(await makeVariableFolders({ fs, path }, [path.join(base, 'alias', 'new')], [path.join(base, 'alias')]),
+    [path.join(project, 'new')]);
+  // A symlink to inside the root is fine.
+  await fs.mkdir(path.join(project, 'target'));
+  await fs.symlink(path.join(project, 'target'), path.join(project, 'inner'));
+  assert.deepEqual(await makeVariableFolders({ fs, path }, [path.join(project, 'inner', 'x')], [project]),
+    [path.join(project, 'target', 'x')]);
+});
+
+test('shell and python runner: a variable through a symlink out of the project makes no folder there', posixOnly, async (t) => {
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-env-runlink-')));
+  t.after(() => removeTempDir(base));
+  const project = path.join(base, 'project');
+  const outside = path.join(base, 'outside');
+  await fs.mkdir(project);
+  await fs.mkdir(outside);
+  await fs.symlink(outside, path.join(project, '.cache'));
+  const exists = (p) => fs.stat(p).then(() => true, () => false);
+
+  const shell = createShellRunnerService({ spawn: childProcess.spawn, os, fs, path, sandbox: fakeSandbox(), env: TEST_ENV });
+  await shell.detect();
+  if (shell.isAvailable()) {
+    await shell.run({ command: 'true', workspaceRoot: project, cwd: project, environment: [{ name: 'CACHE_DIR', value: './.cache/sh' }] });
+    assert.equal(await exists(path.join(outside, 'sh')), false, 'shell: nothing made outside');
+  }
+  const python = createPythonRunnerService({ spawn: childProcess.spawn, fs, path, os, sandbox: fakeSandbox() });
+  await python.detect();
+  if (python.isAvailable()) {
+    await python.run({ code: 'print(1)', workspaceRoot: project, cwd: project, environment: [{ name: 'DATA_DIR', value: './.cache/py' }] });
+    assert.equal(await exists(path.join(outside, 'py')), false, 'python: nothing made outside');
+  }
 });
 
 // ── Main: the native confirmation ──────────────────────────────────────────

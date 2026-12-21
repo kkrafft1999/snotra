@@ -3911,7 +3911,7 @@ module.exports = {
   'permissions.environment.error.nameEmpty': 'Gib der Variable einen Namen.',
   'permissions.environment.error.nameInvalid': '{name} ist kein Variablenname: Buchstaben, Ziffern und _, nicht mit einer Ziffer vorn.',
   'permissions.environment.error.nameReserved': '{name} entscheidet, wie ein Programm startet, und lässt sich hier nicht setzen.',
-  'permissions.environment.error.nameLoadsCode': '{name} lässt Programme Code von dort laden, wohin die Variable zeigt. Sie würde jedes Programm mit mehr Spielraum in diesem Raum erreichen und lässt sich deshalb nur bei der Freigabe eines einzelnen Programms setzen.',
+  'permissions.environment.error.nameLoadsCode': '{name} kann Programme Code laden oder ein anderes Programm starten lassen. Die Variable würde jedes Programm mit mehr Spielraum in diesem Raum erreichen und lässt sich deshalb nur bei der Freigabe eines einzelnen Programms setzen.',
   'permissions.environment.error.valueEmpty': 'Gib {name} einen Wert. Um sie loszuwerden, entferne sie.',
   'permissions.environment.error.valueLong': 'Der Wert von {name} ist zu lang: höchstens 1.024 Zeichen.',
   'permissions.environment.error.valueInvalid': 'Der Wert von {name} darf keinen Zeilenumbruch enthalten.',

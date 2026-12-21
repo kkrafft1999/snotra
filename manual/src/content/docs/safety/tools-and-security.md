@@ -58,7 +58,16 @@ What a run gets, when the same name is set in more than one place:
 
 A value that starts with `./` means the project folder, and a folder it names is created before the run, as on an allowance. Nothing is expanded: `$HOME` stays as written. The values are not secret — they show in the settings, on the workspace page and on every approval card under *Environment*. A run picks them up for the folder it was started in; opening another folder while it waits or runs does not change them.
 
-Names that decide how a program starts — `PATH`, `HOME`, the proxy settings, `LD_…`, `DYLD_…` — are refused, as on an allowance. So are names that make programs load code from where they point, such as `PYTHONPATH`, `NODE_OPTIONS`, `GIT_SSH_COMMAND` or `GIT_CONFIG_…`: set here, they would reach every program with more room, with its token. Put such a variable on the one program's allowance instead.
+Names that decide how a program starts — `PATH`, `HOME`, the proxy settings, `LD_…`, `DYLD_…` — are refused, as on an allowance. So are names that make programs load code from where they point, or run a program they name: set here, they would reach every program with more room, with its token. That covers `NODE_OPTIONS`, `EDITOR`, `PAGER` and `GH_PAGER`, and four whole families with a few harmless names left open:
+
+| Family | Still allowed |
+| --- | --- |
+| `PYTHON…` | `PYTHONUNBUFFERED`, `PYTHONIOENCODING`, `PYTHONUTF8`, `PYTHONDONTWRITEBYTECODE`, `PYTHONHASHSEED` |
+| `npm_config_…` | `npm_config_cache`, `npm_config_loglevel`, `npm_config_fund`, `npm_config_update_notifier` |
+| `XDG_…` | `XDG_CACHE_HOME` |
+| `GIT_…` | `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_AUTHOR_DATE`, the same three for `GIT_COMMITTER_…`, `GIT_TERMINAL_PROMPT`, `GIT_OPTIONAL_LOCKS` |
+
+Put such a variable on the one program's allowance instead.
 
 ## Block something
 

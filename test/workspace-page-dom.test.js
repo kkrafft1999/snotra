@@ -1107,7 +1107,7 @@ test('an empty group says so and still offers Add variable…; the dialog checks
   nameField.value = 'PYTHONPATH';
   submit();
   await s.settle();
-  assert.match(errors()[0], /^PYTHONPATH makes programs load code from where it points/);
+  assert.match(errors()[0], /^PYTHONPATH can make programs load code or start another program/);
   nameField.value = 'TMPDIR';
   nameField.dispatchEvent(new s.dom.window.Event('input', { bubbles: true }));
   assert.deepEqual(errors(), ['', ''], 'typing clears it');

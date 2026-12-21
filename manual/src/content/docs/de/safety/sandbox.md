@@ -267,7 +267,7 @@ Das Programm selbst sieht den Token trotzdem, und ebenso alles, was es startet. 
 
 - **Das Programm kann nicht in den Ordner schreiben.** Der Ordner liegt außerhalb des Projektordners und ist keiner der Schreib-Ordner der Freigabe. Trag ihn unter *Ordner, in die es zusätzlich schreiben darf* ein, oder lenk die Variable mit `./` ins Projekt.
 - **Die Variable fehlt im Lauf.** Der Befehl hat mehr getan, als das Programm auszuführen — eine Pipe, `&&`, eine Variable davor —, also griff die Freigabe nicht, und die Karte sagt es. Ein `./`-Wert fällt außerdem weg, wenn kein Ordner geöffnet ist.
-- **Der Dialog lehnt die Variable ab.** `PATH`, `HOME`, `SHELL`, die Proxy-Einstellungen und jeder Name, der mit `DYLD_`, `LD_` oder `SNOTRA_` beginnt, entscheiden, wie ein Programm startet oder wohin es sich verbindet, und lassen sich an einer Freigabe nicht setzen.
+- **Der Dialog lehnt die Variable ab.** `PATH`, `HOME`, `SHELL`, die Proxy-Einstellungen und jeder Name, der mit `DYLD_`, `LD_`, `SNOTRA_` oder `SRT_` beginnt, entscheiden, wie ein Programm startet oder wohin es sich verbindet, und lassen sich an einer Freigabe nicht setzen.
 - **Jeder Befehl braucht die Variable, nicht nur dieses Programm.** [seit 1.41] Setz sie stattdessen für den Arbeitsraum oder für alle Räume: siehe [Umgebungsvariablen für jeden Lauf setzen](../tools-and-security/#umgebungsvariablen-für-jeden-lauf-setzen).
 
 ## Einen Host offen halten

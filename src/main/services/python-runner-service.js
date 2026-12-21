@@ -30,6 +30,7 @@ const { createChildRunner } = require('./child-run');
 const { pythonJobArgs } = require('./windows-job');
 const { planSpawn } = require('./sandboxed-spawn');
 const { resolveAllowanceVariables, runVariables } = require('../../shared/runtime/allowance-variables');
+const { makeVariableFolders } = require('./variable-folders');
 const { createMessage } = require('../../shared/contracts/message');
 
 /** Interpreters of other folders kept between two detections (#1582). */
@@ -392,11 +393,9 @@ function createPythonRunnerService({
       variables: runVariables({ environment }),
       workspaceRoot: typeof workspaceRoot === 'string' ? workspaceRoot : '',
     });
-    for (const folder of variables.folders) {
-      await fs.mkdir(folder, { recursive: true }).catch(() => {
-        // Unmade, the variable still points there; the script says what failed.
-      });
-    }
+    // Made in main, so only where the real path stays inside the project
+    // folder — not through a symlink the model laid.
+    await makeVariableFolders({ fs, path }, variables.folders, [typeof workspaceRoot === 'string' ? workspaceRoot : '']);
 
     // Isolation (#329): the script's temp directory doubles as the run's own
     // writable place next to the workspace.

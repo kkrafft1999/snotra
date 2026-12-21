@@ -3907,7 +3907,7 @@ module.exports = {
   'permissions.environment.error.nameEmpty': 'Give the variable a name.',
   'permissions.environment.error.nameInvalid': '{name} is not a variable name: letters, digits and _, not starting with a digit.',
   'permissions.environment.error.nameReserved': '{name} decides how a program starts and cannot be set here.',
-  'permissions.environment.error.nameLoadsCode': '{name} makes programs load code from where it points. It would reach every program with more room in this workspace, so it can only be set on a single program’s allowance.',
+  'permissions.environment.error.nameLoadsCode': '{name} can make programs load code or start another program. It would reach every program with more room in this workspace, so it can only be set on a single program’s allowance.',
   'permissions.environment.error.valueEmpty': 'Give {name} a value. To take it away, remove it.',
   'permissions.environment.error.valueLong': 'The value of {name} is too long: at most 1,024 characters.',
   'permissions.environment.error.valueInvalid': 'The value of {name} cannot contain a line break.',
