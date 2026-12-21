@@ -3,8 +3,8 @@
 // Settings › Remote access is (#1216); every workspace starts closed to the
 // phone; with encrypted storage, opening it is confirmed in the system dialog
 // — Cancel keeps it closed — and closing it from the row's menu asks nothing;
-// without encrypted storage (the Linux runner has no keyring) nothing can be
-// opened. Without a paired phone the row offers no way to open — pairing is in
+// without encrypted storage (the Linux runner has no keyring) the page shows
+// no row and opening is refused. Without a paired phone the row offers no way to open — pairing is in
 // the settings — so the opening goes through the same call the menu makes.
 // The page passes axe in both themes. The row's logic is tested on the markup
 // in test/workspace-page-dom.test.js, main's in
@@ -71,30 +71,36 @@ test('the workspace page: a workspace is opened to the phone through the system 
   await openPage();
   assert.equal(await phoneRow(), null, 'no phone row without developer mode or a paired phone');
   await page.evaluate(() => window.electronAPI.developerMode.toggle());
-  await poll(async () => Boolean(await phoneRow()), { what: 'the phone row', timeoutMs: 30000 });
 
   const state = await releases();
   assert.deepEqual(state.released, [], 'closed to the phone by default');
   assert.equal(state.paired, false);
-  assert.deepEqual(await phoneRow(), { state: 'off', menu: false }, 'no phone paired: nothing to open it with here');
-
   const findings = [];
+  const root = (await page.evaluate(() => window.electronAPI.getSandboxOverview())).activeRoot;
+  if (!state.available) {
+    // Without encrypted storage nothing can be kept for the phone, so the
+    // page offers no row for it — and opening is refused without a question.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    assert.equal(await phoneRow(), null, 'no phone row without encrypted storage');
+    const refused = await page.evaluate((r) => window.electronAPI.remote.setReleased(r, true), root);
+    assert.equal(refused.ok, false);
+    assert.equal(await dialogs(), 0);
+    for (const theme of ['light', 'dark']) {
+      await useTheme(page, theme);
+      for (const violation of await axeViolations(page, { context: '#modal-workspace' })) findings.push({ screen: `no encrypted storage (${theme})`, ...violation });
+    }
+    t.diagnostic('no encrypted storage here: no row, and opening is refused');
+    assert.equal(findings.length, 0, describeViolations(findings));
+    return;
+  }
+
+  await poll(async () => Boolean(await phoneRow()), { what: 'the phone row', timeoutMs: 30000 });
+  assert.deepEqual(await phoneRow(), { state: 'off', menu: false }, 'no phone paired: nothing to open it with here');
   for (const theme of ['light', 'dark']) {
     await useTheme(page, theme);
     for (const violation of await axeViolations(page, { context: '#modal-workspace' })) findings.push({ screen: `phone row closed (${theme})`, ...violation });
   }
   await useTheme(page, 'light');
-
-  const root = (await page.evaluate(() => window.electronAPI.getSandboxOverview())).activeRoot;
-  if (!state.available) {
-    // Without encrypted storage nothing can be kept for the phone — and nothing is asked.
-    const refused = await page.evaluate((r) => window.electronAPI.remote.setReleased(r, true), root);
-    assert.equal(refused.ok, false);
-    assert.equal(await dialogs(), 0);
-    t.diagnostic('no encrypted storage here: opening is refused');
-    assert.equal(findings.length, 0, describeViolations(findings));
-    return;
-  }
 
   // Cancel in the system dialog: closed.
   const cancelled = await page.evaluate((r) => window.electronAPI.remote.setReleased(r, true), root);
