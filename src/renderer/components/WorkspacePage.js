@@ -12,8 +12,13 @@
 // AGENTS.md of the folder, the Python interpreter (through a small dialog),
 // the default model, and reading other workspaces' chats. The workspace's
 // environment variables (#1560) are added here — the first *Add …* of the
-// page, a group's `add` that #1583 reuses for the other areas — and edited
-// or removed through their row menu.
+// page — and edited or removed through their row menu.
+//
+// Since #1583 the page is where a workspace is set up: every area ends in an
+// *Add …* — a folder outside, a tool, an MCP server, a program, a variable, a
+// skill, a host — and what belongs to this workspace has *Remove* and *Make
+// available everywhere* in its menu. Mode, sandbox and phone access are
+// switched from their rows. The settings keep the base kit.
 //
 // The dialog mounts the page when it opens and takes it down when it closes.
 // While it is shown it reads again when the folder changes, when a
@@ -30,12 +35,17 @@ import { t, tMessage, tPlural } from '../i18n.js';
 import {
   ADD_ACTIONS,
   ENVIRONMENT_MENU_KIND,
+  GRANT_KINDS,
+  MENU_ACTIONS,
   SETTING_MENU_KIND,
   describeWorkspacePage,
   programPathsOf,
 } from '../utils/workspace-page-view.js';
+import { promoteScopeItems } from '../utils/workspace-promotion.js';
+import { isCancelledResult } from '../state/tool-permissions.js';
 import { openInterpreterDialog } from './WorkspaceInterpreterDialog.js';
 import { openEnvironmentVariableDialog } from './EnvironmentVariableDialog.js';
+import { openHostDialog } from './HostDialog.js';
 
 /** A read that answers within this shows no loading line at all. */
 const LOADING_DELAY_MS = 150;
@@ -86,10 +96,43 @@ const ICONS = Object.freeze({
   more: '<circle cx="3.5" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12.5" cy="8" r=".9" fill="currentColor"/>',
   variable: '<path d="M5.2 2.5c-1.4 0-1.9.7-1.9 1.8v1.9c0 .8-.5 1.4-1.3 1.8.8.4 1.3 1 1.3 1.8v1.9c0 1.1.5 1.8 1.9 1.8M10.8 2.5c1.4 0 1.9.7 1.9 1.8v1.9c0 .8.5 1.4 1.3 1.8-.8.4-1.3 1-1.3 1.8v1.9c0 1.1-.5 1.8-1.9 1.8"/>',
   plus: '<path d="M8 3.2v9.6M3.2 8h9.6"/>',
+  trash: '<path d="M2.8 4.2h10.4M6.2 4.2V2.8h3.6v1.4M4 4.2l.6 9h6.8l.6-9"/>',
+  pencil: '<path d="M10.6 2.6a1.4 1.4 0 0 1 2 2L5.4 11.8l-2.6.6.6-2.6z"/>',
 });
 
 /** The icon of each choice in the row menu: where the item ends up. */
-const CHOICE_ICONS = Object.freeze({ here: 'pin', offHere: 'pinOff', inherit: 'globeSmall', interpreter: 'pin' });
+const CHOICE_ICONS = Object.freeze({
+  here: 'pin',
+  offHere: 'pinOff',
+  inherit: 'globeSmall',
+  interpreter: 'pin',
+  promote: 'globeSmall',
+  remove: 'trash',
+  edit: 'pencil',
+  'add-read': 'folder',
+  'add-write': 'folder',
+  settings: 'open',
+  'sandbox-on': 'shield',
+  'sandbox-off': 'shieldOff',
+  'phone-open': 'phone',
+  'phone-close': 'phone',
+});
+
+/** The icon of an *Add …* entry, by the group it adds to. */
+const ADD_ICONS = Object.freeze({ tool: 'wrench', mcp: 'plug', skill: 'book' });
+
+/** A menu id that belongs to a group's *Add …* button rather than to a row. */
+const ADD_MENU = 'add:';
+
+/** The menus that say where an item applies (#1581, #1582); the others say what can be done with it. */
+const SCOPE_MENU_KINDS = new Set(['tools', 'mcpServers', 'skills', SETTING_MENU_KIND]);
+
+/** A row menu's name: where it applies, or what can be done with it. */
+function menuLabel(entry) {
+  return SCOPE_MENU_KINDS.has(entry.menu?.kind)
+    ? t('workspacePage.menu.label', { name: entry.name })
+    : t('workspacePage.menu.actions', { name: entry.name });
+}
 
 const AREA_ICONS = Object.freeze({ data: 'folder', tools: 'wrench', knowledge: 'book', connections: 'link', mode: 'sliders' });
 const STATE_ICONS = Object.freeze({ on: 'check', off: null, partly: 'partly', attention: 'alert', warning: 'shieldOff', neutral: 'dot', value: null });
@@ -126,8 +169,9 @@ function el(tag, className, text) {
  * @param {() => string|null} deps.getRoot  the open folder
  * @param {() => string} [deps.getHomeDir]  for `~` in paths
  * @param {(request: object) => void} [deps.openSettings]  `settingsModal.openSettingsModal`
+ * @param {{ open: Function, close?: Function }|null} [deps.allowanceDialog]  the program dialog (#408), for *Add program…*
  */
-export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openSettings = () => {} }) {
+export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openSettings = () => {}, allowanceDialog = null }) {
   /** Folded or not, per area — kept across redraws and folder switches. */
   const expanded = new Set(['tools']);
 
@@ -331,7 +375,33 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     // into the menu when it opens, the arrows, Home and End move it, Escape
     // hands it back to the button, and Tab past it closes it.
 
+    /** The group whose *Add …* has `action`. */
+    function addGroup(action) {
+      for (const area of model?.areas || []) {
+        const found = area.groups.find((group) => group.add?.action === action);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    /** The group that holds row `id`. */
+    function groupOf(id) {
+      for (const area of model?.areas || []) {
+        const found = area.groups.find((group) => group.rows.some((entry) => entry.id === id));
+        if (found) return found;
+      }
+      return null;
+    }
+
+    /**
+     * What a menu id stands for: a row, or — for `add:<action>` — the
+     * *Add …* of a group, as an entry with a menu of its own (#1583).
+     */
     function rowEntry(id) {
+      if (String(id).startsWith(ADD_MENU)) {
+        const add = addGroup(String(id).slice(ADD_MENU.length))?.add;
+        return add?.menu ? { name: add.label, add: true, menu: { kind: 'add', items: add.menu } } : null;
+      }
       for (const area of model?.areas || []) {
         for (const group of area.groups) {
           const found = group.rows.find((entry) => entry.id === id);
@@ -346,11 +416,20 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     }
 
     function menuButton(id) {
+      if (String(id).startsWith(ADD_MENU)) {
+        return page.querySelector(`.ws-group__add[data-add="${CSS.escape(String(id).slice(ADD_MENU.length))}"]`);
+      }
       return rowNode(id)?.querySelector('.ws-row__menu-btn') || null;
     }
 
     function menuItems(id) {
-      return [...(rowNode(id)?.querySelectorAll('.ws-menu [role^="menuitem"]') || [])];
+      return [...(menuButton(id)?.parentElement?.querySelectorAll('.ws-menu [role^="menuitem"]') || [])];
+    }
+
+    /** Where a short word about a change goes: under the row, or under the group's *Add …*. */
+    function noteNode(id) {
+      if (String(id).startsWith(ADD_MENU)) return menuButton(id)?.parentElement?.querySelector('.ws-group__note') || null;
+      return rowNode(id)?.querySelector('.ws-row__note') || null;
     }
 
     /** Draws the menu of row `id` under its button, without moving the focus. */
@@ -362,7 +441,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       const menu = el('div', 'ws-menu');
       menu.id = `ws-menu-${String(id).replace(/[^A-Za-z0-9_-]/g, '-')}`;
       menu.setAttribute('role', 'menu');
-      menu.setAttribute('aria-label', t('workspacePage.menu.label', { name: entry.name }));
+      // An *Add …* menu is named by its button; a row's by what it changes.
+      menu.setAttribute('aria-label', entry.add ? entry.name : menuLabel(entry));
       entry.menu.items.forEach((item, index) => {
         const option = el('button', 'ws-menu__item');
         option.type = 'button';
@@ -376,15 +456,19 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         let lead;
         if (radio) {
           lead = item.checked ? icon('check', 14) : el('span', 'ws-icon');
+        } else if (item.action === MENU_ACTIONS.ADD_SCOPE) {
+          // The row's own sign, so the menu reads like the rows it switches on.
+          lead = icon((item.icon && ICONS[item.icon] ? item.icon : null) || ADD_ICONS[addGroupKind(id)] || 'plus', 14);
         } else {
           lead = icon(CHOICE_ICONS[item.choice] || 'dot', 14);
         }
         lead.classList.add('ws-menu__icon');
+        if (item.separated) option.classList.add('ws-menu__item--separated');
         const words = el('span', 'ws-menu__text');
         // The item is named by what it shows — the choice, then what it does
         // (WCAG 2.5.3, label in name): a name of the choice alone left the
         // visible description out of it.
-        const label = el('span', 'ws-menu__label', item.label);
+        const label = el(item.labelCode ? 'code' : 'span', item.labelCode ? 'ws-menu__label ws-menu__label--code' : 'ws-menu__label', item.label);
         if (item.labelLang) label.lang = item.labelLang;
         words.append(label);
         if (item.description) words.append(el('span', 'ws-menu__desc', item.description));
@@ -396,6 +480,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         menu.append(option);
       });
       menu.addEventListener('keydown', (e) => onMenuKey(e, id));
+      // The menu of an *Add …* opens under the button, from its start (#1583).
+      if (entry.add) menu.classList.add('ws-menu--start');
       actions.append(menu);
       button.setAttribute('aria-expanded', 'true');
       button.setAttribute('aria-controls', menu.id);
@@ -413,12 +499,17 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       menu.classList.toggle('ws-menu--up', up);
     }
 
+    /** Which *Add …* a menu id is: `tool`, `mcp`, `skill` … */
+    function addGroupKind(id) {
+      return String(id).startsWith(ADD_MENU) ? String(id).slice(ADD_MENU.length) : '';
+    }
+
     function openMenu(id) {
       const entry = rowEntry(id);
       if (!entry?.menu) return;
       if (menuRow && menuRow !== id) closeMenu();
       notes.delete(id);
-      const note = rowNode(id)?.querySelector('.ws-row__note');
+      const note = noteNode(id);
       if (note) note.textContent = '';
       showMenu(id, entry);
       // In a list to pick from, the keyboard starts on what is picked.
@@ -455,7 +546,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       }
       const items = menuItems(id);
       if (items.length === 0) return;
-      const index = items.indexOf(document.activeElement?.closest('[role="menuitem"]'));
+      const index = items.indexOf(document.activeElement?.closest('[role^="menuitem"]'));
       let next = null;
       if (e.key === 'ArrowDown') next = items[(index + 1) % items.length];
       else if (e.key === 'ArrowUp') next = items[index <= 0 ? items.length - 1 : index - 1];
@@ -470,12 +561,52 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     function noteRow(id, text) {
       if (text) notes.set(id, text);
       else notes.delete(id);
-      const note = rowNode(id)?.querySelector('.ws-row__note');
+      const note = noteNode(id);
       if (note) note.textContent = text || '';
+    }
+
+    /** A grant of this workspace taken away (#1583): each kind through the call that removes it. */
+    function removeGrant(root, grant) {
+      switch (grant.kind) {
+        case GRANT_KINDS.HOST: return api.removeWorkspaceToolHost?.(grant.key, root) ?? null;
+        case GRANT_KINDS.FOLDER: return api.removeReadFolder?.(grant.key, { scope: 'workspace', root }) ?? null;
+        case GRANT_KINDS.PROGRAM: return api.removeProgramAllowance?.(grant.key, { scope: 'workspace', root }) ?? null;
+        case GRANT_KINDS.ENVIRONMENT: return api.removeEnvironmentVariable?.({ scope: 'workspace', root, name: grant.key }) ?? null;
+        default: return null;
+      }
     }
 
     /** Asks main for the change a menu item stands for. */
     async function apply(root, entry, item) {
+      switch (item.action) {
+        case MENU_ACTIONS.PROMOTE_SCOPE:
+          return promoteScopeItems({ api, root, kind: entry.menu.kind, names: item.names });
+        case MENU_ACTIONS.MOVE_SKILL: {
+          if (typeof api.makeSkillGlobal !== 'function') return null;
+          const answer = await api.makeSkillGlobal(item.name);
+          // Main says a refusal in a dialog of its own; a cancel changes nothing.
+          if (answer?.cancelled) return { ok: false, reason: 'cancelled' };
+          return answer?.ok ? answer : { ok: false, error: answer?.error };
+        }
+        case MENU_ACTIONS.REMOVE_GRANT:
+          return removeGrant(root, item.grant);
+        case MENU_ACTIONS.PROMOTE_GRANT:
+          return typeof api.makeGrantGlobal === 'function' ? api.makeGrantGlobal({ ...item.grant, root }) : null;
+        case MENU_ACTIONS.MODE:
+          return typeof api.setWorkspaceMode === 'function' ? api.setWorkspaceMode(item.value) : null;
+        case MENU_ACTIONS.SANDBOX:
+          return typeof api.setWorkspaceSandbox === 'function' ? api.setWorkspaceSandbox(item.value, root) : null;
+        case MENU_ACTIONS.PHONE:
+          return typeof api.remote?.setReleased === 'function' ? api.remote.setReleased(root, item.value) : null;
+        case MENU_ACTIONS.ADD_SCOPE:
+          return typeof api.setWorkspaceScope === 'function'
+            ? api.setWorkspaceScope({ root, kind: item.kind, names: item.names, scope: item.scope })
+            : null;
+        case MENU_ACTIONS.ADD_FOLDER:
+          return typeof api.addReadFolder === 'function' ? api.addReadFolder({ scope: 'workspace', root, write: item.write === true }) : null;
+        default:
+          break;
+      }
       if (entry.menu.kind === ENVIRONMENT_MENU_KIND) {
         if (typeof api.removeEnvironmentVariable !== 'function') return null;
         return api.removeEnvironmentVariable({ scope: 'workspace', root, name: item.name });
@@ -493,9 +624,48 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
      * waiting for the change event, so the keyboard lands on the button of
      * the row as it is now.
      */
-    async function settle(id, focusHere) {
+    async function settle(id, focusHere, fallbacks = []) {
       await load();
-      if (focusHere && !unmounted) focusOn(menuButton(id));
+      if (!focusHere || unmounted) return;
+      focusOn(firstFocusable([id, ...fallbacks]));
+    }
+
+    /**
+     * The first of `ids` that can take the keyboard: a row's menu button, its
+     * way to the settings, an *Add …* button, an area's toggle.
+     */
+    function firstFocusable(ids) {
+      for (const key of ids) {
+        if (!key) continue;
+        const node = menuButton(key)
+          || rowNode(key)?.querySelector('.ws-row__open')
+          || page.querySelector(`[data-focus-key="${CSS.escape(key)}"]`);
+        if (node?.isConnected) return node;
+      }
+      return null;
+    }
+
+    /**
+     * Where the keyboard goes when row `id` is gone or has moved (#1583): the
+     * row it became, the next row of its group, the group's *Add …*, the area.
+     */
+    function fallbacksFor(id, item) {
+      const group = groupOf(id);
+      const rows = group?.rows || [];
+      const at = rows.findIndex((entry) => entry.id === id);
+      const next = at >= 0 ? rows[at + 1] || rows[at - 1] : null;
+      const moved = item?.action === MENU_ACTIONS.PROMOTE_GRANT ? promotedRowId(id) : null;
+      const area = model?.areas.find((candidate) => candidate.groups.includes(group));
+      return [moved, next?.id, group?.add ? `${ADD_MENU}${group.add.action}` : null, area ? `area:${area.id}` : null];
+    }
+
+    /** `host-here:x` is `host-everywhere:x` once it is in the base kit. */
+    function promotedRowId(id) {
+      const text = String(id);
+      for (const [here, everywhere] of [['host-here:', 'host-everywhere:'], ['read-here:', 'read-all:'], ['program-here:', 'program-everywhere:'], ['env-here:', 'env-everywhere:']]) {
+        if (text.startsWith(here)) return `${everywhere}${text.slice(here.length)}`;
+      }
+      return null;
     }
 
     async function choose(id, entry, item) {
@@ -511,6 +681,19 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         openEnvironment({ id, entry, root });
         return;
       }
+      if (item.action === MENU_ACTIONS.EDIT_PROGRAM) {
+        openProgram({ id, entry, root });
+        return;
+      }
+      if (item.action === MENU_ACTIONS.SETTINGS) {
+        // Where more of its kind is set up: the settings, above the dialog.
+        openSettings({
+          panel: item.link.panel,
+          ...(item.link.target ? { target: item.link.target } : {}),
+          ...(item.link.focus ? { focus: item.link.focus } : {}),
+        });
+        return;
+      }
       busyRow = id;
       menuButton(id)?.setAttribute('aria-disabled', 'true');
       let answer = null;
@@ -523,6 +706,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       busyRow = null;
       if (unmounted) return;
       menuButton(id)?.removeAttribute('aria-disabled');
+      // A system dialog the user cancelled changed nothing, and says nothing.
+      if (isCancelledResult(answer)) return;
       if (!answer?.ok) {
         noteRow(id, (answer && tMessage(answer.error)) || t('workspacePage.menu.failed'));
         return;
@@ -530,7 +715,9 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       const declined = Array.isArray(answer.notConfirmed) ? answer.notConfirmed : [];
       noteRow(id, declined.length > 0 ? t('workspacePage.menu.notConfirmed', { names: declined.join(', ') }) : '');
       const focusHere = holds(document.activeElement) || document.activeElement === document.body;
-      await settle(id, focusHere);
+      // From an *Add …* the keyboard goes to the row that was switched on.
+      const target = item.action === MENU_ACTIONS.ADD_SCOPE ? item.row : id;
+      await settle(target, focusHere, entry.add ? [id] : fallbacksFor(id, item));
     }
 
     /** *Use another interpreter here…* (#1582): a path for this workspace, checked by main. */
@@ -603,11 +790,54 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       });
     }
 
-    /** A group's *Add …* (#1560): what it opens, by its action. */
+    /**
+     * *Add program…* and *Edit…* (#1583): the program dialog of the
+     * settings (#408), for this workspace. Its own scope choice can still
+     * put the program in every workspace.
+     */
+    function openProgram({ id = null, entry = null, root }) {
+      if (!allowanceDialog || typeof allowanceDialog.open !== 'function') return;
+      const addKey = `${ADD_MENU}${ADD_ACTIONS.PROGRAM}`;
+      allowanceDialog.open({
+        entry: entry?.allowance || null,
+        entryRoot: entry ? root : null,
+        scope: 'workspace',
+        workspace: { root, label: model?.path || root },
+        onSaved: (result) => {
+          if (unmounted) return;
+          const path = result?.entry?.path;
+          const target = path ? (result?.root ? `program-here:${path}` : `program-everywhere:${path}`) : null;
+          settle(target, true, [id, addKey]).catch((err) => console.warn('[workspace page] could not be drawn:', err));
+        },
+      });
+    }
+
+    /** *Add host…* (#1583): one host for this workspace, confirmed natively by main. */
+    function openHost(root) {
+      if (dialog || typeof api.addSandboxHosts !== 'function') return;
+      const addKey = `${ADD_MENU}${ADD_ACTIONS.HOST}`;
+      dialog = openHostDialog({
+        workspaceName: model?.name || root,
+        save: (host) => api.addSandboxHosts({ hosts: [host], scope: 'workspace', root }),
+        onClose: ({ saved, host }) => {
+          dialog = null;
+          if (unmounted) return;
+          if (!saved) {
+            focusOn(menuButton(addKey));
+            return;
+          }
+          settle(`host-here:${host}`, true, [addKey]).catch((err) => console.warn('[workspace page] could not be drawn:', err));
+        },
+      });
+    }
+
+    /** A group's *Add …* without a menu (#1560, #1583): what it opens, by its action. */
     function onAdd(add) {
       const root = getRoot();
       if (!root) return;
       if (add.action === ADD_ACTIONS.ENVIRONMENT) openEnvironment({ root, addKey: `add:${add.action}` });
+      else if (add.action === ADD_ACTIONS.PROGRAM) openProgram({ root });
+      else if (add.action === ADD_ACTIONS.HOST) openHost(root);
     }
 
     function onDocumentClick(e) {
@@ -699,11 +929,29 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
           button.setAttribute('aria-label', gap.link.ariaLabel);
           button.title = gap.link.label;
           item.append(button);
+        } else if (gap.row) {
+          // What this workspace holds itself is changed on its row (#1583).
+          const button = el('button', 'btn-secondary ws-gap__action', t('workspacePage.missing.show'));
+          button.type = 'button';
+          button.dataset.focusKey = `gap-show:${gap.id}`;
+          button.setAttribute('aria-label', t('workspacePage.missing.show.label', { name: gap.row.name }));
+          button.addEventListener('click', () => showRow(gap.row));
+          item.append(button);
         }
         items.append(item);
       }
       section.append(items);
       return section;
+    }
+
+    /** Unfolds the row's area, scrolls the page to it and gives the keyboard to its menu (#1583). */
+    function showRow({ id, area }) {
+      expanded.add(area);
+      render();
+      const node = rowNode(id);
+      if (!node) return;
+      reveal(node, { block: 'start', smooth: true });
+      focusOn(menuButton(id) || node.querySelector('.ws-row__open'), { scroll: false });
     }
 
     function renderJumps(areas) {
@@ -793,15 +1041,40 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         nodes.push(el('p', 'ws-group__empty', group.empty));
       }
       if (group.add) {
+        const id = `${ADD_MENU}${group.add.action}`;
         const button = el('button', 'btn-secondary btn-compact ws-group__add');
         button.type = 'button';
-        button.dataset.focusKey = `add:${group.add.action}`;
+        button.dataset.focusKey = id;
         button.dataset.add = group.add.action;
         button.innerHTML = SVG(ICONS.plus, 14);
         button.append(el('span', '', group.add.label));
-        button.addEventListener('click', () => onAdd(group.add));
         const foot = el('div', 'ws-group__foot');
         foot.append(button);
+        if (group.add.menu) {
+          // A choice first (#1583): what to switch on here, or which kind of folder.
+          button.setAttribute('aria-haspopup', 'menu');
+          button.setAttribute('aria-expanded', 'false');
+          if (busyRow === id) button.setAttribute('aria-disabled', 'true');
+          button.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (button.getAttribute('aria-disabled') === 'true') return;
+            if (menuRow === id) closeMenu();
+            else openMenu(id);
+          });
+          button.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            if (button.getAttribute('aria-disabled') === 'true') return;
+            e.preventDefault();
+            openMenu(id);
+            if (e.key === 'ArrowUp') focusOn(menuItems(id).at(-1));
+          });
+          const note = el('p', 'ws-group__note', notes.get(id) || '');
+          note.setAttribute('role', 'status');
+          foot.append(note);
+        } else {
+          button.setAttribute('aria-haspopup', 'dialog');
+          button.addEventListener('click', () => onAdd(group.add));
+        }
         nodes.push(foot);
       }
       return nodes;
@@ -854,8 +1127,13 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         more.dataset.focusKey = `menu-btn:${entry.id}`;
         more.setAttribute('aria-haspopup', 'menu');
         more.setAttribute('aria-expanded', 'false');
-        more.setAttribute('aria-label', t('workspacePage.menu.button', { name: entry.name, scope: t(chip.key) }));
-        more.title = t('workspacePage.menu.label', { name: entry.name });
+        if (SCOPE_MENU_KINDS.has(entry.menu.kind)) {
+          more.setAttribute('aria-label', t('workspacePage.menu.button', { name: entry.name, scope: t(chip.key) }));
+        } else {
+          // A grant, a mode, the sandbox, the phone (#1583): what can be done with it.
+          more.setAttribute('aria-label', menuLabel(entry));
+        }
+        more.title = menuLabel(entry);
         if (busyRow === entry.id) more.setAttribute('aria-disabled', 'true');
         more.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -904,6 +1182,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         unmounted = true;
         clearTimeout(loadingTimer);
         dialog?.close();
+        allowanceDialog?.close?.();
         document.removeEventListener('click', onDocumentClick);
         for (const off of subscriptions) off();
       },

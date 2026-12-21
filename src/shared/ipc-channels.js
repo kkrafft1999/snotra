@@ -219,6 +219,8 @@ const REQUEST_CHANNELS = Object.freeze({
    */
   TOOL_PERMISSIONS_SET_ENVIRONMENT_VARIABLE: 'toolPermissions:setEnvironmentVariable',
   TOOL_PERMISSIONS_REMOVE_ENVIRONMENT_VARIABLE: 'toolPermissions:removeEnvironmentVariable',
+  // *Make available everywhere* for a workspace's host, folder, program or variable (#1583).
+  TOOL_PERMISSIONS_MAKE_GRANT_GLOBAL: 'toolPermissions:makeGrantGlobal',
   TOOL_PERMISSIONS_RESOLVE_PROGRAM: 'toolPermissions:resolveProgram',
   TOOL_PERMISSIONS_CHOOSE_ALLOWANCE_FOLDER: 'toolPermissions:chooseAllowanceFolder',
   /** Whether allowances' programs exist on this computer (#1579); reading only. */

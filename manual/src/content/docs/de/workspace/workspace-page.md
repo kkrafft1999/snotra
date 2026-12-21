@@ -1,13 +1,13 @@
 ---
 title: Sehen, was ein Arbeitsraum hat
-description: Die Raumseite listet alles, was Snotra im offenen Ordner nutzen kann — Daten, Werkzeuge, Wissen, Verbindungen und Arbeitsweise —, sagt, was fehlt, legt fest, was nur in diesem Arbeitsraum gilt, und führt zu der Einstellung, die den Rest ändert.
+description: Die Raumseite listet alles, was Snotra im offenen Ordner nutzen kann — Daten, Werkzeuge, Wissen, Verbindungen und Arbeitsweise —, sagt, was fehlt, fügt hinzu und entfernt, was nur in diesem Arbeitsraum gilt, macht es überall verfügbar und führt zu der Einstellung, die den Rest ändert.
 sidebar:
   order: 9
 ---
 
 [seit 1.41] Ein Arbeitsraum ist der offene Ordner mit allem, was Snotra darin nutzen darf. Die Raumseite zeigt das alles an einer Stelle. [seit 1.42] Sie öffnet sich als Dialog über dem Fenster, und die Datei, die du gerade angesehen hast, bleibt, wo sie war.
 
-![Die Raumseite des Demoprojekts in ihrem Dialog: in der Kopfzeile Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, darunter ein Chip je Bereich, dann die Bereiche Daten und Werkzeuge. Werkzeuge ist aufgeklappt: die eingebauten Gruppen Lesen & Suchen, Schreiben, Ausführen, Web und Weitere als Überall markiert, die Gruppe Bilder als Hier aus und aus; jede Gruppenzeile hat am Ende einen ⋯-Knopf und einen Pfeil. Unten der Knopf Schließen.](screenshots/workspace-page.webp)
+![Die Raumseite des Demoprojekts in ihrem Dialog: in der Kopfzeile Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, mit dem Knopf Zeigen; darunter ein Chip je Bereich, dann die Bereiche Daten und Werkzeuge. Werkzeuge ist aufgeklappt: die eingebauten Gruppen Lesen & Suchen, Schreiben, Ausführen, Web und Weitere als Überall markiert, die Gruppe Bilder als Hier aus und aus; jede Gruppenzeile hat am Ende einen ⋯-Knopf und einen Pfeil. Unten der Knopf Schließen.](screenshots/workspace-page.webp)
 
 ## Was du brauchst
 
@@ -18,9 +18,9 @@ Einen offenen Ordner. Ohne ihn gibt es keinen Arbeitsraum, und weder der Menüei
 1. Öffne die Seite auf einem von zwei Wegen:
    - Klick oben im Dateibaum auf den Namen des Ordners und wähle *Raumseite*.
    - Klick im Eingabefeld des Chats auf die Pille mit dem Namen des Ordners, neben Modell und Modus.
-2. Lies zuerst oben. Dort steht eine Zeile für alles, was eingerichtet ist, aber nicht funktioniert — ein Programm mit mehr Spielraum, das auf diesem Computer nicht mehr installiert ist, ein MCP-Server, der nicht erreichbar war. *Einstellung öffnen* führt dorthin, wo du es behebst. Fehlt nichts, sagt die Seite das.
+2. Lies zuerst oben. Dort steht eine Zeile für alles, was eingerichtet ist, aber nicht funktioniert — ein Programm mit mehr Spielraum, das auf diesem Computer nicht mehr installiert ist, ein MCP-Server, der nicht erreichbar war. *Einstellung öffnen* führt dorthin, wo du es behebst; [seit 1.42] bei etwas, das dieser Arbeitsraum selbst hält, klappt *Zeigen* seinen Bereich auf und springt zu seiner Zeile. Fehlt nichts, sagt die Seite das.
 3. Klick auf die Überschrift eines Bereichs, um ihn aufzuklappen, oder auf den Chip mit seinem Namen, um ihn aufzuklappen und hinzuspringen. *Werkzeuge* ist zu Beginn aufgeklappt; zugeklappt fasst sich jeder Bereich in einer Zeile zusammen.
-4. Um eine Zeile zu ändern, klick auf den Pfeil an ihrem Ende: Er öffnet die Einstellungsseite, die sie ändert, am richtigen Abschnitt, über der Seite. Schließt du die Einstellungen, zeigt die Seite, was du geändert hast.
+4. Um eine Zeile zu ändern, klick auf ⋯ an ihrem Ende. Eine Zeile, die in den Einstellungen geändert wird, hat einen Pfeil: Er öffnet die Einstellungsseite, die sie ändert, am richtigen Abschnitt, über der Seite. Schließt du die Einstellungen, zeigt die Seite, was du geändert hast.
 5. Schließ die Seite mit *Schließen*, mit `Esc` oder mit × oben rechts. Die Tastatur kehrt dorthin zurück, wo du sie geöffnet hast.
 
 ## Festlegen, was nur in diesem Arbeitsraum gilt
@@ -44,7 +44,45 @@ Eine Gruppenzeile gilt für alle Tools ihrer Gruppe. *Hier aus* lässt jedes Too
 
 Das Lesen der Chats anderer Arbeitsräume ist in der Grundausstattung aus [seit 1.41]. Soll das Modell sie von diesem Arbeitsraum aus lesen, wähl in der Zeile *Chats anderer Arbeitsräume lesen* den Punkt *Nur hier an*; jeder andere Arbeitsraum bleibt zu.
 
-Was bleibt, wo es ist: Die Programme mit mehr Spielraum, die Hosts und die Ordner haben in den Einstellungen ihre eigene Wahl *dieser Arbeitsraum* / *alle Arbeitsräume*, und die Skills im Ordner gehören ohnehin zu ihm. Ihre Zeilen haben nur den Pfeil.
+[seit 1.42] Die Ordner, Programme und Hosts, die du für diesen Arbeitsraum erlaubt hast, seine Umgebungsvariablen und die Skills im Ordner haben ebenfalls ein ⋯-Menü: siehe die nächsten beiden Abschnitte. Was für jeden Arbeitsraum gilt, behält seinen Pfeil zu den Einstellungen.
+
+## Etwas zu diesem Arbeitsraum hinzufügen
+
+[seit 1.42] Jede Gruppe auf der Seite endet mit einem Knopf, der etwas zu ihr hinzufügt, nur für diesen Arbeitsraum. Eine leere Gruppe zeigt den Knopf trotzdem, unter einer Zeile, die sagt, was fehlt.
+
+| Knopf | Wo | Was er hinzufügt |
+| --- | --- | --- |
+| *Ordner hinzufügen …* | *Daten*, unter *Außerhalb dieses Ordners* | Wähl *Ordner zum Lesen …* oder *Ordner zum Schreiben …* und dann den Ordner im Dialog des Systems. Snotra liest darin — oder liest und ändert Dateien darin —, ohne zu fragen. |
+| *Werkzeug hinzufügen …* | *Werkzeuge*, unter den eingebauten Gruppen | Listet die Gruppen, die hier aus sind, und schaltet die gewählte für diesen Arbeitsraum an. |
+| *MCP-Server hinzufügen …* | *Werkzeuge*, unter *MCP-Server* | Dasselbe für die Server, die in den Einstellungen eingerichtet sind. |
+| *Programm hinzufügen …* | *Werkzeuge*, unter *Programme mit mehr Spielraum* | Öffnet den Programmdialog der [Sandbox](../../safety/sandbox/), eingestellt auf diesen Arbeitsraum. |
+| *Variable hinzufügen …* | *Werkzeuge*, unter *Umgebungsvariablen* | Siehe [Umgebungsvariablen für diesen Arbeitsraum setzen](#umgebungsvariablen-für-diesen-arbeitsraum-setzen). |
+| *Skill hinzufügen …* | *Wissen*, unter *Skills* | Listet deine eigenen und die System-Skills, die hier aus sind, und schaltet den gewählten an. |
+| *Host hinzufügen …* | *Verbindungen*, unter *Hosts, die Befehle erreichen* | Gib einen Host ein, etwa `api.example.com`. Befehle und Python erreichen ihn hier ohne Rückfrage; jeder andere Arbeitsraum fragt weiter. |
+
+![Das Menü von Werkzeug hinzufügen … offen unter den eingebauten Tool-Gruppen und dem Python-Interpreter, die Tastatur auf dem ersten Eintrag: Lesen & Suchen und Ausführen, je Schalte die Werkzeuge der Gruppe, die aus sind, nur für diesen Arbeitsraum an; Bilder, Schalte es wieder an, wie in jedem anderen Arbeitsraum; abgesetzt darunter Werkzeuge einrichten …, Schlüssel für Websuche und Bilder und der Python-Interpreter, in den Einstellungen. Jeder Eintrag trägt das Zeichen seiner Zeile.](screenshots/workspace-add-menu.webp)
+
+Die Menüs von *Werkzeug hinzufügen …*, *MCP-Server hinzufügen …* und *Skill hinzufügen …* enden mit einem Weg in die Einstellungen — *Werkzeuge einrichten …*, *Neuen Server einrichten …*, *Skills verwalten …*. Einen MCP-Server richtest du dort einmal ein; danach schaltest du ihn hier an. Ist von einer Art schon alles an, bietet das Menü nur diesen Weg.
+
+Programme und Hosts stehen nur da, wo Befehle in einer Sandbox laufen. Ohne sie gibt es nichts, dem man mehr Spielraum geben könnte.
+
+## Etwas entfernen oder überall verfügbar machen
+
+[seit 1.42] Klick auf ⋯ in einer Zeile dieses Arbeitsraums — ein Ordner, ein Programm, ein Host, eine Variable — und wähl:
+
+- ***Entfernen*** — es gehört nicht mehr zu diesem Arbeitsraum. Bei einem Ordner oder Host wird wieder gefragt, ein Programm läuft wieder wie jedes andere in der Sandbox.
+- ***Überall verfügbar machen*** — es wandert in die Grundausstattung, und jeder Arbeitsraum bekommt es. Bestätige im Dialog des Systems, der nennt, was wandert. Dieser Arbeitsraum behält es, jetzt mit *Überall* markiert.
+- ***Bearbeiten …*** — bei einem Programm und einer Variable: derselbe Dialog, der sie hinzugefügt hat.
+
+![Das ⋯-Menü des Programms git, markiert mit Nur hier und bereit: Bearbeiten …, Hosts, Ordner, Schlüssel und Variablen ändern; Entfernen, Das Programm läuft wieder wie jedes andere in der Sandbox; und Überall verfügbar machen, In die Grundausstattung übernehmen: Jeder Arbeitsraum bekommt es. Bestätigt im Systemdialog. Die Tastatur steht auf dem letzten. Unter der Zeile curl, Überall, und der Knopf Programm hinzufügen ….](screenshots/workspace-promote.webp)
+
+*Überall verfügbar machen* gibt es auch für das, was du *Nur hier an* geschaltet hast:
+
+- Eine Tool-Gruppe, ein MCP-Server oder ein Skill wird in der Grundausstattung angeschaltet. Shell-Befehle oder Python für jeden Arbeitsraum einzuschalten, bestätigst du zuerst im Dialog des Systems; lehnst du ab, bleibt die Zeile *Nur hier*.
+- Ein Skill im Ordner wandert nach `~/.snotra/skills`, wo jeder Arbeitsraum ihn findet. Der Ordner hat ihn danach nicht mehr.
+- Eine Variable, die eine für alle Arbeitsräume ersetzt, tritt an deren Stelle: Jeder Arbeitsraum beginnt dann mit diesem Wert.
+
+Etwas in die Grundausstattung zu übernehmen, braucht verschlüsselten Speicher, wie jede Berechtigung. Ohne ihn sagt die Zeile das, und nichts wandert.
 
 ## Hier einen anderen Python-Interpreter nutzen
 
@@ -88,6 +126,13 @@ Ein neuer Chat in diesem Arbeitsraum beginnt jetzt damit; ein Modell, das du im 
 
 Mit der Tastatur: `Tab` bis ⋯, `Enter` oder `↓` öffnet das Menü, die Pfeiltasten, `Pos1` und `Ende` bewegen dich darin, `Enter` wählt aus, `Esc` schließt es und führt zurück zum Knopf.
 
+## Die Arbeitsweise hier festlegen
+
+[seit 1.42] *Arbeitsweise* hält, womit dieser Arbeitsraum beginnt. Jede Zeile hat ein ⋯-Menü:
+
+- ***Standardmodus*** — der [Modus](../../safety/choose-a-mode/), in dem neue Chats hier beginnen. Wähl einen; das Menü hakt den gesetzten ab. *Auto* fragt vorher im Dialog des Systems.
+- ***Sandbox*** — *Hier ausschalten …* lässt Befehle und Python in diesem Arbeitsraum nach dem Dialog des Systems mit deinen vollen Rechten laufen; *Hier einschalten* schottet sie wieder ab.
+
 ## Was passiert
 
 Die Seite zeigt fünf Bereiche:
@@ -109,13 +154,15 @@ Jede Zeile sagt, wo sie gilt und in welchem Zustand sie ist:
 
 Das Ordner-Menü oben im Dateibaum zählt dieselben Zeilen oben für jeden Ordner, den du geöffnet hast: *bereit*, wenn es keine gibt, *1 fehlt*, wenn es eine gibt — siehe [Einen Ordner öffnen](../../getting-started/open-a-folder/).
 
-Abgesehen vom ⋯-Menü und *Variable hinzufügen …* zeigt die Seite nur. Sie liest die Einstellungen neu, wenn du den Ordner wechselst, wenn sich eine Berechtigung oder ein Skill ändert und wenn du die Sprache umstellst. [seit 1.42] Solange sie offen ist, warten Chat und Dateien dahinter; Name und Pfad des Ordners bleiben oben im Dialog stehen, während du die Seite scrollst.
+[seit 1.42] Alles, was du auf der Seite änderst, gilt für diesen Arbeitsraum, außer du wählst *Überall verfügbar machen*. Sie liest die Einstellungen neu, wenn du den Ordner wechselst, wenn sich eine Berechtigung oder ein Skill ändert und wenn du die Sprache umstellst. [seit 1.42] Solange sie offen ist, warten Chat und Dateien dahinter; Name und Pfad des Ordners bleiben oben im Dialog stehen, während du die Seite scrollst.
 
 ## Wenn es nicht klappt
 
 - **Im Menü steht keine *Raumseite*.** Es ist kein Ordner offen. Öffne zuerst einen.
 - **Ein Programm steht auf *nicht installiert*, obwohl es da ist.** Die Freigabe nennt das Programm über seine Datei. Wurde es an anderer Stelle neu installiert — ein anderes Homebrew-Präfix, ein neuer Versionsordner —, erlaube es unter *Einstellungen › Tools › Sicherheit* noch einmal.
-- **Eine Zeile hat kein ⋯.** Nur eingebaute Tool-Gruppen, MCP-Server, deine eigenen und die System-Skills, Regeln, Gedächtnis und `AGENTS.md` des Ordners, das Lesen der Chats anderer Arbeitsräume, der Python-Interpreter, das Standardmodell und die eigenen Umgebungsvariablen dieses Arbeitsraums können je Arbeitsraum anders sein. Eine Variable mit *Überall* änderst du unter *Einstellungen › Tools › Sicherheit*. Für ein Programm, einen Host oder einen Ordner wählst du *Dieser Arbeitsraum*, wo du es in den Einstellungen erlaubst; eine einzelne Regeldatei schaltest du unter *Einstellungen › Wissen › Regeln*.
+- **Eine Zeile hat kein ⋯.** Sie gilt für jeden Arbeitsraum: Ein Programm, ein Host, ein Ordner oder eine Variable mit *Überall* änderst du unter *Einstellungen › Tools › Sicherheit*, eine einzelne Regeldatei unter *Einstellungen › Wissen › Regeln*. Ein Skill, der sich nicht lesen lässt, hat nichts zu schalten.
+- **Es gibt kein *Programm hinzufügen …* oder *Host hinzufügen …*.** Befehle laufen auf diesem Computer nicht in einer Sandbox, oder noch nicht: siehe [die Sandbox](../../safety/sandbox/).
+- **Die Zeile sagt, dass verschlüsselter Speicher nötig ist.** *Überall verfügbar machen* speichert eine Berechtigung, und dieser Computer kann sie gerade nicht verschlüsseln. Siehe [Schlüsselbund-Fragen und verschlüsselter Speicher](../../troubleshooting/keychain-and-storage/).
 - **Die Python-Zeile sagt *nicht gefunden*, nachdem du hier einen Interpreter gesetzt hast.** Der Pfad startet nicht. Prüf ihn im Terminal — `./.venv/bin/python` aus dem Ordner heraus — oder wähl *Interpreter hier ändern …* und korrigier ihn.
 - **Das Modell will die Chats anderer Arbeitsräume lesen und bekommt zu hören, dass das ausgeschaltet ist.** Das Lesen ist aus, solange dieser Arbeitsraum in der Zeile *Chats anderer Arbeitsräume lesen* nicht *Nur hier an* hat oder du es nicht unter *Einstellungen › Tools › Autonomie* für alle Arbeitsräume eingeschaltet hast.
 - **Die Zeile sagt *Für … hat sich nichts geändert: Das Einschalten wurde nicht bestätigt*.** Du hast den Dialog für Shell-Befehle oder Python abgelehnt. Wähl noch einmal *Nur hier an* und bestätige ihn.

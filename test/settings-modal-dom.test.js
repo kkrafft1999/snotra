@@ -2271,7 +2271,8 @@ test('a language change does not fetch a tool catalogue nothing redraws (CR-B14-
   await flush();
 
   assert.equal(fetched, before);
-  assert.deepEqual(Object.keys(modal).sort(), ['closeSettingsModal', 'openSettingsModal'],
+  // The program dialog is shared with the workspace page since #1583.
+  assert.deepEqual(Object.keys(modal).sort(), ['closeSettingsModal', 'openSettingsModal', 'programAllowanceDialog'],
     'nothing unused is handed out');
 });
 

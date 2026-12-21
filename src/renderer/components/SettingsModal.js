@@ -3326,5 +3326,6 @@ export function initSettingsModal(deps) {
     }
   });
 
-  return { openSettingsModal, closeSettingsModal };
+  // The program dialog is shared with the workspace page (#1583).
+  return { openSettingsModal, closeSettingsModal, programAllowanceDialog };
 }

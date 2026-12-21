@@ -592,6 +592,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Environment variables for every run (#1560): `{ scope, root, name, value, previousName }`.
   setEnvironmentVariable: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_ENVIRONMENT_VARIABLE, payload),
   removeEnvironmentVariable: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REMOVE_ENVIRONMENT_VARIABLE, payload),
+  // `{ kind: 'host'|'folder'|'program'|'environment', root, key }`: one workspace's grant into the base kit (#1583).
+  makeGrantGlobal: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_MAKE_GRANT_GLOBAL, payload),
   // Settings › Tools › Security (#1119).
   getSandboxOverview: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW),
   addSandboxHosts: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ADD_HOSTS, payload),
