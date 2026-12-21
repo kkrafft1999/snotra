@@ -19,9 +19,11 @@ async function setup(t) {
   const home = path.join(base, 'home');
   const root = path.join(home, 'projects', 'garden-planner');
   await fs.mkdir(root, { recursive: true });
-  const writer = createSetupListWriter({ fs, path, crypto, homeDir: home });
+  /** @type {any[]} */
+  const written = [];
+  const writer = createSetupListWriter({ fs, path, crypto, homeDir: home, onWritten: (write) => written.push(write) });
   const file = path.join(root, '.agents', 'workspace.json');
-  return { base, home, root, writer, file };
+  return { base, home, root, writer, file, written };
 }
 
 const read = async (file) => JSON.parse(await fs.readFile(file, 'utf8'));
@@ -77,6 +79,20 @@ test('an existing list keeps every key and reason, and gains only what is new', 
     { program: 'glab', hosts: ['gitlab.example.com'] },
   ]);
   assert.deepEqual(after.needs.folders, [{ path: '../garden-photos', reason: 'Photos of the beds', access: 'write' }]);
+});
+
+test('every write is told with what the file held before, for the check after a command', async (t) => {
+  const { root, writer, file, written } = await setup(t);
+  await writer.add(root, { hosts: ['api.open-meteo.com'] });
+  const first = await fs.readFile(file, 'utf8');
+  await writer.add(root, { hosts: ['tiles.example.com'] });
+  assert.deepEqual(written, [
+    { workspaceRoot: root, path: '.agents/workspace.json', from: null, to: first },
+    { workspaceRoot: root, path: '.agents/workspace.json', from: first, to: await fs.readFile(file, 'utf8') },
+  ]);
+  await fs.writeFile(file, '{ broken');
+  await writer.add(root, { hosts: ['x.example.com'] });
+  assert.equal(written.length, 2, 'nothing written, nothing told');
 });
 
 test('a list without an id gets one right after its version', async (t) => {

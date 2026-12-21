@@ -825,7 +825,7 @@ function createCore({
     platformCapabilities,
     homeDir: os.homedir(),
     outsideAccess,
-    setupList: createSetupListSources({ fs, path, crypto, chatConfiguration, workspaceScopes, toolRegistry }), // a workspace's setup list (#1584)
+    setupList: createSetupListSources({ fs, path, crypto, chatConfiguration, workspaceScopes, toolRegistry, knowledgeFiles: knowledge.knowledgeFiles }), // a workspace's setup list (#1584)
   });
 
   // Pairing a phone as the mobile remote (#1114), and the channel to it (#1192).

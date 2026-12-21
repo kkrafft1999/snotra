@@ -191,7 +191,31 @@ function createKnowledgeFilesAdapter({ fs, path, homeDir = null, journal = null 
     return out.join('\n');
   }
 
+  /**
+   * What Snotra itself wrote into a file of a folder while a command ran
+   * (#1584): the setup list, when the user ticked *Also add to the setup
+   * list* on that command's card. Keyed by folder and path; the last few.
+   * @type {Map<string, { from: string|undefined, to: string }>}
+   */
+  const ownWrites = new Map();
+  const OWN_WRITES = 16;
+
   return {
+    /**
+     * Notes a write of Snotra's own, so that the comparison after the
+     * command does not take it for the command's. Only the exact step from
+     * `from` to `to` is skipped: a file the command changed before is still
+     * shown, with Snotra's addition in the diff.
+     *
+     * @param {{ workspaceRoot: string, path: string, from: string|null, to: string }} write
+     */
+    noteOwnWrite({ workspaceRoot, path: rel, from, to }) {
+      const key = `${workspaceRoot}\n${rel}`;
+      ownWrites.delete(key);
+      ownWrites.set(key, { from: from ?? undefined, to });
+      while (ownWrites.size > OWN_WRITES) ownWrites.delete(/** @type {string} */ (ownWrites.keys().next().value));
+    },
+
     async snapshot({ workspaceRoot }) {
       /** @type {Map<string, string>} */
       const files = new Map();
@@ -244,6 +268,13 @@ function createKnowledgeFilesAdapter({ fs, path, homeDir = null, journal = null 
         const a = before.files.get(rel);
         const b = after.files.get(rel);
         if (a === b) continue;
+        // Snotra's own write while the command ran, and nothing else (#1584).
+        const key = `${before.root}\n${rel}`;
+        const own = ownWrites.get(key);
+        if (own && own.from === a && own.to === b) {
+          ownWrites.delete(key);
+          continue;
+        }
         // A file only one incomplete snapshot holds may just have been left out.
         if (a === undefined && !before.complete) continue;
         if (b === undefined && !after.complete) continue;

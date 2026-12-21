@@ -19,8 +19,10 @@ const { createSetupListWriter } = require('../services/workspace-setup-list-writ
  * @param {{ describe: (input: { workspaceRoot: string }) => Promise<unknown> }} deps.chatConfiguration
  * @param {{ setScope: (request: unknown) => Promise<unknown> }} deps.workspaceScopes
  * @param {{ describeOffers: (options: object) => Array<{ name: string }> }} deps.toolRegistry
+ * @param {{ noteOwnWrite?: (write: { workspaceRoot: string, path: string, from: string|null, to: string }) => void }|null} [deps.knowledgeFiles]
+ *   told of a write to the list, so the check after a command does not take it for the command's
  */
-function createSetupListSources({ fs, path, crypto, chatConfiguration, workspaceScopes, toolRegistry }) {
+function createSetupListSources({ fs, path, crypto, chatConfiguration, workspaceScopes, toolRegistry, knowledgeFiles = null }) {
   return {
     files: createSetupListFiles({ fs, path, crypto }),
     /** @param {string} root */
@@ -28,7 +30,13 @@ function createSetupListSources({ fs, path, crypto, chatConfiguration, workspace
     /** @param {unknown} request */
     setWorkspaceScope: (request) => workspaceScopes.setScope(request),
     knownToolNames: () => toolRegistry.describeOffers({}).map((tool) => tool.name),
-    writer: createSetupListWriter({ fs, path, crypto, homeDir: os.homedir() }),
+    writer: createSetupListWriter({
+      fs,
+      path,
+      crypto,
+      homeDir: os.homedir(),
+      onWritten: (write) => knowledgeFiles?.noteOwnWrite?.(write),
+    }),
     fs,
     path,
   };

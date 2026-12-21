@@ -2071,7 +2071,10 @@ download — so it is input from whoever wrote it, not a grant.
   over a list it cannot read. It names a program by its name and hosts only —
   no path, folders, script or credentials. The author's record is updated
   without a receipt, since it loosens nothing: it marks as seen only the
-  keys the write added.
+  keys the write added. A write while a command waits on its card is told to
+  the knowledge check (#1319), which skips exactly that step from the old
+  content to the new; a list the command had changed before is still shown
+  on the *Keep* / *Reset* card, with the addition in the diff.
 - **Tests.** `test/workspace-setup-list.test.js` checks that a cloned list
   grants nothing until accepted, that no list switches the sandbox off,
   chooses Auto or opens phone access, and that a list changed between review

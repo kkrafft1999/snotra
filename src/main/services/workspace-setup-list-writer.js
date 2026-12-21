@@ -65,8 +65,11 @@ function keysOf(parsed) {
  * @param {typeof import('path')} deps.path
  * @param {{ createHash: Function, randomBytes: (size: number) => Buffer }} deps.crypto
  * @param {string} [deps.homeDir]
+ * @param {(write: { workspaceRoot: string, path: string, from: string|null, to: string }) => void} [deps.onWritten]
+ *   told of every write, so the check after a command (#1319) does not take
+ *   the user's own addition for the command's
  */
-function createSetupListWriter({ fs, path, crypto, homeDir = '' }) {
+function createSetupListWriter({ fs, path, crypto, homeDir = '', onWritten = () => {} }) {
   const home = typeof homeDir === 'string' && homeDir ? path.resolve(homeDir) : '';
   /** @param {string} key @param {Record<string, unknown>} [params] */
   const fail = (key, params) => ({ ok: /** @type {const} */ (false), error: createMessage(key, params) });
@@ -113,6 +116,7 @@ function createSetupListWriter({ fs, path, crypto, homeDir = '' }) {
     if (!real) {
       return {
         file,
+        text: null,
         before: null,
         data: { version: SETUP_LIST_VERSION, name: path.basename(root), needs: {} },
       };
@@ -132,7 +136,7 @@ function createSetupListWriter({ fs, path, crypto, homeDir = '' }) {
     const before = parseSetupList(text);
     if (!before.ok) return { error: fail('setupList.error.broken') };
     // The list is valid, so it is a JSON object; it is kept key for key.
-    return { file: real, before, data: JSON.parse(text) };
+    return { file: real, text, before, data: JSON.parse(text) };
   }
 
   /**
@@ -193,6 +197,7 @@ function createSetupListWriter({ fs, path, crypto, homeDir = '' }) {
       console.warn('[setup list] could not be written:', /** @type {Error} */ (error)?.message ?? error);
       return fail('setupList.error.unwritable');
     }
+    onWritten({ workspaceRoot: root, path: SETUP_LIST_PATH, from: state.text, to: text });
     const seen = new Set(keysOf(before));
     return {
       ok: true,
