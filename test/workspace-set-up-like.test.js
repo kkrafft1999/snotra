@@ -26,7 +26,8 @@ const NEW = path.resolve('/work/proposal-new');
 const OLD = path.resolve('/work/proposal-old');
 const GONE = path.resolve('/work/gone');
 const SHARED = path.resolve('/work/shared');
-const GLAB = path.resolve('/opt/bin/glab');
+// Allowances name programs by POSIX paths only: without a sandbox, Windows has none.
+const GLAB = '/opt/bin/glab';
 
 async function setup(t, { decline = false, notConfirmed = [], script = false } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-like-'));
@@ -63,8 +64,8 @@ async function setup(t, { decline = false, notConfirmed = [], script = false } =
 
   if (script) {
     const entry = normalizeProgramAllowance({
-      path: path.resolve('/work/tools/run.py'), domains: ['api.example.com'], writePaths: [], readPaths: [], trustd: false, credentials: [], variables: [],
-      script: { interpreter: path.resolve('/usr/bin/python3'), sha256: 'c'.repeat(64) },
+      path: '/work/tools/run.py', domains: ['api.example.com'], writePaths: [], readPaths: [], trustd: false, credentials: [], variables: [],
+      script: { interpreter: '/usr/bin/python3', sha256: 'c'.repeat(64) },
     });
     ok(await store.setProgramAllowance(entry, {
       root: OLD, confirmation: issue(CONFIRMATION_ACTIONS.PROGRAM_ALLOWANCE, programAllowanceSubject(entry.path, OLD)),
