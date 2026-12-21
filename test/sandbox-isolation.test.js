@@ -167,6 +167,45 @@ test('a run writes inside the workspace, and nowhere outside it', async (t) => {
   assert.match(outside.stderr, /<sandbox_blocked>[^]*write outside the workspace[^]*<\/sandbox_blocked>/);
 });
 
+test('a refusal reaches the run even when the log falls seconds behind (#1633)', async (t) => {
+  if (process.platform !== 'darwin') {
+    t.skip('Seatbelt only');
+    return;
+  }
+  const ctx = await ready(t);
+  if (!ctx) return;
+  // The runtime's `log stream`, a child of this process. Stopped, it stands
+  // for one a loaded machine does not get to run: the refusal is reported
+  // while it stands still and handed over once it runs again — 3 s later,
+  // past the 2 s a run used to wait. No card came then (#1633).
+  const pgrep = childProcess.spawnSync('/usr/bin/pgrep', ['-P', String(process.pid), '-x', 'log'], { encoding: 'utf8' });
+  const pids = pgrep.stdout.trim().split('\n').filter(Boolean).map(Number);
+  assert.equal(pids.length, 1, `the runtime's log stream: ${pgrep.stdout}${pgrep.stderr}`);
+  const target = path.join(ctx.outside, 'late.txt');
+  let stopped = true;
+  const resume = () => {
+    if (!stopped) return;
+    stopped = false;
+    process.kill(pids[0], 'SIGCONT');
+  };
+  process.kill(pids[0], 'SIGSTOP');
+  const timer = setTimeout(resume, 3_000);
+  try {
+    const started = Date.now();
+    const result = await run(ctx, `echo late > '${target}'`);
+    const took = Date.now() - started;
+    assert.notEqual(result.exitCode, 0);
+    assert.equal(existsSync(target), false);
+    const write = result.sandboxBlocked?.entries.find((e) => e.kind === 'write');
+    assert.ok(write, `no write listed after ${took} ms: ${JSON.stringify(result.sandboxBlocked)}; ${said(result)}`);
+    assert.equal(write.target, path.join(await fs.realpath(ctx.outside), 'late.txt'));
+    assert.ok(took >= 2_500, `the run waited for the log to run again, not ${took} ms`);
+  } finally {
+    clearTimeout(timer);
+    resume();
+  }
+});
+
 test('a helper script with an allowance and its folder cannot be rewritten by a run (#1418)', async (t) => {
   const ctx = await ready(t);
   if (!ctx) return;

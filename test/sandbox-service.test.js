@@ -25,6 +25,7 @@ const {
   sshRelayExports,
   sshReadPaths,
   SANDBOX_REASONS,
+  MONITOR_CHECK_KEY,
 } = require('../src/main/services/sandbox-service');
 const { normalizeDomains, suggestDomains, resolveNetworkDomains } = require('../src/shared/runtime/sandbox-domains');
 const { removeTempDir } = require('./helpers/temp-dir');
@@ -36,8 +37,8 @@ const posixOnly = { skip: process.platform === 'win32' ? 'needs /bin/sh' : false
  * default the "sandbox" lets the allowed write through and refuses the one
  * outside, like the real thing.
  */
-function fakeRuntime({ errors = [], wrap, initialize, proxyPort, store } = {}) {
-  const calls = { updateConfig: [], wrap: [], cleanup: 0, reset: 0, initialize: 0, monitor: [] };
+function fakeRuntime({ errors = [], wrap, initialize, proxyPort, store, monitor } = {}) {
+  const calls = { updateConfig: [], wrap: [], cleanup: 0, reset: 0, initialize: 0, monitor: [], checks: [] };
   const runtime = {
     SandboxManager: {
       checkDependencies: () => ({ errors, warnings: [] }),
@@ -49,6 +50,15 @@ function fakeRuntime({ errors = [], wrap, initialize, proxyPort, store } = {}) {
       ...(store ? { getSandboxViolationStore: () => store } : {}),
       updateConfig(config) { calls.updateConfig.push(config); },
       async wrapWithSandbox(command, shell, custom, signal, options) {
+        // The macOS monitor's own check (#1633): Seatbelt refuses its write,
+        // and the refusal comes through the pretended `log stream` — at once
+        // unless the test hands in a `monitor` of its own.
+        if (String(options?.commandId ?? '').startsWith(MONITOR_CHECK_KEY)) {
+          calls.checks.push({ command, custom, options });
+          const deliver = monitor ?? ((key, line) => store?.add(key, line));
+          deliver(options.commandId, 'sh(1) deny(1) file-write-create /tmp/snotra-monitor-check-1');
+          return 'exit 1';
+        }
         calls.wrap.push({ command, shell, options });
         if (wrap) return wrap(command);
         return command.includes('/outside/') ? 'exit 1' : command;
@@ -958,6 +968,133 @@ test('lines that are no refusal do not end the wait for one (#906)', posixOnly, 
   setTimeout(() => store.add('shell-9', 'zsh(1) deny(1) file-write-create /home/u/Library/Caches/x'), 250);
   const blocked = await prepared.blocked({ failed: true, output: 'zsh:1: operation not permitted: /home/u/Library/Caches/x' });
   assert.deepEqual(blocked?.entries.map((e) => e.target), ['/home/u/Library/Caches/x']);
+});
+
+/**
+ * A pretended `log stream` that has fallen behind (#1633): it hands over
+ * every refusal `lagMs` after the kernel reported it, and in that order.
+ */
+function laggingMonitor(store, lagMs) {
+  let last = 0;
+  return (key, line) => {
+    const at = Math.max(Date.now() + lagMs, last);
+    last = at;
+    setTimeout(() => store.add(key, line), at - Date.now());
+  };
+}
+
+/** A run on macOS whose monitor is `monitor(store)`; nothing is checked until `blocked()`. */
+async function preparedOnMac(deps = {}, monitor = null) {
+  const store = fakeViolationStore();
+  const send = monitor ? monitor(store) : (key, line) => store.add(key, line);
+  const { service, calls } = makeService({
+    fake: { store, monitor: send },
+    deps: {
+      platform: 'darwin',
+      violationSettleMs: 20,
+      os: { ...os, homedir: () => '/home/u' },
+      readPythonCommand: async () => '/nonexistent/python',
+      ...deps,
+    },
+  });
+  const described = await service.detect();
+  const next = (commandId = 'shell-9') => service.prepare({
+    command: 'echo x > ~/Library/Caches/x', workspaceRoot: '/home/u/project', runTmp: '/tmp/snotra-sh-9', commandId,
+  });
+  return { store, send, prepared: await next(), next, calls, described };
+}
+
+test('a refusal the monitor hands over after the fixed wait still reaches the run (#1633)', posixOnly, async () => {
+  // The stream is 600 ms behind, past twenty settle times (400 ms). Before
+  // #1633 the run gave up at 400 ms, and the card never came.
+  const { send, prepared, calls } = await preparedOnMac({}, (store) => laggingMonitor(store, 600));
+  const atDetection = calls.checks.length;
+  send('shell-9', 'bash(1) deny(1) file-write-create /home/u/Library/Caches/x');
+  const started = Date.now();
+  const blocked = await prepared.blocked({ failed: true, output: 'bash: /home/u/Library/Caches/x: Operation not permitted' });
+  const waited = Date.now() - started;
+  assert.deepEqual(blocked?.entries.map((e) => e.target), ['/home/u/Library/Caches/x']);
+  assert.ok(waited >= 550 && waited < 2_000, `waited ${waited} ms`);
+  assert.ok(calls.checks.length > atDetection, 'the monitor was checked behind the run');
+});
+
+test('a refused permission the sandbox did not refuse ends with the monitor\'s check, not after a fixed wait (#1633)', posixOnly, async () => {
+  // `cat /etc/sudoers` says "Permission denied" by itself; no line is coming.
+  const { prepared } = await preparedOnMac({ violationSettleMs: 50 });
+  const started = Date.now();
+  assert.equal(await prepared.blocked({ failed: true, output: 'cat: /etc/sudoers: Permission denied' }), null);
+  const waited = Date.now() - started;
+  assert.ok(waited < 500, `waited ${waited} ms, twenty settle times would be 1000`);
+});
+
+test('a run whose refusal has come already makes no check (#1633)', posixOnly, async () => {
+  const { send, prepared, calls } = await preparedOnMac();
+  send('shell-9', 'bash(1) deny(1) file-write-create /home/u/Library/Caches/x');
+  const blocked = await prepared.blocked({ failed: true, output: 'Operation not permitted' });
+  assert.equal(blocked?.entries.length, 1);
+  assert.equal(calls.checks.length, 1, 'only the one at detection');
+});
+
+test('the wait for a monitor that has stopped is bounded (#1633)', posixOnly, async () => {
+  // Seen to work at detection, then nothing comes through any more.
+  let stalled = false;
+  const { prepared } = await preparedOnMac({ monitorWaitMs: 600 }, (store) => (key, line) => {
+    if (!stalled) store.add(key, line);
+  });
+  stalled = true;
+  const started = Date.now();
+  assert.equal(await prepared.blocked({ failed: true, output: 'Operation not permitted' }), null);
+  const waited = Date.now() - started;
+  assert.ok(waited >= 550 && waited < 1_500, `waited ${waited} ms`);
+});
+
+test('a monitor not seen to work at detection is waited for no longer than before, and trusted once a check comes through (#1633)', posixOnly, async () => {
+  let working = false;
+  const started = Date.now();
+  const { store, prepared, next, described } = await preparedOnMac({ monitorStartMs: 300 }, (s) => {
+    const lagging = laggingMonitor(s, 600);
+    return (key, line) => { if (working) lagging(key, line); };
+  });
+  assert.equal(described.isolated, true, 'the sandbox isolates all the same');
+  assert.ok(Date.now() - started < 2_000, 'detection did not wait past its bound');
+
+  // Nothing comes through: twenty settle times (400 ms), as before #1633.
+  let waitedFrom = Date.now();
+  assert.equal(await prepared.blocked({ failed: true, output: 'Operation not permitted' }), null);
+  let waited = Date.now() - waitedFrom;
+  assert.ok(waited >= 350 && waited < 1_500, `waited ${waited} ms`);
+  prepared.release();
+
+  // The monitor comes to life, 600 ms behind. A run's check gets through,
+  // past the run's fixed wait: from then on the monitor is waited for.
+  working = true;
+  const second = await next('shell-10');
+  await second.blocked({ failed: true, output: 'Operation not permitted' });
+  second.release();
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  const third = await next('shell-11');
+  store.add('shell-other', 'unrelated');
+  setTimeout(() => store.add('shell-11', 'bash(1) deny(1) file-write-create /home/u/Library/Caches/x'), 600);
+  waitedFrom = Date.now();
+  const blocked = await third.blocked({ failed: true, output: 'Operation not permitted' });
+  waited = Date.now() - waitedFrom;
+  assert.deepEqual(blocked?.entries.map((e) => e.target), ['/home/u/Library/Caches/x'], `after ${waited} ms`);
+});
+
+test('the monitor is checked on macOS only (#1633)', posixOnly, async () => {
+  const { service, calls } = makeService({ fake: { store: fakeViolationStore() } });
+  await service.detect();
+  assert.equal(calls.checks.length, 0);
+});
+
+test('the check refuses a write of its own, under a key of its own, with nothing writable (#1633)', posixOnly, async () => {
+  const { calls } = await preparedOnMac();
+  const [check] = calls.checks;
+  assert.match(check.options.commandId, new RegExp(`^${MONITOR_CHECK_KEY}`));
+  assert.notEqual(check.options.commandId, 'shell-9');
+  assert.deepEqual(check.custom.filesystem.allowWrite, []);
+  assert.deepEqual(check.custom.network.allowedDomains, []);
+  assert.match(check.command, /^echo > .*snotra-monitor-check-/);
 });
 
 test('a failed run without refusals gives up after six settle times (#792)', posixOnly, async () => {

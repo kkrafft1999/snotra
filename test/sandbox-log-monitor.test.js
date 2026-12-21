@@ -19,6 +19,7 @@ const { removeTempDir } = require('./helpers/temp-dir');
 
 const {
   snotraOnLogEntry, patchLogMonitor, monitorPath, MONITOR_ANCHOR, MONITOR_PATCHED,
+  patchLogPredicate, PREDICATE_ANCHOR, PREDICATE_PATCHED,
 } = require('../scripts/patch-sandbox-runtime');
 
 const SUFFIX = '_test1234_SBX';
@@ -112,6 +113,26 @@ test('the patch replaces the one call, adds the splitter before the source map, 
   }
 });
 
+test('the predicate patch asks for the kernel\'s messages only, and only once (#1633)', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-predicate-patch-'));
+  try {
+    const file = path.join(dir, 'macos-sandbox-utils.js');
+    const original = "spawn('log', [\n        'stream',\n        '--predicate',\n        "
+      + `${PREDICATE_ANCHOR}\n        '--style',\n    ]);\n`;
+    await fs.writeFile(file, original);
+    assert.equal(patchLogPredicate(file), 'patched');
+    const patched = await fs.readFile(file, 'utf8');
+    assert.ok(patched.includes('`(processIdentifier == 0) AND (eventMessage ENDSWITH "${sessionSuffix}")`,'));
+    assert.ok(!patched.includes(PREDICATE_ANCHOR));
+    assert.equal(patchLogPredicate(file), 'already');
+    assert.equal(await fs.readFile(file, 'utf8'), patched, 'a second run changes nothing');
+    await fs.writeFile(file, 'something else entirely');
+    assert.equal(patchLogPredicate(file), 'missing');
+  } finally {
+    await removeTempDir(dir);
+  }
+});
+
 // ── The installed runtime ───────────────────────────────────────────────────
 
 test('the installed runtime reads its log through the splitter (scripts/patch-sandbox-runtime.js)', async () => {
@@ -121,19 +142,31 @@ test('the installed runtime reads its log through the splitter (scripts/patch-sa
     + 'Without it refusals that arrive together in the log go missing from a run (#881).');
 });
 
+test('the installed runtime streams the kernel\'s messages only (#1633)', async () => {
+  const source = await fs.readFile(monitorPath(), 'utf8');
+  assert.ok(source.includes(PREDICATE_PATCHED),
+    'The log predicate patched after `npm install` is missing — did an update of @anthropic-ai/sandbox-runtime move it? '
+    + 'Without it a refusal can be dropped from the log on a loaded machine, and no card follows (#1633).');
+  let args = null;
+  await withMonitor(() => {}, (spawned) => { args = spawned; });
+  const predicate = args[args.indexOf('--predicate') + 1];
+  assert.match(predicate, /^\(processIdentifier == 0\) AND \(eventMessage ENDSWITH "_\w+_SBX"\)$/);
+});
+
 /**
  * Runs the installed runtime's own `startMacOSSandboxLogMonitor` against a
  * pretended `log stream` and returns what it reported.
  */
-async function withMonitor(feed) {
+async function withMonitor(feed, onSpawn = () => {}) {
   const { startMacOSSandboxLogMonitor } = await import(pathToFileURL(monitorPath()).href);
   const fake = new EventEmitter();
   fake.stdout = new EventEmitter();
   fake.stderr = new EventEmitter();
   fake.kill = () => {};
   const original = childProcess.spawn;
-  childProcess.spawn = (command) => {
+  childProcess.spawn = (command, args) => {
     assert.equal(command, 'log', 'the monitor starts `log stream`');
+    onSpawn(args);
     return fake;
   };
   syncBuiltinESMExports();

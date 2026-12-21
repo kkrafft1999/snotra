@@ -675,11 +675,23 @@ folds a cache's many writes into their folder. Linux reports write *attempts*,
 checked against the rules the runtime had at start — before any workspace — so
 each run checks them again against its own writable and protected folders.
 Seatbelt's lines come through `log stream` and can trail the process by a few
-hundred milliseconds under load; a failed run waits up to 600 ms for them — 2 s
-when the program itself reported a refused permission — a successful one 100 ms.
-Only a line that is a refusal ends that wait early: the system queries reach
-the log first, and when any line counted, the refusal behind them missed the
-run and no card came ([#906](https://github.com/kkrafft1999/snotra/issues/906)).
+hundred milliseconds under load; a failed run waits up to 600 ms for them, a
+successful one 100 ms. Only a line that is a refusal ends that wait early: the
+system queries reach the log first, and when any line counted, the refusal
+behind them missed the run and no card came ([#906](https://github.com/kkrafft1999/snotra/issues/906)).
+When the program itself reported a refused permission, no fixed time is long
+enough: on a loaded machine `log stream` stalls for seconds and then hands over
+everything at once ([#1633](https://github.com/kkrafft1999/snotra/issues/1633)).
+Such a run waits for the monitor instead: the service has Seatbelt refuse a
+write of its own, under a key of its own, and once that refusal has come
+through, the run's have too — the kernel reported them first, and the stream
+keeps that order. The same check runs at detection, so no command starts before
+the monitor is seen to deliver; a run waits up to 10 s for a monitor seen to
+work, 2 s for one that is not (yet). A stalled `log stream` also *drops*
+messages once its buffer is full, and since the runtime's predicate was
+evaluated by `log stream` itself, every message of every process filled it; the
+patch narrows it to the kernel's messages (`processIdentifier == 0`), which the
+system filters before handing anything over.
 Waiting is not the whole story, though: the runtime's monitor read only the
 first entry of every chunk `log stream` handed over, and under load several
 arrive in one chunk — the rest were lost, often the very refusal a run was
