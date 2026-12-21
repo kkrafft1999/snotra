@@ -63,6 +63,7 @@ If the key changes, a chat history that can no longer be read is not deleted: th
 | --- | --- | --- |
 | Project instructions | `AGENTS.md`, at the top of the folder | you; [since 1.30] Snotra adds to its section *Added by Snotra* on your request — see [Give a project its instructions](../../customising/project-instructions/) |
 | Project memory | `.agents/memory.md` | Snotra on your request, or you — see [Let Snotra remember](../../customising/memory/) |
+| Setup list | `.agents/workspace.json` | you — [since 1.42] Snotra puts it to you when the folder is opened, see [Set up a workspace from its setup list](../../workspace/setup-list/) |
 | Rules of the project | `.agents/rules/<name>.md` | you, or Snotra on your request — see [Give Snotra rules](../../customising/rules/) |
 | Skills of the project | `.agents/skills/<name>/SKILL.md` | you, or Snotra when you ask for a skill — see [Use skills](../../customising/skills/) |
 | What a skill keeps | `.agents/data/` | the skill |

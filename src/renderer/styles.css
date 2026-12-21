@@ -18935,3 +18935,346 @@ code.wso-row__name {
 .wso-empty {
   margin: 0 0 12px;
 }
+
+/* ── The setup list (#1584) ────────────────────────────────────────────────
+ * Variant B of the mockup the user picked: a compact list, the decisions
+ * first. What can be granted comes with a tick, what needs the user and what
+ * no list may ask for follow with a sign, and what is already there folds
+ * into one line at the bottom. Rows are separated by hairlines, not boxes, so
+ * a long list stays short. */
+
+.setup-list-dialog {
+  max-width: 600px;
+}
+
+.setup-list-dialog:focus {
+  outline: none;
+}
+
+.setup-list-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 16px 16px 14px 24px;
+  border-bottom: 1px solid var(--ds-grey-divider);
+}
+
+.setup-list-dialog__heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.setup-list-dialog__kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-grey-muted);
+}
+
+.setup-list-dialog__kicker code,
+.setup-list-row code,
+.setup-list-chip code {
+  font-family: var(--ds-font-mono);
+  font-size: 0.92em;
+  padding: 1px 5px;
+  background: var(--ds-grey-card);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.setup-list-dialog__kicker code {
+  color: var(--text-muted-strong);
+}
+
+.setup-list-dialog__title {
+  margin: 3px 0 2px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.setup-list-dialog__purpose {
+  margin: 0;
+  font-size: var(--ds-font-size-md);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.setup-list-dialog q,
+.setup-list-row q {
+  quotes: '“' '”';
+  color: var(--text-primary);
+}
+
+.setup-list-dialog q:lang(de),
+.setup-list-row q:lang(de) {
+  quotes: '„' '“';
+}
+
+.setup-list-dialog__body {
+  padding: 4px 24px 16px;
+}
+
+.setup-list-dialog__section {
+  margin: 14px 0 2px;
+  font-size: var(--ds-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--ds-grey-muted);
+}
+
+.setup-list-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-list-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.setup-list-row:first-child {
+  border-top: 0;
+}
+
+.setup-list-row__main {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+label.setup-list-row__main {
+  cursor: pointer;
+}
+
+.setup-list-row__main > .ws-icon {
+  margin-top: 2px;
+  color: var(--ds-grey-muted);
+}
+
+.setup-list-row__check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--ds-blue);
+  cursor: pointer;
+}
+
+/* The native box takes the theme: unticked, a light box would glare in dark. */
+[data-theme='dark'] .setup-list-row__check {
+  color-scheme: dark;
+}
+
+.setup-list-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.setup-list-row__name {
+  font-size: var(--ds-font-size-base);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.setup-list-row__why {
+  font-size: var(--ds-font-size-md);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.setup-list-row__badge {
+  display: inline-block;
+  padding: 0 7px;
+  font-size: var(--ds-font-size-xs);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--ds-blue-strong);
+  background: var(--ds-blue-soft);
+  border: 1px solid var(--ds-blue-border);
+  border-radius: 999px;
+  vertical-align: 1px;
+}
+
+.btn-secondary.setup-list-row__action {
+  flex: none;
+  align-self: center;
+  padding: 4px 12px;
+  font-size: var(--ds-font-size-md);
+}
+
+.setup-list-dialog__nothing,
+.setup-list-dialog__problem,
+.setup-list-dialog__hint,
+.setup-list-dialog__outcome {
+  margin: 14px 0 0;
+  font-size: var(--ds-font-size-base);
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.setup-list-dialog__hint {
+  color: var(--text-secondary);
+}
+
+.setup-list-dialog__there {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.setup-list-dialog__there summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  min-height: var(--ds-touch-min);
+  font-size: var(--ds-font-size-md);
+  color: var(--text-secondary);
+  border-radius: var(--ds-radius-sm);
+  cursor: pointer;
+}
+
+.setup-list-dialog__there summary::-webkit-details-marker {
+  display: none;
+}
+
+.setup-list-dialog__there summary > .ws-icon {
+  transition: transform var(--ds-motion-fast);
+}
+
+.setup-list-dialog__there[open] summary > .ws-icon {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setup-list-dialog__there summary > .ws-icon {
+    transition: none;
+  }
+}
+
+.setup-list-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-list-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  font-size: var(--ds-font-size-md);
+  color: var(--text-primary);
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: 999px;
+}
+
+.setup-list-chip code {
+  padding: 0;
+  background: none;
+}
+
+.setup-list-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.setup-list-dialog__note {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: var(--ds-font-size-sm);
+  line-height: 1.4;
+  color: var(--ds-grey-muted);
+}
+
+.setup-list-dialog__error {
+  flex: 1 1 100%;
+  order: -1;
+  margin: 0;
+  font-size: var(--ds-font-size-md);
+  color: var(--ds-error);
+}
+
+.setup-list-dialog__error:empty {
+  display: none;
+}
+
+.setup-list-dialog__footer .modal-actions {
+  margin-left: auto;
+}
+
+/* The setup list's line on the workspace page (#1584): a request that is new
+ * looks like a gap, since it waits for the user; an answered list is a
+ * quiet line above the gaps. */
+.ws-setup-list {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+}
+
+.ws-setup-list--pending,
+.ws-setup-list--invalid {
+  background: var(--ds-grey-bg);
+}
+
+.ws-setup-list > .ws-icon {
+  align-self: flex-start;
+  margin-top: 2px;
+  color: var(--text-secondary);
+}
+
+.ws-setup-list--pending > .ws-icon,
+.ws-setup-list--invalid > .ws-icon {
+  color: var(--text-primary);
+}
+
+.ws-setup-list__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ws-setup-list__line code {
+  font-family: var(--ds-font-mono);
+  font-size: 0.92em;
+  padding: 1px 5px;
+  background: var(--ds-grey-card);
+  border-radius: 4px;
+}
+
+.ws-setup-list--pending .ws-setup-list__line > span:first-child,
+.ws-setup-list--invalid .ws-setup-list__line > span:first-child {
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.ws-setup-list__detail {
+  font-size: var(--ds-font-size-md);
+  color: var(--text-secondary);
+}
