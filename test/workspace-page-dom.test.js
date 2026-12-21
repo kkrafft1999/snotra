@@ -89,10 +89,13 @@ function sources(patch = {}) {
 
 async function setup(t, {
   data = sources(), locale = 'en', withPage = true, setScope = null, setSetting = null, setEnvironment = null,
-  extra = {}, allowanceDialog = null,
+  extra = {}, allowanceDialog = null, openSetupList = null,
 } = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
+  // Released, not only closed (#1654): `window.close()` keeps every window of
+  // this file in memory, and fifty of them ran the macOS runner out of heap.
+  t.after(() => dom.window.happyDOM.close());
   const { setLocale } = await importRenderer('i18n.js');
   setLocale(locale, { force: true });
   const { initFileTree } = await importRenderer('components', 'FileTree.js');
@@ -166,6 +169,7 @@ async function setup(t, {
       getHomeDir: () => '/Users/u',
       openSettings: (request) => settings.push(request),
       allowanceDialog,
+      openSetupList,
     })
     : null;
   const dialog = page ? initWorkspaceDialog({ page, getRoot: () => appStore.rootPath }) : null;
@@ -1706,4 +1710,41 @@ test('allowances and blocks of this workspace: listed under the mode, removed fr
   await s.settle();
   assert.equal(s.document.querySelector('.ws-rule-dialog'), null);
   assert.equal(s.document.activeElement === addButton(s, 'rule'), true, 'the keyboard goes back to Add rule…');
+});
+
+// ── The setup list (#1584) ──────────────────────────────────────────────────
+
+test('the page says where the workspace was set up from, and what its list asks for that is new', async (t) => {
+  const opened = [];
+  let answer = {
+    ok: true, root: ROOT, file: '.agents/workspace.json', state: 'present', hash: 'a'.repeat(64),
+    reviewed: { at: Date.UTC(2026, 11, 21, 12), current: true },
+    rows: [{ id: 'folder:../x', kind: 'folder', group: 'grant', isNew: false }, { id: 'tool:read_file', kind: 'tool', group: 'there', isNew: false }],
+    pending: 0,
+  };
+  const s = await setup(t, {
+    extra: { reviewSetupList: async (root) => ({ ...answer, root }) },
+    openSetupList: (options) => opened.push(options),
+  });
+  await s.openFolder();
+  await s.openPage();
+  const strip = () => s.document.querySelector('.ws-setup-list');
+  assert.equal(Boolean(strip()), true);
+  assert.equal(strip().classList.contains('ws-setup-list--accepted'), true);
+  assert.match(text(strip()), /^Set up from the setup list on .*2026\. \.agents\/workspace\.json\s*1 request not granted\.\s*Show list…$/);
+  const button = strip().querySelector('button');
+  button.click();
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0].returnTo === button, true, 'the keyboard comes back to the button');
+  // A pull brought something new: it waits for the user like a gap.
+  answer = { ...answer, pending: 2 };
+  s.listeners.permissions.forEach((fn) => fn());
+  await s.settle();
+  assert.equal(strip().classList.contains('ws-setup-list--pending'), true);
+  assert.match(text(strip()), /^2 new requests in the setup list\. \.agents\/workspace\.json\s*Review…$/);
+  // A folder without a list has no line.
+  answer = { ok: true, root: ROOT, state: 'none' };
+  s.listeners.permissions.forEach((fn) => fn());
+  await s.settle();
+  assert.equal(Boolean(strip()), false);
 });

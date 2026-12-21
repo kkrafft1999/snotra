@@ -38,6 +38,7 @@ import { initRemoteIndicator } from './components/RemoteIndicator.js';
 import { initWorkspaceHeader } from './components/WorkspaceHeader.js';
 import { createWorkspacePage } from './components/WorkspacePage.js';
 import { initWorkspaceDialog } from './components/WorkspaceDialog.js';
+import { initSetupListPrompt } from './components/SetupListDialog.js';
 import { createWorkspaceReadiness } from './utils/workspace-readiness.js';
 import { initWorkspacePill } from './components/WorkspacePill.js';
 import { contentPaneVisibleOnStart } from './utils/startupLayout.js';
@@ -666,10 +667,27 @@ const workspacePage = createWorkspacePage({
   openSettings: (request) => settingsModal.openSettingsModal(request),
   // *Add program…* on the page opens the dialog of the settings (#1583).
   allowanceDialog: settingsModal.programAllowanceDialog || null,
+  // The folder's setup list, every request still open (#1584).
+  openSetupList: (options) => setupListPrompt.open(options),
 });
 const workspaceDialog = initWorkspaceDialog({
   page: workspacePage,
   getRoot: () => appStore.rootPath || null,
+});
+// The setup list of the open folder (#1584): put to the user when a folder
+// is opened whose `.agents/workspace.json` asks for something not answered
+// yet. What it granted shows on the page and in the mode pill at once.
+const setupListPrompt = initSetupListPrompt({
+  api,
+  getRoot: () => appStore.rootPath || null,
+  openSettings: (request) => settingsModal.openSettingsModal(request),
+  onChanged: () => {
+    Promise.resolve(toolPermissions.refresh())
+      .catch((err) => console.warn('[setup list] the permission state could not follow:', err?.message ?? err));
+    Promise.resolve(chatConfig.refresh())
+      .catch((err) => console.warn('[setup list] the chat configuration could not follow:', err?.message ?? err));
+    workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the setup list:', err));
+  },
 });
 const workspacePill = initWorkspacePill({
   onOpen: () => workspaceDialog.open(),
@@ -709,6 +727,9 @@ const fileTree = initFileTree({
     // The sandbox opt-out is per folder (#357): the mode pill and the
     // settings follow the folder that is open now.
     void toolPermissions.refresh();
+    // A list in the folder that asks for something new (#1584).
+    setupListPrompt.check(appStore.rootPath || null)
+      .catch((err) => console.warn('[setup list] could not be put to you:', err?.message ?? err));
   },
   sendChatMessage: () => chatStream.sendChatMessage(),
   holdChatSwitch: () => chatStream.runs.holdSwitch(),

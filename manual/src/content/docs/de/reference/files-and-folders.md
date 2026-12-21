@@ -63,6 +63,7 @@ API-Schlüssel, geheime Umgebungsvariablen, der Suchschlüssel und deine Chats s
 | --- | --- | --- |
 | Projekt-Anweisungen | `AGENTS.md`, oben im Ordner | dir; [seit 1.30] Snotra ergänzt auf deine Bitte ihren Abschnitt *Von Snotra ergänzt* — siehe [Einem Projekt seine Anweisungen geben](../../customising/project-instructions/) |
 | Projektgedächtnis | `.agents/memory.md` | Snotra auf deine Bitte, oder dir — siehe [Snotra etwas merken lassen](../../customising/memory/) |
+| Einrichtungsliste | `.agents/workspace.json` | du — [seit 1.42] Snotra legt sie dir beim Öffnen des Ordners vor, siehe [Einen Arbeitsraum aus seiner Einrichtungsliste einrichten](../../workspace/setup-list/) |
 | Regeln des Projekts | `.agents/rules/<name>.md` | dir, oder Snotra auf deine Bitte — siehe [Snotra Regeln geben](../../customising/rules/) |
 | Skills des Projekts | `.agents/skills/<name>/SKILL.md` | dir, oder Snotra, wenn du um einen Skill bittest — siehe [Skills nutzen](../../customising/skills/) |
 | Was ein Skill aufbewahrt | `.agents/data/` | dem Skill |

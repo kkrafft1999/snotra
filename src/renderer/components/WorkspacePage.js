@@ -47,6 +47,7 @@ import { openInterpreterDialog } from './WorkspaceInterpreterDialog.js';
 import { openEnvironmentVariableDialog } from './EnvironmentVariableDialog.js';
 import { openHostDialog } from './HostDialog.js';
 import { openWorkspaceRuleDialog } from './WorkspaceRuleDialog.js';
+import { describeSetupListStatus } from '../utils/setup-list-view.js';
 
 /** A read that answers within this shows no loading line at all. */
 const LOADING_DELAY_MS = 150;
@@ -178,7 +179,9 @@ function el(tag, className, text) {
  * @param {(request: object) => void} [deps.openSettings]  `settingsModal.openSettingsModal`
  * @param {{ open: Function, close?: Function }|null} [deps.allowanceDialog]  the program dialog (#408), for *Add program…*
  */
-export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openSettings = () => {}, allowanceDialog = null }) {
+export function createWorkspacePage({
+  api, getRoot, getHomeDir = () => '', openSettings = () => {}, allowanceDialog = null, openSetupList = null,
+}) {
   /** Folded or not, per area — kept across redraws and folder switches. */
   const expanded = new Set(['tools']);
 
@@ -194,6 +197,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     if (!labelHost) page.setAttribute('role', 'region');
     hostEl.append(page);
     let model = null;
+    /** What main said of the folder's setup list when the page read (#1584). */
+    let setupList = null;
     /** The tools the page read last: what *Add rule…* can name. */
     let toolNames = [];
     /** Where to go once the page has read: `{ area, id }` (#1583). */
@@ -236,7 +241,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     }
 
     async function read(root) {
-      const [config, catalog, python, overview, permissions, knowledge, memory, releases, developer, llm] = await Promise.all([
+      const [config, catalog, python, overview, permissions, knowledge, memory, releases, developer, llm, list] = await Promise.all([
         ask(() => api.getChatConfiguration?.({ invokedSkills: [], scope: 'workspace' })),
         ask(() => api.getMcpCatalog?.()),
         ask(() => api.getPythonState?.()),
@@ -248,6 +253,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         ask(() => api.developerMode?.get?.()),
         // The models a workspace can start with (#1582).
         ask(() => api.getLLMState?.()),
+        // The folder's setup list (#1584).
+        ask(() => api.reviewSetupList?.(root)),
       ]);
       const workspace = (overview?.workspaces || []).find((ws) => ws?.root === root) || null;
       const paths = programPathsOf(workspace, overview);
@@ -256,7 +263,11 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         const answer = await ask(() => api.checkProgramFiles(paths));
         files = answer?.ok ? answer.files : null;
       }
-      return { config, catalog, python, overview, permissions, knowledge, memory, releases, llm, files, developer: developer?.on === true };
+      return {
+        config, catalog, python, overview, permissions, knowledge, memory, releases, llm, files,
+        developer: developer?.on === true,
+        setupList: list?.ok && list.root === root ? list : null,
+      };
     }
 
     async function load() {
@@ -294,6 +305,7 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         return;
       }
       model = describeWorkspacePage(sources, { root, homeDir: getHomeDir() || sources.overview?.homeDir || '' });
+      setupList = sources.setupList;
       toolNames = [...new Set((Array.isArray(sources.config?.tools) ? sources.config.tools : [])
         .map((tool) => tool?.name).filter((name) => typeof name === 'string' && name))].sort();
       render();
@@ -372,6 +384,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         return;
       }
       page.removeAttribute('aria-busy');
+      const list = renderSetupList(setupList);
+      if (list) page.append(list);
       page.append(renderGaps(model.gaps), renderJumps(model.areas));
       for (const area of model.areas) page.append(renderArea(area));
       // A menu open before the redraw stays open, as long as its row is shown.
@@ -939,6 +953,35 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         ...(link.focus ? { focus: link.focus } : {}),
       }));
       return button;
+    }
+
+    /**
+     * The folder's setup list (#1584), above what is missing: where the
+     * workspace was set up from and when, or what it asks for that is new.
+     */
+    function renderSetupList(review) {
+      const lang = document.documentElement.lang || undefined;
+      const status = describeSetupListStatus(review, (at) => new Date(at).toLocaleDateString(lang, { dateStyle: 'medium' }));
+      if (!status) return null;
+      const section = el('section', `ws-setup-list ws-setup-list--${status.state}`);
+      section.setAttribute('aria-label', t('setupList.page.title'));
+      const body = el('div', 'ws-setup-list__text');
+      const line = el('span', 'ws-setup-list__line');
+      line.append(el('span', '', status.text), ' ', el('code', '', review.file || '.agents/workspace.json'));
+      body.append(line);
+      if (status.detail) body.append(el('span', 'ws-setup-list__detail', status.detail));
+      section.append(icon(status.state === 'pending' || status.state === 'invalid' ? 'alert' : 'list', 16), body);
+      if (status.action && typeof openSetupList === 'function') {
+        const button = el('button', 'btn-secondary ws-gap__action', status.action);
+        button.type = 'button';
+        button.dataset.focusKey = 'setup-list';
+        button.addEventListener('click', () => {
+          Promise.resolve(openSetupList({ returnTo: button }))
+            .catch((err) => console.warn('[workspace page] the setup list could not be shown:', err?.message ?? err));
+        });
+        section.append(button);
+      }
+      return section;
     }
 
     function renderGaps(gaps) {

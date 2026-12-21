@@ -288,6 +288,17 @@ opens the **acceptance dialog**, in four groups and in this order:
 
 *Later* keeps the folder usable; approvals then come as cards in the chat.
 
+> **Settled in #1584 (2026-12-21).** The user chose the compact list
+> (variant B of three mockups) over boxes per group and over a notice that
+> leads to a section of the workspace page. The questions come first: *To
+> grant* with a tick per row, then *Needs you* (with *Set up…* where a click
+> in the settings solves it) and *Not taken over*; *Already there* folds into
+> one line at the bottom. Opened by itself the dialog shows only what is new
+> since the user last answered; *Later* leaves the list for this run of the
+> app. The workspace page shows where the workspace was set up from and
+> when, and opens the dialog with every open request again. One system
+> confirmation covers everything ticked.
+
 **Turned down:** a mandatory step-by-step assistant (thorough, but in the way
 when you only want to look something up) and nothing at all (no friction, but
 the room never becomes visible).

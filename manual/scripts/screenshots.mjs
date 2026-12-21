@@ -1299,6 +1299,69 @@ const MOTIFS = {
   },
 
   /**
+   * The setup list (#1584): the demo project brings `.agents/workspace.json`,
+   * and opening it puts the list to the user — a host, `curl` with that
+   * host and a folder next to the project to grant, an MCP server that is
+   * not set up here, and a sandbox switched off that no list may ask for.
+   * The whole dialog, with a strip of the window behind it.
+   */
+  'setup-list': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    text: {
+      en: {
+        name: 'garden-planner',
+        purpose: 'Sowing calendar with the local weather',
+        host: 'Frost warnings for the calendar',
+        program: 'Fetch the forecast',
+        photos: 'garden-photos',
+        folder: 'Photos of the beds',
+        server: 'Weather station',
+        serverReason: 'Readings from the greenhouse',
+      },
+      de: {
+        name: 'gartenplaner',
+        purpose: 'Aussaatkalender mit dem Wetter vor Ort',
+        host: 'Frostwarnungen für den Kalender',
+        program: 'Vorhersage abrufen',
+        photos: 'gartenfotos',
+        folder: 'Fotos der Beete',
+        server: 'Wetterstation',
+        serverReason: 'Messwerte aus dem Gewächshaus',
+      },
+    },
+    async prepare({ workspace, locale }) {
+      const text = MOTIFS['setup-list'].text[locale];
+      await mkdir(path.join(path.dirname(workspace), text.photos), { recursive: true });
+      await mkdir(path.join(workspace, '.agents'), { recursive: true });
+      await writeFile(path.join(workspace, '.agents', 'workspace.json'), `${JSON.stringify({
+        version: 1,
+        id: 'ws_5b2e9d41c7a03f68',
+        name: text.name,
+        purpose: text.purpose,
+        needs: {
+          tools: ['shell_execute'],
+          mcpServers: [{ name: text.server, reason: text.serverReason }],
+          hosts: [{ host: 'api.open-meteo.com', reason: text.host }],
+          programs: [{ program: 'curl', hosts: ['api.open-meteo.com'], reason: text.program }],
+          folders: [{ path: `../${text.photos}`, access: 'read', reason: text.folder }],
+          sandbox: false,
+        },
+      }, null, 2)}\n`, 'utf8');
+    },
+    async setUp({ page }) {
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.setup-list-dialog .setup-list-row'))),
+        { what: 'the setup list put to the user' });
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(0, 0);
+      await pause(200);
+      return page.evaluate(() => {
+        const box = document.querySelector('.setup-list-dialog').getBoundingClientRect();
+        return { x: box.left - 24, y: box.top - 24, width: box.width + 48, height: box.height + 48 };
+      });
+    },
+  },
+
+  /**
    * The row menu on the workspace page (#1581): the web tools, on in every
    * workspace, with *Off here* offered, focused as after opening it with
    * the keyboard; the image tools below are left out already.
