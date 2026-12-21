@@ -431,7 +431,8 @@ English stays *workspace* everywhere. In German *Workspace* and
 
 - **The workspace agent.** A workspace offering an agent, through which alone
   it can be changed from outside, builds on this concept and is a concept of
-  its own: [#1586](https://github.com/kkrafft1999/snotra/issues/1586).
+  its own: [`workspace-agent-concept.md`](./workspace-agent-concept.md),
+  [#1586](https://github.com/kkrafft1999/snotra/issues/1586).
 - **Several people in one workspace at the same time** —
   [#1357](https://github.com/kkrafft1999/snotra/issues/1357).
 - **The phone** shows the open workspace's name today; whether it shows or

@@ -36,6 +36,10 @@ every one of them started as an issue.
   a workspace page, and a setup list the folder carries.
   [`workspace-philosophy.svg`](./concepts/workspace-philosophy.svg) shows the
   idea on one page.
+- [`workspace-agent-concept.md`](./concepts/workspace-agent-concept.md) — a
+  workspace offers an agent, and from outside it is changed only through that
+  agent; [`workspace-agent.svg`](./concepts/workspace-agent.svg) shows it on one
+  page.
 
 ## [`security/`](./security/) — what the agent may do
 
