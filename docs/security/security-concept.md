@@ -2123,13 +2123,24 @@ that workspace must not.
   `toolPermissions.acceptWorkspaceSuggestions` takes ids, looks again and
   refuses what it would not suggest itself; a folder needs the native
   confirmation (`read-folders`).
+- ***Set up like…* copies items, never allowances in silence.**
+  `toolPermissions.describeSetUpLike` compares two workspaces and grants
+  nothing. Hosts, programs with their hosts and outside folders come unticked
+  and need the native confirmation (`set-up-like`, bound to exactly these
+  grants in this workspace). The sandbox off, *Auto*, allow rules,
+  environment variables and a program's credentials, folders and certificate
+  check are listed as not copied and refused by `acceptSetUpLike`. A Python
+  interpreter given relative to the folder is unticked: here the same path is
+  another file, from whoever made this folder.
 - ***Find…*** (`dialog:findFolder`) opens the folder the user picks in the
   native dialog, like *Open folder…*; it hands nothing over by itself.
 - **Tests.** `test/workspace-move.test.js` checks that a copied id carries no
   grant — neither by being recognised, nor while the old folder is there, nor
   when the system dialog is cancelled; `test/tool-policy-workspace-move.test.js`
   that the store refuses without the receipt for exactly this pair;
-  `e2e/workspace-move.test.mjs` the same in the running app.
+  `e2e/workspace-move.test.mjs` the same in the running app;
+  `test/workspace-arrival.test.js` and `test/workspace-set-up-like.test.js`
+  that only what was offered and ticked is taken over.
 
 ## 10. Comparison with the official references
 

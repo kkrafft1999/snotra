@@ -101,6 +101,7 @@ function mergeLists(kept, moved) {
  * @param {(root: string) => Promise<boolean>} deps.folderExists  false only when it is certainly gone
  * @param {() => string|null} deps.getActiveWorkspaceRoot
  * @param {(request: unknown) => Promise<any>} deps.setWorkspaceScope
+ * @param {(root: string) => void} [deps.followWorkspaceItems]  servers and the interpreter follow the moved items
  * @param {() => Promise<string[]>} [deps.listPhoneWorkspaces]  folders open to the paired phone
  * @param {(root: string) => Promise<any>} [deps.describeConfiguration]  names the MCP servers
  * @param {(action: string, subject: string, prompt: any) => Promise<object|null>} deps.confirmLoosening
@@ -119,6 +120,7 @@ function createWorkspaceMove({
   folderExists,
   getActiveWorkspaceRoot,
   setWorkspaceScope,
+  followWorkspaceItems = () => {},
   listPhoneWorkspaces = async () => [],
   describeConfiguration = async () => null,
   confirmLoosening,
@@ -404,6 +406,7 @@ function createWorkspaceMove({
 
     // The grants are over; what follows only rearranges what the user set up.
     const execution = await movePreferences(from, to);
+    followWorkspaceItems(to);
     /** @type {string[]} */
     const notConfirmed = [];
     if (execution.length > 0) {

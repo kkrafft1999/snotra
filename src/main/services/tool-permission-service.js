@@ -64,6 +64,7 @@ const { createWorkspaceGrantPromotion } = require('./workspace-grant-promotion')
 const { createWorkspaceSetupList } = require('./workspace-setup-list');
 const { createWorkspaceMove } = require('./workspace-move');
 const { createWorkspaceArrival } = require('./workspace-arrival');
+const { createWorkspaceSetUpLike } = require('./workspace-set-up-like');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
 const {
@@ -138,6 +139,7 @@ const {
  * @param {Pick<ReturnType<typeof import('./outside-access').createOutsideAccess>, 'isKeepable'>|null} [deps.outsideAccess]
  * @param {{ files: { read: (root: string) => Promise<any> }, describeConfiguration: (root: string) => Promise<any>,
  *   setWorkspaceScope: (request: unknown) => Promise<any>, knownToolNames: () => string[],
+ *   setWorkspaceSetting?: (request: unknown) => Promise<any>, followWorkspaceItems?: (root: string) => void,
  *   writer?: { add: (root: string, additions: any) => Promise<any> },
  *   fs: Pick<typeof import('fs/promises'), 'stat'|'realpath'>, path: typeof import('path') }|null} [deps.setupList]
  *   what a workspace's setup list is read and switched with (#1584)
@@ -1494,6 +1496,7 @@ function createToolPermissionService({
       folderExists: async (root) => !(await workspaceMove.folderGone(root)),
       getActiveWorkspaceRoot,
       setWorkspaceScope: setupList.setWorkspaceScope,
+      followWorkspaceItems: setupList.followWorkspaceItems,
       listPhoneWorkspaces: listRemoteWorkspaces,
       describeConfiguration: setupList.describeConfiguration,
       confirmLoosening,
@@ -1504,6 +1507,43 @@ function createToolPermissionService({
       getLocale,
     })
     : null;
+
+  // *Set up like…* (#1585): another workspace's own items, copied to the open one.
+  const setUpLike = setupList && workspaceMove
+    ? createWorkspaceSetUpLike({
+      toolPolicyStore,
+      uiPrefsStore: workspaceMove.uiPrefsStore,
+      folderHistory: workspaceMove.folderHistory,
+      folderExists: async (root) => !(await workspaceMove.folderGone(root)),
+      describeConfiguration: setupList.describeConfiguration,
+      setWorkspaceScope: setupList.setWorkspaceScope,
+      setWorkspaceSetting: setupList.setWorkspaceSetting || (async () => null),
+      askAlways: (notify) => setMode(notify, TOOL_PERMISSION_MODES.ASK_ALL),
+      folderAllowed: readFolderAllowed,
+      confirmLoosening,
+      canStoreLoosening,
+      afterPolicyChange,
+      getActiveWorkspaceRoot,
+      path: setupList.path,
+      homeDir,
+      getLocale,
+    })
+    : null;
+
+  /** @param {unknown} raw */
+  async function describeSetUpLike(raw) {
+    if (!setUpLike) return createSettingsError(createMessage('permissions.error.noWorkspace'));
+    return setUpLike.describe(raw);
+  }
+
+  /**
+   * @param {Notify} notify
+   * @param {unknown} raw
+   */
+  async function acceptSetUpLike(notify, raw) {
+    if (!setUpLike) return createSettingsError(createMessage('permissions.error.noWorkspace'));
+    return setUpLike.accept(notify, raw);
+  }
 
   // The welcome of a new workspace, with suggestions for its folder (#1585).
   const arrival = setupList && workspaceMove
@@ -1521,6 +1561,7 @@ function createToolPermissionService({
       canStoreLoosening,
       afterPolicyChange,
       askAlways: (notify) => setMode(notify, TOOL_PERMISSION_MODES.ASK_ALL),
+      listSimilar: (root) => (setUpLike ? setUpLike.sources(root) : Promise.resolve([])),
       getActiveWorkspaceRoot,
       fs: setupList.fs,
       path: setupList.path,
@@ -1597,6 +1638,8 @@ function createToolPermissionService({
     reviewWorkspaceArrival,
     noteWorkspaceWelcomed,
     acceptWorkspaceSuggestions,
+    describeSetUpLike,
+    acceptSetUpLike,
     buildSandboxOverview,
     setMode,
     addRule,

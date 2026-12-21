@@ -1411,6 +1411,7 @@ function createToolPolicyStore({
     addReadFolders,
     removeReadFolder,
     acceptSetupList: setupLists.acceptSetupList,
+    grantLike: setupLists.grantLike,
     setupListRecordOf: setupLists.recordOf,
     moveWorkspace: workspaceMove.moveWorkspace,
     setNewWorkspaceSandbox,

@@ -73,6 +73,11 @@ const CONFIRMATION_ACTIONS = Object.freeze({
    * setting move with it — subject: `moveWorkspaceSubject`.
    */
   MOVE_WORKSPACE: 'move-workspace',
+  /**
+   * Grants of another workspace given to the open one, *Set up like…*
+   * (#1585) — subject: `setupListSubject`, exactly these for this workspace.
+   */
+  SET_UP_LIKE: 'set-up-like',
 });
 
 const CONFIRMATION_REFUSALS = Object.freeze({

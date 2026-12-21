@@ -106,6 +106,10 @@ function registerToolPermissionHandlers({
   ipcMain.handle(REQ.TOOL_PERMISSIONS_NOTE_WELCOMED, async (_event, rawRoot) => permissions.noteWorkspaceWelcomed(rawRoot));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_ACCEPT_SUGGESTIONS, async (event, raw) =>
     permissions.acceptWorkspaceSuggestions(notifier(event.sender), raw));
+  // *Set up like…* (#1585): the grants picked from the other workspace are confirmed natively.
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_DESCRIBE_SET_UP_LIKE, async (_event, raw) => permissions.describeSetUpLike(raw));
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_ACCEPT_SET_UP_LIKE, async (event, raw) =>
+    permissions.acceptSetUpLike(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_ADD_HOSTS, async (event, raw) =>
     permissions.addHosts(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST, async (event, rawHost) =>

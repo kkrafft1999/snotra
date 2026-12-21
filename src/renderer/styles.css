@@ -19340,6 +19340,33 @@ label.setup-list-row__main {
   margin-top: 24px;
 }
 
+/* *Set up like…*: a line of its own under the actions. */
+.ws-welcome__like {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.ws-welcome__like-label {
+  font-size: var(--ds-font-size-base);
+}
+
+.ws-welcome__select {
+  max-width: 280px;
+}
+
+.ws-welcome__like-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--ds-font-size-sm);
+  line-height: 1.45;
+  color: var(--ds-grey-muted);
+}
+
 /* The setup list's line on the workspace page (#1584): a request that is new
  * looks like a gap, since it waits for the user; an answered list is a
  * quiet line above the gaps. */

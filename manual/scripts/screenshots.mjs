@@ -1369,12 +1369,12 @@ const MOTIFS = {
   'workspace-welcome': {
     prefs: { shellExecutionEnabled: true, pythonExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     text: {
-      en: { photos: 'garden-photos', agents: 'Photos of the beds are in ../garden-photos.', files: ['order-list.docx', 'letter-to-the-club.docx'] },
-      de: { photos: 'gartenfotos', agents: 'Fotos der Beete liegen in ../gartenfotos.', files: ['bestellliste.docx', 'brief-an-den-verein.docx'] },
+      en: { other: 'garden-2026', photos: 'garden-photos', agents: 'Photos of the beds are in ../garden-photos.', files: ['order-list.docx', 'letter-to-the-club.docx'] },
+      de: { other: 'garten-2026', photos: 'gartenfotos', agents: 'Fotos der Beete liegen in ../gartenfotos.', files: ['bestellliste.docx', 'brief-an-den-verein.docx'] },
     },
     async prepare({ userDataDir, workspace, locale }) {
       const text = MOTIFS['workspace-welcome'].text[locale];
-      const other = path.join(path.dirname(workspace), 'other');
+      const other = path.join(path.dirname(workspace), text.other);
       await mkdir(other, { recursive: true });
       await writeFile(path.join(other, 'README.md'), '# Other\n', 'utf8');
       await mkdir(path.join(path.dirname(workspace), text.photos), { recursive: true });
@@ -1383,12 +1383,14 @@ const MOTIFS = {
       await writeFile(path.join(userDataDir, 'last-folder.json'), JSON.stringify({ path: other }), 'utf8');
       await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: [other] }), 'utf8');
     },
-    async setUp({ app, page, workspace }) {
+    async setUp({ app, page, text, workspace }) {
       const { homeDir } = await page.evaluate(() => window.electronAPI.getSandboxOverview());
       const skill = path.join(homeDir, '.snotra', 'skills', 'docx');
       await mkdir(skill, { recursive: true });
       await writeFile(path.join(skill, 'SKILL.md'), '---\nname: docx\ndescription: Word files.\n---\nText\n', 'utf8');
       await page.evaluate(() => window.electronAPI.reloadSkills());
+      // The folder open before has something of its own, so *Set up like…* has one to name.
+      await page.evaluate((root) => window.electronAPI.setWorkspaceScope({ root, kind: 'tools', names: ['web_search'], scope: 'offHere' }), path.join(path.dirname(workspace), text.other));
       await app.evaluate(({ dialog }, folder) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] }); }, workspace);
       await page.click('#btn-workspace');
       await page.click('.folder-history-item[data-action="open-folder"]');
@@ -1400,6 +1402,60 @@ const MOTIFS = {
         const pane = document.getElementById('content').getBoundingClientRect();
         const column = document.querySelector('.ws-welcome').getBoundingClientRect();
         return { x: pane.left, y: pane.top, width: pane.width, height: Math.min(pane.height, column.height) };
+      });
+    },
+  },
+
+  /**
+   * *Set up like…* (#1585): the demo project opened for the first time, next
+   * to a workspace that leaves the web search out, keeps a host, a program
+   * and a folder, and has its sandbox off. The dialog with the three groups.
+   */
+  'set-up-like': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    text: { en: { other: 'garden-2026', photos: 'garden-photos' }, de: { other: 'garten-2026', photos: 'gartenfotos' } },
+    async prepare({ userDataDir, workspace, locale }) {
+      const text = MOTIFS['set-up-like'].text[locale];
+      const other = path.join(path.dirname(workspace), text.other);
+      await mkdir(path.join(other, '.agents'), { recursive: true });
+      await mkdir(path.join(path.dirname(workspace), text.photos), { recursive: true });
+      await writeFile(path.join(other, 'README.md'), '# Garden\n', 'utf8');
+      await writeFile(path.join(other, '.agents', 'workspace.json'), JSON.stringify({
+        version: 1,
+        needs: {
+          hosts: [{ host: 'api.open-meteo.com' }],
+          programs: [{ program: 'curl', hosts: ['api.open-meteo.com'] }],
+          folders: [{ path: `../${text.photos}`, access: 'read' }],
+          defaultMode: 'ask-all',
+        },
+      }), 'utf8');
+      await writeFile(path.join(userDataDir, 'last-folder.json'), JSON.stringify({ path: other }), 'utf8');
+      await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: [other] }), 'utf8');
+    },
+    async setUp({ app, page, text, workspace }) {
+      await app.evaluate(({ dialog }, folder) => {
+        dialog.showMessageBox = async () => ({ response: 0 });
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
+      }, workspace);
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.setup-list-dialog__grant'))), { what: 'the list of the other folder' });
+      await page.evaluate(() => document.querySelectorAll('.setup-list-row__check').forEach((box) => { if (!box.checked) box.click(); }));
+      await page.click('.setup-list-dialog__grant');
+      await poll(() => page.evaluate(() => !document.querySelector('.setup-list-dialog')), { what: 'the list accepted' });
+      await page.evaluate(async (root) => {
+        await window.electronAPI.setWorkspaceScope({ root, kind: 'tools', names: ['web_search'], scope: 'offHere' });
+        await window.electronAPI.setWorkspaceSandbox(false);
+      }, path.join(path.dirname(workspace), text.other));
+      await page.click('#btn-workspace');
+      await page.click('.folder-history-item[data-action="open-folder"]');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-welcome__look'))), { what: 'the welcome' });
+      await page.click('.ws-welcome__look');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.set-up-like-dialog'))), { what: 'the dialog' });
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(0, 0);
+      await pause(300);
+      return page.evaluate(() => {
+        const box = document.querySelector('.set-up-like-dialog').getBoundingClientRect();
+        return { x: box.left - 24, y: box.top - 24, width: box.width + 48, height: box.height + 48 };
       });
     },
   },

@@ -17,7 +17,8 @@ const { createSetupListWriter } = require('../services/workspace-setup-list-writ
  * @param {typeof import('path')} deps.path
  * @param {typeof import('crypto')} deps.crypto
  * @param {{ describe: (input: { workspaceRoot: string }) => Promise<unknown> }} deps.chatConfiguration
- * @param {{ setScope: (request: unknown) => Promise<unknown> }} deps.workspaceScopes
+ * @param {{ setScope: (request: unknown) => Promise<unknown>, setSetting: (request: unknown) => Promise<unknown>,
+ *   workspaceChanged: (root: string|null) => void }} deps.workspaceScopes
  * @param {{ describeOffers: (options: object) => Array<{ name: string }> }} deps.toolRegistry
  * @param {{ noteOwnWrite?: (write: { workspaceRoot: string, path: string, from: string|null, to: string }) => void }|null} [deps.knowledgeFiles]
  *   told of a write to the list, so the check after a command does not take it for the command's
@@ -29,6 +30,10 @@ function createSetupListSources({ fs, path, crypto, chatConfiguration, workspace
     describeConfiguration: (root) => chatConfiguration.describe({ workspaceRoot: root }),
     /** @param {unknown} request */
     setWorkspaceScope: (request) => workspaceScopes.setScope(request),
+    /** @param {unknown} request */
+    setWorkspaceSetting: (request) => workspaceScopes.setSetting(request),
+    /** @param {string} root  whose items and settings were written past the two above (#1585) */
+    followWorkspaceItems: (root) => workspaceScopes.workspaceChanged(root),
     knownToolNames: () => toolRegistry.describeOffers({}).map((tool) => tool.name),
     writer: createSetupListWriter({
       fs,

@@ -8,13 +8,16 @@
  *
  * The suggestions come from rules in main, not from the model. A tick grants
  * nothing here: main looks again, takes over only what it would suggest
- * itself, and asks the system's confirmation for a folder outside.
+ * itself, and asks the system's confirmation for a folder outside. *Set up
+ * like…* below them opens a dialog of its own.
  */
 
-import { onLocaleChange, t, tMessage } from '../i18n.js';
+import { onLocaleChange, t, tMessage, tPlural } from '../i18n.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
 import { dialogButton, el, segmented } from '../utils/dialog-parts.js';
+import { tildePath } from '../utils/program-allowance-view.js';
 import { describeSuggestion, describeThere, takeOverLabel } from '../utils/workspace-welcome-view.js';
+import { openSetUpLike } from './SetUpLikeDialog.js';
 import { workspaceIcon } from './WorkspacePage.js';
 
 /**
@@ -34,6 +37,8 @@ export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => ''
   /** Ticks the user changed, kept across a redraw. */
   let ticks = new Map();
   let taken = [];
+  /** The workspace picked in *Set up like…*, kept across a redraw. */
+  let likeRoot = '';
   let error = '';
   let busy = false;
 
@@ -139,6 +144,7 @@ export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => ''
     if (primary) actions.append(primary);
     actions.append(start, dialogButton('btn-secondary', t('workspaceWelcome.page'), openPage));
     column.append(status, alert, actions);
+    if (shown.similar?.length > 0) column.append(likeLine(shown.similar));
     host.append(column);
 
     function updatePrimary() {
@@ -157,6 +163,43 @@ export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => ''
     node.setAttribute('aria-labelledby', heading.id);
     node.append(heading, content);
     return node;
+  }
+
+  /** *Set up like…*: another workspace to copy from, picked by name. */
+  function likeLine(similar) {
+    const line = el('div', 'ws-welcome__like');
+    const label = el('label', 'ws-welcome__like-label', t('workspaceLike.label'));
+    label.htmlFor = 'workspace-welcome-like';
+    const select = el('select', 'changes-select ws-welcome__select');
+    select.id = label.htmlFor;
+    for (const entry of similar) {
+      const twice = similar.some((other) => other !== entry && other.name === entry.name);
+      const option = el('option', '', twice ? `${entry.name} — ${tildePath(entry.root, getHomeDir())}` : entry.name);
+      option.value = entry.root;
+      select.append(option);
+    }
+    if (similar.some((entry) => entry.root === likeRoot)) select.value = likeRoot;
+    select.addEventListener('change', () => { likeRoot = select.value; });
+    const look = dialogButton('btn-secondary btn-small ws-welcome__look', t('workspaceLike.look'), () => {
+      setUpLike(select.value).catch((err) => console.warn('[welcome] could not be set up like another:', err?.message ?? err));
+    });
+    line.append(label, select, look, el('p', 'ws-welcome__like-note', t('workspaceLike.explain')));
+    return line;
+  }
+
+  async function setUpLike(from) {
+    const of = shown;
+    if (busy || !of) return;
+    const answer = await openSetUpLike({ api, root: of.root, from, homeDir: getHomeDir() });
+    if (!answer) return;
+    onTaken();
+    const fresh = await review({ root: of.root });
+    if (shown !== of) return;
+    if (answer.taken > 0) taken = [...taken, tPlural('workspaceLike.taken', answer.taken, { like: answer.like })];
+    error = answer.failed?.length > 0 ? tPlural('workspaceLike.partly', answer.failed.length) : '';
+    if (fresh) shown = { ...fresh, due: of.due };
+    render();
+    host.querySelector('.ws-welcome__start')?.focus();
   }
 
   async function take(boxes) {

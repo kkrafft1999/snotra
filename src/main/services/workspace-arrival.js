@@ -60,6 +60,7 @@ const MAX_IDS = 40;
  * @param {() => Promise<boolean>} deps.canStoreLoosening
  * @param {(notify: () => void) => void} deps.afterPolicyChange
  * @param {(notify: () => void) => Promise<any>} deps.askAlways  *Always ask* for the chat on screen and as the folder's default (#1337)
+ * @param {(root: string) => Promise<Array<{ root: string, name: string }>>} [deps.listSimilar]  workspaces it can be set up like
  * @param {() => string|null} deps.getActiveWorkspaceRoot
  * @param {any} deps.fs  `fs/promises`
  * @param {typeof import('path')} deps.path
@@ -80,6 +81,7 @@ function createWorkspaceArrival({
   canStoreLoosening,
   afterPolicyChange,
   askAlways,
+  listSimilar = async () => [],
   getActiveWorkspaceRoot,
   fs,
   path,
@@ -242,7 +244,10 @@ function createWorkspaceArrival({
     const due = await isDue(root);
     const base = { ...createSettingsOk(), root, name: path.basename(root) || root, due };
     if (data.onlyDue === true && !due) return base;
-    const { suggestions, config, agents } = await look(root);
+    const [{ suggestions, config, agents }, similar] = await Promise.all([look(root), listSimilar(root).catch(() => {
+      // Without them the welcome just has no *Set up like…*.
+      return [];
+    })]);
     const on = (/** @type {string} */ name) => (Array.isArray(config?.tools) ? config.tools : []).some((/** @type {any} */ tool) => tool.name === name && tool.on === true);
     return {
       ...base,
@@ -258,6 +263,7 @@ function createWorkspaceArrival({
         agents,
       },
       suggestions,
+      similar,
     };
   }
 
