@@ -85,6 +85,7 @@ const {
 
 const { createPolicyEnvironment } = require('./tool-policy-environment');
 const { createPolicySetupLists } = require('./tool-policy-setup-lists');
+const { createPolicyWorkspaceMove } = require('./tool-policy-workspace-move');
 const { readFileWithRetry } = require('./rename-with-retry');
 const { writeFileAtomic } = require('./atomic-write');
 const { grantedHosts } = require('../../shared/runtime/granted-hosts');
@@ -1377,6 +1378,8 @@ function createToolPolicyStore({
   const environment = createPolicyEnvironment({ update, read, confirmedBy });
   // A workspace's setup list accepted (#1584), under the store's rules.
   const setupLists = createPolicySetupLists({ update, confirmedBy, now });
+  // A workspace's grants carried to the folder it was moved to (#1585), under the store's rules.
+  const workspaceMove = createPolicyWorkspaceMove({ update, confirmedBy, path });
 
   return {
     INTEGRITY,
@@ -1409,6 +1412,7 @@ function createToolPolicyStore({
     removeReadFolder,
     acceptSetupList: setupLists.acceptSetupList,
     setupListRecordOf: setupLists.recordOf,
+    moveWorkspace: workspaceMove.moveWorkspace,
     setNewWorkspaceSandbox,
     noteWorkspaceOpened,
     resetWorkspaceSandbox,

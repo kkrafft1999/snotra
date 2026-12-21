@@ -826,6 +826,20 @@ function createCore({
     homeDir: os.homedir(),
     outsideAccess,
     setupList: createSetupListSources({ fs, path, crypto, chatConfiguration, workspaceScopes, toolRegistry, knowledgeFiles: knowledge.knowledgeFiles }), // a workspace's setup list (#1584)
+    // A workspace found again under a new path (#1585): what moves besides its grants.
+    workspaceMove: {
+      uiPrefsStore,
+      chats: {
+        count: async (root) => (await chatHistoryStore.listSessions())
+          .filter((session) => chatHistoryStore.sessionMatchesWorkspace(session, root)).length,
+        moveAll: (from) => chatHistory.assignFolderToActiveFolder(from),
+      },
+      folderHistory: {
+        entries: () => workspaceFolderStore.getFolderHistoryEntries(),
+        remove: (folder) => workspaceFolderStore.removeFolderFromHistory(folder),
+      },
+      folderGone: async (root) => !(await chatHistoryStore.workspaceRootExists(root)),
+    },
   });
 
   // Pairing a phone as the mobile remote (#1114), and the channel to it (#1192).

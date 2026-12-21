@@ -67,6 +67,12 @@ const CONFIRMATION_ACTIONS = Object.freeze({
    * `setupListSubject`.
    */
   SETUP_LIST: 'setup-list',
+  /**
+   * A workspace's setup carried from a folder that is gone to the folder now
+   * open (#1585): its hosts, programs, outside folders, rules and sandbox
+   * setting move with it — subject: `moveWorkspaceSubject`.
+   */
+  MOVE_WORKSPACE: 'move-workspace',
 });
 
 const CONFIRMATION_REFUSALS = Object.freeze({
@@ -166,6 +172,18 @@ function setupListSubject(root, grants) {
 }
 
 /**
+ * What a confirmation of a moved workspace is good for (#1585): carrying the
+ * setup of exactly this folder that is gone to exactly this folder. It
+ * cannot be spent on another pair, nor the other way round.
+ *
+ * @param {string} from  resolved, the folder that is gone
+ * @param {string} to    resolved, the folder now open
+ */
+function moveWorkspaceSubject(from, to) {
+  return JSON.stringify([from, to]);
+}
+
+/**
  * @param {{ now?: () => number, ttlMs?: number }} [options]
  * @returns {{
  *   issue: (binding: { action: string, subject?: string }) => object,
@@ -230,6 +248,7 @@ module.exports = {
   globalHostsSubject,
   readFoldersSubject,
   setupListSubject,
+  moveWorkspaceSubject,
   createConfirmationReceipts,
   createRefusingConfirmation,
 };

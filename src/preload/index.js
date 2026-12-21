@@ -598,6 +598,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // `acceptSetupList({ root, hash, grant })` grants the ticked rows, confirmed natively.
   reviewSetupList: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REVIEW_SETUP_LIST, root ?? null),
   acceptSetupList: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ACCEPT_SETUP_LIST, payload),
+  offerWorkspaceMove: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_OFFER_WORKSPACE_MOVE, root ?? null),
+  describeWorkspaceMove: (from) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_DESCRIBE_WORKSPACE_MOVE, from),
+  moveWorkspace: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_MOVE_WORKSPACE, payload),
   // Settings › Tools › Security (#1119).
   getSandboxOverview: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW),
   addSandboxHosts: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ADD_HOSTS, payload),
