@@ -527,8 +527,55 @@ function setupListDialog({ root, name = '', hosts, programs, folders }, t, homeD
   };
 }
 
+/**
+ * A workspace's grants carried from a folder that is gone to the open one
+ * (#1585): every host, program, folder and loosening named, since the open
+ * folder may be a copy that only carries the same id.
+ *
+ * @param {{ from: string, to: string,
+ *   holdings: import('./tool-policy-workspace-move').WorkspacePolicyHoldings }} move
+ * @param {Translator} t
+ * @param {string} [homeDir]
+ * @returns {ConfirmationPrompt}
+ */
+function moveWorkspaceDialog({ from, to, holdings }, t, homeDir = '') {
+  const sections = [t('permissionDialog.moveWorkspace.intro', { from: tildePath(from, homeDir), to: tildePath(to, homeDir) })];
+  if (holdings.hosts.length > 0) sections.push(`${t('permissionDialog.setupList.hosts')}\n${holdings.hosts.join('\n')}`);
+  if (holdings.programs.length > 0) {
+    sections.push(`${t('permissionDialog.moveWorkspace.programs')}\n${holdings.programs
+      .map((program) => {
+        const name = program.path.split(/[\\/]/).pop() || program.path;
+        const shown = `${name} (${tildePath(program.path, homeDir)})`;
+        return program.domains.length > 0 ? `${shown}: ${program.domains.join(', ')}` : shown;
+      })
+      .join('\n')}`);
+  }
+  const reads = holdings.folders.filter((folder) => !folder.write).map((folder) => tildePath(folder.path, homeDir));
+  const writes = holdings.folders.filter((folder) => folder.write).map((folder) => tildePath(folder.path, homeDir));
+  if (reads.length > 0) sections.push(`${t('permissionDialog.setupList.read')}\n${reads.join('\n')}`);
+  if (writes.length > 0) sections.push(`${t('permissionDialog.setupList.write')}\n${writes.join('\n')}`);
+  /** @type {string[]} */
+  const more = [];
+  if (holdings.sandboxOff) more.push(t('permissionDialog.moveWorkspace.sandboxOff'));
+  if (holdings.mode === 'auto') more.push(t('permissionDialog.moveWorkspace.modeAuto'));
+  if (holdings.allowRules > 0) more.push(t.plural('permissionDialog.moveWorkspace.allowRules', holdings.allowRules, { count: holdings.allowRules }));
+  if (holdings.variables.length > 0) more.push(t('permissionDialog.moveWorkspace.variables', { names: holdings.variables.join(', ') }));
+  if (more.length > 0) sections.push(more.join('\n'));
+  sections.push(t('permissionDialog.moveWorkspace.footer'));
+  return {
+    type: 'warning',
+    title: t('permissionDialog.moveWorkspace.title'),
+    message: t('permissionDialog.moveWorkspace.title'),
+    detail: sections.join('\n\n'),
+    buttons: [t('permissionDialog.moveWorkspace.confirm'), t('permissionDialog.cancel')],
+    defaultId: 1,
+    cancelId: 1,
+  };
+}
+
 module.exports = {
   setupListDialog,
+  moveWorkspaceDialog,
   environmentVariableDialog,
   autoModeDialog,
   allowRuleDialog,

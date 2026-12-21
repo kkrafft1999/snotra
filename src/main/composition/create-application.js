@@ -15,7 +15,7 @@ const { createPowerSaveAdapter } = require('../electron/power-save-adapter');
 const { createImageProcessingAdapter } = require('../electron/image-processing-adapter');
 const { resolveRunningPlatform } = require('../platforms/running-platform');
 const { createUpdateAdapter, createUpdateCheck } = require('../adapters/update-adapter');
-const { registerDialogHandlers } = require('../ipc/dialog-handlers');
+const { registerDialogHandlers, createNearestFolder } = require('../ipc/dialog-handlers');
 const { registerFsHandlers } = require('../ipc/fs-handlers');
 const { createHtmlPreviewService } = require('../electron/html-preview-service');
 const { registerHtmlPreviewHandlers } = require('../ipc/html-preview-handlers');
@@ -183,6 +183,7 @@ function createApplication({
     workspaceFolderStore: core.workspaceFolderStore,
     REQ,
     getLocale: getAppLocale,
+    nearestFolder: createNearestFolder({ fs, path }),
   });
   registerApprovalNotificationHandlers({ ipcMain, approvalNotifier: core.approvalNotifier, REQ });
   // clipboard: „Informationen“ bietet den vollen Pfad zum Kopieren an (#123).

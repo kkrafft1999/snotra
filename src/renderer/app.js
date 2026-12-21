@@ -39,6 +39,7 @@ import { initWorkspaceHeader } from './components/WorkspaceHeader.js';
 import { createWorkspacePage } from './components/WorkspacePage.js';
 import { initWorkspaceDialog } from './components/WorkspaceDialog.js';
 import { initSetupListPrompt } from './components/SetupListDialog.js';
+import { initWorkspaceMovePrompt } from './components/WorkspaceMoveDialog.js';
 import { createWorkspaceReadiness } from './utils/workspace-readiness.js';
 import { initWorkspacePill } from './components/WorkspacePill.js';
 import { contentPaneVisibleOnStart } from './utils/startupLayout.js';
@@ -689,6 +690,37 @@ const setupListPrompt = initSetupListPrompt({
     workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the setup list:', err));
   },
 });
+// A workspace that was moved (#1585): recognised by its list's id, or found
+// by hand from the switcher, and its setup offered to come along.
+const workspaceMovePrompt = initWorkspaceMovePrompt({
+  api,
+  getRoot: () => appStore.rootPath || null,
+  getHomeDir: () => toolPermissions.get()?.homeDir || '',
+  onMoved: () => {
+    skillCatalog.invalidate();
+    const views = {
+      'the permission state': () => toolPermissions.refresh(),
+      'the chat configuration': () => chatConfig.refresh(),
+      'the workspace page': () => workspaceDialog.refresh(),
+      'the chat history': () => chatHistory.refreshIfOpen(),
+      'the switcher': () => Promise.all([fileTree.refreshFolderHistory(), fileTree.refreshWelcomeRecent()]),
+    };
+    for (const [what, refresh] of Object.entries(views)) {
+      Promise.resolve().then(refresh).catch((err) => console.warn(`[workspace move] ${what} could not follow:`, err?.message ?? err));
+    }
+  },
+});
+/** The missing folder *Find …* was used on, until the found one is open. */
+let foundFor = null;
+/** What is put to the user when a folder opens, one after the other. */
+async function arriveIn(root) {
+  const from = foundFor;
+  foundFor = null;
+  if (from) await workspaceMovePrompt.found(from);
+  else await workspaceMovePrompt.check(root);
+  // A list in the folder that asks for something new (#1584).
+  if (root && root === appStore.rootPath) await setupListPrompt.check(root);
+}
 const workspacePill = initWorkspacePill({
   onOpen: () => workspaceDialog.open(),
 });
@@ -705,6 +737,9 @@ const fileTree = initFileTree({
     subscribeHomeDir: (listener) => toolPermissions.subscribe(listener),
   }),
   onInputChanged: syncChatInputHeight,
+  // *Find …* on a missing folder (#1585): the found one opens as any other,
+  // then the setup of the missing one is offered to it.
+  onFolderFound: (missing) => { foundFor = missing; },
   onWorkspaceChanged: async (folderPath) => {
     workspacePill.setWorkspace(folderPath);
     mentionAutocomplete.invalidate();
@@ -727,9 +762,8 @@ const fileTree = initFileTree({
     // The sandbox opt-out is per folder (#357): the mode pill and the
     // settings follow the folder that is open now.
     void toolPermissions.refresh();
-    // A list in the folder that asks for something new (#1584).
-    setupListPrompt.check(appStore.rootPath || null)
-      .catch((err) => console.warn('[setup list] could not be put to you:', err?.message ?? err));
+    arriveIn(appStore.rootPath || null)
+      .catch((err) => console.warn('[arriving] could not be put to you:', err?.message ?? err));
   },
   sendChatMessage: () => chatStream.sendChatMessage(),
   holdChatSwitch: () => chatStream.runs.holdSwitch(),

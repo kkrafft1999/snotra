@@ -1362,6 +1362,56 @@ const MOTIFS = {
   },
 
   /**
+   * A moved workspace (#1585): the demo project's folder is renamed after its
+   * setup list was accepted there, and opened under the new name. The dialog
+   * with what comes along, and a strip of the window behind it.
+   */
+  'workspace-moved': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    text: { en: { old: 'garden-2026', photos: 'garden-photos' }, de: { old: 'garten-2026', photos: 'gartenfotos' } },
+    async prepare({ userDataDir, workspace, locale }) {
+      const text = MOTIFS['workspace-moved'].text[locale];
+      const old = path.join(path.dirname(workspace), text.old);
+      await mkdir(path.join(path.dirname(workspace), text.photos), { recursive: true });
+      const list = JSON.stringify({
+        version: 1,
+        id: 'ws_7c1e4a90b2d8f653',
+        needs: {
+          hosts: [{ host: 'api.open-meteo.com' }],
+          programs: [{ program: 'curl', hosts: ['api.open-meteo.com'] }],
+          folders: [{ path: `../${text.photos}`, access: 'read' }],
+          defaultMode: 'ask-all',
+        },
+      });
+      for (const root of [old, workspace]) {
+        await mkdir(path.join(root, '.agents'), { recursive: true });
+        await writeFile(path.join(root, '.agents', 'workspace.json'), list, 'utf8');
+      }
+      await writeFile(path.join(old, 'README.md'), '# Garden\n', 'utf8');
+      await writeFile(path.join(userDataDir, 'last-folder.json'), JSON.stringify({ path: old }), 'utf8');
+      await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: [old, workspace] }), 'utf8');
+    },
+    async setUp({ app, page, text, workspace }) {
+      await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.setup-list-dialog__grant'))), { what: 'the list of the old folder' });
+      await page.evaluate(() => document.querySelectorAll('.setup-list-row__check').forEach((box) => { if (!box.checked) box.click(); }));
+      await page.click('.setup-list-dialog__grant');
+      await poll(() => page.evaluate(() => !document.querySelector('.setup-list-dialog')), { what: 'the list accepted' });
+      await rm(path.join(path.dirname(workspace), text.old), { recursive: true });
+      await page.click('#btn-workspace');
+      await page.click(`.folder-history-item[data-path=${JSON.stringify(workspace)}]`);
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.workspace-move-dialog'))), { what: 'the moved workspace offered' });
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(0, 0);
+      await pause(300);
+      return page.evaluate(() => {
+        const box = document.querySelector('.workspace-move-dialog').getBoundingClientRect();
+        return { x: box.left - 24, y: box.top - 24, width: box.width + 48, height: box.height + 48 };
+      });
+    },
+  },
+
+  /**
    * *Also add to the setup list* (#1584): the card before reading a file in
    * the folder next to the project, with that folder picked, *Always for this
    * workspace* chosen and the tick set.

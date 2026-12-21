@@ -18,7 +18,7 @@ const POSIX = '/Users/k/snotra';
 const WINDOWS = 'C:\\Users\\x\\repo';
 const UNC = '\\\\server\\share\\repo';
 
-async function setup(t, { paths = [POSIX, WINDOWS, UNC], chosenFolder = null, gone = [], workspaceReadiness = null } = {}) {
+async function setup(t, { paths = [POSIX, WINDOWS, UNC], chosenFolder = null, gone = [], workspaceReadiness = null, onFolderFound = undefined } = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const { initFileTree } = await importRenderer('components', 'FileTree.js');
@@ -44,6 +44,10 @@ async function setup(t, { paths = [POSIX, WINDOWS, UNC], chosenFolder = null, go
         activated.push(p);
         return { ok: true };
       },
+      findFolder: async (missing) => {
+        dialogs.push(`findFolder ${missing}`);
+        return chosenFolder;
+      },
       openFolder: async () => {
         dialogs.push('openFolder');
         return chosenFolder;
@@ -67,6 +71,7 @@ async function setup(t, { paths = [POSIX, WINDOWS, UNC], chosenFolder = null, go
     revealSidebar: () => revealed.push('sidebar'),
     revealChatPanel: () => revealed.push('chat'),
     workspaceReadiness,
+    onFolderFound,
   });
   await flush();
 
@@ -456,4 +461,24 @@ test('a folder that has gone says so, cannot be opened and can be removed (#1579
   // What was read stays on the others while the menu is redrawn.
   assert.equal(statusText(items()[0]), 'ready');
   assert.equal(document.activeElement?.dataset?.path, UNC);
+});
+
+test('Find… on a folder that has gone opens the found one, and says which it was looked for (#1585)', async (t) => {
+  const found = [];
+  const { items, open, key, activated, dialogs, menu } = await setup(t, {
+    gone: [WINDOWS],
+    chosenFolder: POSIX,
+    onFolderFound: (missing) => found.push([missing, activated.length]),
+  });
+  await open();
+  await flush();
+  const gone = items()[1];
+  assert.equal(gone.hasAttribute('aria-disabled'), false);
+  assert.equal(gone.querySelector('.folder-history-find').textContent, 'Find…');
+  key(gone, 'Enter');
+  for (let i = 0; i < 6; i += 1) await flush();
+  assert.equal(menu.classList.contains('hidden'), true);
+  assert.deepEqual(dialogs, [`findFolder ${WINDOWS}`]);
+  assert.deepEqual(found, [[WINDOWS, 0]], 'told before the found folder opens');
+  assert.deepEqual(activated, [POSIX]);
 });

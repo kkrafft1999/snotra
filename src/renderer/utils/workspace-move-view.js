@@ -1,0 +1,101 @@
+/**
+ * What the dialog of a moved workspace shows (#1585), from what main found:
+ * everything that comes along, one row per grant, and what stays behind.
+ * Pure apart from the translations: no DOM. Labels come as segments.
+ */
+
+import { t, tPlural } from '../i18n.js';
+import { basenameOf } from './nativePath.js';
+import { tildePath } from './program-allowance-view.js';
+import { segmentsOf } from './setup-list-view.js';
+
+const MODE_KEYS = Object.freeze({
+  'ask-all': 'setupList.mode.askAll',
+  smart: 'setupList.mode.smart',
+  auto: 'workspaceMove.mode.auto',
+});
+
+const list = (value) => (Array.isArray(value) ? value : []);
+
+/** The workspace's own tools, servers, skills and settings, in one line of names. */
+function itemsRow(items) {
+  const on = [...list(items?.tools?.on), ...list(items?.mcpServers?.on), ...list(items?.skills?.on), ...list(items?.folderSkills)];
+  const off = [...list(items?.tools?.off), ...list(items?.mcpServers?.off), ...list(items?.skills?.off)];
+  const settings = list(items?.settings);
+  if (on.length + off.length + settings.length === 0) return null;
+  const details = [];
+  if (on.length > 0) details.push(t('workspaceMove.items.on', { names: on.join(', ') }));
+  if (off.length > 0) details.push(t('workspaceMove.items.off', { names: off.join(', ') }));
+  if (settings.length > 0) details.push(tPlural('workspaceMove.items.settings', settings.length));
+  return { icon: 'wrench', label: [{ text: t('workspaceMove.row.items') }], detail: details.join(' ') };
+}
+
+/**
+ * @param {any} offer  main's answer: `{ root, from, name, sameId, summary }`
+ * @param {{ homeDir?: string }} [options]
+ */
+export function describeMove(offer, { homeDir = '' } = {}) {
+  const policy = offer?.summary?.policy || {};
+  const from = tildePath(offer.from, homeDir);
+  const along = [];
+  for (const host of list(policy.hosts)) {
+    along.push({ icon: 'globe', label: segmentsOf('setupList.dialog.grant.host', { name: host }) });
+  }
+  for (const program of list(policy.programs)) {
+    const name = basenameOf(program.path);
+    const hosts = list(program.domains);
+    along.push({
+      icon: 'term',
+      label: hosts.length === 0
+        ? segmentsOf('setupList.dialog.you.program', { name })
+        : segmentsOf(hosts.length === 1 ? 'setupList.dialog.grant.program.one' : 'setupList.dialog.grant.program.other',
+          { name, host: hosts[0] }, { count: hosts.length }),
+      detail: hosts.length > 1 ? hosts.join(', ') : '',
+      title: program.path,
+    });
+  }
+  for (const folder of list(policy.folders)) {
+    along.push({
+      icon: folder.file ? 'file' : 'folder',
+      label: segmentsOf(folder.write ? 'setupList.dialog.grant.folderWrite' : 'setupList.dialog.grant.folderRead', { name: tildePath(folder.path, homeDir) }),
+    });
+  }
+  if (policy.sandboxOff) {
+    along.push({ icon: 'shieldOff', label: [{ text: t('setupList.dialog.refused.sandbox-off.title') }], detail: t('workspaceMove.row.sandboxOff') });
+  }
+  if (policy.mode && MODE_KEYS[policy.mode]) {
+    along.push({ icon: 'shield', label: segmentsOf('setupList.dialog.grant.mode', {}, { mode: t(MODE_KEYS[policy.mode]) }) });
+  }
+  const rules = (policy.allowRules || 0) + (policy.denyRules || 0);
+  if (rules > 0) {
+    along.push({
+      icon: 'list',
+      label: [{ text: tPlural('workspaceMove.row.rules', rules) }],
+      detail: t('workspaceMove.row.rulesDetail', { allow: policy.allowRules || 0, deny: policy.denyRules || 0 }),
+    });
+  }
+  const variables = list(policy.variables);
+  if (variables.length > 0) {
+    along.push({ icon: 'variable', label: [{ text: t('setupList.dialog.refused.environment.title') }], detail: variables.join(', ') });
+  }
+  const items = itemsRow(offer?.summary?.items);
+  if (items) along.push(items);
+  const chats = offer?.summary?.chats || 0;
+  if (chats > 0) along.push({ icon: 'chat', label: [{ text: tPlural('workspaceMove.row.chats', chats) }] });
+
+  const behind = offer?.summary?.phoneAccess
+    ? [{ icon: 'phone', label: [{ text: t('setupList.dialog.refused.phone-access.title') }], detail: t('workspaceMove.row.phone') }]
+    : [];
+
+  return {
+    kicker: t('workspaceMove.dialog.kicker'),
+    title: t('workspaceMove.dialog.title', { name: offer.name || basenameOf(offer.root) }),
+    intro: segmentsOf(offer.sameId === true ? 'workspaceMove.dialog.intro.id' : 'workspaceMove.dialog.intro.found', { from }),
+    warning: offer.sameId === false ? t('workspaceMove.dialog.otherId') : '',
+    sections: [
+      { id: 'along', label: t('workspaceMove.dialog.along', { count: along.length }), rows: along },
+      { id: 'behind', label: t('workspaceMove.dialog.behind', { count: behind.length }), rows: behind },
+    ].filter((section) => section.rows.length > 0),
+    note: t(offer.sameId === true ? 'workspaceMove.dialog.note.id' : 'workspaceMove.dialog.note.found'),
+  };
+}

@@ -2091,6 +2091,38 @@ download — so it is input from whoever wrote it, not a grant.
   `test/workspace-setup-list-writer.test.js` that the list keeps what it has
   and is not written through a link or over a broken file.
 
+### Revision: a workspace under a new path (#1585)
+
+Everything the policy keeps for a workspace hangs on its folder's path. A
+folder that was moved can take it along — and a folder that only claims to be
+that workspace must not.
+
+- **An id is a hint, not a proof.** The id in `.agents/workspace.json` is
+  copied with every copy of the folder.
+  `toolPermissions.offerWorkspaceMove` looks it up among the reviewed lists
+  (`setupLists`) and only answers; it writes nothing. It never offers a
+  folder that is still there: the same id at two places is a copy.
+- **The move is checked again and confirmed.** `toolPermissions.moveWorkspace`
+  takes the open folder as the only target, checks once more that the source
+  is certainly gone (`ENOENT`, not merely unreadable) and is a workspace
+  Snotra knows, and asks for one native confirmation that names every host,
+  program, folder, variable and loosened setting. The receipt
+  (`move-workspace`) is bound to this pair of folders. Without anything that
+  loosens — only blocks, *Always ask*, chats — the click in the app's dialog
+  is enough.
+- **Whole or not at all.** The policy's part moves in one signed write; past
+  a limit it is refused as a whole, and nothing stays under the old path.
+- **What does not ride along.** `shell_execute` and `run_python` switched on
+  for the old folder only are switched on again behind their own prompt
+  (#1104). Phone access stays behind.
+- ***Find…*** (`dialog:findFolder`) opens the folder the user picks in the
+  native dialog, like *Open folder…*; it hands nothing over by itself.
+- **Tests.** `test/workspace-move.test.js` checks that a copied id carries no
+  grant — neither by being recognised, nor while the old folder is there, nor
+  when the system dialog is cancelled; `test/tool-policy-workspace-move.test.js`
+  that the store refuses without the receipt for exactly this pair;
+  `e2e/workspace-move.test.mjs` the same in the running app.
+
 ## 10. Comparison with the official references
 
 Retrieved 2026-09-05. What the right-hand column adopts are Snotra decisions,

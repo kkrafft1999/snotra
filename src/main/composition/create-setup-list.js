@@ -42,4 +42,34 @@ function createSetupListSources({ fs, path, crypto, chatConfiguration, workspace
   };
 }
 
-module.exports = { createSetupListSources };
+/**
+ * What a workspace found again under a new path (#1585) carries besides its
+ * grants: its preferences, its chats and its entry in the switcher.
+ *
+ * @param {object} deps
+ * @param {import('../ports/ui-prefs-store-port').UiPrefsStorePort} deps.uiPrefsStore
+ * @param {Pick<import('../ports/chat-history-store-port').ChatHistoryStorePort, 'listSessions'|'sessionMatchesWorkspace'|'workspaceRootExists'>} deps.chatHistoryStore
+ * @param {{ assignFolderToActiveFolder: (root: unknown) => Promise<unknown> }} deps.chatHistory
+ * @param {Pick<import('../ports/workspace-folder-store-port').WorkspaceFolderStorePort, 'getFolderHistoryEntries'|'removeFolderFromHistory'>} deps.workspaceFolderStore
+ */
+function createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore }) {
+  return {
+    uiPrefsStore,
+    chats: {
+      /** @param {string} root */
+      count: async (root) => (await chatHistoryStore.listSessions())
+        .filter((session) => chatHistoryStore.sessionMatchesWorkspace(session, root)).length,
+      /** @param {string} from */
+      moveAll: async (from) => /** @type {{ count?: number }} */ (await chatHistory.assignFolderToActiveFolder(from)),
+    },
+    folderHistory: {
+      entries: () => workspaceFolderStore.getFolderHistoryEntries(),
+      /** @param {string} folder */
+      remove: (folder) => workspaceFolderStore.removeFolderFromHistory(folder),
+    },
+    /** @param {string} root */
+    folderGone: async (root) => !(await chatHistoryStore.workspaceRootExists(root)),
+  };
+}
+
+module.exports = { createSetupListSources, createWorkspaceMoveSources };

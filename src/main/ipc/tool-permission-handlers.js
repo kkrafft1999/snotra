@@ -96,6 +96,11 @@ function registerToolPermissionHandlers({
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REVIEW_SETUP_LIST, async (_event, rawRoot) => permissions.reviewSetupList(rawRoot));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_ACCEPT_SETUP_LIST, async (event, raw) =>
     permissions.acceptSetupList(notifier(event.sender), raw));
+  // A workspace moved to the open folder (#1585): the offer and the summary change nothing; the move is confirmed natively.
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_OFFER_WORKSPACE_MOVE, async (_event, rawRoot) => permissions.offerWorkspaceMove(rawRoot));
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_DESCRIBE_WORKSPACE_MOVE, async (_event, rawFrom) => permissions.describeWorkspaceMove(rawFrom));
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_MOVE_WORKSPACE, async (event, raw) =>
+    permissions.moveWorkspace(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_ADD_HOSTS, async (event, raw) =>
     permissions.addHosts(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST, async (event, rawHost) =>

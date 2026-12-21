@@ -211,6 +211,11 @@ The format, settled in
   ticks *Also add to the setup list* (section 6).
 - **Moving.** The id lets Snotra recognise a workspace under a new path and
   *offer* to carry its grants over. It asks, because an id can be copied.
+  Settled in #1585: the offer is a dialog when the folder opens, before the
+  setup list's own (variant A of two mockups, the other a bar over the centre
+  pane). It comes only when the old folder is gone; *Find…* in the switcher
+  leads to the same dialog for a folder without a list. The workspace's own
+  items, settings and chats move with the grants; phone access stays behind.
 - **Location.** `.agents/` already holds everything a folder hands to Snotra
   (skills, rules, memory, the planned hooks). **Turned down:** a separate
   `.snotra/` folder (a second hidden folder) and a visible

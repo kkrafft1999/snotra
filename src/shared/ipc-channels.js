@@ -12,6 +12,7 @@
 // Request/Response (ipcMain.handle <-> ipcRenderer.invoke)
 const REQUEST_CHANNELS = Object.freeze({
   DIALOG_OPEN_FOLDER: 'dialog:openFolder',
+  DIALOG_FIND_FOLDER: 'dialog:findFolder',
 
   FS_READ_DIRECTORY: 'fs:readDirectory',
   FS_READ_FILE: 'fs:readFile',
@@ -224,6 +225,10 @@ const REQUEST_CHANNELS = Object.freeze({
   // The open folder's setup list (#1584): what it asks for, and what the user ticked granted.
   TOOL_PERMISSIONS_REVIEW_SETUP_LIST: 'toolPermissions:reviewSetupList',
   TOOL_PERMISSIONS_ACCEPT_SETUP_LIST: 'toolPermissions:acceptSetupList',
+  // A workspace found again under a new path (#1585).
+  TOOL_PERMISSIONS_OFFER_WORKSPACE_MOVE: 'toolPermissions:offerWorkspaceMove',
+  TOOL_PERMISSIONS_DESCRIBE_WORKSPACE_MOVE: 'toolPermissions:describeWorkspaceMove',
+  TOOL_PERMISSIONS_MOVE_WORKSPACE: 'toolPermissions:moveWorkspace',
   TOOL_PERMISSIONS_RESOLVE_PROGRAM: 'toolPermissions:resolveProgram',
   TOOL_PERMISSIONS_CHOOSE_ALLOWANCE_FOLDER: 'toolPermissions:chooseAllowanceFolder',
   /** Whether allowances' programs exist on this computer (#1579); reading only. */

@@ -62,6 +62,7 @@ const { grantedHosts } = require('./sandbox-violations');
 const { createEnvironmentPermissions } = require('./environment-permissions');
 const { createWorkspaceGrantPromotion } = require('./workspace-grant-promotion');
 const { createWorkspaceSetupList } = require('./workspace-setup-list');
+const { createWorkspaceMove } = require('./workspace-move');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
 const {
@@ -139,6 +140,11 @@ const {
  *   writer?: { add: (root: string, additions: any) => Promise<any> },
  *   fs: Pick<typeof import('fs/promises'), 'stat'|'realpath'>, path: typeof import('path') }|null} [deps.setupList]
  *   what a workspace's setup list is read and switched with (#1584)
+ * @param {{ uiPrefsStore: import('../ports/ui-prefs-store-port').UiPrefsStorePort,
+ *   chats: { count: (root: string) => Promise<number>, moveAll: (from: string) => Promise<{ count?: number }> },
+ *   folderHistory: { entries: () => Promise<Array<{ path: string, missing: boolean }>>, remove: (path: string) => Promise<unknown> },
+ *   folderGone: (root: string) => Promise<boolean> }|null} [deps.workspaceMove]
+ *   what else a moved workspace carries (#1585): its preferences, chats and switcher entry
  */
 function createToolPermissionService({
   // The user-confirmation port (#980). Without one nothing loosens.
@@ -183,6 +189,8 @@ function createToolPermissionService({
   outsideAccess = null,
   // The setup list of a workspace (#1584): its file, and what it is held against.
   setupList = null,
+  // A workspace found again under a new path (#1585): the rest of what it carries.
+  workspaceMove = null,
 }) {
   if (!toolPolicyStore || !approvals || !sessionGrants) {
     throw new Error('createToolPermissionService requires toolPolicyStore, approvals and sessionGrants.');
@@ -1470,6 +1478,50 @@ function createToolPermissionService({
     })
     : null;
 
+  // A workspace moved to the open folder (#1585): offered when its list's id
+  // is found under a path that is gone, or when the user finds it by hand.
+  const moves = setupList && workspaceMove
+    ? createWorkspaceMove({
+      files: setupList.files,
+      toolPolicyStore,
+      uiPrefsStore: workspaceMove.uiPrefsStore,
+      chats: workspaceMove.chats,
+      folderHistory: workspaceMove.folderHistory,
+      folderExists: async (root) => !(await workspaceMove.folderGone(root)),
+      getActiveWorkspaceRoot,
+      setWorkspaceScope: setupList.setWorkspaceScope,
+      listPhoneWorkspaces: listRemoteWorkspaces,
+      describeConfiguration: setupList.describeConfiguration,
+      confirmLoosening,
+      canStoreLoosening,
+      afterPolicyChange,
+      path: setupList.path,
+      homeDir,
+      getLocale,
+    })
+    : null;
+
+  /** @param {unknown} rawRoot */
+  async function offerWorkspaceMove(rawRoot) {
+    if (!moves) return createSettingsError(createMessage('workspaceMove.error.notGone'));
+    return moves.offer(rawRoot);
+  }
+
+  /** @param {unknown} rawFrom */
+  async function describeWorkspaceMove(rawFrom) {
+    if (!moves) return createSettingsError(createMessage('workspaceMove.error.notGone'));
+    return moves.describe(rawFrom);
+  }
+
+  /**
+   * @param {Notify} notify
+   * @param {unknown} raw
+   */
+  async function moveWorkspace(notify, raw) {
+    if (!moves) return createSettingsError(createMessage('workspaceMove.error.notGone'));
+    return moves.move(notify, raw);
+  }
+
   /** @param {unknown} rawRoot */
   async function reviewSetupList(rawRoot) {
     if (!setupLists) return createSettingsError(createMessage('setupList.error.invalid'));
@@ -1490,6 +1542,9 @@ function createToolPermissionService({
     buildSecurityOverview,
     reviewSetupList,
     acceptSetupList,
+    offerWorkspaceMove,
+    describeWorkspaceMove,
+    moveWorkspace,
     buildSandboxOverview,
     setMode,
     addRule,

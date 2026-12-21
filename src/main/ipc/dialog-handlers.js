@@ -35,6 +35,29 @@ async function resolveDefaultPath(workspaceFolderStore) {
 }
 
 /**
+ * The nearest folder above `missingPath` that is still there: where someone
+ * looking for a moved folder starts.
+ *
+ * @param {{ fs: Pick<typeof import('fs/promises'), 'stat'>, path: typeof import('path') }} deps
+ * @returns {(missingPath: string) => Promise<string|null>}
+ */
+function createNearestFolder({ fs, path }) {
+  return async (missingPath) => {
+    let folder = path.dirname(path.resolve(missingPath));
+    for (;;) {
+      try {
+        if ((await fs.stat(folder)).isDirectory()) return folder;
+      } catch {
+        // Gone as well, or not to be read: one further up.
+      }
+      const parent = path.dirname(folder);
+      if (parent === folder) return null;
+      folder = parent;
+    }
+  };
+}
+
+/**
  * @param {object} deps
  * @param {import('./trusted-sender').GuardedIpcMain} deps.ipcMain
  * @param {Pick<import('electron').Dialog, 'showOpenDialog'>} deps.dialog
@@ -43,6 +66,7 @@ async function resolveDefaultPath(workspaceFolderStore) {
  * @param {Parameters<typeof resolveDefaultPath>[0]} deps.workspaceFolderStore
  * @param {Record<string, string>} deps.REQ
  * @param {() => string|undefined} [deps.getLocale]
+ * @param {(missingPath: string) => Promise<string|null>} [deps.nearestFolder]
  */
 function registerDialogHandlers({
   ipcMain,
@@ -54,6 +78,7 @@ function registerDialogHandlers({
   // Interface language (#353). Read when the dialog opens; it lives only until
   // the choice, so a language change has nothing to repaint.
   getLocale = () => undefined,
+  nearestFolder = async () => null,
 }) {
   ipcMain.handle(REQ.DIALOG_OPEN_FOLDER, async () => {
     const t = createTranslator(getLocale());
@@ -77,6 +102,28 @@ function registerDialogHandlers({
     if (!workspaceActivation) return result.filePaths[0];
     return workspaceActivation.activateChosenFolder(result.filePaths[0]);
   });
+
+  // *Find …* on a workspace whose folder is gone (#1585): the user points at
+  // where it is now, and that folder opens like any chosen one. What was kept
+  // for the old path is offered afterwards, never taken over here.
+  ipcMain.handle(REQ.DIALOG_FIND_FOLDER, async (_event, rawMissing) => {
+    if (typeof rawMissing !== 'string' || !rawMissing.trim() || !workspaceActivation) return null;
+    const t = createTranslator(getLocale());
+    const name = rawMissing.split(/[\\/]/).filter(Boolean).pop() || rawMissing;
+    /** @type {import('electron').OpenDialogOptions} */
+    const options = {
+      title: t('folderDialog.find.title', { name }),
+      buttonLabel: t('folderDialog.button'),
+      message: t('folderDialog.find.title', { name }),
+      properties: ['openDirectory'],
+    };
+    const defaultPath = await nearestFolder(rawMissing);
+    if (defaultPath) options.defaultPath = defaultPath;
+    const win = getMainWindow();
+    const result = await (win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options));
+    if (result.canceled || result.filePaths.length === 0) return null;
+    return workspaceActivation.activateChosenFolder(result.filePaths[0]);
+  });
 }
 
-module.exports = { registerDialogHandlers };
+module.exports = { registerDialogHandlers, createNearestFolder };

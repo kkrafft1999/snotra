@@ -38,6 +38,8 @@ function invokeImport(channel, files, destDir) {
 
 contextBridge.exposeInMainWorld('electronAPI', {
   openFolder: () => ipcRenderer.invoke(REQ.DIALOG_OPEN_FOLDER),
+  // *Find …* on a workspace whose folder is gone (#1585): the folder it is in now.
+  findFolder: (missingPath) => ipcRenderer.invoke(REQ.DIALOG_FIND_FOLDER, missingPath),
   // `showHidden` lists dot files as well (#436); only the flag crosses over.
   readDirectory: (dirPath, options) =>
     ipcRenderer.invoke(REQ.FS_READ_DIRECTORY, dirPath, { showHidden: options?.showHidden === true }),
@@ -598,6 +600,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // `acceptSetupList({ root, hash, grant })` grants the ticked rows, confirmed natively.
   reviewSetupList: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REVIEW_SETUP_LIST, root ?? null),
   acceptSetupList: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ACCEPT_SETUP_LIST, payload),
+  offerWorkspaceMove: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_OFFER_WORKSPACE_MOVE, root ?? null),
+  describeWorkspaceMove: (from) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_DESCRIBE_WORKSPACE_MOVE, from),
+  moveWorkspace: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_MOVE_WORKSPACE, payload),
   // Settings › Tools › Security (#1119).
   getSandboxOverview: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW),
   addSandboxHosts: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ADD_HOSTS, payload),

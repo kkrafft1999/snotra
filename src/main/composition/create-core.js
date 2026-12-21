@@ -84,7 +84,7 @@ const { createExecutionToolSettings, pythonCommandForSandbox } = require('../ser
 const { createLlmPresets } = require('../services/llm-settings');
 const { createSettingsService } = require('../services/settings-service');
 const { createWorkspaceScopes } = require('./create-workspace-scopes');
-const { createSetupListSources } = require('./create-setup-list');
+const { createSetupListSources, createWorkspaceMoveSources } = require('./create-setup-list');
 const { createInterpreterOverrideReader, createInterpreterPathsReader } = require('../services/workspace-settings-service');
 const { createChatHistoryService } = require('../services/chat-history-service');
 const { createUsageReportService } = require('../services/usage-report-service');
@@ -821,11 +821,11 @@ function createCore({
     listRemoteWorkspaces: async () => (await remote.releases.list()).map((entry) => entry.root),
     // The workspace switcher's folders, listed whether or not they hold a setting (#1247).
     listRecentWorkspaces: () => workspaceFolderStore.getValidatedFolderHistory(),
-    platform: process.platform,
-    platformCapabilities,
+    platform: process.platform, platformCapabilities,
     homeDir: os.homedir(),
     outsideAccess,
     setupList: createSetupListSources({ fs, path, crypto, chatConfiguration, workspaceScopes, toolRegistry, knowledgeFiles: knowledge.knowledgeFiles }), // a workspace's setup list (#1584)
+    workspaceMove: createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore }), // a moved workspace (#1585)
   });
 
   // Pairing a phone as the mobile remote (#1114), and the channel to it (#1192).
