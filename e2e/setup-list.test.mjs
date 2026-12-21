@@ -55,7 +55,7 @@ test('setup list: put to the user on opening, granted behind the system dialog, 
       return { response: 0 };
     };
   });
-  await waitForEncryptionKey(snotra);
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
 
   // Opening the folder puts the list to the user.
   await poll(() => page.evaluate(() => Boolean(document.querySelector('.setup-list-dialog .setup-list-row'))),
