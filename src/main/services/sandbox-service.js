@@ -1859,18 +1859,20 @@ function annotateUnreachableProxy(stderr, proxyPort) {
 function annotateBlockedTrustd(stderr) {
   const text = String(stderr ?? '');
   if (text.includes('<sandbox_certificates>')) return text;
-  const where = 'Settings › Tools › Security › Programs with more room';
+  // A program allowance lives on a workspace page or in the base kit (#1583).
+  const where = 'on the program\'s row of the workspace page, or for every workspace under '
+    + 'Settings › All workspaces › Security › Programs with more room';
   let note = '';
   if (/x509: OSStatus -26276\b/.test(text)) {
     note = 'The certificate check was refused inside the sandbox: this program verifies certificates '
       + 'through the macOS trust service (trustd), which the sandbox keeps closed. The host was not reached. '
-      + `If the user trusts the program, they can allow certificate checks for it under ${where}. `
+      + `If the user trusts the program, they can allow certificate checks for it ${where}. `
       + 'Tell them that instead of working around it.';
   } else if (/SSL certificate problem: unable to get local issuer certificate/.test(text)) {
     note = 'The certificate check may have failed because of the sandbox: this program (git over HTTPS, curl) '
       + 'falls back to the macOS trust services for a root certificate that is only in the keychain, and the '
       + 'sandbox keeps them closed. If the same command works in a terminal, the user can allow certificate '
-      + `checks for the program under ${where}. Tell them that; never turn certificate verification off.`;
+      + `checks for the program ${where}. Tell them that; never turn certificate verification off.`;
   }
   if (!note) return text;
   return `${text}${text && !text.endsWith('\n') ? '\n' : ''}\n<sandbox_certificates>\n${note}\n</sandbox_certificates>\n`;

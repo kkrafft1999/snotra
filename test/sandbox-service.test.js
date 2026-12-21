@@ -447,7 +447,7 @@ test('on macOS trustd opens only for a run whose allowance asks for it, and a bl
     assert.equal(closed.trustd, false);
     const annotated = closed.annotate(tls);
     assert.match(annotated, /<sandbox_certificates>/);
-    assert.match(annotated, /Settings › Tools › Security › Programs with more room/);
+    assert.match(annotated, /on the program's row of the workspace page, or for every workspace under Settings › All workspaces › Security › Programs with more room\. /);
     const curlNote = closed.annotate(curl);
     assert.match(curlNote, /<sandbox_certificates>/);
     assert.match(curlNote, /Programs with more room/);
