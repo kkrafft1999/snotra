@@ -749,6 +749,7 @@ module.exports = {
   normalizeCredentials,
   normalizeReadPaths,
   normalizeAllowancePath,
+  normalizeAllowanceDomains,
   normalizeAllowanceScript,
   normalizeProgramAllowance,
   normalizeProgramAllowances,

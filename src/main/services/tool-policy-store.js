@@ -84,6 +84,7 @@ const {
 } = require('../../shared/contracts/program-allowances');
 
 const { createPolicyEnvironment } = require('./tool-policy-environment');
+const { createPolicySetupLists } = require('./tool-policy-setup-lists');
 const { readFileWithRetry } = require('./rename-with-retry');
 const { writeFileAtomic } = require('./atomic-write');
 const { grantedHosts } = require('../../shared/runtime/granted-hosts');
@@ -167,6 +168,8 @@ class PolicyKeyUnreadableError extends Error {
  * @property {Record<string, ReadFolder[]>} workspaceReadFolders
  * @property {ReadFolder[]} globalReadFolders
  * @property {boolean} newWorkspaceSandboxOff
+ * @property {Record<string, import('../../application/permissions/tool-policy-rules').SetupListRecord>} setupLists
+ *   what the user has seen of each workspace's setup list (#1584)
  * @property {string} policyVersion
  * @property {PolicyIntegrity} integrity
  * @property {boolean} encryptionAvailable
@@ -504,6 +507,7 @@ function createToolPolicyStore({
       workspaceReadFolders: payload.workspaceReadFolders,
       globalReadFolders: payload.globalReadFolders,
       newWorkspaceSandboxOff: payload.newWorkspaceSandboxOff,
+      setupLists: payload.setupLists,
       policyVersion: policyVersionOf(payload, integrity),
       integrity,
       encryptionAvailable: encryptionAvailable(),
@@ -1274,6 +1278,8 @@ function createToolPolicyStore({
       delete draft.workspaceProgramAllowances[root];
       delete draft.workspaceHosts[root];
       delete draft.workspaceReadFolders[root];
+      // What was seen of its setup list goes with the grants (#1584): the list asks again.
+      delete draft.setupLists[root];
       rememberWorkspace(draft, root);
       return null;
     });
@@ -1321,6 +1327,7 @@ function createToolPolicyStore({
         delete draft.workspaceProgramAllowances[root];
         delete draft.workspaceReadFolders[root];
         delete draft.workspaceEnvironment[root];
+        delete draft.setupLists[root];
         rememberWorkspace(draft, root);
       }
       return null;
@@ -1353,6 +1360,7 @@ function createToolPolicyStore({
       draft.newWorkspaceSandboxOff = false;
       draft.knownWorkspaces = [];
       draft.autoChats = [];
+      draft.setupLists = {};
       draft.legacyWriteMigrated = false;
       return null;
     });
@@ -1367,6 +1375,8 @@ function createToolPolicyStore({
 
   // Environment variables for every run (#1560), under the store's rules.
   const environment = createPolicyEnvironment({ update, read, confirmedBy });
+  // A workspace's setup list accepted (#1584), under the store's rules.
+  const setupLists = createPolicySetupLists({ update, confirmedBy, now });
 
   return {
     INTEGRITY,
@@ -1397,6 +1407,8 @@ function createToolPolicyStore({
     removeGlobalHost,
     addReadFolders,
     removeReadFolder,
+    acceptSetupList: setupLists.acceptSetupList,
+    setupListRecordOf: setupLists.recordOf,
     setNewWorkspaceSandbox,
     noteWorkspaceOpened,
     resetWorkspaceSandbox,

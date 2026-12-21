@@ -148,13 +148,14 @@ give itself network access. So the list asks; only the user grants, and only
 what they have seen. **Why not everything in the profile, as today?** Then a
 workspace cannot be shared, and moving a folder loses its setup.
 
-A sketch of the list — the format is settled in
-[#1584](https://github.com/kkrafft1999/snotra/issues/1584):
+The format, settled in
+[#1584](https://github.com/kkrafft1999/snotra/issues/1584) and read by
+`src/shared/contracts/workspace-setup-list.js`:
 
 ```json
 {
   "version": 1,
-  "id": "ws_3f9c2a71",
+  "id": "ws_3f9c2a71b0e4d5c6",
   "name": "customer-portal",
   "purpose": "Frontend and merge requests in GitLab",
   "needs": {
@@ -169,6 +170,37 @@ A sketch of the list — the format is settled in
 }
 ```
 
+| Key | What it holds | Rules |
+| --- | ------------- | ----- |
+| `version` | `1` | Required. A higher one is reported as written for a newer Snotra; nothing is taken over |
+| `id` | `ws_` and 8–64 hex digits | Optional in a list written by hand; Snotra adds one when it writes the list. #1585 finds a moved workspace by it |
+| `name`, `purpose` | Text, at most 80 and 300 characters | Optional; shown in the dialog |
+| `needs.tools` | Names of built-in tools | At most 100. MCP tools come with their server |
+| `needs.mcpServers` | `{ name, reason? }` | At most 50, matched by name, case aside. Never a command, arguments, environment, URL or headers |
+| `needs.skills` | Skill names | At most 100 |
+| `needs.hosts` | `{ host, reason? }` | At most 10, the forms a connection card keeps: a name, `*.` one level above a host, an address, each with or without a port — never a shared domain |
+| `needs.programs` | `{ program, hosts?, reason? }` | At most 20. `program` is a name found on the PATH of each computer, never a path; `hosts` at most 20, without ports. A program without hosts only says it has to be installed |
+| `needs.folders` | `{ path, access?, reason? }` | At most 20. `path` relative to the folder (`../shared`) or under the home folder (`~/…`), never absolute; `access` is `read` (the default) or `write` |
+| `needs.defaultMode` | `ask-all` or `smart` | `auto` is never taken over |
+
+- **Read strictly, refused visibly.** A list that is not JSON, has a field
+  of the wrong type, too many entries or a value that is no host, name or
+  path is reported with the field and applies nothing — a list is never half
+  taken over. What a list may never ask for — `needs.sandbox`,
+  `needs.phoneAccess`, environment variables, `defaultMode: "auto"`, an MCP
+  server's command or keys, a program's credentials, folders or certificate
+  check — and any key this Snotra does not know are read but shown under
+  *Not taken over*; the rest of the list stands.
+- **What the user has seen.** Accepting stores, next to the grants and in the
+  same signed write, a record per workspace: the list's id, the SHA-256 of
+  the file and the key of every *ask* it held. An entry asks under one or
+  more keys — a program once for itself and once per host, a folder to write
+  for reading and writing — so "only what is new" is "only asks with a key
+  not seen": an added entry, another host for a program, writing where it
+  read. Less than before asks nothing. What the user left unticked is seen
+  too and not asked again; the workspace page still shows it as not granted.
+  A failed signature and a reset of the workspace drop the record with the
+  grants, and the list asks again.
 - **Accepting.** Opening a folder with a new or changed list shows the
   acceptance dialog (section 5). Accepted entries become ordinary grants in
   the signed policy, with the native receipt (#980).

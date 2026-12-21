@@ -61,6 +61,7 @@ const {
 const { grantedHosts } = require('./sandbox-violations');
 const { createEnvironmentPermissions } = require('./environment-permissions');
 const { createWorkspaceGrantPromotion } = require('./workspace-grant-promotion');
+const { createWorkspaceSetupList } = require('./workspace-setup-list');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
 const {
@@ -132,6 +133,10 @@ const {
  * @param {import('../../shared/contracts/platform-capabilities').PlatformCapabilities} [deps.platformCapabilities]
  * @param {string} [deps.homeDir]
  * @param {Pick<ReturnType<typeof import('./outside-access').createOutsideAccess>, 'isKeepable'>|null} [deps.outsideAccess]
+ * @param {{ files: { read: (root: string) => Promise<any> }, describeConfiguration: (root: string) => Promise<any>,
+ *   setWorkspaceScope: (request: unknown) => Promise<any>, knownToolNames: () => string[],
+ *   fs: Pick<typeof import('fs/promises'), 'stat'|'realpath'>, path: typeof import('path') }|null} [deps.setupList]
+ *   what a workspace's setup list is read and switched with (#1584)
  */
 function createToolPermissionService({
   // The user-confirmation port (#980). Without one nothing loosens.
@@ -174,6 +179,8 @@ function createToolPermissionService({
   // What may be opened outside the open folder (#792, step 4): read folders
   // kept from a card or the settings are held to the same lines (#1461).
   outsideAccess = null,
+  // The setup list of a workspace (#1584): its file, and what it is held against.
+  setupList = null,
 }) {
   if (!toolPolicyStore || !approvals || !sessionGrants) {
     throw new Error('createToolPermissionService requires toolPolicyStore, approvals and sessionGrants.');
@@ -1414,9 +1421,47 @@ function createToolPermissionService({
     afterPolicyChange,
   });
 
+  // The setup list of the open folder (#1584): reviewed, and what the user ticked accepted.
+  const setupLists = setupList
+    ? createWorkspaceSetupList({
+      files: setupList.files,
+      toolPolicyStore,
+      getActiveWorkspaceRoot,
+      describeConfiguration: setupList.describeConfiguration,
+      knownToolNames: setupList.knownToolNames,
+      setWorkspaceScope: setupList.setWorkspaceScope,
+      resolveProgram: programAllowances ? (name) => programAllowances.resolveProgram(name) : null,
+      folderAllowed: readFolderAllowed,
+      confirmLoosening,
+      canStoreLoosening,
+      afterPolicyChange,
+      fs: setupList.fs,
+      path: setupList.path,
+      homeDir,
+      getLocale,
+    })
+    : null;
+
+  /** @param {unknown} rawRoot */
+  async function reviewSetupList(rawRoot) {
+    if (!setupLists) return createSettingsError(createMessage('setupList.error.invalid'));
+    return setupLists.review(rawRoot);
+  }
+
+  /**
+   * @param {Notify} notify
+   * @param {unknown} raw
+   */
+  async function acceptSetupList(notify, raw) {
+    if (!setupLists) return createSettingsError(createMessage('setupList.error.invalid'));
+    return setupLists.accept(notify, raw);
+  }
+
   return {
     buildState,
     buildSecurityOverview,
+    reviewSetupList,
+    acceptSetupList,
     buildSandboxOverview,
     setMode,
     addRule,

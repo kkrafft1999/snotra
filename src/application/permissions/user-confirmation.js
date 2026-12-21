@@ -61,6 +61,12 @@ const CONFIRMATION_ACTIONS = Object.freeze({
   PYTHON_EXECUTION: 'python-execution',
   /** A local MCP server stored with a command that is new or changed (#1104) — subject: `mcpLaunchSubject`. */
   MCP_LAUNCH: 'mcp-launch',
+  /**
+   * What a workspace's setup list asks for, granted in one go (#1584): hosts,
+   * programs' hosts and outside folders for that workspace — subject:
+   * `setupListSubject`.
+   */
+  SETUP_LIST: 'setup-list',
 });
 
 const CONFIRMATION_REFUSALS = Object.freeze({
@@ -140,6 +146,26 @@ function readFoldersSubject(paths, root = null, access = 'read') {
 }
 
 /**
+ * What a confirmation of a setup list's grants is good for (#1584): exactly
+ * these hosts, these programs with these hosts, these folders with their
+ * access, and this mode — for this workspace. A confirmation for one list
+ * cannot be spent on another, on more, or on another folder.
+ *
+ * @param {string} root
+ * @param {{ hosts: string[], folders: Array<{ path: string, file?: boolean, write?: boolean }>,
+ *   programs: Array<{ path: string, domains: string[] }>, mode: string|null }} grants  normalized
+ */
+function setupListSubject(root, grants) {
+  return JSON.stringify([
+    root,
+    [...grants.hosts].sort(),
+    [...grants.folders].map((f) => [f.path, f.write === true ? 'write' : 'read', f.file === true ? 'file' : 'folder']).sort(),
+    [...grants.programs].map((p) => [p.path, [...p.domains].sort()]).sort(),
+    grants.mode || '',
+  ]);
+}
+
+/**
  * @param {{ now?: () => number, ttlMs?: number }} [options]
  * @returns {{
  *   issue: (binding: { action: string, subject?: string }) => object,
@@ -203,6 +229,7 @@ module.exports = {
   environmentVariableSubject,
   globalHostsSubject,
   readFoldersSubject,
+  setupListSubject,
   createConfirmationReceipts,
   createRefusingConfirmation,
 };

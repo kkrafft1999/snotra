@@ -2025,6 +2025,49 @@ these carve-outs with `--ro-bind-try`, which skips a source that is gone.
   and the start of a real run and checks that the run goes ahead and the
   private key stays closed.
 
+### Revision: a setup list in the folder (#1584)
+
+A workspace can state what it needs in `.agents/workspace.json`: tools, MCP
+servers, skills, hosts, programs with their hosts, folders outside it and a
+default mode. The file travels with the folder — through Git, OneDrive or a
+download — so it is input from whoever wrote it, not a grant.
+
+- **A list asks, the user grants.** Reading the list changes nothing.
+  `toolPermissions.reviewSetupList` sorts its entries into four groups: what
+  can be granted, what needs the user (a program not installed, an MCP server
+  not set up, a skill that is missing), what is never taken over, and what is
+  already there. Only an entry of the first group can be accepted, and only
+  through `toolPermissions.acceptSetupList`, which reads the file again,
+  refuses when its hash is not the one the user saw, asks for one native
+  confirmation naming every host, program and folder, and stores all of it
+  in one signed write with the receipt bound to exactly that set (#980).
+  Tools, MCP servers and skills are switched on for this workspace only
+  (*Only here*, #1581); a shell or Python tool asks natively inside that step.
+- **What a list never does.** It cannot switch the sandbox off, choose Auto,
+  open phone access, set an environment variable, start an MCP server with a
+  command of its own or give a program credentials, folders or a certificate
+  check. Such keys are read and shown as *Not taken over*. A folder outside
+  the workspace that a card could not keep (a system folder, a key store) is
+  shown there too, and folders are never preselected. A default mode is
+  taken over only when it asks more than the current one.
+- **Strict parsing.** The file is read with a 64 KiB cap, only as a regular
+  file inside the workspace (a link out of it is refused), and validated
+  whole: a wrong type, a value that is no host, program name or relative
+  path, or more entries than the limits allow make the list invalid, and
+  nothing of it is offered. Program names are resolved on the PATH of this
+  computer, never taken as paths.
+- **Only what is new.** The record of an accepted list — its id, the SHA-256
+  of the file and the keys of the asks the user has seen — lives in the
+  signed policy next to the grants. A changed file asks only for keys not
+  seen; a failed signature drops the record with the grants
+  (`failSafePayload`), so a tampered policy asks again rather than trusting
+  less.
+- **Tests.** `test/workspace-setup-list.test.js` checks that a cloned list
+  grants nothing until accepted, that no list switches the sandbox off,
+  chooses Auto or opens phone access, and that a list changed between review
+  and acceptance is refused; `test/tool-policy-setup-lists.test.js` that a
+  loosening without the matching receipt is not stored.
+
 ## 10. Comparison with the official references
 
 Retrieved 2026-09-05. What the right-hand column adopts are Snotra decisions,

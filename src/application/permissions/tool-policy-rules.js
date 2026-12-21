@@ -6,7 +6,8 @@
  * survives a policy whose signature failed: only what tightens. Blocks,
  * patterns and "Always ask" stay; every allow rule, a switched-off sandbox,
  * a program allowance, a host kept open, the sandbox off for new workspaces
- * and a chat's confirmed "Auto" go (#357, #408, #413, #419, #946, #980, #1119).
+ * and a chat's confirmed "Auto" go (#357, #408, #413, #419, #946, #980, #1119),
+ * and with them what the user has seen of a workspace's setup list (#1584).
  *
  * Signing, the key behind the secret store and the file itself are
  * `src/main/services/tool-policy-store.js`'s; so are the changes, each of
@@ -24,7 +25,12 @@ const {
   isCommandRule,
 } = require('../../shared/contracts/tool-permissions');
 const { isRecord } = require('../../shared/runtime/is-record');
-const { normalizeProgramAllowances } = require('../../shared/contracts/program-allowances');
+const {
+  normalizeProgramAllowances,
+  normalizeAllowancePath,
+  normalizeAllowanceDomains,
+  PROGRAM_ALLOWANCE_LIMITS,
+} = require('../../shared/contracts/program-allowances');
 const { normalizeEnvironment, normalizeWorkspaceEnvironment } = require('../../shared/contracts/workspace-environment');
 const { grantedHosts } = require('../../shared/runtime/granted-hosts');
 
@@ -43,6 +49,12 @@ const MAX_GLOBAL_READ_FOLDERS = 20;
 const MAX_KNOWN_WORKSPACES = 1000;
 /** Chats remembered as confirmed into "Auto" (#980) — as many as chat settings keep. */
 const MAX_AUTO_CHATS = 500;
+/** Workspaces whose setup list has been reviewed (#1584), the most recent kept. */
+const MAX_SETUP_LIST_RECORDS = 1000;
+/** Keys one review records as seen: every ask of the longest list there can be. */
+const MAX_SETUP_LIST_KEYS = 1000;
+/** A key is a kind, a name and a path at most. */
+const MAX_SETUP_LIST_KEY_CHARS = 1200;
 
 /**
  * What the policy file holds, after normalising.
@@ -58,6 +70,10 @@ const MAX_AUTO_CHATS = 500;
  * it for reading and writing, and the lines such an entry has to pass are
  * the narrower write ones (`outside-access`).
  * @typedef {{ path: string, file?: true, write?: true }} ReadFolder
+ * What the user has seen of a workspace's setup list (#1584): the list's id,
+ * the hash of the file as reviewed, when, and the key of every ask it held.
+ * After a change to the list only asks with a key not in `seen` are asked.
+ * @typedef {{ id: string|null, hash: string, reviewedAt: number, seen: string[] }} SetupListRecord
  * @typedef {object} PolicyPayload
  * @property {number} revision
  * @property {ToolPermissionMode} mode
@@ -79,6 +95,7 @@ const MAX_AUTO_CHATS = 500;
  * @property {boolean} newWorkspaceSandboxOff
  * @property {string[]} knownWorkspaces
  * @property {string[]} autoChats
+ * @property {Record<string, SetupListRecord>} setupLists  root → the review of its setup list (#1584)
  * @property {boolean} legacyWriteMigrated
  * @property {number} updatedAt
  */
@@ -114,6 +131,8 @@ function defaultPayload() {
     newWorkspaceSandboxOff: false,
     knownWorkspaces: [],
     autoChats: [],
+    // What the user has seen of each workspace's setup list (#1584).
+    setupLists: {},
     legacyWriteMigrated: false,
     updatedAt: 0,
   };
@@ -302,6 +321,64 @@ function normalizeWorkspaceModes(value) {
 }
 
 /**
+ * Root → the review of its setup list (#1584). A record without a hash is
+ * no review; keys are kept as stored, each once, within their limits. Past
+ * the limit of workspaces the oldest reviews go.
+ *
+ * @param {unknown} value
+ * @returns {Record<string, SetupListRecord>}
+ */
+function normalizeSetupListRecords(value) {
+  /** @type {Array<[string, SetupListRecord]>} */
+  const entries = [];
+  if (!isRecord(value) || Array.isArray(value)) return {};
+  for (const [root, raw] of Object.entries(value)) {
+    if (typeof root !== 'string' || !root || root === '__proto__' || !isRecord(raw)) continue;
+    const hash = typeof raw.hash === 'string' && /^[0-9a-f]{64}$/.test(raw.hash) ? raw.hash : '';
+    if (!hash) continue;
+    const id = typeof raw.id === 'string' && /^ws_[0-9a-f]{8,64}$/.test(raw.id) ? raw.id : null;
+    const reviewedAt = typeof raw.reviewedAt === 'number' && Number.isFinite(raw.reviewedAt) ? raw.reviewedAt : 0;
+    const seen = [...new Set((Array.isArray(raw.seen) ? raw.seen : [])
+      .filter((key) => typeof key === 'string' && key && key.length <= MAX_SETUP_LIST_KEY_CHARS))]
+      .slice(0, MAX_SETUP_LIST_KEYS);
+    entries.push([root, { id, hash, reviewedAt, seen }]);
+  }
+  entries.sort((a, b) => b[1].reviewedAt - a[1].reviewedAt);
+  return Object.fromEntries(entries.slice(0, MAX_SETUP_LIST_RECORDS));
+}
+
+/**
+ * What accepting a setup list grants a workspace (#1584), in the one form
+ * the confirmation's subject and the store both read: hosts a card could
+ * keep, absolute folders with their access, programs by their absolute path
+ * with the hosts the list adds, and a mode a list may suggest. Whatever is
+ * not one of these is left out — the store refuses a request that lost
+ * something on the way, so the user is never confirmed into less than asked.
+ *
+ * @param {unknown} raw
+ * @returns {{ hosts: string[], folders: ReadFolder[], programs: Array<{ path: string, domains: string[] }>,
+ *   mode: 'ask-all'|'smart'|null }}
+ */
+function normalizeSetupGrants(raw) {
+  const data = isRecord(raw) && !Array.isArray(raw) ? raw : {};
+  /** @type {Array<{ path: string, domains: string[] }>} */
+  const programs = [];
+  for (const entry of Array.isArray(data.programs) ? data.programs : []) {
+    const programPath = normalizeAllowancePath(isRecord(entry) ? entry.path : null);
+    const domains = normalizeAllowanceDomains(isRecord(entry) ? entry.domains : null);
+    if (!programPath || programPath === '/' || domains.length === 0) continue;
+    if (programs.some((other) => other.path === programPath)) continue;
+    programs.push({ path: programPath, domains });
+  }
+  return {
+    hosts: grantedHosts(data.hosts).slice(0, MAX_WORKSPACE_HOSTS),
+    folders: normalizeReadFolders(data.folders, MAX_WORKSPACE_READ_FOLDERS),
+    programs: programs.slice(0, PROGRAM_ALLOWANCE_LIMITS.MAX_ENTRIES),
+    mode: data.mode === TOOL_PERMISSION_MODES.ASK_ALL || data.mode === TOOL_PERMISSION_MODES.SMART ? data.mode : null,
+  };
+}
+
+/**
  * Canonical roots only, each once; anything else is not a workspace (#357).
  *
  * @param {unknown} value
@@ -372,6 +449,7 @@ function normalizePolicyPayload(raw) {
   out.newWorkspaceSandboxOff = data.newWorkspaceSandboxOff === true;
   out.knownWorkspaces = normalizeWorkspaceRoots(data.knownWorkspaces).slice(-MAX_KNOWN_WORKSPACES);
   out.autoChats = normalizeAutoChats(data.autoChats);
+  out.setupLists = normalizeSetupListRecords(data.setupLists);
   out.legacyWriteMigrated = data.legacyWriteMigrated === true;
   out.updatedAt = typeof data.updatedAt === 'number' && Number.isFinite(data.updatedAt) ? data.updatedAt : 0;
   return out;
@@ -416,6 +494,9 @@ function failSafePayload(payload) {
   out.newWorkspaceSandboxOff = false;
   out.knownWorkspaces = [];
   out.autoChats = [];
+  // What was seen of a setup list goes with the grants it led to (#1584):
+  // the list asks again, rather than stay quiet about what is gone.
+  out.setupLists = {};
   // "Auto" as a workspace default goes with them; "Always ask" only tightens
   // and stays, like a deny rule (#413).
   for (const [root, mode] of Object.entries(out.workspaceModes)) {
@@ -448,6 +529,9 @@ module.exports = {
   normalizeWorkspaceReadFolders,
   MAX_KNOWN_WORKSPACES,
   MAX_AUTO_CHATS,
+  MAX_SETUP_LIST_KEYS,
+  normalizeSetupListRecords,
+  normalizeSetupGrants,
   defaultPayload,
   chatKey,
   normalizeAutoChats,
