@@ -45,7 +45,7 @@ Du musst die Datei nicht selbst schreiben: Bitte Snotra, sich eine Regel zu merk
    - *Entfernen bestätigen* nennt die Regeldatei und zeigt durchgestrichen, was wegfällt: die eine Regel oder bei einer ganzen Datei ihre Beschreibung und jede Regel darin.
 3. Wähl *Ändern* oder *Entfernen* — oder *Ablehnen*, dann wird nichts geschrieben.
 
-Die Karte kommt in jedem Modus, auch in *Auto*. Jede Änderung und jedes Entfernen steht unter *Einstellungen › Wissen › Letzte Änderungen*, wo *Rückgängig* die Datei zurückholt — auch eine entfernte.
+Die Karte kommt in jedem Modus, auch in *Auto*. Jede Änderung und jedes Entfernen steht unter *Einstellungen › Alle Arbeitsräume › Wissen › Letzte Änderungen*, wo *Rückgängig* die Datei zurückholt — auch eine entfernte.
 
 [seit 1.36.1] Snotra kann eine Regeldatei unter `~/.snotra/rules/` auch direkt mit seinen Datei-Tools bearbeiten — etwa für eine größere Überarbeitung. Auch dann zeigt jedes Schreiben eine Karte, in jedem Modus, mit der Datei und dem, was sie danach enthält. Befehle können dort gar nicht schreiben.
 
@@ -56,7 +56,7 @@ Die Karte kommt in jedem Modus, auch in *Auto*. Jede Änderung und jedes Entfern
 - Eine Datei ohne Beschreibung zählt trotzdem: Snotra nimmt ihre erste Überschrift oder ihre erste Zeile als Beschreibung. Eine Beschreibung, die sagt, *wann*, wirkt besser als eine, die sagt, *was*.
 - Jeder Listenpunkt ist eine Regel. Ein Datum am Zeilenanfang — `- 2026-10-31 — …` — sagt, wie alt sie ist.
 - Regeldateien werden auch aus `~/.agents/rules/` gelesen, wo andere Werkzeuge ihre ablegen. Eine gleichnamige Datei in `~/.snotra/rules/` hat Vorrang.
-- [seit 1.30] *Einstellungen › Wissen* markiert Regeln, die sich wie eine Episode lesen, die fast gleich mit einer anderen Regel oder einem Gedächtniseintrag sind oder älter als 180 Tage, und zwei Dateien einer Ebene, deren Namen sich nur wenig unterscheiden (`commit`, `commits`). Die Regeln einer Datei mit Hinweisen stehen hinter *1 Eintrag mit Hinweis* in ihrer Zeile; *Zusammenführen…* holt die Regeln der einen Datei in die andere, ohne die, die dort schon stehen, und entfernt die geleerte Datei. Dateien in `~/.agents/rules/` gehören den anderen Werkzeugen und werden nicht geändert. Siehe [Hinweise an Einträgen](../memory/#hinweise-an-einträgen).
+- [seit 1.30] *Einstellungen › Alle Arbeitsräume › Wissen* markiert Regeln, die sich wie eine Episode lesen, die fast gleich mit einer anderen Regel oder einem Gedächtniseintrag sind oder älter als 180 Tage, und zwei Dateien einer Ebene, deren Namen sich nur wenig unterscheiden (`commit`, `commits`). Die Regeln einer Datei mit Hinweisen stehen hinter *1 Eintrag mit Hinweis* in ihrer Zeile; *Zusammenführen…* holt die Regeln der einen Datei in die andere, ohne die, die dort schon stehen, und entfernt die geleerte Datei. Dateien in `~/.agents/rules/` gehören den anderen Werkzeugen und werden nicht geändert. Siehe [Hinweise an Einträgen](../memory/#hinweise-an-einträgen).
 
 ### Wenn sich Regeln widersprechen
 
@@ -64,7 +64,7 @@ Was du im Chat sagst, geht jeder Regel vor. Zwischen zwei Regeln gewinnt die mit
 
 ## Regeln sehen und ausschalten
 
-*Einstellungen › Wissen › Regeln* zeigt die Regeldateien beider Ebenen — *Projekt* für den geöffneten Ordner, *Global · in jedem Ordner* für deine eigenen —, jede mit ihrer Beschreibung, ihrem Pfad und wie viele Zeichen sie hat.
+*Einstellungen › Alle Arbeitsräume › Wissen › Regeln* zeigt die Regeldateien beider Ebenen — *Projekt* für den geöffneten Ordner, *Global · in jedem Ordner* für deine eigenen —, jede mit ihrer Beschreibung, ihrem Pfad und wie viele Zeichen sie hat.
 
 - Der Schalter neben einer Ebene, *Regeln mitschicken: Projekt*, lässt alle ihre Dateien weg, ohne sie zu löschen; der Schalter in der Zeile einer Datei, *Regeldatei commit-messages verwenden*, lässt nur diese eine weg.
 - [seit 1.41] Der Schalter *Projekt* gilt für jeden Ordner. Um die Regeln eines Ordners aus- oder einzuschalten, ohne die anderen anzufassen, nimm ⋯ bei *Regeln dieses Ordners* auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt). Solange dieser Arbeitsraum offen ist, sagt seine Ebene es hier, etwa *Hier aus in garden-planner*, und seine Dateien erscheinen als nicht verwendet.

@@ -1,12 +1,14 @@
-// Access from your phone in the real app (#1195): on Settings › Tools ›
-// Security the card is there only with developer mode or a paired phone, as
-// Settings › Remote access is (#1216); every workspace starts closed to the phone; with encrypted storage,
-// opening it is confirmed in the system dialog — Cancel keeps it closed
-// without a word — and closing it asks nothing; without encrypted storage (the
-// Linux runner has no keyring) the switch cannot be opened and says why. The
-// switch is worked with the keyboard, and the card passes axe in both themes.
-// The page's logic is tested on the markup in test/tool-security-panel-dom.test.js,
-// main's in test/remote-release-settings.test.js.
+// Access from your phone in the real app (#1195), on the workspace page since
+// #1583: the row is there only with developer mode or a paired phone, as
+// Settings › Remote access is (#1216); every workspace starts closed to the
+// phone; with encrypted storage, opening it is confirmed in the system dialog
+// — Cancel keeps it closed — and closing it from the row's menu asks nothing;
+// without encrypted storage (the Linux runner has no keyring) nothing can be
+// opened. Without a paired phone the row offers no way to open — pairing is in
+// the settings — so the opening goes through the same call the menu makes.
+// The page passes axe in both themes. The row's logic is tested on the markup
+// in test/workspace-page-dom.test.js, main's in
+// test/remote-release-settings.test.js.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +29,7 @@ function useTheme(page, theme) {
   }, theme);
 }
 
-test('Tools › Security: a workspace is opened to the phone through the system dialog and closed at once', { timeout: 240000 }, async (t) => {
+test('the workspace page: a workspace is opened to the phone through the system dialog and closed from its row', { timeout: 240000 }, async (t) => {
   const model = await startFakeModel();
   t.after(() => model.close?.());
   const workspace = path.join(await makeTempDir('snotra-e2e-phone-'), 'garden-planner');
@@ -49,78 +51,81 @@ test('Tools › Security: a workspace is opened to the phone through the system 
   }, response);
   const dialogs = () => app.evaluate(() => globalThis.__dialogs?.length || 0);
   const releases = () => page.evaluate(() => window.electronAPI.remote.getReleases());
-  const checked = () => page.evaluate(() => document.querySelector('input[data-action="phone"]')?.checked);
+  const phoneRow = () => page.evaluate(() => {
+    const node = document.querySelector('#modal-workspace .ws-row[data-row="phone"]');
+    return node ? { state: node.querySelector('.ws-state')?.textContent.trim(), menu: Boolean(node.querySelector('.ws-row__menu-btn')) } : null;
+  });
   await answer(1);
   await poll(async () => (await page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length)) > 0, { what: 'the open folder', timeoutMs: 30000 });
 
-  await page.evaluate(() => document.getElementById('btn-sidebar-settings')?.click());
-  await poll(() => page.evaluate(() => !document.getElementById('btn-settings-save').disabled), { what: 'settings ready' });
-  await page.evaluate(() => document.getElementById('tab-settings-sandbox').click());
-  await poll(() => page.evaluate(() => !!document.querySelector('.settings-sandbox-card')), { what: 'the sandbox page', timeoutMs: 30000 });
-  assert.equal(await page.evaluate(() => !!document.querySelector('.settings-sandbox-card--phone')), false,
-    'no phone card without developer mode or a paired phone');
+  // The workspace page, its working mode unfolded.
+  const openPage = async () => {
+    await page.evaluate(() => document.getElementById('btn-chat-workspace')?.click());
+    await poll(() => page.evaluate(() => !document.getElementById('modal-workspace').classList.contains('hidden')
+      && Boolean(document.querySelector('#modal-workspace .ws-area[data-area="mode"]'))), { what: 'the workspace page', timeoutMs: 30000 });
+    await page.evaluate(() => {
+      const toggle = document.querySelector('#modal-workspace .ws-area[data-area="mode"] h3 > button.ws-area__toggle');
+      if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+    });
+  };
+  await openPage();
+  assert.equal(await phoneRow(), null, 'no phone row without developer mode or a paired phone');
   await page.evaluate(() => window.electronAPI.developerMode.toggle());
-  await poll(() => page.evaluate(() => !!document.querySelector('input[data-action="phone"]')), { what: 'the phone switch', timeoutMs: 30000 });
+  await poll(async () => Boolean(await phoneRow()), { what: 'the phone row', timeoutMs: 30000 });
 
   const state = await releases();
   assert.deepEqual(state.released, [], 'closed to the phone by default');
   assert.equal(state.paired, false);
-  assert.equal(await checked(), false);
+  assert.deepEqual(await phoneRow(), { state: 'off', menu: false }, 'no phone paired: nothing to open it with here');
 
   const findings = [];
   for (const theme of ['light', 'dark']) {
     await useTheme(page, theme);
-    for (const violation of await axeViolations(page, { context: '#modal-settings' })) findings.push({ screen: `phone switch off (${theme})`, ...violation });
+    for (const violation of await axeViolations(page, { context: '#modal-workspace' })) findings.push({ screen: `phone row closed (${theme})`, ...violation });
   }
   await useTheme(page, 'light');
 
-  await page.locator('input[data-action="phone"]').focus();
+  const root = (await page.evaluate(() => window.electronAPI.getSandboxOverview())).activeRoot;
   if (!state.available) {
     // Without encrypted storage nothing can be kept for the phone — and nothing is asked.
-    assert.equal(await page.evaluate(() => document.querySelector('input[data-action="phone"]').getAttribute('aria-disabled')), 'true');
-    await page.keyboard.press('Space');
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    assert.equal(await checked(), false);
+    const refused = await page.evaluate((r) => window.electronAPI.remote.setReleased(r, true), root);
+    assert.equal(refused.ok, false);
     assert.equal(await dialogs(), 0);
-    assert.match(await page.evaluate(() => document.getElementById('settings-sandbox-detail').textContent), /does not encrypt/);
-    t.diagnostic('no encrypted storage here: the switch is checked closed');
+    t.diagnostic('no encrypted storage here: opening is refused');
     assert.equal(findings.length, 0, describeViolations(findings));
     return;
   }
 
-  // Cancel in the system dialog: closed, and no error line.
-  await page.keyboard.press('Space');
-  await poll(async () => (await dialogs()) === 1, { what: 'the system dialog' });
-  await poll(async () => (await checked()) === false, { what: 'back to closed' });
-  assert.equal(await page.evaluate(() => document.getElementById('settings-sandbox-error').classList.contains('hidden')), true);
+  // Cancel in the system dialog: closed.
+  const cancelled = await page.evaluate((r) => window.electronAPI.remote.setReleased(r, true), root);
+  assert.equal(cancelled.ok, false);
+  assert.equal(await dialogs(), 1);
   assert.deepEqual((await releases()).released, []);
 
-  // Allow: open, named in the dialog, and said in the list.
+  // Allow: open, named in the dialog, and said on the row.
   // The release list is stored encrypted, and on a fresh Windows profile its
   // write waits for the os_crypt key in Local State — up to 20 s from the
-  // start (#1060). Pressed inside that hold, the release came after the wait
-  // below had given up (#1469).
+  // start (#1060, #1469).
   await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await answer(0);
-  await page.keyboard.press('Space');
+  await page.evaluate((r) => window.electronAPI.remote.setReleased(r, true), root);
   await poll(async () => (await releases()).released.length === 1, { what: 'opened to the phone' });
-  await poll(async () => (await checked()) === true, { what: 'the switch on' });
   const dialog = await app.evaluate(() => globalThis.__dialogs.at(-1));
   assert.equal(dialog.message, 'Open this workspace to your phone?');
   assert.match(dialog.detail, /garden-planner/);
   assert.equal(dialog.defaultId, 1, 'Cancel is the default');
   assert.equal(path.basename((await releases()).released[0]), 'garden-planner');
-  assert.match(await page.evaluate(() => document.querySelector('.settings-sandbox-ws[aria-current="true"] .settings-sandbox-ws__meta').textContent), /· phone$/);
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.action), 'phone', 'the focus stays on the switch');
+  await poll(async () => (await phoneRow())?.state === 'on', { what: 'the row says on' });
   for (const theme of ['light', 'dark']) {
     await useTheme(page, theme);
-    for (const violation of await axeViolations(page, { context: '#modal-settings' })) findings.push({ screen: `phone switch on (${theme})`, ...violation });
+    for (const violation of await axeViolations(page, { context: '#modal-workspace' })) findings.push({ screen: `phone row open (${theme})`, ...violation });
   }
   await useTheme(page, 'light');
 
-  // Closing asks nothing.
+  // Closing from the row's menu asks nothing.
   const before = await dialogs();
-  await page.keyboard.press('Space');
+  await page.evaluate(() => document.querySelector('#modal-workspace .ws-row[data-row="phone"] .ws-row__menu-btn').click());
+  await page.evaluate(() => document.querySelector('#modal-workspace .ws-row[data-row="phone"] [data-choice="phone-close"]').click());
   await poll(async () => (await releases()).released.length === 0, { what: 'closed to the phone' });
   assert.equal(await dialogs(), before);
   assert.equal(findings.length, 0, describeViolations(findings));

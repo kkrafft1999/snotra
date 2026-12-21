@@ -9,7 +9,6 @@ import {
   linkLabel,
 } from '../utils/security-overview-view.js';
 import { connectionStatusElement } from '../utils/mcp-connection-view.js';
-import { initWorkspaceModeSetting } from './WorkspaceModeSetting.js';
 import { NO_SCOPE_HINTS, readWorkspaceScopeHints, scopeHintElement, scopeHintsKey } from '../utils/workspace-scope-hints.js';
 
 /**
@@ -30,7 +29,14 @@ import { NO_SCOPE_HINTS, readWorkspaceScopeHints, scopeHintElement, scopeHintsKe
  *
  * The sandbox switch, the program allowances and the hosts moved to
  * Tools › Security (#1119); the row Execute keeps one line with the state of
- * the open folder that leads there.
+ * the open folder that leads there — since #1583 to the workspace page,
+ * where the folder's own sandbox is set.
+ *
+ * Since #1583 the page sits in All workspaces and holds what applies in
+ * every workspace: its rule form adds rules for all of them, and its trash
+ * buttons remove them. What one workspace has of its own — its default mode,
+ * its rules — is shown where it changes the answer, and leads to the
+ * workspace page, where it is set.
  */
 
 const MCP_STARTING = contracts.MCP_CONNECTION_STATES.STARTING;
@@ -88,8 +94,10 @@ export function initSecurityPanel({
   // (ToolPermissionsPanel.js); the rule form is opened from here.
   permissionsPanel = null,
   onNavigate = () => {},
-  // Tools › Security with the open workspace selected (#1119).
+  // The open workspace's page at its sandbox (#1119, #1583).
   onOpenSandbox = () => {},
+  // The open workspace's page, at an area: `{ area, id }` (#1583).
+  onOpenWorkspace = () => {},
   // Writes `disabledTools` at once; resolves to whether it was stored.
   onToggleTool = async () => false,
   // The open folder, for where it differs from the base kit (#1581).
@@ -99,9 +107,8 @@ export function initSecurityPanel({
   const nameEl = document.getElementById('settings-security-workspace-name');
   const titleEl = document.querySelector('#heading-security-workspace > span');
   const scopeEl = document.getElementById('settings-security-scope');
-  const modeRow = document.getElementById('settings-security-mode-row');
-  const modeState = document.getElementById('settings-security-mode-state');
-  const modeNote = document.getElementById('settings-security-mode-note');
+  const pageLine = document.getElementById('settings-security-workspace-page');
+  const pageButton = document.getElementById('btn-security-workspace-page');
   const chatsEl = document.getElementById('settings-security-other-chats');
   const summaryEl = document.getElementById('settings-security-summary');
   const contextEl = document.getElementById('settings-security-context');
@@ -116,7 +123,6 @@ export function initSecurityPanel({
     return { open() {}, close() {}, refresh: async () => {} };
   }
 
-  const modeSetting = initWorkspaceModeSetting({ toolPermissions });
   const expanded = new Set();
   let overview = null;
   // What was drawn last: an update that changes nothing redraws nothing,
@@ -231,6 +237,24 @@ export function initSecurityPanel({
     button.title = label;
     button.innerHTML = TRASH_ICON;
     return button;
+  }
+
+  /**
+   * What only the open workspace has — a rule, a remembered command — is
+   * removed on its page since #1583: the row leads there instead of offering
+   * a trash button.
+   */
+  function pageLink(id, label) {
+    const button = el('button', 'btn-secondary settings-security-onpage', t('security.onPage'));
+    button.type = 'button';
+    button.dataset.openRule = id;
+    button.setAttribute('aria-label', t('security.onPage.label', { item: label }));
+    return button;
+  }
+
+  /** A trash button for what applies everywhere, the way to the page for the rest. */
+  function itemControl(item, label) {
+    return item.scope === 'workspace' ? pageLink(item.id, label) : removeButton(item.id, item.removeLabel);
   }
 
   function toolSwitch(tool) {
@@ -384,7 +408,7 @@ export function initSecurityPanel({
         tag: item.tag,
         scope: item.scope,
         muted: view.allowancesMuted,
-        control: removeButton(item.id, item.removeLabel),
+        control: itemControl(item, item.code || item.label),
       }))));
     }
     if (view.addAllowance) ruleAction(riskClass, 'allow', view.addAllowance, body);
@@ -417,7 +441,8 @@ export function initSecurityPanel({
     const text = el('span', 'settings-sandbox-link__text');
     text.append(el('span', 'settings-sandbox-link__title', reach.link.title));
     if (reach.link.body) text.append(el('span', 'settings-sandbox-link__body', reach.link.body));
-    const go = el('span', 'settings-sandbox-link__go', t('settings.nav.sandbox'));
+    // The folder's own sandbox is on its page since #1583.
+    const go = el('span', 'settings-sandbox-link__go', t('security.header.openPage'));
     go.insertAdjacentHTML('beforeend', GO_CHEVRON);
     link.append(shield, text, go);
     link.addEventListener('click', () => onOpenSandbox());
@@ -453,7 +478,7 @@ export function initSecurityPanel({
         code: item.code,
         tag: item.tag,
         scope: item.scope,
-        control: removeButton(item.id, item.removeLabel),
+        control: itemControl(item, item.code || item.label),
       }))));
     }
     ruleAction(riskClass, 'deny', view.addBlock, body);
@@ -537,11 +562,9 @@ export function initSecurityPanel({
       nameEl.title = header.root;
     }
     if (scopeEl) scopeEl.textContent = t(header.hasWorkspace ? 'security.header.scope' : 'security.header.noWorkspace');
-    // Without a folder there is no default to set: the row, its state line
-    // and its note go, the scope line says why.
-    if (modeRow) modeRow.hidden = !header.hasWorkspace;
-    if (modeNote) modeNote.hidden = !header.hasWorkspace;
-    if (modeState && !header.hasWorkspace) modeState.hidden = true;
+    // The way to what the folder has of its own (#1583); without one there
+    // is nothing to lead to.
+    if (pageLine) pageLine.hidden = !header.hasWorkspace;
     if (chatsEl) {
       chatsEl.innerHTML = '';
       chatsEl.hidden = header.otherChats.length === 0;
@@ -584,9 +607,6 @@ export function initSecurityPanel({
     if (!overview) return;
     const memo = pendingFocus || focusMemo();
     pendingFocus = null;
-    // The mode control draws its own state line; the header decides after it
-    // whether the row is shown at all.
-    modeSetting.render();
     renderHeader();
     parkSlots();
     rowsEl.innerHTML = '';
@@ -612,7 +632,6 @@ export function initSecurityPanel({
     selectValue('rule-effect', effect);
     selectValue('rule-subject-type', 'class');
     selectValue('rule-class', riskClass);
-    selectValue('rule-scope', overview?.workspace ? 'workspace' : 'global');
     if (ruleHeading) {
       ruleHeading.textContent = t(effect === 'allow' ? 'security.rule.formAllow' : 'security.rule.formDeny', {
         riskClass: riskClassLabel(riskClass),
@@ -650,10 +669,17 @@ export function initSecurityPanel({
     return false;
   }
 
+  pageButton?.addEventListener('click', () => onOpenWorkspace({ area: 'mode', id: 'add:rule' }));
+
   rowsEl.addEventListener('click', async (e) => {
     const add = e.target.closest('button[data-rule-add]');
     if (add) {
       openRuleForm(add.dataset.riskClass, add.dataset.ruleAdd);
+      return;
+    }
+    const onPage = e.target.closest('button[data-open-rule]');
+    if (onPage) {
+      onOpenWorkspace({ area: 'mode', id: `rule:${onPage.dataset.openRule}` });
       return;
     }
     const remove = e.target.closest('button[data-rule-remove]');
@@ -733,8 +759,6 @@ export function initSecurityPanel({
     overview = next;
     const key = JSON.stringify({ next, mcp, hints: scopeHintsKey(scopeHints) });
     if (key === drawnKey) {
-      // The mode control follows the renderer state, which may have moved.
-      modeSetting.render();
       if (pendingFocus) {
         restoreFocus(pendingFocus);
         pendingFocus = null;
@@ -773,9 +797,6 @@ export function initSecurityPanel({
 
   function close() {
     isOpen = false;
-    // A "Not saved" belongs to an attempt that is over once the page goes;
-    // the next visit starts without it.
-    modeSetting.reset();
     clearTimeout(pendingTimer);
     pendingTimer = null;
     // A form that was open goes with the page: the next open draws afresh

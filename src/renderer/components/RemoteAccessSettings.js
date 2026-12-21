@@ -16,7 +16,6 @@
  */
 import contracts from '../generated/contracts.js';
 import { APP_LOCALES, getLocale, onLocaleChange, t } from '../i18n.js';
-import { settingsPageName } from '../utils/settings-pages.js';
 
 const { REMOTE_PAIRING_STATES: STATES, REMOTE_PAIRING_REASONS: REASONS } = contracts;
 
@@ -445,7 +444,8 @@ export function initRemoteAccessSettings({ root, api, openPanel = () => {}, now 
       : releasedCount === 0 ? t('settings.remote.can.workspaces.none')
         : t(releasedCount === 1 ? 'settings.remote.can.workspaces.count.one' : 'settings.remote.can.workspaces.count.other', { count: releasedCount });
     if (count) value.append(count, ' · ');
-    const link = button(t('settings.remote.can.workspaces.change', { place: settingsPageName('sandbox') }), 'ra-link', () => openPanel('sandbox'));
+    // Since #1583 a workspace is opened to the phone on its own page.
+    const link = button(t('settings.remote.can.workspaces.change'), 'ra-link', () => openPanel('workspace-phone'));
     value.appendChild(link);
     workspaces.append(el('span', 'k', t('settings.remote.can.workspaces')), value);
     const approvals = el('li');

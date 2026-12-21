@@ -44,12 +44,12 @@ test('every path reads in both languages, and the two differ', () => {
       assert.equal(value.includes('.'), false, `${name} (${locale}) still carries a raw key: ${value}`);
     }
   }
-  assert.equal(menuPath('en', 'settings.tools'), 'Settings › Tools › Setup');
-  assert.equal(menuPath('de', 'settings.tools'), 'Einstellungen › Tools › Einrichtung');
-  assert.equal(menuPath('en', 'settings.memory'), 'Settings › Knowledge');
-  assert.equal(menuPath('de', 'settings.memory'), 'Einstellungen › Wissen');
+  assert.equal(menuPath('en', 'settings.tools'), 'Settings › Setup');
+  assert.equal(menuPath('de', 'settings.tools'), 'Einstellungen › Einrichtung');
+  assert.equal(menuPath('en', 'settings.memory'), 'Settings › All workspaces › Knowledge');
+  assert.equal(menuPath('de', 'settings.memory'), 'Einstellungen › Alle Arbeitsräume › Wissen');
   // Three levels deep, and the last step is a control rather than a page.
-  assert.equal(menuPath('de', 'settings.skills.suggestions'), 'Einstellungen › Wissen › Vorschläge im Chat');
+  assert.equal(menuPath('de', 'settings.skills.suggestions'), 'Einstellungen › Alle Arbeitsräume › Wissen › Vorschläge im Chat');
 });
 
 test('the sentence stays English, only the quotation follows the language', () => {
@@ -57,11 +57,11 @@ test('the sentence stays English, only the quotation follows the language', () =
   assert.match(raw, /\{menu:settings\.security\}/, 'the table carries the placeholder, not a fixed language');
   assert.equal(
     fillUiQuotes('en', raw),
-    'Tool is switched off. The user can enable it under "Settings › Tools › Autonomy".'
+    'Tool is switched off. The user can enable it under "Settings › All workspaces › Autonomy".'
   );
   assert.equal(
     fillUiQuotes('de', raw),
-    'Tool is switched off. The user can enable it under "Einstellungen › Tools › Autonomie".'
+    'Tool is switched off. The user can enable it under "Einstellungen › Alle Arbeitsräume › Autonomie".'
   );
 });
 

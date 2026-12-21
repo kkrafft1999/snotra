@@ -1,5 +1,5 @@
-// Without encrypted storage (#419) "Auto" cannot be stored: the mode pill and
-// the default on the Security page show it, say why, and do not offer it — unless it is the mode
+// Without encrypted storage (#419) "Auto" cannot be stored: the mode pill
+// shows it, says why, and does not offer it — unless it is the mode
 // already set, so that it can be left. "Always ask" stays available.
 
 const test = require('node:test');
@@ -67,28 +67,6 @@ test('mode pill: "Auto" is shown but disabled, and the arrow keys pass over it',
     assert.equal(doc.activeElement?.dataset.mode, 'ask-all');
     menu.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     assert.equal(doc.activeElement?.dataset.mode, 'smart', 'from "Always ask" down wraps past "Auto"');
-  } finally {
-    dom.cleanup();
-  }
-});
-
-// Since #449 the chat's mode is set in the chat only; Settings › Security has
-// the folder's default, which refuses "Auto" the same way.
-test('Security page: the default cannot be "Auto", and the notice says what still works', async () => {
-  const dom = setupRendererDom();
-  try {
-    const { initToolPermissionsPanel } = await importRenderer('components', 'ToolPermissionsPanel.js');
-    const { initWorkspaceModeSetting } = await importRenderer('components', 'WorkspaceModeSetting.js');
-    const toolPermissions = permissions(stateWith({ workspaceRoot: '/work/projekt', workspaceMode: 'smart' }));
-    const panel = initToolPermissionsPanel({ toolPermissions });
-    initWorkspaceModeSetting({ toolPermissions });
-    await panel.open([]);
-    const doc = dom.document;
-    const radio = (value) => doc.querySelector(`#settings-security-mode-options input[value="${value}"]`);
-    assert.equal(radio('auto').disabled, true);
-    assert.equal(radio('ask-all').disabled, false);
-    assert.equal(doc.getElementById('settings-tool-mode-group'), null, 'no second mode control in the settings');
-    assert.match(doc.getElementById('settings-permissions-integrity').textContent, /“Smart” and “Always ask” work as usual/);
   } finally {
     dom.cleanup();
   }

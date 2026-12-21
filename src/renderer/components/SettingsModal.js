@@ -19,6 +19,7 @@ import { initChatGptAccountRow } from './ChatGptAccountRow.js';
 import { accountName } from '../file-views/comment-author.js';
 import { NO_SCOPE_HINTS, interpreterHintElement, readWorkspaceScopeHints, scopeHintElement } from '../utils/workspace-scope-hints.js';
 import { basenameOf } from '../utils/nativePath.js';
+import { initWorkspacesOverview } from './WorkspacesOverview.js';
 
 /**
  * Sections that take effect **at once** rather than on Apply: permissions
@@ -31,7 +32,7 @@ import { basenameOf } from '../utils/nativePath.js';
 // once. MCP is no section of its own since #767: its servers sit on
 // Tool setup, whose hint names them.
 // Remote access (#1110): pairing and removing a phone take effect at once.
-const IMMEDIATE_PANELS = new Set(['security', 'sandbox', 'memory', 'remote']);
+const IMMEDIATE_PANELS = new Set(['workspaces', 'security', 'sandbox', 'memory', 'remote']);
 
 /**
  * The hint in the footer depends on the section. Since issue #297 memory is
@@ -50,7 +51,10 @@ const APPLY_HINT_KEYS = {
 // `security` is Tools › Autonomy (once "Tools & security"), `sandbox` is
 // Tools › Security (#1119), `tools` is Tools › Setup with the MCP servers
 // (#767); the keys stayed so that links and ids did not move.
-const SETTINGS_NAV_KEYS = ['models', 'security', 'sandbox', 'tools', 'memory', 'remote', 'general'];
+// `workspaces` is All workspaces › Overview (#1583); since then the group
+// All workspaces holds it, Autonomy, Security and Knowledge, and Setup
+// stands on its own.
+const SETTINGS_NAV_KEYS = ['models', 'workspaces', 'security', 'sandbox', 'memory', 'tools', 'remote', 'general'];
 
 /** Disclosure arrow of the skill rows (#98); turns by CSS. */
 const CHEVRON_ICON_HTML =
@@ -120,6 +124,9 @@ export function initSettingsModal(deps) {
     // Called once the dialog is closed — whatever changed in it, the chat's
     // skills and tools are read again (#773).
     onClosed = null,
+    // A workspace's page, from the overview's column header (#1583); the
+    // settings close first, the folder is opened if it is not the open one.
+    openWorkspace = null,
   } = deps;
 
   // The drafts of one opening. Each open starts them afresh (CR-B14-06): a
@@ -177,7 +184,11 @@ export function initSettingsModal(deps) {
   const remoteAccessSettings = initRemoteAccessSettings({
     root: document.getElementById('settings-remote-body'),
     api,
-    openPanel: (panelKey) => (panelKey === 'sandbox' ? openSandboxPage() : activateSettingsPanel(panelKey)),
+    openPanel: (panelKey) => {
+      // The open workspace's page at its phone row (#1583).
+      if (panelKey === 'workspace-phone') return openOpenWorkspace({ area: 'mode', id: 'phone' });
+      return panelKey === 'sandbox' ? openSandboxPage() : activateSettingsPanel(panelKey);
+    },
   });
   // Shown in developer mode, or while a phone is paired (#1213).
   initRemoteSectionVisibility({
@@ -334,6 +345,21 @@ export function initSettingsModal(deps) {
   const programAllowanceDialog = initProgramAllowanceDialog({ api, toolPermissions });
   // Settings › Tools › Security (#1119): the sandbox of every workspace.
   const toolSecurityPanel = initToolSecurityPanel({ api, toolPermissions, allowanceDialog: programAllowanceDialog });
+  // All workspaces › Overview (#1583): every workspace against the base kit.
+  const workspacesOverview = initWorkspacesOverview({
+    api,
+    openWorkspace: (root) => {
+      closeSettingsModal();
+      if (typeof openWorkspace === 'function') openWorkspace(root);
+    },
+  });
+  /** The open folder's page, at `reveal` (#1583); the settings close first. */
+  function openOpenWorkspace(reveal = null) {
+    const root = appStore.rootPath || null;
+    if (!root || typeof openWorkspace !== 'function') return;
+    closeSettingsModal();
+    openWorkspace(root, reveal);
+  }
   // Settings › Tools › Autonomy (#448, #449): the state per risk class,
   // computed by main, with every control that changes it.
   const securityPanel = initSecurityPanel({
@@ -341,7 +367,9 @@ export function initSettingsModal(deps) {
     toolPermissions,
     permissionsPanel: toolPermissionsPanel,
     onNavigate: navigateToSetting,
-    onOpenSandbox: () => openSandboxPage('sandbox'),
+    // Since #1583 the open folder's sandbox and own rules are on its page.
+    onOpenSandbox: () => openOpenWorkspace({ area: 'mode', id: 'sandbox' }),
+    onOpenWorkspace: (reveal) => openOpenWorkspace(reveal),
     onToggleTool: setToolEnabled,
     getRoot: () => appStore.rootPath || null,
   });
@@ -2072,6 +2100,11 @@ export function initSettingsModal(deps) {
     settingsHelp.refresh();
     // A tool switched in Tools a moment ago changes the page: read it again
     // whenever it comes into view.
+    if (activePanelKey === 'workspaces' && !modalSettings.classList.contains('hidden')) {
+      workspacesOverview.open().catch((error) => console.error('[settings] the overview could not be drawn:', error));
+    } else {
+      workspacesOverview.close();
+    }
     if (activePanelKey === 'security' && !modalSettings.classList.contains('hidden')) void securityPanel.refresh();
     if (activePanelKey === 'sandbox' && !modalSettings.classList.contains('hidden')) toolSecurityPanel.open().catch(reportSandboxPageFailure);
     if (activePanelKey === 'tools' && !modalSettings.classList.contains('hidden')) listImageModelsOnce();
@@ -2500,6 +2533,7 @@ export function initSettingsModal(deps) {
     toolPermissionsPanel?.close?.();
     securityPanel.close();
     toolSecurityPanel.close();
+    workspacesOverview.close();
     mcpPanel?.close?.();
     closeChatModelMenu(false);
     stashPopupCredentialInputs();

@@ -46,6 +46,7 @@ import { isCancelledResult } from '../state/tool-permissions.js';
 import { openInterpreterDialog } from './WorkspaceInterpreterDialog.js';
 import { openEnvironmentVariableDialog } from './EnvironmentVariableDialog.js';
 import { openHostDialog } from './HostDialog.js';
+import { openWorkspaceRuleDialog } from './WorkspaceRuleDialog.js';
 
 /** A read that answers within this shows no loading line at all. */
 const LOADING_DELAY_MS = 150;
@@ -98,6 +99,7 @@ const ICONS = Object.freeze({
   plus: '<path d="M8 3.2v9.6M3.2 8h9.6"/>',
   trash: '<path d="M2.8 4.2h10.4M6.2 4.2V2.8h3.6v1.4M4 4.2l.6 9h6.8l.6-9"/>',
   pencil: '<path d="M10.6 2.6a1.4 1.4 0 0 1 2 2L5.4 11.8l-2.6.6.6-2.6z"/>',
+  block: '<circle cx="8" cy="8" r="5.6"/><path d="m4 4 8 8"/>',
 });
 
 /** The icon of each choice in the row menu: where the item ends up. */
@@ -144,6 +146,11 @@ function icon(name, size) {
   return span;
 }
 
+/** The page's signs, for the overview of all workspaces (#1583). */
+export function workspaceIcon(name, size = 14) {
+  return icon(name, size);
+}
+
 /**
  * A state as the page shows it: icon and words in one badge. The switcher
  * borrows it for its readiness line (#1579), so both say it the same way.
@@ -187,6 +194,10 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     if (!labelHost) page.setAttribute('role', 'region');
     hostEl.append(page);
     let model = null;
+    /** The tools the page read last: what *Add rule…* can name. */
+    let toolNames = [];
+    /** Where to go once the page has read: `{ area, id }` (#1583). */
+    let pendingReveal = null;
     let loading = false;
     // The loading line, once a read has taken long enough to need one.
     let loadingShown = false;
@@ -283,7 +294,10 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
         return;
       }
       model = describeWorkspacePage(sources, { root, homeDir: getHomeDir() || sources.overview?.homeDir || '' });
+      toolNames = [...new Set((Array.isArray(sources.config?.tools) ? sources.config.tools : [])
+        .map((tool) => tool?.name).filter((name) => typeof name === 'string' && name))].sort();
       render();
+      if (pendingReveal) revealTarget();
     }
 
     /** Is `node` part of the page — its body or its head? */
@@ -602,6 +616,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
           return typeof api.setWorkspaceScope === 'function'
             ? api.setWorkspaceScope({ root, kind: item.kind, names: item.names, scope: item.scope })
             : null;
+        case MENU_ACTIONS.REMOVE_RULE:
+          return typeof api.removeToolPermissionRule === 'function' ? api.removeToolPermissionRule(item.ruleId) : null;
         case MENU_ACTIONS.ADD_FOLDER:
           return typeof api.addReadFolder === 'function' ? api.addReadFolder({ scope: 'workspace', root, write: item.write === true }) : null;
         default:
@@ -838,6 +854,27 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       if (add.action === ADD_ACTIONS.ENVIRONMENT) openEnvironment({ root, addKey: `add:${add.action}` });
       else if (add.action === ADD_ACTIONS.PROGRAM) openProgram({ root });
       else if (add.action === ADD_ACTIONS.HOST) openHost(root);
+      else if (add.action === ADD_ACTIONS.RULE) openRule(root);
+    }
+
+    /** *Add rule…* (#1583): an allowance or block for this workspace, confirmed by main where it loosens. */
+    function openRule(root) {
+      if (dialog || typeof api.addToolPermissionRule !== 'function') return;
+      const addKey = `${ADD_MENU}${ADD_ACTIONS.RULE}`;
+      dialog = openWorkspaceRuleDialog({
+        workspaceName: model?.name || root,
+        tools: toolNames,
+        save: (rule) => api.addToolPermissionRule(rule),
+        onClose: ({ saved }) => {
+          dialog = null;
+          if (unmounted) return;
+          if (!saved) {
+            focusOn(menuButton(addKey));
+            return;
+          }
+          settle(addKey, true).catch((err) => console.warn('[workspace page] could not be drawn:', err));
+        },
+      });
     }
 
     function onDocumentClick(e) {
@@ -942,6 +979,30 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       }
       section.append(items);
       return section;
+    }
+
+    /**
+     * Goes where the opener asked (#1583): a row's menu, or an *Add …* —
+     * once the page has read. A row that is not there leaves the area open
+     * with the keyboard on its toggle.
+     */
+    function revealTarget() {
+      const target = pendingReveal;
+      pendingReveal = null;
+      if (!target?.area) return;
+      expanded.add(target.area);
+      render();
+      const node = target.id ? (rowNode(target.id) || menuButton(target.id)) : null;
+      if (!node) {
+        focusOn(rowNode(`area:${target.area}`) || page.querySelector(`.ws-area[data-area="${target.area}"] .ws-area__toggle`));
+        return;
+      }
+      if (String(target.id).startsWith(ADD_MENU)) {
+        reveal(node, { block: 'center', smooth: true });
+        focusOn(node, { scroll: false });
+        return;
+      }
+      showRow({ id: target.id, area: target.area });
     }
 
     /** Unfolds the row's area, scrolls the page to it and gives the keyboard to its menu (#1583). */
@@ -1178,6 +1239,10 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
     return {
       refresh: () => load(),
       applyLabels: reload,
+      reveal(target) {
+        pendingReveal = target && typeof target === 'object' ? target : null;
+        if (pendingReveal && model && !loading) revealTarget();
+      },
       unmount() {
         unmounted = true;
         clearTimeout(loadingTimer);

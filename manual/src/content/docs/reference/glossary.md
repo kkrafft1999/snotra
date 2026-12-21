@@ -51,7 +51,7 @@ The list of your earlier chats, on the right of the window. See [Continue an ear
 
 ### Knowledge
 
-[since 1.30] What Snotra reads in every chat besides your messages: facts in the [memory](#memory), [rules](#rule), procedures as [skills](#skill), and `AGENTS.md`. Shown together under *Settings › Knowledge*. See [Let Snotra remember](../../customising/memory/).
+[since 1.30] What Snotra reads in every chat besides your messages: facts in the [memory](#memory), [rules](#rule), procedures as [skills](#skill), and `AGENTS.md`. Shown together under *Settings › All workspaces › Knowledge*. See [Let Snotra remember](../../customising/memory/).
 
 ### MCP server
 
@@ -65,7 +65,7 @@ The facts Snotra keeps for later chats — things that are true, such as *the be
 
 How often Snotra asks you: *Smart*, *Always ask* or *Auto*. It belongs to the chat. See [Choose a mode](../../safety/choose-a-mode/).
 
-![The mode menu above the chat input: Smart, Always ask and Auto, each with a short description, "Always ask" selected. Below, the checkbox "“Always ask” for new chats in garden-planner too" and the link "All permissions in Settings › Tools › Autonomy".](screenshots/mode-menu.webp)
+![The mode menu above the chat input: Smart, Always ask and Auto, each with a short description, "Always ask" selected. Below, the checkbox "“Always ask” for new chats in garden-planner too" and the link "All permissions in Settings › All workspaces › Autonomy".](screenshots/mode-menu.webp)
 
 ### Model
 
@@ -109,7 +109,7 @@ A yes from an approval card that holds for the rest of one chat — exactly this
 
 ### Skill
 
-A folder with a `SKILL.md` that tells the model how to do a kind of task. You switch skills on under *Settings › Knowledge*. See [Use skills](../../customising/skills/).
+A folder with a `SKILL.md` that tells the model how to do a kind of task. You switch skills on under *Settings › All workspaces › Knowledge*. See [Use skills](../../customising/skills/).
 
 ### Smart
 

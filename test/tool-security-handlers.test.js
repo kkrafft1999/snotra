@@ -1,4 +1,4 @@
-// Settings › Tools › Security in main (#1119): the overview of every
+// Settings › All workspaces › Security in main (#1119): the overview of every
 // workspace's sandbox, the root the renderer may name, program allowances
 // per scope, hosts kept open everywhere, the default for new workspaces and
 // the two resets — each loosening confirmed natively, naming its scope.
@@ -276,7 +276,7 @@ test('a host for every workspace: only what a card could offer, confirmed in its
   assert.equal(cancelled.code, 'cancelled');
   assert.equal(dialogCalls[0].message, 'Keep these hosts open in every workspace?');
   assert.match(dialogCalls[0].detail, /in every folder — also folders you open later — may connect to:\n\ngitlab\.example\.com:22/);
-  assert.match(dialogCalls[0].detail, /under Settings › Tools › Security/);
+  assert.match(dialogCalls[0].detail, /under Settings › All workspaces › Security/);
   assert.deepEqual((await toolPolicyStore.read()).globalHosts, []);
 });
 

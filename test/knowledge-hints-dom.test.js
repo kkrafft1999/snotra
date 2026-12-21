@@ -1,4 +1,4 @@
-// The hint lines of Settings › Knowledge (#1279, variant A) as the page draws
+// The hint lines of Settings › All workspaces › Knowledge (#1279, variant A) as the page draws
 // them: one line under an entry, "+N more" for the rest, the entries of a
 // rules file behind a disclosure, and every button asking main by the hint's
 // ref — Dismiss by its key.

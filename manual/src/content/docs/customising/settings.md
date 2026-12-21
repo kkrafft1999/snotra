@@ -1,11 +1,11 @@
 ---
 title: Find your way around the settings
-description: The six sections of the settings, what takes effect at once and what on Apply, and what the section General holds.
+description: The sections of the settings, the overview of all workspaces, what takes effect at once and what on Apply, and what the section General holds.
 sidebar:
   order: 1
 ---
 
-Everything you can set up in Snotra is in one place: the settings. They open over the window and leave your chat where it is.
+Everything you set up for Snotra as a whole is in one place: the settings. They open over the window and leave your chat where it is. What one workspace has of its own — its default mode, its sandbox, the tools, programs, hosts and rules only it has — is set on its [workspace page](../../workspace/workspace-page/).
 
 ## Open the settings
 
@@ -16,23 +16,67 @@ Everything you can set up in Snotra is in one place: the settings. They open ove
 | Section | What it holds |
 | --- | --- |
 | *Models* | The models Snotra offers in the chat, with their access. See [Manage your models](../models/). |
-| *Tools › Autonomy* | How freely Snotra acts in the open folder, and with which tools. See [See and change what Snotra may do](../../safety/tools-and-security/). |
-| *Tools › Security* | [since 1.26] The sandbox of every workspace, and what commands and Python runs may reach beyond it. See [Run commands in the sandbox](../../safety/sandbox/#set-up-the-sandbox). |
-| *Tools › Setup* | The Python interpreter, the web search key, the image model and the MCP servers. See [Set up the built-in tools](../built-in-tools/) and [Connect an MCP server](../mcp-servers/). |
-| *Knowledge* | [since 1.30] What Snotra reads in every chat: *Procedures* (the skills), *Rules*, *Facts* (the memory), *AGENTS.md*, and *Last changes* — Snotra's and the ones made from a hint — with their undo. See [Use skills](../skills/), [Give Snotra rules](../rules/#see-and-switch-off-rules), [Let Snotra remember](../memory/) and [Give a project its instructions](../project-instructions/). |
+| *All workspaces › Overview* | [since 1.42] Every workspace next to the base kit: which tools, MCP servers, skills and connections apply where. See [See every workspace at a glance](#see-every-workspace-at-a-glance). |
+| *All workspaces › Autonomy* | How freely Snotra acts, and with which tools, in every workspace. See [See and change what Snotra may do](../../safety/tools-and-security/). |
+| *All workspaces › Security* | [since 1.26] The sandbox of every workspace: what is open in all of them, and the default for new ones. See [Run commands in the sandbox](../../safety/sandbox/#set-up-the-sandbox). |
+| *All workspaces › Knowledge* | [since 1.30] What Snotra reads in every chat: *Procedures* (the skills), *Rules*, *Facts* (the memory), *AGENTS.md*, and *Last changes* — Snotra's and the ones made from a hint — with their undo. See [Use skills](../skills/), [Give Snotra rules](../rules/#see-and-switch-off-rules), [Let Snotra remember](../memory/) and [Give a project its instructions](../project-instructions/). |
+| *Setup* | The keys and connections every workspace uses: the Python interpreter, the web search key, the image model and the MCP servers. See [Set up the built-in tools](../built-in-tools/) and [Connect an MCP server](../mcp-servers/). |
 | *General* | Instructions for every chat, the look, the language — see below. |
 
-[since 1.26] *Autonomy*, *Security* and *Setup* sit together under the heading *Tools*; the heading itself is not a section.
+[since 1.42] *Overview*, *Autonomy*, *Security* and *Knowledge* sit together under the heading *All workspaces*: what they hold is the **base kit**, what every workspace starts with. A workspace can add to it or leave something out on its own page; the overview shows where it does. *Setup* stands on its own. Until 1.41 *Autonomy*, *Security* and *Setup* sat under a heading *Tools*, and *Autonomy* and *Security* also held the open workspace's own default mode, sandbox and rules.
 
 [since 1.19] The `?` next to the name of the section at the top, and next to many headings inside a section, opens this manual at the page and section about it — in the window described in [The manual inside Snotra](../../#the-manual-inside-snotra).
+
+## See every workspace at a glance
+
+[since 1.42] *Settings › All workspaces › Overview* puts every workspace you have opened next to the base kit, so you see in one table where a tool, an MCP server, a skill or a connection applies — and switch it there.
+
+![Settings › All workspaces › Overview: a table with Read & search, Write and Run under Tools, an MCP server, two skills and two hosts as rows; the grey column Base kit and the workspaces garden-planner and invoice-tool as columns, with cells such as on, only here and off here.](screenshots/settings-workspaces-overview.webp)
+
+### What you need
+
+At least one folder opened in Snotra. Every folder you have opened is a column, also those that are not open right now.
+
+### Steps
+
+1. Open *Settings › All workspaces › Overview*.
+2. Read across a row: the grey column *Base kit* says whether the item is on in every workspace; each workspace column says what applies there.
+3. Click a cell to switch it. In a workspace column it adds the item there or leaves it out there; in the grey column it switches the base kit, and every workspace that has not set it otherwise follows.
+4. To set up a workspace in full, click its name at the top of its column: the settings close and its [workspace page](../../workspace/workspace-page/) opens.
+
+### What happens
+
+A cell says what applies, in words:
+
+| Cell | Means |
+| --- | --- |
+| *on* | On, as in the base kit. |
+| *only here* | Off in the base kit, added for this workspace. |
+| *off here* | On in the base kit, left out in this workspace. |
+| *off* | Off, as in the base kit. |
+| *2 of 3* | A tool group in which only some tools are on. A click switches all of them on. |
+
+The rows are the tool groups of the chat (*Read & search*, *Write*, *Run*, *Web*, *Images*, *Other*), your MCP servers, your own skills and the built-in ones, and the connections: reading the chats of other workspaces, and every host kept open for commands. A folder's own skills from its `.agents/skills` folder belong to it alone and are not listed.
+
+A change takes effect at once, like on the workspace page. What loosens a protection — switching on *Run* commands, keeping a host open — is confirmed in a system dialog first; if you cancel it, the cell stays as it was.
+
+A host kept open for every workspace is open in all of them: its cells in the workspace columns say *on* and cannot be switched off for one workspace. Close it in the grey column, or keep it open only where it is needed.
+
+The keyboard moves through the table like through a spreadsheet: `Tab` reaches it, the arrow keys go from cell to cell, `Home` and `End` to the start and end of a row, `Space` or `Enter` switch the cell.
+
+### If it doesn't work
+
+- **A workspace's column says *folder gone*.** The folder was moved or deleted; its settings are still stored and its cells cannot be switched. Click *Remove settings* under its name if you no longer need them, or open the folder from its new place.
+- **A cell does not change.** The system dialog was cancelled, or Snotra refused the change; the line above the table says why.
+- **A tool is missing from its group.** A tool that is not set up yet — the web search without a key, say — is set up under *Settings › Setup* first.
 
 ## When a change takes effect
 
 The line at the bottom of each section says it, because it differs:
 
-- *Models* and the ticks under *Knowledge › Procedures* take effect when you click *Apply*. *Close* without *Apply* leaves them as they were.
-- *Tools › Autonomy*, *Tools › Security* and the rest of *Knowledge* take effect at once.
-- In *Tools › Setup*, a key is saved with its own button and an MCP server at once; the interpreter and the image model wait for *Apply*.
+- *Models* and the ticks under *All workspaces › Knowledge › Procedures* take effect when you click *Apply*. *Close* without *Apply* leaves them as they were.
+- *All workspaces › Overview*, *Autonomy*, *Security* and the rest of *Knowledge* take effect at once.
+- In *Setup*, a key is saved with its own button and an MCP server at once; the interpreter and the image model wait for *Apply*.
 - In *General*, switches, the appearance and the language take effect at once; the text fields wait for *Apply*.
 
 ## The section General
@@ -54,7 +98,7 @@ In your profile folder, outside the app and outside your projects: `~/Library/Ap
 
 ## If it doesn't work
 
-- **A change has no effect.** In *Models*, *Knowledge › Procedures* and the text fields of *General*, click *Apply*.
+- **A change has no effect.** In *Models*, *All workspaces › Knowledge › Procedures* and the text fields of *General*, click *Apply*.
 - ***Settings could not be loaded.*** Close the settings and open them again. If it stays, the message names the file that could not be read.
 - **No notification appears.** Check the switch above, and the system's own notification settings for Snotra Agent (on macOS *System Settings › Notifications*). The chat's row in the history says *Needs your approval* either way.
 - ***System* stays light (or dark).** Snotra follows what the system reports as its preference: *System Settings › Appearance* on macOS, *Settings › Personalisation › Colours › Choose your mode* on Windows, the desktop's light or dark style on Linux (in GNOME *Settings › Appearance*). A Linux desktop that does not pass the style on to applications leaves Snotra light; pick *Light* or *Dark* there.

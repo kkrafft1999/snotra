@@ -45,7 +45,7 @@ You don't have to write the file yourself: ask Snotra to remember a rule — *re
    - *Confirm removal* names the rules file and shows what goes, struck through: the one rule, or for a whole file its description and every rule in it.
 3. Choose *Change* or *Remove* — or *Deny*, and nothing is written.
 
-The card appears in every mode, *Auto* included. Every change and removal is listed under *Settings › Knowledge › Last changes*, where *Undo* puts the file back — a removed file included.
+The card appears in every mode, *Auto* included. Every change and removal is listed under *Settings › All workspaces › Knowledge › Last changes*, where *Undo* puts the file back — a removed file included.
 
 [since 1.36.1] Snotra can also edit a rules file under `~/.snotra/rules/` directly with its file tools — for a larger rewrite, say. Each such write shows a card too, in every mode, with the file and what it will hold. Commands cannot write there at all.
 
@@ -56,7 +56,7 @@ The card appears in every mode, *Auto* included. Every change and removal is lis
 - A file without a description still counts: Snotra takes its first heading, or its first line, as the description. A description that says *when* works better than one that says *what*.
 - Each list item is one rule. A date at the start of a line — `- 2026-10-31 — …` — says how old it is.
 - Rules files are also read from `~/.agents/rules/`, where other tools keep theirs. A file of the same name in `~/.snotra/rules/` takes precedence.
-- [since 1.30] *Settings › Knowledge* marks rules that read like an episode, that are nearly the same as another rule or a memory entry, or that are older than 180 days, and two files of a level whose names differ only slightly (`commit`, `commits`). The rules of a file with hints sit behind *1 entry with a hint* on its row; *Merge…* moves the rules of one file into the other, without the ones it already has, and removes the emptied file. Files in `~/.agents/rules/` belong to the other tools and are not changed. See [Hints on entries](../memory/#hints-on-entries).
+- [since 1.30] *Settings › All workspaces › Knowledge* marks rules that read like an episode, that are nearly the same as another rule or a memory entry, or that are older than 180 days, and two files of a level whose names differ only slightly (`commit`, `commits`). The rules of a file with hints sit behind *1 entry with a hint* on its row; *Merge…* moves the rules of one file into the other, without the ones it already has, and removes the emptied file. Files in `~/.agents/rules/` belong to the other tools and are not changed. See [Hints on entries](../memory/#hints-on-entries).
 
 ### When rules disagree
 
@@ -64,7 +64,7 @@ What you say in the chat wins over every rule. Between two rules, the one with t
 
 ## See and switch off rules
 
-*Settings › Knowledge › Rules* shows the rules files of both levels — *Project* for the open folder, *Global · every folder* for your own — each with its description, its path and how many characters it holds.
+*Settings › All workspaces › Knowledge › Rules* shows the rules files of both levels — *Project* for the open folder, *Global · every folder* for your own — each with its description, its path and how many characters it holds.
 
 - The switch next to a level, *Send the rules: Project*, leaves all its files out without deleting them; the switch on a file's row, *Use the rules file commit-messages*, leaves out that one file.
 - [since 1.41] The *Project* switch holds for every folder. To switch the rules of one folder off or on without touching the others, use ⋯ on *Rules of this folder* on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only). While that workspace is open, its level here says so, for example *Off here in garden-planner*, and its files are shown as not used.

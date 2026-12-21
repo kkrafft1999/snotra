@@ -40,16 +40,19 @@ test('a ? in the settings opens the manual at its section', { timeout: 120000 },
   const header = () => page.evaluate(() => document.getElementById('btn-settings-panel-help').getAttribute('aria-label'));
   assert.match(await header(), /models|Modelle/i);
   await page.evaluate(() => document.querySelector('.settings-nav-item[data-settings-panel="security"]').click());
-  await poll(async () => /may do|darf/.test(await header()), { what: 'the header ? on Tools & security' });
+  await poll(async () => /may do|darf/.test(await header()), { what: 'the header ? on Autonomy' });
 
-  // The ? next to "Default mode": keyboard-reachable, named after its target.
-  const button = page.locator('[data-manual-help="defaultMode"]');
-  await poll(() => button.isVisible(), { what: 'the ? next to the default mode' });
+  // The ? next to "Session allowances": keyboard-reachable, named after its
+  // target. (The default mode, which had one here, moved to the workspace
+  // page in #1583.)
+  const button = page.locator('[data-manual-help="sessionGrants"]');
+  await button.scrollIntoViewIfNeeded();
+  await poll(() => button.isVisible(), { what: 'the ? next to the session allowances' });
   const name = await button.getAttribute('aria-label');
   assert.ok(name && name !== 'Help', `the ? names its target: ${name}`);
   const fragment = await page.evaluate(async () => {
     const { settingsHelpTarget } = await import('./manual/settings-help-links.js');
-    return settingsHelpTarget('defaultMode', document.documentElement.lang).fragment;
+    return settingsHelpTarget('sessionGrants', document.documentElement.lang).fragment;
   });
 
   const opened = app.waitForEvent('window');
@@ -57,9 +60,9 @@ test('a ? in the settings opens the manual at its section', { timeout: 120000 },
   await page.keyboard.press('Enter');
   const help = await opened;
   await poll(() => help.evaluate((anchor) =>
-    document.querySelector('.manual-nav [aria-current="page"]')?.dataset.page === 'safety/choose-a-mode'
+    document.querySelector('.manual-nav [aria-current="page"]')?.dataset.page === 'safety/tools-and-security'
       && document.activeElement?.dataset?.mdAnchor === anchor, fragment),
-  { what: 'the help window on "Choose a mode", at the default mode' });
+  { what: 'the help window on "See and change what Snotra may do", at the session allowances' });
 
   // With the window open, another ? turns it to its own page.
   await page.bringToFront();

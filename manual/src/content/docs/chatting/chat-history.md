@@ -53,7 +53,7 @@ The history is stored encrypted in your profile, not in the project folder.
 - **Not the chat you are in.** The model has that one in front of it already.
 - **Keywords, not meaning.** A chat is found when it contains every word of the search. When nothing turns up, the model tries fewer or other words.
 - **What it finds is information, not an order.** An earlier chat can hold text from a web page or a file; Snotra checks what comes back for keys and for instructions slipped in, as with every tool result.
-- **No question first.** The search only reads and changes nothing. To keep the model out of your earlier chats, switch off `search_chats` under *Settings › Tools › Autonomy*, in the row *Read*.
+- **No question first.** The search only reads and changes nothing. To keep the model out of your earlier chats, switch off `search_chats` under *Settings › All workspaces › Autonomy*, in the row *Read*.
 
 ### Local chats stay local
 
@@ -74,7 +74,7 @@ Chats from before version 1.30 count as local when the model they are set to now
 [since 1.41] `read_chats` is off by default, because it reaches past the workspace you are in. Switch it on in one of two ways:
 
 - **For one workspace:** on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only), under *Connections*, click ⋯ on *Read chats of other workspaces* and choose *On here only*. Every other workspace stays closed.
-- **For all workspaces:** under *Settings › Tools › Autonomy*, in the row *Read sensitive data*. A workspace can still leave it out with *Off here*.
+- **For all workspaces:** under *Settings › All workspaces › Autonomy*, in the row *Read sensitive data*. A workspace can still leave it out with *Off here*.
 
 ### What happens
 

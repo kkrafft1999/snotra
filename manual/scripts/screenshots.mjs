@@ -845,7 +845,37 @@ const MOTIFS = {
    * and two hosts of its own, a second folder with the sandbox off, a third
    * one that is gone, and a program and a host for all workspaces.
    */
+  /**
+   * Settings › All workspaces › Security (#1119, #1583): the base kit — the
+   * default for new workspaces, a program and a host for every workspace.
+   * A workspace's own sandbox is on its page since #1583.
+   */
   'tool-security': {
+    prefs: { shellExecutionEnabled: true },
+    async setUp({ app, page }) {
+      // The system dialogs that confirm each allowance answer "yes".
+      await app.evaluate(({ dialog }) => {
+        dialog.showMessageBox = async () => ({ response: 0 });
+      });
+      const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
+      await call('setProgramAllowance', { program: 'curl', domains: ['registry.npmjs.org'], writePaths: [], trustd: false, scope: 'global' });
+      await call('addSandboxHosts', { hosts: ['gitlab.example.com:22'], scope: 'global' });
+      await openSettingsPanel(app, page, 'sandbox');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('#settings-sandbox-detail [data-focus^="program-edit:*:"]'))),
+        { what: 'the program for every workspace' });
+      // No focus ring on the tab the click left it on.
+      await page.evaluate(() => document.activeElement?.blur());
+      return clipAround(page, SETTINGS_PANEL, 0);
+    },
+  },
+
+  /**
+   * Settings › All workspaces › Overview (#1583): the base kit and three
+   * workspaces — the open one leaving the web out and keeping a host of its
+   * own, another adding nothing but leaving commands out, a third whose
+   * folder is gone.
+   */
+  'settings-workspaces-overview': {
     prefs: { shellExecutionEnabled: true },
     text: {
       en: { other: 'invoice-tool', gone: 'old-project' },
@@ -861,32 +891,23 @@ const MOTIFS = {
       await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: [workspace, ...others] }), 'utf8');
     },
     async setUp({ app, page, text, workspace }) {
-      // The system dialogs that confirm each allowance answer "yes".
       await app.evaluate(({ dialog }) => {
         dialog.showMessageBox = async () => ({ response: 0 });
       });
       const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
-      const openFolder = async (folder) => {
-        await call('activateFolder', folder);
-        await poll(async () => (await call('getSandboxOverview')).activeRoot === folder, { what: `${path.basename(folder)} open` });
-      };
       const other = path.join(path.dirname(workspace), text.other);
       const gone = path.join(path.dirname(workspace), text.gone);
-      await openFolder(other);
-      await call('setWorkspaceSandbox', false);
-      await openFolder(gone);
-      await call('addSandboxHosts', { hosts: ['pypi.org:443'], scope: 'workspace' });
-      await openFolder(workspace);
-      await rm(gone, { recursive: true, force: true });
-      await call('setProgramAllowance', { program: 'git', domains: ['github.com', 'api.github.com'], writePaths: [], trustd: false, scope: 'workspace' });
-      await call('setProgramAllowance', { program: 'curl', domains: ['registry.npmjs.org'], writePaths: [], trustd: false, scope: 'global' });
-      await call('addSandboxHosts', { hosts: ['huggingface.co:443', '*.pytorch.org'], scope: 'workspace' });
+      await call('setWorkspaceScope', { root: workspace, kind: 'tools', names: ['web_search', 'fetch_url'], scope: 'offHere' });
+      await call('setWorkspaceScope', { root: other, kind: 'tools', names: ['shell_execute'], scope: 'offHere' });
+      await call('addSandboxHosts', { hosts: ['huggingface.co:443'], scope: 'workspace', root: workspace });
       await call('addSandboxHosts', { hosts: ['gitlab.example.com:22'], scope: 'global' });
-      await openSettingsPanel(app, page, 'sandbox');
-      await poll(() => page.evaluate(() => document.querySelectorAll('.settings-sandbox-ws').length === 4
-        && document.querySelector('.settings-sandbox-ws[aria-current="true"]')?.dataset.tone === 'on'), { what: 'four entries, the open one chosen' });
-      // No focus ring on the tab the click left it on.
+      await call('addSandboxHosts', { hosts: ['pypi.org:443'], scope: 'workspace', root: gone });
+      await rm(gone, { recursive: true, force: true });
+      await openSettingsPanel(app, page, 'workspaces');
+      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-workspaces-overview thead th').length === 5
+        && Boolean(document.querySelector('#settings-workspaces-overview .wso-col--missing'))), { what: 'the base kit and three workspaces' });
       await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(0, 0);
       return clipAround(page, SETTINGS_PANEL, 0);
     },
   },
@@ -915,10 +936,16 @@ const MOTIFS = {
         root,
       });
       if (!saved?.ok) throw new Error(`gh could not be given an allowance: ${JSON.stringify(saved?.error)}`);
-      await openSettingsPanel(app, page, 'sandbox');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.allowance-row button[data-focus^="program-edit"]'))),
-        { what: 'the gh row' });
-      await page.evaluate(() => document.querySelector('.allowance-row button[data-focus^="program-edit"]').click());
+      // A workspace's own program is edited on its page since #1583.
+      await page.click('#btn-chat-workspace');
+      await poll(() => page.evaluate(() => Boolean([...document.querySelectorAll('#modal-workspace .ws-row')]
+        .find((node) => /^gh\b/.test(node.querySelector('.ws-row__name')?.textContent || '')))), { what: 'the gh row' });
+      await page.evaluate(() => {
+        const row = [...document.querySelectorAll('#modal-workspace .ws-row')]
+          .find((node) => /^gh\b/.test(node.querySelector('.ws-row__name')?.textContent || ''));
+        row.querySelector('.ws-row__menu-btn').click();
+        row.querySelector('[data-choice="edit"]').click();
+      });
       await poll(() => page.evaluate(() => !document.getElementById('program-allowance-overlay').classList.contains('hidden')),
         { what: 'the program dialog' });
       // #1558: an allowance opens as an overview, so the row this motif is
@@ -936,7 +963,7 @@ const MOTIFS = {
     },
   },
 
-  /** Settings › Tools › Autonomy for the demo project, shell commands on. */
+  /** Settings › All workspaces › Autonomy for the demo project, shell commands on. */
   'tools-and-security': {
     prefs: { shellExecutionEnabled: true },
     async setUp({ app, page }) {

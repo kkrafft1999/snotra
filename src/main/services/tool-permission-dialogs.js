@@ -67,7 +67,9 @@ function allowRuleDialog(rule, t) {
     type: 'warning',
     title: t('permissionDialog.allowRule.title'),
     message: t('permissionDialog.allowRule.title'),
-    detail: t('permissionDialog.allowRule.detail', {
+    // A rule for one workspace is removed on its page (#1583), one for
+    // every workspace under Settings.
+    detail: t(rule.scope === PERMISSION_RULE_SCOPES.GLOBAL ? 'permissionDialog.allowRule.detail' : 'permissionDialog.allowRule.detail.workspace', {
       subject: ruleSubject(rule, t),
       pattern: rule.pathPattern,
       scope,
@@ -435,7 +437,10 @@ function programAllowanceDialog(entry, t, homeDir = '', root = null) {
     detail: [
       intro,
       lines.map((line) => `• ${line}`).join('\n'),
-      t('permissionDialog.allowance.footer', { place: menuPath(t.locale, SANDBOX_SETTING_PAGE) }),
+      // One workspace's allowance is changed on its page (#1583).
+      root
+        ? t('permissionDialog.allowance.footer.workspace')
+        : t('permissionDialog.allowance.footer', { place: menuPath(t.locale, SANDBOX_SETTING_PAGE) }),
     ].join('\n\n'),
     buttons: [t('permissionDialog.allowance.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,

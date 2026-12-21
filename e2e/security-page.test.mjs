@@ -155,33 +155,11 @@ test('the Security page shows main\'s state and follows it', { timeout: 180000 }
   const grant = overview.classes.find((c) => c.riskClass === 'write').sessionGrants[0];
   assert.equal('scopeKey' in grant, false);
 
-  // A new default for the folder: the page follows, the chat on screen is named.
-  //
-  // "Saved" is a flash: the status line shows it for 1.6 s and hides it again
-  // (InstantSetting.js). A poll that looks every 150 ms sees it, unless a
-  // sample takes longer than the flash, as on a starved runner: then the test
-  // waits for something that was there and is gone. So the flash is caught as
-  // it happens, by an observer, and the saved value itself is read from main.
-  // The radio takes the click only once it is enabled: it stays disabled while
-  // the page has no state for the folder, and a click on a disabled radio
-  // changes nothing, with no second try.
-  await page.evaluate(() => {
-    const status = document.getElementById('status-security-mode');
-    window.__securityModeSavedSeen = false;
-    new MutationObserver(() => {
-      if (status.classList.contains('is-visible') && !status.classList.contains('is-error')) {
-        window.__securityModeSavedSeen = true;
-      }
-    }).observe(status, { attributes: true, childList: true, characterData: true, subtree: true });
-  });
-  await poll(() => page.evaluate(() => {
-    const input = document.querySelector('#settings-security-mode-options input[value="ask-all"]');
-    if (!input || input.disabled) return false;
-    if (!input.checked) input.click();
-    return input.checked;
-  }), { what: 'the "ask all" default chosen (radio enabled)' });
-  await poll(() => page.evaluate(() => window.__securityModeSavedSeen),
-    { what: 'default saved (the status line showed "Saved")' });
+  // A new default for the folder — set on its workspace page since #1583:
+  // this page follows, the chat on screen is named.
+  assert.equal(await page.evaluate(() => document.getElementById('settings-security-mode-options')), null, 'no default mode here any more');
+  assert.equal(await page.evaluate(() => document.getElementById('settings-security-workspace-page').hidden), false, 'the way to the workspace page');
+  assert.equal((await page.evaluate(() => window.electronAPI.setWorkspaceMode('ask-all'))).ok, true);
   await poll(async () => (await page.evaluate(() => window.electronAPI.getToolPermissionState())).workspaceMode === 'ask-all',
     { what: 'main holding the new default' });
   await poll(async () => /Asks/.test(await rowText(page, 'read')), { what: 'read row asks' });

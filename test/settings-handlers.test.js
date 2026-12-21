@@ -1259,7 +1259,7 @@ test('switching shell_execute on asks in a native dialog; cancel is the default 
   assert.equal(prompts[0].defaultId, 1);
   assert.equal(prompts[0].cancelId, 1);
   assert.match(prompts[0].detail, /runs in the sandbox/);
-  assert.match(prompts[0].detail, /Settings › Tools › Autonomy/);
+  assert.match(prompts[0].detail, /Settings › All workspaces › Autonomy/);
 });
 
 test('cancelled, the switch stays off and the answer names it as not confirmed (#1104)', async (t) => {
@@ -1316,7 +1316,7 @@ test('on Windows the prompt says there is no sandbox, in the language of the int
   await ipcMain.invoke(REQ.SETTINGS_SET_UI_PREFS, { pythonExecutionEnabled: true });
   assert.equal(prompts[0].message, 'run_python einschalten?');
   assert.match(prompts[0].detail, /keine Sandbox/);
-  assert.match(prompts[0].detail, /Einstellungen › Tools › Autonomie/);
+  assert.match(prompts[0].detail, /Einstellungen › Alle Arbeitsräume › Autonomie/);
   assert.deepEqual(prompts[0].buttons, ['Einschalten', 'Abbrechen']);
 });
 

@@ -246,7 +246,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
       }
       const file = request.replacesIn || request.topic;
       if (file === 'memory' || file === 'agents') {
-        return 'Only an entry of a rules file can be removed from the chat; memory and AGENTS.md are edited in Settings › Knowledge. Nothing was written.';
+        return 'Only an entry of a rules file can be removed from the chat; memory and AGENTS.md are edited in Settings › All workspaces › Knowledge. Nothing was written.';
       }
       if (file !== undefined && !isValidRuleName(file)) return 'Name the rules file the entry is in with topic or replaces_in.';
       return '';

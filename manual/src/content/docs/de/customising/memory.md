@@ -52,9 +52,9 @@ Beide sind gewöhnliche Markdown-Dateien: Du kannst sie in jedem Editor lesen un
 
 ## Sehen und ändern, was es behält
 
-*Einstellungen › Wissen* zeigt beide Ebenen mit jedem Eintrag, seinem Datum und ob Snotra ihn sich selbst gemerkt hat.
+*Einstellungen › Alle Arbeitsräume › Wissen* zeigt beide Ebenen mit jedem Eintrag, seinem Datum und ob Snotra ihn sich selbst gemerkt hat.
 
-![Einstellungen › Wissen › Fakten: der Schalter „Snotra darf sich von selbst etwas merken“, das Projektgedächtnis des Ordners gartenplaner in .agents/memory.md mit drei Einträgen — einer als „selbst gemerkt“ markiert —, jeder mit Papierkorb, und die Zahl der genutzten Zeichen.](screenshots/memory-settings.webp)
+![Einstellungen › Alle Arbeitsräume › Wissen › Fakten: der Schalter „Snotra darf sich von selbst etwas merken“, das Projektgedächtnis des Ordners gartenplaner in .agents/memory.md mit drei Einträgen — einer als „selbst gemerkt“ markiert —, jeder mit Papierkorb, und die Zahl der genutzten Zeichen.](screenshots/memory-settings.webp)
 
 - Der Papierkorb neben einem Eintrag löscht ihn.
 - *Mitschicken* schaltet eine Ebene ab, ohne sie zu löschen. Der Schalter der Projekt-Ebene gilt für jeden Ordner; [seit 1.41] ein Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) einen eigenen Wert festlegen — ⋯ bei *Gedächtnis dieses Ordners*, dann *Hier aus* oder *Nur hier an*. Solange dieser Arbeitsraum offen ist, sagt die Karte es unter dem Schalter, etwa *Hier aus in garden-planner*.
@@ -64,9 +64,9 @@ Beide sind gewöhnliche Markdown-Dateien: Du kannst sie in jedem Editor lesen un
 
 ### Hinweise an Einträgen
 
-[seit 1.30] *Einstellungen › Wissen* weist auf Einträge hin, die einen Blick brauchen könnten — ohne ein Modell zu fragen und ohne von sich aus etwas zu ändern. Ein Hinweis steht unter seinem Eintrag, mit dem, was du damit tun kannst:
+[seit 1.30] *Einstellungen › Alle Arbeitsräume › Wissen* weist auf Einträge hin, die einen Blick brauchen könnten — ohne ein Modell zu fragen und ohne von sich aus etwas zu ändern. Ein Hinweis steht unter seinem Eintrag, mit dem, was du damit tun kannst:
 
-![Einstellungen › Wissen › Fakten: unter dem Eintrag „Immer wenn du die Beete gießt, nimm zuerst die Regentonne“ der Hinweis „Liest sich wie eine Regel“ mit In Regeln verschieben… und Ausblenden; unter „Heute ist das Südbeet überflutet“ der Hinweis „Liest sich wie eine Episode“ mit Entfernen, Ausblenden und +1 weitere.](screenshots/memory-hints.webp)
+![Einstellungen › Alle Arbeitsräume › Wissen › Fakten: unter dem Eintrag „Immer wenn du die Beete gießt, nimm zuerst die Regentonne“ der Hinweis „Liest sich wie eine Regel“ mit In Regeln verschieben… und Ausblenden; unter „Heute ist das Südbeet überflutet“ der Hinweis „Liest sich wie eine Episode“ mit Entfernen, Ausblenden und +1 weitere.](screenshots/memory-hints.webp)
 
 | Hinweis | Was du tun kannst |
 | --- | --- |
@@ -81,17 +81,17 @@ Die Hinweise kennen jede Sprache, die Snotra spricht, egal in welcher Sprache di
 
 ### Eine Änderung rückgängig machen
 
-[seit 1.30] *Einstellungen › Wissen › Letzte Änderungen* listet die letzten 50 Änderungen, die Snotra an einer Datei vorgenommen hat, die es in jedem Chat liest — Gedächtnis, Regeldateien, `AGENTS.md`, Skills. Jede zeigt, wann sie gemacht wurde, wie — *Gemerkt*, *Datei-Tool*, *Befehl* oder *Einstellungen* für eine Aktion an einem Hinweis — und die Datei, mit dem alten Text über dem neuen.
+[seit 1.30] *Einstellungen › Alle Arbeitsräume › Wissen › Letzte Änderungen* listet die letzten 50 Änderungen, die Snotra an einer Datei vorgenommen hat, die es in jedem Chat liest — Gedächtnis, Regeldateien, `AGENTS.md`, Skills. Jede zeigt, wann sie gemacht wurde, wie — *Gemerkt*, *Datei-Tool*, *Befehl* oder *Einstellungen* für eine Aktion an einem Hinweis — und die Datei, mit dem alten Text über dem neuen.
 
 *Rückgängig* stellt wieder her, was die Datei vor dieser Änderung enthielt. Hat sich die Datei seitdem noch einmal geändert oder war die frühere Fassung zu groß zum Aufbewahren, wird nichts zurückgenommen, und Snotra sagt das: Öffne die Datei und ändere sie von Hand. Was du selbst in einem Editor änderst, steht nicht in der Liste.
 
 ## Was dann passiert
 
-Das Gedächtnis geht mit jeder Anfrage an den Anbieter, bis zu 8.000 Zeichen pro Ebene; *Einstellungen › Wissen* zeigt, wie viel genutzt ist. Weil ein Repository ein Projektgedächtnis mitbringen kann, liest das Modell es als Notizen, die im Ordner geführt werden, nicht als etwas, das du gesagt hast.
+Das Gedächtnis geht mit jeder Anfrage an den Anbieter, bis zu 8.000 Zeichen pro Ebene; *Einstellungen › Alle Arbeitsräume › Wissen* zeigt, wie viel genutzt ist. Weil ein Repository ein Projektgedächtnis mitbringen kann, liest das Modell es als Notizen, die im Ordner geführt werden, nicht als etwas, das du gesagt hast.
 
 [seit 1.30] Das Projektgedächtnis wird wie die `AGENTS.md` des Projekts geprüft: Ein Gedächtnis, das so klingt, als verschweige es dir etwas, ist in der Aufschlüsselung hinter der Token-Anzeige markiert — siehe [Projektanweisungen](../project-instructions/#anweisungen-aus-einem-ordner-den-du-nicht-geschrieben-hast). Dein persönliches Gedächtnis wird nicht geprüft; es enthält, was du gesagt hast.
 
-Löschen kannst nur du: Das Modell kann dem Gedächtnis etwas hinzufügen und einen Eintrag durch einen besseren ersetzen, auf einer Karte, die beide zeigt, aber nichts einfach daraus entfernen — dafür ist der Papierkorb unter *Einstellungen › Wissen* da.
+Löschen kannst nur du: Das Modell kann dem Gedächtnis etwas hinzufügen und einen Eintrag durch einen besseren ersetzen, auf einer Karte, die beide zeigt, aber nichts einfach daraus entfernen — dafür ist der Papierkorb unter *Einstellungen › Alle Arbeitsräume › Wissen* da.
 
 [seit 1.30] Bittest du Snotra, sich etwas für *Nur du* zu merken, während der geöffnete Ordner eine eigene `AGENTS.md` oder Regeldateien mitbringt, ergänzt die Karte *Dieser Ordner bringt eigene Anweisungen mit: …*. Der Wunsch, etwas für jeden Ordner zu behalten, kann aus den Anweisungen eines Ordners kommen statt von dir; prüf, dass er von dir ist.
 

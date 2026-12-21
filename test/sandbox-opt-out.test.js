@@ -306,7 +306,7 @@ test('settings: the isolation line of each tool names the switched-off workspace
   const { describeSandboxStatus } = await loadRenderer('sandbox-status-view.js');
   const status = describeSandboxStatus({ isolated: true, status: 'isolated' }, true, { workspaceDisabled: true });
   assert.equal(status.isWarning, true);
-  assert.equal(status.text, 'Not isolated in this workspace: you switched the sandbox off under Tools › Security.');
+  assert.equal(status.text, 'Not isolated in this workspace: you switched the sandbox off on its workspace page.');
   // Windows has nothing to switch off; its own reason stays.
   const windows = describeSandboxStatus({ isolated: false, status: 'unavailable', reason: 'platform' }, true, { workspaceDisabled: true });
   assert.match(windows.text, /Windows has no sandbox yet/);

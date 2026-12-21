@@ -79,7 +79,7 @@ test('a skill written by the model lands in the open folder, is checked and show
   const result = JSON.parse(toolMessage.content);
   assert.equal(result.skill_check.skill, 'release-notes');
   assert.equal(result.skill_check.valid, true);
-  assert.match(result.skill_check.note, /Settings › Knowledge/);
+  assert.match(result.skill_check.note, /Settings › All workspaces › Knowledge/);
 
   // The log names the skill rather than an anonymous file.
   const lines = await page.evaluate(() =>

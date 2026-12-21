@@ -34,7 +34,7 @@ Für Anweisungen, die in **jedem** Ordner gelten, leg eine `AGENTS.md` in `~/.sn
 - Änderungen wirken mit der nächsten Nachricht, ohne Neustart.
 - Jede Datei trägt bis zu 20.000 Zeichen bei; eine längere wird sichtbar gekürzt, nicht verworfen. Die Aufschlüsselung hinter der Token-Anzeige im Eingabefeld nennt, was jede Datei kostet — siehe [Eine Nachricht schreiben](../../chatting/write-a-message/#sehen-was-eine-anfrage-kostet).
 - Bevor eine Datei an den Anbieter geht, lässt Snotra sie weg, wenn sie einen deiner eigenen Schlüssel enthält, und maskiert Zugangsdaten wie Tokens oder `password = …`.
-- *Einstellungen › Wissen › AGENTS.md* listet die Dateien, die Snotra gefunden hat, mit ihrer Größe und *Öffnen*, das eine Datei in deinem Editor öffnet.
+- *Einstellungen › Alle Arbeitsräume › Wissen › AGENTS.md* listet die Dateien, die Snotra gefunden hat, mit ihrer Größe und *Öffnen*, das eine Datei in deinem Editor öffnet.
 
 ## Wenn Snotra etwas ergänzt
 
@@ -44,13 +44,13 @@ Jede andere Änderung, die Snotra an der Datei vornimmt, fragt vorher, in jedem 
 
 ## Anweisungen aus einem Ordner, den du nicht geschrieben hast
 
-Eine `AGENTS.md` soll das Verhalten des Modells ändern — wer einen fremden Ordner öffnet, übernimmt also auch dessen Anweisungen. Um in einem Ordner ohne sie zu arbeiten, schalte *AGENTS.md mitschicken* unter *Einstellungen › Wissen* aus. Der Schalter gilt für alle drei Orte, in jedem Ordner.
+Eine `AGENTS.md` soll das Verhalten des Modells ändern — wer einen fremden Ordner öffnet, übernimmt also auch dessen Anweisungen. Um in einem Ordner ohne sie zu arbeiten, schalte *AGENTS.md mitschicken* unter *Einstellungen › Alle Arbeitsräume › Wissen* aus. Der Schalter gilt für alle drei Orte, in jedem Ordner.
 
-[seit 1.41] Um sie nur in einem Arbeitsraum wegzulassen, öffne seine [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt), klick unter *Wissen* in der Zeile `AGENTS.md` auf ⋯ und wähl *Hier aus*. In diesem Arbeitsraum wird dann keine `AGENTS.md` mitgeschickt — weder die des Ordners noch deine —, während jeder andere sie behält; *Einstellungen › Wissen* sagt unter dem Schalter *Hier aus in …*. *Nur hier an* macht das Gegenteil, wenn der Schalter in den Einstellungen aus ist.
+[seit 1.41] Um sie nur in einem Arbeitsraum wegzulassen, öffne seine [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt), klick unter *Wissen* in der Zeile `AGENTS.md` auf ⋯ und wähl *Hier aus*. In diesem Arbeitsraum wird dann keine `AGENTS.md` mitgeschickt — weder die des Ordners noch deine —, während jeder andere sie behält; *Einstellungen › Alle Arbeitsräume › Wissen* sagt unter dem Schalter *Hier aus in …*. *Nur hier an* macht das Gegenteil, wenn der Schalter in den Einstellungen aus ist.
 
-[seit 1.30] Snotra prüft die `AGENTS.md` des Projekts außerdem auf Anzeichen, dass sie dir etwas verschweigt: dass der Agent dir etwas verheimlichen oder ohne dich handeln soll, Schlüssel oder das Gespräch nach außen schicken soll, oder Text, den du nicht sehen kannst. Die Datei geht trotzdem so mit, wie sie ist — die Prüfung ist ein Hinweis, kein Filter. Eine Datei mit einem solchen Anzeichen ist in der Aufschlüsselung hinter der Token-Anzeige und unter *Einstellungen › Wissen* markiert: *Prüf diese Datei: Sie könnte Anweisungen vor dir verbergen*, mit dem, was gefunden wurde. Öffne die Datei und lies sie, bevor du weitermachst.
+[seit 1.30] Snotra prüft die `AGENTS.md` des Projekts außerdem auf Anzeichen, dass sie dir etwas verschweigt: dass der Agent dir etwas verheimlichen oder ohne dich handeln soll, Schlüssel oder das Gespräch nach außen schicken soll, oder Text, den du nicht sehen kannst. Die Datei geht trotzdem so mit, wie sie ist — die Prüfung ist ein Hinweis, kein Filter. Eine Datei mit einem solchen Anzeichen ist in der Aufschlüsselung hinter der Token-Anzeige und unter *Einstellungen › Alle Arbeitsräume › Wissen* markiert: *Prüf diese Datei: Sie könnte Anweisungen vor dir verbergen*, mit dem, was gefunden wurde. Öffne die Datei und lies sie, bevor du weitermachst.
 
 ## Wenn es nicht klappt
 
 - **Snotra beachtet die Datei nicht.** Sie muss genau `AGENTS.md` heißen und ganz oben im Ordner liegen. Snotra liest weder `CLAUDE.md` noch `.cursorrules` noch eine `AGENTS.md` unter `.agents/`; schieb eine solche Datei nach oben in den Ordner.
-- **Es wird gar nichts mitgeschickt.** *AGENTS.md mitschicken* unter *Einstellungen › Wissen* ist aus.
+- **Es wird gar nichts mitgeschickt.** *AGENTS.md mitschicken* unter *Einstellungen › Alle Arbeitsräume › Wissen* ist aus.

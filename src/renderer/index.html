@@ -516,7 +516,7 @@
                   <ul id="chat-tool-mode-list" class="chat-tool-mode-list" role="listbox" tabindex="-1" aria-label="Permission mode" data-i18n-attr="aria-label:chat.toolMode.menu"></ul>
                   <!-- The way to everything else Snotra may do here (#449). -->
                   <div class="chat-tool-mode-more">
-                    <button type="button" id="chat-tool-mode-security-link" class="chat-tool-mode-notice-link" data-i18n="chat.toolMode.securityLink">All permissions in Settings › Tools › Autonomy</button>
+                    <button type="button" id="chat-tool-mode-security-link" class="chat-tool-mode-notice-link" data-i18n="chat.toolMode.securityLink">All permissions in Settings › All workspaces › Autonomy</button>
                   </div>
                 </div>
               </span>
@@ -715,28 +715,35 @@
             <span data-i18n="settings.nav.models">Models</span>
             <span class="settings-nav-item__desc" data-i18n="settings.nav.models.desc">API, connection, preferences</span>
           </button>
-          <!-- Navigation B of #1119: one group Tools, not clickable, with three
-               entries. The heading is for the eye; each entry carries the
-               group, hidden, at the front of its name. -->
-          <div class="settings-nav-group" id="settings-nav-group-tools" aria-hidden="true" data-i18n="settings.nav.group.tools">Tools</div>
-          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-security" id="tab-settings-security" data-settings-panel="security" data-settings-group="tools">
-            <span class="visually-hidden" data-i18n="settings.nav.group.tools">Tools</span>
+          <!-- Since #1583 the group is All workspaces: the overview of every
+               workspace and the base kit's pages (Navigation B of #1119: the
+               heading is for the eye, not clickable; each entry carries the
+               group, hidden, at the front of its name). Setup is app-wide and
+               stands on its own. -->
+          <div class="settings-nav-group" id="settings-nav-group-workspaces" aria-hidden="true" data-i18n="settings.nav.group.workspaces">All workspaces</div>
+          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-workspaces" id="tab-settings-workspaces" data-settings-panel="workspaces" data-settings-group="workspaces">
+            <span class="visually-hidden" data-i18n="settings.nav.group.workspaces">All workspaces</span>
+            <span data-i18n="settings.nav.workspaces">Overview</span>
+            <span class="settings-nav-item__desc" data-i18n="settings.nav.workspaces.desc">What applies in which workspace</span>
+          </button>
+          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-security" id="tab-settings-security" data-settings-panel="security" data-settings-group="workspaces">
+            <span class="visually-hidden" data-i18n="settings.nav.group.workspaces">All workspaces</span>
             <span data-i18n="settings.nav.security">Autonomy</span>
             <span class="settings-nav-item__desc" data-i18n="settings.nav.security.desc">How freely Snotra acts, and with which tools</span>
           </button>
-          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-sandbox" id="tab-settings-sandbox" data-settings-panel="sandbox" data-settings-group="tools">
-            <span class="visually-hidden" data-i18n="settings.nav.group.tools">Tools</span>
+          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-sandbox" id="tab-settings-sandbox" data-settings-panel="sandbox" data-settings-group="workspaces">
+            <span class="visually-hidden" data-i18n="settings.nav.group.workspaces">All workspaces</span>
             <span data-i18n="settings.nav.sandbox">Security</span>
             <span class="settings-nav-item__desc" data-i18n="settings.nav.sandbox.desc">Sandbox and what runs may reach</span>
           </button>
-          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-tools" id="tab-settings-tools" data-settings-panel="tools" data-settings-group="tools">
-            <span class="visually-hidden" data-i18n="settings.nav.group.tools">Tools</span>
-            <span data-i18n="settings.nav.tools">Setup</span>
-            <span class="settings-nav-item__desc" data-i18n="settings.nav.tools.desc">Interpreter, keys, MCP servers</span>
-          </button>
-          <button type="button" class="settings-nav-item" role="tab" aria-selected="false" aria-controls="panel-settings-memory" id="tab-settings-memory" data-settings-panel="memory">
+          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-memory" id="tab-settings-memory" data-settings-panel="memory" data-settings-group="workspaces">
+            <span class="visually-hidden" data-i18n="settings.nav.group.workspaces">All workspaces</span>
             <span data-i18n="settings.nav.memory">Knowledge</span>
             <span class="settings-nav-item__desc" data-i18n="settings.nav.memory.desc">Skills, rules, memory, AGENTS.md</span>
+          </button>
+          <button type="button" class="settings-nav-item" role="tab" aria-selected="false" aria-controls="panel-settings-tools" id="tab-settings-tools" data-settings-panel="tools">
+            <span data-i18n="settings.nav.tools">Setup</span>
+            <span class="settings-nav-item__desc" data-i18n="settings.nav.tools.desc">Interpreter, keys, MCP servers</span>
           </button>
           <!-- Hidden until developer mode is on or a phone is paired (#1213). -->
           <button type="button" class="settings-nav-item" role="tab" aria-selected="false" aria-controls="panel-settings-remote" id="tab-settings-remote" data-settings-panel="remote" hidden>
@@ -824,6 +831,15 @@
             </div>
           </section>
 
+          <!-- All workspaces at a glance (#1583, concept section 7). -->
+          <section class="settings-panel" id="panel-settings-workspaces" role="tabpanel" aria-labelledby="tab-settings-workspaces" hidden>
+            <h3 class="settings-subsection-title" id="settings-workspaces-title" data-i18n="workspacesOverview.title">What applies in which workspace</h3>
+            <p class="settings-security-intro" id="settings-workspaces-intro" data-i18n="workspacesOverview.intro">The grey column is the base kit: what every workspace starts with. The others show what applies in each workspace. Click a cell to switch it; a workspace’s name opens its page.</p>
+            <p id="settings-workspaces-error" class="modal-hint error hidden" role="alert"></p>
+            <div id="settings-workspaces-overview" class="settings-workspaces-overview"></div>
+            <p id="settings-workspaces-announcer" class="visually-hidden" role="status"></p>
+          </section>
+
           <section class="settings-panel" id="panel-settings-security" role="tabpanel" aria-labelledby="tab-settings-security" hidden>
             <p class="settings-security-intro" data-i18n="security.intro">What Snotra can and may do in this workspace, and why.</p>
             <details class="settings-note">
@@ -843,16 +859,12 @@
               <p id="settings-security-scope" class="settings-security-header__scope"></p>
               <p id="settings-permissions-integrity" class="modal-warning hidden" role="alert"></p>
               <p id="settings-permissions-migration" class="modal-hint settings-permissions-migration hidden"></p>
-              <div class="settings-workspace-mode-row" id="settings-security-mode-row">
-                <div class="settings-help-heading">
-                  <span id="settings-security-mode-legend" class="settings-workspace-mode-row__label" data-i18n="security.header.defaultMode">Default mode</span>
-                  <button type="button" class="settings-help" data-manual-help="defaultMode" aria-label="Help">?</button>
-                </div>
-                <div id="settings-security-mode-options" class="settings-segmented" role="radiogroup" aria-labelledby="settings-security-mode-legend heading-security-workspace" aria-describedby="settings-security-mode-state settings-security-mode-note"></div>
-                <span id="status-security-mode" class="settings-instant-status" role="status"></span>
-              </div>
-              <p id="settings-security-mode-state" class="modal-hint" role="status" hidden></p>
-              <p id="settings-security-mode-note" class="settings-security-header__note" data-i18n="security.header.modeNote">Every new chat starts like this; chats that are already open keep their mode. In a chat you change the mode with the mode pill.</p>
+              <!-- Since #1583 a workspace's default mode, sandbox and own
+                   rules are set on its page; this line leads there. -->
+              <p id="settings-security-workspace-page" class="settings-security-header__page" hidden>
+                <span id="settings-security-workspace-page-text" data-i18n="security.header.ownOnPage">Its default mode, its sandbox and the rules only for it are set on the workspace page.</span>
+                <button type="button" class="btn-secondary settings-security-header__page-btn" id="btn-security-workspace-page" aria-describedby="settings-security-workspace-page-text" data-i18n="security.header.openPage">Open workspace page</button>
+              </p>
               <div id="settings-security-other-chats" class="settings-security-header__chats" hidden></div>
               <p id="settings-security-summary" class="settings-security-summary" role="status"></p>
               <p id="settings-security-context" class="settings-security-context" role="status"></p>
@@ -936,7 +948,7 @@
                     reaches the network only for the domains the call names &mdash; you approve them on the card, except
                     in &ldquo;Auto&rdquo;; <code>pip</code> and <code>npm</code> installs get their registry automatically. It can still <strong>read</strong> your
                     other files, and tools that verify certificates through the macOS keychain (<code>gh</code>,
-                    <code>terraform</code>) cannot reach the network inside it &mdash; unless you give them more room under <strong>Tools › Security</strong>. On Linux the sandbox needs the packages
+                    <code>terraform</code>) cannot reach the network inside it &mdash; unless you give them more room on the workspace page or, for every workspace, under <strong>All workspaces › Security</strong>. On Linux the sandbox needs the packages
                     <code>bubblewrap</code>, <code>socat</code> and <code>ripgrep</code>.
                   </p>
                   <p>
@@ -969,10 +981,6 @@
                   <div class="settings-rule-form__field">
                     <label for="rule-effect" class="modal-field-label eyebrow-row" data-i18n="settings.rules.form.effect">Effect</label>
                     <select id="rule-effect" class="modal-input"></select>
-                  </div>
-                  <div class="settings-rule-form__field">
-                    <label for="rule-scope" class="modal-field-label eyebrow-row" data-i18n="settings.rules.form.scope">Scope</label>
-                    <select id="rule-scope" class="modal-input"></select>
                   </div>
                   <div class="settings-rule-form__field">
                     <label for="rule-subject-type" class="modal-field-label eyebrow-row" data-i18n="settings.rules.form.subject">Subject</label>
@@ -1011,21 +1019,16 @@
             </div>
           </section>
 
-          <!-- Settings › Tools › Security (#1119): the workspaces on the left,
-               starting with All workspaces; the details of the chosen one on
-               the right. Drawn by ToolSecurityPanel.js. -->
+          <!-- Settings › All workspaces › Security (#1119, #1583): the sandbox
+               of the base kit. A workspace's own is on its page. Drawn by
+               ToolSecurityPanel.js. -->
           <section class="settings-panel" id="panel-settings-sandbox" role="tabpanel" aria-labelledby="tab-settings-sandbox" hidden>
             <div class="settings-help-heading">
               <p class="settings-security-intro" data-i18n="toolSecurity.intro">How commands and Python runs are kept apart from the rest of your computer, and what they may reach beyond that.</p>
             </div>
             <p id="settings-sandbox-integrity" class="modal-warning hidden" role="alert"></p>
             <p id="settings-sandbox-error" class="modal-hint error hidden" role="alert"></p>
-            <div class="settings-sandbox-split">
-              <nav class="settings-sandbox-nav" aria-label="Workspaces" data-i18n-attr="aria-label:toolSecurity.list.label">
-                <div id="settings-sandbox-list" class="settings-sandbox-list"></div>
-              </nav>
-              <div id="settings-sandbox-detail" class="settings-sandbox-detail"></div>
-            </div>
+            <div id="settings-sandbox-detail" class="settings-sandbox-detail"></div>
             <p id="settings-sandbox-announcer" class="visually-hidden" role="status"></p>
           </section>
 
@@ -1036,7 +1039,7 @@
                 <h3 class="settings-subsection-title" id="heading-python" data-i18n="settings.python.interpreter.heading">Python interpreter</h3>
                 <button type="button" class="settings-help" data-manual-help="python" aria-label="Help">?</button>
               </div>
-              <p class="modal-hint" data-i18n="settings.python.interpreter.where">Whether the model may run Python is switched under Tools › Autonomy.</p>
+              <p class="modal-hint" data-i18n="settings.python.interpreter.where">Whether the model may run Python is switched under All workspaces › Autonomy.</p>
               <div class="modal-field-group">
                 <label for="input-python-interpreter" class="modal-field-label eyebrow-row" data-i18n="settings.python.interpreter.label">
                   Your own interpreter (optional)

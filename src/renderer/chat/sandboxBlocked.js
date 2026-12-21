@@ -29,9 +29,9 @@ const CHEVRON_ICON_HTML =
 
 /**
  * Asked for by the box's settings link (#1119) and answered by the app: open
- * Settings › Tools › Security with the open workspace selected. An event,
- * because the box is drawn inside the chat, which knows nothing of the
- * settings.
+ * the open workspace's page at its sandbox row (#1583), or the settings when
+ * no folder is open. An event, because the box is drawn inside the chat,
+ * which knows nothing of either.
  */
 export const SANDBOX_SETTINGS_EVENT = 'snotra:open-sandbox-settings';
 
