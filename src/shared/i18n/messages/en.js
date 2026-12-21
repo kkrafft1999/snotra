@@ -2775,6 +2775,7 @@ module.exports = {
   'approval.note.knowledge.memory': 'project memory — Snotra reads it in every chat in this folder',
   'approval.note.knowledge.rules': 'rules file — Snotra reads it in every chat in this folder',
   'approval.note.knowledge.skills': 'skill — Snotra can load it in every chat in this folder',
+  'approval.note.knowledge.setup': 'setup list — what it asks for, Snotra puts to you as grants when this folder is opened',
   'approval.note.knowledge.always': 'always: goes along with every message',
   'approval.note.knowledge.global.agents': 'global AGENTS.md — Snotra reads it in every folder, in every conversation',
   'approval.note.knowledge.global.memory': 'your memory — Snotra reads it in every folder, in every conversation',

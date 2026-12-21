@@ -1,9 +1,11 @@
 /**
  * Knowledge files (#1319): the files Snotra embeds into every later
- * conversation — `AGENTS.md`, memory, rules files and skills. A write to one
+ * conversation — `AGENTS.md`, memory, rules files and skills — and the
+ * folder's setup list (#1584), which asks the user for grants when the
+ * folder is opened. A write to one
  * outlives its run, so no tool writes one without a card the user answered,
  * in every permission mode — except one of the open folder in Auto, without
- * an injection warning (#1371) — (decision 6 of the knowledge concept,
+ * an injection warning (#1371), and never the setup list — (decision 6 of the knowledge concept,
  * `docs/concepts/memory-and-rules-concept.md`; threat model in
  * `docs/security/security-concept.md`, revision #1280).
  *
@@ -21,6 +23,9 @@ const KNOWLEDGE_FILE_KINDS = Object.freeze({
   MEMORY: 'memory',
   RULES: 'rules',
   SKILLS: 'skills',
+  // `.agents/workspace.json` (#1584): not read into a conversation, but what
+  // it asks for is put to the user as grants. It keeps its card even in Auto.
+  SETUP: 'setup',
 });
 
 /**
@@ -36,6 +41,7 @@ function workspaceKnowledgeKind(relPath) {
   const rel = relPath.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '').replace(/\/+$/, '');
   if (rel === 'AGENTS.md') return KNOWLEDGE_FILE_KINDS.AGENTS;
   if (rel === '.agents/memory.md') return KNOWLEDGE_FILE_KINDS.MEMORY;
+  if (rel === '.agents/workspace.json') return KNOWLEDGE_FILE_KINDS.SETUP;
   if (rel === '.agents/rules' || rel.startsWith('.agents/rules/')) return KNOWLEDGE_FILE_KINDS.RULES;
   if (rel === '.agents/skills' || rel.startsWith('.agents/skills/')) return KNOWLEDGE_FILE_KINDS.SKILLS;
   // The folder that holds them all: replacing or removing it replaces them.
