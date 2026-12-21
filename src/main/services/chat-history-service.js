@@ -505,9 +505,20 @@ function createChatHistoryService({
    * @param {unknown} rawRoot
    */
   function assignFolderToActiveFolder(rawRoot) {
+    return assignFolderToFolder(rawRoot, getActiveWorkspaceRoot());
+  }
+
+  /**
+   * The same into a folder main names (#1585): a moved workspace's chats go
+   * where its grants went, whichever folder is open by then.
+   *
+   * @param {unknown} rawRoot
+   * @param {unknown} rawTarget
+   */
+  function assignFolderToFolder(rawRoot, rawTarget) {
     return skipWhenUnreadable(() => chatHistoryStore.withChatHistoryLock(async () => {
       const from = chatHistoryStore.normalizeWorkspaceRoot(rawRoot);
-      const wsRoot = chatHistoryStore.normalizeWorkspaceRoot(getActiveWorkspaceRoot());
+      const wsRoot = chatHistoryStore.normalizeWorkspaceRoot(rawTarget);
       if (!from || !wsRoot || from === wsRoot) return { ok: false, count: 0 };
       if (await chatHistoryStore.workspaceRootExists(from)) return { ok: false, count: 0 };
       const chats = (await chatHistoryStore.listSessions()).filter((s) => chatHistoryStore.sessionMatchesWorkspace(s, from));
@@ -690,6 +701,7 @@ function createChatHistoryService({
     setArchived,
     assignToActiveFolder,
     assignFolderToActiveFolder,
+    assignFolderToFolder,
     activate,
     readAttachment,
     load,

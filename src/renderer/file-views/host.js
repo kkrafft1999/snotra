@@ -346,8 +346,13 @@ export function createFileViewHost({
     return (await goToEntry(index, entry)) === 'shown';
   }
 
-  /** The welcome of a new workspace (#1585). False when an editor kept the pane. */
-  async function showArrival() {
+  /**
+   * The welcome of a new workspace (#1585). False when an editor kept the
+   * pane, or — with a `since` from `ticket()` — when the pane showed
+   * something else after it: a file the user opened meanwhile wins.
+   */
+  async function showArrival(since = null) {
+    if (since !== null && since !== generation) return false;
     if ((await askToLeave('arrival')) === 'keep') return false;
     generation += 1;
     teardown();
@@ -772,6 +777,9 @@ export function createFileViewHost({
     /** Back to the welcome screen without asking — for a caller that already settled. */
     clear: showWelcome,
     showArrival,
+    showsArrival: () => arrivalEl?.classList.contains('hidden') === false,
+    /** Changes with everything the pane is asked to show. */
+    ticket: () => generation,
     runCommand,
     /** The agent changed a file (#348): the switch may be due on the one on show. */
     syncChanges: () => {

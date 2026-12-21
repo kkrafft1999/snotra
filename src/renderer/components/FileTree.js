@@ -711,8 +711,8 @@ export function initFileTree(deps) {
       console.warn('[tree] the folder could not be looked for:', err?.message ?? err);
     }
     if (!folderPath) return;
-    onFolderFound(missingPath);
-    if (!(await openProject(folderPath))) onFolderFound(null);
+    onFolderFound(missingPath, folderPath);
+    if (!(await openProject(folderPath))) onFolderFound(null, null);
   }
 
   /**
@@ -1714,7 +1714,7 @@ export function initFileTree(deps) {
    * meanwhile, wins.
    */
   async function showFolderReadme(readme) {
-    if (!readme || contentPane.openPath() || !isInsideDir(readme.path, appStore.rootPath)) return false;
+    if (!readme || contentPane.openPath() || contentPane.showsArrival() || !isInsideDir(readme.path, appStore.rootPath)) return false;
     return contentPane.open(readme);
   }
 
@@ -2836,7 +2836,8 @@ export function initFileTree(deps) {
     readableFolderReadme,
     showFolderReadme,
     /** The welcome of a new workspace in the pane (#1585), and the start screen again. */
-    showWorkspaceWelcome: () => contentPane.showArrival(),
+    showWorkspaceWelcome: (since) => contentPane.showArrival(since),
+    paneTicket: () => contentPane.ticket(),
     clearPane: () => contentPane.clear(),
     /** Back and forward through the files the preview showed (#822). */
     previewBack: () => contentPane.goBack(),

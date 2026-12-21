@@ -26,12 +26,14 @@ import { workspaceIcon } from './WorkspacePage.js';
  * @param {HTMLElement} deps.host  the element in the centre pane
  * @param {() => string|null} deps.getRoot
  * @param {() => string} [deps.getHomeDir]
- * @param {() => Promise<boolean>} deps.present  brings the pane up with `host` in it; false when an editor kept it
+ * @param {() => unknown} [deps.ticket]  the state of the pane before the folder was looked at
+ * @param {(since: unknown) => Promise<boolean>} deps.present  brings the pane up with `host` in it; false when an
+ *   editor kept it, or the pane showed something else since `since` (null: whatever it shows)
  * @param {() => void} deps.leave  *Just start*: the pane as it would have been without the welcome
  * @param {() => void} deps.openPage  the workspace page
  * @param {() => void} [deps.onTaken]  what shows items and grants reads again
  */
-export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => '', present, leave, openPage, onTaken = () => {} }) {
+export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => '', ticket = () => null, present, leave, openPage, onTaken = () => {} }) {
   /** What is on show: main's review, and what was taken over since. */
   let shown = null;
   /** Ticks the user changed, kept across a redraw. */
@@ -52,13 +54,13 @@ export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => ''
     }
   }
 
-  async function show(answer) {
+  async function show(answer, since = null) {
     shown = answer;
     ticks = new Map();
     taken = [];
     error = '';
     render();
-    if (!(await present())) {
+    if (!(await present(since))) {
       shown = null;
       return false;
     }
@@ -69,8 +71,9 @@ export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => ''
   /** A folder was opened: shows the welcome when it is new. */
   async function showIfDue(root) {
     if (!root || typeof api?.reviewWorkspaceArrival !== 'function') return false;
+    const since = ticket();
     const answer = await review({ root, onlyDue: true });
-    return answer?.due === true ? show(answer) : false;
+    return answer?.due === true ? show(answer, since) : false;
   }
 
   /** From the workspace page: again, whatever the folder has by now. */
@@ -190,16 +193,23 @@ export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => ''
   async function setUpLike(from) {
     const of = shown;
     if (busy || !of) return;
-    const answer = await openSetUpLike({ api, root: of.root, from, homeDir: getHomeDir() });
+    busy = true;
+    let answer = null;
+    try {
+      answer = await openSetUpLike({ api, root: of.root, from, homeDir: getHomeDir() });
+    } finally {
+      busy = false;
+    }
     if (!answer) return;
-    onTaken();
+    if (answer.ok) onTaken();
     const fresh = await review({ root: of.root });
     if (shown !== of) return;
-    if (answer.taken > 0) taken = [...taken, tPlural('workspaceLike.taken', answer.taken, { like: answer.like })];
-    error = answer.failed?.length > 0 ? tPlural('workspaceLike.partly', answer.failed.length) : '';
+    if (!answer.ok) error = tMessage(answer.error) || t('setupList.dialog.failed');
+    else if (answer.taken > 0) taken = [...taken, tPlural('workspaceLike.taken', answer.taken, { like: answer.like })];
+    if (answer.ok) error = answer.failed?.length > 0 ? tPlural('workspaceLike.partly', answer.failed.length) : '';
     if (fresh) shown = { ...fresh, due: of.due };
     render();
-    host.querySelector('.ws-welcome__start')?.focus();
+    host.querySelector(answer.ok ? '.ws-welcome__start' : '.ws-welcome__look')?.focus();
   }
 
   async function take(boxes) {

@@ -25,7 +25,7 @@ const ROWS = [
   row('left:allowRules', 'left', 'allowRules', '', { count: 1 }),
 ];
 
-async function setup(t, { rows = ROWS, accept = { ok: true, taken: 4, failed: [] }, locale = 'en' } = {}) {
+async function setup(t, { refused = false, rows = ROWS, accept = { ok: true, taken: 4, failed: [] }, locale = 'en' } = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const { setLocale } = await importRenderer('i18n.js');
@@ -41,13 +41,15 @@ async function setup(t, { rows = ROWS, accept = { ok: true, taken: 4, failed: []
         similar: [{ root: FROM, name: 'proposal-old' }, { root: '/Users/u/a/x', name: 'x' }, { root: '/Users/u/b/x', name: 'x' }],
       }),
       noteWorkspaceWelcomed: async () => ({ ok: true }),
-      describeSetUpLike: async (request) => { calls.push(['describe', request.from]); return { ok: true, name: 'proposal-new', like: 'proposal-old', rows }; },
+      describeSetUpLike: async (request) => { calls.push(['describe', request.from]); if (refused) return { ok: false, error: { key: 'workspaceLike.error.changed' } }; return { ok: true, name: 'proposal-new', like: 'proposal-old', rows }; },
       acceptSetUpLike: async (request) => { calls.push(['accept', request.ids]); return accept; },
     },
     host, getRoot: () => ROOT, getHomeDir: () => '/Users/u', present: async () => true, leave: () => {}, openPage: () => {},
   });
   await welcome.showIfDue(ROOT);
   const settle = async () => { for (let i = 0; i < 6; i += 1) await flush(); };
+  // Twice, as a double click does: one dialog.
+  host.querySelector('.ws-welcome__look').click();
   host.querySelector('.ws-welcome__look').click();
   await settle();
   const dialog = () => document.querySelector('.set-up-like-dialog');
@@ -103,4 +105,10 @@ test('nothing to copy says so; German speaks German', async (t) => {
   assert.deepEqual(texts('.set-up-like-dialog h2'), ['proposal-new einrichten wie proposal-old?']);
   assert.match(texts('.set-up-like-dialog .setup-list-dialog__nothing')[0], /schon alles/);
   assert.equal(Boolean(dialog().querySelector('.set-up-like-dialog__take')), false);
+});
+
+test('a workspace that is gone by now is said, not passed over', async (t) => {
+  const { host, dialog } = await setup(t, { refused: true });
+  assert.equal(Boolean(dialog()), false);
+  assert.match(host.querySelector('[role="alert"]').textContent, /changed while you looked/);
 });

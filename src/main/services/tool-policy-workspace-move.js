@@ -17,7 +17,7 @@
  * check, so the rules are the store's (#980): a move that brings anything
  * that loosens — a host, a program, a folder, the sandbox off, an allow
  * rule, a variable, *Auto* — needs `safeStorage` and a receipt for exactly
- * this pair of folders, `moveWorkspaceSubject`. A workspace id can be copied
+ * this pair of folders and exactly these grants, `moveWorkspaceSubject`. A workspace id can be copied
  * with its folder, so finding one under a new path is never enough: the
  * user confirms. Blocks and *Always ask* only tighten and need none.
  *
@@ -50,17 +50,22 @@ const { ENVIRONMENT_LIMITS } = require('../../shared/contracts/workspace-environ
  */
 
 /**
- * What the policy holds for one workspace, counted — what a move would carry.
+ * What the policy holds for one workspace — what a move would carry, in as
+ * much detail as the confirmation has to name.
  *
  * @typedef {Object} WorkspacePolicyHoldings
  * @property {string[]} hosts
- * @property {Array<{ path: string, domains: string[] }>} programs
+ * @property {Array<{ path: string, domains: string[], writePaths: string[], readPaths: string[], trustd: boolean,
+ *   credentials: Array<{ name: string }>, variables: Array<{ name: string, value: string }>,
+ *   script?: { interpreter: string, sha256: string } }>} programs  a credential by its name only
  * @property {Array<{ path: string, write: boolean, file: boolean }>} folders
  * @property {boolean} sandboxOff
  * @property {string|null} mode         a mode of its own, or null for the default
  * @property {number} allowRules
+ * @property {Array<{ tool: string|null, riskClass: string|null, pathPattern: string, command?: string, cwd?: string, networkDomains?: string[] }>} allowed
+ *   what those rules allow
  * @property {number} denyRules
- * @property {string[]} variables      names only; the values stay in the policy
+ * @property {Array<{ name: string, value: string }>} variables
  * @property {string|null} setupListId  the id of the setup list it reviewed
  */
 
@@ -74,7 +79,16 @@ function workspaceHoldings(payload, root) {
   const record = payload.setupLists?.[root] || null;
   return {
     hosts: [...(payload.workspaceHosts?.[root] || [])],
-    programs: (payload.workspaceProgramAllowances?.[root] || []).map((/** @type {any} */ entry) => ({ path: entry.path, domains: [...entry.domains] })),
+    programs: (payload.workspaceProgramAllowances?.[root] || []).map((/** @type {any} */ entry) => ({
+      path: entry.path,
+      domains: [...entry.domains],
+      writePaths: [...entry.writePaths],
+      readPaths: [...(entry.readPaths || [])],
+      trustd: entry.trustd === true,
+      credentials: (entry.credentials || []).map((/** @type {any} */ credential) => ({ name: credential.name })),
+      variables: (entry.variables || []).map((/** @type {any} */ variable) => ({ name: variable.name, value: variable.value })),
+      ...(entry.script ? { script: { interpreter: entry.script.interpreter, sha256: entry.script.sha256 } } : {}),
+    })),
     folders: (payload.workspaceReadFolders?.[root] || []).map((/** @type {ReadFolder} */ entry) => ({
       path: entry.path,
       write: entry.write === true,
@@ -83,8 +97,14 @@ function workspaceHoldings(payload, root) {
     sandboxOff: (payload.unsandboxedWorkspaces || []).includes(root),
     mode: payload.workspaceModes?.[root] || null,
     allowRules: rules.filter((/** @type {any} */ rule) => rule.effect === PERMISSION_RULE_EFFECTS.ALLOW).length,
+    allowed: rules.filter((/** @type {any} */ rule) => rule.effect === PERMISSION_RULE_EFFECTS.ALLOW).map((/** @type {any} */ rule) => ({
+      tool: rule.tool,
+      riskClass: rule.riskClass,
+      pathPattern: rule.pathPattern,
+      ...(rule.command ? { command: rule.command, cwd: rule.cwd || '', networkDomains: [...(rule.networkDomains || [])] } : {}),
+    })),
     denyRules: rules.filter((/** @type {any} */ rule) => rule.effect === PERMISSION_RULE_EFFECTS.DENY).length,
-    variables: (payload.workspaceEnvironment?.[root] || []).map((/** @type {any} */ entry) => entry.name),
+    variables: (payload.workspaceEnvironment?.[root] || []).map((/** @type {any} */ entry) => ({ name: entry.name, value: entry.value })),
     setupListId: record ? record.id : null,
   };
 }
@@ -116,7 +136,13 @@ function rebasePath(path, from, to, candidate) {
 function movedHoldings(holdings, path, from, to) {
   return {
     ...holdings,
-    programs: holdings.programs.map((program) => ({ ...program, path: rebasePath(path, from, to, program.path) })),
+    programs: holdings.programs.map((program) => ({
+      ...program,
+      path: rebasePath(path, from, to, program.path),
+      writePaths: program.writePaths.map((folder) => rebasePath(path, from, to, folder)),
+      readPaths: program.readPaths.map((folder) => rebasePath(path, from, to, folder)),
+      ...(program.script ? { script: { ...program.script, interpreter: rebasePath(path, from, to, program.script.interpreter) } } : {}),
+    })),
     folders: holdings.folders.map((folder) => ({ ...folder, path: rebasePath(path, from, to, folder.path) })),
   };
 }
@@ -170,7 +196,7 @@ function createPolicyWorkspaceMove({ update, confirmedBy, path }) {
       if (!holdsAnything(holdings)) return { unchanged: true };
       if (loosens(holdings)) {
         if (!enc) return { error: createMessage('workspaceMove.error.needsEncryption') };
-        if (!confirmedBy(confirmation, CONFIRMATION_ACTIONS.MOVE_WORKSPACE, moveWorkspaceSubject(from, to))) {
+        if (!confirmedBy(confirmation, CONFIRMATION_ACTIONS.MOVE_WORKSPACE, moveWorkspaceSubject(from, to, holdings))) {
           return { error: createMessage('permissions.error.notConfirmed') };
         }
       }

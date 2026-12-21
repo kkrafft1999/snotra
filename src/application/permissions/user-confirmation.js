@@ -178,14 +178,16 @@ function setupListSubject(root, grants) {
 
 /**
  * What a confirmation of a moved workspace is good for (#1585): carrying the
- * setup of exactly this folder that is gone to exactly this folder. It
- * cannot be spent on another pair, nor the other way round.
+ * setup of exactly this folder that is gone to exactly this folder, as the
+ * dialog named it. It cannot be spent on another pair, nor the other way
+ * round, nor on a grant that was added while the dialog was open.
  *
  * @param {string} from  resolved, the folder that is gone
  * @param {string} to    resolved, the folder now open
+ * @param {object} holdings  what the policy holds for `from` (`workspaceHoldings`)
  */
-function moveWorkspaceSubject(from, to) {
-  return JSON.stringify([from, to]);
+function moveWorkspaceSubject(from, to, holdings) {
+  return JSON.stringify([from, to, holdings]);
 }
 
 /**

@@ -19,7 +19,8 @@ let opened = 0;
 
 /**
  * Opens the dialog; resolves to main's answer once something was taken over,
- * or to null when it was closed without.
+ * to main's refusal when there is nothing to show, or to null when it was
+ * closed without.
  *
  * @param {object} deps
  * @param {any} deps.api
@@ -33,10 +34,10 @@ export async function openSetUpLike({ api, root, from, homeDir = '' }) {
       console.warn('[set up like] could not be read:', err?.message ?? err);
       return null;
     });
-    return answer?.ok ? answer : null;
+    return answer;
   };
   const first = await read();
-  if (!first) return null;
+  if (!first?.ok) return { ok: false, error: first?.error || null };
 
   return new Promise((resolve) => {
     const id = `set-up-like-${++opened}`;
@@ -56,7 +57,8 @@ export async function openSetUpLike({ api, root, from, homeDir = '' }) {
     const ticks = new Map();
 
     function close(answer = null) {
-      if (closed) return;
+      // While main is at work the outcome is waited for, and then said.
+      if (closed || busy) return;
       closed = true;
       modal.remove();
       if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true });
@@ -157,7 +159,10 @@ export async function openSetUpLike({ api, root, from, homeDir = '' }) {
         return;
       }
       error = tMessage(answer?.error) || t('setupList.dialog.failed');
-      if (answer?.error?.key === 'workspaceLike.error.changed') current = (await read()) || current;
+      if (answer?.error?.key === 'workspaceLike.error.changed') {
+        const fresh = await read();
+        if (fresh?.ok) current = fresh;
+      }
       if (closed) return;
       render();
       dialog.querySelector('.set-up-like-dialog__take')?.focus();

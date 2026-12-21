@@ -42,7 +42,8 @@ async function setup(t, { reviews = [review()], accept = { ok: true, root: ROOT,
     host,
     getRoot: () => ROOT,
     getHomeDir: () => '/Users/u',
-    present: async () => presented,
+    ticket: () => 7,
+    present: async (since) => { calls.push(['present', since]); return presented; },
     leave: () => calls.push(['leave']),
     openPage: () => calls.push(['page']),
     onTaken: () => calls.push(['taken']),
@@ -61,7 +62,7 @@ test('a new folder shows what is there and what is suggested, each with its reas
   assert.match(texts('.setup-list-row__why')[0], /^14 Word files/);
   assert.deepEqual([...host.querySelectorAll('.setup-list-row__check')].map((box) => box.checked), [true, true, false]);
   assert.deepEqual(texts('.ws-welcome__take'), ['Take over 2']);
-  assert.deepEqual(calls, [['shown', ROOT]], 'remembered as shown, nothing taken over');
+  assert.deepEqual(calls, [['present', 7], ['shown', ROOT]], 'remembered as shown, nothing taken over');
 });
 
 test('not due, or an editor kept the pane: no welcome, and not remembered as shown', async (t) => {
@@ -70,7 +71,7 @@ test('not due, or an editor kept the pane: no welcome, and not remembered as sho
   assert.equal(known.host.childElementCount, 0);
   const kept = await setup(t, { presented: false });
   assert.equal(await kept.welcome.showIfDue(ROOT), false);
-  assert.deepEqual(kept.calls, []);
+  assert.deepEqual(kept.calls, [['present', 7]]);
 });
 
 test('taking over sends the ticks, says what was taken and shows what is left', async (t) => {
@@ -80,7 +81,7 @@ test('taking over sends the ticks, says what was taken and shows what is left', 
   assert.deepEqual(texts('.ws-welcome__take'), ['Take over 1']);
   host.querySelector('.ws-welcome__take').click();
   await settle();
-  assert.deepEqual(calls.slice(1), [['accept', ['skill:docx']], ['taken']]);
+  assert.deepEqual(calls.slice(2), [['accept', ['skill:docx']], ['taken']]);
   assert.match(texts('.ws-welcome__status')[0], /Taken over: Switch on the skill docx here/);
   assert.deepEqual(texts('.setup-list-row__name'), ['Always ask as the default mode']);
   assert.equal(host.querySelector('[data-id="mode:ask-all"]').checked, false, 'a tick taken away stays away');

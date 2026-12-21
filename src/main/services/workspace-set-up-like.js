@@ -75,7 +75,7 @@ function names(list) {
  * @param {(root: string) => Promise<any>} deps.describeConfiguration
  * @param {(request: unknown) => Promise<any>} deps.setWorkspaceScope
  * @param {(request: unknown) => Promise<any>} deps.setWorkspaceSetting
- * @param {(notify: () => void) => Promise<any>} deps.askAlways
+ * @param {(notify: () => void, root: string) => Promise<any>} deps.askAlways
  * @param {(folder: { path: string, file?: boolean, write?: boolean }) => Promise<boolean>} deps.folderAllowed
  * @param {(action: string, subject: string, prompt: any) => Promise<object|null>} deps.confirmLoosening
  * @param {() => Promise<boolean>} deps.canStoreLoosening
@@ -381,7 +381,7 @@ function createWorkspaceSetUpLike({
     for (const row of chosen.filter((entry) => entry.kind === 'setting')) {
       await apply([row], () => setWorkspaceSetting({ root, key: row.name, value: row.value }));
     }
-    await apply(chosen.filter((row) => row.kind === 'mode'), () => askAlways(notify));
+    await apply(chosen.filter((row) => row.kind === 'mode'), () => askAlways(notify, root));
     await apply(chosen.filter((row) => row.kind === 'blocks'), async () => {
       for (const { id: _id, createdAt: _createdAt, ...rule } of blocksToCopy(await toolPolicyStore.read(), root, from)) {
         const stored = await toolPolicyStore.addRule({ ...rule, root });

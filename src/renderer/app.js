@@ -156,7 +156,7 @@ function contentPaneShown() {
 async function applyFolderContentPane({ hasFolder, chatWidthRemembered = true }) {
   // A new workspace is welcomed instead of its README (#1585) — once, also
   // where the column is kept shut. A folder found with *Find…* is no new one.
-  if (hasFolder && !foundFor && !chatRestoredOnLoad && await workspaceWelcome.showIfDue(appStore.rootPath)) return;
+  if (hasFolder && foundFor?.folder !== appStore.rootPath && !chatRestoredOnLoad && await workspaceWelcome.showIfDue(appStore.rootPath)) return;
   const readme = hasFolder ? await fileTree.readableFolderReadme().catch(() => null) : null;
   if (!contentPaneToggledByUser) {
     const visible = contentPaneVisibleOnStart({
@@ -726,8 +726,9 @@ const workspaceWelcome = initWorkspaceWelcome({
   host: document.getElementById('workspace-welcome'),
   getRoot: () => appStore.rootPath || null,
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
-  present: async () => {
-    if (!(await fileTree.showWorkspaceWelcome())) return false;
+  ticket: () => fileTree.paneTicket(),
+  present: async (since) => {
+    if (!(await fileTree.showWorkspaceWelcome(since))) return false;
     setContentPaneVisible(true);
     return true;
   },
@@ -739,11 +740,12 @@ const workspaceWelcome = initWorkspaceWelcome({
   openPage: () => workspaceDialog.open(),
   onTaken: () => refreshWorkspaceViews('welcome'),
 });
-/** The missing folder *Find …* was used on, until the found one is open. */
+/** *Find …*: the missing folder and the one found for it, until that one is open. */
 let foundFor = null;
 /** What is put to the user when a folder opens, one after the other. */
 async function arriveIn(root) {
-  const from = foundFor;
+  // Another folder may have been opened meanwhile; the offer is not for it.
+  const from = foundFor?.folder === root ? foundFor.missing : null;
   foundFor = null;
   if (from) await workspaceMovePrompt.found(from);
   else await workspaceMovePrompt.check(root);
@@ -768,7 +770,7 @@ const fileTree = initFileTree({
   onInputChanged: syncChatInputHeight,
   // *Find …* on a missing folder (#1585): the found one opens as any other,
   // then the setup of the missing one is offered to it.
-  onFolderFound: (missing) => { foundFor = missing; },
+  onFolderFound: (missing, folder) => { foundFor = missing ? { missing, folder } : null; },
   onWorkspaceChanged: async (folderPath) => {
     workspacePill.setWorkspace(folderPath);
     mentionAutocomplete.invalidate();

@@ -59,7 +59,7 @@ const MAX_IDS = 40;
  * @param {(action: string, subject: string, prompt: any) => Promise<object|null>} deps.confirmLoosening
  * @param {() => Promise<boolean>} deps.canStoreLoosening
  * @param {(notify: () => void) => void} deps.afterPolicyChange
- * @param {(notify: () => void) => Promise<any>} deps.askAlways  *Always ask* for the chat on screen and as the folder's default (#1337)
+ * @param {(notify: () => void, root: string) => Promise<any>} deps.askAlways  *Always ask* for the chat on screen and as the folder's default (#1337)
  * @param {(root: string) => Promise<Array<{ root: string, name: string }>>} [deps.listSimilar]  workspaces it can be set up like
  * @param {() => string|null} deps.getActiveWorkspaceRoot
  * @param {any} deps.fs  `fs/promises`
@@ -317,7 +317,7 @@ function createWorkspaceArrival({
     /** @type {string[]} */
     const failed = [];
     if (chosen.some((entry) => entry.kind === 'mode')) {
-      const stored = await askAlways(notify);
+      const stored = await askAlways(notify, root);
       if (!stored.ok) failed.push('mode:ask-all');
     }
     for (const [kind, scopeKind] of /** @type {const} */ ([['skill', WORKSPACE_SCOPE_KINDS.SKILLS], ['mcp', WORKSPACE_SCOPE_KINDS.MCP_SERVERS]])) {

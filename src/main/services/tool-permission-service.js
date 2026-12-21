@@ -144,9 +144,10 @@ const {
  *   fs: Pick<typeof import('fs/promises'), 'stat'|'realpath'>, path: typeof import('path') }|null} [deps.setupList]
  *   what a workspace's setup list is read and switched with (#1584)
  * @param {{ uiPrefsStore: import('../ports/ui-prefs-store-port').UiPrefsStorePort,
- *   chats: { count: (root: string) => Promise<number>, moveAll: (from: string) => Promise<{ count?: number }> },
+ *   chats: { count: (root: string) => Promise<number>, moveAll: (from: string, to: string) => Promise<{ count?: number }> },
  *   folderHistory: { entries: () => Promise<Array<{ path: string, missing: boolean }>>, remove: (path: string) => Promise<unknown> },
  *   folderGone: (root: string) => Promise<boolean>,
+ *   volumePresent?: (root: string) => Promise<boolean>,
  *   isNewlyOpened: (root: string) => boolean,
  *   listPaths: (root: string, options: { maxEntries: number }) => Promise<any> }|null} [deps.workspaceMove]
  *   arriving in a workspace (#1585): what else a moved one carries — its preferences,
@@ -1494,6 +1495,7 @@ function createToolPermissionService({
       chats: workspaceMove.chats,
       folderHistory: workspaceMove.folderHistory,
       folderExists: async (root) => !(await workspaceMove.folderGone(root)),
+      volumePresent: workspaceMove.volumePresent,
       getActiveWorkspaceRoot,
       setWorkspaceScope: setupList.setWorkspaceScope,
       followWorkspaceItems: setupList.followWorkspaceItems,
@@ -1508,6 +1510,20 @@ function createToolPermissionService({
     })
     : null;
 
+  /**
+   * *Always ask* taken over for a workspace (#1585): for the chat on screen
+   * as well while it is still the open one, and never for another one the
+   * user switched to in the meantime.
+   *
+   * @param {Notify} notify
+   * @param {string} root  resolved
+   */
+  async function askAlwaysIn(notify, root) {
+    const active = getActiveWorkspaceRoot();
+    if (active && setupList && setupList.path.resolve(active) === root) return setMode(notify, TOOL_PERMISSION_MODES.ASK_ALL);
+    return toolPolicyStore.setWorkspaceMode(root, TOOL_PERMISSION_MODES.ASK_ALL, {});
+  }
+
   // *Set up like…* (#1585): another workspace's own items, copied to the open one.
   const setUpLike = setupList && workspaceMove
     ? createWorkspaceSetUpLike({
@@ -1518,7 +1534,7 @@ function createToolPermissionService({
       describeConfiguration: setupList.describeConfiguration,
       setWorkspaceScope: setupList.setWorkspaceScope,
       setWorkspaceSetting: setupList.setWorkspaceSetting || (async () => null),
-      askAlways: (notify) => setMode(notify, TOOL_PERMISSION_MODES.ASK_ALL),
+      askAlways: askAlwaysIn,
       folderAllowed: readFolderAllowed,
       confirmLoosening,
       canStoreLoosening,
@@ -1560,7 +1576,7 @@ function createToolPermissionService({
       confirmLoosening,
       canStoreLoosening,
       afterPolicyChange,
-      askAlways: (notify) => setMode(notify, TOOL_PERMISSION_MODES.ASK_ALL),
+      askAlways: askAlwaysIn,
       listSimilar: (root) => (setUpLike ? setUpLike.sources(root) : Promise.resolve([])),
       getActiveWorkspaceRoot,
       fs: setupList.fs,

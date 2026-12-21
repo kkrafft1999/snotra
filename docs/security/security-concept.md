@@ -2101,13 +2101,17 @@ that workspace must not.
   copied with every copy of the folder.
   `toolPermissions.offerWorkspaceMove` looks it up among the reviewed lists
   (`setupLists`) and only answers; it writes nothing. It never offers a
-  folder that is still there: the same id at two places is a copy.
+  folder that is still there: the same id at two places is a copy. Nor one on
+  a drive that is not connected, which only looks gone.
 - **The move is checked again and confirmed.** `toolPermissions.moveWorkspace`
   takes the open folder as the only target, checks once more that the source
   is certainly gone (`ENOENT`, not merely unreadable) and is a workspace
   Snotra knows, and asks for one native confirmation that names every host,
   program, folder, variable and loosened setting. The receipt
-  (`move-workspace`) is bound to this pair of folders. Without anything that
+  (`move-workspace`) is bound to this pair of folders and to what the dialog
+  named: a grant added meanwhile is not covered. A program is named with all
+  its allowance gives it, an allow rule with its command and hosts (the first
+  twenty; Snotra's own dialog lists every one). Without anything that
   loosens — only blocks, *Always ask*, chats — the click in the app's dialog
   is enough.
 - **Whole or not at all.** The policy's part moves in one signed write; past

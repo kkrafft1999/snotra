@@ -65,6 +65,12 @@ test('new workspace: welcomed once with suggestions, then the README', { timeout
   assert.equal(await visible(page, 'file-preview'), false, 'in place of the README');
   assert.deepEqual(await texts(page, '.ws-welcome .setup-list-row__name'), ['Switch on the skill docx here']);
 
+  // The column hidden and shown again still has the welcome, not the README.
+  await page.click('#btn-toggle-content-pane');
+  await page.click('#btn-toggle-content-pane');
+  await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 300); }));
+  assert.equal(await visible(page, 'workspace-welcome'), true);
+
   await page.click('.ws-welcome__take');
   await poll(async () => (await texts(page, '.ws-welcome__status')).join('').includes('docx'), { what: 'taken over' });
   const config = await call(page, 'getChatConfiguration', { invokedSkills: [], scope: 'workspace' });

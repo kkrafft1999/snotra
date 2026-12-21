@@ -378,13 +378,16 @@ function tildePath(value, homeDir) {
 }
 
 /**
- * @param {ProgramAllowance} entry
+ * What an allowance gives its program, a line each.
+ *
+ * @param {{ domains: string[], writePaths: string[], readPaths?: string[], trustd?: boolean,
+ *   credentials?: Array<{ name: string }>, variables?: Array<{ name: string, value: string }>, script?: unknown }} entry
  * @param {Translator} t
  * @param {string} [homeDir]
- * @param {string|null} [root]
- * @returns {ConfirmationPrompt}
+ * @returns {string[]}
  */
-function programAllowanceDialog(entry, t, homeDir = '', root = null) {
+function allowanceLines(entry, t, homeDir = '') {
+  /** @type {string[]} */
   const lines = [];
   if (entry.domains.length > 0) lines.push(t('permissionDialog.allowance.domains', { domains: entry.domains.join(', ') }));
   if (entry.writePaths.length > 0) {
@@ -416,6 +419,18 @@ function programAllowanceDialog(entry, t, homeDir = '', root = null) {
   }
   // A helper script (#1418): what it starts shares the rights, and its content is what was confirmed.
   if (entry.script) lines.push(t('permissionDialog.allowance.script'));
+  return lines;
+}
+
+/**
+ * @param {ProgramAllowance} entry
+ * @param {Translator} t
+ * @param {string} [homeDir]
+ * @param {string|null} [root]
+ * @returns {ConfirmationPrompt}
+ */
+function programAllowanceDialog(entry, t, homeDir = '', root = null) {
+  const lines = allowanceLines(entry, t, homeDir);
   const program = entry.path.split('/').pop();
   const scriptParams = entry.script
     ? {
@@ -531,6 +546,9 @@ function setupListDialog({ root, name = '', hosts, programs, folders, like = '' 
   };
 }
 
+/** As many allow rules as the confirmation of a move spells out; Snotra lists every one before. */
+const MAX_NAMED_RULES = 20;
+
 /**
  * A workspace's grants carried from a folder that is gone to the open one
  * (#1585): every host, program, folder and loosening named, since the open
@@ -548,9 +566,8 @@ function moveWorkspaceDialog({ from, to, holdings }, t, homeDir = '') {
   if (holdings.programs.length > 0) {
     sections.push(`${t('permissionDialog.moveWorkspace.programs')}\n${holdings.programs
       .map((program) => {
-        const name = program.path.split(/[\\/]/).pop() || program.path;
-        const shown = `${name} (${tildePath(program.path, homeDir)})`;
-        return program.domains.length > 0 ? `${shown}: ${program.domains.join(', ')}` : shown;
+        const name = `${program.path.split(/[\\/]/).pop() || program.path} (${tildePath(program.path, homeDir)})`;
+        return `${name}\n${allowanceLines(program, t, homeDir).map((line) => `• ${line}`).join('\n')}`;
       })
       .join('\n')}`);
   }
@@ -562,9 +579,21 @@ function moveWorkspaceDialog({ from, to, holdings }, t, homeDir = '') {
   const more = [];
   if (holdings.sandboxOff) more.push(t('permissionDialog.moveWorkspace.sandboxOff'));
   if (holdings.mode === 'auto') more.push(t('permissionDialog.moveWorkspace.modeAuto'));
-  if (holdings.allowRules > 0) more.push(t.plural('permissionDialog.moveWorkspace.allowRules', holdings.allowRules, { count: holdings.allowRules }));
-  if (holdings.variables.length > 0) more.push(t('permissionDialog.moveWorkspace.variables', { names: holdings.variables.join(', ') }));
   if (more.length > 0) sections.push(more.join('\n'));
+  if (holdings.allowed.length > 0) {
+    // Remembered commands can be many; the app's own dialog lists every one.
+    const shown = holdings.allowed.slice(0, MAX_NAMED_RULES).map((rule) => {
+      if (!rule.command) return `${ruleSubject(/** @type {any} */ (rule), t)}: ${rule.pathPattern}`;
+      const hosts = rule.networkDomains || [];
+      return hosts.length > 0 ? `${rule.command} → ${hosts.join(', ')}` : rule.command;
+    });
+    const left = holdings.allowed.length - shown.length;
+    if (left > 0) shown.push(t.plural('permissionDialog.moveWorkspace.moreRules', left, { count: left }));
+    sections.push(`${t('permissionDialog.moveWorkspace.allowed')}\n${shown.join('\n')}`);
+  }
+  if (holdings.variables.length > 0) {
+    sections.push(`${t('permissionDialog.moveWorkspace.variables')}\n${holdings.variables.map((entry) => `${entry.name}=${entry.value}`).join('\n')}`);
+  }
   sections.push(t('permissionDialog.moveWorkspace.footer'));
   return {
     type: 'warning',
