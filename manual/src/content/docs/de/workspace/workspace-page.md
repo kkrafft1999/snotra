@@ -2,7 +2,7 @@
 title: Sehen, was ein Arbeitsraum hat
 description: Die Raumseite listet alles, was Snotra im offenen Ordner nutzen kann — Daten, Werkzeuge, Wissen, Verbindungen und Arbeitsweise —, sagt, was fehlt, fügt hinzu und entfernt, was nur in diesem Arbeitsraum gilt, macht es überall verfügbar und führt zu der Einstellung, die den Rest ändert.
 sidebar:
-  order: 9
+  order: 10
 ---
 
 [seit 1.41] Ein Arbeitsraum ist der offene Ordner mit allem, was Snotra darin nutzen darf. Die Raumseite zeigt das alles an einer Stelle. [seit 1.42] Sie öffnet sich als Dialog über dem Fenster, und die Datei, die du gerade angesehen hast, bleibt, wo sie war.
@@ -158,6 +158,8 @@ Jede Zeile sagt, wo sie gilt und in welchem Zustand sie ist:
 Das Ordner-Menü oben im Dateibaum zählt dieselben Zeilen oben für jeden Ordner, den du geöffnet hast: *bereit*, wenn es keine gibt, *1 fehlt*, wenn es eine gibt — siehe [Einen Ordner öffnen](../../getting-started/open-a-folder/).
 
 [seit 1.42] Alles, was du auf der Seite änderst, gilt für diesen Arbeitsraum, außer du wählst *Überall verfügbar machen*. Sie liest die Einstellungen neu, wenn du den Ordner wechselst, wenn sich eine Berechtigung oder ein Skill ändert und wenn du die Sprache umstellst. [seit 1.42] Solange sie offen ist, warten Chat und Dateien dahinter; Name und Pfad des Ordners bleiben oben im Dialog stehen, während du die Seite scrollst.
+
+[seit 1.42] *Begrüßung zeigen* am Fuß der Seite holt die Begrüßung mit ihren Vorschlägen für diesen Ordner zurück: siehe [Einen neuen Arbeitsraum einrichten](../new-workspace/).
 
 [seit 1.42] Um Arbeitsräume zu vergleichen, stellt *Einstellungen › Alle Arbeitsräume › Übersicht* sie nebeneinander, mit der Grundausstattung daneben; siehe [Alle Arbeitsräume auf einen Blick](../../customising/settings/#alle-arbeitsräume-auf-einen-blick).
 

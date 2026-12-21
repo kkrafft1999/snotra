@@ -180,7 +180,7 @@ function el(tag, className, text) {
  * @param {{ open: Function, close?: Function }|null} [deps.allowanceDialog]  the program dialog (#408), for *Add program…*
  */
 export function createWorkspacePage({
-  api, getRoot, getHomeDir = () => '', openSettings = () => {}, allowanceDialog = null, openSetupList = null,
+  api, getRoot, getHomeDir = () => '', openSettings = () => {}, allowanceDialog = null, openSetupList = null, openWelcome = null,
 }) {
   /** Folded or not, per area — kept across redraws and folder switches. */
   const expanded = new Set(['tools']);
@@ -388,6 +388,7 @@ export function createWorkspacePage({
       if (list) page.append(list);
       page.append(renderGaps(model.gaps), renderJumps(model.areas));
       for (const area of model.areas) page.append(renderArea(area));
+      if (typeof openWelcome === 'function') page.append(renderWelcomeLine());
       // A menu open before the redraw stays open, as long as its row is shown.
       const menuEntry = menuRow ? rowEntry(menuRow) : null;
       if (menuEntry?.menu && menuButton(menuRow)?.isConnected) showMenu(menuRow, menuEntry);
@@ -981,6 +982,23 @@ export function createWorkspacePage({
         });
         section.append(button);
       }
+      return section;
+    }
+
+    /** At the foot of the page: the way back to the welcome (#1585). */
+    function renderWelcomeLine() {
+      const section = el('section', 'ws-welcome-line');
+      section.setAttribute('aria-label', t('workspaceWelcome.pageLine'));
+      const body = el('div', 'ws-setup-list__text');
+      body.append(el('span', 'ws-setup-list__line', t('workspaceWelcome.pageLine')));
+      const button = el('button', 'btn-secondary ws-gap__action', t('workspaceWelcome.pageAction'));
+      button.type = 'button';
+      button.dataset.focusKey = 'welcome';
+      button.addEventListener('click', () => {
+        Promise.resolve(openWelcome())
+          .catch((err) => console.warn('[workspace page] the welcome could not be shown:', err?.message ?? err));
+      });
+      section.append(icon('bulb', 16), body, button);
       return section;
     }
 

@@ -279,6 +279,12 @@ once:
 - Buttons: *Take over N suggestions*, *Set up myself …*, *Just start*. The
   welcome can be brought back from the workspace page.
 
+> **Settled in #1585 (2026-12-21).** The welcome takes the whole centre pane
+> (variant A of two mockups, the other a strip above the README), in place of
+> the README a folder opens with otherwise. *New* is a folder that was not in
+> the switcher's history, brings no setup list and has nothing kept for it.
+> The suggestions are ticked, except a folder outside.
+
 **A folder with a setup list** — from a colleague, or after a `git pull` —
 opens the **acceptance dialog**, in four groups and in this order:
 

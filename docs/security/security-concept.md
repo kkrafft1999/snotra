@@ -2091,7 +2091,7 @@ download — so it is input from whoever wrote it, not a grant.
   `test/workspace-setup-list-writer.test.js` that the list keeps what it has
   and is not written through a link or over a broken file.
 
-### Revision: a workspace under a new path (#1585)
+### Revision: arriving in a workspace (#1585)
 
 Everything the policy keeps for a workspace hangs on its folder's path. A
 folder that was moved can take it along — and a folder that only claims to be
@@ -2115,6 +2115,14 @@ that workspace must not.
 - **What does not ride along.** `shell_execute` and `run_python` switched on
   for the old folder only are switched on again behind their own prompt
   (#1104). Phone access stays behind.
+- **The welcome suggests, and takes nothing over by itself.** Its suggestions
+  come from rules over file names and over the paths `AGENTS.md` names. That
+  file came with the folder: a folder it names is only offered when it lies
+  under the home folder or next to the workspace, exists and could be kept
+  from a card, it is never ticked, and a network path is not even looked at.
+  `toolPermissions.acceptWorkspaceSuggestions` takes ids, looks again and
+  refuses what it would not suggest itself; a folder needs the native
+  confirmation (`read-folders`).
 - ***Find…*** (`dialog:findFolder`) opens the folder the user picks in the
   native dialog, like *Open folder…*; it hands nothing over by itself.
 - **Tests.** `test/workspace-move.test.js` checks that a copied id carries no

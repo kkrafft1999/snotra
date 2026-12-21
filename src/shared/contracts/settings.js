@@ -826,6 +826,8 @@ function normalizeDisabledRules(value) {
 
 /** Hints of Settings › Knowledge dismissed (#1279): at most this many keys are kept, the newest. */
 const MAX_DISMISSED_KNOWLEDGE_HINTS = 500;
+/** As many folders as may have items of their own (`MAX_WORKSPACE_SCOPE_ROOTS`). */
+const MAX_WELCOMED_WORKSPACES = 500;
 
 /**
  * The keys of the knowledge hints dismissed — `key` of a hint in
@@ -839,6 +841,18 @@ function normalizeDismissedKnowledgeHints(value) {
   if (!Array.isArray(value)) return [];
   const keys = value.filter((key) => typeof key === 'string' && key.trim() && key.length <= 2048);
   return [...new Set(keys)].slice(-MAX_DISMISSED_KNOWLEDGE_HINTS);
+}
+
+/**
+ * The folders whose welcome was shown (#1585): roots, each once, the newest last.
+ *
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+function normalizeWelcomedWorkspaces(value) {
+  if (!Array.isArray(value)) return [];
+  const roots = value.filter((root) => typeof root === 'string' && root.trim() && root.length <= 4096);
+  return [...new Set(roots)].slice(-MAX_WELCOMED_WORKSPACES);
 }
 
 /** The longest name a comment in a Markdown file is signed with (#1388). */
@@ -940,6 +954,7 @@ function normalizeUiPrefs(raw) {
   const rulesUserEnabled = data.rulesUserEnabled !== false;
   const disabledRules = normalizeDisabledRules(data.disabledRules);
   const dismissedKnowledgeHints = normalizeDismissedKnowledgeHints(data.dismissedKnowledgeHints);
+  const welcomedWorkspaces = normalizeWelcomedWorkspaces(data.welcomedWorkspaces);
   // Skill-Vorschlaege (Issue #125): voreingestellt das lexikalische Verfahren,
   // weil es nichts kostet und nichts verlaesst den Rechner.
   const skillSuggestionMode = isSkillSuggestionMode(data.skillSuggestionMode)
@@ -1016,6 +1031,8 @@ function normalizeUiPrefs(raw) {
     rulesUserEnabled,
     disabledRules,
     dismissedKnowledgeHints,
+    // Folders whose welcome was shown (#1585). Written by main only.
+    ...(welcomedWorkspaces.length > 0 ? { welcomedWorkspaces } : {}),
   };
 }
 

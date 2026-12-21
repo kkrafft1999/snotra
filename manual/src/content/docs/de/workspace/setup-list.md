@@ -2,7 +2,7 @@
 title: Einen Arbeitsraum aus seiner Einrichtungsliste einrichten
 description: Ein Ordner kann eine Einrichtungsliste mitbringen, die sagt, was er braucht — Werkzeuge, MCP-Server, Hosts, Programme, Ordner außerhalb. Snotra legt sie dir beim Öffnen des Ordners vor; du gewährst, was du willst, und sonst passiert nichts.
 sidebar:
-  order: 10
+  order: 11
 ---
 
 [seit 1.42] Ein Ordner kann sagen, was er braucht, um mit Snotra zu arbeiten: in der Datei `.agents/workspace.json`, seiner *Einrichtungsliste*. Sie reist mit dem Ordner — über Git, ein geteiltes Laufwerk oder einen Download —, sodass eine Kollegin, die den Ordner nach dir öffnet, sieht, was du eingerichtet hast. Die Liste bittet nur. Nichts darin ist gewährt, bevor du es anhakst.

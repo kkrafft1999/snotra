@@ -825,7 +825,7 @@ function createCore({
     homeDir: os.homedir(),
     outsideAccess,
     setupList: createSetupListSources({ fs, path, crypto, chatConfiguration, workspaceScopes, toolRegistry, knowledgeFiles: knowledge.knowledgeFiles }), // a workspace's setup list (#1584)
-    workspaceMove: createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore }), // a moved workspace (#1585)
+    workspaceMove: createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore, workspaceActivation, fsService }), // arriving in a workspace (#1585)
   });
 
   // Pairing a phone as the mobile remote (#1114), and the channel to it (#1192).

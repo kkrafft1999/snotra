@@ -2,7 +2,7 @@
 title: Set up a workspace from its setup list
 description: A folder can bring a setup list that says what it needs — tools, MCP servers, hosts, programs, folders outside it. Snotra puts it to you when the folder is opened; you grant what you want, and nothing else happens.
 sidebar:
-  order: 10
+  order: 11
 ---
 
 [since 1.42] A folder can say what it needs to work with Snotra: in the file `.agents/workspace.json`, its *setup list*. It travels with the folder — through Git, a shared drive or a download — so a colleague who opens the folder after you sees what you set up. The list only asks. Nothing in it is granted until you tick it.

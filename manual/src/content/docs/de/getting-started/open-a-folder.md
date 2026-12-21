@@ -37,6 +37,8 @@ Später wechselst du, indem du oben in der Seitenleiste auf den Namen des Ordner
 
 Tipp eine Frage ins Eingabefeld und drück `Enter`; mit `Shift+Enter` beginnst du eine neue Zeile. *Was liegt in diesem Ordner?* ist eine gute erste Frage.
 
+[seit 1.42] Öffnest du einen Ordner zum ersten Mal, zeigt die Mitte, was dort schon geht und was Snotra für ihn vorschlägt: siehe [Einen neuen Arbeitsraum einrichten](../../workspace/new-workspace/).
+
 Solange die Willkommensseite in der Mitte steht, sind ihre Schnellstart-Vorschläge ein weiterer Einstieg: *Repo-Struktur erklären*, *Code-Review starten*, *Tests vorschlagen* und *Doku zusammenfassen* schreiben je eine Anfrage in den Chat und schicken sie ab, sobald ein Ordner offen und ein Modell angebunden ist.
 
 Um zu antworten, liest Snotra Dateien im Ordner von selbst. Bevor es dort etwas ändert, anlegt oder löscht, fragt es dich. So arbeitet der Standardmodus *Intelligent*, den die Pille unter dem Eingabefeld anzeigt; die anderen erklärt [Einen Modus wählen](../../safety/choose-a-mode/).

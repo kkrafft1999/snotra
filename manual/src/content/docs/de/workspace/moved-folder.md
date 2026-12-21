@@ -2,7 +2,7 @@
 title: Die Einrichtung eines verschobenen Ordners mitnehmen
 description: Verschiebst du einen Ordner oder benennst ihn um, bietet Snotra an, seine Einrichtung an den neuen Ort mitzunehmen — was du dort gewährt hast, eigene Werkzeuge und Einstellungen und die Chats. Es fragt immer zuerst.
 sidebar:
-  order: 11
+  order: 12
 ---
 
 [seit 1.42] Was du für einen Arbeitsraum einrichtest, bleibt auf diesem Computer und hängt am Pfad des Ordners. Verschiebst du den Ordner oder benennst ihn um, kann die Einrichtung mitziehen: die Hosts, Programme und Ordner, die du gewährt hast, die Sandbox-Einstellung, Standardmodus und Regeln, Umgebungsvariablen, eigene Werkzeuge, Skills und Einstellungen des Arbeitsraums und seine Chats.

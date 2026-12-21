@@ -2,7 +2,7 @@
 title: Bring a moved folder's setup along
 description: Move or rename a folder, and Snotra offers to carry its setup over to the new place — what you granted there, its own tools and settings, and its chats. It always asks first.
 sidebar:
-  order: 11
+  order: 12
 ---
 
 [since 1.42] What you set up for a workspace is kept on this computer under the folder's path. When you move or rename the folder, that setup can move with it: the hosts, programs and folders you granted, the sandbox setting, the default mode and rules, environment variables, the workspace's own tools, skills and settings, and its chats.

@@ -63,6 +63,7 @@ const { createEnvironmentPermissions } = require('./environment-permissions');
 const { createWorkspaceGrantPromotion } = require('./workspace-grant-promotion');
 const { createWorkspaceSetupList } = require('./workspace-setup-list');
 const { createWorkspaceMove } = require('./workspace-move');
+const { createWorkspaceArrival } = require('./workspace-arrival');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
 const {
@@ -143,8 +144,11 @@ const {
  * @param {{ uiPrefsStore: import('../ports/ui-prefs-store-port').UiPrefsStorePort,
  *   chats: { count: (root: string) => Promise<number>, moveAll: (from: string) => Promise<{ count?: number }> },
  *   folderHistory: { entries: () => Promise<Array<{ path: string, missing: boolean }>>, remove: (path: string) => Promise<unknown> },
- *   folderGone: (root: string) => Promise<boolean> }|null} [deps.workspaceMove]
- *   what else a moved workspace carries (#1585): its preferences, chats and switcher entry
+ *   folderGone: (root: string) => Promise<boolean>,
+ *   isNewlyOpened: (root: string) => boolean,
+ *   listPaths: (root: string, options: { maxEntries: number }) => Promise<any> }|null} [deps.workspaceMove]
+ *   arriving in a workspace (#1585): what else a moved one carries — its preferences,
+ *   chats and switcher entry — and what the welcome of a new one looks at
  */
 function createToolPermissionService({
   // The user-confirmation port (#980). Without one nothing loosens.
@@ -1501,6 +1505,51 @@ function createToolPermissionService({
     })
     : null;
 
+  // The welcome of a new workspace, with suggestions for its folder (#1585).
+  const arrival = setupList && workspaceMove
+    ? createWorkspaceArrival({
+      files: setupList.files,
+      toolPolicyStore,
+      uiPrefsStore: workspaceMove.uiPrefsStore,
+      countChats: workspaceMove.chats.count,
+      isNewlyOpened: workspaceMove.isNewlyOpened,
+      listPaths: workspaceMove.listPaths,
+      describeConfiguration: setupList.describeConfiguration,
+      setWorkspaceScope: setupList.setWorkspaceScope,
+      folderAllowed: readFolderAllowed,
+      confirmLoosening,
+      canStoreLoosening,
+      afterPolicyChange,
+      askAlways: (notify) => setMode(notify, TOOL_PERMISSION_MODES.ASK_ALL),
+      getActiveWorkspaceRoot,
+      fs: setupList.fs,
+      path: setupList.path,
+      homeDir,
+      getLocale,
+    })
+    : null;
+
+  /** @param {unknown} raw */
+  async function reviewWorkspaceArrival(raw) {
+    if (!arrival) return createSettingsError(createMessage('permissions.error.noWorkspace'));
+    return arrival.review(raw);
+  }
+
+  /** @param {unknown} rawRoot */
+  async function noteWorkspaceWelcomed(rawRoot) {
+    if (!arrival) return createSettingsError(createMessage('permissions.error.noWorkspace'));
+    return arrival.noteShown(rawRoot);
+  }
+
+  /**
+   * @param {Notify} notify
+   * @param {unknown} raw
+   */
+  async function acceptWorkspaceSuggestions(notify, raw) {
+    if (!arrival) return createSettingsError(createMessage('permissions.error.noWorkspace'));
+    return arrival.accept(notify, raw);
+  }
+
   /** @param {unknown} rawRoot */
   async function offerWorkspaceMove(rawRoot) {
     if (!moves) return createSettingsError(createMessage('workspaceMove.error.notGone'));
@@ -1545,6 +1594,9 @@ function createToolPermissionService({
     offerWorkspaceMove,
     describeWorkspaceMove,
     moveWorkspace,
+    reviewWorkspaceArrival,
+    noteWorkspaceWelcomed,
+    acceptWorkspaceSuggestions,
     buildSandboxOverview,
     setMode,
     addRule,

@@ -101,6 +101,11 @@ function registerToolPermissionHandlers({
   ipcMain.handle(REQ.TOOL_PERMISSIONS_DESCRIBE_WORKSPACE_MOVE, async (_event, rawFrom) => permissions.describeWorkspaceMove(rawFrom));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_MOVE_WORKSPACE, async (event, raw) =>
     permissions.moveWorkspace(notifier(event.sender), raw));
+  // The welcome of a new workspace (#1585): looking changes nothing; a folder outside is confirmed natively.
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_REVIEW_ARRIVAL, async (_event, raw) => permissions.reviewWorkspaceArrival(raw));
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_NOTE_WELCOMED, async (_event, rawRoot) => permissions.noteWorkspaceWelcomed(rawRoot));
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_ACCEPT_SUGGESTIONS, async (event, raw) =>
+    permissions.acceptWorkspaceSuggestions(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_ADD_HOSTS, async (event, raw) =>
     permissions.addHosts(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST, async (event, rawHost) =>
