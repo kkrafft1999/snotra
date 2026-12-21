@@ -1,0 +1,228 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1210" width="1600" height="1210" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <title>The workspace: a folder with everything you need to work in it</title>
+  <desc>The idea behind the workspace concept (#1250) on one page: the folder states what it needs, the user grants what it may do; every workspace stands on the same base kit and adds to it or leaves items out.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#00759E"/>
+    </marker>
+    <style>
+      .kicker{font-size:12px;font-weight:700;letter-spacing:1.4px;fill:#006A8F}
+      .h1{font-size:34px;font-weight:700;fill:#1F1E1C}
+      .sub{font-size:17px;fill:#5E5C59}
+      .h2{font-size:21px;font-weight:700;fill:#1F1E1C}
+      .h3{font-size:17px;font-weight:700;fill:#1F1E1C}
+      .body{font-size:14.5px;fill:#1F1E1C}
+      .muted{font-size:13px;fill:#6F6D69}
+      .small{font-size:12.5px;fill:#6F6D69}
+      .mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+      .row{font-size:13px;fill:#1F1E1C}
+      .chip{font-size:11.5px;font-weight:600}
+      .icon{fill:none;stroke:#00759E;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .card{fill:#FFFCF5;stroke:#D8D3CD;stroke-width:1.2}
+      .tile{fill:#FDF8F1;stroke:#D8D3CD;stroke-width:1.2}
+      .everywhere{fill:#ECE7E1;stroke:#C8C4BE}
+      .onlyhere{fill:#00759E}
+      .offhere{fill:#FFFCF5;stroke:#915B00;stroke-dasharray:3 2}
+    </style>
+  </defs>
+
+  <!-- background -->
+  <rect width="1600" height="1210" fill="#F9F4ED"/>
+
+  <!-- header -->
+  <text x="60" y="72" class="h1">The workspace: a folder with everything you need to work in it</text>
+  <text x="60" y="108" class="sub">Snotra's workspace idea from concept #1250. You set a workspace up once and then work in it –</text>
+  <text x="60" y="131" class="sub">what you need in every folder, you bring along as the base kit.</text>
+
+  <!-- ============ Row 1: what the folder needs / what you allow ============ -->
+  <!-- left card: setup list in the folder -->
+  <rect x="60" y="160" width="520" height="210" rx="12" class="card"/>
+  <text x="84" y="190" class="kicker">IN THE FOLDER · TRAVELS WITH IT</text>
+  <text x="84" y="220" class="h2">The folder says what it needs</text>
+  <text x="84" y="245" class="muted mono">.agents/workspace.json · the setup list</text>
+  <g class="body">
+    <text x="84" y="276">•  tools, MCP servers and skills – by name only</text>
+    <text x="84" y="300">•  hosts, programs, outside folders – each with a reason</text>
+    <text x="84" y="324">•  a suggested default mode – never “Auto”</text>
+    <text x="84" y="348">•  travels with Git, OneDrive and every copy</text>
+  </g>
+  <g class="icon" transform="translate(530 178) scale(1.3)">
+    <path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/><path d="M10 12l-2 2 2 2M16 12l2 2-2 2"/>
+  </g>
+
+  <!-- right card: grants with the user -->
+  <rect x="1020" y="160" width="520" height="210" rx="12" class="card"/>
+  <text x="1044" y="190" class="kicker">WITH YOU · STAYS ON THIS COMPUTER</text>
+  <text x="1044" y="220" class="h2">You decide what it may do</text>
+  <text x="1044" y="245" class="muted mono">signed policy + key store</text>
+  <g class="body">
+    <text x="1044" y="276">•  which entries of the list you accepted</text>
+    <text x="1044" y="300">•  keys, tokens, MCP connections</text>
+    <text x="1044" y="324">•  sandbox off, “Auto”, phone access – never in a list</text>
+    <text x="1044" y="348">•  what this workspace leaves out</text>
+  </g>
+  <g class="icon" transform="translate(1490 180) scale(1.3)">
+    <circle cx="7" cy="12" r="4.5"/><path d="M11.5 12H22M18 12v4M21 12v3"/>
+  </g>
+
+  <!-- asks → -->
+  <text x="800" y="248" text-anchor="middle" class="muted">asks</text>
+  <line x1="590" y1="262" x2="1008" y2="262" stroke="#00759E" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="800" y="304" text-anchor="middle" class="h3" font-size="20">The list asks.</text>
+  <text x="800" y="331" text-anchor="middle" class="h3" font-size="20">Only you grant.</text>
+
+  <!-- connectors down into the workspace -->
+  <line x1="320" y1="372" x2="320" y2="418" stroke="#8D8A86" stroke-width="1.8" stroke-dasharray="5 5"/>
+  <text x="334" y="400" class="muted">lives in this folder</text>
+  <line x1="1280" y1="372" x2="1280" y2="414" stroke="#00759E" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="1266" y="400" text-anchor="end" class="muted">grants – one click, with a receipt</text>
+
+  <!-- ============ Row 2: workspaces on one floor ============ -->
+  <!-- other workspace, left -->
+  <g opacity="0.85">
+    <rect x="60" y="560" width="170" height="210" rx="12" fill="#F2EDE6" stroke="#C8C4BE" stroke-width="2"/>
+    <path d="M61 572a11 11 0 0 1 11-11h146a11 11 0 0 1 11 11v24H61z" fill="#ECE7E1"/>
+    <text x="76" y="584" font-size="13" font-weight="600" fill="#6F6D69">“writing”</text>
+    <rect x="76" y="616" width="120" height="10" rx="5" fill="#DAD5CF"/>
+    <rect x="76" y="638" width="92" height="10" rx="5" fill="#DAD5CF"/>
+    <rect x="76" y="660" width="110" height="10" rx="5" fill="#DAD5CF"/>
+    <rect x="76" y="682" width="74" height="10" rx="5" fill="#DAD5CF"/>
+    <text x="145" y="748" text-anchor="middle" class="small">its own setup</text>
+  </g>
+  <!-- other workspace, right -->
+  <g opacity="0.85">
+    <rect x="1370" y="560" width="170" height="210" rx="12" fill="#F2EDE6" stroke="#C8C4BE" stroke-width="2"/>
+    <path d="M1371 572a11 11 0 0 1 11-11h146a11 11 0 0 1 11 11v24h-168z" fill="#ECE7E1"/>
+    <text x="1386" y="584" font-size="13" font-weight="600" fill="#6F6D69">“taxes-2026”</text>
+    <rect x="1386" y="616" width="104" height="10" rx="5" fill="#DAD5CF"/>
+    <rect x="1386" y="638" width="128" height="10" rx="5" fill="#DAD5CF"/>
+    <rect x="1386" y="660" width="86" height="10" rx="5" fill="#DAD5CF"/>
+    <rect x="1386" y="682" width="112" height="10" rx="5" fill="#DAD5CF"/>
+    <text x="1455" y="748" text-anchor="middle" class="small">its own setup</text>
+  </g>
+
+  <!-- the open workspace -->
+  <rect x="260" y="420" width="1080" height="350" rx="14" fill="#FFFCF5"/>
+  <path d="M261.5 434a12.5 12.5 0 0 1 12.5-12.5h1052a12.5 12.5 0 0 1 12.5 12.5v36h-1077z" fill="#ECE7E1"/>
+  <rect x="260" y="420" width="1080" height="350" rx="14" fill="none" stroke="#5E5C59" stroke-width="3"/>
+  <text x="284" y="453" font-size="19" font-weight="700" fill="#1F1E1C">Workspace “customer-portal”</text>
+  <text x="586" y="452" class="muted mono">~/Projects/customer-portal</text>
+  <text x="1316" y="452" text-anchor="end" class="muted">the workspace page · opens as a dialog</text>
+
+  <!-- what is missing comes first -->
+  <rect x="284" y="484" width="1032" height="34" rx="8" fill="#FBF0DC" stroke="#E2C38A" stroke-width="1"/>
+  <text x="300" y="506" font-size="14" fill="#915B00"><tspan font-weight="700">What is missing comes first:</tspan>  glab is not installed on this computer – how to install it ›</text>
+
+  <!-- five areas -->
+  <!-- tile 1: Data -->
+  <rect x="284" y="532" width="195" height="222" rx="10" class="tile"/>
+  <g class="icon" transform="translate(298 546)"><path d="M2 6.5h7l2 2.5h11v11.5H2z"/></g>
+  <text x="332" y="565" class="h3">Data</text>
+  <g class="small"><text x="298" y="592">The folder, and folders</text><text x="298" y="609">outside it that may be</text><text x="298" y="626">read or written</text></g>
+  <text x="298" y="656" class="row mono" font-size="12.5">../shared/styleguide</text>
+  <rect x="298" y="664" width="72" height="20" rx="10" class="onlyhere"/><text x="334" y="678" text-anchor="middle" class="chip" fill="#FFFFFF">Only here</text>
+  <text x="378" y="678" class="small">read</text>
+  <text x="298" y="710" class="row mono" font-size="12.5">~/Downloads</text>
+  <rect x="298" y="718" width="82" height="20" rx="10" class="everywhere"/><text x="339" y="732" text-anchor="middle" class="chip" fill="#5E5C59">Everywhere</text>
+  <text x="388" y="732" class="small">read</text>
+
+  <!-- tile 2: Tools -->
+  <rect x="493" y="532" width="195" height="222" rx="10" class="tile"/>
+  <g class="icon" transform="translate(507 546)"><rect x="2" y="8" width="20" height="13" rx="2"/><path d="M8 8V5h8v3M2 13.5h20"/></g>
+  <text x="541" y="565" class="h3">Tools</text>
+  <g class="small"><text x="507" y="592">Built-in tools, MCP</text><text x="507" y="609">servers, programs,</text><text x="507" y="626">variables, Python</text></g>
+  <text x="507" y="656" class="row">GitLab (MCP server)</text>
+  <rect x="507" y="664" width="72" height="20" rx="10" class="onlyhere"/><text x="543" y="678" text-anchor="middle" class="chip" fill="#FFFFFF">Only here</text>
+  <text x="507" y="710" class="row">Web search</text>
+  <rect x="507" y="718" width="66" height="20" rx="10" class="offhere"/><text x="540" y="732" text-anchor="middle" class="chip" fill="#915B00">Off here</text>
+
+  <!-- tile 3: Knowledge -->
+  <rect x="702" y="532" width="195" height="222" rx="10" class="tile"/>
+  <g class="icon" transform="translate(716 546)"><path d="M12 6.5C10 5 7 4.5 2.5 4.5v14c4.5 0 7.5.5 9.5 2 2-1.5 5-2 9.5-2v-14C17 4.5 14 5 12 6.5zM12 6.5v14"/></g>
+  <text x="750" y="565" class="h3">Knowledge</text>
+  <g class="small"><text x="716" y="592">Skills, rules, AGENTS.md,</text><text x="716" y="609">memory – and whether</text><text x="716" y="626">each is on here</text></g>
+  <text x="716" y="656" class="row mono" font-size="12.5">mr-review</text>
+  <rect x="716" y="664" width="72" height="20" rx="10" class="onlyhere"/><text x="752" y="678" text-anchor="middle" class="chip" fill="#FFFFFF">Only here</text>
+  <text x="716" y="710" class="row mono" font-size="12.5">meeting-protocol</text>
+  <rect x="716" y="718" width="82" height="20" rx="10" class="everywhere"/><text x="757" y="732" text-anchor="middle" class="chip" fill="#5E5C59">Everywhere</text>
+
+  <!-- tile 4: Connections -->
+  <rect x="911" y="532" width="195" height="222" rx="10" class="tile"/>
+  <g class="icon" transform="translate(925 546)"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></g>
+  <text x="959" y="565" class="h3">Connections</text>
+  <g class="small"><text x="925" y="592">Hosts commands may</text><text x="925" y="609">reach; reading other</text><text x="925" y="626">workspaces' chats</text></g>
+  <text x="925" y="656" class="row mono" font-size="12.5">gitlab.example.com</text>
+  <rect x="925" y="664" width="72" height="20" rx="10" class="onlyhere"/><text x="961" y="678" text-anchor="middle" class="chip" fill="#FFFFFF">Only here</text>
+  <text x="925" y="710" class="row mono" font-size="12.5">pypi.org</text>
+  <rect x="925" y="718" width="82" height="20" rx="10" class="everywhere"/><text x="966" y="732" text-anchor="middle" class="chip" fill="#5E5C59">Everywhere</text>
+
+  <!-- tile 5: Working mode -->
+  <rect x="1120" y="532" width="195" height="222" rx="10" class="tile"/>
+  <g class="icon" transform="translate(1134 546)"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="9" cy="6" r="2.3" fill="#FDF8F1"/><circle cx="16" cy="12" r="2.3" fill="#FDF8F1"/><circle cx="7" cy="18" r="2.3" fill="#FDF8F1"/></g>
+  <text x="1168" y="565" class="h3">Working mode</text>
+  <g class="small"><text x="1134" y="592">Default mode, sandbox,</text><text x="1134" y="609">phone access,</text><text x="1134" y="626">default model</text></g>
+  <text x="1134" y="656" class="row">Phone access</text>
+  <rect x="1134" y="664" width="72" height="20" rx="10" class="onlyhere"/><text x="1170" y="678" text-anchor="middle" class="chip" fill="#FFFFFF">Only here</text>
+  <text x="1134" y="710" class="row">Sandbox on</text>
+  <rect x="1134" y="718" width="82" height="20" rx="10" class="everywhere"/><text x="1175" y="732" text-anchor="middle" class="chip" fill="#5E5C59">Everywhere</text>
+
+  <!-- ============ Row 3: the floor every workspace stands on ============ -->
+  <rect x="40" y="770" width="1520" height="54" rx="6" fill="#DAD5CF"/>
+  <rect x="40" y="770" width="1520" height="6" fill="#C8C4BE"/>
+  <text x="64" y="804" font-size="17" fill="#1F1E1C"><tspan font-weight="700">Base kit</tspan>  · <tspan font-style="italic">Settings › All workspaces</tspan> – the floor every workspace stands on</text>
+  <text x="1536" y="804" text-anchor="end" font-size="14" fill="#5E5C59">what you need in every folder</text>
+
+  <!-- ============ Row 4: formula and legend ============ -->
+  <text x="60" y="874" font-size="22" fill="#1F1E1C"><tspan font-weight="700" fill="#006A8F">Effective</tspan>  =  base kit  +  <tspan font-weight="700" fill="#00759E">Only here</tspan>  −  <tspan font-weight="700" fill="#915B00">Off here</tspan></text>
+  <text x="60" y="904" class="body" fill="#5E5C59">Exactly this is offered to the model – and exactly this is checked right before every call.</text>
+  <text x="60" y="928" class="body" fill="#5E5C59">New things belong to the workspace first. They reach the base kit only when you make them available everywhere.</text>
+
+  <g>
+    <rect x="1040" y="852" width="82" height="20" rx="10" class="everywhere"/><text x="1081" y="866" text-anchor="middle" class="chip" fill="#5E5C59">Everywhere</text>
+    <text x="1136" y="867" class="body">comes from the base kit</text>
+    <rect x="1040" y="880" width="72" height="20" rx="10" class="onlyhere"/><text x="1076" y="894" text-anchor="middle" class="chip" fill="#FFFFFF">Only here</text>
+    <text x="1136" y="895" class="body">added by this workspace</text>
+    <rect x="1040" y="908" width="66" height="20" rx="10" class="offhere"/><text x="1073" y="922" text-anchor="middle" class="chip" fill="#915B00">Off here</text>
+    <text x="1136" y="923" class="body">left out here – a block, not a hiding place</text>
+  </g>
+
+  <!-- ============ Row 5: day to day ============ -->
+  <text x="60" y="976" class="kicker">DAY TO DAY</text>
+  <rect x="60" y="990" width="480" height="112" rx="12" class="card"/>
+  <g class="icon" transform="translate(80 1006)"><rect x="5" y="2" width="14" height="20" rx="1.5"/><circle cx="15" cy="12.5" r="1" fill="#00759E"/></g>
+  <text x="114" y="1025" class="h3">Arriving</text>
+  <g class="body" font-size="14"><text x="80" y="1052">Opening a folder means stepping in. Without a list</text><text x="80" y="1072">you get a welcome with suggestions; with one, the</text><text x="80" y="1092">acceptance dialog asks. Nothing blocks the way in.</text></g>
+
+  <rect x="560" y="990" width="480" height="112" rx="12" class="card"/>
+  <g class="icon" transform="translate(580 1006)"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></g>
+  <text x="614" y="1025" class="h3">Seeing where you are</text>
+  <g class="body" font-size="14"><text x="580" y="1052">The workspace page opens as a dialog: look, adjust, close.</text><text x="580" y="1072">What is missing comes first, with the way to close it.</text><text x="580" y="1092">The pill in the composer names the workspace you are in.</text></g>
+
+  <rect x="1060" y="990" width="480" height="112" rx="12" class="card"/>
+  <g class="icon" transform="translate(1080 1006)"><path d="M3 4h18v12H9l-5 4v-4H3z"/></g>
+  <text x="1114" y="1025" class="h3">Setting up on the way</text>
+  <g class="body" font-size="14"><text x="1080" y="1052">Workspaces grow in the chat: “Always in this workspace”</text><text x="1080" y="1072">on the approval card. Adding it to the setup list as well</text><text x="1080" y="1092">is a second decision: granting is not sharing.</text></g>
+
+  <!-- ============ Row 6: build order + stamp ============ -->
+  <text x="60" y="1140" class="kicker">BUILD ORDER · VISIBILITY FIRST</text>
+  <g font-size="13" fill="#1F1E1C">
+    <rect x="320" y="1124" width="236" height="24" rx="12" fill="#FFFCF5" stroke="#C8C4BE"/>
+    <text x="336" y="1141"><tspan font-weight="700">1</tspan>  Workspace page · #1579 #1580</text>
+    <text x="563" y="1141" fill="#8D8A86">›</text>
+    <rect x="580" y="1124" width="224" height="24" rx="12" fill="#FFFCF5" stroke="#C8C4BE"/>
+    <text x="596" y="1141"><tspan font-weight="700">2</tspan>  Per workspace · #1581 #1582</text>
+    <text x="811" y="1141" fill="#8D8A86">›</text>
+    <rect x="828" y="1124" width="210" height="24" rx="12" fill="#FFFCF5" stroke="#C8C4BE"/>
+    <text x="844" y="1141"><tspan font-weight="700">3</tspan>  Set up on the page · #1583</text>
+    <text x="1045" y="1141" fill="#8D8A86">›</text>
+    <rect x="1062" y="1124" width="151" height="24" rx="12" fill="#FFFCF5" stroke="#C8C4BE"/>
+    <text x="1078" y="1141"><tspan font-weight="700">4</tspan>  Setup list · #1584</text>
+    <text x="1220" y="1141" fill="#8D8A86">›</text>
+    <rect x="1237" y="1124" width="140" height="24" rx="12" fill="#FFFCF5" stroke="#C8C4BE"/>
+    <text x="1253" y="1141"><tspan font-weight="700">5</tspan>  Arriving · #1585</text>
+  </g>
+
+  <line x1="60" y1="1166" x2="1540" y2="1166" stroke="#D8D3CD"/>
+  <text x="60" y="1190" class="small">Source: workspace-concept.md (concept of 2026-12-18)</text>
+  <text x="1540" y="1190" text-anchor="end" class="small">Created 2026-12-21 · Claude Opus 5.5 · reasoning effort: xhigh</text>
+</svg>

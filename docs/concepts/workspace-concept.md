@@ -15,6 +15,10 @@ The picture is a room. It has to carry through the whole experience: you open
 a folder and you are *in* a workspace, you see what it has and what it lacks,
 and you set it up where you see it — not in a dialog somewhere else.
 
+![The workspace idea on one page: the folder states what it needs, the user
+grants what it may do, and every workspace stands on the same base
+kit](./workspace-philosophy.svg)
+
 ## Starting point (checked 2026-12-18, `main` at `580c0b78`)
 
 Half of a workspace exists already; the other half is global, and nothing
