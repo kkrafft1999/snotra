@@ -485,7 +485,50 @@ function environmentVariableDialog(entry, t, { homeDir = '', root = null, redire
   };
 }
 
+/**
+ * What a workspace's setup list asks for, granted in one go (#1584): every
+ * host, every program with the hosts it gets, every folder with its access —
+ * each named, since the list came with the folder and the folder from
+ * anyone. Only what the user ticked in the acceptance dialog is here.
+ *
+ * @param {{ root: string, name?: string, hosts: string[],
+ *   programs: Array<{ name: string, path: string, domains: string[] }>,
+ *   folders: Array<{ path: string, write?: boolean }> }} grants
+ * @param {Translator} t
+ * @param {string} [homeDir]
+ * @returns {ConfirmationPrompt}
+ */
+function setupListDialog({ root, name = '', hosts, programs, folders }, t, homeDir = '') {
+  const shownRoot = tildePath(root, homeDir);
+  const sections = [t('permissionDialog.setupList.intro', { name: name || root.split(/[\\/]/).pop() || root, root: shownRoot })];
+  if (hosts.length > 0) sections.push(`${t('permissionDialog.setupList.hosts')}\n${hosts.join('\n')}`);
+  if (programs.length > 0) {
+    sections.push(`${t('permissionDialog.setupList.programs')}\n${programs
+      .map((program) => t('permissionDialog.setupList.program', {
+        program: program.name,
+        path: tildePath(program.path, homeDir),
+        hosts: program.domains.join(', '),
+      }))
+      .join('\n')}`);
+  }
+  const reads = folders.filter((folder) => folder.write !== true).map((folder) => tildePath(folder.path, homeDir));
+  const writes = folders.filter((folder) => folder.write === true).map((folder) => tildePath(folder.path, homeDir));
+  if (reads.length > 0) sections.push(`${t('permissionDialog.setupList.read')}\n${reads.join('\n')}`);
+  if (writes.length > 0) sections.push(`${t('permissionDialog.setupList.write')}\n${writes.join('\n')}`);
+  sections.push(t('permissionDialog.setupList.footer'));
+  return {
+    type: 'warning',
+    title: t('permissionDialog.setupList.title'),
+    message: t('permissionDialog.setupList.title'),
+    detail: sections.join('\n\n'),
+    buttons: [t('permissionDialog.setupList.confirm'), t('permissionDialog.cancel')],
+    defaultId: 1,
+    cancelId: 1,
+  };
+}
+
 module.exports = {
+  setupListDialog,
   environmentVariableDialog,
   autoModeDialog,
   allowRuleDialog,

@@ -84,6 +84,7 @@ const { createExecutionToolSettings, pythonCommandForSandbox } = require('../ser
 const { createLlmPresets } = require('../services/llm-settings');
 const { createSettingsService } = require('../services/settings-service');
 const { createWorkspaceScopes } = require('./create-workspace-scopes');
+const { createSetupListSources } = require('./create-setup-list');
 const { createInterpreterOverrideReader, createInterpreterPathsReader } = require('../services/workspace-settings-service');
 const { createChatHistoryService } = require('../services/chat-history-service');
 const { createUsageReportService } = require('../services/usage-report-service');
@@ -824,6 +825,7 @@ function createCore({
     platformCapabilities,
     homeDir: os.homedir(),
     outsideAccess,
+    setupList: createSetupListSources({ fs, path, crypto, chatConfiguration, workspaceScopes, toolRegistry }), // a workspace's setup list (#1584)
   });
 
   // Pairing a phone as the mobile remote (#1114), and the channel to it (#1192).

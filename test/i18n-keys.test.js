@@ -76,6 +76,9 @@ const IDENTICAL_ON_PURPOSE = new Set([
   // languages share.
   'workspacesOverview.failed',
   'workspacesOverview.switched',
+  // A program of a setup list in the system dialog (#1584): its name, its
+  // path and its hosts — placeholders, brackets and a colon only.
+  'permissionDialog.setupList.program',
 ]);
 
 test('no value is empty, and none was left identical in both languages by accident', () => {
