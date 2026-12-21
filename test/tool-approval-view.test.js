@@ -440,6 +440,17 @@ test('card: a knowledge file names what it is, offers no session and warns after
   assert.equal(buildApprovalCardView(dto({ knowledgeWarning: true })).knowledgeWarning, '', 'the warning belongs to knowledge cards');
 });
 
+test('card: a write to the setup list says that it asks for grants (#1584)', async () => {
+  const { buildApprovalCardView } = await load();
+  const view = buildApprovalCardView(dto({
+    knowledge: true,
+    sessionAllowed: false,
+    targets: [{ path: '.agents/workspace.json', kind: 'file', exists: true, sensitive: false, knowledge: 'setup' }],
+  }));
+  assert.deepEqual(view.targets[0].notes, ['setup list — what it asks for, Snotra puts to you as grants when this folder is opened']);
+  assert.equal(view.actions.session.enabled, false);
+});
+
 test('card: after a command changed AGENTS.md, Keep and Reset, in both languages (#1319)', async () => {
   const { buildKnowledgeChangeCardView, describeKnowledgeChangeOutcome } = await load();
   const change = dto({
