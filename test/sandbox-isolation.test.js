@@ -410,8 +410,11 @@ test('a background process ends with its run and never reaches a later run\'s do
   // Run A names no domain and leaves the loop behind; run B is approved for
   // example.com and is busy for longer than the loop would need.
   const first = await run(ctx, `(${loop}) >/dev/null 2>&1 & echo started`, { timeoutMs: 10_000 });
-  assert.equal(first.stdout.trim(), 'started');
-  assert.equal(first.timedOut, false);
+  const firstSaid = first.error
+    ? `error: ${first.error}`
+    : `exit ${first.exitCode}, ${first.durationMs} ms, ${said(first)}`;
+  assert.equal(first.stdout?.trim(), 'started', firstSaid);
+  assert.equal(first.timedOut, false, firstSaid);
   await run(ctx, 'sleep 4', { networkDomains: ['example.com'], timeoutMs: 20_000 });
 
   const reached = await fs.readFile(log, 'utf8').catch(() => '');
