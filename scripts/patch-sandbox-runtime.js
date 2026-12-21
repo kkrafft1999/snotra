@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Six changes to @anthropic-ai/sandbox-runtime, made after every install.
+ * Seven changes to @anthropic-ai/sandbox-runtime, made after every install.
  *
  * **The ask callback (#792).** The runtime's network proxy asks the host
  * application about a connection that matches no rule — and passes host and
@@ -79,12 +79,27 @@
  * needs far more than this and stays out of reach. Without it a headless
  * browser cannot start inside the macOS sandbox.
  *
+ * **Read carve-outs that are gone by the start (#1617).** On Linux the
+ * runtime hides a folder that may not be read, such as `~/.ssh`, under an
+ * empty tmpfs and binds back what may still be read in it — there the public
+ * keys and `known_hosts` — each named when the command is wrapped. A file
+ * removed between the wrap and bubblewrap's start makes bubblewrap stop with
+ * "Can't find source path", and the command never runs. This binds those
+ * carve-outs with `--ro-bind-try`, which skips a source that is gone: the
+ * file is then missing in the run as it is on the host, and the folder stays
+ * hidden around it. Only the binds that give read access back change; a
+ * deny, a mask and a write path keep failing the start when their source is
+ * gone. Without it, removing a public key while a command starts — or a
+ * test that writes one into `~/.ssh` beside the other tests — fails that
+ * command at random.
+ *
  * Nothing breaks when a line to patch is not there; the install only warns.
  * `test/sandbox-live-network.test.js`, `test/sandbox-log-monitor.test.js`,
  * `test/sandbox-ssh-relay.test.js`, `test/sandbox-which.test.js`,
- * `test/sandbox-own-network.test.js` and `test/sandbox-chromium-rendezvous.test.js`
- * fail in that case, so that a runtime update that moved a line is noticed
- * instead of quietly losing what it was for.
+ * `test/sandbox-own-network.test.js`, `test/sandbox-chromium-rendezvous.test.js`
+ * and `test/sandbox-read-carve-out.test.js` fail in that case, so that a
+ * runtime update that moved a line is noticed instead of quietly losing what
+ * it was for.
  */
 
 const fs = require('fs');
@@ -119,6 +134,18 @@ const RENDEZVOUS_PATCHED = "        '; Chromium rendezvous service - added by Sn
   + `        '(allow mach-lookup (global-name-prefix "${RENDEZVOUS_PREFIX}"))',\n`
   + "        '',\n"
   + RENDEZVOUS_ANCHOR;
+
+// The two places the Linux wrapper binds a read carve-out back over the tmpfs
+// of a read-denied folder: the first pass, and the pass that lays the tmpfs
+// again where a denyWrite bind has exposed the folder once more.
+const CARVE_OUT_ANCHOR = "        args.push('--ro-bind', placement.source, placement.dest);\n"
+  + '        restoredReads.push(placement);';
+const CARVE_OUT_PATCHED = "        args.push('--ro-bind-try', placement.source, placement.dest);\n"
+  + '        restoredReads.push(placement);';
+const CARVE_OUT_AGAIN_ANCHOR = '            for (const restored of [...unit.restoredWrites, ...unit.restoredReads]) {\n'
+  + "                args.push('--ro-bind', restored.source, restored.dest);";
+const CARVE_OUT_AGAIN_PATCHED = '            for (const restored of [...unit.restoredWrites, ...unit.restoredReads]) {\n'
+  + "                args.push('--ro-bind-try', restored.source, restored.dest);";
 
 function runtimeFile(name) {
   const entry = require.resolve('@anthropic-ai/sandbox-runtime');
@@ -363,6 +390,20 @@ function patchChromiumRendezvous(file = monitorPath()) {
   return 'patched';
 }
 
+/**
+ * @param {string} [file]  the runtime's linux-sandbox-utils.js
+ * @returns {'patched'|'already'|'missing'}
+ */
+function patchReadCarveOuts(file = linuxPath()) {
+  const source = fs.readFileSync(file, 'utf8');
+  if (source.includes(CARVE_OUT_PATCHED) && source.includes(CARVE_OUT_AGAIN_PATCHED)) return 'already';
+  if (source.split(CARVE_OUT_ANCHOR).length !== 2 || source.split(CARVE_OUT_AGAIN_ANCHOR).length !== 2) return 'missing';
+  fs.writeFileSync(file, source
+    .replace(CARVE_OUT_ANCHOR, CARVE_OUT_PATCHED)
+    .replace(CARVE_OUT_AGAIN_ANCHOR, CARVE_OUT_AGAIN_PATCHED));
+  return 'patched';
+}
+
 const PATCHES = [
   {
     name: 'ask callback',
@@ -394,6 +435,11 @@ const PATCHES = [
     apply: () => patchChromiumRendezvous(),
     without: 'a headless browser cannot start inside the macOS sandbox (#1474)',
   },
+  {
+    name: 'read carve-outs',
+    apply: () => patchReadCarveOuts(),
+    without: 'a public key removed while a command starts fails that command on Linux (#1617)',
+  },
 ];
 
 if (require.main === module) {
@@ -422,4 +468,5 @@ module.exports = {
   patchOwnNetwork, hasOwnNetwork, OWN_MAC_ANCHOR, OWN_MAC_PATCHED, OWN_LINUX_ANCHOR, OWN_LINUX_PATCHED, OWN_MARKER,
   snotraOwnNetwork,
   patchChromiumRendezvous, RENDEZVOUS_PREFIX, RENDEZVOUS_ANCHOR, RENDEZVOUS_PATCHED,
+  patchReadCarveOuts, CARVE_OUT_ANCHOR, CARVE_OUT_PATCHED, CARVE_OUT_AGAIN_ANCHOR, CARVE_OUT_AGAIN_PATCHED,
 };

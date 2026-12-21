@@ -1997,6 +1997,34 @@ and the model was told to work around nothing. Tried by hand on macOS 27:
   pass. The tool description and the `<sandbox_blocked>` note say so to the
   model.
 
+### Revision: a read carve-out that is gone when the run starts (#1617)
+
+On Linux a folder a run may not read, such as `~/.ssh`, is hidden under an
+empty tmpfs, and what may still be read in it is bound back over it: in
+`~/.ssh` the public keys (`*.pub`, expanded when the command is wrapped) and
+`known_hosts`. When one of those files was removed between the wrap and
+bubblewrap's start, bubblewrap stopped with "Can't find source path" and the
+command never ran. On the CI's Linux runner the SSH test writes a key into
+`~/.ssh` and removes it again while other test files run commands in the
+sandbox; a run of the CR-B03-01 test that came back empty after 30 ms, twice,
+fits that race, and the race reproduces in a container.
+
+A seventh runtime patch
+([`patch-sandbox-runtime.js`](../../scripts/patch-sandbox-runtime.js)) binds
+these carve-outs with `--ro-bind-try`, which skips a source that is gone.
+
+- **Why that is safe.** Skipping a carve-out can only take read access away:
+  the file is missing in the run as it is on the host, and the tmpfs keeps
+  the folder hidden around it. Both places the runtime binds carve-outs back
+  are patched, the first pass and the one that lays the tmpfs again under a
+  denyWrite bind.
+- **What stays strict.** Every other bind keeps failing the start when its
+  source is gone: a deny, a mask, a placeholder and a write path. A run never
+  starts with less protection than it was wrapped with.
+  `test/sandbox-read-carve-out.test.js` removes a public key between the wrap
+  and the start of a real run and checks that the run goes ahead and the
+  private key stays closed.
+
 ## 10. Comparison with the official references
 
 Retrieved 2026-09-05. What the right-hand column adopts are Snotra decisions,
