@@ -404,7 +404,10 @@ function decideToolPolicy(input = {}) {
  * and the chat shows no sign of injected instructions. They are part of the
  * folder Auto already lets the model change; the model names what it changed,
  * and the tree marks it. Global knowledge files and a chat with a warning
- * still ask, in every mode.
+ * still ask, in every mode — and so does the folder's setup list
+ * (`.agents/workspace.json`, #1584): what it asks for is put to the user as
+ * grants, so a model that rewrites it would be asking the user on its own
+ * behalf.
  *
  * @param {{ mode?: unknown, kinds?: unknown, warning?: unknown }} input
  *   `kinds`: the workspace kind of every file touched; anything else (a
@@ -415,7 +418,7 @@ function workspaceKnowledgePassesInAuto({ mode, kinds, warning } = {}) {
   if (normalizeToolPermissionMode(mode) !== TOOL_PERMISSION_MODES.AUTO) return false;
   if (warning === true) return false;
   if (!Array.isArray(kinds) || kinds.length === 0) return false;
-  const workspaceKinds = Object.values(KNOWLEDGE_FILE_KINDS);
+  const workspaceKinds = Object.values(KNOWLEDGE_FILE_KINDS).filter((kind) => kind !== KNOWLEDGE_FILE_KINDS.SETUP);
   return kinds.every((kind) => workspaceKinds.includes(kind));
 }
 

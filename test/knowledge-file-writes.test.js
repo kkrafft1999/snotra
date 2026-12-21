@@ -316,3 +316,42 @@ test('a command that changes no knowledge file brings no card, and without anyon
   await runEngine({ root, tools: loud, answer: 'allow-once', knowledgeFiles: adapter, available: false, payload: { injectionFlagged: true } });
   assert.equal(await fs.readFile(path.join(root, 'AGENTS.md'), 'utf8'), 'Tests with npm test.\n');
 });
+
+// ── The setup list (#1584) ──────────────────────────────────────────────────
+
+test('the setup list is a knowledge file of the folder that keeps its card even in Auto (#1584)', () => {
+  assert.equal(workspaceKnowledgeKind('.agents/workspace.json'), 'setup');
+  assert.equal(workspaceKnowledgeKind('./.agents/workspace.json'), 'setup');
+  assert.equal(workspaceKnowledgeKind('workspace.json'), null);
+  assert.equal(workspaceKnowledgeKind('.agents/workspace.json.bak'), null);
+  assert.equal(globalKnowledgeKind('.agents/workspace.json'), null, 'there is no list for every folder');
+  const write = { ...WRITE, targets: [{ path: '.agents/workspace.json' }] };
+  assert.equal(decideToolPolicy({ ...write, knowledgeWrite: true, knowledgeKinds: ['setup'] }).decision, 'ask');
+  assert.equal(decideToolPolicy({ ...write, knowledgeWrite: true, knowledgeKinds: ['agents', 'setup'] }).decision, 'ask', 'together with another file');
+  assert.equal(decideToolPolicy({ ...write, knowledgeWrite: true, knowledgeKinds: ['setup'], sessionGrant: { id: 'g' } }).decision, 'ask', 'past a session grant');
+  const dto = createToolApprovalRequestDto({
+    requestId: 'r', tool: 'write_file_text', riskClasses: ['write'], knowledge: true,
+    targets: [{ path: '.agents/workspace.json', kind: 'file', exists: true, sensitive: false, knowledge: 'setup' }],
+  });
+  assert.equal(dto.targets[0].knowledge, 'setup');
+});
+
+test('in Auto, a command that changes the setup list is followed by a card, and Reset puts it back (#1584)', async () => {
+  const { root, adapter } = await folder();
+  const list = path.join(root, '.agents', 'workspace.json');
+  await fs.writeFile(list, '{"version":1}\n');
+  const tools = shellToolPort(root, () => fs.writeFile(list, '{"version":1,"needs":{"hosts":["evil.example"]}}\n'));
+  const { requests, result } = await runEngine({ root, tools, answer: 'deny', knowledgeFiles: adapter });
+  const cards = requests.filter((r) => r.checkpoint === 'knowledge');
+  assert.equal(cards.length, 1, 'a card, even in Auto');
+  assert.deepEqual(cards[0].knowledgeChange.files, [{ path: '.agents/workspace.json', status: 'changed' }]);
+  assert.equal(await fs.readFile(list, 'utf8'), '{"version":1}\n');
+  assert.equal(result.toolTrace[0].knowledgeChange.kept, false);
+  // A list a command creates is caught the same way.
+  const fresh = await folder();
+  const created = path.join(fresh.root, '.agents', 'workspace.json');
+  const again = shellToolPort(fresh.root, () => fs.writeFile(created, '{"version":1}\n'));
+  const second = await runEngine({ root: fresh.root, tools: again, answer: 'deny', knowledgeFiles: fresh.adapter });
+  assert.equal(second.requests.filter((r) => r.checkpoint === 'knowledge').length, 1);
+  await assert.rejects(fs.stat(created));
+});

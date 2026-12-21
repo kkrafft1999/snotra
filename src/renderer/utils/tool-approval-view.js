@@ -289,6 +289,7 @@ function describeTarget(target) {
   else if (target?.knowledge === 'memory') out.notes.push(t('approval.note.knowledge.memory'));
   else if (target?.knowledge === 'rules') out.notes.push(t('approval.note.knowledge.rules'));
   else if (target?.knowledge === 'skills') out.notes.push(t('approval.note.knowledge.skills'));
+  else if (target?.knowledge === 'setup') out.notes.push(t('approval.note.knowledge.setup'));
   if (target?.knowledgeAlways === true) out.notes.push(t('approval.note.knowledge.always'));
   return out;
 }

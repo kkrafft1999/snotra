@@ -1650,10 +1650,18 @@ can be committed by anyone who works in it.
   name every knowledge file it changed; the tree marks the change and
   *Settings › Knowledge* lists it for undo. The accepted risk is an injected
   instruction that persists in the folder without a flag in the chat.
+  **Not for the setup list (#1584):** `.agents/workspace.json` is a knowledge
+  file of its own kind (`setup`) that keeps its card in *Auto* too. What it
+  asks for is put to whoever opens the folder as grants, so an injected entry
+  would come back as a request with the folder's authority behind it. The
+  sandbox does not make it unwritable — `git pull` changes it on purpose, as
+  it changes `AGENTS.md` — so a command that changes or creates it is caught
+  after the run, like every knowledge file, with the *Keep* / *Reset* card
+  the run waits for.
 
   Built in #1319: `shared/contracts/knowledge-files.js` names the knowledge
   files — `AGENTS.md`, `.agents/memory.md`, `.agents/rules/**`,
-  `.agents/skills/**` in the open folder, and `~/.snotra/{memory.md,AGENTS.md,
+  `.agents/skills/**` and, since #1584, `.agents/workspace.json` in the open folder, and `~/.snotra/{memory.md,AGENTS.md,
   rules,skills}`, `~/.agents/{AGENTS.md,rules,skills}` at home. The planner
   marks a file-tool write to one (`plan.knowledge`); `decideToolPolicy` asks
   for it in every mode, past session grants and allow rules — only a deny rule

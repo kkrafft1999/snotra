@@ -2782,6 +2782,7 @@ module.exports = {
   'approval.note.knowledge.memory': 'Projektgedächtnis — Snotra liest es in jedem Chat in diesem Ordner',
   'approval.note.knowledge.rules': 'Regeldatei — Snotra liest sie in jedem Chat in diesem Ordner',
   'approval.note.knowledge.skills': 'Skill — Snotra kann ihn in jedem Chat in diesem Ordner laden',
+  'approval.note.knowledge.setup': 'Einrichtungsliste — worum sie bittet, legt Snotra dir beim Öffnen dieses Ordners zur Freigabe vor',
   'approval.note.knowledge.always': 'always: geht mit jeder Nachricht mit',
   'approval.note.knowledge.global.agents': 'globale AGENTS.md — Snotra liest sie in jedem Ordner, in jedem Gespräch',
   'approval.note.knowledge.global.memory': 'dein Gedächtnis — Snotra liest es in jedem Ordner, in jedem Gespräch',
