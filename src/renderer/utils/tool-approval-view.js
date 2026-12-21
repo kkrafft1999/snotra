@@ -8,7 +8,7 @@
  * wird, stammt aus dem validierten DTO des Main-Prozesses. Diese Funktionen
  * übersetzen nur in Wortlaut und Anzeige-Zustände.
  */
-import { describeAllowanceOnCard } from './program-allowance-view.js';
+import { describeAllowanceOnCard, tildePath } from './program-allowance-view.js';
 import { settingsPageName, settingsMenuPath } from './settings-pages.js';
 import contracts from '../generated/contracts.js';
 import { t, tMessage, tPlural } from '../i18n.js';
@@ -387,6 +387,17 @@ export function describeIsolation(isolation, { homeDir = '' } = {}) {
 }
 
 /**
+ * The environment variables a shell or Python run starts with (#1560), as
+ * `NAME=value` — they are no secrets, and the value is what the run gets.
+ * A path under the home folder is shortened as everywhere on the card.
+ */
+export function describeEnvironment(environment, { homeDir = '' } = {}) {
+  return (Array.isArray(environment) ? environment : [])
+    .filter((entry) => entry && typeof entry.name === 'string' && entry.name && typeof entry.value === 'string')
+    .map((entry) => `${entry.name}=${tildePath(entry.value, homeDir)}`);
+}
+
+/**
  * Why the "Auto" pill warns (#357, #396), or '' when it does not: in "Auto",
  * an execution tool is offered and would run without sandbox — switched off
  * for the workspace, or not available on this system.
@@ -525,6 +536,8 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
     memoryScopeLabel: '',
     cwdLabel: '',
     isolation: describeIsolation(dto.preview?.isolation, { homeDir }),
+    // The workspace's environment variables the run starts with (#1560).
+    environment: describeEnvironment(dto.preview?.environment, { homeDir }),
     invisibleWarning: '',
     // The chat met a likely injection, or the folder's text a covert signal (#1280).
     knowledgeWarning: dto.knowledge === true && dto.knowledgeWarning === true ? t('approval.warning.knowledge') : '',

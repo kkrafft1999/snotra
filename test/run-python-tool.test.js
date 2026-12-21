@@ -91,6 +91,7 @@ test('run_python reicht Code, stdin, argv, Zeitlimit und Arbeitsordner durch', a
     workspaceRoot: '/tmp/projekt',
     networkDomains: [],
     sandboxDisabled: false,
+    environment: [],
     sandboxGrants: null,
     onSandboxNetworkAsk: null,
     abortSignal: signal,

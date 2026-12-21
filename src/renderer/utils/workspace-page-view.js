@@ -71,6 +71,8 @@ const INSTALL_SETUPS = new Set([TOOL_SETUPS.PYTHON, TOOL_SETUPS.SHELL]);
 const PLACES = Object.freeze({
   autonomy: { panel: 'security' },
   security: { panel: 'sandbox' },
+  // The variables for every workspace (#1560): All workspaces, on its *Add variable…*.
+  environment: { panel: 'sandbox', focus: 'environment' },
   sandbox: { panel: 'sandbox', focus: 'sandbox' },
   programs: { panel: 'sandbox', focus: 'programs' },
   python: { panel: 'tools', target: 'heading-python' },
@@ -522,23 +524,111 @@ function pythonRow(python, config = null, homeDir = '') {
   };
 }
 
+/** The kind of a row menu that edits or removes one of this workspace's environment variables (#1560). */
+export const ENVIRONMENT_MENU_KIND = 'environment';
+
+/** What a group's *Add …* opens (#1560; #1583 adds the other areas'). */
+export const ADD_ACTIONS = Object.freeze({ ENVIRONMENT: 'environment' });
+
+/**
+ * The row menu of one of the workspace's own variables (#1560): *Edit…*
+ * through the small dialog, and *Remove*. Removing one that replaces a value
+ * for all workspaces brings that value back, and says so.
+ */
+export function environmentMenuOf(entry, replaced) {
+  return {
+    kind: ENVIRONMENT_MENU_KIND,
+    items: [
+      { choice: 'edit', dialog: 'environment', label: t('workspacePage.env.menu.edit'), description: t('workspacePage.env.menu.editDesc') },
+      {
+        choice: 'remove',
+        name: entry.name,
+        label: t('workspacePage.env.menu.remove'),
+        description: t(replaced ? 'workspacePage.env.menu.removeBack' : 'workspacePage.env.menu.removeDesc'),
+      },
+    ],
+  };
+}
+
+/**
+ * The environment variables of the workspace (#1560): its own (*Only here*,
+ * with the row menu) and those for every workspace (*Everywhere*, changed in
+ * the settings). Where both set a name, the workspace's row says it replaces
+ * the other, and the other says it is replaced here — the run gets the
+ * workspace's. A value is shown as typed, cut in the row, whole in the tooltip.
+ */
+function environmentRows(workspace, overview) {
+  const valid = (entry) => entry && typeof entry.name === 'string' && entry.name && typeof entry.value === 'string';
+  const own = list(workspace?.environment).filter(valid);
+  const base = list(overview?.global?.environment).filter(valid);
+  const ownRows = own.map((entry) => {
+    const replaced = base.find((other) => other.name === entry.name) || null;
+    return {
+      ...row({
+        id: `env-here:${entry.name}`,
+        icon: 'variable',
+        name: entry.name,
+        code: true,
+        description: entry.value,
+        scope: 'here',
+        status: state('on', t(replaced ? 'workspacePage.env.state.overrides' : 'workspacePage.env.state.set')),
+        menu: environmentMenuOf(entry, !!replaced),
+      }),
+      descriptionCode: true,
+      descriptionTitle: replaced ? `${entry.value}\n${t('workspacePage.env.instead', { value: replaced.value })}` : entry.value,
+      environment: { name: entry.name, value: entry.value },
+    };
+  });
+  const baseRows = base.map((entry) => {
+    const mine = own.find((other) => other.name === entry.name) || null;
+    return {
+      ...row({
+        id: `env-everywhere:${entry.name}`,
+        icon: 'variable',
+        name: entry.name,
+        code: true,
+        description: entry.value,
+        scope: 'everywhere',
+        status: mine ? state('off', t('workspacePage.env.state.overridden')) : state('on', t('workspacePage.env.state.set')),
+        place: PLACES.environment,
+      }),
+      descriptionCode: true,
+      descriptionTitle: mine ? `${entry.value}\n${t('workspacePage.env.replacedBy', { value: mine.value })}` : entry.value,
+    };
+  });
+  return [...ownRows, ...baseRows];
+}
+
 function describeTools({ config, catalog, python, workspace, overview, files, homeDir }) {
   const builtIn = builtInRows(config);
   const py = pythonRow(python, config, homeDir);
   const servers = mcpRows(catalog, config);
   const programs = programRows(workspace, overview, files, homeDir);
+  // The variables can be read only from the security overview.
+  const environment = overview ? environmentRows(workspace, overview) : [];
   const builtInOn = list(config?.tools).filter((tool) => tool?.on && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer).length;
   const parts = [tPlural('workspacePage.tools.summary.builtIn', builtInOn)];
   if (servers.length) parts.push(tPlural('workspacePage.tools.summary.mcp', servers.length));
   if (programs.length) parts.push(tPlural('workspacePage.tools.summary.programs', programs.length));
+  if (environment.length) parts.push(tPlural('workspacePage.tools.summary.environment', environment.length));
   const groups = [];
   const builtInGroup = [...builtIn, ...(py ? [py] : [])];
   if (builtInGroup.length) groups.push({ label: t('workspacePage.group.builtIn'), rows: builtInGroup });
   if (servers.length) groups.push({ label: t('workspacePage.group.mcp'), rows: servers });
   if (programs.length) groups.push({ label: t('toolSecurity.programs'), rows: programs });
+  // Shown empty as well: it is where a variable is added (#1560).
+  if (overview) {
+    groups.push({
+      id: 'environment',
+      label: t('workspacePage.group.environment'),
+      rows: environment,
+      empty: t('workspacePage.env.empty'),
+      add: { action: ADD_ACTIONS.ENVIRONMENT, label: t('workspacePage.env.add') },
+    });
+  }
   return {
     id: 'tools',
-    count: builtInGroup.length + servers.length + programs.length,
+    count: builtInGroup.length + servers.length + programs.length + environment.length,
     summary: parts.join(' · '),
     groups,
     failed: !config || !catalog || !overview,

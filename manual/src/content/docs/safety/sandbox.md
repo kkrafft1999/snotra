@@ -267,7 +267,8 @@ The program itself still sees the token, and so does whatever it starts. That is
 
 - **The program cannot write to the folder.** The folder lies outside the project folder and is not one of the allowance's write folders. Add it under *Folders it may also write in*, or point the variable into the project with `./`.
 - **The variable is missing in the run.** The command did more than run the program — a pipe, `&&`, a variable in front — so the allowance did not apply, and the card says so. A `./` value is also left out when no folder is open.
-- **The dialog refuses the variable.** `PATH`, `HOME`, `SHELL`, the proxy settings and every name starting with `DYLD_`, `LD_` or `SNOTRA_` decide how a program starts or where it connects, and cannot be set on an allowance.
+- **The dialog refuses the variable.** `PATH`, `HOME`, `SHELL`, the proxy settings and every name starting with `DYLD_`, `LD_`, `SNOTRA_` or `SRT_` decide how a program starts or where it connects, and cannot be set on an allowance.
+- **Every command needs the variable, not just this program.** [since 1.41] Set it for the workspace or for all workspaces instead: see [Set environment variables for every run](../tools-and-security/#set-environment-variables-for-every-run).
 
 ## Keep a host open
 

@@ -51,6 +51,8 @@
  * @property {Object|null} [sandboxGrants]  what the user allowed on a sandbox card (#792)
  * @property {((request: { target: string, allow: string[] }, options?: { signal?: AbortSignal }) => Promise<{ outcome: string, pattern?: string }>)|null} [onSandboxNetworkAsk]  asks about a connection while the command waits (#792)
  * @property {boolean} [sandboxDisabled]  the sandbox is switched off for this workspace (#357)
+ * @property {Array<{name: string, value: string}>} [environment]  the workspace's environment variables, as
+ *   the approved plan carries them (#1560); an allowance's own variable or credential of the same name wins
  * @property {AbortSignal} [abortSignal]
  *
  * @typedef {Object} ShellDescription

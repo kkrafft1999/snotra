@@ -689,12 +689,12 @@ function createCore({
         await shellRunnerService.detect();
         return sandboxService.detect();
       },
-      // The per-workspace opt-out (#357) and program allowances (#408), from the signed policy file;
-      // what a sandbox card could keep as one (#1471).
+      // Sandbox opt-out (#357), allowances (#408), environment (#1560): signed policy; a card's candidate (#1471).
       isSandboxDisabled: (workspaceRoot) => toolPolicyStore.isWorkspaceSandboxDisabled(workspaceRoot),
       matchProgramAllowance: (request) => programAllowances.match(request),
       programAllowanceCandidate: (request) => programAllowances.candidateFor(request),
       readProgramAllowances: (workspaceRoot) => toolPolicyStore.readProgramAllowances(workspaceRoot),
+      readEnvironment: (workspaceRoot) => toolPolicyStore.readEnvironment(workspaceRoot),
       fingerprintScript: (filePath) => programAllowances.fingerprint(filePath),
       maxScanBytes: LIMITS.MAX_READ_FILE_BYTES,
       // Einmal je Lauf: Tool-Katalog der MCP-Server neu einlesen (Issue #107); the run's folder's (#1581).

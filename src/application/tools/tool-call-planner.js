@@ -30,6 +30,7 @@ const { SANDBOX_REASONS } = require('../../shared/contracts/sandbox-reasons');
 const { KNOWLEDGE_FILE_KINDS, workspaceKnowledgeKind, writtenRuleIsAlways } = require('../../shared/contracts/knowledge-files');
 const { knowledgeHints } = require('../../shared/contracts/knowledge-hints');
 const { normalizeProgramAllowances, programName } = require('../../shared/contracts/program-allowances');
+const { normalizeRunEnvironment } = require('../../shared/contracts/workspace-environment');
 const { APP_LOCALES, createTranslator } = require('../../shared/i18n');
 const { isPathInside } = require('../../shared/runtime/path-inside');
 const { TOOL_EXECUTION_KINDS, normalizeToolPresentation } = require('../../shared/contracts/tool-presentation');
@@ -390,6 +391,8 @@ function knowledgeCardOf(args, described) {
  *   the SHA-256 of an allowed helper script as it is now (#1418)
  *   between plan and run (#408)
  * @param {OutsideAccess} [deps.outsideAccess]  what a card may open outside the open folder (#792)
+ * @param {((workspaceRoot: string | null) => Promise<Array<{ name: string, value: string, scope: string }>>) | null} [deps.readEnvironment]
+ *   the environment variables a run in a workspace gets (#1560): its own over those for every workspace
  */
 function createToolCallPlanner({
   fsService,
@@ -405,6 +408,7 @@ function createToolCallPlanner({
   readProgramAllowances = null,
   fingerprintScript = null,
   outsideAccess,
+  readEnvironment = null,
 }) {
   const protectedReal = new Set();
   let protectedResolved = false;
@@ -841,6 +845,10 @@ function createToolCallPlanner({
     // So is a program allowance (#408): the card names it, and the run gets
     // exactly the rights the card named or none.
     const allowance = await readProgramAllowance(definition.execution, args, shellCwd, sandboxDisabled, workspaceRoot);
+    // And the workspace's environment variables (#1560): read for the root
+    // the call is planned in, carried by the plan to the run, so a folder
+    // switch afterwards changes nothing about them.
+    const environment = await readRunEnvironment(definition.execution, workspaceRoot);
     const planKey = stableStringify({
       tool: toolName,
       args,
@@ -849,6 +857,7 @@ function createToolCallPlanner({
       targets: targets.map((target) => [target.path, target.absPath, target.version, target.rulePaths]),
       ...(sandboxDisabled ? { sandbox: 'off' } : {}),
       ...(allowance?.allowance ? { allowance: allowance.allowance } : {}),
+      ...(environment.length > 0 ? { environment } : {}),
     });
 
     /** @type {import('../../application/ports/tool-port').ToolPlan} */
@@ -883,7 +892,7 @@ function createToolCallPlanner({
     if (recovery) result.recovery = recovery;
     if (hardLimit) result.hardLimit = hardLimit;
     if (definition.execution) {
-      result.sandbox = { disabled: sandboxDisabled, root: workspaceRoot };
+      result.sandbox = { disabled: sandboxDisabled, root: workspaceRoot, environment };
       if (allowance?.allowance) {
         result.sandbox.allowance = {
           ...allowance.allowance,
@@ -922,8 +931,44 @@ function createToolCallPlanner({
         targets: [],
       };
     }
-    if (preview) result.preview = preview;
+    if (preview) {
+      // What the run starts with besides an allowance's own (#1560).
+      const shown = environmentOnCard(environment, allowance?.allowance || null);
+      if (shown.length > 0) preview.environment = shown;
+      result.preview = preview;
+    }
     return result;
+  }
+
+  /**
+   * The environment variables of a run in `workspaceRoot` (#1560). Only the
+   * execution tools have them; a store that cannot be read gives none — a
+   * run then starts without them rather than with a guess.
+   *
+   * @param {string | undefined} execution
+   * @param {string} workspaceRoot
+   * @returns {Promise<Array<{ name: string, value: string, scope: string }>>}
+   */
+  async function readRunEnvironment(execution, workspaceRoot) {
+    if (!execution || typeof readEnvironment !== 'function') return [];
+    try {
+      return normalizeRunEnvironment(await readEnvironment(workspaceRoot || null));
+    } catch {
+      // Unreadable rules hold no variables: the run starts without them.
+      return [];
+    }
+  }
+
+  /**
+   * What the card lists of them: the variables an allowance sets itself, or
+   * hands over as a credential, win and are named in its own line instead.
+   *
+   * @param {Array<{ name: string, value: string, scope: string }>} environment
+   * @param {{ variables?: Array<{ name: string }>, credentials?: Array<{ name: string }> } | null} granted
+   */
+  function environmentOnCard(environment, granted) {
+    const taken = new Set([...(granted?.variables || []), ...(granted?.credentials || [])].map((entry) => entry.name));
+    return environment.filter((entry) => !taken.has(entry.name));
   }
 
   /**
@@ -1057,6 +1102,11 @@ function createToolCallPlanner({
       }
       if (planned.sandbox.allowance && !(await allowanceUnchanged(planned.sandbox.allowance, planned.sandbox.root))) {
         return { ok: false, error: 'The program allowance for this command changed after the call was planned.' };
+      }
+      // Its environment variables, too (#1560): in "Auto" no card sits between.
+      const environmentNow = await readRunEnvironment(planned.tool, planned.sandbox.root);
+      if (stableStringify(environmentNow) !== stableStringify(normalizeRunEnvironment(planned.sandbox.environment))) {
+        return { ok: false, error: 'The environment variables of this workspace changed after the call was planned.' };
       }
     }
     if (!planned || !Array.isArray(planned.targets)) return { ok: true };

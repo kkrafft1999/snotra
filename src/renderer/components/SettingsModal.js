@@ -2461,7 +2461,7 @@ export function initSettingsModal(deps) {
       // box (#357, #408, #449): Tools › Security, the open workspace selected,
       // on the control (#1119).
       if (jump?.panel === 'sandbox') {
-        openSandboxPage(jump.focus === 'programs' ? 'programs' : 'sandbox');
+        openSandboxPage(['programs', 'environment'].includes(jump.focus) ? jump.focus : 'sandbox');
         return;
       }
       // Loading takes a moment; whoever is already working in the dialog

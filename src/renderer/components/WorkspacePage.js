@@ -9,7 +9,10 @@
 // everywhere* for this workspace; the base kit stays in the settings. The
 // same menu sets the workspace's own values (#1582): memory, rules and
 // AGENTS.md of the folder, the Python interpreter (through a small dialog),
-// the default model, and reading other workspaces' chats.
+// the default model, and reading other workspaces' chats. The workspace's
+// environment variables (#1560) are added here — the first *Add …* of the
+// page, a group's `add` that #1583 reuses for the other areas — and edited
+// or removed through their row menu.
 //
 // The host (`file-views/host.js`) shows the page where a file would be and
 // takes it down when the next file comes. While it is shown it reads again
@@ -17,8 +20,15 @@
 // changes, and when the language switches.
 
 import { t, tMessage, tPlural } from '../i18n.js';
-import { SETTING_MENU_KIND, describeWorkspacePage, programPathsOf } from '../utils/workspace-page-view.js';
+import {
+  ADD_ACTIONS,
+  ENVIRONMENT_MENU_KIND,
+  SETTING_MENU_KIND,
+  describeWorkspacePage,
+  programPathsOf,
+} from '../utils/workspace-page-view.js';
 import { openInterpreterDialog } from './WorkspaceInterpreterDialog.js';
+import { openEnvironmentVariableDialog } from './EnvironmentVariableDialog.js';
 
 export const WORKSPACE_PAGE_ID = 'workspace';
 
@@ -66,6 +76,8 @@ const ICONS = Object.freeze({
   chevron: '<path d="m6 3.5 4.5 4.5L6 12.5"/>',
   model: '<rect x="4.2" y="4.2" width="7.6" height="7.6" rx="1.2"/><path d="M6.5 1.8v2.4M9.5 1.8v2.4M6.5 11.8v2.4M9.5 11.8v2.4M1.8 6.5h2.4M1.8 9.5h2.4M11.8 6.5h2.4M11.8 9.5h2.4"/>',
   more: '<circle cx="3.5" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12.5" cy="8" r=".9" fill="currentColor"/>',
+  variable: '<path d="M5.2 2.5c-1.4 0-1.9.7-1.9 1.8v1.9c0 .8-.5 1.4-1.3 1.8.8.4 1.3 1 1.3 1.8v1.9c0 1.1.5 1.8 1.9 1.8M10.8 2.5c1.4 0 1.9.7 1.9 1.8v1.9c0 .8.5 1.4 1.3 1.8-.8.4-1.3 1-1.3 1.8v1.9c0 1.1-.5 1.8-1.9 1.8"/>',
+  plus: '<path d="M8 3.2v9.6M3.2 8h9.6"/>',
 });
 
 /** The icon of each choice in the row menu: where the item ends up. */
@@ -410,6 +422,10 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
 
     /** Asks main for the change a menu item stands for. */
     async function apply(root, entry, item) {
+      if (entry.menu.kind === ENVIRONMENT_MENU_KIND) {
+        if (typeof api.removeEnvironmentVariable !== 'function') return null;
+        return api.removeEnvironmentVariable({ scope: 'workspace', root, name: item.name });
+      }
       if (entry.menu.kind === SETTING_MENU_KIND) {
         if (typeof api.setWorkspaceSetting !== 'function') return null;
         return api.setWorkspaceSetting({ root, key: item.key, value: item.value });
@@ -435,6 +451,10 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       if (!root) return;
       if (item.dialog === 'interpreter') {
         openInterpreter(id, entry, root);
+        return;
+      }
+      if (item.dialog === 'environment') {
+        openEnvironment({ id, entry, root });
         return;
       }
       busyRow = id;
@@ -482,6 +502,58 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
           }
         },
       });
+    }
+
+    /**
+     * *Add variable…* and *Edit…* (#1560): one variable of this workspace,
+     * checked and confirmed by main. `id` is the row it was opened from, or
+     * the group's add button.
+     */
+    function openEnvironment({ id = null, entry = null, root, addKey = null }) {
+      if (dialog || typeof api.setEnvironmentVariable !== 'function') return;
+      const tools = model?.areas.find((area) => area.id === 'tools');
+      const rows = tools?.groups.find((group) => group.id === 'environment')?.rows || [];
+      const own = rows.filter((row) => row.environment).map((row) => row.environment);
+      const current = entry?.environment || null;
+      if (id) {
+        busyRow = id;
+        menuButton(id)?.setAttribute('aria-disabled', 'true');
+      }
+      const back = () => (id ? menuButton(id) : page.querySelector(`[data-focus-key="${CSS.escape(addKey || '')}"]`));
+      dialog = openEnvironmentVariableDialog({
+        workspaceName: model?.name || root,
+        current,
+        taken: own.map((variable) => variable.name).filter((name) => name !== current?.name),
+        inherited: (name) => rows.find((row) => row.scope === 'everywhere' && row.name === name)?.description || '',
+        save: ({ name, value, previousName }) => api.setEnvironmentVariable({ scope: 'workspace', root, name, value, previousName }),
+        onClose: ({ saved, name }) => {
+          dialog = null;
+          busyRow = null;
+          if (unmounted) return;
+          if (id) {
+            menuButton(id)?.removeAttribute('aria-disabled');
+            noteRow(id, '');
+          }
+          if (!saved) {
+            back()?.focus();
+            return;
+          }
+          // The keyboard lands on the saved variable's row.
+          load()
+            .then(() => {
+              if (unmounted) return;
+              (menuButton(`env-here:${name}`) || back())?.focus();
+            })
+            .catch((err) => console.warn('[workspace page] could not be drawn:', err));
+        },
+      });
+    }
+
+    /** A group's *Add …* (#1560): what it opens, by its action. */
+    function onAdd(add) {
+      const root = getRoot();
+      if (!root) return;
+      if (add.action === ADD_ACTIONS.ENVIRONMENT) openEnvironment({ root, addKey: `add:${add.action}` });
     }
 
     function onDocumentClick(e) {
@@ -637,16 +709,46 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       body.id = bodyId;
       body.hidden = !open;
       const rows = area.groups.reduce((sum, group) => sum + group.rows.length, 0);
-      if (rows === 0) body.append(el('p', 'ws-area__empty', t('workspacePage.area.empty')));
-      for (const group of area.groups) {
-        if (group.label) body.append(el('h4', 'ws-area__group', group.label));
-        const items = el('ul', 'ws-rows');
-        for (const entry of group.rows) items.append(renderRow(entry));
-        body.append(items);
-      }
+      if (rows === 0 && !area.groups.some((group) => group.add)) body.append(el('p', 'ws-area__empty', t('workspacePage.area.empty')));
+      for (const group of area.groups) body.append(...renderGroup(group));
       if (area.failed) body.append(el('p', 'ws-area__failed', t('workspacePage.area.failed')));
       section.append(body);
       return section;
+    }
+
+    /**
+     * A group of rows: its label, its rows — or, empty, the sentence that
+     * says so — and its *Add …* (#1560), which #1583 gives the other areas.
+     */
+    function renderGroup(group) {
+      const nodes = [];
+      const labelId = group.id ? `ws-group-${group.id}` : '';
+      if (group.label) {
+        const label = el('h4', 'ws-area__group', group.label);
+        if (labelId) label.id = labelId;
+        nodes.push(label);
+      }
+      if (group.rows.length > 0) {
+        const items = el('ul', 'ws-rows');
+        if (labelId && group.label) items.setAttribute('aria-labelledby', labelId);
+        for (const entry of group.rows) items.append(renderRow(entry));
+        nodes.push(items);
+      } else if (group.empty) {
+        nodes.push(el('p', 'ws-group__empty', group.empty));
+      }
+      if (group.add) {
+        const button = el('button', 'btn-secondary btn-compact ws-group__add');
+        button.type = 'button';
+        button.dataset.focusKey = `add:${group.add.action}`;
+        button.dataset.add = group.add.action;
+        button.innerHTML = SVG(ICONS.plus, 14);
+        button.append(el('span', '', group.add.label));
+        button.addEventListener('click', () => onAdd(group.add));
+        const foot = el('div', 'ws-group__foot');
+        foot.append(button);
+        nodes.push(foot);
+      }
+      return nodes;
     }
 
     function renderRow(entry) {
@@ -660,7 +762,8 @@ export function createWorkspacePage({ api, getRoot, getHomeDir = () => '', openS
       name.title = entry.name;
       main.append(name);
       if (entry.description) {
-        const description = el('span', 'ws-row__desc', entry.description);
+        // A value — an environment variable's (#1560) — reads as code.
+        const description = el(entry.descriptionCode ? 'code' : 'span', entry.descriptionCode ? 'ws-row__desc ws-row__desc--code' : 'ws-row__desc', entry.description);
         // A long path is cut in the row; the whole of it is in the tooltip.
         description.title = entry.descriptionTitle || entry.description;
         main.append(description);

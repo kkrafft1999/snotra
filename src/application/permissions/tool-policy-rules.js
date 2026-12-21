@@ -25,6 +25,7 @@ const {
 } = require('../../shared/contracts/tool-permissions');
 const { isRecord } = require('../../shared/runtime/is-record');
 const { normalizeProgramAllowances } = require('../../shared/contracts/program-allowances');
+const { normalizeEnvironment, normalizeWorkspaceEnvironment } = require('../../shared/contracts/workspace-environment');
 const { grantedHosts } = require('../../shared/runtime/granted-hosts');
 
 /** Hosts one workspace may keep open for its runs (#946). */
@@ -49,6 +50,7 @@ const MAX_AUTO_CHATS = 500;
  * @typedef {import('../../shared/contracts/tool-permissions').PermissionRule} PermissionRule
  * @typedef {import('../../shared/contracts/tool-permissions').ToolPermissionMode} ToolPermissionMode
  * @typedef {import('../../shared/contracts/program-allowances').ProgramAllowance} ProgramAllowance
+ * @typedef {import('../../shared/contracts/workspace-environment').EnvironmentVariable} EnvironmentVariable
  * @typedef {(typeof import('../../shared/contracts/tool-permissions').TOOL_POLICY_INTEGRITY)[keyof typeof import('../../shared/contracts/tool-permissions').TOOL_POLICY_INTEGRITY]} PolicyIntegrity
  * A file or folder outside the open folder the file tools and the sandbox
  * may use without a card (#1461): a folder with everything below it, or
@@ -66,6 +68,8 @@ const MAX_AUTO_CHATS = 500;
  * @property {ProgramAllowance[]} programAllowances
  * @property {Record<string, ProgramAllowance[]>} workspaceProgramAllowances
  * @property {Record<string, string>} allowanceSecrets  credential id → `safeStorage`
+ * @property {EnvironmentVariable[]} environment  for every run in every workspace (#1560)
+ * @property {Record<string, EnvironmentVariable[]>} workspaceEnvironment  root → for every run there
  *   ciphertext in base64 (#1262); only ids an allowance references
  * @property {Record<string, ToolPermissionMode>} workspaceModes
  * @property {Record<string, string[]>} workspaceHosts
@@ -94,6 +98,10 @@ function defaultPayload() {
     workspaceProgramAllowances: {},
     // The values of the allowances' credentials (#1262), encrypted, by id.
     allowanceSecrets: {},
+    // Environment variables for every shell and Python run (#1560): in
+    // every workspace, and per workspace (root → entries).
+    environment: [],
+    workspaceEnvironment: {},
     workspaceModes: {},
     workspaceHosts: {},
     globalHosts: [],
@@ -354,6 +362,8 @@ function normalizePolicyPayload(raw) {
   out.programAllowances = normalizeProgramAllowances(data.programAllowances);
   out.workspaceProgramAllowances = normalizeWorkspaceProgramAllowances(data.workspaceProgramAllowances);
   out.allowanceSecrets = normalizeAllowanceSecrets(out, data.allowanceSecrets);
+  out.environment = normalizeEnvironment(data.environment);
+  out.workspaceEnvironment = normalizeWorkspaceEnvironment(data.workspaceEnvironment);
   out.workspaceModes = normalizeWorkspaceModes(data.workspaceModes);
   out.workspaceHosts = normalizeWorkspaceHosts(data.workspaceHosts);
   out.globalHosts = grantedHosts(data.globalHosts).slice(0, MAX_GLOBAL_HOSTS);
@@ -391,6 +401,10 @@ function failSafePayload(payload) {
   out.workspaceProgramAllowances = {};
   // Their credentials go with them (#1262).
   out.allowanceSecrets = {};
+  // Environment variables go as well (#1560): they were confirmed like an
+  // allowance's, and a file whose signature failed may hold any of them.
+  out.environment = [];
+  out.workspaceEnvironment = {};
   // So is a host kept open for a workspace (#946) or for every one, the
   // sandbox off for new workspaces (#1119), and a chat's confirmed "Auto"
   // (#980).

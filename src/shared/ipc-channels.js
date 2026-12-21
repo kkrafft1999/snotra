@@ -212,6 +212,13 @@ const REQUEST_CHANNELS = Object.freeze({
   /** Program allowances (#408): widening is confirmed natively by main. */
   TOOL_PERMISSIONS_SET_PROGRAM_ALLOWANCE: 'toolPermissions:setProgramAllowance',
   TOOL_PERMISSIONS_REMOVE_PROGRAM_ALLOWANCE: 'toolPermissions:removeProgramAllowance',
+  /**
+   * Environment variables for every shell and Python run (#1560):
+   * `{ scope: 'workspace'|'global', root, name, value, previousName }`, a new
+   * one or another value confirmed natively; removing takes `{ scope, root, name }`.
+   */
+  TOOL_PERMISSIONS_SET_ENVIRONMENT_VARIABLE: 'toolPermissions:setEnvironmentVariable',
+  TOOL_PERMISSIONS_REMOVE_ENVIRONMENT_VARIABLE: 'toolPermissions:removeEnvironmentVariable',
   TOOL_PERMISSIONS_RESOLVE_PROGRAM: 'toolPermissions:resolveProgram',
   TOOL_PERMISSIONS_CHOOSE_ALLOWANCE_FOLDER: 'toolPermissions:chooseAllowanceFolder',
   /** Whether allowances' programs exist on this computer (#1579); reading only. */

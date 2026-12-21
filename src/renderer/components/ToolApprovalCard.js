@@ -798,6 +798,12 @@ export function initToolApprovalCards({
     if (view.shellLabel) fact(facts, t('approval.fact.shell'), view.shellLabel);
     if (view.cwdLabel) fact(facts, t('approval.fact.cwd'), code(view.cwdLabel));
     if (view.isolation?.isolated) fact(facts, t('approval.fact.network'), buildDomainList(view.isolation));
+    // What the run starts with from the workspace's settings (#1560).
+    if (view.environment?.length > 0) {
+      const list = el('span', 'chat-approval-card__domains chat-approval-card__environment');
+      for (const entry of view.environment) list.appendChild(code(entry, APP_LOCALES.EN));
+      fact(facts, t('approval.fact.environment'), list);
+    }
     // The memory has no file target the user could influence (issue #166) —
     // the reach is the decision here, not the path.
     if (view.memoryScopeLabel && !remember) fact(facts, t('approval.fact.memoryScope'), view.memoryScopeLabel);

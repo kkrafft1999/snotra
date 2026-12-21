@@ -49,7 +49,7 @@
  * @property {string} [recovery]
  * @property {{ kind: string, text: string, truncated: boolean, masked: boolean,
  *   isolation?: object, shell?: string, shellLogin?: boolean, cwd?: string, memoryScope?: string,
- *   stdin?: string, argv?: string[] }} [preview]
+ *   stdin?: string, argv?: string[], environment?: Array<{ name: string, value: string, scope: string }> }} [preview]
  * @property {{ category: string, verb?: string, warning?: string }} [presentation]  how the approval
  *   card speaks of the tool, from its descriptor (#1008)
  * @property {{ reason: string }} [hardLimit]  verletzte harte Grenze → deny in jedem Modus
@@ -58,6 +58,7 @@
  *   shell commands only: the call in the form a remembered command is compared in (#121);
  *   `command` is null when the command line cannot be remembered
  * @property {{ disabled: boolean, root: string,
+ *   environment?: Array<{ name: string, value: string, scope: string }>,
  *   allowance?: { program: string, command: string, writePaths?: string[], trustd?: boolean, [field: string]: any },
  *   allowanceSkipped?: { program: string, reason: string },
  *   allowanceCandidate?: { path: string, name: string, script?: { interpreter: string, sha256: string } } }} [sandbox]

@@ -28,6 +28,8 @@ const CONFIRMATION_ACTIONS = Object.freeze({
   SANDBOX_OFF: 'sandbox-off',
   /** A program allowance that widens the sandbox (#408) — subject: `programAllowanceSubject`. */
   PROGRAM_ALLOWANCE: 'program-allowance',
+  /** An environment variable set or changed for a workspace or every one (#1560) — subject: `environmentVariableSubject`. */
+  ENVIRONMENT_VARIABLE: 'environment-variable',
   /** Hosts kept open for a workspace (#946) — subject: the root. */
   WORKSPACE_HOSTS: 'workspace-hosts',
   /** Hosts open in every workspace (#1119) — subject: the hosts, sorted, one per line. */
@@ -100,6 +102,19 @@ function removedPatternsSubject(patterns) {
  */
 function programAllowanceSubject(programPath, root = null) {
   return root ? `${programPath}\n${root}` : String(programPath);
+}
+
+/**
+ * What a confirmation of an environment variable is good for (#1560): this
+ * name with this value, in this scope — so a confirmation for one workspace
+ * cannot be spent on every workspace, nor on another value.
+ *
+ * @param {string} name
+ * @param {string} value
+ * @param {string|null} [root]  null: every workspace
+ */
+function environmentVariableSubject(name, value, root = null) {
+  return `${root || '*'}\n${name}\n${value}`;
 }
 
 /** @param {string[]} hosts */
@@ -185,6 +200,7 @@ module.exports = {
   permissionRuleSubject,
   removedPatternsSubject,
   programAllowanceSubject,
+  environmentVariableSubject,
   globalHostsSubject,
   readFoldersSubject,
   createConfirmationReceipts,

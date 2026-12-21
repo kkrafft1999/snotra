@@ -104,6 +104,21 @@ test('a global and a workspace allowance add their variables up, the workspace\'
   assert.equal(combinationTooLarge(three('S_'), three('S_')), false, 'the same three are still three');
 });
 
+test('the sandbox runtime\'s SRT_ names are refused for a variable and a credential (#1560)', () => {
+  for (const name of ['SRT_SSH_PROXY_COMMAND', 'srt_debug', 'SRT_ENCODED_CMD']) {
+    assert.equal(variableNameProblem(name), CREDENTIAL_NAME_PROBLEMS.RESERVED, name);
+    assert.equal(credentialNameProblem(name), CREDENTIAL_NAME_PROBLEMS.RESERVED, name);
+  }
+  // A name that only starts with the letters is not the runtime's.
+  assert.equal(variableNameProblem('SRTX'), null);
+});
+
+test('a single program\'s allowance keeps the code-loading names the workspace refuses (#1554 unchanged)', () => {
+  for (const name of ['PYTHONPATH', 'PYTHONPYCACHEPREFIX', 'GIT_SSH_COMMAND', 'XDG_DATA_HOME', 'NPM_CONFIG_GIT', 'GH_PAGER']) {
+    assert.equal(variableNameProblem(name), null, name);
+  }
+});
+
 // ── A run ───────────────────────────────────────────────────────────────────
 
 test('./ is the open folder, and nothing climbs out of it', () => {
@@ -132,6 +147,24 @@ test('without an open folder a ./ value has nothing to stand on and is left out'
   const { env, dropped } = resolveAllowanceVariables(path.posix, { variables: [{ name: 'TMPDIR', value: './tmp' }] });
   assert.deepEqual(env, {});
   assert.deepEqual(dropped, ['TMPDIR']);
+});
+
+test('a dropped variable keeps its name: a later entry of that name does not stand in for it (#1560)', () => {
+  // The allowance's ./ value has no folder to stand on; the workspace's value
+  // of the same name must not slip in behind it — the card names only the
+  // allowance's.
+  const noFolder = resolveAllowanceVariables(path.posix, {
+    variables: [{ name: 'TMPDIR', value: './tmp' }, { name: 'TMPDIR', value: '/elsewhere' }, { name: 'LANG', value: 'C' }],
+  });
+  assert.deepEqual(noFolder.env, { LANG: 'C' });
+  assert.deepEqual(noFolder.dropped, ['TMPDIR']);
+  const climbing = resolveAllowanceVariables(path.posix, {
+    variables: [{ name: 'CACHE_DIR', value: './../out' }, { name: 'CACHE_DIR', value: './cache' }],
+    workspaceRoot: '/w/project',
+  });
+  assert.deepEqual(climbing.env, {});
+  assert.deepEqual(climbing.folders, []);
+  assert.deepEqual(climbing.dropped, ['CACHE_DIR']);
 });
 
 test('a directory is made only where the run may write, and only for a name that means a directory', () => {

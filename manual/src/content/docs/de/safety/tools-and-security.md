@@ -41,6 +41,34 @@ Jedes eingeschaltete Tool schickt seine Beschreibung mit jeder Anfrage mit, ob d
 
 Weicht der offene Arbeitsraum ab, sagt die Zeile des Tools das unter seinem Schalter — etwa *Hier aus in gartenplaner* oder *Nur hier in gartenplaner*. Der Schalter selbst zeigt weiter die Grundausstattung.
 
+## Umgebungsvariablen für jeden Lauf setzen
+
+[seit 1.41] Manche Projekte brauchen in jedem Befehl eine Variable – ein `LANG`, ein `GOFLAGS`, das `CACHE_DIR` eines Builds. Vor den Befehl geschrieben – `LANG=C make test` – macht sie die Zeile zu mehr als dem Programm, und ein [Programm mit mehr Spielraum](../sandbox/#einem-programm-mehr-spielraum-geben) verliert seine Freigabe. Setz sie stattdessen einmal, dann startet jeder Lauf von `shell_execute` und `run_python` damit.
+
+- **Für einen Arbeitsraum:** auf seiner [Raumseite](../../workspace/workspace-page/#umgebungsvariablen-für-diesen-arbeitsraum-setzen), unter *Werkzeuge › Umgebungsvariablen*.
+- **Für alle Räume:** in *Einstellungen › Tools › Sicherheit* wählst du *Alle Räume* und klickst unter *Umgebungsvariablen* auf *Variable hinzufügen …*. Gib Name und Wert ein und klick auf *Speichern*; das Betriebssystem lässt dich bestätigen.
+
+Wählst du auf dieser Seite einen einzelnen Arbeitsraum, stehen dort auch seine eigenen Variablen, nur zum Lesen, mit der Zeile *Gesetzt auf der Seite des Arbeitsraums …*.
+
+Was ein Lauf bekommt, wenn derselbe Name an mehreren Stellen gesetzt ist:
+
+1. eine [eigene Variable der Freigabe eines Programms](../sandbox/#ein-programm-auf-einen-pfad-lenken) oder ihre Zugangsdaten, für Läufe dieses Programms;
+2. der eigene Wert des Arbeitsraums;
+3. der Wert für alle Räume.
+
+Ein Wert, der mit `./` beginnt, meint den Projektordner, und ein Ordner, den er nennt, wird vor dem Lauf angelegt – wie bei einer Freigabe. Nichts wird ersetzt: `$HOME` bleibt, wie es dasteht. Die Werte sind nicht geheim – sie stehen in den Einstellungen, auf der Raumseite und auf jeder Freigabekarte unter *Umgebung*. Ein Lauf nimmt sie für den Ordner, in dem er gestartet wurde; öffnest du einen anderen Ordner, während er wartet oder läuft, ändert das nichts daran.
+
+Namen, die entscheiden, wie ein Programm startet – `PATH`, `HOME`, die Proxy-Einstellungen, `LD_…`, `DYLD_…` –, werden abgelehnt, wie bei einer Freigabe. Ebenso Namen, die Programme Code von dort laden lassen, wohin sie zeigen, oder ein Programm starten lassen, das sie nennen: Hier gesetzt, würden sie jedes Programm mit mehr Spielraum erreichen, samt seinem Token. Das betrifft `NODE_OPTIONS`, `EDITOR`, `PAGER` und `GH_PAGER`, dazu vier ganze Familien, in denen nur ein paar harmlose Namen offen bleiben:
+
+| Familie | Weiter erlaubt |
+| --- | --- |
+| `PYTHON…` | `PYTHONUNBUFFERED`, `PYTHONIOENCODING`, `PYTHONUTF8`, `PYTHONDONTWRITEBYTECODE`, `PYTHONHASHSEED` |
+| `npm_config_…` | `npm_config_cache`, `npm_config_loglevel`, `npm_config_fund`, `npm_config_update_notifier` |
+| `XDG_…` | `XDG_CACHE_HOME` |
+| `GIT_…` | `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_AUTHOR_DATE`, dieselben drei für `GIT_COMMITTER_…`, `GIT_TERMINAL_PROMPT`, `GIT_OPTIONAL_LOCKS` |
+
+Setz eine solche Variable stattdessen an der Freigabe des einen Programms.
+
 ## Etwas sperren
 
 1. Klapp die Zeile auf, zum Beispiel *Ändern*, und klick auf *Sperre anlegen…*. Das Formular öffnet sich an Ort und Stelle, mit der Risikoklasse schon ausgewählt.
@@ -69,4 +97,6 @@ Die Zeile *Sensible Daten lesen* listet die eingebauten Muster — `.env*`, `*.p
 
 - **Die Seite sagt *Kein Arbeitsraum offen*.** Sie zeigt dann, was in jedem Ordner gilt, bis du einen öffnest. Regeln für *Dieser Arbeitsraum* brauchen einen geöffneten Ordner.
 - **Eine Zeile steht auf *Aus*.** Kein Tool dieser Art ist eingeschaltet, oder eine Sperre erfasst jeden Pfad.
+- **Eine Variable, die du gesetzt hast, kommt bei einem Programm nicht an.** Eine Programmfreigabe setzt denselben Namen selbst und geht für dieses Programm vor, oder der Lauf wurde in einem anderen Arbeitsraum gestartet. Die Freigabekarte zeigt, womit der Lauf startet.
+- **Der Dialog lehnt einen Variablennamen ab.** Er entscheidet, wie ein Programm startet, oder lässt es Code laden – siehe [Umgebungsvariablen für jeden Lauf setzen](#umgebungsvariablen-für-jeden-lauf-setzen).
 - **Die Seite meldet, die Berechtigungsdatei sei beschädigt oder verändert.** Snotra läuft dann in *Intelligent*, oder in *Immer fragen*, wenn das eingestellt war; Erlaubnisse werden verworfen, Sperren bleiben in Kraft. Richte ein, was du brauchst, neu ein.

@@ -131,7 +131,13 @@ const RESERVED_ALLOWANCE_NAMES = new Set([
   'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'FTP_PROXY', 'GRPC_PROXY',
   'SSH_AUTH_SOCK',
 ]);
-const RESERVED_CREDENTIAL_PREFIXES = ['DYLD_', 'LD_', 'SNOTRA_'];
+/**
+ * Prefixes no allowance and no environment variable may carry: the dynamic
+ * loaders' own, Snotra's, and the sandbox runtime's — `SRT_…` steers the
+ * runtime itself, and its macOS `GIT_SSH_COMMAND` evaluates
+ * `$SRT_SSH_PROXY_COMMAND`.
+ */
+const RESERVED_CREDENTIAL_PREFIXES = ['DYLD_', 'LD_', 'SNOTRA_', 'SRT_'];
 
 /**
  * What the sandbox sets for every run and a plain variable may point

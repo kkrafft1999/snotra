@@ -58,6 +58,7 @@ function globalOf(overview) {
     programs: Array.isArray(overview?.global?.programs) ? overview.global.programs : [],
     hosts: Array.isArray(overview?.global?.hosts) ? overview.global.hosts : [],
     readFolders: Array.isArray(overview?.global?.readFolders) ? overview.global.readFolders : [],
+    environment: Array.isArray(overview?.global?.environment) ? overview.global.environment : [],
   };
 }
 
@@ -229,6 +230,10 @@ export function describeWorkspaceDetail(overview, root, { autoLabel = '' } = {})
     // Read folders outside the open folder (#1461).
     readFolders: Array.isArray(ws.readFolders) ? ws.readFolders : [],
     inheritedReadFolders: global.readFolders,
+    // Environment variables (#1560): the workspace's own, set on its page,
+    // and those for every workspace; shown here, not changed here.
+    environment: Array.isArray(ws.environment) ? ws.environment : [],
+    inheritedEnvironment: global.environment,
     // Only for the open workspace: the chats that hold them run there.
     sessionGrants: ws.open && Array.isArray(overview?.sessionGrants) ? overview.sessionGrants : null,
   };
@@ -261,6 +266,7 @@ export function describeGlobalDetail(overview) {
     programs: global.programs,
     hosts: global.hosts,
     readFolders: global.readFolders,
+    environment: global.environment,
     system: describeSystemLine(overview),
   };
 }

@@ -405,6 +405,12 @@ const {
   parseDomainInput,
   isNarrowing,
 } = require('./program-allowances');
+// Environment variables per workspace and for every workspace (#1560).
+const {
+  ENVIRONMENT_LIMITS,
+  ENVIRONMENT_NAME_PROBLEMS,
+  environmentNameProblem,
+} = require('./workspace-environment');
 
 const { createMessage, isMessage } = require('./message');
 const {
@@ -790,6 +796,9 @@ module.exports = {
   grantsSomething,
   parseDomainInput,
   isNarrowing,
+  ENVIRONMENT_LIMITS,
+  ENVIRONMENT_NAME_PROBLEMS,
+  environmentNameProblem,
   NOTICE_KINDS,
   BACKGROUND_ERROR_NOTICE_ID,
   NOTICE_STORES,

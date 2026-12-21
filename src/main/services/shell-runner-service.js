@@ -44,7 +44,8 @@ const { planSpawn } = require('./sandboxed-spawn');
 const { createMessage } = require('../../shared/contracts/message');
 const { expandSecrets } = require('./own-secrets');
 const { lockedConfigDirs } = require('../../shared/contracts/program-allowances');
-const { resolveAllowanceVariables } = require('../../shared/runtime/allowance-variables');
+const { resolveAllowanceVariables, runVariables } = require('../../shared/runtime/allowance-variables');
+const { makeVariableFolders } = require('./variable-folders');
 const { redactOwnSecrets } = require('../../shared/runtime/sensitive-content');
 
 /** @typedef {import('./sandboxed-spawn').SandboxForSpawn} SandboxForSpawn */
@@ -388,6 +389,8 @@ function createShellRunnerService({
     // Asks the user about a connection while the command waits (#792).
     onSandboxNetworkAsk = null,
     sandboxDisabled = false,
+    // The workspace's environment variables (#1560), from the approved plan.
+    environment = [],
     abortSignal,
   } = {}) {
     // Read once: `detected` is replaced as a whole by a later detection.
@@ -422,24 +425,26 @@ function createShellRunnerService({
       }
     }
     const removeRunTmp = () => (runTmp && fs ? fs.rm(runTmp, { recursive: true, force: true }).catch(() => {}) : undefined);
-    // The allowance's plain variables (#1554): `./…` against the open folder,
-    // and a directory the run may write in exists before it starts — a
-    // `TMPDIR` that is not there is worse than none.
+    // The allowance's plain variables (#1554) over the workspace's (#1560):
+    // `./…` against the open folder, and a directory the run may write in
+    // exists before it starts — a `TMPDIR` that is not there is worse than none.
     const variables = path
       ? resolveAllowanceVariables(path, {
-        variables: Array.isArray(programAllowance?.variables) ? programAllowance.variables : [],
+        variables: runVariables({
+          allowanceVariables: Array.isArray(programAllowance?.variables) ? programAllowance.variables : [],
+          credentials: Array.isArray(programAllowance?.credentials) ? programAllowance.credentials : [],
+          environment,
+        }),
         workspaceRoot: typeof workspaceRoot === 'string' ? workspaceRoot : '',
         writePaths: Array.isArray(programAllowance?.writePaths) ? programAllowance.writePaths : [],
       })
       : { env: {}, folders: [], dropped: [] };
-    for (const folder of variables.folders) {
-      try {
-        await fs?.mkdir(folder, { recursive: true });
-      } catch {
-        // Unmade, the variable still points there: the program says what it
-        // could not do, and the sandbox says whether it was refused.
-      }
-    }
+    // Made in main, so only where the real path stays inside the project
+    // folder or a write folder — not through a symlink the model laid.
+    await makeVariableFolders({ fs, path }, variables.folders, [
+      typeof workspaceRoot === 'string' ? workspaceRoot : '',
+      ...(Array.isArray(programAllowance?.writePaths) ? programAllowance.writePaths : []),
+    ]);
     // Every form of the run's credential values (#1262), to mask its output.
     /** @type {string[]} */
     let secrets = [];

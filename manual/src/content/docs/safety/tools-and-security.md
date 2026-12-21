@@ -41,6 +41,34 @@ Every tool that is on sends its description with each request, whether the model
 
 Where the open workspace differs, the tool's row says so under its switch — *Off here in garden-planner*, say, or *Only here in garden-planner*. The switch itself still shows the base kit.
 
+## Set environment variables for every run
+
+[since 1.41] Some projects need a variable in every command — a `LANG`, a `GOFLAGS`, a build's `CACHE_DIR`. Written in front of the command — `LANG=C make test` — it makes the line more than the program, and a [program with more room](../sandbox/#give-one-program-more-room) loses its allowance. Set it once instead, and every `shell_execute` and `run_python` run starts with it.
+
+- **For one workspace:** on its [workspace page](../../workspace/workspace-page/#set-environment-variables-for-this-workspace), under *Tools › Environment variables*.
+- **For all workspaces:** in *Settings › Tools › Security*, choose *All workspaces* and click *Add variable…* under *Environment variables*. Type the name and the value and click *Save*; the operating system asks you to confirm it.
+
+When you choose a single workspace on that page, its own variables are listed there too, read-only, with the line *Set on the workspace page of …*.
+
+What a run gets, when the same name is set in more than one place:
+
+1. a [program allowance's own variable](../sandbox/#point-a-program-at-a-path) or credential, for runs of that program;
+2. the workspace's own value;
+3. the value for all workspaces.
+
+A value that starts with `./` means the project folder, and a folder it names is created before the run, as on an allowance. Nothing is expanded: `$HOME` stays as written. The values are not secret — they show in the settings, on the workspace page and on every approval card under *Environment*. A run picks them up for the folder it was started in; opening another folder while it waits or runs does not change them.
+
+Names that decide how a program starts — `PATH`, `HOME`, the proxy settings, `LD_…`, `DYLD_…` — are refused, as on an allowance. So are names that make programs load code from where they point, or run a program they name: set here, they would reach every program with more room, with its token. That covers `NODE_OPTIONS`, `EDITOR`, `PAGER` and `GH_PAGER`, and four whole families with a few harmless names left open:
+
+| Family | Still allowed |
+| --- | --- |
+| `PYTHON…` | `PYTHONUNBUFFERED`, `PYTHONIOENCODING`, `PYTHONUTF8`, `PYTHONDONTWRITEBYTECODE`, `PYTHONHASHSEED` |
+| `npm_config_…` | `npm_config_cache`, `npm_config_loglevel`, `npm_config_fund`, `npm_config_update_notifier` |
+| `XDG_…` | `XDG_CACHE_HOME` |
+| `GIT_…` | `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_AUTHOR_DATE`, the same three for `GIT_COMMITTER_…`, `GIT_TERMINAL_PROMPT`, `GIT_OPTIONAL_LOCKS` |
+
+Put such a variable on the one program's allowance instead.
+
 ## Block something
 
 1. Open the row, for example *Change*, and click *Add a block…*. The form opens in place, with the risk class already chosen.
@@ -69,4 +97,6 @@ The row *Read sensitive data* lists the built-in patterns — `.env*`, `*.pem`, 
 
 - **The page says *No workspace open*.** It shows what applies in every folder until you open one. Rules for *This workspace* need an open folder.
 - **A row says *Off*.** No tool of that kind is switched on, or a block covers every path.
+- **A variable you set does not reach a program.** A program allowance sets the same name itself and wins for that program, or the run was started in another workspace. The approval card lists what the run starts with.
+- **The dialog refuses a variable name.** It decides how a program starts or makes it load code — see [Set environment variables for every run](#set-environment-variables-for-every-run).
 - **The page says the permissions file was damaged or altered.** Snotra then runs in *Smart*, or in *Always ask* if that was set; allowances are discarded, blocks stay in force. Set up what you need again.

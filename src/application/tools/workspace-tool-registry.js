@@ -1,6 +1,7 @@
 const { checkShellCommand } = require('../../shared/runtime/shell-command-guard');
 const { resolveNetworkDomains, resolveRunDomains } = require('../../shared/runtime/sandbox-domains');
 const { SANDBOX_REASONS } = require('../../shared/contracts/sandbox-reasons');
+const { normalizeRunEnvironment } = require('../../shared/contracts/workspace-environment');
 const { LIST_DIRECTORY_MAX_ENTRIES } = require('../../shared/contracts/list-directory');
 const { formatSkillPath } = require('../../shared/runtime/skill-path');
 const { LOAD_SKILL_TOOL, MAX_SKILL_BODY_CHARS } = require('../../shared/contracts/skills');
@@ -935,6 +936,19 @@ function describeIsolationForModel(isolation, sandboxPlan = null, credentials = 
  */
 function sandboxDisabledByPlan(plan) {
   return plan?.sandbox?.disabled === true;
+}
+
+/**
+ * The environment variables a run starts with (#1560): only from the
+ * approved plan, which read them for the folder the call was planned in —
+ * never from the store at run time, where a folder switch could have put
+ * another workspace's.
+ *
+ * @param {{ sandbox?: { environment?: unknown } } | null | undefined} plan
+ * @returns {Array<{ name: string, value: string }>}
+ */
+function environmentOfPlan(plan) {
+  return normalizeRunEnvironment(plan?.sandbox?.environment).map(({ name, value }) => ({ name, value }));
 }
 
 /**
@@ -1944,6 +1958,8 @@ function createWorkspaceToolRegistry({
           workspaceRoot: workspaceRoot || undefined,
           networkDomains: resolveNetworkDomains(TOOL_EXECUTION_KINDS.PYTHON, args),
           sandboxDisabled: sandboxDisabledByPlan(plan),
+          // The workspace's environment variables (#1560), as the card showed them.
+          environment: environmentOfPlan(plan),
           sandboxGrants: sandboxGrants || null,
           onSandboxNetworkAsk: onSandboxNetworkAsk || null,
           abortSignal,
@@ -2012,7 +2028,7 @@ function createWorkspaceToolRegistry({
         + 'get their registry automatically. Programs the user has given an allowance in Settings '
         + '(Program allowances) get its domains, folders, token (such as GH_TOKEN for gh) and environment variables (such as TMPDIR) '
         + 'by themselves, but only when the command runs the program on its own: no chaining, pipes, $ or a VAR=value in front — '
-        + 'a variable the program needs belongs on its allowance, which the user sets. Its output may be redirected at the end '
+        + 'a variable the program needs belongs on its allowance or in the workspace\'s environment variables, both set by the user. Its output may be redirected at the end '
         + 'of the line into a file of the project folder (> out.json, 2> out.err, 2>&1), which keeps a '
         + 'large output out of the conversation; read or process the file afterwards. A helper script with an allowance '
         + '(such as a skill script that starts several of those programs) gets it the same way, run as '
@@ -2098,6 +2114,8 @@ function createWorkspaceToolRegistry({
             }
             : null,
           sandboxDisabled: sandboxDisabledByPlan(plan),
+          // The workspace's environment variables (#1560), as the card showed them.
+          environment: environmentOfPlan(plan),
           sandboxGrants: sandboxGrants || null,
           onSandboxNetworkAsk: onSandboxNetworkAsk || null,
           abortSignal,
