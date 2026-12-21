@@ -17,6 +17,26 @@ const MODE_KEYS = Object.freeze({
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
+/** What a program's allowance gives beyond the one host its label names. */
+function programDetail(program, homeDir) {
+  const hosts = list(program.domains);
+  const paths = (value) => list(value).map((folder) => tildePath(folder, homeDir)).join(', ');
+  const parts = [];
+  if (hosts.length > 1) parts.push(t('workspaceMove.program.hosts', { names: hosts.join(', ') }));
+  if (list(program.writePaths).length > 0) parts.push(t('workspaceMove.program.write', { names: paths(program.writePaths) }));
+  if (list(program.readPaths).length > 0) parts.push(t('workspaceMove.program.read', { names: paths(program.readPaths) }));
+  if (list(program.credentials).length > 0) parts.push(t('workspaceMove.program.credentials', { names: program.credentials.map((entry) => entry.name).join(', ') }));
+  if (list(program.variables).length > 0) parts.push(t('workspaceMove.program.variables', { names: program.variables.map((entry) => `${entry.name}=${entry.value}`).join(', ') }));
+  if (program.trustd === true) parts.push(t('workspaceMove.program.trustd'));
+  return parts.join(' ');
+}
+
+/** An allow rule in a few words: the command with its hosts, or what it opens. */
+function ruleWords(rule) {
+  if (rule.command) return list(rule.networkDomains).length > 0 ? `${rule.command} → ${rule.networkDomains.join(', ')}` : rule.command;
+  return `${rule.tool || rule.riskClass} ${rule.pathPattern}`;
+}
+
 /** The workspace's own tools, servers, skills and settings, in one line of names. */
 function itemsRow(items) {
   const on = [...list(items?.tools?.on), ...list(items?.mcpServers?.on), ...list(items?.skills?.on), ...list(items?.folderSkills)];
@@ -50,7 +70,7 @@ export function describeMove(offer, { homeDir = '' } = {}) {
         ? segmentsOf('setupList.dialog.you.program', { name })
         : segmentsOf(hosts.length === 1 ? 'setupList.dialog.grant.program.one' : 'setupList.dialog.grant.program.other',
           { name, host: hosts[0] }, { count: hosts.length }),
-      detail: hosts.length > 1 ? hosts.join(', ') : '',
+      detail: programDetail(program, homeDir),
       title: program.path,
     });
   }
@@ -71,12 +91,15 @@ export function describeMove(offer, { homeDir = '' } = {}) {
     along.push({
       icon: 'list',
       label: [{ text: tPlural('workspaceMove.row.rules', rules) }],
-      detail: t('workspaceMove.row.rulesDetail', { allow: policy.allowRules || 0, deny: policy.denyRules || 0 }),
+      detail: [
+        t('workspaceMove.row.rulesDetail', { allow: policy.allowRules || 0, deny: policy.denyRules || 0 }),
+        ...(list(policy.allowed).length > 0 ? [t('workspaceMove.row.allowed', { rules: policy.allowed.map(ruleWords).join(' · ') })] : []),
+      ].join('. '),
     });
   }
   const variables = list(policy.variables);
   if (variables.length > 0) {
-    along.push({ icon: 'variable', label: [{ text: t('setupList.dialog.refused.environment.title') }], detail: variables.join(', ') });
+    along.push({ icon: 'variable', label: [{ text: t('setupList.dialog.refused.environment.title') }], detail: variables.map((entry) => `${entry.name}=${entry.value}`).join(', ') });
   }
   const items = itemsRow(offer?.summary?.items);
   if (items) along.push(items);

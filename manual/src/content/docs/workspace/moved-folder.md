@@ -40,6 +40,6 @@ The id is a line in a file, and a file is copied with its folder. A copy, a coll
 
 ## If it doesn't work
 
-- **Snotra offers nothing.** The old folder may still be there — then the new one is a copy, and starts without grants. Or the folder has no setup list, or you never answered it at the old place: use *Find…*.
+- **Snotra offers nothing.** The old folder may still be there — then the new one is a copy, and starts without grants. Or it was on a drive that is not connected, so Snotra cannot tell. Or the folder has no setup list, or you never answered it at the old place: use *Find…*.
 - **The dialog says the folder carries a different id.** You chose a folder with a setup list of another workspace. Check that it is the right one before you carry anything over.
 - **The old entry is no longer in the list.** The list keeps the ten folders you opened last. Set the folder up again on its [workspace page](../workspace-page/).

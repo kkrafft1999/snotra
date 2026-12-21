@@ -24,9 +24,9 @@ function offer(patch = {}, summary = {}) {
     summary: {
       policy: {
         hosts: ['gitlab.example.com'],
-        programs: [{ path: '/opt/homebrew/bin/glab', domains: ['gitlab.example.com'] }],
+        programs: [{ path: '/opt/homebrew/bin/glab', domains: ['gitlab.example.com'], writePaths: ['/Users/u/out'], readPaths: [], trustd: false, credentials: [{ name: 'TOK' }], variables: [] }],
         folders: [{ path: '/Users/u/shared', write: false, file: false }],
-        sandboxOff: true, mode: 'ask-all', allowRules: 1, denyRules: 2, variables: ['TZ'], setupListId: 'ws_1',
+        sandboxOff: true, mode: 'ask-all', allowRules: 1, allowed: [{ tool: 'shell_execute', command: 'make', networkDomains: ['b.example'] }], denyRules: 2, variables: [{ name: 'TZ', value: 'UTC' }], setupListId: 'ws_1',
       },
       items: {
         tools: { on: [], off: ['web_search'] }, mcpServers: { on: ['GitLab'], off: [] }, skills: { on: ['docx'], off: [] },
@@ -89,6 +89,8 @@ test('a moved workspace names everything that comes along and asks', async (t) =
     'Its own tools, skills and settings',
     '12 chats',
   ]);
+  const details = texts('.setup-list-row__why').join('\n');
+  for (const named of ['Writes in ~/out.', 'Gets your keys TOK.', 'make → b.example', 'TZ=UTC']) assert.equal(details.includes(named), true, named);
   assert.match(texts('.setup-list-dialog__note')[0], /copy of a folder carries the same id/);
   assert.equal(moves.length, 0, 'nothing moves by showing it');
 

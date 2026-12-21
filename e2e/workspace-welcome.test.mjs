@@ -1,6 +1,7 @@
 // The welcome of a new workspace in the running app (#1585): a folder opened
 // for the first time shows it instead of its README, with suggestions from
-// what lies in it; taking one over switches it on for this folder only,
+// what lies in it; taking one over switches it on for this folder only, and
+// *Set up like…* copies what another folder has of its own.
 // *Just start* goes on to the README, and it does not come back by itself —
 // but from the workspace page.
 
@@ -55,6 +56,8 @@ test('new workspace: welcomed once with suggestions, then the README', { timeout
   await mkdir(skill, { recursive: true });
   await writeFile(path.join(skill, 'SKILL.md'), '---\nname: docx\ndescription: Read and write Word files.\n---\nText\n', 'utf8');
   await call(page, 'reloadSkills');
+  const own = await call(page, 'setWorkspaceScope', { root: known, kind: 'tools', names: ['web_search'], scope: 'offHere' });
+  assert.equal(own.ok, true, JSON.stringify(own.error));
 
   await openFolder(snotra, fresh);
   await poll(() => visible(page, 'workspace-welcome'), { what: 'the welcome' });
@@ -62,11 +65,27 @@ test('new workspace: welcomed once with suggestions, then the README', { timeout
   assert.equal(await visible(page, 'file-preview'), false, 'in place of the README');
   assert.deepEqual(await texts(page, '.ws-welcome .setup-list-row__name'), ['Switch on the skill docx here']);
 
+  // The column hidden and shown again still has the welcome, not the README.
+  await page.click('#btn-toggle-content-pane');
+  await page.click('#btn-toggle-content-pane');
+  await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 300); }));
+  assert.equal(await visible(page, 'workspace-welcome'), true);
+
   await page.click('.ws-welcome__take');
   await poll(async () => (await texts(page, '.ws-welcome__status')).join('').includes('docx'), { what: 'taken over' });
   const config = await call(page, 'getChatConfiguration', { invokedSkills: [], scope: 'workspace' });
   const docx = config.skills.find((entry) => entry.name === 'docx');
   assert.deepEqual([docx.state, docx.scope], ['on', 'here']);
+
+  // The folder from before has an item of its own: this one can be set up like it.
+  assert.equal(await page.evaluate(() => Boolean(document.querySelector('.ws-welcome__like'))), true);
+  await page.click('.ws-welcome__look');
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('.set-up-like-dialog__take'))), { what: 'Set up like…' });
+  assert.deepEqual(await texts(page, '.set-up-like-dialog h2'), ['Set up proposal like known?']);
+  await page.click('.set-up-like-dialog__take');
+  await poll(async () => (await texts(page, '.ws-welcome__status')).join('').includes('from known'), { what: 'copied' });
+  const copied = await call(page, 'getChatConfiguration', { invokedSkills: [], scope: 'workspace' });
+  assert.equal(copied.tools.find((tool) => tool.name === 'web_search').scope, 'offHere');
 
   await page.click('.ws-welcome__start');
   await poll(() => visible(page, 'file-preview'), { what: 'the README after Just start' });

@@ -468,7 +468,7 @@ test('Find… on a folder that has gone opens the found one, and says which it w
   const { items, open, key, activated, dialogs, menu } = await setup(t, {
     gone: [WINDOWS],
     chosenFolder: POSIX,
-    onFolderFound: (missing) => found.push([missing, activated.length]),
+    onFolderFound: (missing, folder) => found.push([missing, folder, activated.length]),
   });
   await open();
   await flush();
@@ -479,6 +479,6 @@ test('Find… on a folder that has gone opens the found one, and says which it w
   for (let i = 0; i < 6; i += 1) await flush();
   assert.equal(menu.classList.contains('hidden'), true);
   assert.deepEqual(dialogs, [`findFolder ${WINDOWS}`]);
-  assert.deepEqual(found, [[WINDOWS, 0]], 'told before the found folder opens');
+  assert.deepEqual(found, [[WINDOWS, POSIX, 0]], 'told before the found folder opens');
   assert.deepEqual(activated, [POSIX]);
 });

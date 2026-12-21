@@ -40,6 +40,6 @@ Die ID ist eine Zeile in einer Datei, und eine Datei wird mit ihrem Ordner kopie
 
 ## Wenn es nicht klappt
 
-- **Snotra bietet nichts an.** Vielleicht ist der alte Ordner noch da — dann ist der neue eine Kopie und beginnt ohne Freigaben. Oder der Ordner hat keine Einrichtungsliste, oder du hast sie am alten Ort nie beantwortet: Nimm *Suchen …*.
+- **Snotra bietet nichts an.** Vielleicht ist der alte Ordner noch da — dann ist der neue eine Kopie und beginnt ohne Freigaben. Oder er lag auf einem Laufwerk, das nicht verbunden ist, und Snotra kann es nicht wissen. Oder der Ordner hat keine Einrichtungsliste, oder du hast sie am alten Ort nie beantwortet: Nimm *Suchen …*.
 - **Der Dialog sagt, der Ordner trage eine andere ID.** Du hast einen Ordner mit der Einrichtungsliste eines anderen Arbeitsraums gewählt. Prüf, ob es der richtige ist, bevor du etwas mitnimmst.
 - **Der alte Eintrag steht nicht mehr in der Liste.** Sie zeigt die zehn zuletzt geöffneten Ordner. Richte den Ordner auf seiner [Raumseite](../workspace-page/) neu ein.

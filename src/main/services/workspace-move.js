@@ -41,7 +41,7 @@ const {
   normalizeWorkspaceScopes,
 } = require('../../shared/contracts/workspace-scopes');
 const { CONFIRMATION_ACTIONS, moveWorkspaceSubject } = require('../../application/permissions/user-confirmation');
-const { workspaceHoldings, holdsAnything, loosens } = require('./tool-policy-workspace-move');
+const { workspaceHoldings, movedHoldings, holdsAnything, loosens } = require('./tool-policy-workspace-move');
 const { moveWorkspaceDialog } = require('./tool-permission-dialogs');
 
 /**
@@ -96,11 +96,13 @@ function mergeLists(kept, moved) {
  * @param {{ read: (root: string) => Promise<import('./workspace-setup-list-files').SetupListFile> }} deps.files
  * @param {{ read: () => Promise<any>, moveWorkspace: Function }} deps.toolPolicyStore
  * @param {import('../ports/ui-prefs-store-port').UiPrefsStorePort} deps.uiPrefsStore
- * @param {{ count: (root: string) => Promise<number>, moveAll: (from: string) => Promise<{ count?: number }> }} deps.chats
+ * @param {{ count: (root: string) => Promise<number>, moveAll: (from: string, to: string) => Promise<{ count?: number }> }} deps.chats
  * @param {{ entries: () => Promise<Array<{ path: string, missing: boolean }>>, remove: (path: string) => Promise<unknown> }} deps.folderHistory
  * @param {(root: string) => Promise<boolean>} deps.folderExists  false only when it is certainly gone
+ * @param {(root: string) => Promise<boolean>} [deps.volumePresent]  whether the drive the folder was on is there
  * @param {() => string|null} deps.getActiveWorkspaceRoot
  * @param {(request: unknown) => Promise<any>} deps.setWorkspaceScope
+ * @param {(root: string) => void} [deps.followWorkspaceItems]  servers and the interpreter follow the moved items
  * @param {() => Promise<string[]>} [deps.listPhoneWorkspaces]  folders open to the paired phone
  * @param {(root: string) => Promise<any>} [deps.describeConfiguration]  names the MCP servers
  * @param {(action: string, subject: string, prompt: any) => Promise<object|null>} deps.confirmLoosening
@@ -117,8 +119,10 @@ function createWorkspaceMove({
   chats,
   folderHistory,
   folderExists,
+  volumePresent = async () => true,
   getActiveWorkspaceRoot,
   setWorkspaceScope,
+  followWorkspaceItems = () => {},
   listPhoneWorkspaces = async () => [],
   describeConfiguration = async () => null,
   confirmLoosening,
@@ -266,6 +270,9 @@ function createWorkspaceMove({
     for (const [from] of candidates) {
       // A folder with the same id that is still there is a copy, not a move.
       if (await folderExists(from)) continue;
+      // On a drive that is not connected it may well still be: nothing is
+      // offered then. The user can say so with *Find…*.
+      if (!(await volumePresent(from))) continue;
       const summary = await summarize(from);
       return {
         ...createSettingsOk(),
@@ -346,6 +353,9 @@ function createWorkspaceMove({
           const k = /** @type {'tools'|'mcpServers'|'skills'} */ (kind);
           if (!moved[k]) continue;
           const lists = mergeLists(kept[k], moved[k]);
+          // Until it is confirmed here, a tool this folder left out stays out:
+          // without either entry it would follow the switch of every workspace.
+          if (k === 'tools') lists.off = [...new Set([...lists.off, ...names(kept.tools?.off).filter((name) => execution.includes(name))])];
           if (k === 'tools') lists.on = lists.on.filter((name) => !execution.includes(name) || names(kept.tools?.on).includes(name));
           merged[k] = lists;
         }
@@ -394,8 +404,8 @@ function createWorkspaceMove({
       const t = createTranslator(getLocale());
       confirmation = await confirmLoosening(
         CONFIRMATION_ACTIONS.MOVE_WORKSPACE,
-        moveWorkspaceSubject(from, to),
-        moveWorkspaceDialog({ from, to, holdings: summary.policy }, t, homeDir),
+        moveWorkspaceSubject(from, to, summary.policy),
+        moveWorkspaceDialog({ from, to, holdings: movedHoldings(summary.policy, path, from, to) }, t, homeDir),
       );
       if (!confirmation) return createSettingsError(createMessage('workspaceMove.error.notConfirmed'), 'cancelled');
     }
@@ -404,6 +414,7 @@ function createWorkspaceMove({
 
     // The grants are over; what follows only rearranges what the user set up.
     const execution = await movePreferences(from, to);
+    followWorkspaceItems(to);
     /** @type {string[]} */
     const notConfirmed = [];
     if (execution.length > 0) {
@@ -419,7 +430,7 @@ function createWorkspaceMove({
     }
     let movedChats = 0;
     try {
-      movedChats = (await chats.moveAll(from))?.count || 0;
+      movedChats = (await chats.moveAll(from, to))?.count || 0;
     } catch {
       // The chats stay listed under the folder that is gone; the history can still move them.
       movedChats = 0;

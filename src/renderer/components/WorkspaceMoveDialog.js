@@ -89,7 +89,8 @@ export function initWorkspaceMovePrompt({ api, getRoot, getHomeDir = () => '', o
       let moved = false;
 
       function close() {
-        if (closed) return;
+        // While main is at work the outcome is waited for, and then said.
+        if (closed || busy) return;
         closed = true;
         if (!moved) later.add(keyOf(offer));
         modal.remove();

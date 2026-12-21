@@ -8,13 +8,16 @@
  *
  * The suggestions come from rules in main, not from the model. A tick grants
  * nothing here: main looks again, takes over only what it would suggest
- * itself, and asks the system's confirmation for a folder outside.
+ * itself, and asks the system's confirmation for a folder outside. *Set up
+ * like…* below them opens a dialog of its own.
  */
 
-import { onLocaleChange, t, tMessage } from '../i18n.js';
+import { onLocaleChange, t, tMessage, tPlural } from '../i18n.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
 import { dialogButton, el, segmented } from '../utils/dialog-parts.js';
+import { tildePath } from '../utils/program-allowance-view.js';
 import { describeSuggestion, describeThere, takeOverLabel } from '../utils/workspace-welcome-view.js';
+import { openSetUpLike } from './SetUpLikeDialog.js';
 import { workspaceIcon } from './WorkspacePage.js';
 
 /**
@@ -23,17 +26,21 @@ import { workspaceIcon } from './WorkspacePage.js';
  * @param {HTMLElement} deps.host  the element in the centre pane
  * @param {() => string|null} deps.getRoot
  * @param {() => string} [deps.getHomeDir]
- * @param {() => Promise<boolean>} deps.present  brings the pane up with `host` in it; false when an editor kept it
+ * @param {() => unknown} [deps.ticket]  the state of the pane before the folder was looked at
+ * @param {(since: unknown) => Promise<boolean>} deps.present  brings the pane up with `host` in it; false when an
+ *   editor kept it, or the pane showed something else since `since` (null: whatever it shows)
  * @param {() => void} deps.leave  *Just start*: the pane as it would have been without the welcome
  * @param {() => void} deps.openPage  the workspace page
  * @param {() => void} [deps.onTaken]  what shows items and grants reads again
  */
-export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => '', present, leave, openPage, onTaken = () => {} }) {
+export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => '', ticket = () => null, present, leave, openPage, onTaken = () => {} }) {
   /** What is on show: main's review, and what was taken over since. */
   let shown = null;
   /** Ticks the user changed, kept across a redraw. */
   let ticks = new Map();
   let taken = [];
+  /** The workspace picked in *Set up like…*, kept across a redraw. */
+  let likeRoot = '';
   let error = '';
   let busy = false;
 
@@ -47,13 +54,13 @@ export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => ''
     }
   }
 
-  async function show(answer) {
+  async function show(answer, since = null) {
     shown = answer;
     ticks = new Map();
     taken = [];
     error = '';
     render();
-    if (!(await present())) {
+    if (!(await present(since))) {
       shown = null;
       return false;
     }
@@ -64,8 +71,9 @@ export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => ''
   /** A folder was opened: shows the welcome when it is new. */
   async function showIfDue(root) {
     if (!root || typeof api?.reviewWorkspaceArrival !== 'function') return false;
+    const since = ticket();
     const answer = await review({ root, onlyDue: true });
-    return answer?.due === true ? show(answer) : false;
+    return answer?.due === true ? show(answer, since) : false;
   }
 
   /** From the workspace page: again, whatever the folder has by now. */
@@ -139,6 +147,7 @@ export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => ''
     if (primary) actions.append(primary);
     actions.append(start, dialogButton('btn-secondary', t('workspaceWelcome.page'), openPage));
     column.append(status, alert, actions);
+    if (shown.similar?.length > 0) column.append(likeLine(shown.similar));
     host.append(column);
 
     function updatePrimary() {
@@ -157,6 +166,50 @@ export function initWorkspaceWelcome({ api, host, getRoot, getHomeDir = () => ''
     node.setAttribute('aria-labelledby', heading.id);
     node.append(heading, content);
     return node;
+  }
+
+  /** *Set up like…*: another workspace to copy from, picked by name. */
+  function likeLine(similar) {
+    const line = el('div', 'ws-welcome__like');
+    const label = el('label', 'ws-welcome__like-label', t('workspaceLike.label'));
+    label.htmlFor = 'workspace-welcome-like';
+    const select = el('select', 'changes-select ws-welcome__select');
+    select.id = label.htmlFor;
+    for (const entry of similar) {
+      const twice = similar.some((other) => other !== entry && other.name === entry.name);
+      const option = el('option', '', twice ? `${entry.name} — ${tildePath(entry.root, getHomeDir())}` : entry.name);
+      option.value = entry.root;
+      select.append(option);
+    }
+    if (similar.some((entry) => entry.root === likeRoot)) select.value = likeRoot;
+    select.addEventListener('change', () => { likeRoot = select.value; });
+    const look = dialogButton('btn-secondary btn-small ws-welcome__look', t('workspaceLike.look'), () => {
+      setUpLike(select.value).catch((err) => console.warn('[welcome] could not be set up like another:', err?.message ?? err));
+    });
+    line.append(label, select, look, el('p', 'ws-welcome__like-note', t('workspaceLike.explain')));
+    return line;
+  }
+
+  async function setUpLike(from) {
+    const of = shown;
+    if (busy || !of) return;
+    busy = true;
+    let answer = null;
+    try {
+      answer = await openSetUpLike({ api, root: of.root, from, homeDir: getHomeDir() });
+    } finally {
+      busy = false;
+    }
+    if (!answer) return;
+    if (answer.ok) onTaken();
+    const fresh = await review({ root: of.root });
+    if (shown !== of) return;
+    if (!answer.ok) error = tMessage(answer.error) || t('setupList.dialog.failed');
+    else if (answer.taken > 0) taken = [...taken, tPlural('workspaceLike.taken', answer.taken, { like: answer.like })];
+    if (answer.ok) error = answer.failed?.length > 0 ? tPlural('workspaceLike.partly', answer.failed.length) : '';
+    if (fresh) shown = { ...fresh, due: of.due };
+    render();
+    host.querySelector(answer.ok ? '.ws-welcome__start' : '.ws-welcome__look')?.focus();
   }
 
   async function take(boxes) {

@@ -283,7 +283,11 @@ once:
 > (variant A of two mockups, the other a strip above the README), in place of
 > the README a folder opens with otherwise. *New* is a folder that was not in
 > the switcher's history, brings no setup list and has nothing kept for it.
-> The suggestions are ticked, except a folder outside.
+> The suggestions are ticked, except a folder outside. *Set up like…* opens a
+> dialog like the setup list's: what comes over is ticked, each allowance is
+> not, and one system confirmation covers what the user ticked. What loosens a
+> whole workspace — sandbox off, *Auto*, allow rules, variables — is not copied
+> and said so.
 
 **A folder with a setup list** — from a colleague, or after a `git pull` —
 opens the **acceptance dialog**, in four groups and in this order:

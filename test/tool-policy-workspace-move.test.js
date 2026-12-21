@@ -15,6 +15,7 @@ const {
   setupListSubject,
   moveWorkspaceSubject,
 } = require('../src/application/permissions/user-confirmation');
+const { workspaceHoldings } = require('../src/main/services/tool-policy-workspace-move');
 const { normalizeSetupGrants } = require('../src/application/permissions/tool-policy-rules');
 const { removeTempDir } = require('./helpers/temp-dir');
 
@@ -50,7 +51,9 @@ async function makeStore(t, { available = true } = {}) {
     now: () => 7000,
   });
   const issue = (action, subject) => receipts.issue({ action, subject });
-  const confirmMove = (from = FROM, to = TO) => issue(CONFIRMATION_ACTIONS.MOVE_WORKSPACE, moveWorkspaceSubject(from, to));
+  /** A receipt as the dialog hands it out for what `from` holds right now. */
+  const confirmMove = async (from = FROM, to = TO) => issue(CONFIRMATION_ACTIONS.MOVE_WORKSPACE,
+    moveWorkspaceSubject(from, to, workspaceHoldings(await store.read(), from)));
   return { store, issue, confirmMove };
 }
 
@@ -77,7 +80,7 @@ test('a move carries every grant of the workspace to the new path, in one write,
   await seed(store, issue);
   const before = (await store.read()).revision;
 
-  const moved = await store.moveWorkspace(FROM, TO, { confirmation: confirmMove() });
+  const moved = await store.moveWorkspace(FROM, TO, { confirmation: await confirmMove() });
   assert.equal(moved.ok, true, JSON.stringify(moved.error));
   assert.equal(moved.revision, before + 1);
   assert.deepEqual(moved.workspaceHosts[TO], ['gitlab.example.com']);
@@ -106,10 +109,10 @@ test('a copied workspace id carries nothing without the confirmation of the move
   assert.equal(without.error.key, 'permissions.error.notConfirmed');
 
   // A receipt for another pair of folders is no receipt for this one.
-  const elsewhere = await store.moveWorkspace(FROM, TO, { confirmation: confirmMove(FROM, path.resolve('/work/other')) });
+  const elsewhere = await store.moveWorkspace(FROM, TO, { confirmation: await confirmMove(FROM, path.resolve('/work/other')) });
   assert.equal(elsewhere.ok, false);
   // Nor is a receipt for another action on the same folders.
-  const sideways = await store.moveWorkspace(FROM, TO, { confirmation: issue(CONFIRMATION_ACTIONS.SETUP_LIST, moveWorkspaceSubject(FROM, TO)) });
+  const sideways = await store.moveWorkspace(FROM, TO, { confirmation: issue(CONFIRMATION_ACTIONS.SETUP_LIST, moveWorkspaceSubject(FROM, TO, workspaceHoldings(before, FROM))) });
   assert.equal(sideways.ok, false);
 
   const after = await store.read();
@@ -142,7 +145,7 @@ test('what the new folder has already stays, and a move past the limits is refus
   await seed(store, issue);
   const own = await store.addWorkspaceHosts(TO, ['api.example.com'], { confirmation: issue(CONFIRMATION_ACTIONS.WORKSPACE_HOSTS, TO) });
   assert.equal(own.ok, true);
-  const moved = await store.moveWorkspace(FROM, TO, { confirmation: confirmMove() });
+  const moved = await store.moveWorkspace(FROM, TO, { confirmation: await confirmMove() });
   assert.equal(moved.ok, true);
   assert.deepEqual(moved.workspaceHosts[TO], ['api.example.com', 'gitlab.example.com']);
 
@@ -150,7 +153,7 @@ test('what the new folder has already stays, and a move past the limits is refus
   const many = Array.from({ length: 10 }, (_, i) => `h${i}.example.com`);
   await store.addWorkspaceHosts(other, many, { confirmation: issue(CONFIRMATION_ACTIONS.WORKSPACE_HOSTS, other) });
   const before = await store.read();
-  const tooMany = await store.moveWorkspace(other, TO, { confirmation: confirmMove(other, TO) });
+  const tooMany = await store.moveWorkspace(other, TO, { confirmation: await confirmMove(other, TO) });
   assert.equal(tooMany.ok, false);
   assert.equal(tooMany.error.key, 'permissions.workspaceHosts.error.tooMany');
   const after = await store.read();
@@ -163,4 +166,65 @@ test('a folder Snotra keeps nothing for moves nothing', async (t) => {
   const result = await store.moveWorkspace(FROM, TO);
   assert.equal(result.ok, true);
   assert.equal(result.unchanged, true);
+});
+
+test('a helper script in the folder keeps its fingerprint at the new place (#1418)', {
+  // Allowances name programs by POSIX paths only: without a sandbox, Windows has none.
+  skip: process.platform === 'win32' && 'no program allowances on Windows',
+}, async (t) => {
+  const { store, issue, confirmMove } = await makeStore(t);
+  const { programAllowanceSubject } = require('../src/application/permissions/user-confirmation');
+  const { normalizeProgramAllowance } = require('../src/shared/contracts/program-allowances');
+  const entry = normalizeProgramAllowance({
+    path: path.join(FROM, 'tools', 'run.py'),
+    domains: ['api.example.com'], writePaths: [], readPaths: [], trustd: false, credentials: [], variables: [],
+    script: { interpreter: path.join(FROM, '.venv', 'bin', 'python'), sha256: 'c'.repeat(64) },
+  });
+  const set = await store.setProgramAllowance(entry, {
+    root: FROM, confirmation: issue(CONFIRMATION_ACTIONS.PROGRAM_ALLOWANCE, programAllowanceSubject(entry.path, FROM)),
+  });
+  assert.equal(set.ok, true, JSON.stringify(set.error));
+  const moved = await store.moveWorkspace(FROM, TO, { confirmation: await confirmMove() });
+  assert.equal(moved.ok, true, JSON.stringify(moved.error));
+  const [there] = moved.workspaceProgramAllowances[TO];
+  assert.equal(there.path, path.join(TO, 'tools', 'run.py'));
+  assert.deepEqual(there.script, { interpreter: path.join(TO, '.venv', 'bin', 'python'), sha256: 'c'.repeat(64) });
+});
+
+test('a grant added while the dialog was open is not covered by its receipt', async (t) => {
+  const { store, issue, confirmMove } = await makeStore(t);
+  await seed(store, issue);
+  const confirmation = await confirmMove();
+  await store.addWorkspaceHosts(FROM, ['late.example.com'], { confirmation: issue(CONFIRMATION_ACTIONS.WORKSPACE_HOSTS, FROM) });
+  const moved = await store.moveWorkspace(FROM, TO, { confirmation });
+  assert.equal(moved.ok, false);
+  assert.equal(moved.error.key, 'permissions.error.notConfirmed');
+});
+
+test('the system dialog names everything a move grants', () => {
+  const { createTranslator } = require('../src/shared/i18n');
+  const { moveWorkspaceDialog } = require('../src/main/services/tool-permission-dialogs');
+  const holdings = workspaceHoldings({
+    workspaceProgramAllowances: {
+      [FROM]: [{
+        path: '/opt/bin/glab', domains: ['a.example'], writePaths: ['/home/u/out'], readPaths: ['/home/u/priv'], trustd: true,
+        credentials: [{ id: 'c1', name: 'TOK' }], variables: [{ name: 'MODE', value: 'fast' }],
+      }],
+    },
+    workspaceRules: {
+      [FROM]: [
+        { effect: 'allow', tool: 'shell_execute', riskClass: null, pathPattern: '', command: 'curl -d @x', cwd: '', networkDomains: ['b.example'] },
+        ...Array.from({ length: 25 }, (_, i) => ({ effect: 'allow', tool: null, riskClass: 'write', pathPattern: `docs/${i}/**` })),
+      ],
+    },
+    workspaceEnvironment: { [FROM]: [{ name: 'HTTP_PROXY', value: 'http://c.example' }] },
+  }, FROM);
+  assert.equal(JSON.stringify(holdings).includes('c1'), false, 'a credential goes by its name');
+  for (const locale of ['en', 'de']) {
+    const { detail } = moveWorkspaceDialog({ from: FROM, to: TO, holdings }, createTranslator(locale), '/home/u');
+    for (const named of ['a.example', '~/out', '~/priv', 'TOK', 'MODE=fast', 'macOS', 'curl -d @x → b.example', 'docs/0/**', 'HTTP_PROXY=http://c.example']) {
+      assert.equal(detail.includes(named), true, `${locale}: ${named}`);
+    }
+    assert.match(detail, /… (and|und) 6 /, 'the rest is counted, not dropped');
+  }
 });

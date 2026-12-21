@@ -41,7 +41,7 @@ async function writeList(root, list) {
  * the same list, the policy store, preferences, chats and the switcher's
  * history as fakes of their ports, and the service wired to them.
  */
-async function setup(t, { decline = false } = {}) {
+async function setup(t, { decline = false, unconfirmedTool = false } = {}) {
   const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-move-')));
   t.after(() => removeTempDir(base));
   const from = path.join(base, 'old-portal');
@@ -99,9 +99,9 @@ async function setup(t, { decline = false } = {}) {
     },
     chats: {
       count: async (root) => chats.filter((chat) => chat.workspaceRoot === root).length,
-      moveAll: async (old) => {
+      moveAll: async (old, target) => {
         const moving = chats.filter((chat) => chat.workspaceRoot === old);
-        for (const chat of moving) chat.workspaceRoot = open.root;
+        for (const chat of moving) chat.workspaceRoot = target;
         return { ok: moving.length > 0, count: moving.length };
       },
     },
@@ -119,10 +119,12 @@ async function setup(t, { decline = false } = {}) {
         return false;
       }
     },
+    volumePresent: async () => open.volume !== false,
     getActiveWorkspaceRoot: () => open.root,
     setWorkspaceScope: async (request) => {
       scopeCalls.push(request);
-      return { ok: true };
+      if (open.switchTo) open.root = open.switchTo;
+      return unconfirmedTool ? { ok: true, notConfirmed: request.names } : { ok: true };
     },
     confirmLoosening: async (action, subject, prompt) => {
       asked.push({ action, subject, prompt });
@@ -137,6 +139,7 @@ async function setup(t, { decline = false } = {}) {
   return {
     base, from, to, store, service, asked, scopeCalls, chats, open,
     prefs: () => prefs,
+    setPrefs: (change) => { prefs = change(prefs); },
     history: () => history,
   };
 }
@@ -252,4 +255,46 @@ test('only the open folder can take a workspace over', async (t) => {
   const elsewhere = await service.move(() => {}, { root: path.join(base, 'elsewhere'), from });
   assert.equal(elsewhere.ok, false);
   assert.equal(elsewhere.error.key, 'permissions.error.noWorkspace');
+});
+
+test('a tool this folder left out stays out until it is confirmed here', async (t) => {
+  const { from, to, service, prefs, setPrefs } = await setup(t, { unconfirmedTool: true });
+  setPrefs((current) => ({ ...current, workspaceScopes: { ...current.workspaceScopes, [to]: { tools: { on: [], off: ['shell_execute'] } } } }));
+  await removeDir(from);
+  const moved = await service.move(() => {}, { root: to, from });
+  assert.deepEqual(moved.notConfirmed, ['shell_execute']);
+  assert.equal(prefs().workspaceScopes[to].tools.off.includes('shell_execute'), true, 'not on by way of the switch for every workspace');
+});
+
+test('the chats go where the grants went, also when another folder is open by then', async (t) => {
+  const { base, from, to, service, chats, open } = await setup(t);
+  await removeDir(from);
+  open.switchTo = path.join(base, 'elsewhere');
+  assert.equal((await service.move(() => {}, { root: to, from })).ok, true);
+  assert.equal(chats.every((chat) => chat.workspaceRoot === to), true);
+});
+
+test('a folder on a drive that is not connected is not offered as moved; the user can still say so', async (t) => {
+  const { from, service, open } = await setup(t);
+  await removeDir(from);
+  open.volume = false;
+  assert.equal((await service.offer(null)).state, 'none');
+  assert.equal((await service.describe(from)).state, 'moved');
+});
+
+test('the drive of a folder is told from the folder', async () => {
+  const { createVolumePresent } = require('../src/main/composition/create-setup-list');
+  const there = (list, pathMod) => createVolumePresent({
+    path: pathMod, fs: { stat: async (p) => { if (!list.includes(p)) throw new Error('ENOENT'); return {}; } },
+  });
+  const posix = there(['/', '/Volumes/USB', '/mnt/data'], path.posix);
+  assert.equal(await posix('/Volumes/USB/x/y'), true);
+  assert.equal(await posix('/Volumes/Other/x'), false);
+  assert.equal(await posix('/media/u/stick/x'), false);
+  assert.equal(await posix('/mnt/data/x'), true);
+  assert.equal(await posix('/Users/u/x'), true);
+  const windows = there(['C:\\'], path.win32);
+  assert.equal(await windows('C:\\work\\x'), true);
+  assert.equal(await windows('E:\\x'), false);
+  assert.equal(await windows('\\\\host\\share\\x'), false);
 });
