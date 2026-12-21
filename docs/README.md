@@ -34,6 +34,8 @@ every one of them started as an issue.
 - [`workspace-concept.md`](./concepts/workspace-concept.md) — a workspace as a
   folder with everything needed to work in it: a base kit for every workspace,
   a workspace page, and a setup list the folder carries.
+  [`workspace-philosophy.svg`](./concepts/workspace-philosophy.svg) shows the
+  idea on one page.
 
 ## [`security/`](./security/) — what the agent may do
 
