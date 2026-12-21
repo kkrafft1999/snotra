@@ -804,7 +804,7 @@ function sanitizeKnowledgeCard(raw) {
 }
 
 /** The kinds of knowledge file a card may name (#1319), see contracts/knowledge-files.js. */
-const KNOWLEDGE_TARGET_KINDS = new Set(['agents', 'memory', 'rules', 'skills']);
+const KNOWLEDGE_TARGET_KINDS = new Set(['agents', 'memory', 'rules', 'skills', 'setup']);
 
 /**
  * What a command changed in the folder's knowledge files (#1319): paths and

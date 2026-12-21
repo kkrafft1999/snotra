@@ -4,8 +4,9 @@
  * Knowledge-files port (#1319): snapshots of the open folder's knowledge
  * files around a shell or Python command, the comparison, and the reset.
  *
- * The files are small — `AGENTS.md`, `.agents/memory.md`, the rules files, the
- * skills — and read whole, within limits. The global ones under `~/.snotra`
+ * The files are small — `AGENTS.md`, `.agents/memory.md`, the setup list
+ * `.agents/workspace.json` (#1584), the rules files, the skills — and read
+ * whole, within limits. The global ones under `~/.snotra`
  * and `~/.agents` are taken too, keyed `~/…`: where a command runs without a
  * sandbox (Windows, or the sandbox switched off), nothing else keeps it out
  * of them. A folder that leads out of the open
@@ -58,7 +59,7 @@ function createKnowledgeFilesAdapter({ fs, path, homeDir = null, journal = null 
   async function listFiles(root, realRoot) {
     /** @type {string[]} */
     const found = [];
-    for (const rel of ['AGENTS.md', '.agents/memory.md']) {
+    for (const rel of ['AGENTS.md', '.agents/memory.md', '.agents/workspace.json']) {
       try {
         const stat = await fs.lstat(abs(root, rel));
         if (stat.isFile() || stat.isSymbolicLink()) found.push(rel);
