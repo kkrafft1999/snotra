@@ -591,6 +591,9 @@ function createLiveRun({ key, domains = [], onNetworkAsk = null, readOutput = nu
  * @param {() => Promise<string>} [deps.readPythonCommand]  interpreter for the pip check
  * @param {NodeJS.ProcessEnv} [deps.env]
  * @param {number} [deps.violationSettleMs]  how long a finished run waits for late violations
+ * @param {number} [deps.monitorStartMs]  how long detection waits for the macOS monitor's own check (#1633)
+ * @param {number} [deps.monitorWaitMs]  how long a run that reports a refusal waits, at most, for the
+ *   macOS monitor to catch up with it (#1633)
  * @param {string[]} [deps.protectedWritePaths]  folders a run may never write (#548, #650)
  * @param {(workspaceRoot: string) => Promise<string[]>} [deps.readScriptPaths]
  *   the helper scripts with an allowance in a workspace (#1418), kept unwritable for every run
@@ -617,6 +620,10 @@ function createSandboxService({
   // can still be on its way when the run's process has closed (#792). In
   // practice it is there already; the wait is a margin, not a measurement.
   violationSettleMs = platform === 'darwin' ? 100 : 0,
+  // How far behind the monitor may be is not a fixed time (#1633): a run
+  // waits for the monitor's own check instead, and these only bound it.
+  monitorStartMs = 5_000,
+  monitorWaitMs = 10_000,
   /**
    * Folders a run may never write, even when the open folder contains them:
    * the global skill folders (#548, #650). Opened as `~`, the workspace would
@@ -642,6 +649,10 @@ function createSandboxService({
   const exclusive = createMutex();
   /** Runs between `prepare()` and `release()`, by command key (#792). */
   const liveRuns = new Map();
+  /** Whether the macOS monitor's own check came through at detection (#1633). */
+  let monitorVerified = false;
+  /** Checks of the monitor so far, for a key of their own each. */
+  let monitorChecks = 0;
 
   /**
    * The runtime's question about a connection that matches no rule (#792).
@@ -1012,6 +1023,78 @@ function createSandboxService({
     });
   }
 
+  /**
+   * Whether the macOS violation monitor has caught up (#1633). Has Seatbelt
+   * refuse a write of its own — a command under a key of its own, with
+   * nothing writable — and resolves true once that refusal has come through
+   * the monitor. `log stream` hands refusals over in the order the kernel
+   * reported them, so by then every refusal of a run whose process had
+   * already closed has come too, however far behind the stream was. Tries
+   * again, with growing pauses, in case a check got lost; false at
+   * `deadline`, on `signal`, or when no check can be made.
+   *
+   * @param {number} deadline  a `Date.now()` value
+   * @param {AbortSignal} [signal]
+   * @returns {Promise<boolean>}
+   */
+  async function monitorCaughtUp(deadline, signal) {
+    const manager = runtime?.SandboxManager;
+    if (platform !== 'darwin' || !manager) return false;
+    let arrived = false;
+    let wake = () => {};
+    const done = () => arrived || signal?.aborted || Date.now() >= deadline;
+    signal?.addEventListener('abort', () => wake(), { once: true });
+    /** @type {{ stop: () => void }[]} */
+    const collectors = [];
+    try {
+      for (let pauseMs = MONITOR_CHECK_RETRY_MS; !done(); pauseMs *= 2) {
+        monitorChecks += 1;
+        const key = `${MONITOR_CHECK_KEY}${process.pid}-${monitorChecks}`;
+        // Listening before the check runs, so its refusal cannot come first.
+        const collector = collectViolations(manager, key, { onLine: () => { arrived = true; wake(); } });
+        if (!collector) return false;
+        collectors.push(collector);
+        const target = path.join(os.tmpdir(), `${MONITOR_CHECK_FILE}${process.pid}-${monitorChecks}`);
+        const wrapped = await exclusive(() => manager.wrapWithSandbox(`echo > ${quoteArgv([target])}`, '/bin/sh', {
+          network: { allowedDomains: [], deniedDomains: [] },
+          filesystem: { denyRead: [], allowWrite: [], denyWrite: [] },
+        }, undefined, { commandId: key, commandText: 'Snotra checks its sandbox monitor', snotraNetwork: {} }));
+        const result = await spawnAndWait('/bin/sh', ['-c', wrapped], {
+          cwd: os.tmpdir(), childEnv: env, timeoutMs: Math.max(1_000, deadline - Date.now()),
+        });
+        if (result.code === 0) {
+          // The write went through: nothing to wait for, and nothing to leave behind.
+          await fs.rm(target, { force: true }).catch(() => { /* an empty file in the temp folder, at worst */ });
+          return false;
+        }
+        if (done()) break;
+        await new Promise((/** @type {(value?: unknown) => void} */ resolve) => {
+          wake = () => resolve();
+          setTimeout(resolve, Math.max(0, Math.min(pauseMs, deadline - Date.now())));
+        });
+      }
+      return arrived;
+    } catch {
+      // No check could be made (a runtime shut down, a wrap that failed): the
+      // caller keeps its fixed wait, which is the answer to that.
+      return false;
+    } finally {
+      for (const collector of collectors) collector.stop();
+    }
+  }
+
+  /**
+   * `monitorCaughtUp`, remembering a check that came through.
+   *
+   * @param {number} deadline
+   * @param {AbortSignal} [signal]
+   */
+  async function checkMonitor(deadline, signal) {
+    const caught = await monitorCaughtUp(deadline, signal);
+    if (caught) monitorVerified = true;
+    return caught;
+  }
+
   async function shellEnv() {
     const shellPath = String((await readShellPath()) || '').trim();
     return shellPath ? { ...env, PATH: shellPath } : env;
@@ -1141,7 +1224,13 @@ function createSandboxService({
       await manager.reset?.().catch?.(() => {});
       return describe();
     }
-    pipLegacyCerts = await detectPipLegacyCerts();
+    // No run starts before the macOS monitor is seen to deliver (#1633): a
+    // refusal made before `log stream` is listening is lost for good. Only a
+    // monitor seen to work is waited for past the fixed time behind a run.
+    [pipLegacyCerts] = await Promise.all([
+      detectPipLegacyCerts(),
+      checkMonitor(Date.now() + monitorStartMs),
+    ]);
     state = { status: 'isolated', platform };
     return describe();
   }
@@ -1320,7 +1409,8 @@ function createSandboxService({
        * What the sandbox refused during this run (#792), or null. Called once
        * the process has closed, before `annotate()`. A run that failed, or
        * whose output reports a refused permission, is the likely victim of a
-       * refusal and waits longer for late lines.
+       * refusal and waits longer for late lines — the latter on macOS until
+       * the monitor is seen to have caught up with the run (#1633).
        */
       /** @param {{ failed?: boolean, output?: string }} [options] */
       async blocked({ failed = false, output = '' } = {}) {
@@ -1337,7 +1427,15 @@ function createSandboxService({
         // its way, and the model must hear it (#1460, #1611).
         const refused = PERMISSION_ERROR.test(String(output || ''));
         await settleViolations(collector, {
-          settleMs: violationSettleMs, failed, refused, hasRefusal: () => summarize() !== null,
+          settleMs: violationSettleMs,
+          failed,
+          refused,
+          hasRefusal: () => summarize() !== null,
+          // A monitor not seen to work yet is checked all the same, but not
+          // waited for past the fixed time; its check goes on after the run
+          // and has it trusted once it comes through (#1633).
+          caughtUp: (signal) => checkMonitor(Date.now() + monitorWaitMs, monitorVerified ? signal : undefined),
+          caughtUpMs: monitorVerified ? monitorWaitMs : 0,
         });
         existingFolders = await foldersThatExist(collector.lines);
         summary = summarize();
@@ -1552,12 +1650,21 @@ function privateAlias(p) {
 const pause = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** A failed run waits up to this many times the settle time for late lines. */
 const FAILED_RUN_SETTLE_FACTOR = 6;
-/** One whose own output says it was not permitted something waits up to this many. */
+/**
+ * One whose own output says it was not permitted something waits up to this
+ * many — where the monitor's own check cannot be made (#1633).
+ */
 const REFUSED_RUN_SETTLE_FACTOR = 20;
 /** What a program prints when the system refused it something. */
 const PERMISSION_ERROR = /operation not permitted|permission denied|\bEPERM\b|\bEACCES\b/i;
 /** Lines that have stopped arriving for this long are taken as complete. */
 const VIOLATIONS_QUIET_MS = 50;
+/** The key of the macOS monitor's own checks (#1633), never a run's. */
+const MONITOR_CHECK_KEY = 'snotra-monitor-check:';
+/** The file a check tries to write, in the temp folder; it is never written. */
+const MONITOR_CHECK_FILE = 'snotra-monitor-check-';
+/** A check that has not come through by then is made once more, after twice the pause. */
+const MONITOR_CHECK_RETRY_MS = 500;
 
 /**
  * Waits for refusals still on their way (#792). Seatbelt's lines come
@@ -1565,33 +1672,64 @@ const VIOLATIONS_QUIET_MS = 50;
  * milliseconds after the run's process has closed. Every run waits the
  * settle time. A failed run waits longer: until a refusal has come and the
  * lines have gone quiet, or six times the settle time when none comes at all.
- * A run whose program itself reported a refused permission waits up to twenty,
- * where a line is all but certain to come — whether it failed or not: a
- * command that goes on after the refused write still exits 0 (#1611).
  *
- * Only a refusal ends the wait early. The system queries every run makes reach
- * the log too, and first; when they ended it, the refusal behind them missed
- * the run under load and no card was shown (#906).
+ * A run whose program itself reported a refused permission is all but
+ * certain to have a line on its way — whether it failed or not: a command
+ * that goes on after the refused write still exits 0 (#1611). How late that
+ * line comes is not a matter of a fixed time: on a busy machine `log stream`
+ * stalls for seconds and then hands over everything at once (#1633). Such a
+ * run waits for the monitor itself instead: `caughtUp` has Seatbelt refuse
+ * something of its own, and once that has come through, the run's lines have
+ * too, since they were reported first, and the wait ends then, even when
+ * no line of the run's own came: the refusal was not Seatbelt's. Up to
+ * `caughtUpMs` for a monitor seen to work, twenty settle times otherwise, and
+ * off macOS, where there is no check.
+ *
+ * Only a refusal or the monitor's check ends the wait early. The system
+ * queries every run makes reach the log too, and first; when they ended it,
+ * the refusal behind them missed the run under load and no card was shown
+ * (#906).
  *
  * @param {{ lines: string[], lastAt: () => number }} collector
- * @param {{ settleMs: number, failed: boolean, refused?: boolean, hasRefusal?: () => boolean }} options
+ * @param {{
+ *   settleMs: number, failed: boolean, refused?: boolean, hasRefusal?: () => boolean,
+ *   caughtUp?: ((signal: AbortSignal) => Promise<boolean>) | null, caughtUpMs?: number,
+ * }} options
  */
-async function settleViolations(collector, { settleMs, failed, refused = false, hasRefusal = () => true }) {
+async function settleViolations(collector, {
+  settleMs, failed, refused = false, hasRefusal = () => true, caughtUp = null, caughtUpMs = 0,
+}) {
   if (!(settleMs > 0)) return;
   const started = Date.now();
   await pause(settleMs);
   if (!failed && !refused) return;
-  const longest = settleMs * (refused ? REFUSED_RUN_SETTLE_FACTOR : FAILED_RUN_SETTLE_FACTOR);
-  // Looked at again only when a line has come since.
-  let looked = 0;
-  let found = false;
-  while (Date.now() - started < longest) {
-    if (collector.lines.length !== looked) {
-      looked = collector.lines.length;
-      found = hasRefusal();
+  const fixed = settleMs * (refused ? REFUSED_RUN_SETTLE_FACTOR : FAILED_RUN_SETTLE_FACTOR);
+  let longest = fixed;
+  let caught = false;
+  const check = new AbortController();
+  if (refused && caughtUp && !hasRefusal()) {
+    longest = Math.max(fixed, caughtUpMs);
+    caughtUp(check.signal).then((ok) => {
+      if (ok) caught = true;
+      // A check that could not be made leaves the fixed wait.
+      else longest = fixed;
+    }, () => { longest = fixed; });
+  }
+  try {
+    // Looked at again only when a line has come since.
+    let looked = 0;
+    let found = false;
+    while (Date.now() - started < longest) {
+      if (collector.lines.length !== looked) {
+        looked = collector.lines.length;
+        found = hasRefusal();
+      }
+      if (caught) return;
+      if (found && Date.now() - collector.lastAt() >= VIOLATIONS_QUIET_MS) return;
+      await pause(VIOLATIONS_QUIET_MS / 2);
     }
-    if (found && Date.now() - collector.lastAt() >= VIOLATIONS_QUIET_MS) return;
-    await pause(VIOLATIONS_QUIET_MS / 2);
+  } finally {
+    check.abort();
   }
 }
 
@@ -1609,13 +1747,13 @@ const MAX_SERVER_VIOLATIONS = 200;
  * listen to; the run then falls back to the runtime's own annotation.
  *
  * A server runs for hours; it keeps the latest `keepLast` lines instead of
- * the first ones (#1272).
+ * the first ones (#1272). `onLine` is told of every line the moment it comes.
  *
  * @param {any} manager  the runtime's `SandboxManager`, which has no typings here
  * @param {string} key
- * @param {{ keepLast?: number }} [options]
+ * @param {{ keepLast?: number, onLine?: () => void }} [options]
  */
-function collectViolations(manager, key, { keepLast = 0 } = {}) {
+function collectViolations(manager, key, { keepLast = 0, onLine } = {}) {
   /** @type {{ subscribe: (listener: (list: any[]) => void) => () => void, getTotalCount: () => number } | null} */
   let store = null;
   try {
@@ -1646,6 +1784,7 @@ function collectViolations(manager, key, { keepLast = 0 } = {}) {
         continue;
       }
       lastAt = Date.now();
+      onLine?.();
     }
   });
   return {
@@ -1807,4 +1946,5 @@ module.exports = {
   LINUX_PACKAGES,
   DENY_WRITE_DEFAULTS,
   isAlwaysUnwritable,
+  MONITOR_CHECK_KEY,
 };

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Seven changes to @anthropic-ai/sandbox-runtime, made after every install.
+ * Eight changes to @anthropic-ai/sandbox-runtime, made after every install.
  *
  * **The ask callback (#792).** The runtime's network proxy asks the host
  * application about a connection that matches no rule — and passes host and
@@ -23,6 +23,20 @@
  * another entry's command. This puts `snotraOnLogEntry` in front of the
  * monitor, which hands it one complete entry at a time. Without it a refusal
  * can go missing from a run's card and from what the model is told.
+ *
+ * **The log monitor's filter (#1633).** The monitor's predicate,
+ * `eventMessage ENDSWITH <suffix>`, is evaluated by `log stream` itself, so
+ * every message of every process on the machine passes through it. When that
+ * process falls behind — a busy machine, or a CI runner with several apps
+ * starting — the system drops what it cannot hand over ("Messages dropped
+ * during live streaming"), and a refusal among them never reaches the run: no
+ * card, however long Snotra waits. Seatbelt reports from the kernel, so the
+ * predicate starts with `processIdentifier == 0`, which the system applies
+ * before handing anything over. Measured with the stream stopped for 4 s
+ * among other processes' logging, a refusal made late in the stop was lost
+ * every time without it and arrived every time with it. It also keeps out a
+ * line any other process writes to the log with the same ending. Without the
+ * patch a refusal can still go missing on a loaded machine.
  *
  * **The SSH relay (#1155).** On Linux the runtime's seccomp filter refuses
  * every `socket(AF_UNIX)` inside a run, so ssh there cannot reach the
@@ -110,6 +124,9 @@ const PATCHED = 'await sandboxAskCallback({ host, port, encodedCommand })';
 
 const MONITOR_ANCHOR = "logProcess.stdout?.on('data', (data) => {";
 const MONITOR_PATCHED = "snotraOnLogEntry(logProcess.stdout, (data) => {";
+
+const PREDICATE_ANCHOR = '`(eventMessage ENDSWITH "${sessionSuffix}")`,';
+const PREDICATE_PATCHED = '`(processIdentifier == 0) AND (eventMessage ENDSWITH "${sessionSuffix}")`,';
 
 const RELAY_ANCHOR = '        ...RELAYS_LISTEN,\n    ];';
 const RELAY_PATCHED = '        ...RELAYS_LISTEN,\n        ...snotraSshRelay(socat),\n    ];';
@@ -287,6 +304,18 @@ function patchLogMonitor(file = monitorPath()) {
 }
 
 /**
+ * @param {string} [file]  the runtime's macos-sandbox-utils.js
+ * @returns {'patched'|'already'|'missing'}
+ */
+function patchLogPredicate(file = monitorPath()) {
+  const source = fs.readFileSync(file, 'utf8');
+  if (source.includes(PREDICATE_PATCHED)) return 'already';
+  if (source.split(PREDICATE_ANCHOR).length !== 2) return 'missing';
+  fs.writeFileSync(file, source.replace(PREDICATE_ANCHOR, PREDICATE_PATCHED));
+  return 'patched';
+}
+
+/**
  * @param {string} [file]  the runtime's linux-sandbox-utils.js
  * @returns {'patched'|'already'|'missing'}
  */
@@ -416,6 +445,11 @@ const PATCHES = [
     without: 'refusals that arrive together in the log may go missing from a run (#881)',
   },
   {
+    name: 'log predicate',
+    apply: () => patchLogPredicate(),
+    without: 'a refusal may be dropped from the log on a loaded machine and show no card (#1633)',
+  },
+  {
     name: 'ssh relay',
     apply: () => patchSshRelay(),
     without: 'Git over SSH cannot sign in inside the Linux sandbox (#1155)',
@@ -463,6 +497,7 @@ if (require.main === module) {
 module.exports = {
   patchSandboxRuntime, managerPath, ANCHOR, PATCHED,
   patchLogMonitor, monitorPath, MONITOR_ANCHOR, MONITOR_PATCHED, snotraOnLogEntry,
+  patchLogPredicate, PREDICATE_ANCHOR, PREDICATE_PATCHED,
   patchSshRelay, linuxPath, RELAY_ANCHOR, RELAY_PATCHED, snotraSshRelay,
   patchWhich, whichPath, WHICH_ANCHOR, WHICH_PATCHED, WHICH_IMPORT_PATCHED, snotraAbsoluteExecutable,
   patchOwnNetwork, hasOwnNetwork, OWN_MAC_ANCHOR, OWN_MAC_PATCHED, OWN_LINUX_ANCHOR, OWN_LINUX_PATCHED, OWN_MARKER,
