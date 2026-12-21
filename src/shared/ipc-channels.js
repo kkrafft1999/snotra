@@ -12,6 +12,7 @@
 // Request/Response (ipcMain.handle <-> ipcRenderer.invoke)
 const REQUEST_CHANNELS = Object.freeze({
   DIALOG_OPEN_FOLDER: 'dialog:openFolder',
+  DIALOG_FIND_FOLDER: 'dialog:findFolder',
 
   FS_READ_DIRECTORY: 'fs:readDirectory',
   FS_READ_FILE: 'fs:readFile',

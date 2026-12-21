@@ -1491,6 +1491,7 @@ function createToolPermissionService({
       getActiveWorkspaceRoot,
       setWorkspaceScope: setupList.setWorkspaceScope,
       listPhoneWorkspaces: listRemoteWorkspaces,
+      describeConfiguration: setupList.describeConfiguration,
       confirmLoosening,
       canStoreLoosening,
       afterPolicyChange,

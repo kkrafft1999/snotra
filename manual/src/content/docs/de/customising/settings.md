@@ -66,7 +66,7 @@ Die Tastatur bewegt sich durch die Tabelle wie durch eine Tabellenkalkulation: `
 
 ### Wenn es nicht klappt
 
-- **Die Spalte eines Arbeitsraums sagt *Ordner fehlt*.** Der Ordner wurde verschoben oder gelöscht; seine Einstellungen sind noch gespeichert, und seine Zellen lassen sich nicht umschalten. Klick unter seinem Namen auf *Einstellungen entfernen*, wenn du sie nicht mehr brauchst, oder öffne den Ordner an seinem neuen Ort.
+- **Die Spalte eines Arbeitsraums sagt *Ordner fehlt*.** Der Ordner wurde verschoben oder gelöscht; seine Einstellungen sind noch gespeichert, und seine Zellen lassen sich nicht umschalten. Klick unter seinem Namen auf *Einstellungen entfernen*, wenn du sie nicht mehr brauchst, oder [nimm sie an seinen neuen Ort mit](../../workspace/moved-folder/).
 - **Eine Zelle ändert sich nicht.** Der Systemdialog wurde abgebrochen, oder Snotra hat die Änderung abgelehnt; die Zeile über der Tabelle sagt, warum.
 - **Ein Tool fehlt in seiner Gruppe.** Ein Tool, das noch nicht eingerichtet ist — die Websuche ohne Schlüssel etwa —, richtest du zuerst unter *Einstellungen › Einrichtung* ein.
 

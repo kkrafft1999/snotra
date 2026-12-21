@@ -8,7 +8,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { registerDialogHandlers } = require('../src/main/ipc/dialog-handlers');
+const { registerDialogHandlers, createNearestFolder } = require('../src/main/ipc/dialog-handlers');
 const { REQUEST_CHANNELS: REQ } = require('../src/shared/ipc-channels');
 
 function makeIpcMain() {
@@ -23,7 +23,7 @@ function makeIpcMain() {
   };
 }
 
-function setup({ lastFolder, result, workspaceFolderStore, workspaceActivation, locale } = {}) {
+function setup({ lastFolder, result, workspaceFolderStore, workspaceActivation, locale, nearestFolder } = {}) {
   const seenOptions = [];
   const ipcMain = makeIpcMain();
   const store = workspaceFolderStore === undefined
@@ -43,6 +43,7 @@ function setup({ lastFolder, result, workspaceFolderStore, workspaceActivation, 
     workspaceFolderStore: store,
     REQ,
     getLocale: () => locale,
+    ...(nearestFolder ? { nearestFolder } : {}),
   });
 
   return { ipcMain, seenOptions };
@@ -140,4 +141,28 @@ test('the dialog speaks the interface language (#353)', async () => {
   await german.ipcMain.invoke(REQ.DIALOG_OPEN_FOLDER);
   assert.equal(german.seenOptions[0].title, 'Ordner auswählen');
   assert.equal(german.seenOptions[0].buttonLabel, 'Ordner öffnen');
+});
+
+test('Find… asks where a missing folder is, near where it was, and opens the chosen one (#1585)', async () => {
+  const opened = [];
+  const { ipcMain, seenOptions } = setup({
+    locale: 'en',
+    workspaceActivation: { activateChosenFolder: async (folder) => { opened.push(folder); return folder; } },
+    nearestFolder: async () => '/projects',
+  });
+  assert.equal(await ipcMain.invoke(REQ.DIALOG_FIND_FOLDER, '/projects/old/portal'), '/gewaehlt');
+  assert.equal(seenOptions[0].title, 'Where is portal now?');
+  assert.equal(seenOptions[0].defaultPath, '/projects');
+  assert.deepEqual(opened, ['/gewaehlt']);
+  assert.equal(await ipcMain.invoke(REQ.DIALOG_FIND_FOLDER, null), null);
+  assert.equal(seenOptions.length, 1, 'no dialog without a folder to look for');
+});
+
+test('the nearest folder is the first one above that is still there', async () => {
+  const path = require('path').posix;
+  const there = new Set(['/', '/projects']);
+  const fs = { stat: async (p) => { if (!there.has(p)) throw new Error('ENOENT'); return { isDirectory: () => true }; } };
+  const nearest = createNearestFolder({ fs, path });
+  assert.equal(await nearest('/projects/old/portal'), '/projects');
+  assert.equal(await nearest('/gone/x'), '/');
 });

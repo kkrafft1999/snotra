@@ -22,7 +22,7 @@ Später wechselst du, indem du oben in der Seitenleiste auf den Namen des Ordner
 
 [seit 1.41] Neben jedem Ordner zeigt das Menü, ob sein Arbeitsraum bereit ist: *bereit*, oder *1 fehlt*, wenn etwas, das für ihn eingerichtet ist, auf diesem Computer nicht funktioniert — seine [Raumseite](../../workspace/workspace-page/) zeigt, was. Ein Ordner, der verschoben oder gelöscht wurde, zeigt *Ordner fehlt*.
 
-![Die linke obere Ecke des Fensters mit geöffnetem Ordner-Menü: unter „Zuletzt geöffnete Ordner“ der Ordner gartenplaner mit „bereit“ und der Ordner altes-projekt mit „Ordner fehlt“, jeweils mit Pfad, darunter „Ordner öffnen …“ und „Raumseite“.](screenshots/switch-folder.webp)
+![Die linke obere Ecke des Fensters mit geöffnetem Ordner-Menü: unter „Zuletzt geöffnete Ordner“ der Ordner gartenplaner mit „bereit“ und der Ordner altes-projekt mit „Ordner fehlt“ und „Suchen …“, jeweils mit Pfad, darunter „Ordner öffnen …“ und „Raumseite“.](screenshots/switch-folder.webp)
 
 ## Was dann passiert
 
@@ -45,5 +45,5 @@ Um zu antworten, liest Snotra Dateien im Ordner von selbst. Bevor es dort etwas 
 
 - **Der Dateibaum bleibt leer.** Der Ordner ist leer oder enthält nur versteckte Dateien. Blende sie mit `Cmd+Shift+.` / `Strg+Shift+.` ein.
 - **Der Senden-Knopf bleibt gesperrt.** Es ist noch kein Modell angebunden: siehe [Ein Modell anbinden](../connect-a-model/).
-- **Ein Ordner zeigt *Ordner fehlt*.** Er ist nicht mehr dort, wo er war: verschoben, umbenannt, gelöscht oder auf einem Laufwerk, das gerade nicht verbunden ist. Aus der Liste lässt er sich nicht öffnen. Ist er zurück, öffnet er sich wieder; ist er für immer umgezogen, öffne ihn mit *Ordner öffnen …* am neuen Ort und entferne den alten Eintrag.
+- **Ein Ordner zeigt *Ordner fehlt*.** Er ist nicht mehr dort, wo er war: verschoben, umbenannt, gelöscht oder auf einem Laufwerk, das gerade nicht verbunden ist. Aus der Liste lässt er sich nicht öffnen. Ist er zurück, öffnet er sich wieder. [seit 1.42] Ist er für immer umgezogen, klick auf den Eintrag — *Suchen …* — und wähl den Ordner dort aus, wo er jetzt liegt; Snotra bietet an, [seine Einrichtung mitzunehmen](../../workspace/moved-folder/). Mit `Entf` oder der Rücktaste entfernst du den Eintrag.
 - **Das Menü zeigt einen Ordner, den du nicht mehr brauchst.** Geh mit den Pfeiltasten zu ihm und drück `Entf` oder die Rücktaste, um ihn aus der Liste zu nehmen. Der Ordner selbst bleibt unangetastet.

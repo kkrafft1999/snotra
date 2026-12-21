@@ -26,27 +26,8 @@ import {
   describeAcceptance,
   grantButtonLabel,
 } from '../utils/setup-list-view.js';
+import { cageFocus, closeButton, el, segmented } from '../utils/dialog-parts.js';
 import { workspaceIcon } from './WorkspacePage.js';
-
-const CLOSE_ICON = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/></svg>';
-
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-/** Segments of text and code, set as text only. */
-function segmented(className, segments) {
-  const node = el('span', className);
-  for (const segment of segments) {
-    node.append(segment.code ? el('code', '', segment.text) : document.createTextNode(segment.text));
-  }
-  return node;
-}
 
 let opened = 0;
 
@@ -151,12 +132,7 @@ export function initSetupListPrompt({ api, getRoot, openSettings, onChanged = ()
         purpose.append(el('q', '', view.header.purpose));
         heading.append(purpose);
       }
-      const closeBtn = el('button', 'modal-dialog__close');
-      closeBtn.type = 'button';
-      closeBtn.innerHTML = CLOSE_ICON;
-      closeBtn.setAttribute('aria-label', t('setupList.dialog.close'));
-      closeBtn.addEventListener('click', () => close());
-      header.append(heading, closeBtn);
+      header.append(heading, closeButton(t('setupList.dialog.close'), () => close()));
 
       const body = el('div', 'modal-dialog__body setup-list-dialog__body');
       const footer = el('footer', 'modal-dialog__footer setup-list-dialog__footer');
@@ -324,26 +300,7 @@ export function initSetupListPrompt({ api, getRoot, openSettings, onChanged = ()
     }
 
     // Focus cage: Tab runs in a circle inside the dialog; Escape is *Later*.
-    modal.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const items = [...dialog.querySelectorAll(FOCUSABLE)];
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    });
+    cageFocus(modal, dialog, () => close());
     backdrop.addEventListener('click', () => close());
 
     const handle = { close: () => close(), element: modal };

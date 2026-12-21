@@ -556,8 +556,38 @@ summary:focus-visible,
   display: none;
 }
 
-/* A folder that has gone (#1579) cannot be opened; it can be removed. */
-.folder-history-item--missing {
+/* A folder that has gone (#1579) cannot be opened; it can be found where it
+   is now (#1585), or removed. The entry is the control; the pill says what a
+   click does, and takes the inviting hover with the entry. */
+.folder-history-item-below {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.folder-history-item-below .folder-history-path {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.folder-history-find {
+  flex: none;
+  padding: 2px 10px;
+  border: 1px solid var(--ds-grey-control-border);
+  border-radius: 999px;
+  color: var(--text-primary);
+  font-size: var(--ds-font-size-sm);
+  font-weight: 500;
+}
+
+.folder-history-item:hover .folder-history-find,
+.folder-history-item:focus-visible .folder-history-find {
+  border-color: var(--ds-blue);
+  background: var(--ds-blue-soft);
+}
+
+.folder-history-item--missing[aria-disabled='true'] {
   cursor: default;
 }
 

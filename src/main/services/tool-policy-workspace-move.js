@@ -156,7 +156,8 @@ function createPolicyWorkspaceMove({ update, confirmedBy, path }) {
 
       // Rules: bound to the folder by its path, so each takes the new one. A
       // rule the open folder has already stays once.
-      const movedRules = (draft.workspaceRules[from] || []).map((rule) => ({ ...rule, root: to }));
+      const movedRules = (draft.workspaceRules[from] || [])
+        .map((rule) => /** @type {import('../../shared/contracts/tool-permissions').PermissionRule} */ ({ ...rule, root: to }));
       if (movedRules.length > 0) {
         const kept = draft.workspaceRules[to] || [];
         draft.workspaceRules[to] = [...kept, ...movedRules.filter((rule) => !kept.some((other) => other.id === rule.id))];

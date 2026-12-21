@@ -19,7 +19,7 @@ const {
   setupListSubject,
 } = require('../src/application/permissions/user-confirmation');
 const { normalizeSetupGrants } = require('../src/application/permissions/tool-policy-rules');
-const { removeTempDir } = require('./helpers/temp-dir');
+const { removeDir, removeTempDir } = require('./helpers/temp-dir');
 
 const ID = 'ws_5b2e9d41c7a03f68';
 
@@ -143,7 +143,7 @@ async function setup(t, { decline = false } = {}) {
 
 test('a folder whose list id was reviewed under a path that is gone is offered as moved, and nothing changes', async (t) => {
   const { from, to, store, service, asked } = await setup(t);
-  await fs.rm(from, { recursive: true });
+  await removeDir(from);
   const before = await store.read();
 
   const offer = await service.offer(null);
@@ -178,7 +178,7 @@ test('a copied id — the old folder still there — is not taken for a move, an
 
 test('a copied id carries no grant when the system dialog is cancelled', async (t) => {
   const { from, to, store, service, asked, chats, prefs, history } = await setup(t, { decline: true });
-  await fs.rm(from, { recursive: true });
+  await removeDir(from);
   const before = await store.read();
 
   const moved = await service.move(() => {}, { root: to, from });
@@ -198,7 +198,7 @@ test('a copied id carries no grant when the system dialog is cancelled', async (
 
 test('confirmed, the move carries grants, own items, switches, chats and the switcher entry', async (t) => {
   const { from, to, store, service, asked, scopeCalls, chats, prefs, history } = await setup(t);
-  await fs.rm(from, { recursive: true });
+  await removeDir(from);
   let notified = 0;
 
   const moved = await service.move(() => { notified += 1; }, { root: to, from });
@@ -233,7 +233,7 @@ test('confirmed, the move carries grants, own items, switches, chats and the swi
 
 test('Find …: a folder that is gone and known can be described; a made-up one cannot', async (t) => {
   const { base, from, service } = await setup(t);
-  await fs.rm(from, { recursive: true });
+  await removeDir(from);
   const found = await service.describe(from);
   assert.equal(found.ok, true);
   assert.equal(found.from, from);
@@ -248,7 +248,7 @@ test('Find …: a folder that is gone and known can be described; a made-up one 
 
 test('only the open folder can take a workspace over', async (t) => {
   const { from, service, base } = await setup(t);
-  await fs.rm(from, { recursive: true });
+  await removeDir(from);
   const elsewhere = await service.move(() => {}, { root: path.join(base, 'elsewhere'), from });
   assert.equal(elsewhere.ok, false);
   assert.equal(elsewhere.error.key, 'permissions.error.noWorkspace');

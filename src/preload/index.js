@@ -38,6 +38,8 @@ function invokeImport(channel, files, destDir) {
 
 contextBridge.exposeInMainWorld('electronAPI', {
   openFolder: () => ipcRenderer.invoke(REQ.DIALOG_OPEN_FOLDER),
+  // *Find …* on a workspace whose folder is gone (#1585): the folder it is in now.
+  findFolder: (missingPath) => ipcRenderer.invoke(REQ.DIALOG_FIND_FOLDER, missingPath),
   // `showHidden` lists dot files as well (#436); only the flag crosses over.
   readDirectory: (dirPath, options) =>
     ipcRenderer.invoke(REQ.FS_READ_DIRECTORY, dirPath, { showHidden: options?.showHidden === true }),

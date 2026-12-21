@@ -53,7 +53,9 @@ const { moveWorkspaceDialog } = require('./tool-permission-dialogs');
  * @typedef {Object} MoveSummary
  * @property {WorkspacePolicyHoldings} policy
  * @property {{ tools: { on: string[], off: string[] }, mcpServers: { on: string[], off: string[] },
- *   skills: { on: string[], off: string[] }, settings: string[] }} items
+ *   skills: { on: string[], off: string[] }, folderSkills: string[], settings: string[] }} items
+ *   `mcpServers` by the name the user gave the server; `folderSkills` are the
+ *   folder's own skills that are switched on
  * @property {number} chats
  * @property {boolean} phoneAccess  the folder was open to the phone; that stays behind
  */
@@ -100,6 +102,7 @@ function mergeLists(kept, moved) {
  * @param {() => string|null} deps.getActiveWorkspaceRoot
  * @param {(request: unknown) => Promise<any>} deps.setWorkspaceScope
  * @param {() => Promise<string[]>} [deps.listPhoneWorkspaces]  folders open to the paired phone
+ * @param {(root: string) => Promise<any>} [deps.describeConfiguration]  names the MCP servers
  * @param {(action: string, subject: string, prompt: any) => Promise<object|null>} deps.confirmLoosening
  * @param {() => Promise<boolean>} deps.canStoreLoosening
  * @param {(notify: () => void) => void} deps.afterPolicyChange
@@ -117,6 +120,7 @@ function createWorkspaceMove({
   getActiveWorkspaceRoot,
   setWorkspaceScope,
   listPhoneWorkspaces = async () => [],
+  describeConfiguration = async () => null,
   confirmLoosening,
   canStoreLoosening,
   afterPolicyChange,
@@ -179,10 +183,26 @@ function createWorkspaceMove({
       }),
     ]);
     const scope = scopeOf(prefs, from);
+    /** @type {Map<string, string>} */
+    let labels = new Map();
+    if (scope?.mcpServers) {
+      const open = openRoot(null);
+      const config = open ? await describeConfiguration(open).catch(() => {
+        // The dialog then shows a server by its id; what moves is the same.
+        return null;
+      }) : null;
+      labels = new Map((Array.isArray(config?.mcpServers) ? config.mcpServers : [])
+        .filter((/** @type {any} */ server) => typeof server?.id === 'string' && typeof server.label === 'string' && server.label)
+        .map((/** @type {any} */ server) => [server.id, server.label]));
+    }
+    /** @param {unknown} ids */
+    const serverNames = (ids) => names(ids).map((id) => labels.get(id) || id);
+    const folderSkills = prefs?.activeWorkspaceSkills;
     const items = {
       tools: { on: names(scope?.tools?.on), off: names(scope?.tools?.off) },
-      mcpServers: { on: names(scope?.mcpServers?.on), off: names(scope?.mcpServers?.off) },
+      mcpServers: { on: serverNames(scope?.mcpServers?.on), off: serverNames(scope?.mcpServers?.off) },
       skills: { on: names(scope?.skills?.on), off: names(scope?.skills?.off) },
+      folderSkills: folderSkills && Object.hasOwn(folderSkills, from) ? names(folderSkills[from]) : [],
       settings: scope?.settings ? Object.keys(scope.settings) : [],
     };
     return {
@@ -201,7 +221,7 @@ function createWorkspaceMove({
     return holdsAnything(summary.policy) || summary.chats > 0
       || KINDS.some((kind) => items[/** @type {'tools'|'mcpServers'|'skills'} */ (kind)].on.length > 0
         || items[/** @type {'tools'|'mcpServers'|'skills'} */ (kind)].off.length > 0)
-      || items.settings.length > 0;
+      || items.settings.length > 0 || items.folderSkills.length > 0;
   }
 
   /**
@@ -214,7 +234,10 @@ function createWorkspaceMove({
   async function isGoneWorkspace(from, summary) {
     if (await folderExists(from)) return false;
     if (carriesAnything(summary)) return true;
-    const entries = await folderHistory.entries().catch(() => []);
+    const entries = await folderHistory.entries().catch(() => {
+      // Without the list the folder is not known to Snotra: nothing is taken from it.
+      return [];
+    });
     return entries.some((entry) => entry && typeof entry.path === 'string' && path.resolve(entry.path) === from);
   }
 
@@ -249,7 +272,9 @@ function createWorkspaceMove({
         root,
         state: 'moved',
         from,
-        name: (parsed.ok && parsed.list.name) || path.basename(from),
+        name: (parsed.ok && parsed.list.name) || path.basename(root),
+        carries: true,
+        sameId: true,
         summary,
       };
     }
@@ -269,7 +294,22 @@ function createWorkspaceMove({
     if (!from || from === root) return createSettingsError(createMessage('workspaceMove.error.notGone'));
     const summary = await summarize(from);
     if (!(await isGoneWorkspace(from, summary))) return createSettingsError(createMessage('workspaceMove.error.notGone'));
-    return { ...createSettingsOk(), root, state: 'moved', from, name: path.basename(from), summary };
+    const file = await files.read(root);
+    const parsed = file.state === 'present' ? parseSetupList(file.text) : null;
+    const id = parsed?.ok ? parsed.list.id : null;
+    const known = summary.policy.setupListId;
+    return {
+      ...createSettingsOk(),
+      root,
+      state: 'moved',
+      from,
+      name: (parsed?.ok && parsed.list.name) || path.basename(root),
+      // Nothing kept for it: there is nothing to ask, only an entry to replace.
+      carries: carriesAnything(summary),
+      // True or false when both sides have an id to compare, null otherwise.
+      sameId: id && known ? id === known : null,
+      summary,
+    };
   }
 
   /**

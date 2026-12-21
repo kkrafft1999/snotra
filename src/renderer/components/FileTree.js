@@ -82,6 +82,9 @@ export function initFileTree(deps) {
     // Whether each workspace in the switcher is ready (#1579); app.js hands
     // in the reader. Without one the entries carry no readiness line.
     workspaceReadiness = null,
+    // *Find …* on a folder that has gone (#1585): told which one, before the
+    // found folder opens. Without it such an entry can only be removed.
+    onFolderFound = null,
   } = deps;
 
   const treeContainer = document.getElementById('tree-container');
@@ -454,7 +457,7 @@ export function initFileTree(deps) {
     slot.removeAttribute('title');
     if (row.dataset.missing === 'true') {
       slot.append(workspaceStateBadge('attention', t('sidebar.history.folderMissing')));
-      slot.title = t('sidebar.history.folderMissing.title');
+      slot.title = t(onFolderFound ? 'sidebar.history.folderMissing.find' : 'sidebar.history.folderMissing.title');
       return;
     }
     const count = readiness.get(row.dataset.path);
@@ -601,11 +604,13 @@ export function initFileTree(deps) {
       row.tabIndex = -1;
       row.title = p;
       row.dataset.path = p;
-      // A folder that has gone (#1579) cannot be opened; it can be removed.
+      // A folder that has gone (#1579) cannot be opened; it can be found
+      // again where it is now (#1585), or removed.
+      const canFind = missing && typeof onFolderFound === 'function';
       if (missing) {
         row.dataset.missing = 'true';
         row.classList.add('folder-history-item--missing');
-        row.setAttribute('aria-disabled', 'true');
+        if (!canFind) row.setAttribute('aria-disabled', 'true');
       }
 
       const main = document.createElement('span');
@@ -634,7 +639,20 @@ export function initFileTree(deps) {
       top.appendChild(name);
       top.appendChild(status);
       main.appendChild(top);
-      main.appendChild(sub);
+      if (canFind) {
+        // The entry itself is the control: one action, one name.
+        const find = document.createElement('span');
+        find.className = 'folder-history-find';
+        find.id = `folder-history-${index}-find`;
+        find.textContent = t('sidebar.history.find');
+        const below = document.createElement('span');
+        below.className = 'folder-history-item-below';
+        below.append(sub, find);
+        main.appendChild(below);
+        row.setAttribute('aria-labelledby', `${name.id} ${sub.id} ${status.id} ${find.id}`);
+      } else {
+        main.appendChild(sub);
+      }
 
       const remove = document.createElement('button');
       remove.type = 'button';
@@ -651,6 +669,11 @@ export function initFileTree(deps) {
       fillReadiness(row);
 
       const openThis = () => {
+        if (canFind) {
+          closeFolderHistoryMenu({ focusButton: true });
+          findFolder(p).catch((err) => console.warn('[tree] the found folder could not be opened:', err?.message ?? err));
+          return;
+        }
         if (missing) return;
         // The entry goes away with the menu; the focus goes back to its
         // button, as after a choice in the model menu (#583, #638).
@@ -677,6 +700,19 @@ export function initFileTree(deps) {
       });
       folderHistoryMenu.appendChild(row);
     });
+  }
+
+  /** *Find …* (#1585): the user points at where a folder that has gone is now. */
+  async function findFolder(missingPath) {
+    let folderPath = null;
+    try {
+      folderPath = await api.findFolder(missingPath);
+    } catch (err) {
+      console.warn('[tree] the folder could not be looked for:', err?.message ?? err);
+    }
+    if (!folderPath) return;
+    onFolderFound(missingPath);
+    if (!(await openProject(folderPath))) onFolderFound(null);
   }
 
   /**

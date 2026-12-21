@@ -66,7 +66,7 @@ The keyboard moves through the table like through a spreadsheet: `Tab` reaches i
 
 ### If it doesn't work
 
-- **A workspace's column says *folder gone*.** The folder was moved or deleted; its settings are still stored and its cells cannot be switched. Click *Remove settings* under its name if you no longer need them, or open the folder from its new place.
+- **A workspace's column says *folder gone*.** The folder was moved or deleted; its settings are still stored and its cells cannot be switched. Click *Remove settings* under its name if you no longer need them, or [bring them along](../../workspace/moved-folder/) to its new place.
 - **A cell does not change.** The system dialog was cancelled, or Snotra refused the change; the line above the table says why.
 - **A tool is missing from its group.** A tool that is not set up yet — the web search without a key, say — is set up under *Settings › Setup* first.
 
