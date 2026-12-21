@@ -93,6 +93,9 @@ async function setup(t, {
 } = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
+  // Released, not only closed (#1654): `window.close()` keeps every window of
+  // this file in memory, and fifty of them ran the macOS runner out of heap.
+  t.after(() => dom.window.happyDOM.close());
   const { setLocale } = await importRenderer('i18n.js');
   setLocale(locale, { force: true });
   const { initFileTree } = await importRenderer('components', 'FileTree.js');
