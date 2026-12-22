@@ -48,4 +48,4 @@ To answer, Snotra reads files in the folder by itself. Before it changes, create
 - **The file tree stays empty.** The folder is empty, or holds only hidden files. Show them with `Cmd+Shift+.` / `Ctrl+Shift+.`.
 - **The send button stays disabled.** No model is connected yet: see [Connect a model](../connect-a-model/).
 - **A folder says *Folder missing*.** It is no longer where it was: moved, renamed, deleted, or on a drive that is not connected. It cannot be opened from the list. Once it is back, it opens again. [since 1.42] If it has moved for good, click the entry — *Find…* — and choose the folder where it is now; Snotra offers to [bring its setup along](../../workspace/moved-folder/). With `Delete` or `Backspace` you remove the entry.
-- **The menu lists a folder you no longer need.** Move to it with the arrow keys and press `Delete` or `Backspace` to remove it from the list. The folder itself stays untouched.
+- **The menu lists a folder you no longer need.** Point at it and click the cross at its end, or move to it with the arrow keys and press `Delete` or `Backspace`. That only removes it from the list; the folder itself stays untouched.

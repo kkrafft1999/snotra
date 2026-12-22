@@ -491,8 +491,9 @@ summary:focus-visible,
   gap: 1px;
 }
 
-/* Entfernen-Aktion (Issue #57, Mülleimer wie im Chat-Verlauf): erst bei Hover bzw. Fokus in der Zeile
- * sichtbar, damit das Menü ruhig bleibt. focus-visible deckt Tastatur ab. */
+/* The remove button (#57), a cross because only the entry goes: visible on
+ * hover or focus of its row, so the menu stays calm. focus-visible covers the
+ * keyboard. */
 .folder-history-item-remove {
   flex-shrink: 0;
   display: flex;
@@ -516,7 +517,7 @@ summary:focus-visible,
 }
 
 /* Since #638 the menu puts the focus on its first entry when it opens, also
-   on a click: the bin shows for keyboard focus only, not for that one. */
+   on a click: the cross shows for keyboard focus only, not for that one. */
 .folder-history-item:hover .folder-history-item-remove,
 .folder-history-item:focus-visible .folder-history-item-remove {
   opacity: 1;
