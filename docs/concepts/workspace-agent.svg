@@ -164,7 +164,7 @@
   <g class="body">
     <text x="844" y="744">•  in A: the task card — live steps, status, cost, Open in B</text>
     <text x="844" y="770">•  in B: the request chat, marked from customer-portal</text>
-    <text x="844" y="796">•  switcher and pill: B · working for customer-portal</text>
+    <text x="844" y="796">•  switcher: B · working for customer-portal</text>
     <text x="844" y="822">•  the background-tasks bar, while it runs</text>
   </g>
   <rect x="844" y="844" width="142" height="26" rx="13" fill="#FFFCF5" stroke="#B3261E"/>
