@@ -58,7 +58,7 @@ is
 | - | -------- | -------------- | ------ |
 | 1 | What the workspace agent is | A **chat in the workspace per request**, started from outside | decided 2026-12-22: (b) |
 | 2 | Who may ask a workspace | A **door list** per workspace; the first request of a new caller asks | decided 2026-12-22: (c) |
-| 3 | What a request carries, and what comes back | **Text in; status, closing text and changed files out** — the steps only for the user | open |
+| 3 | What a request carries, and what comes back | **Text in; status, closing text and changed files out** — the steps only for the user | decided 2026-12-22: (b) |
 | 4 | Which mode the agent runs in | **The stricter** of the caller's mode and the workspace's default | open |
 | 5 | Where its approval cards reach the user | **Where the request came from and in the workspace's chat**; first answer wins; lasting grants only in the workspace | open |
 | 6 | What "only through the agent" does to direct access | **Opt-in per workspace:** a *closed* workspace takes changes from outside only through its agent; reads stay | open |
@@ -135,7 +135,7 @@ once per caller.
 | (b) **Text in; status, closing text and changed files out; the steps only for the user** | Little more: status and changed files are on the task card already (#1525) | The caller's model knows how it ended and what changed; the user sees every step; B's insides do not reach A's context | High |
 | (c) **Text and files from A in, a typed result out** — a result schema per workspace | High: attachments across a workspace boundary, schemas to write and check | Answers a program can check | Low for now: nothing asks for it yet, and a file from A is a new way for A's data into B |
 
-**Recommended: (b).**
+**Decided 2026-12-22: (b).**
 
 - **In:** the request text, self-contained because B sees nothing of A's chat,
   within `delegate_task`'s limit of 20,000 characters; for a follow-up, the id
