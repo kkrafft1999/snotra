@@ -192,6 +192,17 @@ test('an entry is named by folder and path, its remove button by its own label',
   assert.match(hint.textContent, /Delete/);
 });
 
+test('the remove button shows a cross, not a bin: no folder is deleted (#1669)', async (t) => {
+  const { items, open } = await setup(t);
+  await open();
+  for (const item of items().filter((el) => el.dataset.path)) {
+    const icon = item.querySelector('.folder-history-item-remove svg');
+    assert.equal(icon.getAttribute('aria-hidden'), 'true');
+    // Two strokes that cross, and nothing of the bin's lid or body.
+    assert.deepEqual([...icon.children].map((el) => el.tagName.toLowerCase()), ['line', 'line']);
+  }
+});
+
 test('Delete removes the focused entry and leaves the focus on its neighbour', async (t) => {
   const { document, menu, removed, focusedIndex, open, key } = await setup(t);
   await open();
