@@ -57,7 +57,7 @@ is
 | # | Question | Recommendation | Status |
 | - | -------- | -------------- | ------ |
 | 1 | What the workspace agent is | A **chat in the workspace per request**, started from outside | decided 2026-12-22: (b) |
-| 2 | Who may ask a workspace | A **door list** per workspace; the first request of a new caller asks | open |
+| 2 | Who may ask a workspace | A **door list** per workspace; the first request of a new caller asks | decided 2026-12-22: (c) |
 | 3 | What a request carries, and what comes back | **Text in; status, closing text and changed files out** — the steps only for the user | open |
 | 4 | Which mode the agent runs in | **The stricter** of the caller's mode and the workspace's default | open |
 | 5 | Where its approval cards reach the user | **Where the request came from and in the workspace's chat**; first answer wins; lasting grants only in the workspace | open |
@@ -109,7 +109,7 @@ where both are decided.
 | (b) **Every request asks the user** | Little: one card per request | The user sees each request before it runs | Low to medium: tiring for a workspace that is asked daily — a style guide, a knowledge base — and the click becomes a habit |
 | (c) **A door list per workspace.** *Who may ask* on B's page, under *Connections*. The first request of a caller that is not on it asks: *Once* · *Always from customer-portal* · *Deny* | Medium: a list in the signed policy, a card, a row on the page | Asked once per caller, then it runs; the list shows at a glance who can reach in | High: the phone's access per workspace (#1195) is the same kind of entry, so the door list gathers what exists instead of adding a second notion |
 
-**Recommended: (c).** The owner of what changes decides who may change it,
+**Decided 2026-12-22: (c).** The owner of what changes decides who may change it,
 once per caller.
 
 - **The user grants it, a folder never does.** Door entries live with the
