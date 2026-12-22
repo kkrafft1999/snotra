@@ -60,7 +60,7 @@ is
 | 2 | Who may ask a workspace | A **door list** per workspace; the first request of a new caller asks | decided 2026-12-22: (c) |
 | 3 | What a request carries, and what comes back | **Text in; status, closing text and changed files out** — the steps only for the user | decided 2026-12-22: (b) |
 | 4 | Which mode the agent runs in | **The stricter** of the caller's mode and the workspace's default | decided 2026-12-22: (b) |
-| 5 | Where its approval cards reach the user | **Where the request came from and in the workspace's chat**; first answer wins; lasting grants only in the workspace | open |
+| 5 | Where its approval cards reach the user | **Where the request came from and in the workspace's chat**; first answer wins; lasting grants only in the workspace | decided 2026-12-22: (c) |
 | 6 | What "only through the agent" does to direct access | **Opt-in per workspace:** a *closed* workspace takes changes from outside only through its agent; reads stay | open |
 | 7 | How the user sees and stops it | **At both ends and in the switcher**, three ways to stop | open |
 
@@ -171,7 +171,7 @@ request chat's mode in B.
 | (b) **Only where the request came from** — under the task card in A, on the phone | Medium | The user answers where they are | Medium: B's chat shows a run that waits, with no card to answer |
 | (c) **Both, the first answer wins.** A card shown outside B offers *Allow once*, *For this request* and *Deny*; lasting grants (*Always in this workspace*) are given in B | Medium: the card goes to every place that follows the request chat — the rule of `remote-interface.md` §7.4, applied to a caller that is a workspace | The user answers where they are; B's chat stays complete; no lasting grant to B is given by mistake from A's screen | High: the same broker as for the phone; a delegated task already marks a card that waits on its card (`awaiting`) |
 
-**Recommended: (c).**
+**Decided 2026-12-22: (c).**
 
 - **The card names the workspace it acts in:** "*styleguide*, asked by
   *customer-portal*, wants to write `tokens.css`".
