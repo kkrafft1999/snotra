@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <title>The workspace agent: one door into a workspace</title>
+  <desc>The decisions of the workspace agent concept (#1586) on one page: another workspace, the phone or later a local program asks workspace B through B's door list; B answers with a chat of its own, run with B's own setup; direct writes into a closed workspace are refused; the request is seen and stopped at both ends.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#00759E"/>
+    </marker>
+    <marker id="arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8D8A86"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#B3261E"/>
+    </marker>
+    <style>
+      .kicker{font-size:12px;font-weight:700;letter-spacing:1.4px;fill:#006A8F}
+      .kicker-warn{font-size:12px;font-weight:700;letter-spacing:1.4px;fill:#915B00}
+      .h1{font-size:34px;font-weight:700;fill:#1F1E1C}
+      .sub{font-size:17px;fill:#5E5C59}
+      .h2{font-size:21px;font-weight:700;fill:#1F1E1C}
+      .h3{font-size:17px;font-weight:700;fill:#1F1E1C}
+      .body{font-size:14.5px;fill:#1F1E1C}
+      .muted{font-size:13px;fill:#6F6D69}
+      .small{font-size:12.5px;fill:#6F6D69}
+      .label{font-size:12.5px;font-weight:600;fill:#00759E}
+      .label-red{font-size:12.5px;font-weight:600;fill:#B3261E}
+      .mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+      .chip{font-size:12px;font-weight:600;fill:#1F1E1C}
+      .card{fill:#FFFCF5;stroke:#D8D3CD;stroke-width:1.2}
+      .card-later{fill:#FFFCF5;stroke:#C8C4BE;stroke-width:1.2;stroke-dasharray:6 4}
+      .tile{fill:#FDF8F1;stroke:#D8D3CD;stroke-width:1.2}
+      .door{fill:#F2F7F9;stroke:#00759E;stroke-width:1.6}
+      .folder{fill:#FDF8F1;stroke:#8D8A86;stroke-width:1.4}
+      .ok{fill:#00759E;font-weight:700}
+      .ask{fill:#915B00;font-weight:700}
+    </style>
+  </defs>
+
+  <!-- background -->
+  <rect width="1600" height="1040" fill="#F9F4ED"/>
+
+  <!-- header -->
+  <text x="60" y="58" class="kicker">CONCEPT #1586 · DECIDED 2026-12-22</text>
+  <text x="60" y="100" class="h1">The workspace agent: one door into a workspace</text>
+  <text x="60" y="134" class="sub">Another workspace, the phone or later a local program asks workspace B. B answers with a chat of its own,</text>
+  <text x="60" y="157" class="sub">run with B's own setup — and nothing else may change B from outside.</text>
+
+  <!-- the answer, back to A, above the cards -->
+  <path d="M1120 215 V194 H260 V211" fill="none" stroke="#00759E" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="520" y="182" width="400" height="22" fill="#F9F4ED"/>
+  <text x="720" y="198" text-anchor="middle" class="label">the answer: status · closing text · the files B changed</text>
+
+  <!-- ============ Row 1: who asks · the door · workspace B ============ -->
+
+  <!-- workspace A -->
+  <rect x="60" y="215" width="400" height="170" rx="12" class="card"/>
+  <text x="84" y="245" class="kicker">WORKSPACE A · CUSTOMER-PORTAL</text>
+  <text x="84" y="272" class="h3">A chat calls <tspan class="mono" font-size="15">ask_workspace</tspan></text>
+  <g class="body">
+    <text x="84" y="302">•  sees name and purpose of the workspaces</text>
+    <text x="98" y="324">that let it in — no others</text>
+    <text x="84" y="350">•  its own mode: Smart</text>
+  </g>
+
+  <!-- the phone -->
+  <rect x="60" y="405" width="400" height="90" rx="12" class="card"/>
+  <text x="84" y="435" class="kicker">THE PHONE</text>
+  <text x="84" y="462" class="body">A door already: phone access per workspace</text>
+  <text x="84" y="482" class="muted">answers cards with allow once · deny</text>
+
+  <!-- a local program, later -->
+  <rect x="60" y="515" width="400" height="95" rx="12" class="card-later"/>
+  <text x="84" y="545" class="kicker">A LOCAL PROGRAM · LATER</text>
+  <text x="84" y="572" class="body">Through the local transport</text>
+  <text x="84" y="592" class="muted">of remote-interface.md, once it is built</text>
+
+  <!-- requests into the door -->
+  <line x1="460" y1="290" x2="536" y2="290" stroke="#00759E" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="498" y="281" text-anchor="middle" class="label">request</text>
+  <line x1="460" y1="450" x2="536" y2="450" stroke="#00759E" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="498" y="441" text-anchor="middle" class="label">request</text>
+  <line x1="460" y1="562" x2="536" y2="562" stroke="#8D8A86" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow-grey)"/>
+
+  <!-- the door -->
+  <rect x="540" y="215" width="300" height="395" rx="12" class="door"/>
+  <text x="564" y="245" class="kicker">B'S DOOR</text>
+  <text x="564" y="272" class="h3">Who may ask styleguide</text>
+  <g class="body">
+    <text x="564" y="308"><tspan class="ok">✓</tspan>   customer-portal · always</text>
+    <text x="564" y="336"><tspan class="ok">✓</tspan>   the phone · phone access</text>
+    <text x="564" y="364"><tspan class="ask">?</tspan>   a new caller asks once:</text>
+  </g>
+  <rect x="586" y="378" width="58" height="24" rx="12" fill="#FFFCF5" stroke="#C8C4BE"/>
+  <text x="615" y="395" text-anchor="middle" class="chip">Once</text>
+  <rect x="652" y="378" width="72" height="24" rx="12" fill="#00759E"/>
+  <text x="688" y="395" text-anchor="middle" class="chip" fill="#FFFFFF" style="fill:#FFFFFF">Always</text>
+  <rect x="732" y="378" width="58" height="24" rx="12" fill="#FFFCF5" stroke="#C8C4BE"/>
+  <text x="761" y="395" text-anchor="middle" class="chip">Deny</text>
+  <g class="muted">
+    <text x="564" y="446">Kept with your grants in the signed</text>
+    <text x="564" y="466">policy — never in a setup list.</text>
+    <text x="564" y="506">Removing an entry refuses new</text>
+    <text x="564" y="526">requests and stops running ones.</text>
+    <text x="564" y="566">Whoever is let in reads B through</text>
+    <text x="564" y="586">its agent and borrows B's grants.</text>
+  </g>
+
+  <!-- door into B -->
+  <line x1="840" y1="290" x2="896" y2="290" stroke="#00759E" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="868" y="281" text-anchor="middle" class="label">runs</text>
+
+  <!-- workspace B -->
+  <rect x="900" y="215" width="640" height="395" rx="12" class="card"/>
+  <text x="924" y="245" class="kicker">WORKSPACE B · STYLEGUIDE</text>
+  <text x="924" y="276" class="h2">A chat in B per request</text>
+  <g class="body">
+    <text x="924" y="310">•  its question is marked: from customer-portal</text>
+    <text x="924" y="336">•  B's own setup: tools, MCP servers, skills, knowledge, grants</text>
+    <text x="938" y="358">and default model — exactly what a chat in B gets</text>
+    <text x="924" y="384">•  mode: the stricter of the caller's and B's default</text>
+    <text x="924" y="410">•  runs in the background — the window stays where it is</text>
+    <text x="924" y="436">•  cannot ask another workspace itself</text>
+    <text x="924" y="462">•  its cards show under A's task card and in this chat;</text>
+    <text x="938" y="484">the first answer wins, lasting grants are given in B</text>
+  </g>
+  <rect x="924" y="506" width="592" height="88" rx="10" class="tile"/>
+  <text x="944" y="532" class="kicker">WHAT GOES BACK TO A</text>
+  <text x="944" y="558" class="body">status · closing text · the files B changed — the steps only for you</text>
+  <text x="944" y="580" class="muted">A checks the answer for secrets and injections, like a search_chats result.</text>
+
+  <!-- ============ Row 2: direct access · see and stop ============ -->
+
+  <!-- direct access -->
+  <rect x="60" y="650" width="720" height="300" rx="12" class="card"/>
+  <text x="84" y="680" class="kicker-warn">DIRECT ACCESS · B IS CLOSED</text>
+  <text x="84" y="708" class="h3">Only B's agent may change B</text>
+
+  <rect x="110" y="734" width="150" height="74" rx="10" class="folder"/>
+  <text x="185" y="768" text-anchor="middle" class="h3">A</text>
+  <text x="185" y="790" text-anchor="middle" class="muted">customer-portal</text>
+  <rect x="580" y="734" width="150" height="74" rx="10" class="folder"/>
+  <text x="655" y="768" text-anchor="middle" class="h3">B</text>
+  <text x="655" y="790" text-anchor="middle" class="muted">styleguide · closed</text>
+
+  <line x1="260" y1="752" x2="576" y2="752" stroke="#00759E" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="330" y="732" width="176" height="18" fill="#FFFCF5"/>
+  <text x="418" y="746" text-anchor="middle" class="label">✓  through B's agent</text>
+
+  <line x1="260" y1="790" x2="576" y2="790" stroke="#B3261E" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
+  <circle cx="418" cy="790" r="11" fill="#FFFCF5" stroke="#B3261E" stroke-width="1.6"/>
+  <path d="M412 784 L424 796 M424 784 L412 796" stroke="#B3261E" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="418" y="822" text-anchor="middle" class="label-red">file tools, outside folders, sandbox: writing refused</text>
+
+  <g class="body">
+    <text x="84" y="860">•  reads stay as today: outside folders to read, read_chats</text>
+    <text x="84" y="884">•  a parent workspace whose folder holds B may not write into it either</text>
+    <text x="84" y="908">•  not covered: a workspace with the sandbox off — B's page names it</text>
+    <text x="84" y="932">•  opt-in on B's page; nothing changes on update</text>
+  </g>
+
+  <!-- see and stop -->
+  <rect x="820" y="650" width="720" height="300" rx="12" class="card"/>
+  <text x="844" y="680" class="kicker">SEE AND STOP</text>
+  <text x="844" y="708" class="h3">At both ends, and in the switcher</text>
+  <g class="body">
+    <text x="844" y="744">•  in A: the task card — live steps, status, cost, Open in B</text>
+    <text x="844" y="770">•  in B: the request chat, marked from customer-portal</text>
+    <text x="844" y="796">•  switcher and pill: B · working for customer-portal</text>
+    <text x="844" y="822">•  the background-tasks bar, while it runs</text>
+  </g>
+  <rect x="844" y="844" width="142" height="26" rx="13" fill="#FFFCF5" stroke="#B3261E"/>
+  <text x="915" y="862" text-anchor="middle" class="chip">Stop on the card</text>
+  <rect x="996" y="844" width="148" height="26" rx="13" fill="#FFFCF5" stroke="#B3261E"/>
+  <text x="1070" y="862" text-anchor="middle" class="chip">Stop in B's chat</text>
+  <rect x="1154" y="844" width="214" height="26" rx="13" fill="#FFFCF5" stroke="#B3261E"/>
+  <text x="1261" y="862" text-anchor="middle" class="chip">Remove from B's door list</text>
+  <g class="muted">
+    <text x="844" y="908">Removing a caller also stops its running requests.</text>
+    <text x="844" y="930">A stop keeps what B changed so far; the answer names those files.</text>
+  </g>
+
+  <line x1="60" y1="990" x2="1540" y2="990" stroke="#D8D3CD"/>
+  <text x="60" y="1014" class="small">Source: workspace-agent-concept.md (decided 2026-12-22)</text>
+  <text x="1540" y="1014" text-anchor="end" class="small">Created 2026-12-21 · Claude Opus 5.5 · reasoning effort: xhigh</text>
+</svg>
