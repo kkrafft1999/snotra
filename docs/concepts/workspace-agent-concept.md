@@ -59,7 +59,7 @@ is
 | 1 | What the workspace agent is | A **chat in the workspace per request**, started from outside | decided 2026-12-22: (b) |
 | 2 | Who may ask a workspace | A **door list** per workspace; the first request of a new caller asks | decided 2026-12-22: (c) |
 | 3 | What a request carries, and what comes back | **Text in; status, closing text and changed files out** — the steps only for the user | decided 2026-12-22: (b) |
-| 4 | Which mode the agent runs in | **The stricter** of the caller's mode and the workspace's default | open |
+| 4 | Which mode the agent runs in | **The stricter** of the caller's mode and the workspace's default | decided 2026-12-22: (b) |
 | 5 | Where its approval cards reach the user | **Where the request came from and in the workspace's chat**; first answer wins; lasting grants only in the workspace | open |
 | 6 | What "only through the agent" does to direct access | **Opt-in per workspace:** a *closed* workspace takes changes from outside only through its agent; reads stay | open |
 | 7 | How the user sees and stops it | **At both ends and in the switcher**, three ways to stop | open |
@@ -160,7 +160,7 @@ e-mail or on a web page.
 | (b) **The stricter of the caller's mode and B's default.** A request from the phone or a local program counts as B's default | Little: the stricter of two values | A request never runs looser than where it came from, nor looser than B. Both on *Auto* is *Auto* — the user chose it twice | High: the direction of the security concept, where a front end outside the window can never loosen anything |
 | (c) **Never *Auto* from outside** — *Smart* at most | Least | Safest | Medium: a chain of workspaces the user runs on *Auto* asks at every write |
 
-**Recommended: (b).** As in any chat, the user at the desktop can change the
+**Decided 2026-12-22: (b).** As in any chat, the user at the desktop can change the
 request chat's mode in B.
 
 ## 5. Where its approval cards reach the user
