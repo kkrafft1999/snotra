@@ -1,11 +1,11 @@
 # The workspace agent
 
 Concept from 2026-12-21, tracked in
-[#1586](https://github.com/kkrafft1999/snotra/issues/1586). **Status: draft.**
-Every decision below is open: each has its options, an assessment of what
-they cost, what they buy and how well they fit, and a recommendation marked
-as such. The owner decides them one at a time; the follow-up issues are filed
-afterwards. Nothing is built here.
+[#1586](https://github.com/kkrafft1999/snotra/issues/1586). **Status: decided
+2026-12-22.** Each decision below keeps its options and the assessment of what
+they cost, what they buy and how well they fit; the owner took the
+recommended option in all seven. Nothing is built here: the work is cut into
+the follow-up issues at the end.
 
 The workspace concept ([`workspace-concept.md`](./workspace-concept.md),
 #1250) makes a folder a room: its data, the tools and skills that work on it,
@@ -17,7 +17,7 @@ with exactly the workspace's own setup and rules. The side that asks gets an
 answer, not the run's insides; the workspace keeps the record of what was done
 to it.
 
-![The recommendations on one page: workspace A, the phone or later a local
+![The decisions on one page: workspace A, the phone or later a local
 program ask workspace B through B's door list; B answers with a chat of its
 own, run with B's setup; direct writes into a closed workspace are refused;
 the request is seen and stopped at both ends](./workspace-agent.svg)
@@ -54,7 +54,7 @@ is
 
 ## Decisions
 
-| # | Question | Recommendation | Status |
+| # | Question | Decision | Status |
 | - | -------- | -------------- | ------ |
 | 1 | What the workspace agent is | A **chat in the workspace per request**, started from outside | decided 2026-12-22: (b) |
 | 2 | Who may ask a workspace | A **door list** per workspace; the first request of a new caller asks | decided 2026-12-22: (c) |
@@ -62,7 +62,7 @@ is
 | 4 | Which mode the agent runs in | **The stricter** of the caller's mode and the workspace's default | decided 2026-12-22: (b) |
 | 5 | Where its approval cards reach the user | **Where the request came from and in the workspace's chat**; first answer wins; lasting grants only in the workspace | decided 2026-12-22: (c) |
 | 6 | What "only through the agent" does to direct access | **Opt-in per workspace:** a *closed* workspace takes changes from outside only through its agent; reads stay | decided 2026-12-22: (c) |
-| 7 | How the user sees and stops it | **At both ends and in the switcher**, three ways to stop | open |
+| 7 | How the user sees and stops it | **At both ends and in the switcher**, three ways to stop | decided 2026-12-22: (c) |
 
 ## 1. What the workspace agent is
 
@@ -220,7 +220,7 @@ anywhere with a command.
 | (b) **At both ends**: the card in A, and B's request chats with their origin and a filter *From outside* in B's chat list | Medium | Each end shows its half | Medium: the desktop shows nothing of a request the phone started in a workspace that is not on screen |
 | (c) **At both ends and in the switcher, with three ways to stop** | Medium, plus a mark in the switcher and on the workspace pill and an entry in the background-tasks bar | One glance shows which workspace works for which; the user stops it from wherever they are | High: the background-tasks bar (#1475) and the switcher's readiness marks (#1579) are there to extend |
 
-**Recommended: (c).**
+**Decided 2026-12-22: (c).**
 
 - **Where it shows:** the task card in A — live steps, status, cost, *Open in
   styleguide*; the request chat in B, its question marked *from
@@ -237,7 +237,7 @@ anywhere with a command.
 
 ## Security
 
-These rules hold whatever is decided above.
+These rules hold for every request, whatever caller it comes from.
 
 - **Only the user grants, and only at the desktop.** A door entry, a mode, a
   lasting grant in B: nothing a request carries changes B's setup, and a
@@ -287,12 +287,12 @@ their implementation issues, from mockups, as
 
 ## Follow-up issues
 
-Filed once the decisions are made. The cut proposed for the recommendations,
-each step releasable on its own:
+Filed on 2026-12-22. Step 1 is groundwork with nothing to see; steps 2 and 3
+each build on the one before; step 4 needs only step 2, for the hint it gives.
 
-| Step | What |
-| ---- | ---- |
-| 1 | Start a turn in a chat of a workspace that is not on screen: conversation service and engine, origin `workspace`, the run bound to its folder, the window left where it is |
-| 2 | `ask_workspace`: the tool, the task card in A, status and changed files, the door list with its first-request card, the mode cap, cards at the caller, the local-model boundary |
-| 3 | See and stop: origin mark and filter in B, marks in the switcher and on the pill, the background-tasks bar, *Remove* stops |
-| 4 | Closed workspaces: the setting, the file tools, outside folders and setup lists, the sandbox profiles of the other workspaces |
+| Step | Issue | What |
+| ---- | ----- | ---- |
+| 1 | [#1662](https://github.com/kkrafft1999/snotra/issues/1662) | Start a turn in a chat of a workspace that is not on screen: conversation service and engine, origin `workspace`, the run bound to its folder, the window left where it is |
+| 2 | [#1663](https://github.com/kkrafft1999/snotra/issues/1663) | `ask_workspace`: the tool, the task card in A, status and changed files, the door list with its first-request card, the mode cap, cards at the caller, the local-model boundary |
+| 3 | [#1664](https://github.com/kkrafft1999/snotra/issues/1664) | See and stop: origin mark and filter in B, marks in the switcher and on the pill, the background-tasks bar, *Remove* stops |
+| 4 | [#1665](https://github.com/kkrafft1999/snotra/issues/1665) | Closed workspaces: the setting, the file tools, outside folders and setup lists, the sandbox profiles of the other workspaces |

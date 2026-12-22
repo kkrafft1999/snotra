@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
   <title>The workspace agent: one door into a workspace</title>
-  <desc>The recommendations of the workspace agent concept (#1586) on one page: another workspace, the phone or later a local program asks workspace B through B's door list; B answers with a chat of its own, run with B's own setup; direct writes into a closed workspace are refused; the request is seen and stopped at both ends.</desc>
+  <desc>The decisions of the workspace agent concept (#1586) on one page: another workspace, the phone or later a local program asks workspace B through B's door list; B answers with a chat of its own, run with B's own setup; direct writes into a closed workspace are refused; the request is seen and stopped at both ends.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
       <path d="M0 0L10 5L0 10z" fill="#00759E"/>
@@ -39,7 +39,7 @@
   <rect width="1600" height="1040" fill="#F9F4ED"/>
 
   <!-- header -->
-  <text x="60" y="58" class="kicker">CONCEPT #1586 · DRAFT — SHOWS THE RECOMMENDATIONS, NOT DECISIONS</text>
+  <text x="60" y="58" class="kicker">CONCEPT #1586 · DECIDED 2026-12-22</text>
   <text x="60" y="100" class="h1">The workspace agent: one door into a workspace</text>
   <text x="60" y="134" class="sub">Another workspace, the phone or later a local program asks workspace B. B answers with a chat of its own,</text>
   <text x="60" y="157" class="sub">run with B's own setup — and nothing else may change B from outside.</text>
@@ -179,6 +179,6 @@
   </g>
 
   <line x1="60" y1="990" x2="1540" y2="990" stroke="#D8D3CD"/>
-  <text x="60" y="1014" class="small">Source: workspace-agent-concept.md (draft of 2026-12-21)</text>
+  <text x="60" y="1014" class="small">Source: workspace-agent-concept.md (decided 2026-12-22)</text>
   <text x="1540" y="1014" text-anchor="end" class="small">Created 2026-12-21 · Claude Opus 5.5 · reasoning effort: xhigh</text>
 </svg>
