@@ -61,7 +61,7 @@ is
 | 3 | What a request carries, and what comes back | **Text in; status, closing text and changed files out** — the steps only for the user | decided 2026-12-22: (b) |
 | 4 | Which mode the agent runs in | **The stricter** of the caller's mode and the workspace's default | decided 2026-12-22: (b) |
 | 5 | Where its approval cards reach the user | **Where the request came from and in the workspace's chat**; first answer wins; lasting grants only in the workspace | decided 2026-12-22: (c) |
-| 6 | What "only through the agent" does to direct access | **Opt-in per workspace:** a *closed* workspace takes changes from outside only through its agent; reads stay | open |
+| 6 | What "only through the agent" does to direct access | **Opt-in per workspace:** a *closed* workspace takes changes from outside only through its agent; reads stay | decided 2026-12-22: (c) |
 | 7 | How the user sees and stops it | **At both ends and in the switcher**, three ways to stop | open |
 
 ## 1. What the workspace agent is
@@ -196,7 +196,7 @@ anywhere with a command.
 | (c) **Opt-in per workspace.** *Changes from outside: only through this workspace's agent* — B is *closed* — on B's page under *Working mode*; reads stay as today | Medium: a setting that the file tools, the outside-folder cards and grants, and the sandbox profiles of the other workspaces honour | Encapsulation where the user wants it — a customer project, a knowledge base; nothing changes on update | High |
 | (d) **Like (c), and reads too**: files and chats of a closed workspace are read only through its agent | Highest: every look-up becomes a model run; `read_chats` and read folders into it stop | The strongest wall | Low for now: a read changes nothing, and reads already need a grant or a card (`read_chats` is off in the base kit) |
 
-**Recommended: (c).** What *closed* does:
+**Decided 2026-12-22: (c).** What *closed* does:
 
 - **File tools** of a run in another workspace refuse a write into B, with a
   hint the model can act on: "*styleguide* is closed — ask its agent".
