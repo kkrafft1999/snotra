@@ -45,6 +45,21 @@ async function makeStore(t, { available = true, legacyPrefs } = {}) {
   return { dir, store, uiPrefsPath };
 }
 
+test('the first change survives reads that found no policy file yet (#1667)', async (t) => {
+  // Several rounds: before the fix the defaults won most of them, not all.
+  for (let round = 0; round < 10; round += 1) {
+    const { store } = await makeStore(t);
+    const reads = [store.read(), store.read(), store.read()];
+    const changed = await store.addRule({ effect: 'deny', kind: 'tool', value: 'write_file', tool: 'write_file' });
+    assert.equal(changed.ok, true);
+    await Promise.all(reads);
+    const after = await store.read();
+    assert.equal(after.integrity, 'ok');
+    assert.equal(after.revision, changed.revision, `round ${round}: the change is still there`);
+    assert.equal(after.rules.length, 1);
+  }
+});
+
 test('Erststart legt eine signierte Standard-Policy mit Modus smart an', async (t) => {
   const { dir, store } = await makeStore(t);
   const state = await store.read();
