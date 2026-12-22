@@ -525,9 +525,8 @@ export function initFileTree(deps) {
 
   /**
    * "Workspace page" under "Open folder…" (#1579): the open folder's page in
-   * its dialog (#1640), as the workspace pill in the composer opens it. The
-   * menu is gone by the time the dialog closes, so the keyboard goes back to
-   * the button that opened it.
+   * its dialog (#1640). The menu is gone by the time the dialog closes, so
+   * the keyboard goes back to the button that opened it.
    */
   function workspacePageEntry() {
     const entry = document.createElement('div');

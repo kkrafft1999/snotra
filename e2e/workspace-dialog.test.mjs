@@ -16,7 +16,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage } from './helpers/app.mjs';
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -62,7 +62,7 @@ test('workspace page: opens in a dialog, scrolls itself, never the window', { ti
     scrolls: window.__documentScrolls,
   }));
 
-  await page.click('#btn-chat-workspace');
+  await openWorkspacePage(page);
   await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-area__toggle').length === 5),
     { what: 'the workspace page in its dialog' });
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ws-page__name')), true,
@@ -97,7 +97,7 @@ test('workspace page: opens in a dialog, scrolls itself, never the window', { ti
   await page.keyboard.press('Escape');
   await poll(() => page.evaluate(() => document.getElementById('modal-workspace').classList.contains('hidden')),
     { what: 'the dialog closed' });
-  assert.equal(await page.evaluate(() => document.activeElement?.id), 'btn-chat-workspace', 'the keyboard is back on the pill');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'btn-workspace', 'the keyboard is back on the folder button');
 
   // And whatever else scrolls the document is put back (the guard).
   await page.evaluate(() => { document.scrollingElement.scrollTop = 96; });

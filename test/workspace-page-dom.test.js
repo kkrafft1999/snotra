@@ -1,6 +1,5 @@
-// The workspace page (#1579) on the real markup: opened from the folder menu
-// and from the pill in the composer, shown in the content pane where a file
-// would be, built from today's settings only. Main is faked — every source
+// The workspace page (#1579) on the real markup: opened from the folder menu,
+// shown in its dialog (#1640), built from today's settings only. Main is faked — every source
 // the page reads answers from memory; what main decides is tested where each
 // source lives.
 //
@@ -101,7 +100,6 @@ async function setup(t, {
   const { initFileTree } = await importRenderer('components', 'FileTree.js');
   const { createWorkspacePage } = await importRenderer('components', 'WorkspacePage.js');
   const { initWorkspaceDialog } = await importRenderer('components', 'WorkspaceDialog.js');
-  const { initWorkspacePill } = await importRenderer('components', 'WorkspacePill.js');
   const { appStore } = await importRenderer('state', 'store.js');
   appStore.rootPath = null;
   appStore.activeTreeItem = null;
@@ -179,13 +177,12 @@ async function setup(t, {
     appStore,
     workspaceDialog: dialog,
     onInputChanged() {},
-    onWorkspaceChanged(folderPath) { pill.setWorkspace(folderPath); },
+    onWorkspaceChanged() {},
     onProjectOpened() {},
     sendChatMessage() {},
     activeProviderConfigured: () => true,
     revealContentPane: () => { revealed += 1; },
   });
-  const pill = initWorkspacePill({ onOpen: () => dialog?.open() });
   await flush();
   const { document } = dom;
   const settle = async () => {
@@ -267,28 +264,23 @@ test('without a page the menu has no entry, as in a build that has none', async 
   assert.equal(s.dialog, null);
 });
 
-test('the pill names the workspace, is hidden without one, and opens the page', async (t) => {
+test('the head names the folder and its path, and Escape hands the keyboard back to the folder button', async (t) => {
   const s = await setup(t);
-  const wrap = s.document.getElementById('chat-workspace-wrap');
-  const button = s.document.getElementById('btn-chat-workspace');
-  assert.equal(wrap.classList.contains('hidden'), true);
   await s.openFolder();
-  assert.equal(wrap.classList.contains('hidden'), false);
-  assert.equal(s.document.getElementById('chat-workspace-label').textContent, 'customer-portal');
-  assert.equal(button.getAttribute('aria-label'), 'Workspace customer-portal. Open the workspace page');
-  assert.equal(button.title, `Workspace page of ${ROOT}`);
-  button.focus();
-  button.click();
+  (await s.openMenu()).at(-1).click();
   await s.settle();
-  assert.equal(Boolean(s.pageEl()), true);
   assert.equal(text(s.document.querySelector('.ws-page__name')), 'customer-portal');
   assert.equal(text(s.document.querySelector('.ws-page__path')), '~/customer-portal');
-
-  // Escape closes it and hands the keyboard back to the pill.
   s.document.activeElement.dispatchEvent(new s.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   await s.settle();
   assert.equal(s.shown(), false);
-  assert.equal(s.document.activeElement === button, true);
+  assert.equal(s.document.activeElement === s.document.getElementById('btn-workspace'), true);
+});
+
+test('the composer does not carry the workspace (#1670)', async (t) => {
+  const s = await setup(t);
+  await s.openFolder();
+  assert.equal(text(s.document.getElementById('chat-input-row')).includes('customer-portal'), false);
 });
 
 test('what is missing comes first: a program that is not installed and a server that cannot be reached', async (t) => {
@@ -459,7 +451,6 @@ test('switching folders while it is open shows the new folder; the language foll
   assert.equal(s.shown(), true, 'the dialog stays open');
   assert.equal(text(s.document.querySelector('.ws-page__name')), 'proposal-utilities');
   assert.equal(s.document.querySelector('#modal-workspace .ws-dialog').getAttribute('aria-label'), 'Workspace page of proposal-utilities');
-  assert.equal(s.document.getElementById('chat-workspace-label').textContent, 'proposal-utilities');
 
   const { setLocale } = await importRenderer('i18n.js');
   setLocale('de', { force: true });

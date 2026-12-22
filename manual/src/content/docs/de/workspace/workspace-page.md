@@ -11,13 +11,11 @@ sidebar:
 
 ## Was du brauchst
 
-Einen offenen Ordner. Ohne ihn gibt es keinen Arbeitsraum, und weder der Menüeintrag noch die Pille ist zu sehen.
+Einen offenen Ordner. Ohne ihn gibt es keinen Arbeitsraum, und der Menüeintrag ist nicht zu sehen.
 
 ## Schritte
 
-1. Öffne die Seite auf einem von zwei Wegen:
-   - Klick oben im Dateibaum auf den Namen des Ordners und wähle *Raumseite*.
-   - Klick im Eingabefeld des Chats auf die Pille mit dem Namen des Ordners, neben Modell und Modus.
+1. Klick oben im Dateibaum auf den Namen des Ordners und wähle *Raumseite*.
 2. Lies zuerst oben. Dort steht eine Zeile für alles, was eingerichtet ist, aber nicht funktioniert — ein Programm mit mehr Spielraum, das auf diesem Computer nicht mehr installiert ist, ein MCP-Server, der nicht erreichbar war. *Einstellung öffnen* führt dorthin, wo du es behebst; [seit 1.42] bei etwas, das dieser Arbeitsraum selbst hält, klappt *Zeigen* seinen Bereich auf und springt zu seiner Zeile. Fehlt nichts, sagt die Seite das.
    [seit 1.42] Bringt der Ordner eine Einrichtungsliste mit, sagt eine Zeile darüber, wann der Arbeitsraum aus ihr eingerichtet wurde oder wie viele ihrer Anfragen neu sind — mit *Liste zeigen …* oder *Ansehen …*, um sie zu öffnen. Siehe [Einen Arbeitsraum aus seiner Einrichtungsliste einrichten](../setup-list/).
 3. Klick auf die Überschrift eines Bereichs, um ihn aufzuklappen, oder auf den Chip mit seinem Namen, um ihn aufzuklappen und hinzuspringen. *Werkzeuge* ist zu Beginn aufgeklappt; zugeklappt fasst sich jeder Bereich in einer Zeile zusammen.

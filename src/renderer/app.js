@@ -42,7 +42,6 @@ import { initSetupListPrompt } from './components/SetupListDialog.js';
 import { initWorkspaceMovePrompt } from './components/WorkspaceMoveDialog.js';
 import { initWorkspaceWelcome } from './components/WorkspaceWelcome.js';
 import { createWorkspaceReadiness } from './utils/workspace-readiness.js';
-import { initWorkspacePill } from './components/WorkspacePill.js';
 import { contentPaneVisibleOnStart } from './utils/startupLayout.js';
 import { restoreMarkdownZoom } from './file-views/markdown-zoom.js';
 import { t, setLocale, onLocaleChange } from './i18n.js';
@@ -752,9 +751,6 @@ async function arriveIn(root) {
   // A list in the folder that asks for something new (#1584).
   if (root && root === appStore.rootPath) await setupListPrompt.check(root);
 }
-const workspacePill = initWorkspacePill({
-  onOpen: () => workspaceDialog.open(),
-});
 
 const fileTree = initFileTree({
   api,
@@ -772,7 +768,6 @@ const fileTree = initFileTree({
   // then the setup of the missing one is offered to it.
   onFolderFound: (missing, folder) => { foundFor = missing ? { missing, folder } : null; },
   onWorkspaceChanged: async (folderPath) => {
-    workspacePill.setWorkspace(folderPath);
     mentionAutocomplete.invalidate();
     // Ordner-Skills haengen am Workspace, der Katalog ist damit hinfaellig.
     skillCatalog.invalidate();
