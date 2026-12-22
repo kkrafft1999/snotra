@@ -517,17 +517,51 @@ function createToolPolicyStore({
     };
   }
 
+  /**
+   * Runs `work` after every write already under way. A failed one reaches its
+   * own caller and does not hold up the next.
+   *
+   * @template T
+   * @param {() => Promise<T>} work
+   * @returns {Promise<T>}
+   */
+  function enqueue(work) {
+    const task = writeChain.then(work);
+    writeChain = task.catch(() => {});
+    return task;
+  }
+
   /** Aktueller Stand; legt beim ersten Aufruf eine Standard-Policy an. */
   async function read() {
     const loaded = await loadFromDisk();
-    if (loaded.integrity === INTEGRITY.MISSING) {
-      const payload = defaultPayload();
-      payload.legacyWriteMigrated = await detectLegacyWrite();
-      payload.updatedAt = now();
-      // The defaults need no file yet. While the key that signs it would wait
-      // for the key behind safeStorage (#1060), a later read or the first
-      // change makes the file, rather than every read in the meantime waiting.
-      if (encryptionAvailable() && safeStorageKey.wouldWait()) return snapshot(payload, INTEGRITY.OK);
+    if (loaded.integrity !== INTEGRITY.MISSING) return snapshot(loaded.payload, loaded.integrity);
+    // The defaults need no file yet. While the key that signs it would wait
+    // for the key behind safeStorage (#1060), a later read or the first
+    // change makes the file, rather than every read in the meantime waiting.
+    if (encryptionAvailable() && safeStorageKey.wouldWait()) {
+      return snapshot(await firstPayload(), INTEGRITY.OK);
+    }
+    return createDefaults();
+  }
+
+  /** The policy of a profile that has none yet. */
+  async function firstPayload() {
+    const payload = defaultPayload();
+    payload.legacyWriteMigrated = await detectLegacyWrite();
+    payload.updatedAt = now();
+    return payload;
+  }
+
+  /**
+   * Writes the default policy, in the same queue as every change, and looks
+   * again first: a change stored since the read that found no file must not be
+   * overwritten with the defaults (#1667).
+   */
+  function createDefaults() {
+    return enqueue(async () => {
+      const loaded = await loadFromDisk();
+      if (loaded.integrity !== INTEGRITY.MISSING) return snapshot(loaded.payload, loaded.integrity);
+      const payload = await firstPayload();
       try {
         await writeToDisk(payload);
       } catch (error) {
@@ -535,8 +569,7 @@ function createToolPolicyStore({
       }
       const key = await loadKey().catch(() => null);
       return snapshot(payload, key ? INTEGRITY.OK : INTEGRITY.UNSIGNED);
-    }
-    return snapshot(loaded.payload, loaded.integrity);
+    });
   }
 
   /**
@@ -547,7 +580,7 @@ function createToolPolicyStore({
    * @returns {Promise<PolicyChange>}
    */
   function update(updater) {
-    const task = writeChain.then(/** @returns {Promise<PolicyChange>} */ async () => {
+    return enqueue(/** @returns {Promise<PolicyChange>} */ async () => {
       const loaded = await loadFromDisk();
       // Nothing is written over a file that could not be read (#512): its
       // blocks would be gone for good, under a fresh signature.
@@ -567,8 +600,6 @@ function createToolPolicyStore({
       const key = await loadKey().catch(() => null);
       return { ok: true, ...snapshot(next, key ? INTEGRITY.OK : INTEGRITY.UNSIGNED) };
     });
-    writeChain = task.catch(() => {});
-    return task;
   }
 
   /**
