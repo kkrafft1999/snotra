@@ -11,7 +11,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage } from './helpers/app.mjs';
 
 const call = (page, name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
 const texts = (page, selector) => page.evaluate((s) => [...document.querySelectorAll(s)]
@@ -97,7 +97,7 @@ test('new workspace: welcomed once with suggestions, then the README', { timeout
   await openFolder(snotra, fresh);
   await poll(() => page.evaluate(() => document.getElementById('preview-body')?.textContent.includes('proposal')), { what: 'its README' });
   assert.equal(await visible(page, 'workspace-welcome'), false);
-  await page.click('#btn-chat-workspace');
+  await openWorkspacePage(page);
   await page.click('[data-focus-key="welcome"]');
   await poll(() => visible(page, 'workspace-welcome'), { what: 'the welcome from the workspace page' });
   assert.equal(await visible(page, 'modal-workspace'), false);

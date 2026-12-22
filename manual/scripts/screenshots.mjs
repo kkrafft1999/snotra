@@ -50,7 +50,7 @@ if (missing.length > 0) {
 
 const { default: sharp } = await import('sharp');
 const { startFakeModel } = await import('../../e2e/helpers/fake-model.mjs');
-const { launchApp, makeTempDir, poll, prepareUserData } = await import('../../e2e/helpers/app.mjs');
+const { launchApp, makeTempDir, openWorkspacePage, poll, prepareUserData } = await import('../../e2e/helpers/app.mjs');
 const { routeOpenAiImages } = await import('../../e2e/helpers/fake-images.mjs');
 const { usageFolderNames, writeUsageHistory } = await import('../../e2e/helpers/usage-fixture.mjs');
 const { startFakeRealtime, routeRealtime, feedMicrophone, speechLikeWav } = await import('../../e2e/helpers/fake-realtime.mjs');
@@ -642,7 +642,7 @@ async function openDemoWorkspacePage(app, page, { prepare = null } = {}) {
   }
   // What a motif sets for this workspace on top (#1582), before the page reads it.
   if (prepare) await prepare({ call, root: overview.activeRoot });
-  await page.click('#btn-chat-workspace');
+  await openWorkspacePage(page);
   // The page opens in its dialog (#1640).
   await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-gap').length === 1
     && Boolean(document.querySelector('.ws-row[data-row^="program-here"]'))
@@ -937,7 +937,7 @@ const MOTIFS = {
       });
       if (!saved?.ok) throw new Error(`gh could not be given an allowance: ${JSON.stringify(saved?.error)}`);
       // A workspace's own program is edited on its page since #1583.
-      await page.click('#btn-chat-workspace');
+      await openWorkspacePage(page);
       await poll(() => page.evaluate(() => Boolean([...document.querySelectorAll('#modal-workspace .ws-row')]
         .find((node) => /^gh\b/.test(node.querySelector('.ws-row__name')?.textContent || '')))), { what: 'the gh row' });
       await page.evaluate(() => {

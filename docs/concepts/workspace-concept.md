@@ -244,8 +244,9 @@ so you can ask while you set up ("What is this workspace still missing?").
   (*Everywhere*, *Only here*, *Off here*), the state (*on*, *off*, *ready*,
   *not installed*, *key missing*) and a menu (*Off here*, *Remove*, *Make
   available everywhere*). Each area ends in *Add …*.
-- **The composer** gets a workspace pill next to model and mode; it names the
-  workspace and opens the page.
+- **The composer** does not name the workspace. It carried a workspace pill
+  next to model and mode in 1.41; the user had it removed on 2026-12-22 (#1670):
+  the workspace is chosen and set up on the left, in the switcher.
 - **The switcher** becomes the workspace switcher: each workspace with its
   path and whether it is *ready*, has something *missing*, or its *folder is
   missing* (with *Find …*). Below: *Open a folder as a workspace …*, the open
@@ -444,7 +445,7 @@ Built in this order — visibility first, each step releasable on its own:
 
 | Step | Issue | What |
 | ---- | ----- | ---- |
-| 1 | [#1579](https://github.com/kkrafft1999/snotra/issues/1579) | Workspace page, read-only; workspace pill; readiness in the switcher |
+| 1 | [#1579](https://github.com/kkrafft1999/snotra/issues/1579) | Workspace page, read-only; workspace pill (removed again in [#1670](https://github.com/kkrafft1999/snotra/issues/1670)); readiness in the switcher |
 | 1 | [#1580](https://github.com/kkrafft1999/snotra/issues/1580) | German name *Arbeitsraum* in UI and manual |
 | 2 | [#1581](https://github.com/kkrafft1999/snotra/issues/1581) | Tools, MCP servers and skills per workspace; switch invariants |
 | 2 | [#1582](https://github.com/kkrafft1999/snotra/issues/1582) | Interpreter, default model, knowledge switches, other workspaces' chats per workspace |

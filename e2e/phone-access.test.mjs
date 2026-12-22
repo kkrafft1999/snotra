@@ -16,7 +16,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForEncryptionKey } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForEncryptionKey, openWorkspacePage } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 /** Sets the theme as ThemeManager.js does and ends its colour transitions (#1118). */
@@ -60,7 +60,7 @@ test('the workspace page: a workspace is opened to the phone through the system 
 
   // The workspace page, its working mode unfolded.
   const openPage = async () => {
-    await page.evaluate(() => document.getElementById('btn-chat-workspace')?.click());
+    await openWorkspacePage(page);
     await poll(() => page.evaluate(() => !document.getElementById('modal-workspace').classList.contains('hidden')
       && Boolean(document.querySelector('#modal-workspace .ws-area[data-area="mode"]'))), { what: 'the workspace page', timeoutMs: 30000 });
     await page.evaluate(() => {

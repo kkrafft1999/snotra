@@ -18717,36 +18717,6 @@ code.ws-row__desc--code {
   margin: 0;
 }
 
-/* The workspace pill in the composer (#1579): the folder's name, cut at the
- * end when the bar is short of room. */
-.chat-workspace-icon {
-  flex-shrink: 0;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-/* Short of room, the workspace's name gives way before the model's: the
- * model is what the pill row is looked at for, the folder's name stands in
- * the title bar and the tree as well. Down to its icon and an ellipsis. */
-.chat-workspace-wrap {
-  flex-shrink: 8;
-  min-width: 4.5em;
-}
-
-.chat-model-pill.chat-model-pill--btn.chat-workspace-pill {
-  max-width: 14em;
-}
-
-#chat-workspace-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ── All workspaces › Overview (#1583, concept section 7) ─────────────────
  * Rows of tools, MCP servers, skills and connections; the base kit as the
  * grey column, then one column per workspace. The first column and the

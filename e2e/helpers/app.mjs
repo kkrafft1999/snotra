@@ -234,6 +234,20 @@ export async function waitForFolderChat(page, { explain = null } = {}) {
 }
 
 /**
+ * Opens the workspace page the way a user does: the folder's name above the
+ * tree, then "Workspace page" in its menu (#1670). The entry is there once a
+ * folder is open; what the page shows is for the caller to wait for.
+ */
+export async function openWorkspacePage(page) {
+  const entry = '#folder-history-menu [data-action="workspace-page"]';
+  await page.click('#btn-workspace');
+  await poll(() => page.evaluate((selector) => Boolean(document.querySelector(selector))
+    && !document.getElementById('folder-history-menu').classList.contains('hidden'), entry),
+  { what: 'the workspace page in the folder menu' });
+  await page.click(entry);
+}
+
+/**
  * Types `text` into the composer and sends it, and checks that the send took.
  * The input is emptied only once the message has passed every guard of
  * `sendChatMessage`, so text that is still there afterwards names a send that

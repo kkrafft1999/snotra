@@ -18,7 +18,7 @@ import { mkdir, writeFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, openWorkspacePage } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 const THEMES = ['light', 'dark'];
@@ -237,7 +237,7 @@ test('the workspace and every settings section pass axe, light and dark; System 
 
   // The workspace page in its dialog (#1640), every area unfolded and a row
   // menu open — the dialog only, as for the settings below.
-  await page.click('#btn-chat-workspace');
+  await openWorkspacePage(page);
   await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-area__toggle').length === 5),
     { what: 'the workspace page' });
   await page.evaluate(() => {

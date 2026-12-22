@@ -3751,8 +3751,6 @@ module.exports = {
 
   // The workspace page (#1579): what the open folder has, in five areas.
   'sidebar.workspacePage': 'Raumseite',
-  'chat.workspacePill.label': 'Arbeitsraum {name}. Raumseite öffnen',
-  'chat.workspacePill.title': 'Raumseite von {path}',
   'workspacePage.dialog.close': 'Raumseite schließen',
   'workspacePage.dialog.done': 'Schließen',
   'workspacePage.region': 'Raumseite von {name}',

@@ -11,13 +11,11 @@ sidebar:
 
 ## What you need
 
-An open folder. Without one there is no workspace, and neither the menu entry nor the pill is shown.
+An open folder. Without one there is no workspace, and the menu entry is not shown.
 
 ## Steps
 
-1. Open the page in one of two ways:
-   - Click the folder's name at the top of the file tree and choose *Workspace page*.
-   - Click the pill with the folder's name in the chat's input field, next to the model and the mode.
+1. Click the folder's name at the top of the file tree and choose *Workspace page*.
 2. Read the top first. One line per thing that is set up but does not work — a program with more room that is no longer installed on this computer, an MCP server that could not be reached. *Open setting* goes to where it is fixed; [since 1.42] for something this workspace holds itself, *Show* unfolds its area and goes to its row. When nothing is missing, the page says so.
    [since 1.42] When the folder brings a setup list, a line above them says when the workspace was set up from it, or how many of its requests are new — with *Show list…* or *Review…* to open it. See [Set up a workspace from its setup list](../setup-list/).
 3. Click an area's heading to unfold it, or a chip with its name to unfold it and go there. *Tools* is unfolded at first; folded, each area sums itself up in one line.
