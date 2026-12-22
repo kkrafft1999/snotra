@@ -56,7 +56,7 @@ is
 
 | # | Question | Recommendation | Status |
 | - | -------- | -------------- | ------ |
-| 1 | What the workspace agent is | A **chat in the workspace per request**, started from outside | open |
+| 1 | What the workspace agent is | A **chat in the workspace per request**, started from outside | decided 2026-12-22: (b) |
 | 2 | Who may ask a workspace | A **door list** per workspace; the first request of a new caller asks | open |
 | 3 | What a request carries, and what comes back | **Text in; status, closing text and changed files out** — the steps only for the user | open |
 | 4 | Which mode the agent runs in | **The stricter** of the caller's mode and the workspace's default | open |
@@ -73,7 +73,7 @@ is
 | **(c) One standing session per workspace.** A long-lived "inbox" chat in B that takes every request in turn | Medium to high: a queue, and a context that grows until it needs compacting | Context carries from one request to the next | Low: what caller A put into the context is still there when caller C asks — an injection outlives its request; requests wait for each other |
 | **(d) An endpoint first.** B's agent as a method of the local protocol, or as an MCP server other tools call | High: the local transport is not built, and its open decisions O1–O3 come first | One door for every kind of caller, tools outside Snotra included | Low as the answer to this question: an endpoint is a way in, not an agent — (a), (b) or (c) still has to run behind it |
 
-**Recommended: (b).** Running a chat is what a workspace already knows how to
+**Decided 2026-12-22: (b).** Running a chat is what a workspace already knows how to
 do; the concept only adds a way to start one from outside. B keeps the record,
 nothing is shared between callers, and the phone's chats are the same
 mechanism. An endpoint (d) becomes a door onto the same service once the local
