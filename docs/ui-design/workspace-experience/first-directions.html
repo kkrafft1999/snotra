@@ -666,6 +666,7 @@ function tip(g) {
 }
 
 /* ---- C: thread ---- */
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let filter = '';
 const lineList = () => { const hit = ORDER.filter((i) => ROOMS[i].name.includes(filter.toLowerCase())); if (!hit.includes(S.focus) && S.focus !== 'new') S.focus = hit[0] ?? 'new'; return hit.map((id) => { const r = ROOMS[id]; return `<button class="ln ${id === S.focus ? 'on' : ''}" data-room="${id}"><h3>${r.name}</h3><time>${r.when}</time><p>${r.state ? `<span class="st">${r.last}</span>` : r.last}</p></button>`; }).join('') + `<button class="ln ${S.focus === 'new' ? 'on' : ''}" data-room="new"><h3>Ordner öffnen …</h3><p>${hit.length ? 'Ein neuer Raum, auch per Ziehen ins Fenster' : `Kein Raum heißt „${filter.replace(/[<&]/g, '')}“. Neuen Ordner dafür öffnen?`}</p></button>`; };
 const prevC = () => { const r = ROOMS[S.focus] ?? ROOMS.hof; return `<div class="sheet"><div class="mh">${r.file}</div><div class="doc">${r.doc}</div></div><div class="note"><b>${r.q}</b><br>${r.a}</div>`; };
@@ -683,7 +684,7 @@ const talkHTML = () => Qs.slice(0, S.talk + 1).map((q, i) => `<div class="turn">
 const yes = (id) => { const i = Qs.findIndex((q) => q.id === id); return S.answers[i] === Qs[i].o[0]; };
 const invHTML = () => `<h2>hofladen</h2><span class="muted">~/Dokumente/hofladen</span><dl><dt>Daten</dt><dd>Dieser Ordner${yes('fotos') ? ', <b>hofladen-fotos (nur lesen)</b>' : ''}</dd><dt>Werkzeuge</dt><dd>Dateien, Befehle, Websuche${yes('xlsx') ? ', <b>Python</b>' : ''}</dd><dt>Wissen</dt><dd>AGENTS.md, 3 Skills von überall${yes('docx') ? ', <b>docx</b>' : ''}</dd><dt>Verbindungen</dt><dd>Keine</dd><dt>Arbeitsweise</dt><dd>Intelligent, mit Sandbox</dd></dl>`;
 const C = {
-  1: () => layer('thread', `${tb('')}<label class="find">${ic('search')}<input id="find" placeholder="Raum suchen" aria-label="Raum suchen" value="${filter}"><kbd>⏎</kbd></label><div class="lines" id="lines">${lineList()}</div><div class="prev" id="prev">${prevC()}</div>`),
+  1: () => layer('thread', `${tb('')}<label class="find">${ic('search')}<input id="find" placeholder="Raum suchen" aria-label="Raum suchen" value="${esc(filter)}"><kbd>⏎</kbd></label><div class="lines" id="lines">${lineList()}</div><div class="prev" id="prev">${prevC()}</div>`),
   2: () => { const r = ROOMS[S.room]; return layer('', tbC(r) + rail(r.id) + `<div class="slide">${app(r, { bare: 1, mid: welcomeC(r) })}</div>`); },
   3: () => layer('', `${tb('<span class="nm">Neuer Raum</span>')}<div class="talk" id="talk">${talkHTML()}</div><div class="inv" id="inv">${invHTML()}</div>`),
   4: () => layer('', tbC(ROOMS[S.room]) + rail(S.room) + `<div class="slide">${app(ROOMS[S.room], { bare: 1 })}</div>`),
