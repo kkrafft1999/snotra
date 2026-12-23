@@ -36,6 +36,7 @@ import { createWorkspacePathSource } from '../tree/workspacePaths.js';
 import { initTreeFilter } from './TreeFilter.js';
 import { initTreeActionsMenu } from './TreeActionsMenu.js';
 import { initWorkspaceList } from './WorkspaceList.js';
+import { fetchShortcut } from './WorkspaceFinder.js';
 import { initWorkspaceHeader } from './WorkspaceHeader.js';
 import { pickFolderReadme } from '../utils/startupLayout.js';
 import contracts from '../generated/contracts.js';
@@ -2260,12 +2261,15 @@ export function initFileTree(deps) {
   // What the header's buttons did until #676.
   const actionsMenu = initTreeActionsMenu({
     actions: {
+      // Closing the field gives the keyboard back to the menu's button.
+      fetch: () => workspaceDialog?.find(),
       filter: () => filter.open(),
       'new-file': () => void beginCreate(createTargetDir(), 'file'),
       'new-folder': () => void beginCreate(createTargetDir(), 'directory'),
       'hidden-files': () => void toggleHiddenFiles(),
     },
     shortcuts: {
+      fetch: fetchShortcut,
       filter: () => filter.shortcut(),
       'hidden-files': hiddenFilesShortcut,
     },
@@ -2443,6 +2447,8 @@ export function initFileTree(deps) {
     toggleHiddenFiles,
     /** Opens the tree's filter, or takes its field again (#350). */
     openFilter: () => filter.open(),
+    /** The list of workspaces (#1680), for what needs one that is open. */
+    openWorkspaceList: () => workspaceList.open(),
     /** The folder's README the column opens with, or null (#351). */
     readableFolderReadme,
     showFolderReadme,

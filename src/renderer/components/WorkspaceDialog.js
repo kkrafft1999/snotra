@@ -11,6 +11,9 @@
  * scroll area, and the page scrolls below it. It is mounted on open and taken
  * down on close, so nothing listens while the dialog is shut.
  *
+ * By ⌘J / Ctrl+J it opens small, with nothing but the field *What do you need
+ * here?* (#1682), and grows into the page when something leads there.
+ *
  * Its markup comes first among the modals in `index.html`. All modals share
  * one z-index, so the order is the stacking: the settings a row leads to,
  * and every dialog the page opens, come up above it.
@@ -40,9 +43,10 @@ export function initWorkspaceDialog({ page, getRoot }) {
   const body = document.getElementById('modal-workspace-body');
   const closeBtn = document.getElementById('modal-workspace-close');
   const doneBtn = document.getElementById('modal-workspace-done');
+  const note = document.getElementById('modal-workspace-note');
 
   if (!page || !root || !dialog || !head || !body) {
-    return { open: () => false, close() {}, isOpen: () => false, refresh: async () => {} };
+    return { open: () => false, find: () => false, close() {}, isOpen: () => false, refresh: async () => {} };
   }
 
   /** The mounted page while the dialog is open. */
@@ -65,20 +69,24 @@ export function initWorkspaceDialog({ page, getRoot }) {
    * gone by then (a menu item). `reveal` — `{ kind, id }` — opens a
    * kind and goes to a row or an *Add …* there once the page has read
    * (#1583): the sandbox from the folder shield, say. False without a
-   * folder.
+   * folder. `field` opens it small, on the field that finds everything.
    */
-  function open({ returnTo: opener = null, reveal = null } = {}) {
+  function open({ returnTo: opener = null, reveal = null, field = false } = {}) {
     if (!getRoot()) return false;
     if (isOpen()) {
       if (reveal) instance?.reveal?.(reveal);
+      else if (field) instance?.find?.();
       else focusHeading();
       return true;
     }
     returnTo = opener || document.activeElement;
     root.classList.remove('hidden');
     root.setAttribute('aria-hidden', 'false');
-    instance = page.mount(body, { headHost: head, labelHost: dialog });
-    focusHeading();
+    const small = (on) => dialog.classList.toggle('ws-dialog--field', on);
+    small(field);
+    instance = page.mount(body, { headHost: head, labelHost: dialog, noteHost: note, alone: field, onGrow: () => small(false) });
+    if (field) instance?.find?.();
+    else focusHeading();
     if (reveal) instance?.reveal?.(reveal);
     return true;
   }
@@ -94,11 +102,18 @@ export function initWorkspaceDialog({ page, getRoot }) {
     body.replaceChildren();
     head.replaceChildren();
     dialog.removeAttribute('aria-label');
+    dialog.classList.remove('ws-dialog--field');
+    if (note) note.textContent = '';
     root.classList.add('hidden');
     root.setAttribute('aria-hidden', 'true');
     const back = returnTo;
     returnTo = null;
     if (returnFocus && back && back.isConnected && back !== document.body) back.focus({ preventScroll: true });
+  }
+
+  /** *What do you need here?* (#1682): the field alone, or on the page that is open. False without a folder. */
+  function find({ returnTo: opener = null } = {}) {
+    return open({ returnTo: opener, field: true });
   }
 
   /** The folder or one of its settings changed: the page reads again. */
@@ -155,5 +170,5 @@ export function initWorkspaceDialog({ page, getRoot }) {
     if (isOpen()) instance?.applyLabels?.();
   });
 
-  return { open, close, isOpen, refresh };
+  return { open, find, close, isOpen, refresh };
 }

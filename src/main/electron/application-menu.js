@@ -210,6 +210,18 @@ function createApplicationMenuTemplate({
         accelerator: 'CmdOrCtrl+P',
         click: () => send(PUSH.UI_FILTER_FILES),
       },
+      // #1682: the field that finds everything the open workspace can have.
+      // On the item, so it works from the chat input and from an HTML page in
+      // the preview, which has a keyboard of its own: the letters typed next
+      // belong to the window, so it takes the keyboard back.
+      {
+        label: t('menu.view.fetch'),
+        accelerator: 'CmdOrCtrl+J',
+        click: () => {
+          getMainWindow()?.webContents.focus?.();
+          send(PUSH.UI_FIND_FOR_WORKSPACE);
+        },
+      },
       // #822: back and forward through the files the preview showed. Only
       // shown: the window matches the physical key (preview-history-shortcut.js)
       // — `[` is Option+5 on a German Mac keyboard.

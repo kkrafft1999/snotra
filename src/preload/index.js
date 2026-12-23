@@ -514,6 +514,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on(channel, listener);
     return () => ipcRenderer.removeListener(channel, listener);
   },
+  // The field that finds what a workspace can have (#1682): menu "View" or Cmd/Ctrl+J.
+  onFindForWorkspace: (callback) => {
+    const channel = PUSH.UI_FIND_FOR_WORKSPACE;
+    const listener = () => callback();
+    ipcRenderer.on(channel, listener);
+    return () => ipcRenderer.removeListener(channel, listener);
+  },
   // Markdown preview or source (#344): menu "View" or Cmd/Ctrl+Shift+M. The
   // renderer knows which file is on show and whether it is Markdown.
   onToggleMarkdownSource: (callback) => {

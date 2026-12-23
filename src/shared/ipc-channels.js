@@ -517,6 +517,8 @@ const PUSH_CHANNELS = Object.freeze({
   UI_TOGGLE_DEVELOPER_MODE: 'ui:toggle-developer-mode',
   /** Menu "View > Filter Files…" or Cmd/Ctrl+P (#350). */
   UI_FILTER_FILES: 'ui:filter-files',
+  /** Menu "View > Add to This Workspace…" or Cmd/Ctrl+J (#1682). */
+  UI_FIND_FOR_WORKSPACE: 'ui:find-for-workspace',
   /** Menu "View > Back / Forward", Cmd+[ / Cmd+] or Alt+Left / Alt+Right (#822). */
   UI_PREVIEW_BACK: 'ui:preview-back',
   UI_PREVIEW_FORWARD: 'ui:preview-forward',

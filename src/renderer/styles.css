@@ -20720,6 +20720,418 @@ label.setup-list-row__main {
   color: var(--text-secondary);
 }
 
+/* ── The field that finds everything (#1682) ──────────────────────────────
+ * *What do you need here?*, above the page and out of its scroll area; by
+ * Cmd/Ctrl+J alone in a small dialog. Its line is its border, as in the list
+ * of workspaces; the hits take the page's place while something is typed. */
+
+.modal-workspace:has(.ws-dialog--field) {
+  align-items: flex-start;
+}
+
+.modal-workspace .modal-dialog.ws-dialog--field {
+  max-width: 680px;
+  height: auto;
+  max-height: calc(100vh - 160px);
+  margin-top: clamp(0px, 9vh, 88px);
+}
+
+.ws-dialog--field .ws-dialog__header {
+  display: none;
+}
+
+.ws-dialog__footer {
+  align-items: center;
+  gap: 12px;
+}
+
+.ws-dialog__note {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--ds-font-size-md);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.ws-find {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  container-type: inline-size;
+  color: var(--text-primary);
+  font-size: var(--ds-font-size-base);
+  line-height: 1.45;
+}
+
+.ws-find[hidden],
+.ws-find [hidden],
+.ws-page[hidden],
+.ws-dialog__note[hidden] {
+  display: none;
+}
+
+/* With hits in it, the field has the room of the page behind it. */
+.ws-find--typed,
+.ws-find--alone {
+  flex: 1 1 auto;
+}
+
+.ws-find__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px 0 24px;
+  border-bottom: 1px solid var(--ds-grey-divider);
+}
+
+.ws-find--alone .ws-find__bar {
+  min-height: 60px;
+  padding: 0 12px 0 16px;
+}
+
+.ws-find__bar:has(.ws-find__input:focus) {
+  border-bottom-color: var(--ds-blue);
+  box-shadow: inset 0 -1px 0 var(--ds-blue);
+}
+
+.ws-find__lead {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted-strong);
+}
+
+.ws-find__bar:has(.ws-find__input:focus) .ws-find__lead {
+  color: var(--ds-blue);
+}
+
+/* The line under the field carries the focus: a ring inside the bar would be a second frame. */
+.ws-find__input,
+.ws-find__input:focus-visible {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+}
+
+.ws-find__key {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: var(--ds-font-size-sm);
+  white-space: nowrap;
+}
+
+.ws-find--alone .ws-find__key {
+  display: none;
+}
+
+.ws-find__clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-touch-min);
+  height: var(--ds-touch-min);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted-strong);
+  cursor: pointer;
+}
+
+.ws-find__clear:hover {
+  background: var(--ds-grey-bg);
+  color: var(--text-primary);
+}
+
+.ws-find :is(.btn-primary, .btn-secondary):not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ds-touch-min);
+  padding: 4px 14px;
+  font-size: var(--ds-font-size-md);
+}
+
+.ws-find [aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.ws-find__panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ws-find__label {
+  margin: 0;
+  padding: 14px 24px 4px;
+  font-size: var(--ds-font-size-md);
+  font-weight: var(--ds-font-weight-medium);
+  color: var(--text-secondary);
+}
+
+.ws-find--alone .ws-find__label {
+  padding-inline: 16px;
+}
+
+.ws-hits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-hit {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  min-height: 64px;
+  padding: 10px 16px 10px 24px;
+  border-left: 3px solid transparent;
+}
+
+.ws-find--alone .ws-hit {
+  padding-inline: 13px 12px;
+}
+
+.ws-hit + .ws-hit {
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.ws-hit[aria-current='true'] {
+  border-left-color: var(--ds-blue);
+  background: var(--ds-blue-soft);
+}
+
+.ws-hit__symbol {
+  justify-content: center;
+  color: var(--text-muted-strong);
+}
+
+.ws-hit__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ws-hit__name {
+  overflow: hidden;
+  font-weight: var(--ds-font-weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+code.ws-hit__name {
+  padding: 0;
+  background: none;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-font-size-md);
+}
+
+/* A description is somebody's paragraph: two lines of it, the rest in the tooltip. */
+.ws-hit__detail {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-muted-strong);
+  font-size: var(--ds-font-size-md);
+  overflow-wrap: anywhere;
+}
+
+/* As in the tree's filter: bolder and underlined, never by colour alone. */
+.ws-hit mark {
+  background: transparent;
+  color: inherit;
+  font-weight: var(--ds-font-weight-bold);
+  text-decoration: underline;
+  text-decoration-color: var(--ds-blue);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
+.ws-hit__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+}
+
+.ws-hit__return {
+  display: inline-flex;
+}
+
+/* What is rarely wanted from here — off, or a look at the row — stays quiet. */
+.ws-hit__quiet {
+  min-height: var(--ds-touch-min);
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--ds-radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--ds-font-size-md);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ws-hit__quiet:hover {
+  color: var(--text-primary);
+  text-decoration-color: currentColor;
+}
+
+.ws-hit__foot {
+  display: flex;
+  grid-column: 2 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 6px;
+  color: var(--text-muted-strong);
+  font-size: var(--ds-font-size-md);
+}
+
+.ws-hit__said {
+  color: var(--text-primary);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.ws-find__more,
+.ws-find__wait {
+  margin: 0;
+  padding: 12px 24px 14px;
+  color: var(--text-muted);
+  font-size: var(--ds-font-size-md);
+}
+
+.ws-find__more {
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.ws-find--alone :is(.ws-find__more, .ws-find__wait) {
+  padding-inline: 16px;
+}
+
+.ws-find__wait--failed {
+  color: var(--ds-error);
+}
+
+.ws-find__none {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 28px 24px 30px;
+}
+
+.ws-find__none-title,
+.ws-find__none-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ws-find__none-title {
+  font-size: var(--ds-font-size-lg);
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.ws-find__none-text {
+  margin: 4px 0 14px;
+  color: var(--text-secondary);
+}
+
+/* Nothing typed yet: how this workspace differs, and the way to see it all. */
+.ws-find__start {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-hits + .ws-find__start {
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.ws-find__start:hover {
+  background: var(--ds-blue-soft);
+}
+
+.ws-find__start:focus-visible {
+  outline-offset: -3px;
+}
+
+.ws-find__start-words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ws-find__start-title {
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.ws-find__start-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-secondary);
+  font-size: var(--ds-font-size-md);
+}
+
+.ws-find__start-arrow {
+  color: var(--text-muted-strong);
+  transform: rotate(180deg);
+}
+
+/* Too narrow for a button beside the text: it goes below. */
+@container (max-width: 520px) {
+  .ws-hit {
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+
+  .ws-hit__actions {
+    grid-column: 2;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-top: 8px;
+  }
+
+  .ws-find__none .ws-thing {
+    display: none;
+  }
+}
+
 /* *Also add to the setup list* under "Always for this workspace" (#1584):
  * a tick of its own, since granting and sharing are two decisions. */
 .chat-approval-card__share {

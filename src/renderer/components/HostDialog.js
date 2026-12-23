@@ -25,11 +25,12 @@ let opened = 0;
  *
  * @param {object} options
  * @param {string} options.workspaceName  the workspace the host is kept open for
+ * @param {string} [options.initial]  a host to start with, as it was typed elsewhere
  * @param {(host: string) => Promise<{ ok: boolean, error?: unknown, reason?: string, code?: string }>} options.save
  * @param {(result: { saved: boolean, host?: string }) => void} [options.onClose]  after it is gone
  * @returns {{ close: () => void, element: HTMLElement }}
  */
-export function openHostDialog({ workspaceName, save, onClose = () => {} }) {
+export function openHostDialog({ workspaceName, initial = '', save, onClose = () => {} }) {
   const id = `host-dialog-${++opened}`;
   const root = el('div', 'modal host-modal');
   const backdrop = el('div', 'modal-backdrop');
@@ -61,6 +62,7 @@ export function openHostDialog({ workspaceName, save, onClose = () => {} }) {
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.placeholder = 'api.example.com:443';
+  input.value = initial;
   input.setAttribute('autocapitalize', 'off');
   const hint = el('p', 'modal-hint');
   hint.id = `${id}-hint`;

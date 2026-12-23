@@ -27,6 +27,31 @@ An open folder. Without one there is no workspace, and the menu entry is not sho
 
 With the keyboard: `Tab` moves to a compartment, the arrow keys move between them, and `Enter` opens one.
 
+## Find what you need and switch it on
+
+[since 1.43] You don't have to know which kind a thing belongs to. The field *What do you need here?* finds everything a workspace can have, by the words you would use: *appointments*, *spreadsheet*, *internet*.
+
+1. Press `Cmd+J` / `Ctrl+J`, anywhere in the window — or choose *View › Add to This Workspace…*, or *Add to this workspace* in the `⋯` menu at the top of the file tree. The field opens alone. On the workspace page it stands at the top.
+2. Type what you need. Small letters, missing accents and one slip of the finger don't matter. The best hit is on top, marked in blue; under its name it says which kind it belongs to and why it was found.
+3. Press `Enter`. The hit is on, in this workspace only. `↑` `↓` choose another one first.
+4. Type the next word, or press `Esc`: once empties the field, once more closes it.
+
+What `Enter` does stands on the button of the hit:
+
+| Button | What happens |
+| --- | --- |
+| *Switch on here* | The same as *On here only* or *As everywhere* in the menu of its row. For commands and Python your system asks first. |
+| *Set here* | A mode or a model becomes what new chats in this workspace start with. |
+| *Add…* | Opens the dialog that adds a folder, a program, a host, a variable or a rule. A host you typed in full, such as `docs.example.com`, is filled in. |
+| *Set up…* | Goes to the setting where something is still missing, a key for the web search for example. |
+| *Show* | Opens the workspace page at that place. |
+
+`Enter` never switches anything off. What is on already says so, and nothing changes. To leave it out of this workspace, click *Switch off here* next to it.
+
+**To take a change back**, click *Undo* on the hit. The changes you made since you opened the field also stand under it while it is empty, under *Just changed*.
+
+*See everything* turns the small dialog into the whole workspace page.
+
 ## Set what applies in this workspace only
 
 [since 1.41] A built-in tool, an MCP server, one of your own or the system skills, the folder's rules, memory and `AGENTS.md`, and reading the chats of other workspaces can differ in this workspace from all the others. The settings stay the base kit — what every workspace starts with — and the workspace page changes this one workspace. Where it differs, the settings say so under the switch, for example *Off here in customer-portal*.

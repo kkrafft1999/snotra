@@ -880,6 +880,16 @@ api.onFilterFiles?.(() => {
   fileTree.openFilter();
 });
 
+// Menu "View > Add to This Workspace…" or Cmd/Ctrl+J (#1682): the field that
+// finds everything the workspace can have. Behind another dialog it does
+// nothing — the field would open out of sight — and without a folder there is
+// no workspace to add to, so the list of workspaces comes first.
+api.onFindForWorkspace?.(() => {
+  const covering = [...document.querySelectorAll('.modal:not(.hidden), .add-model-overlay:not(.hidden)')];
+  if (covering.some((node) => node.id !== 'modal-workspace')) return;
+  if (!workspaceDialog.find()) fileTree.openWorkspaceList();
+});
+
 // Back and forward through the files the preview showed (#822): menu "View",
 // Cmd+[ / Cmd+] or Alt+Left / Alt+Right — main matches the key — and the
 // mouse's side buttons over the tree or the middle column.

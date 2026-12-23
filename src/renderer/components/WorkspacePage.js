@@ -27,6 +27,12 @@
 // The head carries the workspace's sign (#1679); a click on it opens the choice
 // of another one (`WorkspaceSignPicker.js`).
 //
+// Above it stands the field *What do you need here?* (#1682,
+// `WorkspaceFinder.js`), out of the scroll area. While something is typed the
+// hits take the page's place. By ⌘J / Ctrl+J the field opens alone, in a small
+// dialog, until something leads to the page: the same page, with the same
+// reads and the same calls.
+//
 // The dialog mounts the page when it opens and takes it down when it closes.
 // While it is shown it reads again when the folder changes, when a
 // permission, a skill or the phone's access changes, and when the language
@@ -41,16 +47,13 @@
 import { t, tMessage, tPlural } from '../i18n.js';
 import {
   ADD_ACTIONS,
-  ENVIRONMENT_MENU_KIND,
-  GRANT_KINDS,
   MENU_ACTIONS,
   SETTING_MENU_KIND,
   describeWorkspacePage,
-  programPathsOf,
   rowsOfKinds,
 } from '../utils/workspace-page-view.js';
 import { arrangeSection, createPlaces } from '../utils/workspace-kind-view.js';
-import { promoteScopeItems } from '../utils/workspace-promotion.js';
+import { applyMenuItem, readWorkspace } from '../utils/workspace-changes.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
 import { openInterpreterDialog } from './WorkspaceInterpreterDialog.js';
 import { openEnvironmentVariableDialog } from './EnvironmentVariableDialog.js';
@@ -60,12 +63,16 @@ import { describeSetupListStatus } from '../utils/setup-list-view.js';
 import { SIGN_LOOKS, furnishingSymbol, workspaceSign } from './WorkspaceSign.js';
 import { kindMarkNodes, kindPicture, renderKinds } from './WorkspaceKinds.js';
 import { createSignPicker } from './WorkspaceSignPicker.js';
+import { createWorkspaceFinder } from './WorkspaceFinder.js';
 
 /** A read that answers within this shows no loading line at all. */
 const LOADING_DELAY_MS = 150;
 
 /** The sign in the head of the page (#1679), in px. */
 const HEAD_SIGN_PX = 52;
+
+/** The sign in front of the field, where it stands alone (#1682). */
+const FIELD_SIGN_PX = 34;
 
 /** The symbol in front of a row, where a list holds more than one sort of thing. */
 const ROW_SYMBOL_PX = 26;
@@ -213,12 +220,21 @@ export function createWorkspacePage({
    * name and path — where it should stay in sight, the dialog's header; and
    * `labelHost` carries the page's name. Without them both stay on the page,
    * which is then a region of its own.
+   *
+   * With `alone` it starts as nothing but the field (#1682); `onGrow` hears
+   * when the page comes out from behind it. `noteHost` takes the line that
+   * says where a change applies.
    */
-  function mount(hostEl, { headHost = null, labelHost = null } = {}) {
+  function mount(hostEl, { headHost = null, labelHost = null, noteHost = null, alone: startsAlone = false, onGrow = () => {} } = {}) {
     const page = el('div', 'ws-page');
     const labelled = labelHost || page;
     if (!labelHost) page.setAttribute('role', 'region');
-    hostEl.append(page);
+    /** The field stands alone, the page behind it. */
+    let alone = startsAlone;
+    /** Where the page stood when the hits took its place. */
+    let coveredAt = 0;
+    /** The rows there were when an *Add …* was opened from the field: what is new afterwards came from it. */
+    let addingFrom = null;
     let model = null;
     /** The kind that is open next to the complete view, or null — kept across redraws and folder switches. */
     let openKind = null;
@@ -262,49 +278,18 @@ export function createWorkspacePage({
       signs?.subscribe(drawSign),
     ].filter((off) => typeof off === 'function');
 
-    async function ask(fn) {
-      try {
-        return typeof fn === 'function' ? (await fn()) ?? null : null;
-      } catch (err) {
-        console.warn('[workspace page] a source failed:', err?.message ?? err);
-        return null;
-      }
-    }
-
-    async function read(root) {
-      const [config, catalog, python, overview, permissions, knowledge, memory, releases, developer, llm, list] = await Promise.all([
-        ask(() => api.getChatConfiguration?.({ invokedSkills: [], scope: 'workspace' })),
-        ask(() => api.getMcpCatalog?.()),
-        ask(() => api.getPythonState?.()),
-        ask(() => api.getSandboxOverview?.()),
-        ask(() => api.getToolPermissionState?.()),
-        ask(() => api.getKnowledgeState?.()),
-        ask(() => api.getMemory?.()),
-        ask(() => api.remote?.getReleases?.()),
-        ask(() => api.developerMode?.get?.()),
-        // The models a workspace can start with (#1582).
-        ask(() => api.getLLMState?.()),
-        // The folder's setup list (#1584).
-        ask(() => api.reviewSetupList?.(root)),
-      ]);
-      const workspace = (overview?.workspaces || []).find((ws) => ws?.root === root) || null;
-      const paths = programPathsOf(workspace, overview);
-      let files = null;
-      if (paths.length > 0 && typeof api.checkProgramFiles === 'function') {
-        const answer = await ask(() => api.checkProgramFiles(paths));
-        files = answer?.ok ? answer.files : null;
-      }
-      return {
-        config, catalog, python, overview, permissions, knowledge, memory, releases, llm, files,
-        developer: developer?.on === true,
-        setupList: list?.ok && list.root === root ? list : null,
-      };
-    }
-
     async function load() {
       if (unmounted) return;
       const root = getRoot();
       const mine = ++ticket;
+      if (root !== findingIn) {
+        // What was typed and changed was about the workspace before.
+        findingIn = root;
+        addingFrom = null;
+        model = null;
+        finder.reset();
+        cover();
+      }
       if (!root) {
         model = null;
         render();
@@ -321,7 +306,7 @@ export function createWorkspacePage({
       }, LOADING_DELAY_MS);
       let sources;
       try {
-        sources = await read(root);
+        sources = await readWorkspace(api, root);
       } catch (err) {
         console.warn('[workspace page] reading failed:', err?.message ?? err);
         sources = null;
@@ -333,6 +318,7 @@ export function createWorkspacePage({
       if (!sources) {
         failed = true;
         render();
+        finder.refresh({ failure: true });
         return;
       }
       model = describeWorkspacePage(sources, { root, homeDir: getHomeDir() || sources.overview?.homeDir || '' });
@@ -340,7 +326,112 @@ export function createWorkspacePage({
       toolNames = [...new Set((Array.isArray(sources.config?.tools) ? sources.config.tools : [])
         .map((tool) => tool?.name).filter((name) => typeof name === 'string' && name))].sort();
       render();
+      finder.refresh();
       if (pendingReveal) revealTarget();
+      else noticeAdded();
+    }
+
+    // ── The field (#1682) ───────────────────────────────────────────────
+
+    /** The hits take the page's place, or give it back where it stood. */
+    function cover() {
+      const covered = Boolean(getRoot()) && (alone || finder.query() !== '');
+      if (covered && !page.hidden) coveredAt = page.scrollTop;
+      const back = !covered && page.hidden;
+      page.hidden = covered;
+      if (noteHost) noteHost.hidden = !covered;
+      if (back) page.scrollTop = coveredAt;
+    }
+
+    /** The page comes out from behind the field. */
+    function grow() {
+      if (!alone) return;
+      alone = false;
+      finder.setAlone(false);
+      onGrow();
+      drawFieldSign();
+      render();
+      cover();
+    }
+
+    /** From a hit to the page: its row, or its kind. */
+    function showOnPage({ kind, id }) {
+      grow();
+      finder.empty();
+      cover();
+      if (id) showRow({ id, kind });
+      else openFromCell(kind);
+    }
+
+    /**
+     * The start of the field while it stands alone and nothing is typed: how
+     * this workspace differs, and the way to see it all.
+     */
+    function renderStart() {
+      if (!alone || !model) return null;
+      const button = el('button', 'ws-find__start');
+      button.type = 'button';
+      button.dataset.focusKey = 'start';
+      const says = model.kinds.flatMap(({ cell }) => [cell.here, cell.offHere, ...(cell.values || []).filter((value) => value.differs).map((value) => `${value.label}: ${value.text}`)]).filter(Boolean);
+      const words = el('span', 'ws-find__start-words');
+      words.append(
+        el('span', 'ws-find__start-title', t(says.length ? 'workspaceSearch.differs' : 'workspaceSearch.same')),
+        ' ',
+        el('span', 'ws-find__start-text', says.length ? says.join(' · ') : t('workspaceSearch.same.detail')),
+      );
+      const arrow = icon('back', 14);
+      arrow.classList.add('ws-find__start-arrow');
+      button.append(words, arrow);
+      button.addEventListener('click', () => {
+        grow();
+        focusOn(byFocusKey('heading'));
+      });
+      return button;
+    }
+
+    function drawFieldSign() {
+      const sign = alone && signs ? workspaceSign(signs.signOf(getRoot()), { size: FIELD_SIGN_PX, look: SIGN_LOOKS.HERE }) : null;
+      sign?.setAttribute('aria-hidden', 'true');
+      finder.setLead(sign);
+    }
+
+    /** One change from the field: the call of the row's own menu, then a fresh read. */
+    async function changeFromField(entry, item) {
+      const root = getRoot();
+      if (!root || !entry?.menu) return null;
+      const answer = await applyMenuItem(api, root, entry, item);
+      if (answer?.ok && !unmounted) await load();
+      return answer;
+    }
+
+    const rowIds = () => new Set(rowsOfKinds(model?.kinds).map((entry) => entry.id));
+
+    /** An *Add …* found in the field: the same dialog, or the same question of the system. */
+    function addFromField(entry) {
+      const root = getRoot();
+      if (!root) return;
+      addingFrom = rowIds();
+      if (entry.item?.action === MENU_ACTIONS.ADD_FOLDER) {
+        applyMenuItem(api, root, { menu: { kind: 'add' } }, entry.item)
+          .then((answer) => {
+            if (unmounted || isCancelledResult(answer)) return null;
+            if (answer?.ok) return load();
+            finder.report(entry.id, (answer && tMessage(answer.error)) || t('workspacePage.menu.failed'));
+            return null;
+          })
+          .catch((err) => console.warn('[workspace page] the folder could not be added:', err?.message ?? err));
+        return;
+      }
+      onAdd(entry.add, { typed: entry.typed || '' });
+    }
+
+    /** What an *Add …* of the field brought in, handed to it with the way back. */
+    function noticeAdded() {
+      if (!addingFrom || !page.hidden) return;
+      const fresh = rowsOfKinds(model?.kinds).filter((entry) => !addingFrom.has(entry.id) && entry.menu?.items.some((item) => item.choice === 'remove'));
+      if (fresh.length === 0) return;
+      addingFrom = null;
+      finder.added(fresh.map((entry) => entry.id));
     }
 
     /** Is `node` part of the page — its body or its head? */
@@ -376,6 +467,11 @@ export function createWorkspacePage({
 
     /** Focus without the browser scrolling for it; the page shows `node` itself. */
     function focusOn(node, { scroll = true } = {}) {
+      // Behind the field nothing can take the keyboard; it goes back to the field.
+      if (page.hidden) {
+        finder.focus();
+        return;
+      }
       if (!node) return;
       node.focus({ preventScroll: true });
       if (scroll) reveal(node);
@@ -388,14 +484,17 @@ export function createWorkspacePage({
       page.replaceChildren();
       headHost?.replaceChildren();
       const root = getRoot();
+      finder.node.hidden = !root;
       if (!root) {
         labelled.removeAttribute('aria-label');
+        cover();
         page.append(renderEmpty());
         return;
       }
       const shownModel = model?.fullPath === root ? model : null;
       const head = renderHead(shownModel, root);
-      labelled.setAttribute('aria-label', t('workspacePage.region', { name: head.dataset.name }));
+      labelled.setAttribute('aria-label', t(alone ? 'workspaceSearch.region' : 'workspacePage.region', { name: head.dataset.name }));
+      if (noteHost) noteHost.textContent = t('workspaceSearch.scope', { name: head.dataset.name });
       if (headHost) headHost.append(head);
       else page.append(head);
       const status = el('p', 'ws-page__status');
@@ -608,62 +707,6 @@ export function createWorkspacePage({
       if (note) note.textContent = text || '';
     }
 
-    /** A grant of this workspace taken away (#1583): each kind through the call that removes it. */
-    function removeGrant(root, grant) {
-      switch (grant.kind) {
-        case GRANT_KINDS.HOST: return api.removeWorkspaceToolHost?.(grant.key, root) ?? null;
-        case GRANT_KINDS.FOLDER: return api.removeReadFolder?.(grant.key, { scope: 'workspace', root }) ?? null;
-        case GRANT_KINDS.PROGRAM: return api.removeProgramAllowance?.(grant.key, { scope: 'workspace', root }) ?? null;
-        case GRANT_KINDS.ENVIRONMENT: return api.removeEnvironmentVariable?.({ scope: 'workspace', root, name: grant.key }) ?? null;
-        default: return null;
-      }
-    }
-
-    /** Asks main for the change a menu item stands for. */
-    async function apply(root, entry, item) {
-      switch (item.action) {
-        case MENU_ACTIONS.PROMOTE_SCOPE:
-          return promoteScopeItems({ api, root, kind: entry.menu.kind, names: item.names });
-        case MENU_ACTIONS.MOVE_SKILL: {
-          if (typeof api.makeSkillGlobal !== 'function') return null;
-          const answer = await api.makeSkillGlobal(item.name);
-          // Main says a refusal in a dialog of its own; a cancel changes nothing.
-          if (answer?.cancelled) return { ok: false, reason: 'cancelled' };
-          return answer?.ok ? answer : { ok: false, error: answer?.error };
-        }
-        case MENU_ACTIONS.REMOVE_GRANT:
-          return removeGrant(root, item.grant);
-        case MENU_ACTIONS.PROMOTE_GRANT:
-          return typeof api.makeGrantGlobal === 'function' ? api.makeGrantGlobal({ ...item.grant, root }) : null;
-        case MENU_ACTIONS.MODE:
-          return typeof api.setWorkspaceMode === 'function' ? api.setWorkspaceMode(item.value) : null;
-        case MENU_ACTIONS.SANDBOX:
-          return typeof api.setWorkspaceSandbox === 'function' ? api.setWorkspaceSandbox(item.value, root) : null;
-        case MENU_ACTIONS.PHONE:
-          return typeof api.remote?.setReleased === 'function' ? api.remote.setReleased(root, item.value) : null;
-        case MENU_ACTIONS.ADD_SCOPE:
-          return typeof api.setWorkspaceScope === 'function'
-            ? api.setWorkspaceScope({ root, kind: item.kind, names: item.names, scope: item.scope })
-            : null;
-        case MENU_ACTIONS.REMOVE_RULE:
-          return typeof api.removeToolPermissionRule === 'function' ? api.removeToolPermissionRule(item.ruleId) : null;
-        case MENU_ACTIONS.ADD_FOLDER:
-          return typeof api.addReadFolder === 'function' ? api.addReadFolder({ scope: 'workspace', root, write: item.write === true }) : null;
-        default:
-          break;
-      }
-      if (entry.menu.kind === ENVIRONMENT_MENU_KIND) {
-        if (typeof api.removeEnvironmentVariable !== 'function') return null;
-        return api.removeEnvironmentVariable({ scope: 'workspace', root, name: item.name });
-      }
-      if (entry.menu.kind === SETTING_MENU_KIND) {
-        if (typeof api.setWorkspaceSetting !== 'function') return null;
-        return api.setWorkspaceSetting({ root, key: item.key, value: item.value });
-      }
-      if (typeof api.setWorkspaceScope !== 'function') return null;
-      return api.setWorkspaceScope({ root, kind: entry.menu.kind, names: item.names, scope: item.choice });
-    }
-
     /**
      * After a change went through: the page reads again at once rather than
      * waiting for the change event, so the keyboard lands on the button of
@@ -738,7 +781,7 @@ export function createWorkspacePage({
       menuButton(id)?.setAttribute('aria-disabled', 'true');
       let answer = null;
       try {
-        answer = await apply(root, entry, item);
+        answer = await applyMenuItem(api, root, entry, item);
       } catch (err) {
         console.warn('[workspace page] the change could not be made:', err?.message ?? err);
         answer = null;
@@ -852,11 +895,12 @@ export function createWorkspacePage({
     }
 
     /** *Add host…* (#1583): one host for this workspace, confirmed natively by main. */
-    function openHost(root) {
+    function openHost(root, { typed = '' } = {}) {
       if (dialog || typeof api.addSandboxHosts !== 'function') return;
       const addKey = `${ADD_MENU}${ADD_ACTIONS.HOST}`;
       dialog = openHostDialog({
         workspaceName: model?.name || root,
+        initial: typed,
         save: (host) => api.addSandboxHosts({ hosts: [host], scope: 'workspace', root }),
         onClose: ({ saved, host }) => {
           dialog = null;
@@ -871,7 +915,7 @@ export function createWorkspacePage({
     }
 
     /** A list's *Add …* without a menu (#1560, #1583): what it opens, by its action. */
-    function onAdd(add) {
+    function onAdd(add, { typed = '' } = {}) {
       if (add.action === ADD_ACTIONS.SET_UP) {
         openLink(add.link);
         return;
@@ -880,7 +924,7 @@ export function createWorkspacePage({
       if (!root) return;
       if (add.action === ADD_ACTIONS.ENVIRONMENT) openEnvironment({ root, addKey: `add:${add.action}` });
       else if (add.action === ADD_ACTIONS.PROGRAM) openProgram({ root });
-      else if (add.action === ADD_ACTIONS.HOST) openHost(root);
+      else if (add.action === ADD_ACTIONS.HOST) openHost(root, { typed });
       else if (add.action === ADD_ACTIONS.RULE) openRule(root);
     }
 
@@ -995,6 +1039,7 @@ export function createWorkspacePage({
       const slot = anchor?.querySelector('.ws-page__sign-slot');
       if (!slot || !signs) return;
       slot.replaceChildren(workspaceSign(signs.signOf(getRoot()), { size: HEAD_SIGN_PX, look: SIGN_LOOKS.HERE }));
+      drawFieldSign();
       signPicker?.draw();
     }
 
@@ -1152,6 +1197,9 @@ export function createWorkspacePage({
       const target = pendingReveal;
       pendingReveal = null;
       if (!target?.kind) return;
+      grow();
+      finder.empty();
+      cover();
       openKindView(target.kind);
       const node = target.id ? (rowNode(target.id) || menuButton(target.id)) : null;
       if (!node) {
@@ -1468,8 +1516,30 @@ export function createWorkspacePage({
       return item;
     }
 
+    const finder = createWorkspaceFinder({
+      getModel: () => (model && model.fullPath === getRoot() ? model : null),
+      change: changeFromField,
+      onAdd: addFromField,
+      onLink: openLink,
+      onShow: showOnPage,
+      onSeeAll: () => {
+        grow();
+        focusOn(byFocusKey('heading'));
+      },
+      icon,
+      badge: workspaceStateBadge,
+      start: renderStart,
+      onQuery: cover,
+    });
+    /** The folder the field was last about. */
+    let findingIn = getRoot();
+    finder.setAlone(alone);
+    hostEl.append(finder.node, page);
+    cover();
+
     // The heading is there at once, so that the keyboard has somewhere to go.
     render();
+    drawFieldSign();
     reload();
 
     return {
@@ -1477,14 +1547,18 @@ export function createWorkspacePage({
       applyLabels() {
         // Its words are of the language before.
         closeSignPicker();
+        finder.applyLabels();
         reload();
       },
       reveal(target) {
         pendingReveal = target && typeof target === 'object' ? target : null;
         if (pendingReveal && model && !loading) revealTarget();
       },
+      /** The keyboard into the field, with what is typed there marked (⌘J again, #1682). */
+      find: () => finder.focus({ select: true }),
       unmount() {
         unmounted = true;
+        finder.unmount();
         clearTimeout(loadingTimer);
         dialog?.close();
         allowanceDialog?.close?.();

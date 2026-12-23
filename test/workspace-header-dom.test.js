@@ -153,17 +153,17 @@ test('the `⋯` menu opens on its first entry, and the arrows move and wrap', as
   button.click();
   const items = [...menu.querySelectorAll('[role^="menuitem"]')];
   const index = () => items.indexOf(document.activeElement);
-  assert.deepEqual(items.map((el) => el.dataset.action), ['filter', 'new-file', 'new-folder', 'hidden-files']);
+  assert.deepEqual(items.map((el) => el.dataset.action), ['fetch', 'filter', 'new-file', 'new-folder', 'hidden-files']);
   assert.equal(button.getAttribute('aria-expanded'), 'true');
   assert.equal(index(), 0);
-  assert.deepEqual(items.map((el) => el.tabIndex), [0, -1, -1, -1], 'one Tab stop');
+  assert.deepEqual(items.map((el) => el.tabIndex), [0, -1, -1, -1, -1], 'one Tab stop');
 
   key(document.activeElement, 'ArrowUp');
-  assert.equal(index(), 3, 'up from the first wraps to the last');
+  assert.equal(index(), 4, 'up from the first wraps to the last');
   key(document.activeElement, 'ArrowDown');
   assert.equal(index(), 0);
   key(document.activeElement, 'End');
-  assert.equal(index(), 3);
+  assert.equal(index(), 4);
   key(document.activeElement, 'Home');
   assert.equal(index(), 0);
 });

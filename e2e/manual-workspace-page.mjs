@@ -1,8 +1,10 @@
 // The workspace page (#1681) in the running app: a new, empty workspace, one
 // with a little of its own, and one with very much — skills, rules, MCP
 // servers with many tools, long names — light and dark, in a narrow window,
-// with something missing, every kind opened once. A look, not a test; the
-// assertions are in `workspace-dialog.test.mjs`.
+// with something missing, every kind opened once. Then the field that finds
+// everything (#1682): on the page, alone by its shortcut, with a hit switched
+// on, with nothing found. A look, not a test; the assertions are in
+// `workspace-dialog.test.mjs` and `workspace-search.test.mjs`.
 //
 //   node e2e/manual-workspace-page.mjs [outdir] [en|de] [empty|little|much]
 
@@ -88,6 +90,49 @@ const ROOMS = {
   },
 };
 
+/** What is typed into the field: a thing of its own, a wish, a kind, a slip, nothing there. */
+const WORDS = locale === 'de'
+  ? { kind: 'skill', wish: 'internet', name: 'kalender', slip: 'bildre', on: 'chats', command: 'befehle', none: 'rechnungsprogramm', host: 'docs.example.com' }
+  : { kind: 'skill', wish: 'internet', name: 'calendar', slip: 'pictrue', on: 'chats', command: 'commands', none: 'invoicing', host: 'docs.example.com' };
+
+async function lookFor({ page, app, shoot, theme, size }) {
+  const type = async (text) => {
+    await page.evaluate((value) => {
+      const input = document.querySelector('.ws-find__input');
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, text);
+    await new Promise((resolve) => { setTimeout(resolve, 200); });
+  };
+  for (const name of ['wish', 'none']) { await type(WORDS[name]); await shoot(`find-page-${name}`); }
+  await type('');
+  await page.evaluate(() => document.getElementById('modal-workspace-close').click());
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
+  await poll(() => page.evaluate(() => document.activeElement?.classList.contains('ws-find__input')), { what: 'the field' });
+  await shoot('find-alone');
+  for (const [name, text] of Object.entries(WORDS)) {
+    await type(text);
+    await shoot(`find-${name}`);
+    if (name === 'wish' || name === 'none') { await theme('dark'); await shoot(`find-${name}-dark`); await theme('light'); }
+  }
+  await type(WORDS.on);
+  await page.keyboard.press('Enter');
+  await new Promise((resolve) => { setTimeout(resolve, 200); });
+  await shoot('find-already');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await new Promise((resolve) => { setTimeout(resolve, 600); });
+  await shoot('find-done');
+  await type('');
+  await shoot('find-changed');
+  await theme('dark'); await shoot('find-changed-dark'); await theme('light');
+  await size(480, 620);
+  await type(WORDS.wish);
+  await shoot('find-narrow');
+  await size(1360, 860);
+  await type('');
+}
+
 async function look(key) {
   const room = ROOMS[key];
   const base = await makeTempDir('snotra-page-');
@@ -140,6 +185,7 @@ async function look(key) {
     await page.evaluate(() => document.querySelector('.ws-kind__back')?.click());
     await shoot('narrow-all');
     await size(1360, 860);
+    await lookFor({ page, app, shoot, theme, size });
     await page.keyboard.press('Escape');
     if (problems.length) console.warn(key, 'problems:', problems);
   } finally {

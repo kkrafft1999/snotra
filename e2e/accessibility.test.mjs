@@ -266,9 +266,26 @@ test('the workspace and every settings section pass axe, light and dark; System 
   await poll(() => page.evaluate(() => Boolean(document.querySelector('#modal-workspace .ws-menu'))), { what: 'a row menu' });
   await checkScreen(page, 'workspace page › row menu', findings, { context: '#modal-workspace' });
   await page.keyboard.press('Escape');
+  // The field that finds everything (#1682): hits, then none, in the page's place.
+  const FIELD = '#modal-workspace .ws-find__input';
+  await page.fill(FIELD, 'internet');
+  await checkScreen(page, 'workspace page › hits', findings, { context: '#modal-workspace' });
+  await page.fill(FIELD, 'zzz');
+  await checkScreen(page, 'workspace page › no hit', findings, { context: '#modal-workspace' });
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await poll(() => page.evaluate(() => document.getElementById('modal-workspace').classList.contains('hidden')),
     { what: 'the workspace page closed' });
+  // Alone in its small dialog, as Cmd/Ctrl+J opens it.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('#modal-workspace .ws-find__start'))), { what: 'the field alone' });
+  await checkScreen(page, 'the field alone', findings, { context: '#modal-workspace' });
+  await page.fill(FIELD, 'web');
+  await checkScreen(page, 'the field alone › hits', findings, { context: '#modal-workspace' });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await poll(() => page.evaluate(() => document.getElementById('modal-workspace').classList.contains('hidden')),
+    { what: 'the field closed' });
 
   // Each section of the settings, the dialog only: the window behind it is
   // inert while it is open and was checked above.

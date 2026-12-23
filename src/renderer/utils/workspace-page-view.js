@@ -502,6 +502,12 @@ function describeToolKind(kind, place) {
 
 // ── MCP servers ─────────────────────────────────────────────────────────
 
+/** What a server's tools are called, as far as they are known: from the last connection, or as main lists them. */
+function toolNamesOf(server, config) {
+  const listed = list(config?.tools).filter((tool) => tool?.mcpServer && (tool.mcpServer === server.label || tool.mcpServer === server.id));
+  return [...new Set([...list(server.knownTools), ...listed.map((tool) => tool.name)])].filter((name) => typeof name === 'string' && name);
+}
+
 function mcpRows(catalog, config = null) {
   const connections = list(catalog?.connections);
   const scopes = list(config?.mcpServers);
@@ -541,6 +547,8 @@ function mcpRows(catalog, config = null) {
         menu: reported ? scopeMenuOf(WORKSPACE_SCOPE_KINDS.MCP_SERVERS, [{ name: server.id, scope: reported.scope }]) : null,
       }),
       failedConnection: available && status.kind === 'error',
+      // Not shown in the row; the search (#1682) finds a server by what its tools are called.
+      toolNames: toolNamesOf(server, config),
     };
   });
 }

@@ -27,6 +27,31 @@ Einen offenen Ordner. Ohne ihn gibt es keinen Arbeitsraum, und der Menüeintrag 
 
 Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen den Fächern, und `Enter` öffnet eines.
 
+## Finden, was du brauchst, und es einschalten
+
+[seit 1.43] Du musst nicht wissen, in welches Fach etwas gehört. Das Feld *Was brauchst du hier?* findet alles, was ein Arbeitsraum haben kann, mit den Worten, die du selbst benutzt: *Termine*, *Tabelle*, *Internet*.
+
+1. Drück `Cmd+J` / `Strg+J`, egal wo im Fenster — oder wähl *Ansicht › Dazuholen…* oder *Dazuholen* im `⋯`-Menü oben am Dateibaum. Das Feld öffnet sich allein. Auf der Raumseite steht es ganz oben.
+2. Tipp, was du brauchst. Kleinschreibung, fehlende Umlaute und ein einzelner Vertipper machen nichts. Der beste Treffer steht oben und ist blau markiert; unter seinem Namen steht, in welches Fach er gehört und warum er gefunden wurde.
+3. Drück `Enter`. Der Treffer ist an, nur in diesem Arbeitsraum. Mit `↑` `↓` wählst du vorher einen anderen.
+4. Tipp das nächste Wort, oder drück `Esc`: Einmal leert das Feld, noch einmal schließt es.
+
+Was `Enter` tut, steht auf dem Knopf des Treffers:
+
+| Knopf | Was passiert |
+| --- | --- |
+| *Hier einschalten* | Dasselbe wie *Nur hier an* oder *Wie überall* im Menü seiner Zeile. Bei Befehlen und Python fragt dein System vorher nach. |
+| *Hier einstellen* | Mit diesem Modus oder Modell beginnen neue Chats in diesem Arbeitsraum. |
+| *Hinzufügen …* | Öffnet den Dialog, der einen Ordner, ein Programm, einen Host, eine Variable oder eine Regel hinzufügt. Ein ausgeschriebener Host wie `docs.example.com` steht dort schon drin. |
+| *Einrichten …* | Führt zu der Einstellung, an der noch etwas fehlt, etwa zum Schlüssel für die Websuche. |
+| *Zeigen* | Öffnet die Raumseite an dieser Stelle. |
+
+`Enter` schaltet nie etwas aus. Was schon an ist, sagt das, und es ändert sich nichts. Um es in diesem Arbeitsraum wegzulassen, klick daneben auf *Hier ausschalten*.
+
+**Um eine Änderung zurückzunehmen**, klick am Treffer auf *Rückgängig*. Was du geändert hast, seit das Feld offen ist, steht auch darunter, solange es leer ist, unter *Gerade geändert*.
+
+*Alles ansehen* macht aus dem kleinen Dialog die ganze Raumseite.
+
 ## Festlegen, was nur in diesem Arbeitsraum gilt
 
 [seit 1.41] Ein eingebautes Werkzeug, ein MCP-Server, einer deiner eigenen oder der System-Skills, die Regeln, das Gedächtnis und die `AGENTS.md` des Ordners und das Lesen der Chats anderer Arbeitsräume können in diesem Arbeitsraum anders sein als in allen anderen. Die Einstellungen bleiben die Grundausstattung — das, womit jeder Arbeitsraum beginnt —, und die Raumseite ändert diesen einen Raum. Wo er abweicht, sagen die Einstellungen es unter dem Schalter, etwa *Hier aus in kundenportal*.

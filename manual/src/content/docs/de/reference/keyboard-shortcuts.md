@@ -20,6 +20,7 @@ Diese Kürzel wirken auch, wenn der Fokus im Chat-Eingabefeld liegt.
 | Die Seitenleiste ein- oder ausblenden — in einer Markdown-Vorschau, die du bearbeitest, bedeutet die Taste fett [seit 1.33] | `Cmd+B` | `Strg+B` | *Ansicht › Seitenleiste ein-/ausblenden* |
 | Versteckte Dateien im Baum zeigen oder verbergen | `Cmd+Shift+.` | `Strg+Shift+.` | *Ansicht › Versteckte Dateien anzeigen* |
 | Den Dateibaum filtern | `Cmd+P` | `Strg+P` | *Ansicht › Dateien filtern…* |
+| Finden, was du brauchst, und es in diesem Arbeitsraum einschalten [seit 1.43] | `Cmd+J` | `Strg+J` | *Ansicht › Dazuholen…* |
 | Zu der Datei zurück, die die Vorschau davor gezeigt hat [seit 1.18] | `Cmd+[` | `Alt+←` | *Ansicht › Zurück* |
 | Wieder vor [seit 1.18] | `Cmd+]` | `Alt+→` | *Ansicht › Vor* |
 | Eine Markdown- oder SVG-Datei zwischen Vorschau und Quelltext umschalten | `Cmd+Shift+M` | `Strg+Shift+M` | *Ansicht › Preview oder Quelltext* |
@@ -86,6 +87,7 @@ Die Zoom-Tasten wirken auf das Dokument nur, solange die Vorschau den Fokus hat 
 | --- | --- |
 | Einen Spaltentrenner mit Fokus verschieben · in größeren Schritten · ans Ende | `←` `→` · `Shift+←` `Shift+→` · `Pos1` `Ende` |
 | In den Einstellungen: voriger oder nächster Bereich · erster oder letzter | `↑` `↓` oder `←` `→` · `Pos1` `Ende` |
+| Im Feld *Was brauchst du hier?* [seit 1.43]: wählen · hier einschalten · das Feld leeren, dann schließen | `↑` `↓` · `Enter` · `Esc` |
 | Einen Dialog, ein Menü oder ein vergrößertes Bild schließen | `Esc` |
 
 ## Wenn es nicht klappt

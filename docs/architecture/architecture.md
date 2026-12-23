@@ -3435,7 +3435,11 @@ tools pull in during a run ([#747](https://github.com/kkrafft1999/snotra/issues/
 The colour of a box is the kind of information — fact, rule, procedure,
 project instruction, conversation, data from tools, app text — and its column
 says when it is loaded. The workspace page sorts by the same two questions
-(`src/shared/contracts/workspace-kinds.js`, #1681):
+(`src/shared/contracts/workspace-kinds.js`, #1681). The field *What do you need
+here?* (Cmd/Ctrl+J, #1682) searches the rows of that page in the renderer — no
+source of its own, no request to a model — and changes a workspace through the
+same calls as the menus of the rows (`renderer/utils/workspace-changes.js`), so
+no confirmation of main can be passed by:
 
 ![Where the agent's text comes from: system message, messages and tool results](agent-text-sources.svg)
 
