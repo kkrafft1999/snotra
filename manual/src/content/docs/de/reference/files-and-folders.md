@@ -29,7 +29,7 @@ Er trägt noch den Namen der Plattform, Snotra AI, obwohl die App Snotra Agent h
 | Datei | Was sie enthält |
 | --- | --- |
 | `llm-config.json` | Die Modelle der Liste und wie sie erreichbar sind. Schlüssel liegen verschlüsselt. |
-| `ui-preferences.json` | Deine Einstellungen und das Layout: Sprache, der System-Prompt, die Schalter, die Breite der Spalten, der Zoom von Markdown-Dateien, der Python-Interpreter, das Bildmodell. |
+| `ui-preferences.json` | Deine Einstellungen und das Layout: Sprache, der System-Prompt, die Schalter, die Breite der Spalten, der Zoom von Markdown-Dateien, der Python-Interpreter, das Bildmodell, [seit 1.43] die Zeichen der Arbeitsräume. |
 | `tool-policy.json` und `tool-policy.key` | Der Modus, deine Sperren und Erlaubnisse, der Standardmodus eines Ordners. Signiert, damit eine veränderte Datei auffällt. |
 | `mcp-servers.json` | Die MCP-Server. Geheime Umgebungsvariablen und Header sind verschlüsselt. |
 | `web-search-config.json` | Der Schlüssel für die Websuche, verschlüsselt. |

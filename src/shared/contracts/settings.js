@@ -17,6 +17,7 @@ const {
 } = require('./enums');
 const { normalizeActiveSkills, normalizeActiveWorkspaceSkills } = require('./skills');
 const { normalizeWorkspaceScopes } = require('./workspace-scopes');
+const { normalizeWorkspaceSigns } = require('./workspace-signs');
 const { createMessage, isMessage } = require('./message');
 const { isRecord } = require('../runtime/is-record');
 
@@ -955,6 +956,7 @@ function normalizeUiPrefs(raw) {
   const disabledRules = normalizeDisabledRules(data.disabledRules);
   const dismissedKnowledgeHints = normalizeDismissedKnowledgeHints(data.dismissedKnowledgeHints);
   const welcomedWorkspaces = normalizeWelcomedWorkspaces(data.welcomedWorkspaces);
+  const workspaceSigns = normalizeWorkspaceSigns(data.workspaceSigns);
   // Skill-Vorschlaege (Issue #125): voreingestellt das lexikalische Verfahren,
   // weil es nichts kostet und nichts verlaesst den Rechner.
   const skillSuggestionMode = isSkillSuggestionMode(data.skillSuggestionMode)
@@ -1033,6 +1035,8 @@ function normalizeUiPrefs(raw) {
     dismissedKnowledgeHints,
     // Folders whose welcome was shown (#1585). Written by main only.
     ...(welcomedWorkspaces.length > 0 ? { welcomedWorkspaces } : {}),
+    // The sign of each workspace (#1679). Written by main only.
+    ...(workspaceSigns ? { workspaceSigns } : {}),
   };
 }
 

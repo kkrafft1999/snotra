@@ -81,6 +81,8 @@ async function setup(t, { decline = false, unconfirmedTool = false } = {}) {
     activeWorkspaceSkills: { [from]: ['mr-review'] },
     disabledRules: [`workspace:${from}#deploy`, 'user-snotra:style'],
     dismissedKnowledgeHints: [`memory:workspace:${from}`],
+    // The new path was given a sign when it was opened (#1679).
+    workspaceSigns: { [from]: { object: 'rocket', shape: 'tag' }, [to]: { object: 'plant', shape: 'arch' } },
   };
   const chats = [{ id: 'c1', workspaceRoot: from }, { id: 'c2', workspaceRoot: from }, { id: 'c3', workspaceRoot: to }];
   let history = [{ path: from, missing: false }, { path: to, missing: false }];
@@ -226,6 +228,7 @@ test('confirmed, the move carries grants, own items, switches, chats and the swi
   assert.deepEqual(prefs().activeWorkspaceSkills, { [to]: ['mr-review'] });
   assert.deepEqual(prefs().disabledRules, [`workspace:${to}#deploy`, 'user-snotra:style']);
   assert.deepEqual(prefs().dismissedKnowledgeHints, [`memory:workspace:${to}`]);
+  assert.deepEqual(prefs().workspaceSigns, { [to]: { object: 'rocket', shape: 'tag' } }, 'recognised by the sign it had (#1679)');
 
   assert.equal(chats.every((chat) => chat.workspaceRoot === to), true);
   assert.equal(history().some((entry) => entry.path === from), false);
@@ -247,6 +250,20 @@ test('Find …: a folder that is gone and known can be described; a made-up one 
   assert.equal(unknown.error.key, 'workspaceMove.error.notGone');
   const relative = await service.describe('old-portal');
   assert.equal(relative.ok, false);
+});
+
+test('a sign is nothing to be asked about, and comes along with the rest (#1679)', async (t) => {
+  const { base, to, service, asked, prefs, setPrefs } = await setup(t);
+  const plain = path.join(base, 'plain');
+  setPrefs(() => ({ workspaceSigns: { [plain]: { object: 'kite', shape: 'shield' }, [to]: { object: 'plant', shape: 'arch' } } }));
+  // Neither in the switcher nor with anything else kept for it.
+  const described = await service.describe(plain);
+  assert.equal(described.ok, false, 'a sign alone does not make a folder a workspace that is gone');
+  setPrefs((now) => ({ ...now, workspaceScopes: { [plain]: { skills: { on: ['docx'], off: [] } } } }));
+  assert.equal((await service.describe(plain)).summary.items.settings.length, 0, 'the sign is not listed among what comes along');
+  assert.equal((await service.move(() => {}, { root: to, from: plain })).ok, true);
+  assert.equal(asked.length, 0);
+  assert.deepEqual(prefs().workspaceSigns, { [to]: { object: 'kite', shape: 'shield' } });
 });
 
 test('only the open folder can take a workspace over', async (t) => {

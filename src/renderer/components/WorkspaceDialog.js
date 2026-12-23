@@ -136,7 +136,12 @@ export function initWorkspaceDialog({ page, getRoot }) {
     const first = items[0];
     const last = items[items.length - 1];
     const active = document.activeElement;
-    if (event.shiftKey && (active === first || !dialog.contains(active) || active === head.querySelector('.ws-page__name'))) {
+    // The heading takes the focus on opening but no Tab: with nothing to stop
+    // at before it — no sign to change (#1679) — backwards goes round.
+    const heading = head.querySelector('.ws-page__name');
+    const atStart = active === first || !dialog.contains(active)
+      || (active === heading && !(first.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING));
+    if (event.shiftKey && atStart) {
       event.preventDefault();
       last.focus();
     } else if (!event.shiftKey && active === last) {

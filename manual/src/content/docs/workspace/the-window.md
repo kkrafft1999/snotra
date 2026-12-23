@@ -13,12 +13,12 @@ The Snotra window has up to four columns side by side: the file tree, the previe
 
 | Column | What it holds |
 | --- | --- |
-| **Sidebar** | The open folder's name and path, and its file tree. See [Work in the file tree](../file-tree/). At its foot, two buttons: [send feedback](../../troubleshooting/send-feedback/) and the [settings](../../customising/settings/). |
+| **Sidebar** | The open folder's sign, name and path, and its file tree. See [Work in the file tree](../file-tree/). At its foot, two buttons: [send feedback](../../troubleshooting/send-feedback/) and the [settings](../../customising/settings/). |
 | **Middle column** | The preview of the file you picked, or the welcome page. See [Look at a file](../preview/). |
 | **Chat** | The conversation, with the input field at the bottom. See [Write a message](../../chatting/write-a-message/). |
 | **History** | Your earlier chats. See [Continue an earlier chat](../../chatting/chat-history/). |
 
-The title bar names the open folder first, in every layout, and the window's title carries it too — so the Dock, the window menu and the app switcher show which folder this is.
+The title bar names the open folder first, in every layout, and the window's title carries it too — so the Dock, the window menu and the app switcher show which folder this is. [since 1.43] In front of the name stands the [sign of the workspace](../workspace-page/#choose-another-sign), which tells folders apart at a glance.
 
 ## Show and hide a column
 

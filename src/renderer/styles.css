@@ -273,9 +273,16 @@ summary:focus-visible,
   display: none;
 }
 
-#titlebar-workspace svg {
-  flex-shrink: 0;
-  color: var(--text-secondary);
+/* Its sign (#1679) keeps its place while it is read, so the name stays put. */
+#titlebar-workspace-sign {
+  display: flex;
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+#titlebar-workspace-sign[hidden] {
+  display: none;
 }
 
 #titlebar-workspace-name {
@@ -481,6 +488,20 @@ summary:focus-visible,
 .folder-history-item:hover .folder-history-path,
 .folder-history-item:focus-visible .folder-history-path {
   color: var(--text-muted-strong);
+}
+
+/* The workspace's sign (#1679); on the hover ground its light parts follow. */
+.folder-history-sign {
+  display: flex;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-right: 4px;
+}
+
+.folder-history-item:hover,
+.folder-history-item:focus-visible {
+  --ws-sign-ground: var(--bg-hover);
 }
 
 .folder-history-item-main {
@@ -833,14 +854,14 @@ body {
  * padding. */
 #btn-workspace {
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
   max-width: calc(100% + 8px);
   min-height: var(--ds-touch-min);
   margin-left: -8px;
-  padding: 1px 8px;
+  /* The 32 px of the sign are the height: the header ends level with its neighbours. */
+  padding: 0 8px;
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -862,6 +883,26 @@ body {
 #btn-workspace:focus-visible {
   outline: var(--ds-focus-ring);
   outline-offset: var(--ds-focus-offset);
+}
+
+/* Sign, then name over path (#1679). */
+.workspace-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#project-sign {
+  display: flex;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+#project-sign[hidden] {
+  display: none;
 }
 
 .workspace-name-line {
@@ -932,6 +973,13 @@ body {
 
   #tree-header #project-path-narrow:not([hidden]) {
     display: block;
+  }
+
+  /* One line of name beside it: the sign steps down with it. */
+  #project-sign,
+  #project-sign svg {
+    width: 24px;
+    height: 24px;
   }
 }
 
@@ -17901,6 +17949,262 @@ select.modal-input {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+/* The workspace's sign in the head (#1679), and the way to another one. */
+.ws-page__sign {
+  position: relative;
+  flex: none;
+}
+
+.ws-page__sign-slot {
+  display: flex;
+  width: 52px;
+  height: 52px;
+}
+
+.ws-sign-button {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.ws-sign-button:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-offset);
+}
+
+.ws-sign-button__mark {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--ds-grey-control-border);
+  border-radius: 50%;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  transition: border-color var(--ds-motion-fast), color var(--ds-motion-fast);
+}
+
+.ws-sign-button:hover .ws-sign-button__mark,
+.ws-sign-button[aria-expanded='true'] .ws-sign-button__mark {
+  border-color: var(--ds-blue);
+  color: var(--ds-blue);
+}
+
+/* The choice of a sign: an overlay under the sign it changes. */
+.ws-sign-picker {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 60;
+  box-sizing: border-box;
+  width: 438px;
+  max-width: calc(100vw - 96px);
+  max-height: calc(92vh - 150px);
+  overflow: auto;
+  padding: 14px 16px 16px;
+  background: var(--bg-primary);
+  border: 1px solid var(--ds-overlay-border);
+  border-radius: 6px;
+  box-shadow: var(--ds-overlay-shadow);
+}
+
+.ws-sign-picker__label {
+  margin: 0 0 6px;
+  font-size: var(--ds-font-size-md);
+  font-weight: var(--ds-font-weight-bold);
+  color: var(--text-primary);
+}
+
+.ws-sign-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 52px);
+  /* The signs, not the cells around them, stand flush with the words. */
+  margin: 0 -6px;
+}
+
+.ws-sign-picker__grid--shape {
+  margin-bottom: 14px;
+}
+
+.ws-sign-option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ws-sign-option:hover {
+  background: var(--bg-hover);
+  --ws-sign-ground: var(--bg-hover);
+}
+
+.ws-sign-option:has(:focus-visible) {
+  outline: var(--ds-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Over the whole option, unseen: the drawing shows its state. */
+.ws-sign-option__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.ws-sign-option__sign {
+  display: flex;
+}
+
+.ws-sign-option--taken {
+  cursor: not-allowed;
+}
+
+.ws-sign-option--taken:hover {
+  background: transparent;
+}
+
+.ws-sign-option--taken .ws-sign-option__sign {
+  opacity: 0.3;
+}
+
+.ws-sign-picker__note,
+.ws-sign-picker__problem {
+  margin: 10px 0 0;
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+}
+
+.ws-sign-picker__problem {
+  color: var(--ds-error);
+}
+
+.ws-sign-picker__note[hidden],
+.ws-sign-picker__problem:empty {
+  display: none;
+}
+
+/* ── Workspace signs (#1679) ─────────────────────────────────────────────
+ * An object on the shape behind it (`WorkspaceSign.js`), after the look
+ * *Zeichen* in docs/ui-design/workspace-experience/. Greys of the paper and
+ * the one blue: the planes come from existing tokens, no colour of their own.
+ * Filled is the open workspace, soft another one, a dashed outline a folder
+ * that has gone. */
+.ws-sign,
+.ws-symbol {
+  --ws-symbol-ink: color-mix(in srgb, var(--ds-text-primary) 60%, var(--ds-grey-muted));
+  --ws-symbol-paper: var(--ds-surface);
+  --ws-symbol-lit: var(--ds-bg-tertiary);
+  --ws-symbol-shade: var(--ds-border);
+  --ws-symbol-accent: var(--ds-blue);
+  --ws-sign-soft: color-mix(in srgb, var(--ds-blue) 24%, var(--ds-surface));
+  --ws-sign-filled: var(--ds-blue);
+  display: inline-flex;
+  flex: none;
+}
+
+/* Paper turns into steps above the dark surface; the soft shape needs more
+ * blue for its outline to show, the filled one less. */
+[data-theme='dark'] .ws-sign,
+[data-theme='dark'] .ws-symbol {
+  --ws-symbol-paper: color-mix(in srgb, var(--ds-text-primary) 25%, var(--ds-surface));
+  --ws-symbol-lit: color-mix(in srgb, var(--ds-text-primary) 16%, var(--ds-surface));
+  --ws-symbol-shade: color-mix(in srgb, var(--ds-text-primary) 32%, var(--ds-surface));
+  --ws-sign-soft: color-mix(in srgb, var(--ds-blue) 34%, var(--ds-surface));
+  --ws-sign-filled: color-mix(in srgb, var(--ds-blue) 64%, var(--ds-surface));
+}
+
+.ws-sign svg,
+.ws-symbol svg {
+  display: block;
+  overflow: visible;
+}
+
+.ws-sign__shape {
+  fill: var(--ws-sign-soft);
+}
+
+.ws-sign--here .ws-sign__shape {
+  fill: var(--ws-sign-filled);
+}
+
+.ws-sign--outline .ws-sign__shape {
+  fill: none;
+  stroke: var(--ds-grey-control-border);
+  stroke-linecap: round;
+}
+
+.ws-sign--outline .ws-symbol {
+  opacity: 0.5;
+}
+
+/* The hole of the tag shows what lies behind the sign. */
+.ws-sign__hole {
+  fill: var(--ws-sign-ground, var(--bg-primary));
+}
+
+.ws-symbol,
+.ws-sign__halo {
+  fill: none;
+  stroke: var(--ws-symbol-ink);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ws-symbol--small {
+  stroke-width: 2.3;
+}
+
+.ws-symbol .s1 { fill: var(--ws-symbol-lit); }
+.ws-symbol .s2 { fill: var(--ws-symbol-shade); }
+.ws-symbol .s3 { fill: var(--ws-symbol-accent); }
+.ws-symbol .s4 { fill: var(--ws-symbol-paper); }
+.ws-symbol .sk { fill: var(--ws-symbol-ink); }
+.ws-symbol .sl { fill: none; }
+.ws-symbol .st { fill: none; stroke-width: 1.1; }
+.ws-symbol .ns { stroke: none; }
+.ws-symbol--small .st { display: none; }
+
+/* A light border parts the object from a filled shape. */
+.ws-sign__halo {
+  display: none;
+}
+
+.ws-sign--here .ws-sign__halo {
+  display: block;
+}
+
+.ws-sign__halo * {
+  stroke: var(--ds-surface);
+  stroke-width: 7;
+}
+
+.ws-sign__halo .s1,
+.ws-sign__halo .s2,
+.ws-sign__halo .s3,
+.ws-sign__halo .s4,
+.ws-sign__halo .sk {
+  fill: var(--ds-surface);
+}
+
+.ws-sign__halo .st {
+  display: none;
 }
 
 .ws-page__tile {

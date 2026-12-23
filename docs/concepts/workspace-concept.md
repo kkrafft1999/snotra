@@ -389,6 +389,10 @@ the default model sit in the workspace's entry of `workspaceScopes`, under
 `settings:setWorkspaceSetting` (desktop only). An interpreter path `./…` is
 resolved against the folder and may not climb out of it.
 
+**The sign (#1679)** is not one of these values. It says which workspace this is, not
+what differs in it, so it sits in a preference of its own, `workspaceSigns`, keyed by
+the folder. Every folder in the switcher has one, set up or not.
+
 ## 9. Security
 
 The rules are mostly in the code already; the concept makes them explicit for

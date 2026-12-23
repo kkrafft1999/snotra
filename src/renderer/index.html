@@ -42,9 +42,7 @@
            the sidebar is open or not. WorkspaceHeader fills it; the brand
            steps back while it shows. -->
       <span id="titlebar-workspace" hidden>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-        </svg>
+        <span id="titlebar-workspace-sign" aria-hidden="true" hidden></span>
         <span id="titlebar-workspace-name"></span>
       </span>
     </div>
@@ -114,13 +112,17 @@
                sets name, path and labels; FileTree runs the menu. -->
           <div id="folder-history-wrapper">
             <button id="btn-workspace" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="folder-history-menu">
-              <span class="workspace-name-line">
-                <span id="project-name">No folder open</span>
-                <svg class="workspace-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="6 9 12 15 18 9"/>
-                </svg>
+              <!-- The workspace's sign (#1679), decoration: the name is the label. -->
+              <span id="project-sign" aria-hidden="true" hidden></span>
+              <span class="workspace-label">
+                <span class="workspace-name-line">
+                  <span id="project-name">No folder open</span>
+                  <svg class="workspace-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </span>
+                <span id="project-path" class="workspace-path" aria-hidden="true" hidden></span>
               </span>
-              <span id="project-path" class="workspace-path" aria-hidden="true" hidden></span>
             </button>
             <div id="folder-history-menu" class="hidden" role="menu" aria-labelledby="btn-workspace" aria-hidden="true"></div>
             <span id="folder-history-hint" hidden data-i18n="sidebar.history.removeHint">Press Delete or Backspace to remove the folder from the history.</span>

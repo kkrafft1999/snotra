@@ -1299,6 +1299,44 @@ const MOTIFS = {
   },
 
   /**
+   * The choice of a sign (#1679), open at the head of the workspace page. A
+   * second folder in the list holds the globe on this workspace's shape, so
+   * that one object is faded and the line about it shows.
+   */
+  'workspace-sign': {
+    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    async prepare({ userDataDir, workspace, locale }) {
+      const other = path.join(path.dirname(workspace), locale === 'de' ? 'kundenportal' : 'customer-portal');
+      await mkdir(other, { recursive: true });
+      await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: [workspace, other] }), 'utf8');
+    },
+    async setUp({ app, page, workspace, locale }) {
+      const other = path.join(path.dirname(workspace), locale === 'de' ? 'kundenportal' : 'customer-portal');
+      await openDemoWorkspacePage(app, page, {
+        prepare: async ({ call, root }) => {
+          for (const sign of [
+            { root, object: 'bike', shape: 'arch' },
+            { root: other, object: 'globe', shape: 'arch' },
+          ]) {
+            const answer = await call('setWorkspaceSign', sign);
+            if (!answer?.ok) throw new Error(`the sign could not be set: ${JSON.stringify(answer)}`);
+          }
+        },
+      });
+      await page.click('.ws-sign-button');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-sign-option--taken'))), { what: 'the choice of a sign with one taken' });
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(0, 0);
+      await pause(200);
+      return page.evaluate(() => {
+        const box = document.querySelector('#modal-workspace .ws-dialog').getBoundingClientRect();
+        const picker = document.querySelector('.ws-sign-picker').getBoundingClientRect();
+        return { x: box.left - 24, y: box.top - 24, width: box.width + 48, height: picker.bottom - box.top + 56 };
+      });
+    },
+  },
+
+  /**
    * The setup list (#1584): the demo project brings `.agents/workspace.json`,
    * and opening it puts the list to the user — a host, `curl` with that
    * host and a folder next to the project to grant, an MCP server that is
