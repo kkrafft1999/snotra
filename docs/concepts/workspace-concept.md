@@ -81,6 +81,12 @@ down.
 
 ## 1. Five areas
 
+> **Superseded on 2026-12-23** (#1677): the workspace page takes the kinds of
+> [`agent-text-sources.svg`](../architecture/agent-text-sources.svg) instead —
+> *always there*, *on demand*, and one row of settings. The five areas describe
+> the app until that is built. See
+> [the design record](../ui-design/workspace-experience/README.md), decision 9.
+
 Every workspace is described in the same five areas, on its page and in this
 document:
 
@@ -239,7 +245,8 @@ so you can ask while you set up ("What is this workspace still missing?").
   accepted.
 - **What is missing comes first** — one line per gap, with the way to close
   it ("`glab` is not installed on this computer — how to install it").
-- **The five areas**, each folded to a one-line summary, unfolded to rows.
+- **The five areas** (superseded, see §1), each folded to a one-line summary,
+  unfolded to rows.
 - **A row** shows icon, name and a short description, the scope chip
   (*Everywhere*, *Only here*, *Off here*), the state (*on*, *off*, *ready*,
   *not installed*, *key missing*) and a menu (*Off here*, *Remove*, *Make

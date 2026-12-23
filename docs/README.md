@@ -85,6 +85,9 @@ the decision, not the current app.
 - [`workspace-mockups.html`](./ui-design/workspace-mockups.html) — the screens
   of the workspace concept: workspace page, switcher, arriving, setup list,
   approval card, overview of all workspaces.
+- [`workspace-experience/`](./ui-design/workspace-experience/README.md) — the
+  design round on opening, entering and setting up a workspace: decisions, open
+  questions, clickable mockups with their sources. Still in progress.
 
 ## Where a new document goes
 

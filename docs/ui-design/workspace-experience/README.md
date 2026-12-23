@@ -1,0 +1,182 @@
+# Opening, entering and setting up a workspace: mockups and decisions
+
+**Status 2026-12-23: all questions are decided and checked against the code. Nothing is
+built in the app; the issues are listed under *Issues*.**
+This is the record to continue from. It keeps apart what the owner decided, what
+follows from those decisions, and what is only a recommendation.
+
+The goal, in the owner's words (translated): *"Opening, entering, setting up and
+using a workspace has to be a one-of-a-kind experience."*
+
+## The pages
+
+Open them in a browser; every control works.
+
+| Page | Shows |
+| ---- | ----- |
+| [`rooms.html`](./rooms.html) | Choosing, entering and using a room, in the looks *Zeichen* and *Postkarten*, with 5 and 40 rooms |
+| [`setup.html`](./setup.html) | Setting up a room: *Kombination* and the three single ways *Zuruf*, *Fächer*, *Nebenbei*, in both looks, in three situations |
+| [`symbols.html`](./symbols.html) | The symbol set: 24 objects for rooms, 19 for furnishing. Its colours are older than the alignment below |
+| [`first-directions.html`](./first-directions.html) | The first round: A *Flur*, B *Haus*, C *Faden* |
+
+German terms are the product's: *Arbeitsraum*, short *Raum*, is a workspace.
+
+## Decided by the owner
+
+1 to 6 on 2026-12-22, in this order; 7 to 10 on 2026-12-23.
+
+1. **The room list is the base (direction C, *Faden*):** a searchable list with a
+   sentence about where you stopped. Reason: nobody knows how many rooms there
+   will be.
+2. **Rooms are recognised by symbols**, an idea from the house (B). **Each kind of
+   furnishing gets its own symbol.** It may be graphically livelier. Elements of
+   A and B are built into C.
+3. **No filter by furnishing ("Nur Räume mit …") when choosing a room**, in no
+   variant. It is irrelevant there.
+4. **Zeichen and Postkarten are the two favourites.** *Stockwerke* and
+   *Türschilder* are out of the race for now.
+5. **Setting up needs a concept that stays easy with very many skills, tools and
+   rules.** The first version, three questions in a row, was not good enough.
+6. **The concepts follow
+   [`agent-text-sources.svg`](../../architecture/agent-text-sources.svg)** and
+   differ only where the user experience requires it.
+7. **The look is *Zeichen*, in one blue** (2026-12-23). *Postkarten* is out, and so
+   is colour by kind: the rule of a single accent colour stays, no new tokens.
+8. **Setting up is *Kombination*** (2026-12-23). Its parts:
+   1. *New room:* one screen with at most three ticked suggestions, one field, one
+      main button. What lies outside the folder is never ticked.
+   2. *I need X:* one field (⌘J or *Dazuholen …*) that finds things by everyday
+      words. Return switches on.
+   3. *I don't know what exists:* *Alles ansehen* opens the complete view.
+   4. *Tidy up:* only what is different here, at most eight lines, plus a finished
+      offer for what was not used.
+   5. *In the chat:* a card when a tool that is needed is off here, and the third
+      answer *In diesem Raum nur lesen* in an approval. Both follow a real tool
+      call; Snotra does not guess from a sentence.
+   6. *A big MCP server:* one control *Aus, Nur lesen, Wie überall* instead of one
+      switch per tool. In a room it only goes down, and what the user switched off
+      everywhere stays off.
+9. **One order for everything** (2026-12-23): *Alles ansehen* becomes the workspace
+   page. The kinds of the graphic replace its five areas (*Daten, Werkzeuge, Wissen,
+   Verbindungen, Arbeitsweise*), decided on 2026-12-18 in
+   [`workspace-concept.md`](../../concepts/workspace-concept.md). Reason: the same
+   things in two orders, and *Daten* meaning two things.
+10. **Where you stopped is a sentence written by the model** (2026-12-23), as the
+    mockups show it: *Du hast die Sommeraussaat für Beet 3 geplant.* The owner chose
+    it over the last question, which would cost nothing. The last question stands in
+    where there is no sentence yet.
+
+## Follows from decision 6
+
+Applied in `rooms.html` and `setup.html` and shown to the owner, who has not
+objected; not confirmed point by point.
+
+- **One set of kinds**, with the names of *Einstellungen › Wissen*: *Fakten*
+  (memory), *Regeln* (rules files), *Abläufe* (skills), *AGENTS.md* (project
+  instructions), *Dateien*, *Befehle*, *Web*, *MCP-Server*, *Bilder* (data, from
+  tools), *Frühere Chats* (conversation), *Einstellungen* (mode, model, sandbox).
+- **The complete view is the graphic, simplified:** the column *Immer dabei*
+  (facts, rules, skills, AGENTS.md), the column *Bei Bedarf* (files, commands,
+  web, MCP servers, images, earlier chats), one row of settings. It replaced
+  twelve compartments by purpose, a second order beside the kinds that someone
+  would have had to maintain.
+- **A room has no colour.** It is recognised by an object and the shape behind it,
+  unique as a pair. Colour by kind was drawn as well (*Farbig* on the pages) and is
+  dropped by decision 7; the kinds are told apart by symbol and name.
+- **What the user allowed is the reach of a source:** folders outside belong to
+  files; programs and addresses to commands.
+- **A skill is text.** The app reads only its name and description
+  (`src/shared/runtime/skill-frontmatter.js`), so nothing comes with a skill:
+  switching it on is one click, and what it needs is asked in the chat.
+- **The mode is called *Immer fragen*,** as in the app, and asks at every step,
+  reading included.
+- Two tags, used the same way everywhere: *fragt vorher* (asks) and *geht ins
+  Netz* (network).
+
+What still differs from the graphic, and why:
+
+| Different | Reason |
+| --------- | ------ |
+| "wie überall" and "hier" instead of project and global | setting up asks what is different here, not where a file lies |
+| Only the difference is shown, everything on request | a well-used installation holds a great many things |
+| The effect first, the technical name second | people look for "Termine", not for the name of a skill |
+| A room has a sign | the architecture has no word for recognising a room |
+| Allowed things hang under their source | the graphic shows sources of text, not permissions |
+| Skills and rules stand in one column only | the same thing twice would look like two switches |
+| One blue instead of a colour for each kind | the app has a single accent colour; amber and red already mean something |
+
+## Recommended, not decided
+
+- **The door of *Flur* once,** when moving into a room that was just set up.
+
+## Checked against the code
+
+Checked on 2026-12-23, `main` at `3ac33fbd`. What the design needs, what is there,
+and what follows.
+
+| Point | What the code says | What follows |
+| ----- | ------------------ | ------------ |
+| **The sentence "where you stopped"** | A chat's index entry holds title, time, message count and cost, neither a sentence nor the last question (`sessionMetaFromSession`). The app makes no such request by itself today | One short request after a run, to the chat's own provider and counted in the chat's cost; the sentence and the last question go into the index, so the list opens no chat file |
+| **The card "hier aus"** | It cannot come by itself: a tool that is off here is not offered to the model (`disabledNames` in `getTools`), so it is never called; `TOOL_OFF_HERE_MESSAGE` only covers a tool switched off during a run. But the model is told to call `get_configuration` before it says that something is not possible, and that lists what is off here. `propose_config_change` then refuses it | The card comes from `propose_config_change`, for what is off here too, and changes the workspace on the user's click. This follows from decision 8 and softens one sentence of the concept (§9, *Off here is a block*): the model may ask, only the user lifts it. An execution tool, a host, a program or a folder keeps the system's confirmation |
+| **Nur lesen for an MCP server** | A workspace can already leave out single MCP tools by name (`workspaceScopes`, kind `tools`). The server's `readOnlyHint` is ignored on purpose (`mcpRiskClassesFor`) | Store the choice per server, not a list of names, so that tools added later are covered. Our own rule on the tool's name decides; what it does not recognise counts as writing. It only takes away, and every call still asks as today |
+| **One search over all kinds** | `describeWorkspacePage` already builds a row with name and description for everything on the page, in the renderer | The index is built from these rows, no new source. Everyday words live next to the texts in `src/shared/i18n/messages`; a skill brings its own description |
+| **Not used lately** | Chats keep their tool calls in their own file, the index does not | A list of used tools, servers and skills per chat in the index. It counts from that release on, so the offer to tidy up appears only after enough new chats |
+| **Dates ("seit 3. November")** | Scopes are plain lists of names; only permission rules carry `createdAt` | Leave the date out |
+| **New workspace, setup list, *Einrichten wie …*** | Rules for suggestions exist (`workspace-suggestions.js`: skills for Word, Excel, PowerPoint and PDF, GitLab, a folder named in `AGENTS.md`, a shared library). The dialogs share the style of a row (`setup-list-row`), each builds its own | One row for all three. The new workspace keeps the rules and gets the field |
+| **Parts of today's page the mockup does not draw** | Gaps, scope, state and a menu per row; variables, Python, hosts, permission rules, reading other chats | *What is missing* stays on top. Scope and menu go into the opened kind. Programs, Python, variables and hosts belong to *Befehle*, folders outside to *Dateien*, reading other workspaces' chats to *Frühere Chats*, permission rules to the row of settings |
+| **A sign per workspace** | Nothing stores one | A value in the workspace's own settings (`workspace-settings.js`), given by rule and unique as a pair, to be changed by hand; it moves with the workspace |
+| **The graphic** | `search_chats` is drawn as planned and exists | Redraw with the workspace page |
+
+## Issues
+
+In this order; each can be released by itself.
+
+1. [#1679](https://github.com/kkrafft1999/snotra/issues/1679) **Signs:** the symbol
+   set in the app, a sign per workspace, shown in today's switcher and header.
+2. [#1680](https://github.com/kkrafft1999/snotra/issues/1680) **Room list:** choosing
+   and entering, with search and where you stopped.
+3. [#1681](https://github.com/kkrafft1999/snotra/issues/1681) **Workspace page in one
+   order:** the kinds replace the five areas, what is different here comes first; the
+   graphic and the manual go along.
+4. [#1682](https://github.com/kkrafft1999/snotra/issues/1682) **Dazuholen (⌘J):** one
+   search over all kinds, on the page and in the window.
+5. [#1683](https://github.com/kkrafft1999/snotra/issues/1683) **New workspace:** at
+   most three suggestions, the field, one button; the same rows for the setup list and
+   *Einrichten wie …*.
+6. [#1684](https://github.com/kkrafft1999/snotra/issues/1684) **The card in the chat**
+   for what is off here.
+7. [#1685](https://github.com/kkrafft1999/snotra/issues/1685) **An MCP server in one
+   control**, and *In diesem Raum nur lesen* as the third answer of an approval.
+8. [#1686](https://github.com/kkrafft1999/snotra/issues/1686) **Tidy up:** what was
+   not used lately.
+
+1 comes before 2, 3 before 4, 4 before 5 and 8. 6 and 7 depend on nothing.
+
+## Known weak points
+
+- In a full room most compartments of the complete view are tinted, so the tint
+  says little there.
+- Transitions were judged from single frames in a headless browser. Nobody but
+  the owner has used the pages, and no screen reader was tried.
+- *kundenportal* is not the same room on both pages: more things and another mode
+  on `setup.html`.
+
+## Working on the pages
+
+Sources are in [`src/`](./src/). `v1` is *Zeichen* and `v4` *Postkarten* of the room
+list; `w4` is *Kombination*, `w1` to `w3` the single ways; `looks.js` draws both
+looks for the setup page; `catalog.js` holds the kinds and the example things,
+`sym.js` the symbols. From the root of the repository:
+
+```sh
+D=docs/ui-design/workspace-experience
+node $D/src/build.mjs $D/rooms.html v1 v4
+node $D/src/setup-build.mjs $D/setup.html w4 w1 w2 w3
+node $D/src/check.mjs $D/rooms.html v1 v4          # ends with "all ok"
+node $D/src/setup-check.mjs $D/setup.html w4       # ends with "all ok", prints the steps per task
+```
+
+The checks and `shoot.mjs` (pictures) need `playwright-core` and a
+`chromium_headless_shell` in the Playwright cache; its version is written in the
+scripts. If a check fails with "leftovers in the stage", run it alone once more:
+under load it can look while something is still moving.

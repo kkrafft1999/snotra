@@ -1,0 +1,6 @@
+/* the window of the setup mockup; looks and ways bring their own */
+.s-rail{position:absolute;left:0;top:44px;bottom:0;width:56px;background:var(--ds-bg-header);border-right:1px solid var(--ds-border);padding:10px 8px;display:flex;flex-direction:column;gap:10px;z-index:3}
+.s-rail button{width:40px;height:44px;display:grid;place-items:center;border-radius:6px}
+.s-body{position:absolute;left:56px;top:0;right:0;bottom:0}.s-body .left{width:240px;display:flex;flex-direction:column}.s-body .mid{left:240px;right:392px}.s-body .right{width:392px}
+.s-body .tree{flex:1;overflow:hidden}
+mark{background:none;color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--ds-blue);text-decoration-thickness:2px;text-underline-offset:3px}

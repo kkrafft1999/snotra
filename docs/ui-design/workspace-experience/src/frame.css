@@ -1,0 +1,14 @@
+.bar{gap:8px 12px}.bar h1{font-size:15px;flex:1 1 100%}
+.seg button{padding:4px 11px}
+.tree span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lh div{min-width:0}.lh b,.lh small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:560px}
+.layer{isolation:isolate}[data-theme=dark] .pill{color:var(--ds-grey-strong)}
+.lights i{background:var(--ds-scrollbar-thumb)}
+.starts{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.starts .btn{font:500 14px var(--ds-font-ui)}
+.link{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--ds-blue-border);color:var(--ds-blue-strong);font-weight:500}
+.acts{display:flex;gap:10px;margin-top:12px;align-items:center}
+.ask{border:1px solid var(--ds-blue-border);background:var(--ds-surface);border-radius:6px;padding:14px 16px;font:14px/1.5 var(--ds-font-ui)}.ask b{font-weight:600}
+.granted b{color:var(--ds-text-primary);font-weight:600}
+[data-scroll]{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--ds-scrollbar-thumb) transparent}
+.sym.off{opacity:.45}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

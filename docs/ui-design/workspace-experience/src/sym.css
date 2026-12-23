@@ -1,0 +1,64 @@
+/* one drawing, four appearances: light/dark × mono/colour */
+:root{
+  --ink:#4A4845;--p4:#FFFCF5;--g1:#EFE8DE;--g2:#D5CCBF;
+  /* room tints, only for the older pages (v0 to v4): 1 light plane, 2 shaded, 3 accent */
+  --t1a:#D9EAF0;--t1b:#9FC8D8;--t1c:#00759E;
+  --t2a:#E3EBD3;--t2b:#B4CB90;--t2c:#5B7F2E;
+  --t3a:#F3E2C9;--t3b:#DDB987;--t3c:#9C6A2F;
+  --t4a:#EEDDE6;--t4b:#D0A5BC;--t4c:#8F4A6E;
+  --t5a:#E2DFF0;--t5b:#B2AADA;--t5c:#5F55A0;
+  --t6a:#D5EAE3;--t6b:#92C6B5;--t6c:#257861;
+  /* the kinds of information, hues of docs/architecture/agent-text-sources.svg toned for paper: -a light plane, -b shaded, without letter the
+     accent (at least 4.5:1 on every ground). Procedure is an olive ochre, clear of --ds-warning; rule leans to magenta, clear of --ds-error */
+  --k-fact-a:#D9E7FC;--k-fact-b:#9FC0F0;--k-fact:#2F5FA6;
+  --k-rule-a:#F7DEEA;--k-rule-b:#E4AAC7;--k-rule:#A13476;
+  --k-proc-a:#E9E8D0;--k-proc-b:#C5C186;--k-proc:#716A0F;
+  --k-instr-a:#E8E2FA;--k-instr-b:#C3B4EB;--k-instr:#694E9E;
+  --k-conv-a:#DBECD8;--k-conv-b:#A3CB9C;--k-conv:#36752C;
+  --k-data-a:#D0EEE8;--k-data-b:#82CFC2;--k-data:#10766B;
+  --k-app-a:#E2E7EB;--k-app-b:#B5BFC9;--k-app:#5B6671;
+}
+[data-theme=dark]{
+  --ink:#C9C4BD;--p4:#4A4744;--g1:#3A3835;--g2:#57534E;
+  --t1a:#24444F;--t1b:#2F6E86;--t1c:#3FB8E5;
+  --t2a:#38432A;--t2b:#5A7338;--t2c:#A6CF6E;
+  --t3a:#4B3D2A;--t3b:#7E6038;--t3c:#DDB074;
+  --t4a:#48323D;--t4b:#7B4C64;--t4c:#E09ABF;
+  --t5a:#37334E;--t5b:#5C5491;--t5c:#B3A9EE;
+  --t6a:#24423A;--t6b:#35705E;--t6c:#6FCFB2;
+  --k-fact-a:#2F3D51;--k-fact-b:#49668F;--k-fact:#89B4F5;
+  --k-rule-a:#4C3340;--k-rule-b:#84536D;--k-rule:#F091C4;
+  --k-proc-a:#3F3D24;--k-proc-b:#6B6731;--k-proc:#C9C266;
+  --k-instr-a:#3E374E;--k-instr-b:#695B8A;--k-instr:#B9A5EE;
+  --k-conv-a:#30412D;--k-conv-b:#4C6F46;--k-conv:#8DCF82;
+  --k-data-a:#22433E;--k-data-b:#277369;--k-data:#67D0C0;
+  --k-app-a:#383C40;--k-app-b:#5C666F;--k-app:#A8B4C0;
+}
+/* mono: greys of the paper, the accent is Snotra's one blue */
+.sym{--a:var(--g1);--b:var(--g2);--c:var(--ds-blue);display:block;flex:none;overflow:visible;fill:none;stroke:var(--ink);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[data-ink=color] .sym.t1:not(.ghost){--a:var(--t1a);--b:var(--t1b);--c:var(--t1c)}
+[data-ink=color] .sym.t2:not(.ghost){--a:var(--t2a);--b:var(--t2b);--c:var(--t2c)}
+[data-ink=color] .sym.t3:not(.ghost){--a:var(--t3a);--b:var(--t3b);--c:var(--t3c)}
+[data-ink=color] .sym.t4:not(.ghost){--a:var(--t4a);--b:var(--t4b);--c:var(--t4c)}
+[data-ink=color] .sym.t5:not(.ghost){--a:var(--t5a);--b:var(--t5b);--c:var(--t5c)}
+[data-ink=color] .sym.t6:not(.ghost){--a:var(--t6a);--b:var(--t6b);--c:var(--t6c)}
+/* by kind; wins over a room tint on the same drawing */
+[data-ink=color] .sym.k-fact:not(.ghost){--a:var(--k-fact-a);--b:var(--k-fact-b);--c:var(--k-fact)}
+[data-ink=color] .sym.k-rule:not(.ghost){--a:var(--k-rule-a);--b:var(--k-rule-b);--c:var(--k-rule)}
+[data-ink=color] .sym.k-proc:not(.ghost){--a:var(--k-proc-a);--b:var(--k-proc-b);--c:var(--k-proc)}
+[data-ink=color] .sym.k-instr:not(.ghost){--a:var(--k-instr-a);--b:var(--k-instr-b);--c:var(--k-instr)}
+[data-ink=color] .sym.k-conv:not(.ghost){--a:var(--k-conv-a);--b:var(--k-conv-b);--c:var(--k-conv)}
+[data-ink=color] .sym.k-data:not(.ghost){--a:var(--k-data-a);--b:var(--k-data-b);--c:var(--k-data)}
+[data-ink=color] .sym.k-app:not(.ghost){--a:var(--k-app-a);--b:var(--k-app-b);--c:var(--k-app)}
+/* small marks beside a word: any element with the class of a kind has its colour in --k, the one blue in mono */
+.k-fact,.k-rule,.k-proc,.k-instr,.k-conv,.k-data,.k-app{--k:var(--ds-blue)}
+[data-ink=color] .k-fact{--k:var(--k-fact)}[data-ink=color] .k-rule{--k:var(--k-rule)}[data-ink=color] .k-proc{--k:var(--k-proc)}[data-ink=color] .k-instr{--k:var(--k-instr)}[data-ink=color] .k-conv{--k:var(--k-conv)}[data-ink=color] .k-data{--k:var(--k-data)}[data-ink=color] .k-app{--k:var(--k-app)}
+/* from the base kit (everywhere): no accent. Only here: accent */
+.sym.base,[data-ink=color] .sym.base:not(.ghost){--c:var(--b)}
+.sym .s1{fill:var(--a)}.sym .s2{fill:var(--b)}.sym .s3{fill:var(--c)}.sym .s4{fill:var(--p4)}.sym .sk{fill:var(--ink)}
+.sym .sl{fill:none}.sym .st{fill:none;stroke-width:1.1}.sym .ns{stroke:none}
+.sym.small .st{display:none}.sym.small{stroke-width:2.3}
+/* only suggested, not there yet */
+.sym.ghost{--a:transparent;--b:transparent;--c:transparent;--p4:transparent;stroke:var(--ds-blue);stroke-dasharray:3 2.6}
+[data-ink=color] .sym.ghost[class*=k-]{stroke:var(--k,var(--ds-blue))}
+.sym.ghost .sk{fill:none}.sym.ghost .st{display:none}
