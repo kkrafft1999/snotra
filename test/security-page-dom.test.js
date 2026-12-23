@@ -257,9 +257,9 @@ test('what only the open workspace has leads to its page; what applies everywher
     assert.equal(onPage.textContent, 'On its page');
     assert.equal(onPage.getAttribute('aria-label'), 'notes/**: change on the workspace page');
     onPage.click();
-    assert.deepEqual(opened, [{ area: 'mode', id: 'rule:w' }]);
+    assert.deepEqual(opened, [{ kind: 'settings', id: 'rule:w' }]);
     doc.getElementById('btn-security-workspace-page').click();
-    assert.deepEqual(opened.at(-1), { area: 'mode', id: 'add:rule' });
+    assert.deepEqual(opened.at(-1), { kind: 'settings', id: 'add:rule' });
   } finally {
     dom.cleanup();
   }

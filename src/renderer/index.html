@@ -754,7 +754,7 @@
           <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-memory" id="tab-settings-memory" data-settings-panel="memory" data-settings-group="workspaces">
             <span class="visually-hidden" data-i18n="settings.nav.group.workspaces">All workspaces</span>
             <span data-i18n="settings.nav.memory">Knowledge</span>
-            <span class="settings-nav-item__desc" data-i18n="settings.nav.memory.desc">Skills, rules, memory, AGENTS.md</span>
+            <span class="settings-nav-item__desc" data-i18n="settings.nav.memory.desc">Facts, rules, procedures, AGENTS.md</span>
           </button>
           <button type="button" class="settings-nav-item" role="tab" aria-selected="false" aria-controls="panel-settings-tools" id="tab-settings-tools" data-settings-panel="tools">
             <span data-i18n="settings.nav.tools">Setup</span>
@@ -1186,6 +1186,40 @@
 
           <section class="settings-panel" id="panel-settings-memory" role="tabpanel" aria-labelledby="tab-settings-memory" hidden>
             <p class="knowledge-lead" data-i18n="settings.knowledge.lead">What Snotra reads in every chat: procedures it fetches when they fit, rules in their situation, facts and AGENTS.md always.</p>
+            <section class="knowledge-section" id="knowledge-section-facts" aria-labelledby="knowledge-heading-facts">
+              <h3 class="knowledge-section__title" id="knowledge-heading-facts"><span data-i18n="settings.knowledge.facts.title">Facts</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.facts.sub">Memory</span></h3>
+            <details class="settings-note">
+              <summary class="settings-note__summary">
+                <span data-i18n-html="settings.memory.note.summary">What Snotra remembers lives in a <code lang="en">memory.md</code> and goes to
+                the provider with every request.</span>
+              </summary>
+              <div class="settings-note__body" data-i18n-html="settings.memory.note.body">
+                <p>
+                  The <strong>project memory</strong> sits in the open folder and travels with it; it belongs to the
+                  project and can end up in a repository. The <strong>global memory</strong> applies across all
+                  folders. You can edit both files in your editor as well &mdash; Snotra re-reads them with the next
+                  message. Passwords, keys and credentials do not belong in there.
+                </p>
+              </div>
+            </details>
+            <div class="settings-tools-card">
+              <div class="settings-switch-row">
+                <label for="input-memory-self" class="settings-switch-row__label" data-i18n="settings.memory.self.toggle">Snotra may remember things on its own</label>
+                <span id="status-memory-self" class="settings-instant-status" role="status"></span>
+                <input type="checkbox" role="switch" class="ds-switch" id="input-memory-self" aria-describedby="hint-memory-self">
+              </div>
+              <p class="modal-hint" id="hint-memory-self" data-i18n="settings.memory.self.hint">
+                With this off, Snotra only remembers what you explicitly ask it to
+                (&ldquo;please remember &hellip;&rdquo;). Every act of remembering still needs approval
+                and shows up in the tool log.
+              </p>
+            </div>
+            <div id="settings-memory-scopes"></div>
+            </section>
+            <section class="knowledge-section" id="knowledge-section-rules" aria-labelledby="knowledge-heading-rules">
+              <h3 class="knowledge-section__title" id="knowledge-heading-rules"><span data-i18n="settings.knowledge.rules.title">Rules</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.rules.sub">“when …, then …”</span></h3>
+              <div id="settings-knowledge-rules"></div>
+            </section>
             <section class="knowledge-section" id="knowledge-section-skills" aria-labelledby="knowledge-heading-skills">
               <h3 class="knowledge-section__title" id="knowledge-heading-skills"><span data-i18n="settings.knowledge.skills.title">Procedures</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.skills.sub">Skills · step by step</span></h3>
             <details class="settings-note">
@@ -1242,40 +1276,6 @@
                 No skills found.
               </p>
             </div>
-            </section>
-            <section class="knowledge-section" id="knowledge-section-rules" aria-labelledby="knowledge-heading-rules">
-              <h3 class="knowledge-section__title" id="knowledge-heading-rules"><span data-i18n="settings.knowledge.rules.title">Rules</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.rules.sub">“when …, then …”</span></h3>
-              <div id="settings-knowledge-rules"></div>
-            </section>
-            <section class="knowledge-section" id="knowledge-section-facts" aria-labelledby="knowledge-heading-facts">
-              <h3 class="knowledge-section__title" id="knowledge-heading-facts"><span data-i18n="settings.knowledge.facts.title">Facts</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.facts.sub">Memory</span></h3>
-            <details class="settings-note">
-              <summary class="settings-note__summary">
-                <span data-i18n-html="settings.memory.note.summary">What Snotra remembers lives in a <code lang="en">memory.md</code> and goes to
-                the provider with every request.</span>
-              </summary>
-              <div class="settings-note__body" data-i18n-html="settings.memory.note.body">
-                <p>
-                  The <strong>project memory</strong> sits in the open folder and travels with it; it belongs to the
-                  project and can end up in a repository. The <strong>global memory</strong> applies across all
-                  folders. You can edit both files in your editor as well &mdash; Snotra re-reads them with the next
-                  message. Passwords, keys and credentials do not belong in there.
-                </p>
-              </div>
-            </details>
-            <div class="settings-tools-card">
-              <div class="settings-switch-row">
-                <label for="input-memory-self" class="settings-switch-row__label" data-i18n="settings.memory.self.toggle">Snotra may remember things on its own</label>
-                <span id="status-memory-self" class="settings-instant-status" role="status"></span>
-                <input type="checkbox" role="switch" class="ds-switch" id="input-memory-self" aria-describedby="hint-memory-self">
-              </div>
-              <p class="modal-hint" id="hint-memory-self" data-i18n="settings.memory.self.hint">
-                With this off, Snotra only remembers what you explicitly ask it to
-                (&ldquo;please remember &hellip;&rdquo;). Every act of remembering still needs approval
-                and shows up in the tool log.
-              </p>
-            </div>
-            <div id="settings-memory-scopes"></div>
             </section>
             <section class="knowledge-section" id="knowledge-section-agents" aria-labelledby="knowledge-heading-agents">
               <h3 class="knowledge-section__title" id="knowledge-heading-agents"><span data-i18n="settings.knowledge.agents.title">AGENTS.md</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.agents.sub">Project instructions</span></h3>

@@ -16,10 +16,10 @@ Everything you set up for Snotra as a whole is in one place: the settings. They 
 | Section | What it holds |
 | --- | --- |
 | *Models* | The models Snotra offers in the chat, with their access. See [Manage your models](../models/). |
-| *All workspaces › Overview* | [since 1.42] Every workspace next to the base kit: which tools, MCP servers, skills and connections apply where. See [See every workspace at a glance](#see-every-workspace-at-a-glance). |
+| *All workspaces › Overview* | [since 1.42] Every workspace next to the base kit: which skills, tools and MCP servers apply where. See [See every workspace at a glance](#see-every-workspace-at-a-glance). |
 | *All workspaces › Autonomy* | How freely Snotra acts, and with which tools, in every workspace. See [See and change what Snotra may do](../../safety/tools-and-security/). |
 | *All workspaces › Security* | [since 1.26] The sandbox of every workspace: what is open in all of them, and the default for new ones. See [Run commands in the sandbox](../../safety/sandbox/#set-up-the-sandbox). |
-| *All workspaces › Knowledge* | [since 1.30] What Snotra reads in every chat: *Procedures* (the skills), *Rules*, *Facts* (the memory), *AGENTS.md*, and *Last changes* — Snotra's and the ones made from a hint — with their undo. See [Use skills](../skills/), [Give Snotra rules](../rules/#see-and-switch-off-rules), [Let Snotra remember](../memory/) and [Give a project its instructions](../project-instructions/). |
+| *All workspaces › Knowledge* | [since 1.30] What Snotra reads in every chat: *Facts* (the memory), *Rules*, *Procedures* (the skills), *AGENTS.md*, and *Last changes* — Snotra's and the ones made from a hint — with their undo. See [Use skills](../skills/), [Give Snotra rules](../rules/#see-and-switch-off-rules), [Let Snotra remember](../memory/) and [Give a project its instructions](../project-instructions/). |
 | *Setup* | The keys and connections every workspace uses: the Python interpreter, the web search key, the image model and the MCP servers. See [Set up the built-in tools](../built-in-tools/) and [Connect an MCP server](../mcp-servers/). |
 | *General* | Instructions for every chat, the look, the language — see below. |
 
@@ -29,9 +29,9 @@ Everything you set up for Snotra as a whole is in one place: the settings. They 
 
 ## See every workspace at a glance
 
-[since 1.42] *Settings › All workspaces › Overview* puts every workspace you have opened next to the base kit, so you see in one table where a tool, an MCP server, a skill or a connection applies — and switch it there.
+[since 1.42] *Settings › All workspaces › Overview* puts every workspace you have opened next to the base kit, so you see in one table where a skill, a tool or an MCP server applies — and switch it there.
 
-![Settings › All workspaces › Overview: a table with Read & search, Write and Run under Tools, an MCP server, two skills and two hosts as rows; the grey column Base kit and the workspaces garden-planner and invoice-tool as columns, with cells such as on, only here and off here.](screenshots/settings-workspaces-overview.webp)
+![Settings › All workspaces › Overview: a table whose rows are grouped by kind, each with its symbol — skills under Procedures, Read & search, Write and Other tools under Files, Run Python under Commands; the grey column Base kit and the workspaces garden-planner and invoice-tool as columns, with cells such as on, only here and off here.](screenshots/settings-workspaces-overview.webp)
 
 ### What you need
 
@@ -56,7 +56,7 @@ A cell says what applies, in words:
 | *off* | Off, as in the base kit. |
 | *2 of 3* | A tool group in which only some tools are on. A click switches all of them on. |
 
-The rows are the tool groups of the chat (*Read & search*, *Write*, *Run*, *Web*, *Images*, *Other*), your MCP servers, your own skills and the built-in ones, and the connections: reading the chats of other workspaces, and every host kept open for commands. A folder's own skills from its `.agents/skills` folder belong to it alone and are not listed.
+[since 1.43] The rows are grouped by the kinds of the [workspace page](../../workspace/workspace-page/#what-the-view-shows), in its order: your own skills and the built-in ones under *Procedures*, the tools that work on files under *Files*, commands, Python and every host kept open for them under *Commands*, then *Web*, your *MCP servers*, *Images* and *Earlier chats*. A folder's own skills from its `.agents/skills` folder belong to it alone and are not listed.
 
 A change takes effect at once, like on the workspace page. What loosens a protection — switching on *Run* commands, keeping a host open — is confirmed in a system dialog first; if you cancel it, the cell stays as it was.
 

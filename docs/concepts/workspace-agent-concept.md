@@ -107,7 +107,7 @@ where both are decided.
 | ------ | ----- | ---- | --- |
 | (a) **Open.** Every workspace may ask every workspace; B's own cards are the only gate | Least | Nothing to set up | Low: every workspace reads every other one through its agent and borrows its grants |
 | (b) **Every request asks the user** | Little: one card per request | The user sees each request before it runs | Low to medium: tiring for a workspace that is asked daily — a style guide, a knowledge base — and the click becomes a habit |
-| (c) **A door list per workspace.** *Who may ask* on B's page, under *Connections*. The first request of a caller that is not on it asks: *Once* · *Always from customer-portal* · *Deny* | Medium: a list in the signed policy, a card, a row on the page | Asked once per caller, then it runs; the list shows at a glance who can reach in | High: the phone's access per workspace (#1195) is the same kind of entry, so the door list gathers what exists instead of adding a second notion |
+| (c) **A door list per workspace.** *Who may ask* on B's page, under *Earlier chats*. The first request of a caller that is not on it asks: *Once* · *Always from customer-portal* · *Deny* | Medium: a list in the signed policy, a card, a row on the page | Asked once per caller, then it runs; the list shows at a glance who can reach in | High: the phone's access per workspace (#1195) is the same kind of entry, so the door list gathers what exists instead of adding a second notion |
 
 **Decided 2026-12-22: (c).** The owner of what changes decides who may change it,
 once per caller.
@@ -193,7 +193,7 @@ anywhere with a command.
 | ------ | ----- | ---- | --- |
 | (a) **Nothing changes**: the agent is one door next to the others | Least | No migration | Low: "only through the agent" holds nowhere |
 | (b) **Every known workspace** takes writes from other workspaces only through its agent | High: write grants into other workspaces stop working on update; a parent workspace can no longer write into its subfolders that are workspaces | Encapsulation everywhere, with nothing to set | Low: breaks "nothing changes on update" (workspace concept §8) |
-| (c) **Opt-in per workspace.** *Changes from outside: only through this workspace's agent* — B is *closed* — on B's page under *Working mode*; reads stay as today | Medium: a setting that the file tools, the outside-folder cards and grants, and the sandbox profiles of the other workspaces honour | Encapsulation where the user wants it — a customer project, a knowledge base; nothing changes on update | High |
+| (c) **Opt-in per workspace.** *Changes from outside: only through this workspace's agent* — B is *closed* — on B's page under *Settings*; reads stay as today | Medium: a setting that the file tools, the outside-folder cards and grants, and the sandbox profiles of the other workspaces honour | Encapsulation where the user wants it — a customer project, a knowledge base; nothing changes on update | High |
 | (d) **Like (c), and reads too**: files and chats of a closed workspace are read only through its agent | Highest: every look-up becomes a model run; `read_chats` and read folders into it stop | The strongest wall | Low for now: a read changes nothing, and reads already need a grant or a card (`read_chats` is off in the base kit) |
 
 **Decided 2026-12-22: (c).** What *closed* does:

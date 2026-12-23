@@ -7,16 +7,16 @@
 // 1.41.0 moved the window by exactly 96 px on the first jump — title bar and
 // pane header out of sight, as on the user's screenshot (checked 2026-12-21).
 // A fresh profile has nothing that tall, so this test lays it out itself and
-// then unfolds and jumps through the page. The document must not scroll at
+// then opens the kinds (#1681) and jumps through a long one. The document must not scroll at
 // all — not once, not even for the guard to put it back.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openWorkspaceKind, openWorkspacePage } from './helpers/app.mjs';
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -25,6 +25,12 @@ test('workspace page: opens in a dialog, scrolls itself, never the window', { ti
   const workspace = await makeTempDir('snotra-ws-dialog-');
   const userDataDir = await makeTempDir('snotra-ws-dialog-userdata-');
   await writeFile(path.join(workspace, 'README.md'), '# Example\n', 'utf8');
+  // Enough skills for a list that is divided into parts.
+  for (let i = 1; i <= 20; i += 1) {
+    const folder = path.join(workspace, '.agents', 'skills', `example-${i}`);
+    await mkdir(folder, { recursive: true });
+    await writeFile(path.join(folder, 'SKILL.md'), `---\nname: example-${i}\ndescription: Example ${i}.\n---\nDo it.\n`, 'utf8');
+  }
   await prepareUserData(userDataDir, { workspace, modelBaseUrl: model.baseUrl });
   await writeFile(path.join(userDataDir, 'ui-preferences.json'), JSON.stringify({ appLocale: 'en' }), 'utf8');
 
@@ -63,29 +69,61 @@ test('workspace page: opens in a dialog, scrolls itself, never the window', { ti
   }));
 
   await openWorkspacePage(page);
-  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-area__toggle').length === 5),
+  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 11),
     { what: 'the workspace page in its dialog' });
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ws-page__name')), true,
     'the keyboard starts at the heading in the dialog header');
   assert.equal(await page.evaluate(() => Boolean(document.querySelector('#preview-body .ws-page'))), false,
     'nothing in the content pane');
 
-  for (const area of ['data', 'knowledge', 'connections', 'mode']) {
-    await page.click(`#modal-workspace .ws-area[data-area="${area}"] .ws-area__toggle`);
-    await pause(150);
-  }
-  for (const area of ['mode', 'connections', 'tools', 'data', 'mode']) {
-    await page.click(`#modal-workspace .ws-jump[data-area="${area}"]`);
-    // Long enough for a smooth scroll to arrive.
-    await pause(700);
+  const still = async (after) => {
     const now = await frame();
     assert.deepEqual({ documentTop: now.documentTop, bodyTop: now.bodyTop, titlebarTop: now.titlebarTop, scrolls: now.scrolls },
-      { documentTop: 0, bodyTop: 0, titlebarTop: 0, scrolls: 0 }, `after jumping to ${area}`);
-  }
-  assert.ok((await frame()).pageTop > 0, 'the page scrolled itself to the last area');
+      { documentTop: 0, bodyTop: 0, titlebarTop: 0, scrolls: 0 }, after);
+  };
+  // By keyboard alone (#1681): down the first column to the skills, in, along
+  // the parts of the long list, and back to the compartment.
+  await page.focus('#modal-workspace .ws-cell__open[data-kind="memory"]');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'ws-kind-heading', 'reading goes on at the opened kind');
+  const beside = await page.evaluate(() => {
+    const [rack, kind] = ['.ws-kinds', '.ws-kind'].map((selector) => document.querySelector(`#modal-workspace ${selector}`).getBoundingClientRect());
+    return kind.left >= rack.right && Math.abs(kind.top - rack.top) < 20;
+  });
+  assert.equal(beside, true, 'the kind stands beside the view');
+  await still('after opening a kind');
+  const chips = await page.evaluate(() => [...document.querySelectorAll('#modal-workspace .ws-jump')].map((chip) => chip.dataset.part));
+  assert.deepEqual(chips, ['ws-part-skills-on', 'ws-part-skills-off']);
+  await page.focus('#modal-workspace .ws-jump[data-part="ws-part-skills-off"]');
+  await page.keyboard.press('Enter');
+  // Long enough for a smooth scroll to arrive.
+  await pause(700);
+  await still('after jumping to a part');
+  assert.ok((await frame()).pageTop > 0, 'the page scrolled itself to the part');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'ws-part-skills-off');
+  // From far down a long kind, another one starts at its beginning.
+  await openWorkspaceKind(page, 'shell');
+  const heading = () => page.evaluate(() => {
+    const view = document.querySelector('#modal-workspace .ws-page').getBoundingClientRect();
+    const box = document.getElementById('ws-kind-heading').getBoundingClientRect();
+    return box.top >= view.top && box.bottom <= view.bottom;
+  });
+  assert.equal(await heading(), true, 'its heading is in sight');
+  await still('after opening the next kind');
+  await page.click('#modal-workspace .ws-kind__back');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.kind), 'shell', 'back on its compartment');
+
+  // Too narrow for both: the kind takes the place of the view.
+  await page.evaluate(() => { document.querySelector('#modal-workspace .ws-dialog').style.width = '560px'; });
+  await openWorkspaceKind(page, 'web');
+  assert.equal(await page.evaluate(() => document.querySelector('#modal-workspace .ws-kinds').getClientRects().length), 0);
+  assert.equal(await heading(), true);
+  await page.evaluate(() => { document.querySelector('#modal-workspace .ws-dialog').style.width = ''; });
 
   // The row menu takes Escape for itself; the next one closes the dialog.
-  const menu = '#modal-workspace .ws-row[data-row="tools:web"] .ws-row__menu-btn';
+  const menu = '#modal-workspace .ws-row[data-row="tool:web_search"] .ws-row__menu-btn';
   if (await page.evaluate((selector) => Boolean(document.querySelector(selector)), menu)) {
     await page.focus(menu);
     await page.keyboard.press('Enter');

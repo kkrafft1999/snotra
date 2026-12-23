@@ -62,8 +62,8 @@ export function initWorkspaceDialog({ page, getRoot }) {
   /**
    * Opens the page of the folder open now. `returnTo` is where the keyboard
    * goes on close — the control that opened it, when the opener itself is
-   * gone by then (a menu item). `reveal` — `{ area, id }` — unfolds an
-   * area and goes to a row or an *Add …* there once the page has read
+   * gone by then (a menu item). `reveal` — `{ kind, id }` — opens a
+   * kind and goes to a row or an *Add …* there once the page has read
    * (#1583): the sandbox from the folder shield, say. False without a
    * folder.
    */

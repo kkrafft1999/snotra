@@ -165,6 +165,7 @@ const {
   effectiveKnowledgeSwitch,
 } = require('./workspace-settings');
 const { SIGN_OBJECTS, SIGN_SHAPES, FURNISHING_KINDS, workspaceSignOf, workspaceWithSign } = require('./workspace-signs');
+const { WORKSPACE_KIND_COLUMNS, WORKSPACE_KINDS, furnishingKindOfTool, isNamedTool, workspaceKindOf } = require('./workspace-kinds');
 const { WORKSPACE_ROOM_STATES } = require('./workspace-list');
 const {
   CHAT_ACTIVATION,
@@ -467,6 +468,11 @@ module.exports = {
   SIGN_OBJECTS,
   SIGN_SHAPES,
   FURNISHING_KINDS,
+  WORKSPACE_KIND_COLUMNS,
+  WORKSPACE_KINDS,
+  furnishingKindOfTool,
+  isNamedTool,
+  workspaceKindOf,
   workspaceSignOf,
   WORKSPACE_ROOM_STATES,
   workspaceWithSign,

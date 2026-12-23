@@ -100,9 +100,9 @@ Ein Server, der nicht startet, nicht erreichbar ist oder abstürzt, legt den Cha
 
 ## Einen Server nur in einem Arbeitsraum nutzen
 
-[seit 1.41] Der Schalter neben einem Server ist die Grundausstattung: An heißt, in jedem Arbeitsraum verfügbar. Ein einzelner Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen, mit ⋯ in der Zeile des Servers unter *Werkzeuge*:
+[seit 1.41] Der Schalter neben einem Server ist die Grundausstattung: An heißt, in jedem Arbeitsraum verfügbar. Ein einzelner Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen, mit ⋯ in der Zeile des Servers unter *MCP-Server*:
 
-- ***Überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
+- ***Wie überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
 - ***Nur hier*** — in den Einstellungen ausgeschaltet, in diesem einen Arbeitsraum verfügbar. Ein Server, den du für ein Projekt brauchst, bleibt allen anderen fern.
 - ***Hier aus*** — überall an, in diesem einen Arbeitsraum weggelassen, mit allen seinen Tools.
 

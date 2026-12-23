@@ -368,11 +368,11 @@ const toolPermissions = initToolPermissionState({ api, whenChatSettled: chatSwit
 // dialog opens at the row. Without a folder, the base kit in the settings.
 // Both are built further down and only reached on a click.
 const openSandboxSettings = () => {
-  if (appStore.rootPath && workspaceDialog.open({ reveal: { area: 'mode', id: 'sandbox' } })) return;
+  if (appStore.rootPath && workspaceDialog.open({ reveal: { kind: 'settings', id: 'sandbox' } })) return;
   settingsModal.openSettingsModal({ panel: 'sandbox', focus: 'sandbox' });
 };
 const openAllowanceSettings = () => {
-  if (appStore.rootPath && workspaceDialog.open({ reveal: { area: 'tools', id: 'add:program' } })) return;
+  if (appStore.rootPath && workspaceDialog.open({ reveal: { kind: 'shell', id: 'add:program' } })) return;
   settingsModal.openSettingsModal({ panel: 'sandbox', focus: 'programs' });
 };
 // The box "The sandbox blocked …" under a message asks for it with an event

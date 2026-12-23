@@ -32,11 +32,11 @@ Klapp die Zeile auf und nutze den Schalter des Tools. Zwei Tools sind aus, bis d
 
 Jedes eingeschaltete Tool schickt seine Beschreibung mit jeder Anfrage mit, ob das Modell es benutzt oder nicht. Willst du den Kontext klein halten — etwa für ein lokales Modell mit kleinem Kontextfenster —, schalte die Tools aus, die du nicht brauchst. [seit 1.27.2] Der Wert neben jedem Schalter zeigt, was du dabei sparst.
 
-### Überall, nur hier, hier aus
+### Wie überall, nur hier, hier aus
 
 [seit 1.41] Diese Schalter sind die Grundausstattung: Sie gelten in jedem Arbeitsraum. Ein einzelner Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen:
 
-- ***Überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
+- ***Wie überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
 - ***Nur hier*** — hier aus, aber für diesen einen Arbeitsraum eingeschaltet.
 - ***Hier aus*** — hier an, aber in diesem einen Arbeitsraum weggelassen. Ein Aufruf wird dort abgewiesen.
 
@@ -46,10 +46,10 @@ Weicht der offene Arbeitsraum ab, sagt die Zeile des Tools das unter seinem Scha
 
 [seit 1.41] Manche Projekte brauchen in jedem Befehl eine Variable – ein `LANG`, ein `GOFLAGS`, das `CACHE_DIR` eines Builds. Vor den Befehl geschrieben – `LANG=C make test` – macht sie die Zeile zu mehr als dem Programm, und ein [Programm mit mehr Spielraum](../sandbox/#einem-programm-mehr-spielraum-geben) verliert seine Freigabe. Setz sie stattdessen einmal, dann startet jeder Lauf von `shell_execute` und `run_python` damit.
 
-- **Für einen Arbeitsraum:** auf seiner [Raumseite](../../workspace/workspace-page/#umgebungsvariablen-für-diesen-arbeitsraum-setzen), unter *Werkzeuge › Umgebungsvariablen*.
+- **Für einen Arbeitsraum:** auf seiner [Raumseite](../../workspace/workspace-page/#umgebungsvariablen-für-diesen-arbeitsraum-setzen), unter *Befehle › Umgebungsvariablen*.
 - **Für alle Räume:** in *Einstellungen › Alle Arbeitsräume › Sicherheit* klickst du unter *Umgebungsvariablen* auf *Variable hinzufügen …*. Gib Name und Wert ein und klick auf *Speichern*; das Betriebssystem lässt dich bestätigen.
 
-[seit 1.42] Die Einstellungen listen nur die Variablen für alle Arbeitsräume. Die eigenen eines Arbeitsraums stehen auf seiner Raumseite, wo auch die für alle Arbeitsräume stehen, markiert mit *Überall*.
+[seit 1.42] Die Einstellungen listen nur die Variablen für alle Arbeitsräume. Die eigenen eines Arbeitsraums stehen auf seiner Raumseite, wo auch die für alle Arbeitsräume stehen, markiert mit *Wie überall*.
 
 Was ein Lauf bekommt, wenn derselbe Name an mehreren Stellen gesetzt ist:
 
@@ -79,7 +79,7 @@ Setz eine solche Variable stattdessen an der Freigabe des einen Programms.
 
 Eine Sperre gewinnt immer, in jedem Modus, auch in *Auto*. Sie wieder zu löschen, bestätigst du in einem Systemdialog.
 
-[seit 1.42] Eine Sperre oder Erlaubnis nur für einen Arbeitsraum legst du auf seiner [Raumseite](../../workspace/workspace-page/) an, in der Gruppe *Freigaben und Sperren* unter *Arbeitsweise*, mit *Regel hinzufügen …*, und entfernst sie dort mit *Entfernen* im ⋯-Menü der Zeile. Diese Seite listet sie in ihrer Zeile, markiert mit *nur dieser Arbeitsraum*, mit *Auf seiner Seite* statt eines Papierkorbs.
+[seit 1.42] Eine Sperre oder Erlaubnis nur für einen Arbeitsraum legst du auf seiner [Raumseite](../../workspace/workspace-page/) an, dort unter *Einstellungen › Freigaben und Sperren*, mit *Regel hinzufügen …*, und entfernst sie dort mit *Entfernen* im ⋯-Menü der Zeile. Diese Seite listet sie in ihrer Zeile, markiert mit *nur dieser Arbeitsraum*, mit *Auf seiner Seite* statt eines Papierkorbs.
 
 ## Etwas dauerhaft erlauben
 
@@ -92,8 +92,8 @@ Die Zeile *Sensible Daten lesen* listet die eingebauten Muster — `.env*`, `*.p
 ## Eine Freigabe widerrufen oder zurücksetzen
 
 - ***Sitzungsfreigaben*** listet jedes *Für diese Sitzung erlauben*, das noch gilt, nach Chat gruppiert, mit dem, was es umfasst, und wann du es gegeben hast. Widerruf sie einzeln oder mit *Alle widerrufen*.
-- ***Offen gehaltene Hosts*** [seit 1.22] — jeder Host, den eine Verbindungskarte *Für diesen Arbeitsraum* offen gehalten hat — zählt die zugeklappte Zeile *Ausführen*. [seit 1.42] Aufgelistet und geschlossen werden sie auf der Raumseite des Ordners unter *Verbindungen*, die Programme, die mehr Spielraum haben, unter *Werkzeuge*: siehe [Befehle in der Sandbox ausführen](../sandbox/#einen-host-offen-halten).
-- **Was ein Arbeitsraum für sich hat**, [seit 1.42] entfernst du auf seiner [Raumseite](../../workspace/workspace-page/#etwas-entfernen-oder-überall-verfügbar-machen): seine Regeln, Hosts und Programmfreigaben einzeln, mit *Entfernen* im ⋯-Menü der Zeile; seine Sandbox und seinen Standardmodus stellst du dort unter *Arbeitsweise* zurück. *Regeln dieses Arbeitsraums zurücksetzen* gibt es nicht mehr.
+- ***Offen gehaltene Hosts*** [seit 1.22] — jeder Host, den eine Verbindungskarte *Für diesen Arbeitsraum* offen gehalten hat — zählt die zugeklappte Zeile *Ausführen*. [seit 1.42] Aufgelistet und geschlossen werden sie auf der Raumseite des Ordners unter *Befehle*, ebenso die Programme, die mehr Spielraum haben: siehe [Befehle in der Sandbox ausführen](../sandbox/#einen-host-offen-halten).
+- **Was ein Arbeitsraum für sich hat**, [seit 1.42] entfernst du auf seiner [Raumseite](../../workspace/workspace-page/#etwas-entfernen-oder-überall-verfügbar-machen): seine Regeln, Hosts und Programmfreigaben einzeln, mit *Entfernen* im ⋯-Menü der Zeile; seine Sandbox und seinen Standardmodus stellst du dort unter *Einstellungen* zurück. *Regeln dieses Arbeitsraums zurücksetzen* gibt es nicht mehr.
 - ***Alle Berechtigungen zurücksetzen*** löscht jede Regel, deine eigenen sensiblen Muster, jede Freigabe pro Programm, jeden offen gehaltenen Host und jede Sitzungsfreigabe, schaltet die Sandbox überall wieder ein — auch für neue Arbeitsräume — und stellt *Intelligent* wieder her, auch als Standard jedes Ordners. Das fragt immer in einem Systemdialog nach, der aufzählt, welcher Schutz dabei wegfällt.
 
 ## Wenn es nicht klappt

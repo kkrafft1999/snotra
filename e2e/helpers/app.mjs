@@ -266,6 +266,18 @@ export async function openWorkspacePage(page) {
 }
 
 /**
+ * Opens a kind of the workspace page (#1681) — `files`, `shell`, `settings` —
+ * by its compartment; only the open kind has its rows on the page.
+ */
+export async function openWorkspaceKind(page, kind) {
+  await poll(() => page.evaluate((id) => {
+    if (document.querySelector(`.ws-kind[data-kind="${id}"]`)) return true;
+    document.querySelector(`.ws-cell__open[data-kind="${id}"]`)?.click();
+    return false;
+  }, kind), { what: `the kind ${kind} on the workspace page`, intervalMs: 100 });
+}
+
+/**
  * Types `text` into the composer and sends it, and checks that the send took.
  * The input is emptied only once the message has passed every guard of
  * `sendChatMessage`, so text that is still there afterwards names a send that

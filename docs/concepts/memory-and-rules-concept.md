@@ -61,8 +61,8 @@ The order of the system prompt is described in
 [`architecture.md` › *System prompt*](../architecture/architecture.md#system-prompt).
 Its diagram, [`agent-text-sources.svg`](../architecture/agent-text-sources.svg),
 colours every source by the kind of information it carries, so it shows which
-kind is loaded from where and when; the rules files, `load_rule` and
-`search_chats` are drawn dashed as planned.
+kind is loaded from where and when. The workspace page has the same kinds in the
+same order (#1681).
 
 ## Decisions
 

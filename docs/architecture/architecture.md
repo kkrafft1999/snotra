@@ -3434,8 +3434,8 @@ that reaches the model — the system message below, the messages, and what the
 tools pull in during a run ([#747](https://github.com/kkrafft1999/snotra/issues/747)).
 The colour of a box is the kind of information — fact, rule, procedure,
 project instruction, conversation, data from tools, app text — and its column
-says when it is loaded. Dashed boxes are planned in the
-[knowledge concept](../concepts/memory-and-rules-concept.md) (#1315):
+says when it is loaded. The workspace page sorts by the same two questions
+(`src/shared/contracts/workspace-kinds.js`, #1681):
 
 ![Where the agent's text comes from: system message, messages and tool results](agent-text-sources.svg)
 

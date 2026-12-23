@@ -19,6 +19,7 @@
  */
 
 const { MEMORY_SCOPES, parseMemoryEntries } = require('../../shared/contracts/memory');
+const { furnishingKindOfTool } = require('../../shared/contracts/workspace-kinds');
 const { WORKSPACE_KNOWLEDGE_KEYS } = require('../../shared/contracts/workspace-settings');
 
 /** A folder on a drive that is away must not keep the others waiting. */
@@ -27,18 +28,6 @@ const FILES_TIMEOUT_MS = 2000;
 const PARALLEL_FOLDERS = 8;
 /** More entries of one kind than this are not listed one by one. */
 const MAX_PER_KIND = 100;
-
-/** The tools with a symbol of their own; every other one works on files. */
-const TOOL_KINDS = new Map([
-  ['shell_execute', 'shell'],
-  ['run_python', 'python'],
-  ['generate_image', 'image'],
-  ['view_image', 'image'],
-  ['web_search', 'web'],
-  ['fetch_url', 'web'],
-  ['read_chats', 'chats'],
-  ['search_chats', 'chats'],
-]);
 
 /**
  * One thing a workspace has of its own. `kind` is one of the contract's
@@ -118,7 +107,7 @@ function createWorkspaceOwnService({
     };
     scoped(scope.skills, () => 'skill');
     scoped(scope.mcpServers, () => 'mcp');
-    scoped(scope.tools, (name) => TOOL_KINDS.get(name) || 'files');
+    scoped(scope.tools, furnishingKindOfTool);
     const settings = scope.settings || {};
     for (const [key, kind] of [
       [WORKSPACE_KNOWLEDGE_KEYS.MEMORY, 'memory'],

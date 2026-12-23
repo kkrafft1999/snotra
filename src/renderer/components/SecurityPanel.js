@@ -96,7 +96,7 @@ export function initSecurityPanel({
   onNavigate = () => {},
   // The open workspace's page at its sandbox (#1119, #1583).
   onOpenSandbox = () => {},
-  // The open workspace's page, at an area: `{ area, id }` (#1583).
+  // The open workspace's page, at a kind: `{ kind, id }` (#1583).
   onOpenWorkspace = () => {},
   // Writes `disabledTools` at once; resolves to whether it was stored.
   onToggleTool = async () => false,
@@ -669,7 +669,7 @@ export function initSecurityPanel({
     return false;
   }
 
-  pageButton?.addEventListener('click', () => onOpenWorkspace({ area: 'mode', id: 'add:rule' }));
+  pageButton?.addEventListener('click', () => onOpenWorkspace({ kind: 'settings', id: 'add:rule' }));
 
   rowsEl.addEventListener('click', async (e) => {
     const add = e.target.closest('button[data-rule-add]');
@@ -679,7 +679,7 @@ export function initSecurityPanel({
     }
     const onPage = e.target.closest('button[data-open-rule]');
     if (onPage) {
-      onOpenWorkspace({ area: 'mode', id: `rule:${onPage.dataset.openRule}` });
+      onOpenWorkspace({ kind: 'settings', id: `rule:${onPage.dataset.openRule}` });
       return;
     }
     const remove = e.target.closest('button[data-rule-remove]');

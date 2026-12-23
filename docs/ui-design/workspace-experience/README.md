@@ -1,8 +1,8 @@
 # Opening, entering and setting up a workspace: mockups and decisions
 
 **Status 2026-12-23: all questions are decided and checked against the code.
-Steps 1 and 2, the signs (#1679) and the room list (#1680), are built; the rest is
-not. The issues are listed under *Issues*.**
+Steps 1 to 3, the signs (#1679), the room list (#1680) and the workspace page in one
+order (#1681), are built; the rest is not. The issues are listed under *Issues*.**
 This is the record to continue from. It keeps apart what the owner decided, what
 follows from those decisions, and what is only a recommendation.
 
@@ -130,7 +130,7 @@ and what follows.
 | **New workspace, setup list, *Einrichten wie …*** | Rules for suggestions exist (`workspace-suggestions.js`: skills for Word, Excel, PowerPoint and PDF, GitLab, a folder named in `AGENTS.md`, a shared library). The dialogs share the style of a row (`setup-list-row`), each builds its own | One row for all three. The new workspace keeps the rules and gets the field |
 | **Parts of today's page the mockup does not draw** | Gaps, scope, state and a menu per row; variables, Python, hosts, permission rules, reading other chats | *What is missing* stays on top. Scope and menu go into the opened kind. Programs, Python, variables and hosts belong to *Befehle*, folders outside to *Dateien*, reading other workspaces' chats to *Frühere Chats*, permission rules to the row of settings |
 | **A sign per workspace** | Nothing stores one | Given by rule and unique as a pair, to be changed by hand; it moves with the workspace. **Built (#1679)** as a preference of its own, `workspaceSigns`, and not in the workspace's settings as first noted here: an entry in `workspaceScopes` means "something differs here", so a sign in it would have kept the welcome of a new workspace from showing and turned up in *Set up like …* and in the summary of a move |
-| **The graphic** | `search_chats` is drawn as planned and exists | Redraw with the workspace page |
+| **The graphic** | `search_chats` was drawn as planned and exists | **Done with #1681**, together with `read_chats` |
 
 ## Issues
 
@@ -155,7 +155,16 @@ In this order; each can be released by itself.
    [`security-concept.md`](../../security/security-concept.md).
 3. [#1681](https://github.com/kkrafft1999/snotra/issues/1681) **Workspace page in one
    order:** the kinds replace the five areas, what is different here comes first; the
-   graphic and the manual go along.
+   graphic and the manual go along. **Built.** The order is in
+   `src/shared/contracts/workspace-kinds.js`; what a compartment says is worked out
+   in `src/renderer/utils/workspace-kind-view.js`, from the rows
+   `describeWorkspacePage()` returns as plain data — the search of step 4 reads the
+   same rows. Different from the mockup: the tint lies on the words of the
+   difference (*Nur hier: 2 Programme, 1 Host*), not on the whole compartment, and
+   few things are named while many are counted, so a full room still says something
+   in each compartment. A list of more than nine rows is divided into *Hier anders*,
+   *An, wie überall* and *Aus*. Not built, because they belong to later steps: the
+   search field, *seit …* and what was not used lately.
 4. [#1682](https://github.com/kkrafft1999/snotra/issues/1682) **Dazuholen (⌘J):** one
    search over all kinds, on the page and in the window.
 5. [#1683](https://github.com/kkrafft1999/snotra/issues/1683) **New workspace:** at
@@ -172,8 +181,8 @@ In this order; each can be released by itself.
 
 ## Known weak points
 
-- In a full room most compartments of the complete view are tinted, so the tint
-  says little there.
+- In a full room most compartments of the mockup's complete view are tinted, so the
+  tint says little there. The app tints the words instead (#1681).
 - Transitions were judged from single frames in a headless browser. Nobody but
   the owner has used the pages, and no screen reader was tried.
 - *kundenportal* is not the same room on both pages: more things and another mode

@@ -79,6 +79,9 @@ const IDENTICAL_ON_PURPOSE = new Set([
   // A program of a setup list in the system dialog (#1584): its name, its
   // path and its hosts — placeholders, brackets and a colon only.
   'permissionDialog.setupList.program',
+  // What needs a look in a kind of the workspace page (#1681): a name, a
+  // colon and its state.
+  'workspaceKind.attention',
 ]);
 
 test('no value is empty, and none was left identical in both languages by accident', () => {

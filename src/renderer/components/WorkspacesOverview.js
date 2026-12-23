@@ -1,5 +1,6 @@
 // Settings › All workspaces › Overview (#1583, concept section 7): which
-// tool, MCP server, skill and connection applies in which workspace. The base
+// skill, tool, host and MCP server applies in which workspace, sorted by the
+// kinds of the workspace page (#1681). The base
 // kit is the grey column; every other column is a workspace, its header the
 // way to its page. Every cell can be switched where it can be switched at
 // all: a click goes through the same calls as the workspace page and the
@@ -14,8 +15,12 @@ import { mcpServerPayload } from '../utils/mcp-server-payload.js';
 import { CELL_ACTIONS, describeWorkspacesOverview } from '../utils/workspaces-overview-view.js';
 import contracts from '../generated/contracts.js';
 import { workspaceIcon } from './WorkspacePage.js';
+import { furnishingSymbol } from './WorkspaceSign.js';
 
 const { EXECUTION_TOOL_PREFS, SKILL_STATUS } = contracts;
+
+/** The symbol of a kind next to its heading, in px. */
+const SECTION_SYMBOL_PX = 20;
 
 const STATE_ICONS = Object.freeze({ on: 'check', here: 'pin', offHere: 'pinOff', partly: 'partly' });
 
@@ -201,7 +206,9 @@ export function initWorkspacesOverview({ api, openWorkspace = () => {} }) {
     const tbody = el('tbody');
     for (const section of model.sections) {
       const sectionRow = el('tr', 'wso-section');
-      const label = el('th', 'wso-section__label', section.label);
+      const label = el('th', 'wso-section__label');
+      const symbol = furnishingSymbol(section.symbol, { size: SECTION_SYMBOL_PX });
+      label.append(...(symbol ? [symbol] : []), el('span', '', section.label));
       label.scope = 'colgroup';
       label.colSpan = model.columns.length + 1;
       sectionRow.append(label);
@@ -212,7 +219,7 @@ export function initWorkspacesOverview({ api, openWorkspace = () => {} }) {
         head.scope = 'row';
         const name = el(row.code ? 'code' : 'span', 'wso-row__name', row.name);
         name.id = idOf('wso-row', row.id);
-        head.append(icon(row.icon), name);
+        head.append(name);
         if (row.detail) head.title = row.detail;
         tr.append(head);
         model.columns.forEach((column, i) => tr.append(cellNode(row, column, row.cells[i])));

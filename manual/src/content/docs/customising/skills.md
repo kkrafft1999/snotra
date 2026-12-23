@@ -34,9 +34,9 @@ A skill from a folder is never on by itself: it is someone else's content, so sw
 
 ### Everywhere, only here, off here
 
-[since 1.41] The ticks for your own skills and the system skills are the base kit: they apply in every workspace. A single workspace can differ on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only), with ⋯ in the skill's row under *Knowledge*:
+[since 1.41] The ticks for your own skills and the system skills are the base kit: they apply in every workspace. A single workspace can differ on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only), with ⋯ in the skill's row under *Procedures*:
 
-- ***Everywhere*** — the tick decides, in this workspace as in every other.
+- ***As everywhere*** — the tick decides, in this workspace as in every other.
 - ***Only here*** — not ticked, but on in that one workspace.
 - ***Off here*** — ticked, but left out of that one workspace. Calling it with `/name` does not bring it back there.
 

@@ -18,7 +18,7 @@ import { mkdir, writeFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, openWorkspaceList, openWorkspacePage } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, openWorkspaceList, openWorkspaceKind, openWorkspacePage } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 const THEMES = ['light', 'dark'];
@@ -245,18 +245,18 @@ test('the workspace and every settings section pass axe, light and dark; System 
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
 
-  // The workspace page in its dialog (#1640), every area unfolded and a row
-  // menu open — the dialog only, as for the settings below.
+  // The workspace page in its dialog (#1640): all kinds at once, then each
+  // one opened (#1681), and a row menu — the dialog only, as for the settings
+  // below.
   await openWorkspacePage(page);
-  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-area__toggle').length === 5),
+  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 11),
     { what: 'the workspace page' });
-  await page.evaluate(() => {
-    for (const toggle of document.querySelectorAll('#modal-workspace .ws-area__toggle[aria-expanded="false"]')) toggle.click();
-  });
-  await poll(() => page.evaluate(() => !document.querySelector('#modal-workspace .ws-area__toggle[aria-expanded="false"]')),
-    { what: 'every area unfolded' });
   await page.mouse.move(0, 0);
   await checkScreen(page, 'workspace page', findings, { context: '#modal-workspace' });
+  for (const kind of ['memory', 'rules', 'skill', 'agents', 'web', 'mcp', 'image', 'chats', 'settings', 'shell', 'files']) {
+    await openWorkspaceKind(page, kind);
+    await checkScreen(page, `workspace page › ${kind}`, findings, { context: '#modal-workspace' });
+  }
   // The choice of a sign (#1679): 30 radio buttons, each a drawing.
   await page.click('#modal-workspace .ws-sign-button');
   await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-sign-picker input:checked'))), { what: 'the choice of a sign' });

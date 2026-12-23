@@ -50,7 +50,7 @@ if (missing.length > 0) {
 
 const { default: sharp } = await import('sharp');
 const { startFakeModel } = await import('../../e2e/helpers/fake-model.mjs');
-const { launchApp, makeTempDir, openWorkspaceList, openWorkspacePage, poll, prepareUserData, switchWorkspace } = await import('../../e2e/helpers/app.mjs');
+const { launchApp, makeTempDir, openWorkspaceKind, openWorkspaceList, openWorkspacePage, poll, prepareUserData, switchWorkspace } = await import('../../e2e/helpers/app.mjs');
 const { routeOpenAiImages } = await import('../../e2e/helpers/fake-images.mjs');
 const { usageFolderNames, writeUsageHistory } = await import('../../e2e/helpers/usage-fixture.mjs');
 const { startFakeRealtime, routeRealtime, feedMicrophone, speechLikeWav } = await import('../../e2e/helpers/fake-realtime.mjs');
@@ -614,7 +614,7 @@ async function offerUpdate(app, page, overrides = {}) {
  * workspace, one for every workspace, one that is gone from this computer,
  * a host kept open here, and the image tools left out of this workspace.
  */
-async function openDemoWorkspacePage(app, page, { prepare = null } = {}) {
+async function openDemoWorkspacePage(app, page, { prepare = null, kind = null } = {}) {
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBox = async () => ({ response: 0 });
   });
@@ -645,8 +645,9 @@ async function openDemoWorkspacePage(app, page, { prepare = null } = {}) {
   await openWorkspacePage(page);
   // The page opens in its dialog (#1640).
   await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-gap').length === 1
-    && Boolean(document.querySelector('.ws-row[data-row^="program-here"]'))
-    && document.querySelector('.ws-row[data-row="tools:image"] .ws-scope')?.dataset.scope === 'offHere'), { what: 'the workspace page with its gap and a tool group off here' });
+    && Boolean(document.querySelector('.ws-cell[data-kind="shell"][data-differs]'))
+    && Boolean(document.querySelector('.ws-cell[data-kind="image"] .ws-scope[data-scope="offHere"]'))), { what: 'the workspace page with its gap and the image tools off here' });
+  if (kind) await openWorkspaceKind(page, kind);
 }
 
 const MOTIFS = {
@@ -979,6 +980,7 @@ const MOTIFS = {
       if (!saved?.ok) throw new Error(`gh could not be given an allowance: ${JSON.stringify(saved?.error)}`);
       // A workspace's own program is edited on its page since #1583.
       await openWorkspacePage(page);
+      await openWorkspaceKind(page, 'shell');
       await poll(() => page.evaluate(() => Boolean([...document.querySelectorAll('#modal-workspace .ws-row')]
         .find((node) => /^gh\b/.test(node.querySelector('.ws-row__name')?.textContent || '')))), { what: 'the gh row' });
       await page.evaluate(() => {
@@ -1647,26 +1649,25 @@ const MOTIFS = {
   },
 
   /**
-   * The row menu on the workspace page (#1581): the web tools, on in every
-   * workspace, with *Off here* offered, focused as after opening it with
-   * the keyboard; the image tools below are left out already.
+   * The row menu on the workspace page (#1581): *Web* opened, the web search,
+   * on in every workspace, with *Off here* offered, focused as after opening
+   * it with the keyboard.
    */
   'workspace-row-menu': {
     prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page);
-      await page.focus('.ws-row[data-row="tools:web"] .ws-row__menu-btn');
+      await openDemoWorkspacePage(app, page, { kind: 'web' });
+      await page.focus('.ws-row[data-row="tool:web_search"] .ws-row__menu-btn');
       await page.keyboard.press('Enter');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="tools:web"] .ws-menu'))), { what: 'the row menu open' });
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="tool:web_search"] .ws-menu'))), { what: 'the row menu open' });
       await page.keyboard.press('ArrowDown');
       await page.mouse.move(0, 0);
       await pause(200);
       return page.evaluate(() => {
-        const area = document.querySelector('.ws-area[data-area="tools"]').getBoundingClientRect();
+        const kind = document.querySelector('.ws-kind').getBoundingClientRect();
         const menu = document.querySelector('.ws-menu').getBoundingClientRect();
-        const top = area.top - 12;
-        const bottom = Math.max(menu.bottom, document.querySelector('.ws-row[data-row="tools:image"]').getBoundingClientRect().bottom) + 16;
-        return { x: area.left - 12, y: top, width: area.width + 24, height: bottom - top };
+        const bottom = Math.max(menu.bottom, document.querySelector('.ws-row[data-row="tool:fetch_url"]').getBoundingClientRect().bottom) + 16;
+        return { x: kind.left - 12, y: kind.top - 12, width: kind.width + 24, height: bottom - kind.top + 12 };
       });
     },
   },
@@ -1678,7 +1679,7 @@ const MOTIFS = {
   'workspace-interpreter': {
     prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page);
+      await openDemoWorkspacePage(app, page, { kind: 'shell' });
       await page.click('.ws-row[data-row="python"] .ws-row__menu-btn');
       await page.click('.ws-row[data-row="python"] .ws-menu [data-choice="interpreter"]');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-interpreter-dialog input'))), { what: 'the interpreter dialog' });
@@ -1699,7 +1700,7 @@ const MOTIFS = {
   'workspace-environment': {
     prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page);
+      await openDemoWorkspacePage(app, page, { kind: 'shell' });
       await page.click('.ws-group__add[data-add="environment"]');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.env-variable-dialog input'))), { what: 'the variable dialog' });
       await page.keyboard.type('CACHE_DIR');
@@ -1717,12 +1718,13 @@ const MOTIFS = {
   /**
    * The environment variables of a workspace on its page (#1560): two of its
    * own — one replacing the value for all workspaces — and two for all
-   * workspaces, one of them replaced here; the group's *Add variable…* below.
+   * workspaces, one of them replaced here; *Add variable…* beside the label.
    */
   'workspace-environment-rows': {
     prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     async setUp({ app, page }) {
       await openDemoWorkspacePage(app, page, {
+        kind: 'shell',
         prepare: async ({ call, root }) => {
           for (const [scope, name, value] of [
             ['global', 'LANG', 'en_US.UTF-8'], ['global', 'NO_COLOR', '1'],
@@ -1740,36 +1742,31 @@ const MOTIFS = {
       await pause(200);
       return page.evaluate(() => {
         const label = document.getElementById('ws-group-environment').getBoundingClientRect();
-        const foot = document.querySelector('.ws-group__add[data-add="environment"]').closest('.ws-group__foot').getBoundingClientRect();
-        const area = document.querySelector('.ws-area[data-area="tools"]').getBoundingClientRect();
-        return { x: area.left - 12, y: label.top - 16, width: area.width + 24, height: foot.bottom - label.top + 28 };
+        const group = document.querySelector('.ws-group[data-group="environment"]').getBoundingClientRect();
+        return { x: group.left - 12, y: label.top - 16, width: group.width + 24, height: group.bottom - label.top + 28 };
       });
     },
   },
 
   /**
-   * *Add tool…* on the workspace page (#1583): the menu under the built-in
-   * groups, opened with the keyboard, listing what is off here — the image
-   * tools left out of this workspace — and, set off, the way to the settings.
+   * *Add folder…* on the workspace page (#1583, #1681): *Files* opened, the
+   * menu that asks first what the folder is for, opened with the keyboard.
    */
   'workspace-add-menu': {
     prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page);
-      await page.focus('.ws-group__add[data-add="tool"]');
+      await openDemoWorkspacePage(app, page, { kind: 'files' });
+      await page.focus('.ws-group__add[data-add="folder"]');
       await page.keyboard.press('ArrowDown');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-group__add[data-add="tool"]')
-        ?.parentElement.querySelector('.ws-menu'))), { what: 'the Add tool menu open' });
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-group__add[data-add="folder"]')
+        ?.parentElement.querySelector('.ws-menu'))), { what: 'the Add folder menu open' });
       await page.mouse.move(0, 0);
       await pause(200);
       return page.evaluate(() => {
-        const area = document.querySelector('.ws-area[data-area="tools"]').getBoundingClientRect();
-        const add = document.querySelector('.ws-group__add[data-add="tool"]');
-        const menu = add.parentElement.querySelector('.ws-menu').getBoundingClientRect();
-        const above = document.querySelector('.ws-row[data-row="tools:image"]').getBoundingClientRect();
-        const top = Math.min(menu.top, above.top) - 12;
-        const bottom = Math.max(menu.bottom, add.getBoundingClientRect().bottom) + 16;
-        return { x: area.left - 12, y: top, width: area.width + 24, height: bottom - top };
+        const kind = document.querySelector('.ws-kind').getBoundingClientRect();
+        const menu = document.querySelector('.ws-group__adder .ws-menu').getBoundingClientRect();
+        const bottom = Math.max(menu.bottom, document.querySelector('.ws-group[data-group="outside"]').getBoundingClientRect().bottom) + 16;
+        return { x: kind.left - 12, y: kind.top - 12, width: kind.width + 24, height: bottom - kind.top + 12 };
       });
     },
   },
@@ -1781,7 +1778,7 @@ const MOTIFS = {
   'workspace-promote': {
     prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page);
+      await openDemoWorkspacePage(app, page, { kind: 'shell' });
       const id = await page.evaluate(() => [...document.querySelectorAll('.ws-row[data-row^="program-here"]')]
         .find((row) => row.querySelector('.ws-row__name')?.textContent.trim() === 'git')?.dataset.row);
       if (!id) throw new Error('the git row is not on the page');
@@ -1794,7 +1791,7 @@ const MOTIFS = {
       await page.mouse.move(0, 0);
       await pause(200);
       return page.evaluate((selector) => {
-        const area = document.querySelector('.ws-area[data-area="tools"]').getBoundingClientRect();
+        const area = document.querySelector('.ws-kind').getBoundingClientRect();
         const box = document.querySelector(selector).getBoundingClientRect();
         const menu = document.querySelector(`${selector} .ws-menu`).getBoundingClientRect();
         const top = Math.min(box.top, menu.top) - 12;
@@ -1805,7 +1802,7 @@ const MOTIFS = {
   },
 
   /**
-   * The default model of a workspace (#1582): *Working mode* unfolded, the
+   * The default model of a workspace (#1582): *Settings* opened, the
    * workspace starting new chats with gpt-5, its menu open with the models
    * that are set up and *As everywhere*, the keyboard on the one picked.
    */
@@ -1821,8 +1818,7 @@ const MOTIFS = {
           if (!answer?.ok) throw new Error(`the default model could not be set: ${JSON.stringify(answer)}`);
         },
       });
-      await page.click('.ws-area[data-area="tools"] .ws-area__toggle');
-      await page.click('.ws-area[data-area="mode"] .ws-area__toggle');
+      await openWorkspaceKind(page, 'settings');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="model"] .ws-row__menu-btn'))), { what: 'the default model row' });
       await page.focus('.ws-row[data-row="model"] .ws-row__menu-btn');
       await page.keyboard.press('Enter');
@@ -1830,7 +1826,7 @@ const MOTIFS = {
       await page.mouse.move(0, 0);
       await pause(200);
       return page.evaluate(() => {
-        const area = document.querySelector('.ws-area[data-area="mode"]').getBoundingClientRect();
+        const area = document.querySelector('.ws-kind').getBoundingClientRect();
         const menu = document.querySelector('.ws-row[data-row="model"] .ws-menu').getBoundingClientRect();
         // Near the end of the page the menu opens upwards, over the rows above.
         const top = Math.min(area.top, menu.top) - 12;

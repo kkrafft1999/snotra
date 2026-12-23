@@ -2,12 +2,13 @@ import contracts from '../generated/contracts.js';
 import { t } from '../i18n.js';
 import { basenameOf } from './nativePath.js';
 import { tildePath } from './program-allowance-view.js';
-import { BUILT_IN_GROUPS, GROUP_ICONS } from './workspace-page-view.js';
+import { kindName, toolName } from './workspace-kind-words.js';
+import { FILE_TOOL_GROUPS, fileGroupName, fileGroupOf, inKindOrder, kindOfTool } from './workspace-page-view.js';
 
 /**
- * *Settings › All workspaces › Overview* (#1583, concept section 7): tools,
- * MCP servers, skills and connections as rows, the base kit and every
- * workspace as columns. Each cell says what applies there — *on*, *only
+ * *Settings › All workspaces › Overview* (#1583, concept section 7): what can
+ * be switched per workspace as rows, sorted by the kinds of the workspace page
+ * (#1681), the base kit and every workspace as columns. Each cell says what applies there — *on*, *only
  * here*, *off here*, *2 of 3* or nothing — and names what a click changes.
  *
  * Pure: it reads what the settings already read (the preferences with the
@@ -20,10 +21,10 @@ import { BUILT_IN_GROUPS, GROUP_ICONS } from './workspace-page-view.js';
 
 const {
   CONFIG_TOOL_GROUPS,
-  CONNECTION_TOOLS,
   ITEM_SCOPES,
   SKILL_SOURCES,
   SKILL_STATUS,
+  WORKSPACE_KINDS,
   WORKSPACE_SCOPE_CHOICES,
   WORKSPACE_SCOPE_KINDS,
   classifyItemScope,
@@ -164,68 +165,62 @@ export function describeWorkspacesOverview({ prefs, config, catalog, skills, ove
     })),
   ];
   const scopes = prefs?.workspaceScopes;
-  const sections = [];
+  /** @type {Record<string, object[]>} */
+  const rowsOf = {};
+  const into = (kind, ...rows) => { (rowsOf[kind] ??= []).push(...rows); };
 
-  // Tools, by the groups the workspace page shows; reading other workspaces'
-  // chats is a connection (#1582) and has a row of its own there.
-  const tools = list(config?.tools).filter((tool) => tool && typeof tool.name === 'string'
-    && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer && tool.otherWorkspaces !== true
-    && !CONNECTION_TOOLS.includes(tool.name));
-  const byGroup = new Map();
-  for (const tool of tools) {
-    const group = BUILT_IN_GROUPS.includes(tool.group) ? tool.group : CONFIG_TOOL_GROUPS.OTHER;
-    if (!byGroup.has(group)) byGroup.set(group, []);
-    byGroup.get(group).push(tool.name);
-  }
   const inBaseTools = (name) => isToolOnInBaseKit(prefs, name);
-  const toolRows = BUILT_IN_GROUPS.filter((group) => byGroup.has(group)).map((group) => {
-    const names = byGroup.get(group);
-    return {
-      id: `tools:${group}`,
-      icon: GROUP_ICONS[group],
-      name: t(`chat.config.group.${group}`),
-      detail: names.join(', '),
-      cells: scopedCells({
-        kind: WORKSPACE_SCOPE_KINDS.TOOLS,
-        names,
-        inBase: inBaseTools,
-        baseAction: { type: CELL_ACTIONS.BASE_TOOLS, names },
-        columns,
-        scopes,
-      }),
-    };
+  const toolRow = (id, name, names) => ({
+    id,
+    name,
+    detail: names.join(', '),
+    cells: scopedCells({
+      kind: WORKSPACE_SCOPE_KINDS.TOOLS,
+      names,
+      inBase: inBaseTools,
+      baseAction: { type: CELL_ACTIONS.BASE_TOOLS, names },
+      columns,
+      scopes,
+    }),
   });
-  if (toolRows.length) sections.push({ id: 'tools', label: t('workspacesOverview.section.tools'), rows: toolRows });
+  const tools = list(config?.tools).filter((tool) => tool && typeof tool.name === 'string'
+    && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer);
+  // The many tools that work on files by their group, as on the workspace
+  // page; the few of any other kind one by one.
+  const onFiles = tools.filter((tool) => kindOfTool(tool) === 'files');
+  for (const group of FILE_TOOL_GROUPS) {
+    const names = onFiles.filter((tool) => fileGroupOf(tool) === group).map((tool) => tool.name);
+    if (names.length) into('files', toolRow(`tools:${group}`, fileGroupName(group), names));
+  }
+  for (const tool of inKindOrder(tools)) {
+    if (onFiles.includes(tool)) continue;
+    // The tool that reads other workspaces' chats (#1569) says so itself.
+    const id = tool.otherWorkspaces === true ? 'read-chats' : `tool:${tool.name}`;
+    const name = toolName(tool.name);
+    into(kindOfTool(tool), { ...toolRow(id, name || tool.name, [tool.name]), code: !name });
+  }
 
   const servers = list(catalog?.servers).filter((server) => server && typeof server.id === 'string');
-  if (servers.length) {
-    sections.push({
-      id: 'mcp',
-      label: t('workspacesOverview.section.mcp'),
-      rows: servers.map((server) => ({
-        id: `mcp:${server.id}`,
-        icon: 'plug',
-        name: server.label || server.id,
-        cells: scopedCells({
-          kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS,
-          names: [server.id],
-          inBase: () => server.enabled === true,
-          baseAction: { type: CELL_ACTIONS.BASE_MCP, id: server.id },
-          columns,
-          scopes,
-        }),
-      })),
-    });
-  }
+  into('mcp', ...servers.map((server) => ({
+    id: `mcp:${server.id}`,
+    name: server.label || server.id,
+    cells: scopedCells({
+      kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS,
+      names: [server.id],
+      inBase: () => server.enabled === true,
+      baseAction: { type: CELL_ACTIONS.BASE_MCP, id: server.id },
+      columns,
+      scopes,
+    }),
+  })));
 
   // Your own skills and the system's; a folder's skills belong to it alone.
-  const skillRows = list(skills?.skills)
+  into('skill', ...list(skills?.skills)
     .filter((skill) => skill && typeof skill.name === 'string'
       && skill.status !== SKILL_STATUS.INVALID && skill.status !== SKILL_STATUS.SHADOWED
       && skill.source !== SKILL_SOURCES.WORKSPACE_AGENTS)
     .map((skill) => ({
       id: `skill:${skill.name}`,
-      icon: 'book',
       name: skill.name,
       code: true,
       cells: scopedCells({
@@ -236,27 +231,8 @@ export function describeWorkspacesOverview({ prefs, config, catalog, skills, ove
         columns,
         scopes,
       }),
-    }));
-  if (skillRows.length) sections.push({ id: 'skills', label: t('workspacesOverview.section.skills'), rows: skillRows });
+    })));
 
-  const connections = [];
-  // The tool that reads other workspaces' chats (#1569) says so itself.
-  const readChats = list(config?.tools).find((tool) => tool?.otherWorkspaces === true && typeof tool.name === 'string');
-  if (readChats) {
-    connections.push({
-      id: 'read-chats',
-      icon: 'chat',
-      name: t('workspacePage.readChats.name'),
-      cells: scopedCells({
-        kind: WORKSPACE_SCOPE_KINDS.TOOLS,
-        names: [readChats.name],
-        inBase: inBaseTools,
-        baseAction: { type: CELL_ACTIONS.BASE_TOOLS, names: [readChats.name] },
-        columns,
-        scopes,
-      }),
-    });
-  }
   const globalHosts = list(overview?.global?.hosts).filter((host) => typeof host === 'string');
   const hosts = [...new Set([...globalHosts, ...workspaces.flatMap((ws) => list(ws.hosts)), ...list(seenHosts)])]
     .filter((host) => typeof host === 'string' && host)
@@ -265,9 +241,8 @@ export function describeWorkspacesOverview({ prefs, config, catalog, skills, ove
   // open in every workspace and cannot be left out of one.
   for (const host of hosts) {
     const everywhere = globalHosts.includes(host);
-    connections.push({
+    into('shell', {
       id: `host:${host}`,
-      icon: 'link',
       name: host,
       code: true,
       cells: columns.map((column) => {
@@ -290,7 +265,7 @@ export function describeWorkspacesOverview({ prefs, config, catalog, skills, ove
       }),
     });
   }
-  if (connections.length) sections.push({ id: 'connections', label: t('workspacesOverview.section.connections'), rows: connections });
-
+  const sections = WORKSPACE_KINDS.filter(({ id }) => rowsOf[id]?.length)
+    .map(({ id, symbols }) => ({ id, symbol: symbols[0], label: kindName(id), rows: rowsOf[id] }));
   return { columns, sections, empty: workspaces.length === 0 };
 }

@@ -186,7 +186,7 @@ export function initSettingsModal(deps) {
     api,
     openPanel: (panelKey) => {
       // The open workspace's page at its phone row (#1583).
-      if (panelKey === 'workspace-phone') return openOpenWorkspace({ area: 'mode', id: 'phone' });
+      if (panelKey === 'workspace-phone') return openOpenWorkspace({ kind: 'settings', id: 'phone' });
       return panelKey === 'sandbox' ? openSandboxPage() : activateSettingsPanel(panelKey);
     },
   });
@@ -368,7 +368,7 @@ export function initSettingsModal(deps) {
     permissionsPanel: toolPermissionsPanel,
     onNavigate: navigateToSetting,
     // Since #1583 the open folder's sandbox and own rules are on its page.
-    onOpenSandbox: () => openOpenWorkspace({ area: 'mode', id: 'sandbox' }),
+    onOpenSandbox: () => openOpenWorkspace({ kind: 'settings', id: 'sandbox' }),
     onOpenWorkspace: (reveal) => openOpenWorkspace(reveal),
     onToggleTool: setToolEnabled,
     getRoot: () => appStore.rootPath || null,

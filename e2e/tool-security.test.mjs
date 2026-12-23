@@ -90,7 +90,7 @@ test('the sandbox: the shield opens the workspace page, the overview changes a w
   }
 
   // The shield next to the folder name: the workspace page at its sandbox
-  // row — on Windows, where there is none, at the area it would be in.
+  // row — on Windows, where there is none, at the kind it would be in.
   await poll(() => page.evaluate(() => !document.getElementById('btn-tree-sandbox').hidden), { what: 'the folder shield', timeoutMs: 30000 });
   await page.click('#btn-tree-sandbox');
   await poll(() => page.evaluate((win) => !document.getElementById('modal-workspace').classList.contains('hidden')

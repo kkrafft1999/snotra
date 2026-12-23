@@ -10,7 +10,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openWorkspaceKind } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 function useTheme(page, theme) {
@@ -77,7 +77,9 @@ test('Program allowances: a skill\'s helper script is allowed with its interpret
 
   await poll(() => page.evaluate(() => !document.getElementById('btn-tree-sandbox').hidden), { what: 'the folder shield', timeoutMs: 30000 });
   await page.click('#btn-tree-sandbox');
-  // Since #1583 the shield opens the workspace page; Add program… is there.
+  // Since #1583 the shield opens the workspace page; Add program… is there,
+  // with the commands (#1681).
+  await openWorkspaceKind(page, 'shell');
   await poll(() => page.evaluate(() => !!document.querySelector('#modal-workspace .ws-group__add[data-add="program"]')), { what: 'the workspace page' });
   await page.evaluate(() => document.querySelector('#modal-workspace .ws-group__add[data-add="program"]').click());
   await poll(() => page.evaluate(() => !document.getElementById('program-allowance-overlay').classList.contains('hidden')), { what: 'the program dialog' });

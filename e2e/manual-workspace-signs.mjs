@@ -49,7 +49,7 @@ try {
     await page.keyboard.press('Escape');
 
     await openWorkspacePage(page);
-    await poll(() => page.evaluate(() => document.querySelectorAll('.ws-area__toggle').length === 5), { what: 'the page' });
+    await poll(() => page.evaluate(() => document.querySelectorAll('.ws-cell').length === 11), { what: 'the page' });
     await shoot(`page-${name}`);
     await page.click('.ws-sign-button');
     await shoot(`picker-${name}`);

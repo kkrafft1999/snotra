@@ -1,6 +1,6 @@
-// Settings › All workspaces › Overview on the real markup (#1583): tools,
-// MCP servers, skills and connections against the base kit and every
-// workspace, each cell switchable, the column header leading to the
+// Settings › All workspaces › Overview on the real markup (#1583): what can
+// be switched per workspace, sorted by the kinds of the workspace page
+// (#1681), against the base kit and every workspace, each cell switchable, the column header leading to the
 // workspace's page. Main is faked — preferences, catalogues and the security
 // overview held in memory that every change updates; what main decides is
 // tested in workspace-scope-handlers.test.js and tool-security-handlers.test.js.
@@ -126,17 +126,18 @@ async function mount({ data = sources(), answers = {} } = {}) {
   return { dom, doc, host, sent, opened, overview, cell, textOf, state };
 }
 
-test('the base kit and every workspace as columns; tools, MCP servers, skills and connections as rows', async (t) => {
+test('the base kit and every workspace as columns; the kinds of the workspace page as rows, in its order (#1681)', async (t) => {
   const page = await mount();
   t.after(page.dom.cleanup);
   const heads = [...page.host.querySelectorAll('thead th')].map((th) => th.textContent);
   assert.deepEqual(heads.slice(1), ['Base kitEverywhere', 'garden-planneropen now', 'invoice-tool', 'old-projectfolder goneRemove settings']);
   assert.deepEqual([...page.host.querySelectorAll('.wso-section__label')].map((th) => th.textContent),
-    ['Tools', 'MCP servers', 'Skills', 'Connections']);
-  // A folder's own skills belong to it alone; reading other chats is a connection.
+    ['Procedures', 'Files', 'Commands', 'MCP servers', 'Earlier chats']);
+  assert.equal([...page.host.querySelectorAll('.wso-section__label')].every((th) => th.querySelector('.ws-symbol')), true, 'each with its symbol');
+  // A folder's own skills belong to it alone; hosts are what commands may reach.
   assert.equal(page.host.textContent.includes('folder-only'), false);
   assert.deepEqual([...page.host.querySelectorAll('.wso-row__name')].map((node) => node.textContent),
-    ['Read & search', 'Write', 'GitLab', 'release-notes', 'Read chats of other workspaces', 'huggingface.co', 'pypi.org']);
+    ['release-notes', 'Read & search', 'Write', 'huggingface.co', 'pypi.org', 'GitLab', 'Read chats of other workspaces']);
   assert.equal(page.host.querySelector('table').getAttribute('role'), 'grid');
 
   // What applies where, in words.
@@ -264,7 +265,9 @@ test('one cell takes Tab; the arrow keys, Home and End move through the grid', a
   };
   tabbable()[0].focus();
   press('ArrowDown');
-  assert.equal(page.doc.activeElement, page.cell('tools:read', OPEN));
+  assert.equal(page.doc.activeElement === page.cell('skill:release-notes', OPEN), true);
+  press('ArrowDown');
+  assert.equal(page.doc.activeElement === page.cell('tools:read', OPEN), true);
   press('ArrowLeft');
   assert.equal(page.doc.activeElement, page.cell('tools:read', 'base'));
   press('End');

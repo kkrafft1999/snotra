@@ -100,9 +100,9 @@ A server that does not start, cannot be reached or crashes does not break the ch
 
 ## Use a server in one workspace only
 
-[since 1.41] The switch next to a server is the base kit: on means available in every workspace. A single workspace can differ on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only), with ⋯ in the server's row under *Tools*:
+[since 1.41] The switch next to a server is the base kit: on means available in every workspace. A single workspace can differ on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only), with ⋯ in the server's row under *MCP servers*:
 
-- ***Everywhere*** — the switch decides, in this workspace as in every other.
+- ***As everywhere*** — the switch decides, in this workspace as in every other.
 - ***Only here*** — switched off in the settings, available in that one workspace. A server you need for one project stays away from all the others.
 - ***Off here*** — on everywhere, left out of that one workspace, with all of its tools.
 

@@ -32,11 +32,11 @@ Open the row and use the tool's switch. Two tools are off until you switch them 
 
 Every tool that is on sends its description with each request, whether the model uses it or not. To keep the context small — for a local model with a small context window, say — switch off the tools you don't need. [since 1.27.2] The figure next to each switch shows what you save.
 
-### Everywhere, only here, off here
+### As everywhere, only here, off here
 
 [since 1.41] These switches are the base kit: they apply in every workspace. A single workspace can differ from them on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only):
 
-- ***Everywhere*** — the switch decides, in this workspace as in every other.
+- ***As everywhere*** — the switch decides, in this workspace as in every other.
 - ***Only here*** — off here, but switched on for that one workspace.
 - ***Off here*** — on here, but left out of that one workspace. A call to it is refused there.
 
@@ -46,10 +46,10 @@ Where the open workspace differs, the tool's row says so under its switch — *O
 
 [since 1.41] Some projects need a variable in every command — a `LANG`, a `GOFLAGS`, a build's `CACHE_DIR`. Written in front of the command — `LANG=C make test` — it makes the line more than the program, and a [program with more room](../sandbox/#give-one-program-more-room) loses its allowance. Set it once instead, and every `shell_execute` and `run_python` run starts with it.
 
-- **For one workspace:** on its [workspace page](../../workspace/workspace-page/#set-environment-variables-for-this-workspace), under *Tools › Environment variables*.
+- **For one workspace:** on its [workspace page](../../workspace/workspace-page/#set-environment-variables-for-this-workspace), under *Commands › Environment variables*.
 - **For all workspaces:** in *Settings › All workspaces › Security*, click *Add variable…* under *Environment variables*. Type the name and the value and click *Save*; the operating system asks you to confirm it.
 
-[since 1.42] The settings list only the variables for all workspaces. A workspace's own are on its workspace page, where those for all workspaces are listed as well, marked *Everywhere*.
+[since 1.42] The settings list only the variables for all workspaces. A workspace's own are on its workspace page, where those for all workspaces are listed as well, marked *As everywhere*.
 
 What a run gets, when the same name is set in more than one place:
 
@@ -79,7 +79,7 @@ Put such a variable on the one program's allowance instead.
 
 A block wins over everything, in every mode, *Auto* included. Deleting one again is confirmed in a system dialog.
 
-[since 1.42] A block or an allowance for one workspace only is added on its [workspace page](../../workspace/workspace-page/), in the group *Allowances and blocks* under *Working mode*, with *Add rule…*, and removed there with *Remove* in the row's ⋯ menu. This page lists it in its row, tagged *only this workspace*, with *On its page* instead of a trash button.
+[since 1.42] A block or an allowance for one workspace only is added on its [workspace page](../../workspace/workspace-page/), under *Settings › Allowances and blocks* there, with *Add rule…*, and removed there with *Remove* in the row's ⋯ menu. This page lists it in its row, tagged *only this workspace*, with *On its page* instead of a trash button.
 
 ## Allow something for good
 
@@ -92,8 +92,8 @@ The row *Read sensitive data* lists the built-in patterns — `.env*`, `*.pem`, 
 ## Revoke an allowance or reset
 
 - ***Session allowances*** lists every *Allow for this session* still in force, grouped by chat, with what it covers and when you gave it. Revoke them one by one or with *Revoke all*.
-- ***Hosts kept open*** [since 1.22] — every host a connection card kept open *For this workspace* — are counted on the closed row *Execute*. [since 1.42] They are listed and closed on the folder's workspace page, under *Connections*, and the programs that have more room under *Tools*: see [Run commands in the sandbox](../sandbox/#keep-a-host-open).
-- **What one workspace has of its own** [since 1.42] is removed on its [workspace page](../../workspace/workspace-page/#remove-something-or-make-it-available-everywhere): its rules, hosts and program allowances one by one, with *Remove* in the row's ⋯ menu; its sandbox and its default mode are set back under *Working mode*. *Reset workspace rules* no longer exists.
+- ***Hosts kept open*** [since 1.22] — every host a connection card kept open *For this workspace* — are counted on the closed row *Execute*. [since 1.42] They are listed and closed on the folder's workspace page, under *Commands*, and so are the programs that have more room: see [Run commands in the sandbox](../sandbox/#keep-a-host-open).
+- **What one workspace has of its own** [since 1.42] is removed on its [workspace page](../../workspace/workspace-page/#remove-something-or-make-it-available-everywhere): its rules, hosts and program allowances one by one, with *Remove* in the row's ⋯ menu; its sandbox and its default mode are set back there under *Settings*. *Reset workspace rules* no longer exists.
 - ***Reset all permissions*** deletes every rule, your own sensitive patterns, every program allowance, every host kept open and every session allowance, switches the sandbox back on everywhere — for new workspaces as well — and restores *Smart*, also as the default of every folder. It always asks in a system dialog that lists the protection that goes.
 
 ## If it doesn't work

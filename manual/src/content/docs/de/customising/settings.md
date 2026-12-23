@@ -16,10 +16,10 @@ Alles, was du für Snotra als Ganzes einrichtest, steht an einer Stelle: in den 
 | Bereich | Was darin steht |
 | --- | --- |
 | *Modelle* | Die Modelle, die Snotra im Chat anbietet, mit ihrem Zugang. Siehe [Deine Modelle verwalten](../models/). |
-| *Alle Arbeitsräume › Übersicht* | [seit 1.42] Jeder Arbeitsraum neben der Grundausstattung: welche Tools, MCP-Server, Skills und Verbindungen wo gelten. Siehe [Alle Arbeitsräume auf einen Blick](#alle-arbeitsräume-auf-einen-blick). |
+| *Alle Arbeitsräume › Übersicht* | [seit 1.42] Jeder Arbeitsraum neben der Grundausstattung: welche Skills, Werkzeuge und MCP-Server wo gelten. Siehe [Alle Arbeitsräume auf einen Blick](#alle-arbeitsräume-auf-einen-blick). |
 | *Alle Arbeitsräume › Autonomie* | Wie selbstständig Snotra handelt, und mit welchen Tools, in jedem Arbeitsraum. Siehe [Sehen und ändern, was Snotra darf](../../safety/tools-and-security/). |
 | *Alle Arbeitsräume › Sicherheit* | [seit 1.26] Die Sandbox jedes Arbeitsraums: was in allen offen ist, und der Standard für neue. Siehe [Befehle in der Sandbox ausführen](../../safety/sandbox/#die-sandbox-einrichten). |
-| *Alle Arbeitsräume › Wissen* | [seit 1.30] Was Snotra in jedem Chat liest: *Abläufe* (die Skills), *Regeln*, *Fakten* (das Gedächtnis), *AGENTS.md* und *Letzte Änderungen* — die von Snotra und die aus einem Hinweis — mit ihrem Rückgängig. Siehe [Skills nutzen](../skills/), [Snotra Regeln geben](../rules/#regeln-sehen-und-ausschalten), [Snotra etwas merken lassen](../memory/) und [Einem Projekt seine Anweisungen geben](../project-instructions/). |
+| *Alle Arbeitsräume › Wissen* | [seit 1.30] Was Snotra in jedem Chat liest: *Fakten* (das Gedächtnis), *Regeln*, *Abläufe* (die Skills), *AGENTS.md* und *Letzte Änderungen* — die von Snotra und die aus einem Hinweis — mit ihrem Rückgängig. Siehe [Skills nutzen](../skills/), [Snotra Regeln geben](../rules/#regeln-sehen-und-ausschalten), [Snotra etwas merken lassen](../memory/) und [Einem Projekt seine Anweisungen geben](../project-instructions/). |
 | *Einrichtung* | Die Schlüssel und Verbindungen, die jeder Arbeitsraum nutzt: der Python-Interpreter, der Schlüssel für die Websuche, das Bildmodell und die MCP-Server. Siehe [Die eingebauten Tools einrichten](../built-in-tools/) und [Einen MCP-Server anbinden](../mcp-servers/). |
 | *Allgemein* | Anweisungen für jeden Chat, das Aussehen, die Sprache — siehe unten. |
 
@@ -29,9 +29,9 @@ Alles, was du für Snotra als Ganzes einrichtest, steht an einer Stelle: in den 
 
 ## Alle Arbeitsräume auf einen Blick
 
-[seit 1.42] *Einstellungen › Alle Arbeitsräume › Übersicht* stellt jeden Arbeitsraum, den du geöffnet hast, neben die Grundausstattung. So siehst du in einer Tabelle, wo ein Tool, ein MCP-Server, ein Skill oder eine Verbindung gilt — und schaltest es dort um.
+[seit 1.42] *Einstellungen › Alle Arbeitsräume › Übersicht* stellt jeden Arbeitsraum, den du geöffnet hast, neben die Grundausstattung. So siehst du in einer Tabelle, wo ein Skill, ein Werkzeug oder ein MCP-Server gilt — und schaltest es dort um.
 
-![Einstellungen › Alle Arbeitsräume › Übersicht: eine Tabelle mit Lesen & Suchen, Schreiben und Ausführen unter Werkzeuge, einem MCP-Server, zwei Skills und zwei Hosts als Zeilen; die graue Spalte Grundausstattung und die Arbeitsräume garden-planner und invoice-tool als Spalten, mit Zellen wie an, nur hier und hier aus.](screenshots/settings-workspaces-overview.webp)
+![Einstellungen › Alle Arbeitsräume › Übersicht: eine Tabelle, deren Zeilen nach Fächern geordnet sind, jedes mit seinem Symbol — Skills unter Abläufe, Lesen & Suchen, Schreiben und Weitere Werkzeuge unter Dateien, Python ausführen unter Befehle; die graue Spalte Grundausstattung und die Arbeitsräume garden-planner und invoice-tool als Spalten, mit Zellen wie an, nur hier und hier aus.](screenshots/settings-workspaces-overview.webp)
 
 ### Was du brauchst
 
@@ -56,7 +56,7 @@ Eine Zelle sagt in Worten, was gilt:
 | *aus* | Aus, wie in der Grundausstattung. |
 | *2 von 3* | Eine Tool-Gruppe, in der nur ein Teil der Tools an ist. Ein Klick schaltet alle an. |
 
-Die Zeilen sind die Tool-Gruppen des Chats (*Lesen & Suchen*, *Schreiben*, *Ausführen*, *Web*, *Bilder*, *Weitere*), deine MCP-Server, deine eigenen Skills und die eingebauten, und die Verbindungen: das Lesen der Chats anderer Arbeitsräume und jeder Host, der für Befehle offen gehalten wird. Die eigenen Skills eines Ordners aus seinem Ordner `.agents/skills` gehören nur ihm und stehen nicht in der Liste.
+[seit 1.43] Die Zeilen sind nach den Fächern der [Raumseite](../../workspace/workspace-page/#was-die-ansicht-zeigt) geordnet, in ihrer Reihenfolge: deine eigenen Skills und die eingebauten unter *Abläufe*, die Werkzeuge für Dateien unter *Dateien*, Befehle, Python und jeder Host, der für sie offen gehalten wird, unter *Befehle*, dann *Web*, deine *MCP-Server*, *Bilder* und *Frühere Chats*. Die eigenen Skills eines Ordners aus seinem Ordner `.agents/skills` gehören nur ihm und stehen nicht in der Liste.
 
 Eine Änderung wirkt sofort, wie auf der Raumseite. Was einen Schutz lockert — *Ausführen* einschalten, einen Host offen halten —, bestätigst du zuerst in einem Systemdialog; brichst du ihn ab, bleibt die Zelle, wie sie war.
 

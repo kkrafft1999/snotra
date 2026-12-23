@@ -79,24 +79,34 @@ Inside the folder Snotra only ever reads instructions — `AGENTS.md` and
 The sections below spell each one out, with the options that were turned
 down.
 
-## 1. Five areas
+## 1. One order for everything
 
-> **Superseded on 2026-12-23** (#1677): the workspace page takes the kinds of
-> [`agent-text-sources.svg`](../architecture/agent-text-sources.svg) instead —
-> *always there*, *on demand*, and one row of settings. The five areas describe
-> the app until that is built. See
-> [the design record](../ui-design/workspace-experience/README.md), decision 9.
+Everything a workspace has is described by its **kind**, in one order — the one
+of [`agent-text-sources.svg`](../architecture/agent-text-sources.svg), which
+sorts what reaches the model by when it is loaded. The workspace page, *All
+workspaces › Overview* and *All workspaces › Knowledge* follow it; it is written
+down once, in `src/shared/contracts/workspace-kinds.js`.
 
-Every workspace is described in the same five areas, on its page and in this
-document:
+| | Kind | German | Holds |
+| - | ---- | ------ | ----- |
+| *Always there* | *Facts* | *Fakten* | The memory: the user's and the folder's |
+| | *Rules* | *Regeln* | The rules files |
+| | *Procedures* | *Abläufe* | Skills |
+| | *AGENTS.md* | *AGENTS.md* | The project's instructions |
+| *On demand* | *Files* | *Dateien* | The folder and the tools that work on files; folders outside it that may be read or written |
+| | *Commands* | *Befehle* | Commands and Python with its interpreter, programs with more leeway, hosts commands may reach, environment variables |
+| | *Web* | *Web* | Searching the web, reading pages |
+| | *MCP servers* | *MCP-Server* | The servers and their tools |
+| | *Images* | *Bilder* | Creating and viewing images |
+| | *Earlier chats* | *Frühere Chats* | Searching this workspace's chats; reading other workspaces' chats |
+| *Settings* | | *Einstellungen* | Default mode, default model, sandbox, phone access, allowances and blocks |
 
-| Area | German | Holds |
-| ---- | ------ | ----- |
-| *Data* | *Daten* | The folder; folders outside it that may be read or written |
-| *Tools* | *Werkzeuge* | Built-in tools, MCP servers, programs with more leeway, environment variables, the Python interpreter |
-| *Knowledge* | *Wissen* | Skills, rules, `AGENTS.md`, memory, and whether each is on here |
-| *Connections* | *Verbindungen* | Hosts commands may reach; reading other workspaces' chats |
-| *Working mode* | *Arbeitsweise* | Default mode, sandbox, phone access, default model |
+> **Decided on 2026-12-23** (#1677, decision 9 of
+> [the design record](../ui-design/workspace-experience/README.md)), **built
+> with #1681.** Up to 1.42 the page had five areas, decided on 2026-12-18:
+> *Data*, *Tools*, *Knowledge*, *Connections*, *Working mode*. They showed the
+> same things in a second order next to the graphic's, and *Daten* meant two
+> things. The [mockups](../ui-design/workspace-mockups.html) from then still show them.
 
 ## 2. Two layers: base kit and workspace
 
@@ -245,12 +255,13 @@ so you can ask while you set up ("What is this workspace still missing?").
   accepted.
 - **What is missing comes first** — one line per gap, with the way to close
   it ("`glab` is not installed on this computer — how to install it").
-- **The five areas** (superseded, see §1), each folded to a one-line summary,
-  unfolded to rows.
+- **The kinds** (§1), all in one view: two columns of compartments and a row of
+  settings. A compartment says what is different here and counts the rest *as
+  everywhere*; opened, its rows stand beside the view (#1681).
 - **A row** shows icon, name and a short description, the scope chip
-  (*Everywhere*, *Only here*, *Off here*), the state (*on*, *off*, *ready*,
+  (*As everywhere*, *Only here*, *Off here*), the state (*on*, *off*, *ready*,
   *not installed*, *key missing*) and a menu (*Off here*, *Remove*, *Make
-  available everywhere*). Each area ends in *Add …*.
+  available everywhere*). A list that can grow has its *Add …* at the top.
 - **The composer** does not name the workspace. It carried a workspace pill
   next to model and mode in 1.41; the user had it removed on 2026-12-22 (#1670):
   the workspace is chosen and set up on the left, in the switcher.

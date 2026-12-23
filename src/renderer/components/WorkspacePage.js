@@ -14,9 +14,13 @@
 // environment variables (#1560) are added here — the first *Add …* of the
 // page — and edited or removed through their row menu.
 //
-// Since #1583 the page is where a workspace is set up: every area ends in an
-// *Add …* — a folder outside, a tool, an MCP server, a program, a variable, a
-// skill, a host — and what belongs to this workspace has *Remove* and *Make
+// Since #1681 it is sorted by the kinds of `agent-text-sources.svg`: the
+// complete view (`WorkspaceKinds.js`) with a compartment per kind, and next to
+// it the kind that is open, with its rows. Only the open kind is drawn.
+//
+// Since #1583 the page is where a workspace is set up: a list ends in an
+// *Add …* — a folder outside, an MCP server, a program, a variable, a skill,
+// a host — and what belongs to this workspace has *Remove* and *Make
 // available everywhere* in its menu. Mode, sandbox and phone access are
 // switched from their rows. The settings keep the base kit.
 //
@@ -43,7 +47,9 @@ import {
   SETTING_MENU_KIND,
   describeWorkspacePage,
   programPathsOf,
+  rowsOfKinds,
 } from '../utils/workspace-page-view.js';
+import { arrangeSection, createPlaces } from '../utils/workspace-kind-view.js';
 import { promoteScopeItems } from '../utils/workspace-promotion.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
 import { openInterpreterDialog } from './WorkspaceInterpreterDialog.js';
@@ -51,7 +57,8 @@ import { openEnvironmentVariableDialog } from './EnvironmentVariableDialog.js';
 import { openHostDialog } from './HostDialog.js';
 import { openWorkspaceRuleDialog } from './WorkspaceRuleDialog.js';
 import { describeSetupListStatus } from '../utils/setup-list-view.js';
-import { SIGN_LOOKS, workspaceSign } from './WorkspaceSign.js';
+import { SIGN_LOOKS, furnishingSymbol, workspaceSign } from './WorkspaceSign.js';
+import { kindMarkNodes, kindPicture, renderKinds } from './WorkspaceKinds.js';
 import { createSignPicker } from './WorkspaceSignPicker.js';
 
 /** A read that answers within this shows no loading line at all. */
@@ -60,8 +67,14 @@ const LOADING_DELAY_MS = 150;
 /** The sign in the head of the page (#1679), in px. */
 const HEAD_SIGN_PX = 52;
 
+/** The symbol in front of a row, where a list holds more than one sort of thing. */
+const ROW_SYMBOL_PX = 26;
+
 /** Room left above or below what the page scrolls to, in px. */
 const REVEAL_MARGIN_PX = 16;
+
+/** From this many rows on a kind says at its top what it is divided into. */
+const JUMPS_FROM_ROWS = 10;
 
 /** The chip each scope carries (#1579, #1581): icon and message key. */
 const SCOPE_CHIPS = Object.freeze({
@@ -101,7 +114,7 @@ const ICONS = Object.freeze({
   partly: '<circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/>',
   dot: '<circle cx="8" cy="8" r="3.2"/>',
   open: '<path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5"/><path d="M12 9.5v3.2c0 .5-.4.8-.8.8H3.3c-.5 0-.8-.3-.8-.8V4.8c0-.4.3-.8.8-.8h3.2"/>',
-  chevron: '<path d="m6 3.5 4.5 4.5L6 12.5"/>',
+  back: '<path d="M10 3.5 5.5 8l4.5 4.5"/>',
   model: '<rect x="4.2" y="4.2" width="7.6" height="7.6" rx="1.2"/><path d="M6.5 1.8v2.4M9.5 1.8v2.4M6.5 11.8v2.4M9.5 11.8v2.4M1.8 6.5h2.4M1.8 9.5h2.4M11.8 6.5h2.4M11.8 9.5h2.4"/>',
   more: '<circle cx="3.5" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12.5" cy="8" r=".9" fill="currentColor"/>',
   variable: '<path d="M5.2 2.5c-1.4 0-1.9.7-1.9 1.8v1.9c0 .8-.5 1.4-1.3 1.8.8.4 1.3 1 1.3 1.8v1.9c0 1.1.5 1.8 1.9 1.8M10.8 2.5c1.4 0 1.9.7 1.9 1.8v1.9c0 .8.5 1.4 1.3 1.8-.8.4-1.3 1-1.3 1.8v1.9c0 1.1-.5 1.8-1.9 1.8"/>',
@@ -130,7 +143,7 @@ const CHOICE_ICONS = Object.freeze({
 });
 
 /** The icon of an *Add …* entry, by the group it adds to. */
-const ADD_ICONS = Object.freeze({ tool: 'wrench', mcp: 'plug', skill: 'book' });
+const ADD_ICONS = Object.freeze({ mcp: 'plug', skill: 'book' });
 
 /** A menu id that belongs to a group's *Add …* button rather than to a row. */
 const ADD_MENU = 'add:';
@@ -145,7 +158,9 @@ function menuLabel(entry) {
     : t('workspacePage.menu.actions', { name: entry.name });
 }
 
-const AREA_ICONS = Object.freeze({ data: 'folder', tools: 'wrench', knowledge: 'book', connections: 'link', mode: 'sliders' });
+/** Every list of the page. */
+const sectionsOf = (model) => (model?.kinds || []).flatMap((kind) => kind.sections);
+
 const STATE_ICONS = Object.freeze({ on: 'check', off: null, partly: 'partly', attention: 'alert', warning: 'shieldOff', neutral: 'dot', value: null });
 
 function icon(name, size) {
@@ -193,9 +208,6 @@ export function createWorkspacePage({
   api, getRoot, getHomeDir = () => '', openSettings = () => {}, allowanceDialog = null, openSetupList = null, openWelcome = null,
   signs = null,
 }) {
-  /** Folded or not, per area — kept across redraws and folder switches. */
-  const expanded = new Set(['tools']);
-
   /**
    * Draws the page into `hostEl`. `headHost` takes the head — the folder's
    * name and path — where it should stay in sight, the dialog's header; and
@@ -208,11 +220,16 @@ export function createWorkspacePage({
     if (!labelHost) page.setAttribute('role', 'region');
     hostEl.append(page);
     let model = null;
+    /** The kind that is open next to the complete view, or null — kept across redraws and folder switches. */
+    let openKind = null;
+    /** Where its rows stood when it was opened; they stay there until it is opened again. */
+    let places = createPlaces();
+    let placesRoot = null;
     /** What main said of the folder's setup list when the page read (#1584). */
     let setupList = null;
     /** The tools the page read last: what *Add rule…* can name. */
     let toolNames = [];
-    /** Where to go once the page has read: `{ area, id }` (#1583). */
+    /** Where to go once the page has read: `{ kind, id }` (#1583). */
     let pendingReveal = null;
     let loading = false;
     // The loading line, once a read has taken long enough to need one.
@@ -400,8 +417,7 @@ export function createWorkspacePage({
       page.removeAttribute('aria-busy');
       const list = renderSetupList(setupList);
       if (list) page.append(list);
-      page.append(renderGaps(model.gaps), renderJumps(model.areas));
-      for (const area of model.areas) page.append(renderArea(area));
+      page.append(renderGaps(model.gaps), renderBody());
       if (typeof openWelcome === 'function') page.append(renderWelcomeLine());
       // A menu open before the redraw stays open, as long as its row is shown.
       const menuEntry = menuRow ? rowEntry(menuRow) : null;
@@ -418,22 +434,14 @@ export function createWorkspacePage({
     // into the menu when it opens, the arrows, Home and End move it, Escape
     // hands it back to the button, and Tab past it closes it.
 
-    /** The group whose *Add …* has `action`. */
+    /** The list whose *Add …* has `action`. */
     function addGroup(action) {
-      for (const area of model?.areas || []) {
-        const found = area.groups.find((group) => group.add?.action === action);
-        if (found) return found;
-      }
-      return null;
+      return sectionsOf(model).find((section) => section.add?.action === action) || null;
     }
 
-    /** The group that holds row `id`. */
+    /** The list that holds row `id`. */
     function groupOf(id) {
-      for (const area of model?.areas || []) {
-        const found = area.groups.find((group) => group.rows.some((entry) => entry.id === id));
-        if (found) return found;
-      }
-      return null;
+      return sectionsOf(model).find((section) => section.rows.some((entry) => entry.id === id)) || null;
     }
 
     /**
@@ -445,13 +453,7 @@ export function createWorkspacePage({
         const add = addGroup(String(id).slice(ADD_MENU.length))?.add;
         return add?.menu ? { name: add.label, add: true, menu: { kind: 'add', items: add.menu } } : null;
       }
-      for (const area of model?.areas || []) {
-        for (const group of area.groups) {
-          const found = group.rows.find((entry) => entry.id === id);
-          if (found) return found;
-        }
-      }
-      return null;
+      return rowsOfKinds(model?.kinds).find((entry) => entry.id === id) || null;
     }
 
     function rowNode(id) {
@@ -471,7 +473,7 @@ export function createWorkspacePage({
 
     /** Where a short word about a change goes: under the row, or under the group's *Add …*. */
     function noteNode(id) {
-      if (String(id).startsWith(ADD_MENU)) return menuButton(id)?.parentElement?.querySelector('.ws-group__note') || null;
+      if (String(id).startsWith(ADD_MENU)) return page.querySelector(`.ws-group__note[data-add="${CSS.escape(String(id).slice(ADD_MENU.length))}"]`);
       return rowNode(id)?.querySelector('.ws-row__note') || null;
     }
 
@@ -523,8 +525,6 @@ export function createWorkspacePage({
         menu.append(option);
       });
       menu.addEventListener('keydown', (e) => onMenuKey(e, id));
-      // The menu of an *Add …* opens under the button, from its start (#1583).
-      if (entry.add) menu.classList.add('ws-menu--start');
       actions.append(menu);
       button.setAttribute('aria-expanded', 'true');
       button.setAttribute('aria-controls', menu.id);
@@ -542,7 +542,7 @@ export function createWorkspacePage({
       menu.classList.toggle('ws-menu--up', up);
     }
 
-    /** Which *Add …* a menu id is: `tool`, `mcp`, `skill` … */
+    /** Which *Add …* a menu id is: `mcp`, `skill` … */
     function addGroupKind(id) {
       return String(id).startsWith(ADD_MENU) ? String(id).slice(ADD_MENU.length) : '';
     }
@@ -677,7 +677,7 @@ export function createWorkspacePage({
 
     /**
      * The first of `ids` that can take the keyboard: a row's menu button, its
-     * way to the settings, an *Add …* button, an area's toggle.
+     * way to the settings, an *Add …* button, the open kind's heading.
      */
     function firstFocusable(ids) {
       for (const key of ids) {
@@ -692,7 +692,7 @@ export function createWorkspacePage({
 
     /**
      * Where the keyboard goes when row `id` is gone or has moved (#1583): the
-     * row it became, the next row of its group, the group's *Add …*, the area.
+     * row it became, the next row of its list, the list's *Add …*, the kind.
      */
     function fallbacksFor(id, item) {
       const group = groupOf(id);
@@ -700,8 +700,7 @@ export function createWorkspacePage({
       const at = rows.findIndex((entry) => entry.id === id);
       const next = at >= 0 ? rows[at + 1] || rows[at - 1] : null;
       const moved = item?.action === MENU_ACTIONS.PROMOTE_GRANT ? promotedRowId(id) : null;
-      const area = model?.areas.find((candidate) => candidate.groups.includes(group));
-      return [moved, next?.id, group?.add ? `${ADD_MENU}${group.add.action}` : null, area ? `area:${area.id}` : null];
+      return [moved, next?.id, group?.add ? `${ADD_MENU}${group.add.action}` : null, 'kind-heading'];
     }
 
     /** `host-here:x` is `host-everywhere:x` once it is in the base kit. */
@@ -732,11 +731,7 @@ export function createWorkspacePage({
       }
       if (item.action === MENU_ACTIONS.SETTINGS) {
         // Where more of its kind is set up: the settings, above the dialog.
-        openSettings({
-          panel: item.link.panel,
-          ...(item.link.target ? { target: item.link.target } : {}),
-          ...(item.link.focus ? { focus: item.link.focus } : {}),
-        });
+        openLink(item.link);
         return;
       }
       busyRow = id;
@@ -797,8 +792,7 @@ export function createWorkspacePage({
      */
     function openEnvironment({ id = null, entry = null, root, addKey = null }) {
       if (dialog || typeof api.setEnvironmentVariable !== 'function') return;
-      const tools = model?.areas.find((area) => area.id === 'tools');
-      const rows = tools?.groups.find((group) => group.id === 'environment')?.rows || [];
+      const rows = addGroup(ADD_ACTIONS.ENVIRONMENT)?.rows || [];
       const own = rows.filter((row) => row.environment).map((row) => row.environment);
       const current = entry?.environment || null;
       if (id) {
@@ -876,8 +870,12 @@ export function createWorkspacePage({
       });
     }
 
-    /** A group's *Add …* without a menu (#1560, #1583): what it opens, by its action. */
+    /** A list's *Add …* without a menu (#1560, #1583): what it opens, by its action. */
     function onAdd(add) {
+      if (add.action === ADD_ACTIONS.SET_UP) {
+        openLink(add.link);
+        return;
+      }
       const root = getRoot();
       if (!root) return;
       if (add.action === ADD_ACTIONS.ENVIRONMENT) openEnvironment({ root, addKey: `add:${add.action}` });
@@ -1046,12 +1044,17 @@ export function createWorkspacePage({
       const button = el('button', className);
       button.type = 'button';
       button.dataset.focusKey = `link:${className}:${link.panel}:${link.target || ''}:${label || ''}`;
-      button.addEventListener('click', () => openSettings({
+      button.addEventListener('click', () => openLink(link));
+      return button;
+    }
+
+    /** The settings, above the dialog, at the place a link names. */
+    function openLink(link) {
+      openSettings({
         panel: link.panel,
         ...(link.target ? { target: link.target } : {}),
         ...(link.focus ? { focus: link.focus } : {}),
-      }));
-      return button;
+      });
     }
 
     /**
@@ -1142,18 +1145,17 @@ export function createWorkspacePage({
 
     /**
      * Goes where the opener asked (#1583): a row's menu, or an *Add …* —
-     * once the page has read. A row that is not there leaves the area open
-     * with the keyboard on its toggle.
+     * once the page has read. A row that is not there leaves the kind open
+     * with the keyboard on its heading.
      */
     function revealTarget() {
       const target = pendingReveal;
       pendingReveal = null;
-      if (!target?.area) return;
-      expanded.add(target.area);
-      render();
+      if (!target?.kind) return;
+      openKindView(target.kind);
       const node = target.id ? (rowNode(target.id) || menuButton(target.id)) : null;
       if (!node) {
-        focusOn(rowNode(`area:${target.area}`) || page.querySelector(`.ws-area[data-area="${target.area}"] .ws-area__toggle`));
+        focusOn(byFocusKey('kind-heading'));
         return;
       }
       if (String(target.id).startsWith(ADD_MENU)) {
@@ -1161,151 +1163,226 @@ export function createWorkspacePage({
         focusOn(node, { scroll: false });
         return;
       }
-      showRow({ id: target.id, area: target.area });
+      showRow({ id: target.id, kind: target.kind });
     }
 
-    /** Unfolds the row's area, scrolls the page to it and gives the keyboard to its menu (#1583). */
-    function showRow({ id, area }) {
-      expanded.add(area);
-      render();
+    /** Opens the row's kind, scrolls the page to it and gives the keyboard to its menu (#1583). */
+    function showRow({ id, kind }) {
+      if (openKind !== kind) openKindView(kind);
       const node = rowNode(id);
       if (!node) return;
       reveal(node, { block: 'start', smooth: true });
       focusOn(menuButton(id) || node.querySelector('.ws-row__open'), { scroll: false });
     }
 
-    function renderJumps(areas) {
+    // ── The kinds (#1681) ───────────────────────────────────────────────
+
+    /** Opens a kind next to the complete view, its rows sorted afresh. */
+    function openKindView(id) {
+      openKind = id;
+      places = createPlaces();
+      render();
+    }
+
+    /** From a compartment: the kind opens and the keyboard goes to its heading. */
+    function openFromCell(id) {
+      closeMenu();
+      openKindView(id);
+      const heading = byFocusKey('kind-heading');
+      focusOn(heading, { scroll: false });
+      // From its beginning — but where that is in sight, nothing moves.
+      const view = page.getBoundingClientRect();
+      const at = heading?.getBoundingClientRect();
+      if (at && (at.top < view.top || at.bottom > view.top + view.height / 2)) reveal(byFocusKey('kind-back'), { block: 'start' });
+    }
+
+    /** Back to the complete view, on the compartment that was open. */
+    function closeKind() {
+      const id = openKind;
+      closeMenu();
+      openKind = null;
+      render();
+      focusOn(byFocusKey(`kind:${id}`));
+    }
+
+    /** The complete view and, once one is open, the kind beside it. */
+    function renderBody() {
+      const kind = model.kinds.find((candidate) => candidate.id === openKind) || null;
+      if (!kind) openKind = null;
+      const body = el('div', `ws-body${kind ? ' ws-body--open' : ''}`);
+      body.append(renderKinds({ kinds: model.kinds, open: openKind, icon, onOpen: openFromCell, onRow: showRow, focus: focusOn }));
+      if (kind) body.append(renderKind(kind));
+      else body.append(el('p', 'ws-body__hint', t(model.differs ? 'workspacePage.kinds.differs' : 'workspacePage.kinds.same')));
+      return body;
+    }
+
+    /** One kind, opened: what it is for, then its lists. */
+    function renderKind(kind) {
+      if (placesRoot !== model.fullPath) {
+        places = createPlaces();
+        placesRoot = model.fullPath;
+      }
+      const node = el('section', 'ws-kind');
+      node.dataset.kind = kind.id;
+      node.setAttribute('aria-labelledby', 'ws-kind-heading');
+      const back = el('button', 'ws-kind__back');
+      back.type = 'button';
+      back.dataset.focusKey = 'kind-back';
+      back.append(icon('back', 14), el('span', '', t('workspacePage.kinds.back')));
+      back.addEventListener('click', closeKind);
+
+      const head = el('header', 'ws-kind__head');
+      const words = el('div', 'ws-kind__words');
+      const heading = el('h3', 'ws-kind__name', kind.name);
+      heading.id = 'ws-kind-heading';
+      heading.tabIndex = -1;
+      heading.dataset.focusKey = 'kind-heading';
+      words.append(heading, el('span', 'ws-kind__sub', kind.sub), ...kindMarkNodes(kind.marks));
+      head.append(kindPicture(kind, { size: 44 }), words);
+      // The *Add …* of a kind's only list stands beside the kind's name.
+      const [only] = kind.sections;
+      const addInHead = kind.sections.length === 1 && !only.label && Boolean(only.add);
+      if (addInHead) head.append(renderAdd(only.add));
+      node.append(back, head, el('p', 'ws-kind__about', kind.about));
+      if (kind.failed) node.append(el('p', 'ws-kind__failed', t('workspacePage.kind.failed')));
+
+      const symbols = new Set(kind.sections.flatMap((section) => section.rows.map((entry) => entry.symbol || entry.icon)));
+      const arranged = kind.sections.map((section) => ({ section, ...arrangeSection(section, places) }));
+      const jumps = renderPartJumps(kind, arranged);
+      if (jumps) node.append(jumps);
+      const empty = arranged.every(({ section }) => section.rows.length === 0 && !section.empty && !section.add);
+      if (empty && !kind.failed) node.append(el('p', 'ws-group__empty', t('workspacePage.kind.empty')));
+      for (const entry of arranged) node.append(renderSection(entry, { symbols: symbols.size > 1, addInHead }));
+      return node;
+    }
+
+    /** What a long kind is divided into: its lists, or the parts of its only one. */
+    function partsOf(arranged) {
+      if (arranged.length > 1) {
+        return arranged.filter(({ section }) => section.label && section.rows.length > 0)
+          .map(({ section }) => ({ id: `ws-group-${section.id}`, label: section.label, count: section.rows.length }));
+      }
+      return arranged.flatMap(({ section, divided, parts }) => (divided ? parts.filter((part) => part.id).map((part) => ({
+        id: `ws-part-${section.id}-${part.id}`, label: t(`workspaceKind.part.${part.id}`), count: part.rows.length,
+      })) : []));
+    }
+
+    /** A chip per part, for a kind that is longer than a glance. */
+    function renderPartJumps(kind, arranged) {
+      const parts = partsOf(arranged);
+      const rows = arranged.reduce((sum, { section }) => sum + section.rows.length, 0);
+      if (parts.length < 2 || rows < JUMPS_FROM_ROWS) return null;
       const nav = el('nav', 'ws-jumps');
-      nav.setAttribute('aria-label', t('workspacePage.areas.label'));
-      for (const area of areas) {
+      nav.setAttribute('aria-label', t('workspacePage.kinds.jumps', { name: kind.name }));
+      for (const part of parts) {
         const chip = el('button', 'ws-jump');
         chip.type = 'button';
-        chip.dataset.focusKey = `jump:${area.id}`;
-        chip.dataset.area = area.id;
-        chip.classList.toggle('ws-jump--open', expanded.has(area.id));
-        chip.append(el('span', '', area.title));
-        if (area.id !== 'mode') {
-          // The name is what the chip shows plus the noun for the count —
-          // "Tools 7 entries" — so that it starts with the visible words
-          // (WCAG 2.5.3, label in name).
-          chip.append(
-            el('span', 'ws-jump__count', String(area.count)),
-            el('span', 'sr-only', ` ${tPlural('workspacePage.jump.unit', area.count)}`),
-          );
-        }
+        chip.dataset.focusKey = `jump:${part.id}`;
+        chip.dataset.part = part.id;
+        chip.append(el('span', '', part.label), el('span', 'ws-jump__count', String(part.count)));
         chip.addEventListener('click', () => {
-          expanded.add(area.id);
-          render();
-          const toggle = page.querySelector(`[data-focus-key="area:${area.id}"]`);
-          focusOn(toggle, { scroll: false });
-          reveal(toggle?.closest('.ws-area'), { block: 'start', smooth: true });
+          const target = document.getElementById(part.id);
+          focusOn(target, { scroll: false });
+          reveal(target, { block: 'start', smooth: true });
         });
         nav.append(chip);
       }
       return nav;
     }
 
-    function renderArea(area) {
-      const open = expanded.has(area.id);
-      const section = el('section', 'ws-area');
-      section.dataset.area = area.id;
-      const bodyId = `ws-area-${area.id}-body`;
-      const heading = el('h3', 'ws-area__heading');
-      const toggle = el('button', 'ws-area__toggle');
-      toggle.type = 'button';
-      toggle.dataset.focusKey = `area:${area.id}`;
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      toggle.setAttribute('aria-controls', bodyId);
-      const chevron = icon('chevron', 14);
-      chevron.classList.add('ws-area__chevron');
-      const title = el('span', 'ws-area__title', area.title);
-      const summary = el('span', 'ws-area__summary', area.summary);
-      toggle.append(chevron, icon(AREA_ICONS[area.id], 16), title, summary);
-      toggle.addEventListener('click', () => {
-        if (expanded.has(area.id)) expanded.delete(area.id);
-        else expanded.add(area.id);
-        render();
-      });
-      heading.append(toggle);
-      section.append(heading);
-
-      const body = el('div', 'ws-area__body');
-      body.id = bodyId;
-      body.hidden = !open;
-      const rows = area.groups.reduce((sum, group) => sum + group.rows.length, 0);
-      if (rows === 0 && !area.groups.some((group) => group.add)) body.append(el('p', 'ws-area__empty', t('workspacePage.area.empty')));
-      for (const group of area.groups) body.append(...renderGroup(group));
-      if (area.failed) body.append(el('p', 'ws-area__failed', t('workspacePage.area.failed')));
-      section.append(body);
-      return section;
-    }
-
     /**
-     * A group of rows: its label, its rows — or, empty, the sentence that
-     * says so — and its *Add …* (#1560), which #1583 gives the other areas.
+     * A list: its label, its rows — or, empty, the sentence that says so —
+     * and its *Add …* (#1560, #1583) beside the label, where a long list does
+     * not push it out of sight.
      */
-    function renderGroup(group) {
-      const nodes = [];
-      const labelId = group.id ? `ws-group-${group.id}` : '';
-      if (group.label) {
-        const label = el('h4', 'ws-area__group', group.label);
-        if (labelId) label.id = labelId;
-        nodes.push(label);
+    function renderSection({ section, divided, parts }, { symbols, addInHead }) {
+      const node = el('div', 'ws-group');
+      node.dataset.group = section.id;
+      const labelId = `ws-group-${section.id}`;
+      if (section.label || (section.add && !addInHead)) {
+        const head = el('div', 'ws-group__head');
+        if (section.label) head.append(partHeading('h4', 'ws-group__label', labelId, section.label));
+        if (section.add && !addInHead) head.append(renderAdd(section.add));
+        node.append(head);
       }
-      if (group.rows.length > 0) {
-        const items = el('ul', 'ws-rows');
-        if (labelId && group.label) items.setAttribute('aria-labelledby', labelId);
-        for (const entry of group.rows) items.append(renderRow(entry));
-        nodes.push(items);
-      } else if (group.empty) {
-        nodes.push(el('p', 'ws-group__empty', group.empty));
+      if (section.add?.menu) {
+        const note = el('p', 'ws-group__note', notes.get(`${ADD_MENU}${section.add.action}`) || '');
+        note.setAttribute('role', 'status');
+        note.dataset.add = section.add.action;
+        node.append(note);
       }
-      if (group.add) {
-        const id = `${ADD_MENU}${group.add.action}`;
-        const button = el('button', 'btn-secondary btn-compact ws-group__add');
-        button.type = 'button';
-        button.dataset.focusKey = id;
-        button.dataset.add = group.add.action;
-        button.innerHTML = SVG(ICONS.plus, 14);
-        button.append(el('span', '', group.add.label));
-        const foot = el('div', 'ws-group__foot');
-        foot.append(button);
-        if (group.add.menu) {
-          // A choice first (#1583): what to switch on here, or which kind of folder.
-          button.setAttribute('aria-haspopup', 'menu');
-          button.setAttribute('aria-expanded', 'false');
-          if (busyRow === id) button.setAttribute('aria-disabled', 'true');
-          button.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (button.getAttribute('aria-disabled') === 'true') return;
-            if (menuRow === id) closeMenu();
-            else openMenu(id);
-          });
-          button.addEventListener('keydown', (e) => {
-            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-            if (button.getAttribute('aria-disabled') === 'true') return;
-            e.preventDefault();
-            openMenu(id);
-            if (e.key === 'ArrowUp') focusOn(menuItems(id).at(-1));
-          });
-          const note = el('p', 'ws-group__note', notes.get(id) || '');
-          note.setAttribute('role', 'status');
-          foot.append(note);
-        } else {
-          button.setAttribute('aria-haspopup', 'dialog');
-          button.addEventListener('click', () => onAdd(group.add));
+      if (section.rows.length === 0 && section.empty) node.append(el('p', 'ws-group__empty', section.empty));
+      for (const part of parts) {
+        let labelledBy = section.label ? labelId : 'ws-kind-heading';
+        if (divided && part.id) {
+          labelledBy = `ws-part-${section.id}-${part.id}`;
+          node.append(partHeading(section.label ? 'h5' : 'h4', 'ws-group__part', labelledBy, t(`workspaceKind.part.${part.id}`)));
         }
-        nodes.push(foot);
+        const items = el('ul', 'ws-rows');
+        items.setAttribute('aria-labelledby', labelledBy);
+        for (const entry of part.rows) items.append(renderRow(entry, { symbol: symbols }));
+        node.append(items);
       }
-      return nodes;
+      return node;
     }
 
-    function renderRow(entry) {
+    /** A heading a chip can jump to. */
+    function partHeading(tag, className, id, label) {
+      const heading = el(tag, className, label);
+      heading.id = id;
+      heading.tabIndex = -1;
+      return heading;
+    }
+
+    /** The *Add …* of a list, with the place its menu opens in. */
+    function renderAdd(add) {
+      const id = `${ADD_MENU}${add.action}`;
+      const button = el('button', 'btn-secondary btn-compact ws-group__add');
+      button.type = 'button';
+      button.dataset.focusKey = id;
+      button.dataset.add = add.action;
+      button.innerHTML = SVG(ICONS[add.link ? 'open' : 'plus'], 14);
+      button.append(el('span', '', add.label));
+      const holder = el('div', 'ws-group__adder');
+      holder.append(button);
+      if (add.menu) {
+        // A choice first (#1583): what to switch on here, or which kind of folder.
+        button.setAttribute('aria-haspopup', 'menu');
+        button.setAttribute('aria-expanded', 'false');
+        if (busyRow === id) button.setAttribute('aria-disabled', 'true');
+        button.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (button.getAttribute('aria-disabled') === 'true') return;
+          if (menuRow === id) closeMenu();
+          else openMenu(id);
+        });
+        button.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          if (button.getAttribute('aria-disabled') === 'true') return;
+          e.preventDefault();
+          openMenu(id);
+          if (e.key === 'ArrowUp') focusOn(menuItems(id).at(-1));
+        });
+      } else {
+        if (add.link) button.title = add.link.label;
+        else button.setAttribute('aria-haspopup', 'dialog');
+        button.addEventListener('click', () => onAdd(add));
+      }
+      return holder;
+    }
+
+    function renderRow(entry, { symbol = false } = {}) {
       const item = el('li', 'ws-row');
       item.dataset.row = entry.id;
       item.dataset.state = entry.state.kind;
-      const lead = icon(entry.icon, 16);
-      lead.classList.add('ws-row__icon');
+      if (symbol) {
+        // Its own sign, so that a program, a host and a variable are told apart at a glance.
+        const lead = el('span', 'ws-row__icon ws-thing');
+        // In the accent only what is different here, as in the complete view.
+        lead.dataset.look = entry.differs && entry.scope !== 'offHere' ? 'own' : 'base';
+        lead.append((entry.symbol && furnishingSymbol(entry.symbol, { size: ROW_SYMBOL_PX })) || icon(entry.icon, 16));
+        item.append(lead);
+      }
       const main = el('span', 'ws-row__main');
       const name = el(entry.code ? 'code' : 'span', 'ws-row__name', entry.name);
       name.title = entry.name;
@@ -1317,7 +1394,7 @@ export function createWorkspacePage({
         description.title = entry.descriptionTitle || entry.description;
         main.append(description);
       }
-      item.append(lead, main);
+      item.append(main);
 
       const scope = el('span', 'ws-scope');
       if (entry.scope) {
@@ -1329,12 +1406,12 @@ export function createWorkspacePage({
         scope.title = t(`${chip.key}.title`);
       }
       const meta = el('span', 'ws-row__meta');
-      meta.append(scope);
 
       const badge = workspaceStateBadge(entry.state.kind, entry.state.text);
       // A value — a mode, a model — can be longer than its column.
       if (entry.state.kind === 'value') badge.title = entry.state.text;
-      meta.append(badge);
+      // What it does here first, then whether that is different from everywhere.
+      meta.append(badge, scope);
       item.append(meta);
 
       const actions = el('span', 'ws-row__actions');

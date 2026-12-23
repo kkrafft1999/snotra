@@ -16,7 +16,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForEncryptionKey, openWorkspacePage } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForEncryptionKey, openWorkspaceKind, openWorkspacePage } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 /** Sets the theme as ThemeManager.js does and ends its colour transitions (#1118). */
@@ -58,15 +58,12 @@ test('the workspace page: a workspace is opened to the phone through the system 
   await answer(1);
   await poll(async () => (await page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length)) > 0, { what: 'the open folder', timeoutMs: 30000 });
 
-  // The workspace page, its working mode unfolded.
+  // The workspace page, its settings opened.
   const openPage = async () => {
     await openWorkspacePage(page);
     await poll(() => page.evaluate(() => !document.getElementById('modal-workspace').classList.contains('hidden')
-      && Boolean(document.querySelector('#modal-workspace .ws-area[data-area="mode"]'))), { what: 'the workspace page', timeoutMs: 30000 });
-    await page.evaluate(() => {
-      const toggle = document.querySelector('#modal-workspace .ws-area[data-area="mode"] h3 > button.ws-area__toggle');
-      if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
-    });
+      && Boolean(document.querySelector('#modal-workspace .ws-cell[data-kind="settings"]'))), { what: 'the workspace page', timeoutMs: 30000 });
+    await openWorkspaceKind(page, 'settings');
   };
   await openPage();
   assert.equal(await phoneRow(), null, 'no phone row without developer mode or a paired phone');

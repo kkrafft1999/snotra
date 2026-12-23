@@ -5,6 +5,8 @@ import { settingsMenuPath } from './settings-pages.js';
 import { describeConnection } from './mcp-connection-view.js';
 import { programLabel, tildePath } from './program-allowance-view.js';
 import { describeRule, toolModeOptions } from './tool-approval-view.js';
+import { describeCell, describeSettingsCell } from './workspace-kind-view.js';
+import { kindMarks, kindName, kindSub, toolName } from './workspace-kind-words.js';
 
 const {
   CONFIG_SKILL_STATES,
@@ -14,14 +16,19 @@ const {
   PROGRAM_FILE_STATES,
   SKILL_SOURCES,
   TOOL_OFFER_REASONS,
+  TOOL_PERMISSION_MODES,
   TOOL_PERMISSION_MODE_LABEL_KEYS,
   TOOL_SETUPS,
   TOOL_EXECUTION_KINDS,
+  WORKSPACE_KINDS,
+  WORKSPACE_KIND_COLUMNS,
   WORKSPACE_SCOPE_CHOICES,
   WORKSPACE_SCOPE_KINDS,
   WORKSPACE_SETTING_KEYS,
+  furnishingKindOfTool,
   programName,
   toolSettingsPlace,
+  workspaceKindOf,
 } = contracts;
 
 /**
@@ -29,7 +36,7 @@ const {
  * nothing on the page is stored anywhere of its own. Kept apart from the DOM
  * so that wording, scope and state can be tested without it.
  *
- * Every row says where it applies: *Everywhere* (`everywhere`) for what
+ * Every row says where it applies: *As everywhere* (`everywhere`) for what
  * holds in every workspace, *Only here* (`here`) for what belongs to this
  * one, and *Off here* (`offHere`) for a base-kit item this workspace leaves
  * out (#1581). What is keyed by the folder — the sandbox, hosts, programs
@@ -37,32 +44,33 @@ const {
  * skills, rules, memory and `AGENTS.md` — is *Only here*; tools, MCP servers
  * and the user's skills say what main reports for them.
  *
+ * It is sorted by the kinds of the contract (`WORKSPACE_KINDS`, #1681): what
+ * goes along with every message, what is fetched on demand, and the settings.
+ * A row is plain data — its kind, a name, a description, a state and a menu —
+ * so that a search over everything can be built from the same rows.
+ *
  * `sources` holds what main answered, one entry per question; a question
- * that failed is `null`, and the area it feeds says that part could not be
+ * that failed is `null`, and the kind it feeds says that part could not be
  * read instead of claiming it is empty.
  */
 
-/** The five areas, in the order of the concept (decision 1). */
-export const WORKSPACE_AREAS = Object.freeze(['data', 'tools', 'knowledge', 'connections', 'mode']);
+/** The groups the many tools that work on files are summed up in. */
+export const FILE_TOOL_GROUPS = [CONFIG_TOOL_GROUPS.READ, CONFIG_TOOL_GROUPS.WRITE, CONFIG_TOOL_GROUPS.OTHER];
 
-/** The built-in groups, in the order of the chat's indicator. */
-export const BUILT_IN_GROUPS = [
-  CONFIG_TOOL_GROUPS.READ,
-  CONFIG_TOOL_GROUPS.WRITE,
-  CONFIG_TOOL_GROUPS.EXEC,
-  CONFIG_TOOL_GROUPS.WEB,
-  CONFIG_TOOL_GROUPS.IMAGE,
-  CONFIG_TOOL_GROUPS.OTHER,
-];
+/** The name of a group of file tools; "Other" alone says too little among the files. */
+export function fileGroupName(group) {
+  return t(group === CONFIG_TOOL_GROUPS.OTHER ? 'workspaceKind.files.other' : `chat.config.group.${group}`);
+}
 
-export const GROUP_ICONS = {
-  [CONFIG_TOOL_GROUPS.READ]: 'search',
-  [CONFIG_TOOL_GROUPS.WRITE]: 'file',
-  [CONFIG_TOOL_GROUPS.EXEC]: 'term',
-  [CONFIG_TOOL_GROUPS.WEB]: 'globe',
-  [CONFIG_TOOL_GROUPS.IMAGE]: 'image',
-  [CONFIG_TOOL_GROUPS.OTHER]: 'wrench',
-};
+/** The group a file tool is shown in. */
+export function fileGroupOf(tool) {
+  return FILE_TOOL_GROUPS.includes(tool.group) ? tool.group : CONFIG_TOOL_GROUPS.OTHER;
+}
+
+/** The kind a built-in tool belongs to; one that reaches other folders' chats says so itself (#1569). */
+export function kindOfTool(tool) {
+  return workspaceKindOf(tool.otherWorkspaces === true ? 'chats' : furnishingKindOfTool(tool.name));
+}
 
 /** Setups a key solves, and setups an installation solves. */
 const KEY_SETUPS = new Set([TOOL_SETUPS.WEB_SEARCH, TOOL_SETUPS.IMAGE_GENERATION]);
@@ -77,8 +85,8 @@ const PLACES = Object.freeze({
   sandbox: { panel: 'sandbox', focus: 'sandbox' },
   programs: { panel: 'sandbox', focus: 'programs' },
   python: { panel: 'tools', target: 'heading-python' },
-  // Keys and the interpreter: where a tool that is not set up gets set up.
-  setup: { panel: 'tools' },
+  webSearch: { panel: 'tools', target: 'heading-web-search' },
+  images: { panel: 'tools', target: 'heading-image-generation' },
   mcp: { panel: 'tools', target: 'heading-mcp-servers' },
   skills: { panel: 'memory', target: 'knowledge-section-skills' },
   rules: { panel: 'memory', target: 'knowledge-section-rules' },
@@ -328,11 +336,22 @@ function state(kind, text) {
 const ON = () => state('on', t('workspacePage.state.on'));
 const OFF = () => state('off', t('workspacePage.state.off'));
 
-function row({ id, icon, name, code = false, description = '', scope = null, status, place = null, menu = null }) {
-  return { id, icon, name, code, description, scope, state: status, link: linkTo(place, name), menu };
+/**
+ * One row. `symbol` is the furnishing symbol of the thing, `icon` a plain sign
+ * where there is none. `differs` says that this workspace has it to itself or
+ * leaves it out; a row whose chip alone does not tell says it.
+ */
+function row({ id, symbol = null, icon = null, name, code = false, description = '', scope = null, status, place = null, menu = null, differs }) {
+  const own = scope === 'offHere' || (scope === 'here' && status.kind !== 'off');
+  return {
+    id, symbol, icon, name, code, description, scope, state: status, link: linkTo(place, name), menu, differs: differs ?? own,
+  };
 }
 
-// ── Data ────────────────────────────────────────────────────────────────
+/** What a workspace has a value of its own for: *Only here* once it is not the one every workspace starts with. */
+const ownScope = (differs) => (differs ? 'here' : 'everywhere');
+
+// ── Files ───────────────────────────────────────────────────────────────
 
 function folderRows(folders, scope, idPrefix, homeDir) {
   return list(folders)
@@ -340,7 +359,7 @@ function folderRows(folders, scope, idPrefix, homeDir) {
     .map((folder) => ({
       ...row({
         id: `${idPrefix}:${folder.path}`,
-        icon: folder.file ? 'file' : 'folder',
+        symbol: folder.file ? 'files' : 'folder',
         name: tildePath(folder.path, homeDir),
         code: true,
         description: t(folder.file ? 'workspacePage.data.file' : 'workspacePage.data.folder'),
@@ -364,49 +383,37 @@ function folderAddMenu() {
   ];
 }
 
-function describeData({ root, homeDir, workspace, overview }) {
-  const rows = [
-    row({
+function describeFiles({ root, homeDir, workspace, overview, config }) {
+  const folder = {
+    ...row({
       id: 'folder',
-      icon: 'folder',
+      symbol: 'folder',
       name: tildePath(root, homeDir),
       code: true,
       description: t('workspacePage.data.root'),
-      scope: 'here',
       status: state('on', t('workspacePage.state.readWrite')),
     }),
+    pinned: true,
+  };
+  const outside = [
+    ...folderRows(workspace?.readFolders, 'here', 'read-here', homeDir),
+    ...folderRows(overview?.global?.readFolders, 'everywhere', 'read-all', homeDir),
   ];
-  const own = folderRows(workspace?.readFolders, 'here', 'read-here', homeDir);
-  const all = folderRows(overview?.global?.readFolders, 'everywhere', 'read-all', homeDir);
-  const outside = [...own, ...all];
-  const writes = [...list(workspace?.readFolders), ...list(overview?.global?.readFolders)].filter((f) => f?.write).length;
-  const reads = outside.length - writes;
-  const parts = [t('workspacePage.data.summary.folder')];
-  if (reads > 0) parts.push(tPlural('workspacePage.data.summary.reads', reads));
-  if (writes > 0) parts.push(tPlural('workspacePage.data.summary.writes', writes));
-  const groups = [{ label: null, rows }];
+  const sections = [{ id: 'this-folder', fixed: true, label: t('workspacePage.group.thisFolder'), rows: [folder, ...fileToolRows(config)] }];
   // Shown empty as well, once the grants could be read: it is where a folder is added (#1583).
   if (overview) {
-    groups.push({
+    sections.push({
       id: 'outside',
       label: t('workspacePage.group.outside'),
       rows: outside,
       empty: t('workspacePage.data.outside.empty'),
       add: { action: ADD_ACTIONS.FOLDER, label: t('workspacePage.data.add'), menu: folderAddMenu() },
     });
-  } else if (outside.length) {
-    groups.push({ label: t('workspacePage.group.outside'), rows: outside });
   }
-  return {
-    id: 'data',
-    count: rows.length + outside.length,
-    summary: parts.join(' · '),
-    groups,
-    failed: !overview,
-  };
+  return { sections, failed: !overview || !config };
 }
 
-// ── Tools ───────────────────────────────────────────────────────────────
+// ── Built-in tools ──────────────────────────────────────────────────────
 
 function groupStatus(tools) {
   const on = tools.filter((tool) => tool.on).length;
@@ -418,30 +425,82 @@ function groupStatus(tools) {
   return { status: OFF(), missing: unset || null };
 }
 
-function builtInRows(config) {
-  const tools = list(config?.tools).filter((tool) => tool && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer);
-  const byGroup = new Map();
-  for (const tool of tools) {
-    const group = BUILT_IN_GROUPS.includes(tool.group) ? tool.group : CONFIG_TOOL_GROUPS.OTHER;
-    if (!byGroup.has(group)) byGroup.set(group, []);
-    byGroup.get(group).push(tool);
-  }
-  return BUILT_IN_GROUPS.filter((group) => byGroup.has(group)).map((group) => {
-    const members = byGroup.get(group);
-    const { status, missing } = groupStatus(members);
-    const name = t(`chat.config.group.${group}`);
-    return row({
-      id: `tools:${group}`,
-      icon: GROUP_ICONS[group],
-      name,
-      description: members.map((tool) => tool.name).join(', '),
-      scope: groupChip(members),
-      status,
-      place: (missing && toolSettingsPlace(missing)) || PLACES.autonomy,
-      menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, members),
+/** The built-in tools of one kind, as main reports them. */
+function toolsOf(config, kind) {
+  return list(config?.tools).filter((tool) => tool && typeof tool.name === 'string'
+    && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer && kindOfTool(tool) === kind);
+}
+
+/** The many tools that work on files, a row per group. */
+function fileToolRows(config) {
+  const tools = toolsOf(config, 'files');
+  return FILE_TOOL_GROUPS.map((group) => [group, tools.filter((tool) => fileGroupOf(tool) === group)])
+    .filter(([, members]) => members.length > 0)
+    .map(([group, members]) => {
+      const { status, missing } = groupStatus(members);
+      return {
+        ...row({
+          id: `tools:${group}`,
+          symbol: 'files',
+          name: fileGroupName(group),
+          description: members.map((tool) => tool.name).join(', '),
+          scope: groupChip(members),
+          status,
+          place: (missing && toolSettingsPlace(missing)) || PLACES.autonomy,
+          menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, members),
+        }),
+        tool: true,
+      };
     });
+}
+
+/** Built-in tools in the order of the contract: commands before Python. */
+export function inKindOrder(tools) {
+  const symbols = WORKSPACE_KINDS.flatMap((kind) => kind.symbols);
+  const at = (tool) => symbols.indexOf(furnishingKindOfTool(tool.name));
+  return [...tools].sort((a, b) => at(a) - at(b));
+}
+
+/** The tools of any other kind: few, so each has a row of its own. */
+function toolRows(config, kind) {
+  return inKindOrder(toolsOf(config, kind)).map((tool) => {
+    if (tool.otherWorkspaces === true) return readChatsRow(tool);
+    const { status, missing } = groupStatus([tool]);
+    const name = toolName(tool.name);
+    return {
+      ...row({
+        id: `tool:${tool.name}`,
+        symbol: furnishingKindOfTool(tool.name),
+        name: name || tool.name,
+        code: !name,
+        description: name ? tool.name : '',
+        scope: chipOf(tool.scope),
+        status,
+        place: (missing && toolSettingsPlace(missing)) || PLACES.autonomy,
+        menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
+      }),
+      descriptionCode: true,
+      tool: true,
+      // Waiting for its key: to be set up, not broken.
+      unset: status.kind === 'attention',
+    };
   });
 }
+
+/** *Set up…*: the way to where these tools get their key, their model or their interpreter. */
+function setUp(place, name) {
+  return { action: ADD_ACTIONS.SET_UP, label: t('workspacePage.tools.setUp'), link: linkTo(place, name) };
+}
+
+/** *Web* and *Images*: a few tools and where they are set up. */
+function describeToolKind(kind, place) {
+  return ({ config }) => ({
+    sections: [{ id: kind, fixed: true, rows: toolRows(config, kind), add: config ? setUp(place, kindName(kind)) : null }],
+    failed: !config,
+  });
+}
+
+// ── MCP servers ─────────────────────────────────────────────────────────
 
 function mcpRows(catalog, config = null) {
   const connections = list(catalog?.connections);
@@ -473,7 +532,7 @@ function mcpRows(catalog, config = null) {
     return {
       ...row({
         id: `mcp:${server.id}`,
-        icon: 'plug',
+        symbol: 'mcp',
         name,
         description,
         scope,
@@ -485,6 +544,29 @@ function mcpRows(catalog, config = null) {
     };
   });
 }
+
+function describeMcp({ catalog, config }) {
+  const servers = mcpRows(catalog, config);
+  return {
+    sections: [{
+      id: 'mcp',
+      rows: servers,
+      empty: t('workspacePage.mcp.empty'),
+      add: catalog ? {
+        action: ADD_ACTIONS.MCP,
+        label: t('workspacePage.mcp.add'),
+        menu: addMenuOf(servers, {
+          label: t('workspacePage.mcp.add.setup'),
+          description: t('workspacePage.mcp.add.setupDesc'),
+          link: linkTo(PLACES.mcp, kindName('mcp')),
+        }),
+      } : null,
+    }],
+    failed: !catalog,
+  };
+}
+
+// ── Commands ────────────────────────────────────────────────────────────
 
 /** The file a program allowance needs, and what kind of file it has to be. */
 function programChecks(allowance) {
@@ -536,7 +618,7 @@ function programRows(workspace, overview, files, homeDir) {
     return {
       ...row({
         id: `program-${scope}:${allowance.path}`,
-        icon: 'term',
+        symbol: 'program',
         name,
         code: true,
         description: programDescription(allowance),
@@ -607,21 +689,22 @@ function pythonRow(python, config = null, homeDir = '') {
   if (python.found) description = [command, python.version].filter(Boolean).join(' · ');
   else if (own) description = t('workspacePage.python.startFailed', { path: own });
   else description = t('workspacePage.python.notFound');
-  // On here by the global switch and this workspace's scope (#1581).
+  // On here by the global switch and this workspace's scope (#1581), which
+  // the tool's own row says and changes.
   const tool = list(config?.tools).find((entry) => entry?.execution === TOOL_EXECUTION_KINDS.PYTHON) || null;
   const on = tool ? tool.on === true : python.enabled === true;
   let status;
-  if (!python.found) status = state('attention', t('workspacePage.state.notFound'));
+  if (!python.found) status = state(on || own ? 'attention' : 'neutral', t('workspacePage.state.notFound'));
   else status = on ? state('on', t('workspacePage.state.ready')) : OFF();
-  // Left out here wins; an interpreter of its own makes the row this workspace's.
-  const toolChip = chipOf(tool?.scope);
+  // An interpreter of its own makes the row this workspace's.
   return {
     ...row({
       id: 'python',
-      icon: 'term',
+      symbol: 'python',
       name: t('workspacePage.python.name'),
       description,
-      scope: toolChip === 'offHere' ? 'offHere' : own ? 'here' : toolChip,
+      scope: ownScope(!!own),
+      differs: !!own,
       status,
       place: PLACES.python,
       menu: interpreterMenuOf(view),
@@ -634,11 +717,11 @@ function pythonRow(python, config = null, homeDir = '') {
 /** The kind of a row menu that edits or removes one of this workspace's environment variables (#1560). */
 export const ENVIRONMENT_MENU_KIND = 'environment';
 
-/** What a group's *Add …* opens (#1560; #1583 adds the other areas'). */
+/** What a list's *Add …* or *Set up…* opens (#1560, #1583, #1681). */
 export const ADD_ACTIONS = Object.freeze({
   ENVIRONMENT: 'environment',
   FOLDER: 'folder',
-  TOOL: 'tool',
+  SET_UP: 'set-up',
   MCP: 'mcp',
   PROGRAM: 'program',
   SKILL: 'skill',
@@ -669,7 +752,6 @@ export function addMenuOf(rows, setup) {
       names: on.names,
       scope: on.choice,
       row: entry.id,
-      icon: entry.icon || null,
       label: entry.name,
       labelCode: entry.code === true,
       description: on.description,
@@ -726,7 +808,7 @@ function environmentRows(workspace, overview) {
     return {
       ...row({
         id: `env-here:${entry.name}`,
-        icon: 'variable',
+        symbol: 'env',
         name: entry.name,
         code: true,
         description: entry.value,
@@ -744,7 +826,7 @@ function environmentRows(workspace, overview) {
     return {
       ...row({
         id: `env-everywhere:${entry.name}`,
-        icon: 'variable',
+        symbol: 'env',
         name: entry.name,
         code: true,
         description: entry.value,
@@ -764,84 +846,68 @@ function hasSandbox(overview) {
   return overview?.platformCapabilities?.executionSandbox !== false && overview?.sandbox?.status !== 'unavailable';
 }
 
-function describeTools({ config, catalog, python, workspace, overview, files, homeDir }) {
-  const builtIn = builtInRows(config);
+function hostRows(hosts, scope) {
+  return list(hosts).filter((host) => typeof host === 'string' && host).map((host) => row({
+    id: `host-${scope}:${host}`,
+    symbol: 'host',
+    name: host,
+    code: true,
+    description: t(scope === 'here' ? 'workspacePage.hosts.here' : 'workspacePage.hosts.everywhere'),
+    scope,
+    status: state('on', t('workspacePage.state.open')),
+    // A host of this workspace is changed here (#1583); one for every workspace in the settings.
+    place: scope === 'here' ? null : PLACES.security,
+    menu: scope === 'here' ? { kind: GRANT_KINDS.HOST, items: grantItems(GRANT_KINDS.HOST, host, 'workspacePage.menu.remove.host') } : null,
+  }));
+}
+
+/** The tools that run commands, and what the user let them reach: programs, hosts, variables. */
+function describeCommands({ config, python, workspace, overview, files, homeDir }) {
   const py = pythonRow(python, config, homeDir);
-  const servers = mcpRows(catalog, config);
   const programs = programRows(workspace, overview, files, homeDir);
-  // The variables can be read only from the security overview.
-  const environment = overview ? environmentRows(workspace, overview) : [];
-  const builtInOn = list(config?.tools).filter((tool) => tool?.on && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer).length;
-  const parts = [tPlural('workspacePage.tools.summary.builtIn', builtInOn)];
-  if (servers.length) parts.push(tPlural('workspacePage.tools.summary.mcp', servers.length));
-  if (programs.length) parts.push(tPlural('workspacePage.tools.summary.programs', programs.length));
-  if (environment.length) parts.push(tPlural('workspacePage.tools.summary.environment', environment.length));
-  const groups = [];
-  const builtInGroup = [...builtIn, ...(py ? [py] : [])];
-  if (builtInGroup.length) {
-    // What is off here can be added; tools without a key are set up in the settings (#1583).
-    const menu = addMenuOf(builtIn, {
-      label: t('workspacePage.tools.add.setup'),
-      description: t('workspacePage.tools.add.setupDesc'),
-      link: linkTo(PLACES.setup, t('workspacePage.group.builtIn')),
-    });
-    groups.push({
-      id: 'built-in',
-      label: t('workspacePage.group.builtIn'),
-      rows: builtInGroup,
-      add: { action: ADD_ACTIONS.TOOL, label: t('workspacePage.tools.add'), menu },
-    });
-  }
-  if (catalog) {
-    groups.push({
-      id: 'mcp',
-      label: t('workspacePage.group.mcp'),
-      rows: servers,
-      empty: t('workspacePage.mcp.empty'),
-      add: {
-        action: ADD_ACTIONS.MCP,
-        label: t('workspacePage.mcp.add'),
-        menu: addMenuOf(servers, {
-          label: t('workspacePage.mcp.add.setup'),
-          description: t('workspacePage.mcp.add.setupDesc'),
-          link: linkTo(PLACES.mcp, t('workspacePage.group.mcp')),
-        }),
-      },
-    });
-  } else if (servers.length) {
-    groups.push({ label: t('workspacePage.group.mcp'), rows: servers });
-  }
-  if (overview && hasSandbox(overview)) {
-    groups.push({
+  const hosts = [...hostRows(workspace?.hosts, 'here'), ...hostRows(overview?.global?.hosts, 'everywhere')];
+  // Without a sandbox there is nothing to give more room to: nothing to add then.
+  const sandboxed = overview && hasSandbox(overview);
+  const sections = [{
+    id: 'built-in',
+    label: t('workspacePage.group.builtIn'),
+    fixed: true,
+    rows: [...toolRows(config, 'shell'), ...(py ? [py] : [])],
+    add: setUp(PLACES.python, t('workspacePage.python.name')),
+  }];
+  if (sandboxed || programs.length) {
+    sections.push({
       id: 'programs',
       label: t('toolSecurity.programs'),
       rows: programs,
       empty: t('workspacePage.program.empty'),
-      add: { action: ADD_ACTIONS.PROGRAM, label: t('workspacePage.program.add') },
+      add: sandboxed ? { action: ADD_ACTIONS.PROGRAM, label: t('workspacePage.program.add') } : null,
     });
-  } else if (programs.length) {
-    groups.push({ label: t('toolSecurity.programs'), rows: programs });
   }
-  // Shown empty as well: it is where a variable is added (#1560).
+  if (sandboxed || hosts.length) {
+    sections.push({
+      id: 'hosts',
+      label: t('workspacePage.group.hosts'),
+      rows: hosts,
+      empty: t('workspacePage.hosts.empty'),
+      add: sandboxed ? { action: ADD_ACTIONS.HOST, label: t('workspacePage.hosts.add') } : null,
+    });
+  }
+  // The variables can be read only from the security overview; shown empty
+  // as well, since it is where one is added (#1560).
   if (overview) {
-    groups.push({
+    sections.push({
       id: 'environment',
       label: t('workspacePage.group.environment'),
-      rows: environment,
+      rows: environmentRows(workspace, overview),
       empty: t('workspacePage.env.empty'),
       add: { action: ADD_ACTIONS.ENVIRONMENT, label: t('workspacePage.env.add') },
     });
   }
-  return {
-    id: 'tools',
-    count: builtInGroup.length + servers.length + programs.length + environment.length,
-    summary: parts.join(' · '),
-    groups,
-    failed: !config || !catalog || !overview,
-  };
+  return { sections, failed: !config || !overview };
 }
 
-// ── Knowledge ───────────────────────────────────────────────────────────
+// ── Facts, rules, procedures, AGENTS.md ─────────────────────────────────
 
 /** The menu of a skill row: where it applies, or — for one of this folder — *Make available everywhere*. */
 function skillMenuOf(skill) {
@@ -871,7 +937,7 @@ function skillRows(config) {
       else if (skill.state === CONFIG_SKILL_STATES.INVALID) status = state('attention', t('workspacePage.state.invalid'));
       return row({
         id: `skill:${skill.name}`,
-        icon: 'book',
+        symbol: 'skill',
         name: skill.name,
         code: true,
         description: typeof skill.description === 'string' ? skill.description : '',
@@ -902,34 +968,37 @@ function ruleRows(knowledge) {
     if (here) {
       // The folder's rules as a whole, switched for this workspace (#1582).
       const view = switchViewOf(level);
-      rows.push(row({
-        id: 'rules:workspace',
-        icon: 'list',
-        name: t('workspacePage.rules.folder'),
-        description: files.length
-          ? tPlural('workspacePage.rules.folderCount', files.length, { dir: level.dir || '.agents/rules/' })
-          : t('workspacePage.rules.folderNone'),
-        scope: switchChip(view, 'here'),
-        status: levelOn ? ON() : OFF(),
-        place: PLACES.rules,
-        menu: switchMenuOf(WORKSPACE_SETTING_KEYS.RULES, view),
-      }));
+      const scope = switchChip(view, null);
+      rows.push({
+        ...row({
+          id: 'rules:workspace',
+          symbol: 'rules',
+          name: t('workspacePage.rules.folder'),
+          description: files.length
+            ? tPlural('workspacePage.rules.folderCount', files.length, { dir: level.dir || '.agents/rules/' })
+            : t('workspacePage.rules.folderNone'),
+          scope,
+          status: levelOn ? ON() : OFF(),
+          place: PLACES.rules,
+          menu: switchMenuOf(WORKSPACE_SETTING_KEYS.RULES, view),
+          // Switched on only here it is what brings the files in; those are counted.
+          differs: scope === 'offHere',
+        }),
+        pinned: true,
+      });
     }
     for (const file of files) {
       const on = levelOn && file.on !== false;
-      rows.push({
-        ...row({
-          id: `rule:${level.level}:${file.name}`,
-          icon: 'list',
-          name: file.name,
-          code: true,
-          description: file.description || file.path || '',
-          scope: here ? 'here' : 'everywhere',
-          status: on ? ON() : OFF(),
-          place: PLACES.rules,
-        }),
-        ruleFile: true,
-      });
+      rows.push(row({
+        id: `rule:${level.level}:${file.name}`,
+        symbol: 'rules',
+        name: file.name,
+        code: true,
+        description: file.description || file.path || '',
+        scope: here ? 'here' : 'everywhere',
+        status: on ? ON() : OFF(),
+        place: PLACES.rules,
+      }));
     }
   }
   return rows;
@@ -945,7 +1014,7 @@ function agentsRows(knowledge) {
     const leftOut = view?.workspace === false;
     return [row({
       id: 'agents',
-      icon: 'file',
+      symbol: 'agents',
       name: 'AGENTS.md',
       code: true,
       description: t(leftOut ? 'workspacePage.agents.switchedOffHere' : 'workspacePage.agents.switchedOff'),
@@ -959,7 +1028,7 @@ function agentsRows(knowledge) {
   if (files.length === 0) {
     return [row({
       id: 'agents',
-      icon: 'file',
+      symbol: 'agents',
       name: 'AGENTS.md',
       code: true,
       description: t('workspacePage.agents.none'),
@@ -971,7 +1040,7 @@ function agentsRows(knowledge) {
   }
   return files.map((file) => row({
     id: `agents:${file.source}`,
-    icon: 'file',
+    symbol: 'agents',
     name: file.inFolder ? 'AGENTS.md' : file.path,
     code: true,
     description: t(file.inFolder ? 'workspacePage.agents.inFolder' : 'workspacePage.agents.everywhere'),
@@ -989,123 +1058,67 @@ function memoryRows(memory) {
     const entries = list(scope.entries).length;
     // The folder's memory can be set for this workspace (#1582); yours is global.
     const view = here ? switchViewOf(scope) : null;
-    return row({
-      id: `memory:${scope.scope}`,
-      icon: 'bulb',
-      name: t(here ? 'workspacePage.memory.here' : 'workspacePage.memory.everywhere'),
-      description: entries > 0 ? tPlural('workspacePage.memory.entries', entries) : t('workspacePage.memory.empty'),
-      scope: switchChip(view, here ? 'here' : 'everywhere'),
-      status: (here ? onHere(scope) : scope.enabled !== false) ? ON() : OFF(),
-      place: PLACES.memory,
-      menu: here ? switchMenuOf(WORKSPACE_SETTING_KEYS.MEMORY, view) : null,
-    });
+    const on = here ? onHere(scope) : scope.enabled !== false;
+    return {
+      ...row({
+        id: `memory:${scope.scope}`,
+        symbol: 'memory',
+        name: t(here ? 'workspacePage.memory.here' : 'workspacePage.memory.everywhere'),
+        description: entries > 0 ? tPlural('workspacePage.memory.entries', entries) : t('workspacePage.memory.empty'),
+        // An empty memory of this folder is no difference yet.
+        scope: switchChip(view, here ? (entries > 0 ? 'here' : null) : 'everywhere'),
+        status: on ? ON() : OFF(),
+        place: PLACES.memory,
+        menu: here ? switchMenuOf(WORKSPACE_SETTING_KEYS.MEMORY, view) : null,
+        ...(here && on && entries === 0 ? { differs: false } : {}),
+      }),
+      count: entries,
+    };
   });
 }
 
-function describeKnowledge({ config, knowledge, memory }) {
+function describeSkills({ config }) {
   const skills = skillRows(config);
-  const rules = ruleRows(knowledge);
-  const agents = agentsRows(knowledge);
-  const memories = memoryRows(memory);
-  const skillsOn = skills.filter((entry) => entry.state.kind === 'on').length;
-  const parts = [tPlural('workspacePage.knowledge.summary.skills', skillsOn)];
-  const ruleFiles = rules.filter((entry) => entry.ruleFile).length;
-  if (ruleFiles) parts.push(tPlural('workspacePage.knowledge.summary.rules', ruleFiles));
-  if (agents.some((entry) => entry.state.kind === 'on')) parts.push('AGENTS.md');
-  if (memories.some((entry) => entry.state.kind === 'on')) parts.push(t('workspacePage.knowledge.summary.memory'));
-  const groups = [];
-  if (config) {
-    groups.push({
+  return {
+    sections: [{
       id: 'skills',
-      label: t('workspacePage.group.skills'),
       rows: skills,
       empty: t('workspacePage.skills.empty'),
-      add: {
+      add: config ? {
         action: ADD_ACTIONS.SKILL,
         label: t('workspacePage.skills.add'),
         menu: addMenuOf(skills, {
           label: t('workspacePage.skills.add.setup'),
           description: t('workspacePage.skills.add.setupDesc'),
-          link: linkTo(PLACES.skills, t('workspacePage.group.skills')),
+          link: linkTo(PLACES.skills, kindName('skill')),
         }),
-      },
-    });
-  } else if (skills.length) {
-    groups.push({ label: t('workspacePage.group.skills'), rows: skills });
-  }
-  if (rules.length) groups.push({ label: t('workspacePage.group.rules'), rows: rules });
-  if (agents.length || memories.length) groups.push({ label: t('workspacePage.group.instructions'), rows: [...agents, ...memories] });
-  return {
-    id: 'knowledge',
-    count: skills.length + rules.length + agents.length + memories.length,
-    summary: parts.join(' · '),
-    groups,
-    failed: !config || !knowledge || !memory,
+      } : null,
+    }],
+    failed: !config,
   };
 }
 
-// ── Connections ─────────────────────────────────────────────────────────
+// ── Earlier chats ───────────────────────────────────────────────────────
 
-function hostRows(hosts, scope) {
-  return list(hosts).filter((host) => typeof host === 'string' && host).map((host) => row({
-    id: `host-${scope}:${host}`,
-    icon: 'link',
-    name: host,
-    code: true,
-    description: t(scope === 'here' ? 'workspacePage.hosts.here' : 'workspacePage.hosts.everywhere'),
-    scope,
-    status: state('on', t('workspacePage.state.open')),
-    // A host of this workspace is changed here (#1583); one for every workspace in the settings.
-    place: scope === 'here' ? null : PLACES.security,
-    menu: scope === 'here' ? { kind: GRANT_KINDS.HOST, items: grantItems(GRANT_KINDS.HOST, host, 'workspacePage.menu.remove.host') } : null,
-  }));
-}
-
-function readChatsRow(config) {
-  // The tool that reads other workspaces' chats (#1569) says so in its row.
-  const tool = list(config?.tools).find((entry) => entry?.otherWorkspaces === true);
-  if (!tool) return null;
-  return row({
-    id: 'read-chats',
-    icon: 'chat',
-    name: t('workspacePage.readChats.name'),
-    description: t(tool.on ? 'workspacePage.readChats.description' : 'workspacePage.readChats.off'),
-    scope: chipOf(tool.scope),
-    status: tool.on ? ON() : OFF(),
-    place: PLACES.autonomy,
-    // A Connection (#1582): off in the base kit, on for a workspace that has it.
-    menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
-  });
-}
-
-function describeConnections({ config, workspace, overview }) {
-  const hosts = [...hostRows(workspace?.hosts, 'here'), ...hostRows(overview?.global?.hosts, 'everywhere')];
-  const chats = readChatsRow(config);
-  const parts = [hosts.length ? tPlural('workspacePage.connections.summary.hosts', hosts.length) : t('workspacePage.connections.summary.noHosts')];
-  if (chats) parts.push(t(chats.state.kind === 'on' ? 'workspacePage.connections.summary.readsChats' : 'workspacePage.connections.summary.noChats'));
-  const groups = [];
-  if (overview && hasSandbox(overview)) {
-    groups.push({
-      id: 'hosts',
-      label: t('workspacePage.group.hosts'),
-      rows: hosts,
-      empty: t('workspacePage.hosts.empty'),
-      add: { action: ADD_ACTIONS.HOST, label: t('workspacePage.hosts.add') },
-    });
-  } else if (hosts.length) {
-    groups.push({ label: t('workspacePage.group.hosts'), rows: hosts });
-  }
-  if (chats) groups.push({ label: t('workspacePage.group.otherWorkspaces'), rows: [chats] });
+/** The tool that reads other workspaces' chats (#1569) says so in its row. */
+function readChatsRow(tool) {
   return {
-    id: 'connections',
-    count: hosts.length + (chats ? 1 : 0),
-    summary: parts.join(' · '),
-    groups,
-    failed: !config || !overview,
+    ...row({
+      id: 'read-chats',
+      symbol: 'chats',
+      name: toolName(tool.name) || tool.name,
+      description: t(tool.on ? 'workspacePage.readChats.description' : 'workspacePage.readChats.off'),
+      scope: chipOf(tool.scope),
+      status: tool.on ? ON() : OFF(),
+      place: PLACES.autonomy,
+      // Off in the base kit, on for a workspace that has it (#1582).
+      menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
+    }),
+    tool: true,
   };
 }
 
-// ── Working mode ────────────────────────────────────────────────────────
+// ── Settings ────────────────────────────────────────────────────────────
 
 function sandboxStatus(workspace, overview) {
   if (overview?.sandbox?.status === 'unavailable' || overview?.platformCapabilities?.executionSandbox === false) {
@@ -1192,7 +1205,7 @@ function modelRow(view, llm) {
   }
   return row({
     id: 'model',
-    icon: 'model',
+    symbol: 'model',
     name: t('workspacePage.mode.model'),
     description,
     scope: own ? 'here' : 'everywhere',
@@ -1251,17 +1264,18 @@ export function phoneMenuOf(releases, released) {
   return { kind: MENU_ACTIONS.PHONE, items: [{ choice: 'phone-open', action: MENU_ACTIONS.PHONE, value: true, label: t('workspacePage.phone.menu.open'), description: t('workspacePage.phone.menu.openDesc') }] };
 }
 
-function describeMode({ root, permissions, workspace, overview, releases, developer, config, llm }) {
+function describeSettings({ root, permissions, workspace, overview, releases, developer, config, llm }) {
   const rows = [];
   const mode = permissions?.workspaceMode;
   const modeKey = mode && TOOL_PERMISSION_MODE_LABEL_KEYS[mode];
   if (modeKey) {
     rows.push(row({
       id: 'mode',
-      icon: 'sliders',
+      symbol: 'mode',
       name: t('workspacePage.mode.default'),
       description: t('workspacePage.mode.defaultHint'),
-      scope: 'here',
+      // Every new folder starts in Smart.
+      scope: ownScope(mode !== TOOL_PERMISSION_MODES.SMART),
       status: state('value', t(modeKey)),
       menu: modeMenuOf(permissions),
     }));
@@ -1273,61 +1287,43 @@ function describeMode({ root, permissions, workspace, overview, releases, develo
   if (sandbox) {
     rows.push(row({
       id: 'sandbox',
-      icon: 'shield',
+      symbol: 'sandbox',
       name: t('workspacePage.mode.sandbox'),
       description: t('workspacePage.mode.sandboxHint'),
-      scope: 'here',
+      scope: ownScope(workspace?.sandboxOff === true),
       status: sandbox,
       menu: sandboxMenuOf(workspace, overview),
     }));
   }
-  let phone = null;
   const released = list(releases?.released).includes(root);
   // Phone access is shown where *Settings › Remote access* is (#1216): in
   // developer mode, with a paired phone, or for a folder already open to it.
   if (releases && releases.available !== false && (developer || releases.paired || released)) {
-    phone = row({
+    rows.push(row({
       id: 'phone',
-      icon: 'phone',
+      symbol: 'phone',
       name: t('workspacePage.mode.phone'),
       description: t(releases.paired ? 'workspacePage.mode.phoneHint' : 'workspacePage.mode.phoneUnpaired'),
-      scope: 'here',
+      scope: ownScope(released),
       status: released ? ON() : OFF(),
       // Pairing a phone stays in the settings; this workspace is opened or closed here (#1583).
       place: releases.paired || released ? null : PLACES.remote,
       menu: phoneMenuOf(releases, released),
-    });
-    rows.push(phone);
+    }));
   }
-  const parts = [];
-  if (modeKey) parts.push(t(modeKey));
-  if (model?.scope === 'here' && model.state.kind === 'value') parts.push(model.state.text);
-  if (sandbox) {
-    parts.push(t(sandbox.kind === 'on' ? 'workspacePage.mode.summary.sandboxOn'
-      : workspace?.sandboxOff ? 'workspacePage.mode.summary.sandboxOff' : 'workspacePage.mode.summary.sandboxNone'));
-  }
-  if (phone) parts.push(t(phone.state.kind === 'on' ? 'workspacePage.mode.summary.phoneOn' : 'workspacePage.mode.summary.phoneOff'));
-  const groups = rows.length ? [{ label: null, rows }] : [];
+  const sections = [{ id: 'values', fixed: true, label: null, rows }];
   // This workspace's own allowances and blocks (#1583): made and removed
   // here since Settings › Autonomy only holds the ones for every workspace.
-  const rules = permissions && root ? permissionRuleRows(permissions.workspaceRules) : [];
   if (permissions && root) {
-    groups.push({
+    sections.push({
       id: 'rules',
       label: t('workspacePage.group.permissionRules'),
-      rows: rules,
+      rows: permissionRuleRows(permissions.workspaceRules),
       empty: t('workspacePage.rules.empty'),
       add: { action: ADD_ACTIONS.RULE, label: t('workspacePage.rules.add') },
     });
-    if (rules.length > 0) parts.push(tPlural('workspacePage.mode.summary.rules', rules.length));
   }
-  return {
-    id: 'mode',
-    count: rows.length + rules.length,
-    summary: parts.join(' · '),
-    groups,
-    failed: !permissions || !overview,
-  };
+  return { sections, failed: !permissions || !overview };
 }
 
 /** One row per allowance or block of this workspace, with *Remove*. */
@@ -1364,21 +1360,44 @@ function permissionRuleRows(rules) {
  * gap leads to where it is changed: the setting, or — for what this
  * workspace holds itself (#1583) — its row on the page.
  */
-function describeGaps(areas) {
+function describeGaps(kinds) {
   const gaps = [];
-  for (const area of areas) {
-    for (const group of area.groups) {
-      for (const entry of group.rows) {
-        const way = entry.link ? { link: entry.link } : { row: { id: entry.id, area: area.id, name: entry.name } };
-        if (entry.notInstalled) {
-          gaps.push({ id: entry.id, text: t('workspacePage.missing.program', { name: entry.name }), detail: entry.path, ...way });
-        } else if (entry.failedConnection) {
-          gaps.push({ id: entry.id, text: t('workspacePage.missing.mcp', { name: entry.name }), detail: entry.description, ...way });
-        }
-      }
+  for (const entry of rowsOfKinds(kinds)) {
+    const way = entry.link ? { link: entry.link } : { row: { id: entry.id, kind: entry.kind, name: entry.name } };
+    if (entry.notInstalled) {
+      gaps.push({ id: entry.id, text: t('workspacePage.missing.program', { name: entry.name }), detail: entry.path, ...way });
+    } else if (entry.failedConnection) {
+      gaps.push({ id: entry.id, text: t('workspacePage.missing.mcp', { name: entry.name }), detail: entry.description, ...way });
     }
   }
   return gaps;
+}
+
+/** Every row of the page, in the order of its kinds; each says which kind it belongs to. */
+export function rowsOfKinds(kinds) {
+  return list(kinds).flatMap((kind) => kind.sections.flatMap((section) => section.rows));
+}
+
+/** What fills each kind; all of them, in the contract's order. */
+const DESCRIBE = Object.freeze({
+  memory: ({ memory }) => ({ sections: [{ id: 'memory', rows: memoryRows(memory), empty: t('workspacePage.memory.empty') }], failed: !memory }),
+  rules: ({ knowledge }) => ({ sections: [{ id: 'rules-files', rows: ruleRows(knowledge), empty: t('workspacePage.rules.folderNone') }], failed: !knowledge }),
+  skill: describeSkills,
+  agents: ({ knowledge }) => ({ sections: [{ id: 'agents', rows: agentsRows(knowledge) }], failed: !knowledge }),
+  files: describeFiles,
+  shell: describeCommands,
+  web: describeToolKind('web', PLACES.webSearch),
+  mcp: describeMcp,
+  image: describeToolKind('image', PLACES.images),
+  chats: ({ config }) => ({ sections: [{ id: 'chats', fixed: true, rows: toolRows(config, 'chats') }], failed: !config }),
+  settings: describeSettings,
+});
+
+/** What a kind is for, in one or two sentences above its rows. */
+function kindAbout(id, { workspace, overview }) {
+  // Commands without a sandbox run with the user's full rights; the sentence must not say otherwise.
+  const open = id === 'shell' && overview && (workspace?.sandboxOff === true || !hasSandbox(overview));
+  return t(open ? 'workspaceKind.shell.about.open' : `workspaceKind.${id}.about`);
 }
 
 /**
@@ -1406,19 +1425,28 @@ export function describeWorkspacePage(sources, { root, homeDir = '' }) {
     files: sources.files || null,
     developer: sources.developer === true,
   };
-  const areas = [
-    describeData(context),
-    describeTools(context),
-    describeKnowledge(context),
-    describeConnections(context),
-    describeMode(context),
-  ].map((area) => ({ ...area, title: t(`workspacePage.area.${area.id}`) }));
+  const kinds = WORKSPACE_KINDS.map(({ id, column, symbols }) => {
+    const { sections, failed } = DESCRIBE[id](context);
+    const kind = {
+      id,
+      column,
+      symbol: symbols[0],
+      name: kindName(id),
+      sub: kindSub(id),
+      marks: kindMarks(id, context.permissions?.workspaceMode),
+      about: kindAbout(id, context),
+      sections: sections.map((section) => ({ ...section, rows: section.rows.map((entry) => ({ ...entry, kind: id })) })),
+      failed,
+    };
+    return { ...kind, cell: column === WORKSPACE_KIND_COLUMNS.SETTINGS ? describeSettingsCell(kind) : describeCell(kind) };
+  });
   return {
     name: basenameOf(root) || root,
     path: tildePath(root, homeDir),
     fullPath: root,
-    gaps: describeGaps(areas),
-    areas,
+    gaps: describeGaps(kinds),
+    kinds,
+    differs: kinds.some((kind) => kind.cell.differs),
   };
 }
 

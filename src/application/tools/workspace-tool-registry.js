@@ -476,7 +476,7 @@ function createToolRegistry(initialDefinitions = []) {
           reason,
           setup,
           // Reaches the chats of other folders (#1569): on the workspace page
-          // it is a connection, not just another reading tool (#1579).
+          // it stands with the earlier chats, not with the file tools (#1579, #1681).
           ...(definition.approval?.warning === TOOL_APPROVAL_WARNINGS.OTHER_FOLDERS ? { otherWorkspaces: /** @type {true} */ (true) } : {}),
           // Which execution tool it is (#1581): the workspace page's Python row reads it.
           ...(definition.execution ? { execution: definition.execution } : {}),
