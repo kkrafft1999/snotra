@@ -218,16 +218,16 @@ anywhere with a command.
 | ------ | ----- | ---- | --- |
 | (a) **At the caller only**: the task card in A, the phone's view | Least: the card exists | — | Low: whoever looks at B cannot tell that someone works in it |
 | (b) **At both ends**: the card in A, and B's request chats with their origin and a filter *From outside* in B's chat list | Medium | Each end shows its half | Medium: the desktop shows nothing of a request the phone started in a workspace that is not on screen |
-| (c) **At both ends and in the switcher, with three ways to stop** | Medium, plus a mark in the switcher and on the workspace pill and an entry in the background-tasks bar | One glance shows which workspace works for which; the user stops it from wherever they are | High: the background-tasks bar (#1475) and the switcher's readiness marks (#1579) are there to extend |
+| (c) **At both ends and in the switcher, with three ways to stop** | Medium, plus a mark in the switcher and an entry in the background-tasks bar | One glance shows which workspace works for which; the user stops it from wherever they are | High: the background-tasks bar (#1475) and the switcher's readiness marks (#1579) are there to extend |
 
 **Decided 2026-12-22: (c).**
 
 - **Where it shows:** the task card in A — live steps, status, cost, *Open in
   styleguide*; the request chat in B, its question marked *from
   customer-portal* like a question from the phone (#1197), with a filter
-  *From outside* in B's chat list; the switcher and the workspace pill mark B
-  as *working for customer-portal*; the background-tasks bar lists the running
-  requests.
+  *From outside* in B's chat list; the switcher marks B as *working for
+  customer-portal*; the background-tasks bar lists the running requests. The
+  workspace pill, first named here too, left the composer with #1670.
 - **Three ways to stop:** *Stop* on the card in A; *Stop* in B's request chat;
   *Remove* on B's door list, which also stops every running request of that
   caller. Stopping A's turn stops the requests it waits for; a request in the
@@ -294,5 +294,5 @@ each build on the one before; step 4 needs only step 2, for the hint it gives.
 | ---- | ----- | ---- |
 | 1 | [#1662](https://github.com/kkrafft1999/snotra/issues/1662) | Start a turn in a chat of a workspace that is not on screen: conversation service and engine, origin `workspace`, the run bound to its folder, the window left where it is |
 | 2 | [#1663](https://github.com/kkrafft1999/snotra/issues/1663) | `ask_workspace`: the tool, the task card in A, status and changed files, the door list with its first-request card, the mode cap, cards at the caller, the local-model boundary |
-| 3 | [#1664](https://github.com/kkrafft1999/snotra/issues/1664) | See and stop: origin mark and filter in B, marks in the switcher and on the pill, the background-tasks bar, *Remove* stops |
+| 3 | [#1664](https://github.com/kkrafft1999/snotra/issues/1664) | See and stop: origin mark and filter in B, marks in the switcher, the background-tasks bar, *Remove* stops |
 | 4 | [#1665](https://github.com/kkrafft1999/snotra/issues/1665) | Closed workspaces: the setting, the file tools, outside folders and setup lists, the sandbox profiles of the other workspaces |
