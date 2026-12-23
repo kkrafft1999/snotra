@@ -1475,7 +1475,7 @@ const MOTIFS = {
       await app.evaluate(({ dialog }, folder) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] }); }, workspace);
       await openWorkspaceList(page);
       await page.click('#rooms-open-folder');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-welcome__take'))), { what: 'the welcome' });
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-welcome__enter'))), { what: 'the welcome' });
       await page.evaluate(() => document.activeElement?.blur());
       await page.mouse.move(0, 0);
       await pause(300);
@@ -1528,8 +1528,9 @@ const MOTIFS = {
       }, path.join(path.dirname(workspace), text.other));
       await openWorkspaceList(page);
       await page.click('#rooms-open-folder');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-welcome__look'))), { what: 'the welcome' });
-      await page.click('.ws-welcome__look');
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-welcome__like-button'))), { what: 'the welcome' });
+      await page.click('.ws-welcome__like-button');
+      await page.click('.ws-welcome__like-option');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.set-up-like-dialog'))), { what: 'the dialog' });
       await page.evaluate(() => document.activeElement?.blur());
       await page.mouse.move(0, 0);

@@ -1,8 +1,9 @@
 # Opening, entering and setting up a workspace: mockups and decisions
 
 **Status 2026-12-23: all questions are decided and checked against the code.
-Steps 1 to 4, the signs (#1679), the room list (#1680), the workspace page in one
-order (#1681) and the field that finds everything (#1682), are built; the rest is not. The issues are listed under *Issues*.**
+Steps 1 to 5, the signs (#1679), the room list (#1680), the workspace page in one
+order (#1681), the field that finds everything (#1682) and the new workspace on one
+screen (#1683), are built; the rest is not. The issues are listed under *Issues*.**
 This is the record to continue from. It keeps apart what the owner decided, what
 follows from those decisions, and what is only a recommendation.
 
@@ -127,7 +128,7 @@ and what follows.
 | **One search over all kinds** | `describeWorkspacePage` already builds a row with name and description for everything on the page, in the renderer | The index is built from these rows, no new source. Everyday words live next to the texts in `src/shared/i18n/messages`; a skill brings its own description. **Built (#1682)** |
 | **Not used lately** | Chats keep their tool calls in their own file, the index does not | A list of used tools, servers and skills per chat in the index. It counts from that release on, so the offer to tidy up appears only after enough new chats |
 | **Dates ("seit 3. November")** | Scopes are plain lists of names; only permission rules carry `createdAt` | Leave the date out |
-| **New workspace, setup list, *Einrichten wie …*** | Rules for suggestions exist (`workspace-suggestions.js`: skills for Word, Excel, PowerPoint and PDF, GitLab, a folder named in `AGENTS.md`, a shared library). The dialogs share the style of a row (`setup-list-row`), each builds its own | One row for all three. The new workspace keeps the rules and gets the field |
+| **New workspace, setup list, *Einrichten wie …*** | Rules for suggestions exist (`workspace-suggestions.js`: skills for Word, Excel, PowerPoint and PDF, GitLab, a folder named in `AGENTS.md`, a shared library). The dialogs share the style of a row (`setup-list-row`), each builds its own | One row for all three. The new workspace keeps the rules and gets the field. **Built (#1683)** |
 | **Parts of today's page the mockup does not draw** | Gaps, scope, state and a menu per row; variables, Python, hosts, permission rules, reading other chats | *What is missing* stays on top. Scope and menu go into the opened kind. Programs, Python, variables and hosts belong to *Befehle*, folders outside to *Dateien*, reading other workspaces' chats to *Frühere Chats*, permission rules to the row of settings |
 | **A sign per workspace** | Nothing stores one | Given by rule and unique as a pair, to be changed by hand; it moves with the workspace. **Built (#1679)** as a preference of its own, `workspaceSigns`, and not in the workspace's settings as first noted here: an entry in `workspaceScopes` means "something differs here", so a sign in it would have kept the welcome of a new workspace from showing and turned up in *Set up like …* and in the summary of a move |
 | **The graphic** | `search_chats` was drawn as planned and exists | **Done with #1681**, together with `read_chats` |
@@ -180,7 +181,19 @@ In this order; each can be released by itself.
    complete view.
 5. [#1683](https://github.com/kkrafft1999/snotra/issues/1683) **New workspace:** at
    most three suggestions, the field, one button; the same rows for the setup list and
-   *Einrichten wie …*.
+   *Einrichten wie …*. **Built.** Which three is decided in
+   `src/application/permissions/workspace-suggestions.js`: *Always ask* in a shared
+   library, a GitLab server, the skill for the most files, folders outside last; the
+   rest waits behind a button, without a tick. What is ticked is collected without the
+   DOM in `src/renderer/utils/workspace-selection.js` and made true only by entering;
+   the row is `src/renderer/components/SetupRow.js`, which the dialog of a moved
+   workspace uses too. The way back (`WorkspaceWayBack.js`) is a line under the
+   folder's name, not a passing message: it stays until the first message, and entering
+   again takes back what lost its tick. Different from the mockup: Snotra speaks of
+   itself by name, not as *ich*; something can also be left out from the field
+   (*Ohne …*); *Einrichten wie …* keeps its dialog and applies at once; what the system
+   was told no to is left out and named, and the rest comes along. Not built: *the door
+   of the Flur, once*, which is not decided.
 6. [#1684](https://github.com/kkrafft1999/snotra/issues/1684) **The card in the chat**
    for what is off here.
 7. [#1685](https://github.com/kkrafft1999/snotra/issues/1685) **An MCP server in one

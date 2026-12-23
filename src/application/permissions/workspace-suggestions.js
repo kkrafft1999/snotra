@@ -13,6 +13,20 @@
  *    Never ticked: the file came with the folder, and the folder from anyone.
  *  - The folder lies in a shared library → *Always ask* as the default mode.
  *
+ * The welcome shows three of them (#1683), and only those come with a tick.
+ * Which three is the order here:
+ *
+ *  1. *Always ask* — it is there for the others who work in the folder.
+ *  2. The GitLab server — `.gitlab-ci.yml` was put there on purpose and says
+ *     how the whole folder is worked on.
+ *  3. The skills, the format with the most files first; the same number keeps
+ *     the order of `FILE_KINDS`.
+ *  4. Folders outside, in the order `AGENTS.md` names them. They are never
+ *     ticked, so they lose the least by standing one click away.
+ *
+ * What comes after the third is marked `more`: the welcome offers it behind a
+ * button, without a tick.
+ *
  * Pure: what is there comes in as plain data. A suggestion is only made when
  * one click can give it, and says what it saw. Nothing is granted here.
  */
@@ -28,6 +42,7 @@
  * @property {boolean} preselected
  * @property {string} reason     which rule spoke: a key, not a sentence
  * @property {number} [count]    how many files the rule saw
+ * @property {boolean} [more]    not among the best three: offered on request
  *
  * @typedef {Object} SuggestionInput
  * @property {string[]} files    relative paths, `/` between the parts
@@ -47,6 +62,8 @@ const FILE_KINDS = Object.freeze([
   { reason: 'pdf', endings: ['pdf'], words: ['pdf'] },
 ]);
 
+/** The welcome shows this many at once, and ticks no others. */
+const MAX_SHOWN_SUGGESTIONS = 3;
 /** At most this many folders from one `AGENTS.md`: a welcome, not a form. */
 const MAX_SUGGESTED_FOLDERS = 3;
 /** At most this many paths of an `AGENTS.md` are looked at. */
@@ -99,6 +116,33 @@ function namedPaths(text) {
 function suggestForWorkspace(input) {
   /** @type {WorkspaceSuggestion[]} */
   const out = [];
+  if (input.sharedLibrary && input.mode !== 'ask-all') {
+    out.push({ id: 'mode:ask-all', kind: 'mode', name: 'ask-all', preselected: true, reason: 'shared' });
+  }
+  if (input.gitlabCi) {
+    const servers = input.mcpServers.filter((server) => /gitlab/i.test(server.label) || /gitlab/i.test(server.id));
+    if (servers.length > 0 && !servers.some((server) => server.available)) {
+      const server = servers[0];
+      out.push({ id: `mcp:${server.id}`, kind: 'mcp', name: server.label, target: server.id, preselected: true, reason: 'gitlab' });
+    }
+  }
+  out.push(...suggestSkills(input));
+  for (const folder of input.outsideFolders.slice(0, MAX_SUGGESTED_FOLDERS)) {
+    out.push({ id: `folder:${folder}`, kind: 'folder', name: folder, preselected: false, reason: 'agents' });
+  }
+  return out.map((entry, at) => (at < MAX_SHOWN_SUGGESTIONS ? entry : { ...entry, preselected: false, more: true }));
+}
+
+/**
+ * A skill for each format that lies in the folder, the one with the most
+ * files first.
+ *
+ * @param {SuggestionInput} input
+ * @returns {WorkspaceSuggestion[]}
+ */
+function suggestSkills(input) {
+  /** @type {Array<WorkspaceSuggestion & { count: number }>} */
+  const out = [];
   /** @type {Map<string, number>} */
   const counts = new Map();
   for (const file of input.files) {
@@ -117,20 +161,7 @@ function suggestForWorkspace(input) {
     if (out.some((entry) => entry.id === `skill:${skill.name}`)) continue;
     out.push({ id: `skill:${skill.name}`, kind: 'skill', name: skill.name, preselected: true, reason: kind.reason, count });
   }
-  if (input.gitlabCi) {
-    const servers = input.mcpServers.filter((server) => /gitlab/i.test(server.label) || /gitlab/i.test(server.id));
-    if (servers.length > 0 && !servers.some((server) => server.available)) {
-      const server = servers[0];
-      out.push({ id: `mcp:${server.id}`, kind: 'mcp', name: server.label, target: server.id, preselected: true, reason: 'gitlab' });
-    }
-  }
-  if (input.sharedLibrary && input.mode !== 'ask-all') {
-    out.push({ id: 'mode:ask-all', kind: 'mode', name: 'ask-all', preselected: true, reason: 'shared' });
-  }
-  for (const folder of input.outsideFolders.slice(0, MAX_SUGGESTED_FOLDERS)) {
-    out.push({ id: `folder:${folder}`, kind: 'folder', name: folder, preselected: false, reason: 'agents' });
-  }
-  return out;
+  return out.sort((a, b) => b.count - a.count);
 }
 
-module.exports = { suggestForWorkspace, namedPaths, isSkillFor, MAX_SUGGESTED_FOLDERS };
+module.exports = { suggestForWorkspace, namedPaths, isSkillFor, MAX_SUGGESTED_FOLDERS, MAX_SHOWN_SUGGESTIONS };

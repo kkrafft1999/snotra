@@ -311,6 +311,15 @@ once:
 > whole workspace — sandbox off, *Auto*, allow rules, variables — is not copied
 > and said so.
 
+> **Revised in #1683 (2026-12-24).** One screen, one click. At most three
+> suggestions show, by a fixed order (*Always ask* in a shared library, GitLab,
+> the skill for the most files, folders outside last); the rest is one click
+> away and not ticked. *Already there* is one line. The field of the workspace
+> page (#1682) adds what is missing. Nothing changes until the one button, which
+> counts the ticks (*Enter with 3 things*); *Just start* stands next to it. A no
+> to the system's question leaves out that one thing and is said. After
+> entering, a line leads back to the same selection until the first message.
+
 **A folder with a setup list** — from a colleague, or after a `git pull` —
 opens the **acceptance dialog**, in four groups and in this order:
 

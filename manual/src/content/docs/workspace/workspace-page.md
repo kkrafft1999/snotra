@@ -31,7 +31,7 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
 
 [since 1.43] You don't have to know which kind a thing belongs to. The field *What do you need here?* finds everything a workspace can have, by the words you would use: *appointments*, *spreadsheet*, *internet*.
 
-1. Press `Cmd+J` / `Ctrl+J`, anywhere in the window — or choose *View › Add to This Workspace…*, or *Add to this workspace* in the `⋯` menu at the top of the file tree. The field opens alone. On the workspace page it stands at the top.
+1. Press `Cmd+J` / `Ctrl+J`, anywhere in the window — or choose *View › Add to This Workspace…*, or *Add to this workspace* in the `⋯` menu at the top of the file tree. The field opens alone. On the workspace page it stands at the top. In a [new workspace](../new-workspace/) the keys lead to the field of the welcome instead.
 2. Type what you need. Small letters, missing accents and one slip of the finger don't matter. The best hit is on top, marked in blue; under its name it says which kind it belongs to and why it was found.
 3. Press `Enter`. The hit is on, in this workspace only. `↑` `↓` choose another one first.
 4. Type the next word, or press `Esc`: once empties the field, once more closes it.

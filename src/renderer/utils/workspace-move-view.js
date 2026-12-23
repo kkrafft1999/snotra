@@ -59,13 +59,13 @@ export function describeMove(offer, { homeDir = '' } = {}) {
   const from = tildePath(offer.from, homeDir);
   const along = [];
   for (const host of list(policy.hosts)) {
-    along.push({ icon: 'globe', label: segmentsOf('setupList.dialog.grant.host', { name: host }) });
+    along.push({ symbol: 'host', label: segmentsOf('setupList.dialog.grant.host', { name: host }) });
   }
   for (const program of list(policy.programs)) {
     const name = basenameOf(program.path);
     const hosts = list(program.domains);
     along.push({
-      icon: 'term',
+      symbol: 'program',
       label: hosts.length === 0
         ? segmentsOf('setupList.dialog.you.program', { name })
         : segmentsOf(hosts.length === 1 ? 'setupList.dialog.grant.program.one' : 'setupList.dialog.grant.program.other',
@@ -76,15 +76,15 @@ export function describeMove(offer, { homeDir = '' } = {}) {
   }
   for (const folder of list(policy.folders)) {
     along.push({
-      icon: folder.file ? 'file' : 'folder',
+      symbol: 'folder',
       label: segmentsOf(folder.write ? 'setupList.dialog.grant.folderWrite' : 'setupList.dialog.grant.folderRead', { name: tildePath(folder.path, homeDir) }),
     });
   }
   if (policy.sandboxOff) {
-    along.push({ icon: 'shieldOff', label: [{ text: t('setupList.dialog.refused.sandbox-off.title') }], detail: t('workspaceMove.row.sandboxOff') });
+    along.push({ symbol: 'sandbox', label: [{ text: t('setupList.dialog.refused.sandbox-off.title') }], detail: t('workspaceMove.row.sandboxOff') });
   }
   if (policy.mode && MODE_KEYS[policy.mode]) {
-    along.push({ icon: 'shield', label: segmentsOf('setupList.dialog.grant.mode', {}, { mode: t(MODE_KEYS[policy.mode]) }) });
+    along.push({ symbol: 'mode', label: segmentsOf('setupList.dialog.grant.mode', {}, { mode: t(MODE_KEYS[policy.mode]) }) });
   }
   const rules = (policy.allowRules || 0) + (policy.denyRules || 0);
   if (rules > 0) {
@@ -99,15 +99,15 @@ export function describeMove(offer, { homeDir = '' } = {}) {
   }
   const variables = list(policy.variables);
   if (variables.length > 0) {
-    along.push({ icon: 'variable', label: [{ text: t('setupList.dialog.refused.environment.title') }], detail: variables.map((entry) => `${entry.name}=${entry.value}`).join(', ') });
+    along.push({ symbol: 'env', label: [{ text: t('setupList.dialog.refused.environment.title') }], detail: variables.map((entry) => `${entry.name}=${entry.value}`).join(', ') });
   }
   const items = itemsRow(offer?.summary?.items);
   if (items) along.push(items);
   const chats = offer?.summary?.chats || 0;
-  if (chats > 0) along.push({ icon: 'chat', label: [{ text: tPlural('workspaceMove.row.chats', chats) }] });
+  if (chats > 0) along.push({ symbol: 'chats', label: [{ text: tPlural('workspaceMove.row.chats', chats) }] });
 
   const behind = offer?.summary?.phoneAccess
-    ? [{ icon: 'phone', label: [{ text: t('setupList.dialog.refused.phone-access.title') }], detail: t('workspaceMove.row.phone') }]
+    ? [{ symbol: 'phone', label: [{ text: t('setupList.dialog.refused.phone-access.title') }], detail: t('workspaceMove.row.phone') }]
     : [];
 
   return {

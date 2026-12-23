@@ -1,69 +1,128 @@
 /**
- * What the welcome of a new workspace shows (#1585), from what main saw:
- * what is there already, and the suggestions with their reasons. Pure apart
- * from the translations: no DOM. Labels come as segments.
+ * What the welcome of a new workspace says (#1585, #1683), from what main saw
+ * and what the user picked: a row per thing that can come along, the base kit
+ * in one line, the main button. Pure apart from the translations: no DOM.
+ * Labels come as segments.
+ *
+ * A row says what it is good for first and its technical name second: people
+ * look for *Word files*, not for the name of a skill.
  */
 
 import { t, tPlural } from '../i18n.js';
+import { basenameOf } from './nativePath.js';
 import { tildePath } from './program-allowance-view.js';
 import { segmentsOf } from './setup-list-view.js';
+import { ENTRY_TYPES } from './workspace-search.js';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 /** More servers than this go by their number. */
 const MAX_NAMED_SERVERS = 4;
 
-/** The base kit as chips: what works in this folder without doing anything. */
+/** The base kit: what works in this folder without doing anything. */
 export function describeThere(there) {
-  const chips = [t('workspaceWelcome.there.files')];
-  if (there?.commands) chips.push(t('workspaceWelcome.there.commands'));
-  if (there?.python) chips.push('Python');
-  if (there?.web) chips.push(t('workspaceWelcome.there.web'));
-  if (there?.images) chips.push(t('workspaceWelcome.there.images'));
+  const kit = [t('workspaceWelcome.there.files')];
+  if (there?.commands) kit.push(t('workspaceWelcome.there.commands'));
+  if (there?.python) kit.push('Python');
+  if (there?.web) kit.push(t('workspaceWelcome.there.web'));
+  if (there?.images) kit.push(t('workspaceWelcome.there.images'));
   const servers = list(there?.mcpServers);
-  if (servers.length > MAX_NAMED_SERVERS) chips.push(tPlural('workspaceWelcome.there.servers', servers.length));
-  else for (const name of servers) chips.push(t('workspaceWelcome.there.server', { name }));
+  if (servers.length > MAX_NAMED_SERVERS) kit.push(tPlural('workspaceWelcome.there.servers', servers.length));
+  else for (const name of servers) kit.push(t('workspaceWelcome.there.server', { name }));
   const skills = list(there?.skills);
-  if (skills.length > 0) chips.push(tPlural('workspaceWelcome.there.skills', skills.length));
-  if (there?.agents) chips.push('AGENTS.md');
-  return chips;
+  if (skills.length > 0) kit.push(tPlural('workspaceWelcome.there.skills', skills.length));
+  if (there?.agents) kit.push('AGENTS.md');
+  return kit;
 }
 
-/** One suggestion: what a tick gives, and what Snotra saw. */
-export function describeSuggestion(entry, { homeDir = '' } = {}) {
+/**
+ * What is different here already, in the words of the workspace page: what
+ * *Set up like …* copied, what was added on the page. `AGENTS.md` lies in the
+ * folder and stands with the base kit.
+ *
+ * @param {object|null} model  `describeWorkspacePage()`
+ */
+export function describeOwn(model) {
+  return list(model?.kinds).filter((kind) => kind.id !== 'agents').flatMap(({ cell }) => [
+    cell.here, cell.offHere, ...list(cell.values).filter((value) => value.differs).map((value) => `${value.label}: ${value.text}`),
+  ]).filter(Boolean);
+}
+
+/** One suggestion: what it is good for, its name, and what Snotra saw. */
+function describeSuggestion(entry, homeDir) {
   switch (entry.kind) {
     case 'skill':
       return {
-        id: entry.id,
-        checked: entry.preselected === true,
-        label: segmentsOf('setupList.dialog.grant.skill', {}, { name: entry.name }),
-        detail: `${tPlural(`workspaceWelcome.reason.${entry.reason}`, entry.count)} ${t('workspaceWelcome.reason.skill')}`,
+        symbol: 'skill',
+        name: entry.name,
+        label: [{ text: t(`workspaceWelcome.do.${entry.reason}`) }],
+        detail: `${t('workspaceWelcome.by.skill', { name: entry.name })} ${tPlural(`workspaceWelcome.reason.${entry.reason}`, entry.count)}`,
       };
     case 'mcp':
       return {
-        id: entry.id,
-        checked: entry.preselected === true,
-        label: segmentsOf('setupList.dialog.grant.mcp', {}, { name: entry.name }),
-        detail: t('workspaceWelcome.reason.gitlab'),
+        symbol: 'mcp',
+        name: entry.name,
+        label: [{ text: t('workspaceWelcome.do.server', { name: entry.name }) }],
+        detail: `${t('workspaceWelcome.by.server', { name: entry.name })} ${t('workspaceWelcome.reason.gitlab')}`,
       };
     case 'mode':
       return {
-        id: entry.id,
-        checked: entry.preselected === true,
-        label: segmentsOf('setupList.dialog.grant.mode', {}, { mode: t('setupList.mode.askAll') }),
-        detail: t('workspaceWelcome.reason.shared'),
+        symbol: 'mode',
+        name: t('setupList.mode.askAll'),
+        label: [{ text: t('workspaceWelcome.do.mode') }],
+        detail: `${t('workspaceWelcome.by.mode', { name: t('setupList.mode.askAll') })} ${t('workspaceWelcome.reason.shared')}`,
       };
-    default:
+    default: {
+      const path = tildePath(entry.name, homeDir);
       return {
-        id: entry.id,
-        checked: entry.preselected === true,
-        label: segmentsOf('setupList.dialog.grant.folderRead', { name: tildePath(entry.name, homeDir) }),
-        detail: t('workspaceWelcome.reason.agents'),
+        symbol: 'folder',
+        name: basenameOf(entry.name) || path,
+        label: segmentsOf('setupList.dialog.grant.folderRead', { name: basenameOf(entry.name) || path }),
+        detail: `${path}. ${t('workspaceWelcome.reason.agents')}`,
         title: entry.name,
       };
+    }
   }
 }
 
-/** The primary button by the number of ticks. */
+/** One the user found in the field: its name as the field shows it, and where it belongs. */
+function describePick({ entry, without }) {
+  const name = entry.type === ENTRY_TYPES.CHOICE ? `${entry.of}: ${entry.name}` : entry.name;
+  const said = without ? t('workspaceWelcome.pick.without') : entry.description;
+  return {
+    symbol: entry.symbol || undefined,
+    icon: entry.icon || undefined,
+    name: entry.name,
+    label: without ? [{ text: t('workspaceWelcome.without', { name }) }] : [{ text: name, code: entry.code === true }],
+    detail: [entry.type === ENTRY_TYPES.CHOICE ? '' : entry.kindName, said].filter(Boolean).join(' · '),
+  };
+}
+
+/** @param {import('./workspace-selection.js').SelectionRow} row */
+export function describeSelected(row, { homeDir = '' } = {}) {
+  return row.suggestion ? describeSuggestion(row.suggestion, homeDir) : describePick(row);
+}
+
+/**
+ * The one main button, and whether *Just start* stands beside it. With
+ * nothing to do *Just start* is the main button.
+ *
+ * @param {ReturnType<import('./workspace-selection.js').createSelection>} selection
+ * @returns {{ label: string, enters: boolean, other: string|null }}
+ */
+export function describeEnter(selection) {
+  const back = selection.entered();
+  if (!selection.ticked() && !back) return { label: t('workspaceWelcome.start'), enters: false, other: null };
+  const count = selection.things();
+  let label = t('workspaceWelcome.enter');
+  if (count > 0) label = tPlural('workspaceWelcome.enter', count);
+  else if (!selection.ticked()) label = t('workspaceWelcome.enter.without');
+  return { label, enters: true, other: t(back ? 'workspaceWelcome.leaveAsIs' : 'workspaceWelcome.start') };
+}
+
+/** Names in a sentence: "docx, GitLab". */
+export const namesOf = (names) => names.join(', ');
+
+/** The button of *Set up like …* by the number of ticks. */
 export function takeOverLabel(count) {
   return tPlural('workspaceWelcome.takeOver', count);
 }

@@ -4,9 +4,32 @@
  * apart from the translations: no DOM. Labels come as segments.
  */
 
+import contracts from '../generated/contracts.js';
 import { t, tPlural } from '../i18n.js';
 import { tildePath } from './program-allowance-view.js';
 import { segmentsOf } from './setup-list-view.js';
+
+const { furnishingKindOfTool } = contracts;
+
+/** What a row is about; the rules that block or allow are no single thing. */
+const SYMBOLS = Object.freeze({
+  mcp: 'mcp', skill: 'skill', mode: 'mode', host: 'host', program: 'program', folder: 'folder',
+  sandbox: 'sandbox', auto: 'mode', variables: 'env', programExtra: 'program',
+});
+
+const SETTING_SYMBOLS = Object.freeze({
+  pythonInterpreterPath: 'python',
+  defaultPresetId: 'model',
+  memoryWorkspaceEnabled: 'memory',
+  rulesWorkspaceEnabled: 'rules',
+  projectInstructionsEnabled: 'agents',
+});
+
+function symbolOf(row) {
+  if (row.kind === 'tool') return furnishingKindOfTool(row.name);
+  if (row.kind === 'setting') return SETTING_SYMBOLS[row.name];
+  return SYMBOLS[row.kind];
+}
 
 const SETTING_KEYS = Object.freeze({
   memoryWorkspaceEnabled: 'workspaceLike.setting.memory',
@@ -41,7 +64,7 @@ function describeRow(row, homeDir) {
     case 'mode':
       return { label: segmentsOf('setupList.dialog.grant.mode', {}, { mode: t('setupList.mode.askAll') }), detail: '' };
     case 'blocks':
-      return { label: [{ text: tPlural('workspaceLike.blocks', row.count) }], detail: '' };
+      return { icon: 'block', label: [{ text: tPlural('workspaceLike.blocks', row.count) }], detail: '' };
     case 'host':
       return { label: segmentsOf('setupList.dialog.grant.host', { name: row.name }), detail: t('setupList.dialog.grant.hostDetail') };
     case 'program':
@@ -59,15 +82,15 @@ function describeRow(row, homeDir) {
         detail: t('workspaceLike.outside'),
       };
     case 'sandbox':
-      return { icon: 'shieldOff', label: [{ text: t('setupList.dialog.refused.sandbox-off.title') }], detail: t('workspaceLike.left.sandbox') };
+      return { label: [{ text: t('setupList.dialog.refused.sandbox-off.title') }], detail: t('workspaceLike.left.sandbox') };
     case 'auto':
-      return { icon: 'shield', label: [{ text: t('setupList.dialog.refused.auto-mode.title') }], detail: t('workspaceLike.left.auto') };
+      return { label: [{ text: t('setupList.dialog.refused.auto-mode.title') }], detail: t('workspaceLike.left.auto') };
     case 'allowRules':
       return { icon: 'list', label: [{ text: tPlural('workspaceLike.left.allowRules', row.count) }], detail: t('workspaceLike.left.allowRulesDetail') };
     case 'variables':
-      return { icon: 'variable', label: [{ text: t('setupList.dialog.refused.environment.title') }], detail: t('workspaceLike.left.variables', { names: row.name }) };
+      return { label: [{ text: t('setupList.dialog.refused.environment.title') }], detail: t('workspaceLike.left.variables', { names: row.name }) };
     default:
-      return { icon: 'term', label: [{ text: t('setupList.dialog.refused.program-extra.title') }], detail: t('workspaceLike.left.programExtra', { names: row.name }) };
+      return { label: [{ text: t('setupList.dialog.refused.program-extra.title') }], detail: t('workspaceLike.left.programExtra', { names: row.name }) };
   }
 }
 
@@ -77,7 +100,10 @@ function describeRow(row, homeDir) {
  */
 export function describeSetUpLike(answer, { homeDir = '' } = {}) {
   const rows = (answer.rows || []).map((row) => ({
-    id: row.id, group: row.group, checkable: row.group !== 'left', checked: row.preselected === true, ...describeRow(row, homeDir),
+    id: row.id, group: row.group, checkable: row.group !== 'left', checked: row.preselected === true, symbol: symbolOf(row),
+    // Something to leave out: a tick strikes it through.
+    out: row.on === false || row.value === false,
+    ...describeRow(row, homeDir),
   }));
   return {
     kicker: t('workspaceLike.dialog.kicker'),

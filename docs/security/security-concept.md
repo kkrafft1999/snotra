@@ -2127,6 +2127,15 @@ that workspace must not.
   `toolPermissions.acceptWorkspaceSuggestions` takes ids, looks again and
   refuses what it would not suggest itself; a folder needs the native
   confirmation (`read-folders`).
+- **Ticks grant nothing (#1683).** What is ticked or picked in the welcome's
+  field is kept in the renderer until the workspace is entered. Entering makes
+  the calls that exist already: `acceptWorkspaceSuggestions` for the
+  suggestions, the call of the row's own menu for a hit of the field. Each
+  asks what it always asked. Folders go in a request of their own, so a no to
+  their confirmation refuses them and nothing else; the refusal is named on
+  screen and its tick is gone. Going back and entering again takes grants away
+  through the calls that remove them, and never gives one without its
+  confirmation.
 - ***Set up like…* copies items, never allowances in silence.**
   `toolPermissions.describeSetUpLike` compares two workspaces and grants
   nothing. Hosts, programs with their hosts and outside folders come unticked
@@ -2145,7 +2154,9 @@ that workspace must not.
   that the store refuses without the receipt for exactly this pair;
   `e2e/workspace-move.test.mjs` the same in the running app;
   `test/workspace-arrival.test.js` and `test/workspace-set-up-like.test.js`
-  that only what was offered and ticked is taken over.
+  that only what was offered and ticked is taken over;
+  `e2e/workspace-welcome.test.mjs` that nothing changes before entering, that a
+  no leaves the folder out, and that the way back removes the grant again.
 
 ### Revision: a sentence about where a chat stopped (#1680)
 

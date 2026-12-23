@@ -49,8 +49,9 @@ async function setup(t, { refused = false, rows = ROWS, accept = { ok: true, tak
   await welcome.showIfDue(ROOT);
   const settle = async () => { for (let i = 0; i < 6; i += 1) await flush(); };
   // Twice, as a double click does: one dialog.
-  host.querySelector('.ws-welcome__look').click();
-  host.querySelector('.ws-welcome__look').click();
+  host.querySelector('.ws-welcome__like-button').click();
+  host.querySelector('.ws-welcome__like-option').click();
+  host.querySelector('.ws-welcome__like-option').click();
   await settle();
   const dialog = () => document.querySelector('.set-up-like-dialog');
   return { host, dialog, calls, settle, texts: (selector) => [...document.querySelectorAll(selector)].map((node) => node.textContent) };
@@ -58,7 +59,7 @@ async function setup(t, { refused = false, rows = ROWS, accept = { ok: true, tak
 
 test('the welcome names the workspaces, a name used twice with its path', async (t) => {
   const { texts, calls } = await setup(t);
-  assert.deepEqual(texts('.ws-welcome__select option'), ['proposal-old', 'x — ~/a/x', 'x — ~/b/x']);
+  assert.deepEqual(texts('.ws-welcome__like-option'), ['proposal-old', 'x ~/a/x', 'x ~/b/x']);
   assert.deepEqual(calls, [['describe', FROM]]);
 });
 
@@ -83,7 +84,7 @@ test('taking over sends the ticks and says so in the welcome', async (t) => {
   await settle();
   assert.deepEqual(calls.at(-1), ['accept', ['tool:on:shell_execute', 'skill:off:pdf', 'setting:rulesWorkspaceEnabled', 'blocks', 'host:api.example.com']]);
   assert.equal(Boolean(dialog()), false);
-  assert.match(host.querySelector('[role="status"]').textContent, /4 entries from proposal-old/);
+  assert.match(host.querySelector('.ws-welcome__status').textContent, /4 entries from proposal-old/);
   assert.match(host.querySelector('[role="alert"]').textContent, /1 entry did not come over/);
 });
 
@@ -97,7 +98,7 @@ test('cancelling the system dialog keeps this one; Escape closes it without copy
   await settle();
   assert.equal(Boolean(dialog()), false);
   assert.equal(calls.length, before);
-  assert.equal(host.querySelector('[role="status"]').textContent, '');
+  assert.equal(host.querySelector('.ws-welcome__status').textContent, '');
 });
 
 test('nothing to copy says so; German speaks German', async (t) => {

@@ -92,6 +92,9 @@
        while there is none. -->
   <section id="app-notices" class="app-notices" aria-label="Notices" aria-live="polite" hidden></section>
 
+  <!-- The same way back while the sidebar is hidden (#1683). -->
+  <div id="way-back-wide" class="way-back-slot--wide"></div>
+
   <main id="app" class="app--no-preview app--no-history">
     <div id="workspace">
       <aside id="sidebar">
@@ -199,6 +202,9 @@
             </div>
           </div>
         </div>
+        <!-- After entering a new workspace, the way back to its selection for a
+             while (#1683), filled by WorkspaceWayBack.js. -->
+        <div id="way-back-sidebar"></div>
         <!-- A WAI-ARIA tree (#74): FileTree gives the rows their roles and the
              roving tabindex. -->
         <!-- The tree's filter (#350): a combobox over a flat list of matches,

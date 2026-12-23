@@ -4,7 +4,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { suggestForWorkspace, namedPaths, isSkillFor, MAX_SUGGESTED_FOLDERS } = require('../src/application/permissions/workspace-suggestions');
+const { suggestForWorkspace, namedPaths, isSkillFor, MAX_SHOWN_SUGGESTIONS, MAX_SUGGESTED_FOLDERS } = require('../src/application/permissions/workspace-suggestions');
 
 const input = (patch = {}) => ({
   files: [], gitlabCi: false, outsideFolders: [], sharedLibrary: false, mode: 'smart', skills: [], mcpServers: [], ...patch,
@@ -44,6 +44,25 @@ test('a shared library suggests to ask always; folders outside are never ticked'
   const folders = suggestForWorkspace(input({ outsideFolders: ['/a', '/b', '/c', '/d'] }));
   assert.equal(folders.length, MAX_SUGGESTED_FOLDERS);
   assert.equal(folders.some((entry) => entry.preselected), false);
+});
+
+test('the best three stand first, the rest waits without a tick', () => {
+  const suggested = suggestForWorkspace(input({
+    files: ['a.docx', 'b.docx', 'c.xlsx', 'd.xlsx', 'e.xlsx', 'f.pdf'],
+    skills: ['docx', 'xlsx', 'pdf'].map((name) => ({ name, off: true })),
+    gitlabCi: true, mcpServers: [{ id: 'srv1', label: 'GitLab', available: false }],
+    sharedLibrary: true, outsideFolders: ['/a'],
+  }));
+  assert.deepEqual(suggested.map((entry) => entry.id), ['mode:ask-all', 'mcp:srv1', 'skill:xlsx', 'skill:docx', 'skill:pdf', 'folder:/a']);
+  assert.deepEqual(suggested.map((entry) => [entry.preselected, entry.more === true]), [
+    [true, false], [true, false], [true, false], [false, true], [false, true], [false, true],
+  ]);
+  assert.equal(MAX_SHOWN_SUGGESTIONS, 3);
+});
+
+test('as many files of two kinds: the order of the kinds decides', () => {
+  const skills = [{ name: 'xlsx', off: true }, { name: 'docx', off: true }];
+  assert.deepEqual(ids({ files: ['b.xlsx', 'a.docx'], skills }), ['skill:docx', 'skill:xlsx']);
 });
 
 test('paths are read from the text of AGENTS.md; a network path never is', () => {

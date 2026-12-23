@@ -508,7 +508,11 @@ const chatStream = initChatStream({
   appStore,
   // The pill follows what a proposal card switched (#774).
   onConfigChanged: () => void chatConfig.refresh(),
-  onSendStateShown: () => chatDistil.sync(),
+  onSendStateShown: () => {
+    chatDistil.sync();
+    // The first message ends the way back to a new workspace's selection (#1683).
+    if (appStore.chatInFlight) workspaceWelcome.chatStarted();
+  },
   onInputChanged: syncChatInputHeight,
   stopChatVoiceListening: voice.stopChatVoiceListening,
   activeProviderConfigured: () => modelPicker.activeProviderConfigured(),
@@ -637,6 +641,7 @@ const settingsModal = initSettingsModal({
     void chatConfig.refresh();
     // What was changed there shows on the workspace page at once (#1579).
     workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the settings:', err));
+    workspaceWelcome.refresh().catch((err) => console.warn('[welcome] could not follow the settings:', err));
   },
 });
 
@@ -686,6 +691,10 @@ const workspacePage = createWorkspacePage({
 const workspaceDialog = initWorkspaceDialog({
   page: workspacePage,
   getRoot: () => appStore.rootPath || null,
+  // Opened from the welcome of a new workspace, it may have changed what stands there (#1683).
+  onClosed: () => {
+    workspaceWelcome.refresh().catch((err) => console.warn('[welcome] could not follow the workspace page:', err));
+  },
 });
 // The setup list of the open folder (#1584): put to the user when a folder
 // is opened whose `.agents/workspace.json` asks for something not answered
@@ -724,7 +733,7 @@ const workspaceMovePrompt = initWorkspaceMovePrompt({
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
   onMoved: () => refreshWorkspaceViews('workspace move'),
 });
-// The welcome of a new workspace (#1585), in the centre pane.
+// The welcome of a new workspace (#1585, #1683), in the centre pane.
 const workspaceWelcome = initWorkspaceWelcome({
   api,
   host: document.getElementById('workspace-welcome'),
@@ -740,9 +749,18 @@ const workspaceWelcome = initWorkspaceWelcome({
     fileTree.clearPane();
     applyFolderContentPane({ hasFolder: true })
       .catch((err) => console.warn('[welcome] the README could not follow:', err?.message ?? err));
+    // What comes next is the first message.
+    chatInput.focus({ preventScroll: true });
   },
-  openPage: () => workspaceDialog.open(),
+  openPage: (reveal) => workspaceDialog.open(reveal ? { reveal } : {}),
+  openSettings: (request) => settingsModal.openSettingsModal(request),
   onTaken: () => refreshWorkspaceViews('welcome'),
+  signs: workspaceSigns,
+  wayBack: {
+    sidebarSlot: document.getElementById('way-back-sidebar'),
+    wideSlot: document.getElementById('way-back-wide'),
+    app: appRoot,
+  },
 });
 /** *Find …*: the missing folder and the one found for it, until that one is open. */
 let foundFor = null;
@@ -778,6 +796,7 @@ const fileTree = initFileTree({
   // then the setup of the missing one is offered to it.
   onFolderFound: (missing, folder) => { foundFor = missing ? { missing, folder } : null; },
   onWorkspaceChanged: async (folderPath) => {
+    workspaceWelcome.folderChanged(folderPath);
     mentionAutocomplete.invalidate();
     // Ordner-Skills haengen am Workspace, der Katalog ist damit hinfaellig.
     skillCatalog.invalidate();
@@ -887,6 +906,8 @@ api.onFilterFiles?.(() => {
 api.onFindForWorkspace?.(() => {
   const covering = [...document.querySelectorAll('.modal:not(.hidden), .add-model-overlay:not(.hidden)')];
   if (covering.some((node) => node.id !== 'modal-workspace')) return;
+  // A new workspace has the field on its own screen (#1683).
+  if (covering.length === 0 && workspaceWelcome.find()) return;
   if (!workspaceDialog.find()) fileTree.openWorkspaceList();
 });
 

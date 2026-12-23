@@ -3439,7 +3439,10 @@ says when it is loaded. The workspace page sorts by the same two questions
 here?* (Cmd/Ctrl+J, #1682) searches the rows of that page in the renderer — no
 source of its own, no request to a model — and changes a workspace through the
 same calls as the menus of the rows (`renderer/utils/workspace-changes.js`), so
-no confirmation of main can be passed by:
+no confirmation of main can be passed by. The welcome of a new workspace
+(`renderer/components/WorkspaceWelcome.js`, #1683) has the same field, but
+collects: what is ticked or picked waits in `renderer/utils/workspace-selection.js`
+until the workspace is entered, and only then goes out through those calls:
 
 ![Where the agent's text comes from: system message, messages and tool results](agent-text-sources.svg)
 

@@ -34,8 +34,9 @@ const FOCUSABLE = [
  * @param {object} deps
  * @param {{ mount: Function }|null} deps.page  `createWorkspacePage(...)`
  * @param {() => string|null} deps.getRoot  the open folder
+ * @param {() => void} [deps.onClosed]
  */
-export function initWorkspaceDialog({ page, getRoot }) {
+export function initWorkspaceDialog({ page, getRoot, onClosed = () => {} }) {
   const root = document.getElementById('modal-workspace');
   const backdrop = document.getElementById('modal-workspace-backdrop');
   const dialog = root?.querySelector('.ws-dialog');
@@ -109,6 +110,7 @@ export function initWorkspaceDialog({ page, getRoot }) {
     const back = returnTo;
     returnTo = null;
     if (returnFocus && back && back.isConnected && back !== document.body) back.focus({ preventScroll: true });
+    onClosed();
   }
 
   /** *What do you need here?* (#1682): the field alone, or on the page that is open. False without a folder. */

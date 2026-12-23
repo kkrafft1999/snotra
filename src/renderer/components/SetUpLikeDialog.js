@@ -10,9 +10,10 @@
 
 import { t, tMessage } from '../i18n.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
-import { cageFocus, closeButton, dialogButton, el, segmented } from '../utils/dialog-parts.js';
+import { cageFocus, closeButton, dialogButton, el } from '../utils/dialog-parts.js';
 import { describeSetUpLike } from '../utils/set-up-like-view.js';
 import { takeOverLabel } from '../utils/workspace-welcome-view.js';
+import { ROW_LOOKS, setupRow } from './SetupRow.js';
 import { workspaceIcon } from './WorkspacePage.js';
 
 let opened = 0;
@@ -84,28 +85,22 @@ export async function openSetUpLike({ api, root, from, homeDir = '' }) {
         const rows = el('ul', 'setup-list-rows');
         rows.setAttribute('aria-labelledby', label.id);
         for (const row of section.rows) {
-          const item = el('li', 'setup-list-row');
-          const text = el('span', 'setup-list-row__text');
-          text.append(segmented('setup-list-row__name', row.label));
-          if (row.detail) text.append(el('span', 'setup-list-row__why', row.detail));
-          if (row.title) text.title = row.title;
-          const main = el(row.checkable ? 'label' : 'div', 'setup-list-row__main');
-          if (row.checkable) {
-            const box = el('input', 'setup-list-row__check');
-            box.type = 'checkbox';
-            box.dataset.id = row.id;
-            box.checked = ticks.has(row.id) ? ticks.get(row.id) : row.checked;
-            box.addEventListener('change', () => {
-              ticks.set(row.id, box.checked);
-              updatePrimary();
-            });
-            boxes.push(box);
-            main.append(box, text);
-          } else {
-            main.append(workspaceIcon(row.icon, 16), text);
-          }
-          item.append(main);
-          rows.append(item);
+          const { node, input } = setupRow({
+            ...row,
+            look: ROW_LOOKS.OUT,
+            check: row.checkable
+              ? {
+                checked: ticks.has(row.id) ? ticks.get(row.id) : row.checked,
+                look: row.out ? (on) => (on ? ROW_LOOKS.OUT : ROW_LOOKS.BASE) : undefined,
+                onChange: (on) => {
+                  ticks.set(row.id, on);
+                  updatePrimary();
+                },
+              }
+              : undefined,
+          });
+          if (input) boxes.push(input);
+          rows.append(node);
         }
         body.append(label, rows);
       }

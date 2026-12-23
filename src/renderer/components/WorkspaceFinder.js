@@ -21,7 +21,7 @@
 
 import { t, tMessage, tPlural } from '../i18n.js';
 import {
-  ENTRY_ACTIONS, ENTRY_TYPES, buildSearchIndex, entryState, markWords, searchWorkspace,
+  ENTRY_ACTIONS, ENTRY_TYPES, MAX_HITS, buildSearchIndex, entryState, markWords, searchWorkspace,
 } from '../utils/workspace-search.js';
 import { itemThatUndoes } from '../utils/workspace-changes.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
@@ -65,9 +65,17 @@ let built = 0;
  * @param {(kind: string, text: string) => HTMLElement} deps.badge  a state as the page shows it
  * @param {() => Node|null} [deps.start]  what stands under the empty field; nothing without it
  * @param {(query: string) => void} [deps.onQuery]  the field was filled or emptied
+ * @param {object|null} [deps.collect]  a new workspace (#1683): what is chosen is collected and
+ *   only changed once the workspace is entered
+ * @param {(entry: object) => string} deps.collect.take  puts an entry on the list; the words for it
+ * @param {(entry: object) => string} deps.collect.leaveOut  puts it on the list as left out
+ * @param {(entry: object) => 'take'|'without'|null} deps.collect.stateOf  how it stands on the list
+ * @param {string} [deps.placeholderKey]
+ * @param {number} [deps.limit]  hits that are shown
  */
 export function createWorkspaceFinder({
   getModel, change, onAdd, onLink, onShow, onSeeAll, icon, badge, start = () => null, onQuery = () => {},
+  collect = null, placeholderKey = 'workspaceSearch.placeholder', limit = MAX_HITS,
 }) {
   const id = `ws-find-${++built}`;
   /** Where nothing was typed: what was changed since the field was opened, the latest first. */
@@ -147,7 +155,7 @@ export function createWorkspaceFinder({
       found = null;
       return;
     }
-    const answer = searchWorkspace(index, query());
+    const answer = searchWorkspace(index, query(), { limit });
     found = indexOf;
     more = answer.more;
     hits = answer.hits.map(({ entry, marks, because }) => ({ id: entry.id, marks, because, typed: entry.typed || null }));
@@ -179,8 +187,20 @@ export function createWorkspaceFinder({
     return line;
   }
 
+  /** How an entry stands on the list of a new workspace, or null. */
+  const listed = (entry) => collect?.stateOf(entry) || null;
+
+  /** The state beside a hit: how it stands on the list, or how it is here. */
+  function stateOf(entry) {
+    const on = listed(entry);
+    if (on) return { kind: on === 'take' ? 'on' : 'off', text: t(on === 'take' ? 'workspaceSearch.state.take' : 'workspaceSearch.state.without') };
+    return entryState(entry);
+  }
+
   /** What the main button of a hit says; none for what is on. */
   function verbOf(entry) {
+    if (listed(entry)) return '';
+    if (entry.action === ENTRY_ACTIONS.SWITCH && collect) return t('workspaceSearch.take');
     if (entry.action === ENTRY_ACTIONS.SWITCH) return t(entry.type === ENTRY_TYPES.CHOICE ? 'workspaceSearch.choose' : 'workspaceSearch.on');
     if (entry.action === ENTRY_ACTIONS.LINK) return t(entry.row?.unset ? 'workspaceSearch.setUp' : 'workspaceSearch.open');
     if (entry.action === ENTRY_ACTIONS.ADD) return t('workspaceSearch.add');
@@ -210,8 +230,9 @@ export function createWorkspaceFinder({
   function actionsOf(hit, isChosen) {
     const { entry } = hit;
     const side = el('span', 'ws-hit__actions');
-    const state = entryState(entry);
+    const state = stateOf(entry);
     if (state) side.append(badge(state.kind, state.text));
+    if (listed(entry)) return side;
     const verb = verbOf(entry);
     if (verb) {
       side.append(action(entry, verb, isChosen ? 'btn-primary' : 'btn-secondary', () => run(hit), { withKey: isChosen }));
@@ -226,7 +247,7 @@ export function createWorkspaceFinder({
 
   /** What follows from switching the chosen hit on, before it is. */
   function noteOf(entry) {
-    if (entry.action !== ENTRY_ACTIONS.SWITCH) return '';
+    if (entry.action !== ENTRY_ACTIONS.SWITCH || listed(entry)) return '';
     if (entry.asks) return t('workspaceSearch.asks');
     return entry.symbol === 'skill' ? t('workspaceSearch.skill') : '';
   }
@@ -327,8 +348,8 @@ export function createWorkspaceFinder({
   /** A hit as it is read out: what it is, whether it is on, what Return does. */
   function spoken(hit) {
     const { entry } = hit;
-    const state = entryState(entry);
-    const next = entry.action === ENTRY_ACTIONS.SWITCH && entry.type === ENTRY_TYPES.ROW
+    const state = stateOf(entry);
+    const next = entry.action === ENTRY_ACTIONS.SWITCH && entry.type === ENTRY_TYPES.ROW && !collect
       ? `${t('workspaceSearch.announce.on')}${entry.asks ? ` ${t('workspaceSearch.asks')}` : ''}`
       : verbOf(entry) && t('workspaceSearch.announce.enter', { action: verbOf(entry).replace(/\s*…$/, '') });
     return t('workspaceSearch.announce.entry', {
@@ -391,7 +412,19 @@ export function createWorkspaceFinder({
     return true;
   }
 
+  /** Puts an entry on the list of a new workspace: the field is free for the next word. */
+  function put(entry, how) {
+    const text = how(entry);
+    empty();
+    input.focus({ preventScroll: true });
+    say(text);
+  }
+
   async function switchOn(entry) {
+    if (collect) {
+      put(entry, collect.take);
+      return;
+    }
     const { item, name } = entry;
     const back = itemThatUndoes(entry.row, item);
     if (!(await make(entry, item))) return;
@@ -402,6 +435,10 @@ export function createWorkspaceFinder({
 
   /** Off is one step from on again: the hit offers it like any other that is off. */
   async function switchOff(entry) {
+    if (collect) {
+      put(entry, collect.leaveOut);
+      return;
+    }
     if (!(await make(entry, entry.off))) return;
     changes.delete(entry.id);
     report(entry.id, t('workspaceSearch.said.off', { name: entry.name }));
@@ -418,6 +455,7 @@ export function createWorkspaceFinder({
 
   function run(hit) {
     const { entry } = hit;
+    if (listed(entry)) return report(entry.id, t('workspaceSearch.listed'));
     switch (entry.action) {
       case ENTRY_ACTIONS.SWITCH: return switchOn(entry);
       case ENTRY_ACTIONS.LINK: return onLink(entry.link || entry.row.link);
@@ -486,8 +524,8 @@ export function createWorkspaceFinder({
   function applyLabels() {
     node.setAttribute('aria-label', t('workspaceSearch.title'));
     input.setAttribute('aria-label', t('workspaceSearch.title'));
-    input.placeholder = t('workspaceSearch.placeholder');
-    hint.textContent = t('workspaceSearch.hint');
+    input.placeholder = t(placeholderKey);
+    hint.textContent = t(collect ? 'workspaceSearch.hint.take' : 'workspaceSearch.hint');
     key.textContent = fetchShortcut();
     clear.setAttribute('aria-label', t('workspaceSearch.clear'));
     clear.title = `${t('workspaceSearch.clear')} (Esc)`;

@@ -136,7 +136,7 @@ test('only what was ticked is taken over; a folder behind the system dialog', as
   await fs.mkdir(path.join(home, 'Templates'));
   await fs.writeFile(path.join(root, 'AGENTS.md'), 'See ~/Templates');
   const folder = `folder:${path.join(home, 'Templates')}`;
-  assert.deepEqual((await service.review({})).suggestions.map((entry) => entry.id), ['skill:docx', 'mcp:g1', folder]);
+  assert.deepEqual((await service.review({})).suggestions.map((entry) => entry.id), ['mcp:g1', 'skill:docx', folder]);
   assert.equal(scopes.length + asked.length, 0, 'looking takes nothing over');
 
   const first = await service.accept(() => {}, { root, ids: ['skill:docx'] });

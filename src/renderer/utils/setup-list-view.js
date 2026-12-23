@@ -15,7 +15,10 @@
  * and code, so the dialog never sets markup from a list's values.
  */
 
+import contracts from '../generated/contracts.js';
 import { t, tPlural, tMessage } from '../i18n.js';
+
+const { furnishingKindOfTool } = contracts;
 
 /** @typedef {{ text: string, code?: boolean }} Segment */
 
@@ -68,17 +71,17 @@ function grantRow(row) {
   const name = str(row.name);
   switch (row.kind) {
     case 'tool':
-      return { icon: 'wrench', label: segmentsOf('setupList.dialog.grant.tool', { name }), detail: t('setupList.dialog.grant.here') };
+      return { symbol: furnishingKindOfTool(name), label: segmentsOf('setupList.dialog.grant.tool', { name }), detail: t('setupList.dialog.grant.here') };
     case 'mcp':
-      return { icon: 'plug', label: segmentsOf('setupList.dialog.grant.mcp', {}, { name }), detail: t('setupList.dialog.grant.here') };
+      return { symbol: 'mcp', label: segmentsOf('setupList.dialog.grant.mcp', {}, { name }), detail: t('setupList.dialog.grant.here') };
     case 'skill':
-      return { icon: 'book', label: segmentsOf('setupList.dialog.grant.skill', {}, { name }), detail: t('setupList.dialog.grant.here') };
+      return { symbol: 'skill', label: segmentsOf('setupList.dialog.grant.skill', {}, { name }), detail: t('setupList.dialog.grant.here') };
     case 'host':
-      return { icon: 'globe', label: segmentsOf('setupList.dialog.grant.host', { name }), detail: t('setupList.dialog.grant.hostDetail') };
+      return { symbol: 'host', label: segmentsOf('setupList.dialog.grant.host', { name }), detail: t('setupList.dialog.grant.hostDetail') };
     case 'program': {
       const hosts = Array.isArray(row.hosts) ? row.hosts : [];
       return {
-        icon: 'term',
+        symbol: 'program',
         label: segmentsOf(hosts.length === 1 ? 'setupList.dialog.grant.program.one' : 'setupList.dialog.grant.program.other',
           { name, host: hosts[0] || '' }, { count: hosts.length }),
         detail: hosts.length > 1
@@ -89,14 +92,14 @@ function grantRow(row) {
     }
     case 'folder':
       return {
-        icon: 'folder',
+        symbol: 'folder',
         label: segmentsOf(row.access === 'write' ? 'setupList.dialog.grant.folderWrite' : 'setupList.dialog.grant.folderRead', { name }),
         detail: row.preselected ? '' : t('setupList.dialog.grant.folderUnticked'),
         title: str(row.abs),
       };
     case 'mode':
       return {
-        icon: 'shield',
+        symbol: 'mode',
         label: segmentsOf('setupList.dialog.grant.mode', {}, { mode: t(name === 'ask-all' ? 'setupList.mode.askAll' : 'setupList.mode.smart') }),
         detail: row.preselected ? t('setupList.dialog.grant.modeTighter') : t('setupList.dialog.grant.modeLooser'),
       };
@@ -126,29 +129,29 @@ function youRow(row) {
   const name = str(row.name);
   switch (row.need) {
     case 'not-installed':
-      return { icon: 'term', label: segmentsOf('setupList.dialog.you.program', { name }), detail: t('setupList.dialog.you.notInstalled', { program: name }) };
+      return { symbol: 'program', label: segmentsOf('setupList.dialog.you.program', { name }), detail: t('setupList.dialog.you.notInstalled', { program: name }) };
     case 'not-set-up':
       return {
-        icon: 'plug',
+        symbol: 'mcp',
         label: segmentsOf('setupList.dialog.you.mcp', {}, { name }),
         detail: t('setupList.dialog.you.notSetUp'),
         action: { label: t('setupList.dialog.setUp'), ariaLabel: t('setupList.dialog.setUp.label', { name }), place: SETUP_PLACES.mcp },
       };
     case 'no-skill':
-      return { icon: 'book', label: segmentsOf('setupList.dialog.you.skill', {}, { name }), detail: t('setupList.dialog.you.noSkill') };
+      return { symbol: 'skill', label: segmentsOf('setupList.dialog.you.skill', {}, { name }), detail: t('setupList.dialog.you.noSkill') };
     case 'not-configured':
       return {
-        icon: 'wrench',
+        symbol: furnishingKindOfTool(name),
         label: segmentsOf('setupList.dialog.you.tool', { name }),
         // A switch for every workspace (Python, the shell), or none: off in the settings.
         detail: t(TOOL_NEEDS[row.setup] || 'setupList.dialog.you.switchedOff'),
         action: { label: t('setupList.dialog.setUp'), ariaLabel: t('setupList.dialog.setUp.label', { name }), place: toolPlace(row.setup) },
       };
     case 'unknown-tool':
-      return { icon: 'wrench', label: segmentsOf('setupList.dialog.you.tool', { name }), detail: t('setupList.dialog.you.unknownTool') };
+      return { symbol: furnishingKindOfTool(name), label: segmentsOf('setupList.dialog.you.tool', { name }), detail: t('setupList.dialog.you.unknownTool') };
     case 'no-folder':
       return {
-        icon: 'folder',
+        symbol: 'folder',
         label: segmentsOf('setupList.dialog.you.folder', { name }),
         detail: t('setupList.dialog.you.noFolder'),
         title: str(row.abs),
@@ -158,12 +161,22 @@ function youRow(row) {
   }
 }
 
+/** What a refused entry is about; one this Snotra does not know has no symbol. */
+const REFUSED_SYMBOLS = Object.freeze({
+  'sandbox-off': 'sandbox',
+  'auto-mode': 'mode',
+  'phone-access': 'phone',
+  environment: 'env',
+  'mcp-launch': 'mcp',
+  'program-extra': 'program',
+});
+
 /** The words for a row of *Not taken over*: what it is and why not. */
 function refusedRow(row) {
   const name = str(row.name);
   if (row.kind === 'folder') {
     return {
-      icon: 'shieldOff',
+      symbol: 'folder',
       label: segmentsOf(row.access === 'write' ? 'setupList.dialog.grant.folderWrite' : 'setupList.dialog.grant.folderRead', { name }),
       detail: t('setupList.dialog.refused.folder'),
       title: str(row.abs),
@@ -174,7 +187,7 @@ function refusedRow(row) {
     : 'unknown';
   const field = str(row.field);
   return {
-    icon: 'shieldOff',
+    ...(REFUSED_SYMBOLS[refusal] ? { symbol: REFUSED_SYMBOLS[refusal] } : { icon: 'shieldOff' }),
     label: refusal === 'unknown'
       ? segmentsOf('setupList.dialog.refused.unknown.title', { field })
       : segmentsOf(`setupList.dialog.refused.${refusal}.title`, {}, { name }),
