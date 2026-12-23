@@ -1,0 +1,130 @@
+/* ---------- both looks: stacks and their number ---------- */
+.l-ob g,.l-pi g{stroke-width:var(--sw)}.l-ob .st,.l-pi .st{stroke-width:calc(var(--sw)*.62)}
+/* the accent belongs to the one in front */
+.sym .l-re{--c:var(--b)}
+.l-no rect{fill:var(--ds-surface);stroke:var(--ink)}.l-no text{fill:var(--ds-text-primary);stroke:none;font-family:var(--ds-font-ui);font-weight:600;font-style:normal;text-anchor:middle}
+/* in the pictures the kinds speak up: the planes are fuller than in a list, so that they tell something from afar */
+[data-ink=color] .sym:is(.l-ob,.l-pi).k-fact:not(.ghost){--a:color-mix(in srgb,var(--k-fact-b) 38%,var(--k-fact-a));--b:color-mix(in srgb,var(--k-fact) 14%,var(--k-fact-b))}
+[data-ink=color] .sym:is(.l-ob,.l-pi).k-rule:not(.ghost){--a:color-mix(in srgb,var(--k-rule-b) 38%,var(--k-rule-a));--b:color-mix(in srgb,var(--k-rule) 14%,var(--k-rule-b))}
+[data-ink=color] .sym:is(.l-ob,.l-pi).k-proc:not(.ghost){--a:color-mix(in srgb,var(--k-proc-b) 38%,var(--k-proc-a));--b:color-mix(in srgb,var(--k-proc) 14%,var(--k-proc-b))}
+[data-ink=color] .sym:is(.l-ob,.l-pi).k-instr:not(.ghost){--a:color-mix(in srgb,var(--k-instr-b) 38%,var(--k-instr-a));--b:color-mix(in srgb,var(--k-instr) 14%,var(--k-instr-b))}
+[data-ink=color] .sym:is(.l-ob,.l-pi).k-conv:not(.ghost){--a:color-mix(in srgb,var(--k-conv-b) 38%,var(--k-conv-a));--b:color-mix(in srgb,var(--k-conv) 14%,var(--k-conv-b))}
+[data-ink=color] .sym:is(.l-ob,.l-pi).k-data:not(.ghost){--a:color-mix(in srgb,var(--k-data-b) 38%,var(--k-data-a));--b:color-mix(in srgb,var(--k-data) 14%,var(--k-data-b))}
+[data-ink=color] .sym:is(.l-ob,.l-pi).k-app:not(.ghost){--a:color-mix(in srgb,var(--k-app-b) 38%,var(--k-app-a));--b:color-mix(in srgb,var(--k-app) 14%,var(--k-app-b))}
+/* a rule is mostly paper: in colour its sheet takes a little of the pin, otherwise nobody would see its kind from afar */
+[data-ink=color] .sym.k-rule:not(.ghost){--p4:var(--k-rule-a)}
+/* what is switched off here: only its outline, crossed out; never a solid thing */
+.sym.l-off{--a:transparent;--b:transparent;--c:transparent;--p4:transparent;stroke:var(--ds-grey-control-border)}.sym.l-off .sk{fill:none}.sym.l-off .st{display:none}
+.sym.ghost .l-no text,.sym.l-off .l-no text{fill:var(--ds-text-primary)}.sym.ghost .l-no rect{stroke-dasharray:none}
+/* the door: the last, empty place. The dashed line is the one Snotra uses for everything that is not there yet */
+.l-door{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px 0 9px;border-radius:6px;border:1.5px dashed color-mix(in srgb,var(--ds-blue) 60%,transparent);color:var(--ds-blue-strong);font-size:13px;font-weight:500;line-height:18px;transition:background .14s,border-color .14s}
+.l-door kbd{margin-left:auto;border:0;background:none;padding:0;font-weight:400;color:var(--ds-text-secondary)}
+.l-door:hover,.l-door.on{background:var(--ds-blue-soft);border-color:var(--ds-blue)}.l-door.on{border-style:solid}
+/* six to choose from */
+.l-picks{display:flex;flex-wrap:wrap;gap:4px;margin:0 -5px}.l-picks button{position:relative;padding:5px 5px 9px;border-radius:6px}.l-picks button:hover{background:var(--ds-bg-hover)}
+.l-picks [aria-pressed=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:2px;height:3px;border-radius:2px;background:var(--ds-blue)}
+.l-tip{position:absolute;z-index:80;width:max-content;max-width:264px;padding:5px 10px;border-radius:6px;background:var(--ds-text-primary);color:var(--ds-surface);font-size:12px;font-weight:500;line-height:17px;pointer-events:none;overflow-wrap:anywhere;text-wrap:pretty}
+/* ================================================== Zeichen ================================================== */
+.zeichen{--z-g:var(--ds-surface)}
+.z-sg{--pl:color-mix(in srgb,var(--ds-blue) 24%,var(--ds-surface));--ps:var(--ds-blue);display:block;flex:none;overflow:visible}
+/* in "Farbig" the signs are paper: colour belongs to the things, the one blue to the room you are in */
+[data-ink=color] .z-sg{--pl:color-mix(in srgb,var(--ink) 7%,var(--g2))}
+[data-theme=dark] .z-sg{--pl:color-mix(in srgb,var(--ds-blue) 34%,var(--ds-surface))}[data-theme=dark][data-ink=color] .z-sg{--pl:var(--g2)}[data-theme=dark] .z-sg .z-pl{--ps2:color-mix(in srgb,var(--ps) 64%,var(--ds-surface))}
+.z-pl{fill:var(--pl);transition:fill .2s}.z-sg.on .z-pl{fill:var(--ps2,var(--ps))}.z-ho{fill:var(--z-g)}
+.z-halo{display:none;fill:none;stroke-linecap:round;stroke-linejoin:round}.z-sg.on .z-halo{display:block}
+.z-halo *{stroke:var(--ds-surface)!important;stroke-width:7!important}.z-halo .s1,.z-halo .s2,.z-halo .s3,.z-halo .s4,.z-halo .sk{fill:var(--ds-surface)}.z-halo .st{display:none}
+.z-ob{transform-box:view-box;transform-origin:50% 70%;transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+button:hover>.z-sg .z-ob{transform:translateY(-3px) scale(1.07)}
+/* only suggested: the paper's grey, the colour comes with the choice */
+:root button:not(:hover,:focus-visible)>.z-sg.plain{--pl:color-mix(in srgb,var(--g2) 46%,var(--z-g))}:root[data-theme=dark] button:not(:hover,:focus-visible)>.z-sg.plain{--pl:color-mix(in srgb,var(--g2) 62%,var(--z-g))}
+:root:root button:not(:hover,:focus-visible)>.plain .sym{--a:var(--g1);--b:var(--g2);--c:var(--g2)}
+/* rail */
+.zeichen .s-rail{--z-g:var(--ds-bg-header)}.zeichen .s-rail button{position:relative}
+.zeichen .s-rail .on::before{content:"";position:absolute;left:-8px;top:6px;bottom:6px;width:4px;border-radius:0 4px 4px 0;background:var(--ds-blue)}
+
+/* above the file tree */
+.z-hd{--z-g:var(--ds-bg-secondary);--z-bo:var(--ds-grey-control-border);flex:none;height:246px;padding:12px 14px 12px;border-bottom:1px solid var(--ds-border);display:flex;flex-direction:column}
+.z-nm{align-self:flex-start;max-width:100%;font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px}.z-nm:hover{color:var(--ds-blue-strong)}
+.z-hd>p{margin:0 -8px 0 0;height:34px;font-size:12px;line-height:17px;color:var(--ds-text-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:pretty}
+.z-rk{display:block;width:100%;height:120px;margin:4px 0 10px}
+/* the boards run from edge to edge, the words stand under them like the labels in a shop */
+.z-gd{position:relative;display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr);grid-auto-rows:60px;column-gap:12px;margin-right:-10px}.z-gd.c3{grid-template-columns:auto auto minmax(0,1fr);column-gap:8px}
+.z-gd::before,.z-gd::after{content:"";position:absolute;left:-14px;right:-4px;top:41px;border-top:1px solid var(--z-bo)}.z-gd::after{top:101px}
+.z-c{position:relative;display:block;min-width:0}.z-c>i{display:flex;align-items:flex-end;height:41px}.z-c>b{display:block;font-size:12px;line-height:17px;font-weight:500;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.z-bd{position:relative}.z-bd::before{content:"";position:absolute;left:-14px;right:-14px;bottom:0;border-top:1px solid var(--z-bo)}
+.z-bd.one{display:flex;align-items:flex-end;height:120px}
+.z-bd.row{display:flex;align-items:flex-end;gap:9px;height:var(--h)}.z-bd.row>i{width:var(--w);flex:none;display:flex;justify-content:center;align-items:flex-end}
+.z-bd.row>span{flex:1;min-width:0;padding-bottom:5px}.z-bd.row b{display:block;font-size:13px;line-height:18px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.z-bd.row small{display:block;font-size:12px;line-height:16px;color:var(--ds-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.z-bd.flat>span{display:flex;align-items:baseline;gap:8px}.z-bd.flat b{flex:0 1 auto}.z-bd.flat small{flex:none;margin-left:auto}
+.z-door{width:100%;flex:none}
+
+/* the large sign and its rack */
+.z-pt{--z-g:var(--ds-bg-secondary);--z-bo:var(--ds-grey-control-border);position:relative;width:100%;height:100%;padding:22px 40px;background:var(--ds-bg-secondary);border-left:1px solid var(--ds-border);display:flex;flex-direction:column;overflow:hidden}
+.z-fl{position:relative;flex:none}.z-fl::after{content:"";position:absolute;left:-40px;right:-40px;bottom:0;border-bottom:1px solid var(--z-bo)}
+/* flush with the text below and with the foot on the floor, whatever the outline */
+.z-fl>.z-sg,.z-bd.one>.z-sg{--x:3%;--y:3%;translate:calc(-1*var(--x)) var(--y)}.z-fl>.z-sg{position:absolute;z-index:1;left:0;bottom:0}
+.z-sg.z-sg.o2{--x:8%;--y:5%}.z-sg.z-sg.o3{--x:9%;--y:9%}.z-sg.z-sg.o4{--x:1%;--y:7%}.z-sg.z-sg.o5{--x:9%;--y:4%}.z-sg.z-sg.o6{--x:9%;--y:2.4%}
+.z-rack{position:absolute;left:calc(var(--s) + 14px);right:-26px;bottom:0}.z-rack>small{display:block;font-size:13px;line-height:18px;color:var(--ds-text-secondary)}
+.z-rack.bare{bottom:12px;right:0}.z-rack.bare p{margin:0;font-size:15px;line-height:21px;color:var(--ds-text-secondary)}
+.z-rack ul{list-style:none;margin:0;padding:0}.z-rack li{position:relative;height:var(--h);display:flex;align-items:flex-end;gap:10px}
+/* the boards start behind the sign */
+.z-rack li::after{content:"";position:absolute;left:-112px;right:-14px;bottom:0;border-bottom:1px solid var(--z-bo)}.z-rack li:last-child::after{visibility:hidden}
+.z-rack li.free::after{left:0}.z-rack li>i{position:relative;z-index:1;width:var(--w);flex:none;display:flex;justify-content:center;align-items:flex-end}
+.z-rack li>span{flex:1;min-width:0;padding-bottom:5px}.z-rack b{display:block;font-size:14px;line-height:18px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.z-rack li small{display:block;font-size:12px;line-height:16px;color:var(--ds-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.z-rack li.more{height:26px}.z-rack li.more>span{padding:0 0 4px calc(var(--w) + 10px);font-size:13px;line-height:18px;color:var(--ds-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.z-rack .ghost b,.z-rack .off b{color:var(--ds-text-secondary)}.z-rack .off b{text-decoration:line-through;text-decoration-color:var(--ds-grey-control-border)}
+.z-pt h2{margin:18px 0 0;font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.022em;overflow-wrap:anywhere}.z-me{margin:2px 0 0;font-size:14px;color:var(--ds-text-secondary)}
+.z-sa{margin-top:18px;display:grid;gap:8px}.z-sa p{margin:0;font-size:15px;line-height:22px;text-wrap:pretty}
+.z-ft{margin-top:auto;padding-top:18px}
+.z-pt.compact{height:auto;padding:0;background:none;border:0;overflow:visible;--z-g:var(--ds-surface)}.z-pt.compact .z-fl::after{left:0;right:0}.z-pt.compact .z-rack{right:0}.z-pt.compact .z-rack li::after{right:0;left:-80px}.z-pt.compact .z-rack li.free::after{left:0}.z-pt.compact h2{font-size:24px;line-height:30px;margin-top:14px}.z-pt.compact .z-sa{margin-top:12px;gap:4px}.z-pt.compact .z-sa p{font-size:14px;line-height:21px}
+
+/* ================================================= Postkarten ================================================= */
+.postkarten{--card:var(--ds-surface);--desk:var(--ds-bg-tertiary);--rule:color-mix(in srgb,var(--ds-text-primary) 22%,var(--card))}
+[data-theme=dark] .postkarten{--card:var(--ds-bg-tertiary);--desk:var(--ds-grey-bg)}
+/* planes of the pictures and stamps: in "Blau" a print in one colour; in "Farbig" paper, so that the colours of the things speak */
+.p-k{--wall:color-mix(in srgb,var(--ds-blue) 6%,var(--p4));--shape:color-mix(in srgb,var(--ds-blue) 36%,var(--p4));--shape2:color-mix(in srgb,var(--ds-blue) 20%,var(--p4));--shape3:color-mix(in srgb,var(--ds-blue) 24%,var(--p4));--tab:color-mix(in srgb,var(--g2) 62%,var(--g1));--shd:color-mix(in srgb,var(--ink) 26%,var(--tab))}
+[data-ink=color] .p-k{--wall:color-mix(in srgb,var(--g1) 45%,var(--p4));--shape:color-mix(in srgb,var(--ds-blue) 24%,var(--p4));--shape2:color-mix(in srgb,var(--ds-blue) 14%,var(--p4));--shape3:color-mix(in srgb,var(--ds-blue) 13%,var(--p4))}
+[data-theme=dark] .p-k{--wall:color-mix(in srgb,var(--ds-blue) 9%,var(--ds-bg-tertiary));--shape:color-mix(in srgb,var(--ds-blue) 32%,var(--ds-bg-tertiary));--shape2:color-mix(in srgb,var(--ds-blue) 23%,var(--ds-bg-tertiary));--shape3:color-mix(in srgb,var(--ds-blue) 26%,var(--ds-bg-tertiary));--tab:color-mix(in srgb,var(--g2) 78%,var(--ds-grey-bg));--shd:color-mix(in srgb,var(--ds-black) 34%,var(--tab))}
+[data-theme=dark][data-ink=color] .p-k{--wall:var(--ds-bg-tertiary);--shape:color-mix(in srgb,var(--ds-blue) 24%,var(--ds-bg-tertiary));--shape2:color-mix(in srgb,var(--ds-blue) 15%,var(--ds-bg-tertiary));--shape3:color-mix(in srgb,var(--ds-blue) 15%,var(--ds-bg-tertiary))}
+.p-k .wall{fill:var(--wall)}.p-k .table{fill:var(--tab)}.p-k .gs{fill:var(--shape)}.p-k .gs2{fill:var(--shape2)}.p-k .gs3{fill:var(--shape3)}.p-k .shade{fill:var(--shd)}.p-k .edge{stroke:var(--ink);stroke-width:2.6;fill:none}
+.p-o{stroke-width:var(--sw)}.p-ob g{stroke-width:var(--sw)}.p-o .st,.p-ob .st{stroke-width:calc(var(--sw)*.62)}
+.p-ob{transform-box:fill-box;transform-origin:50% 100%;transition:transform .16s ease-out}.p-ob.up,.p-ob.it:hover{transform:translateY(-3px) scale(1.05)}
+.p-ob .hitbox{fill:transparent;stroke:none}.p-ob.ghost{--a:var(--card);--b:var(--card);--c:var(--card);--p4:var(--card);stroke-dasharray:3.4 2.6}
+[data-ink] .p-ob.out{--a:color-mix(in srgb,var(--p4) 45%,var(--wall));--b:var(--a);--c:var(--a);--p4:var(--a);stroke:color-mix(in srgb,var(--ink) 44%,var(--wall))}.p-ob.out .sk{fill:color-mix(in srgb,var(--ink) 44%,var(--wall))}
+.p-ob .cut{fill:none;stroke:var(--ink);stroke-width:calc(var(--sw)*1.5)}.p-ob.low{--wall:var(--tab)}.p-ob .halo{fill:none;stroke:var(--wall);stroke-width:calc(var(--sw)*4.2)}
+.p-sc .outl{fill:var(--ds-text-primary);font:500 13px var(--ds-font-ui);text-anchor:middle}.p-sc{display:block;width:100%;height:100%}
+/* stamp */
+.p-st{display:block;flex:none;overflow:visible}.p-pf{fill:var(--p4);stroke:color-mix(in srgb,var(--ink) 38%,var(--p4));stroke-width:.9}[data-theme=dark] .p-pf{fill:color-mix(in srgb,var(--ds-text-primary) 72%,var(--ds-grey-bg));stroke:none}
+.postkarten .l-picks .p-st{transition:transform .18s ease-out}.postkarten .l-picks button:hover .p-st{transform:translateY(-3px) rotate(-3deg)}
+.postkarten .s-rail button{position:relative;width:55px;height:52px;margin-right:-8px;margin-left:-8px;border-radius:0}.postkarten .s-rail{gap:4px}.postkarten .s-rail .on{background:var(--ds-surface);box-shadow:inset 3px 0 0 var(--ds-blue)}.postkarten .s-rail button:not(.on):hover .p-st{transform:translateX(2px)}
+
+/* above the file tree */
+.p-hd{position:relative;flex:none;height:224px;border-bottom:1px solid var(--ds-border)}
+.p-hp{display:block;width:100%;height:146px;overflow:hidden;border-bottom:1px solid var(--ds-border)}
+.p-nm{display:block;max-width:calc(100% - 28px);margin:9px 14px 0;font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px}.p-nm:hover{color:var(--ds-blue-strong)}
+.p-hd>p{margin:0 6px 0 14px;max-height:34px;font-size:12px;line-height:17px;color:var(--ds-text-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:pretty}
+.p-door{position:absolute;left:7px;top:7px;height:27px;padding:0 9px 0 6px;gap:5px;background:var(--ds-surface);font-size:12px}.p-door:hover,.p-door.on{background:color-mix(in srgb,var(--ds-blue) 13%,var(--ds-surface))}.p-door .i{width:14px;height:14px}.p-door kbd{display:none}
+
+/* the card: picture side behind, written side in front */
+.p-pt{position:relative;width:100%;height:100%;container-type:inline-size;background:var(--desk);border-left:1px solid var(--ds-border);overflow:hidden}
+.p-deck{position:relative;margin:24px auto 0;width:580px;height:704px}
+.p-pic{position:absolute;left:0;top:0;width:540px;height:340px;padding:12px;background:var(--card);border-radius:6px;box-shadow:var(--ds-overlay-shadow);transform:rotate(-1.2deg);transform-origin:0 0}
+.p-pic h2{position:absolute;left:32px;top:26px;margin:0;font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.02em}.p-pic h2.mid{font-size:24px;line-height:1.3}.p-pic h2.long{font-size:21px;line-height:1.2;max-width:330px;text-wrap:balance}
+.p-back{position:absolute;left:20px;top:318px;width:560px;height:386px;padding:24px 24px 0;background:var(--card);border-radius:6px;box-shadow:var(--ds-overlay-shadow);display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr) 1px 212px;gap:0 22px}
+.p-fold{background:var(--rule)}.p-wr{min-width:0;padding-bottom:16px}.p-back small{font-size:12px;line-height:1.35;color:var(--ds-text-secondary)}
+.p-msg{margin:0;font-size:22px;line-height:1.28;font-weight:600;letter-spacing:-.012em;text-wrap:balance}
+.p-ln{font-size:15px;line-height:1.35;font-weight:500;margin-top:-6px}.p-ln p{margin:0;padding:9px 0 8px;border-bottom:1px solid var(--rule);text-wrap:pretty}
+.p-to{min-width:0;display:flex;flex-direction:column;padding-bottom:14px}.p-pl{position:relative;flex:none;height:92px;display:flex;justify-content:flex-end}
+.p-pm{position:absolute;right:65px;top:0;fill:none;stroke:color-mix(in srgb,var(--ds-text-primary) 78%,transparent);stroke-width:1.7;pointer-events:none}.p-pm .fine{stroke-width:1.1}.p-pm text{fill:var(--ds-text-primary);stroke:none;font:600 12px var(--ds-font-ui);text-anchor:middle}
+.p-zn{display:block;margin-top:6px;text-align:right}.p-ad{margin-top:auto}.p-al{height:43px;padding-top:4px;border-bottom:1px solid var(--rule)}.p-al small{display:block}.p-al span{display:block;font-size:14px;line-height:1.4;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-lg{grid-column:1/-1;list-style:none;margin:0 -24px;padding:11px 24px;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+.p-lg li{display:flex;align-items:center;gap:6px;min-height:22px;white-space:nowrap}.p-lg li small{margin-left:5px}.p-lg .rest,.p-lg .ghost{color:var(--ds-text-secondary)}
+.p-ft{grid-column:1/-1;margin:0 -24px;padding:10px 24px 14px;border-top:1px solid var(--rule)}
+/* in a wide box both sides lie next to each other */
+@container (min-width:1090px){.p-deck{width:1076px;height:400px;margin-top:14px}.p-deck .p-back{left:516px;top:14px;height:374px}}
+/* small: the picture lies on the left half of the written side */
+.p-pt.compact{height:auto;container-type:normal;background:none;border:0;overflow:visible;padding-top:4px}
+.compact .p-pic{left:-2px;top:2px;width:284px;height:180px;padding:8px}.compact .p-pic h2{left:19px;top:15px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.compact .p-back{position:relative;display:block;left:0;top:0;width:100%;height:auto;padding:0}.compact .p-wr{margin-left:284px;min-height:178px;padding:16px 16px 10px 20px;display:flex;gap:12px;justify-content:space-between}.compact .p-msg{font-size:17px;line-height:1.3;letter-spacing:-.008em}.compact .p-ln{font-size:14px;flex:1;min-width:0}.compact .p-ln p{padding:6px 0}
+.compact .p-lg{margin:0;padding:8px 16px}.compact .p-ft{margin:0;padding:8px 16px 10px}

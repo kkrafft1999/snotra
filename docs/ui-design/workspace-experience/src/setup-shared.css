@@ -1,0 +1,16 @@
+/* the shared parts: rail, tags, chat, the system's question */
+.s-rail .fresh{position:relative}.s-rail .fresh:not(.on)::after{content:"";position:absolute;inset:-3px calc(50% - 24px);border:1.5px dashed var(--ds-grey-control-border);border-radius:6px;pointer-events:none}
+/* fragt vorher, geht ins Netz: words with a sign, not buttons */
+.s-tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px 0 5px;border-radius:4px;border:1px solid var(--ds-border);font:500 12px/1 var(--ds-font-ui);color:var(--ds-grey-strong);white-space:nowrap;vertical-align:middle}
+.s-tag+.s-tag{margin-left:4px}.s-tag svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.s-tag.net{background:var(--ds-grey-card);border-color:transparent}
+/* the chat */
+.s-msgs{position:absolute;left:0;right:0;top:48px;bottom:140px}.s-msgs>*{flex:none}
+.s-comp textarea{display:block;width:100%;height:48px;border:0;outline:0;padding:0;resize:none;background:none;color:var(--ds-text-primary);font:16px/24px var(--ds-font-chat)}.s-comp textarea::placeholder{color:var(--ds-placeholder);opacity:1}
+.s-comp:focus-within{border-color:var(--ds-blue)}.s-ask .acts{flex-wrap:wrap;gap:8px}.s-ask .btn{padding:6px 14px;font-size:13px}
+/* the system asks, not Snotra: its own font, neutral, both buttons alike, the same in both looks */
+.os-v{position:absolute;inset:0;z-index:90;background:color-mix(in srgb,var(--ds-black) 18%,transparent)}
+.os{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:440px;display:flex;gap:16px;padding:20px;border-radius:12px;background:var(--ds-bg-tertiary);border:1px solid var(--ds-grey-control-border);box-shadow:var(--ds-overlay-shadow);font:13px/19px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ds-text-primary)}
+.os img{flex:none;margin:-2px 0 0 -4px}.os>div{flex:1;min-width:0}.os b{display:block;font-weight:600;font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.os ul{margin:8px 0 0;padding:0 0 0 18px}.os li{margin:2px 0;overflow-wrap:anywhere}.os p{margin:8px 0 0;color:var(--ds-text-secondary)}
+.os-b{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.os-b button{border-radius:6px;padding:4px 14px;font-weight:500;background:var(--ds-surface);border:1px solid var(--ds-grey-control-border)}.os-b button:hover{background:var(--ds-bg-hover)}.os-b button:focus{outline:3px solid var(--ds-blue);outline-offset:1px}

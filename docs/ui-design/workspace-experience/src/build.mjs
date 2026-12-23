@@ -1,0 +1,11 @@
+// node build.mjs <out.html> <v1> [v2 …]   one self-contained page from core + the named variants
+import fs from 'node:fs'; import path from 'node:path';
+const here = import.meta.dirname, repo = path.resolve(here, '../../../..'), [out, ...ids] = process.argv.slice(2);
+const rd = (f) => fs.readFileSync(path.join(here, f), 'utf8'), has = (f) => fs.existsSync(path.join(here, f));
+const font = (w) => `@font-face{font-family:Inter;font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(`${repo}/src/renderer/vendor/fonts/inter-latin-${w}-normal.woff2`).toString('base64')}) format('woff2')}`;
+const tokens = fs.readFileSync(`${repo}/src/renderer/styles/tokens.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*\n/g, '\n');
+const syms = has('sym.js') ? 'sym.js' : 'draft-a.js', title = 'Arbeitsräume auswählen: Zeichen und Postkarten';
+const css = [tokens, rd('base.css'), rd('frame.css'), rd('sym.css'), ...ids.map((v) => (has(v + '.css') ? rd(v + '.css') : ''))].join('\n');
+const js = [rd(syms), rd('data.js'), rd('core.js'), ...ids.map((v) => rd(v + '.js')), 'start();'].join('\n;\n');
+const html = `<!doctype html><html lang="de" data-theme="light" data-ink="mono"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><style>${[400, 500, 600, 700].map(font).join('')}${css}</style></head><body><div id="frame"><div class="bar"><h1>${title}</h1><div class="seg" id="vars" role="group"></div><div class="seg" id="steps" role="group"></div><div class="seg" id="count" role="group"></div><div class="seg" id="ink" role="group"></div><span style="display:flex"><button class="ib" id="again" title="Von vorn abspielen" aria-label="Von vorn abspielen"></button><button class="ib" id="theme" title="Hell oder dunkel" aria-label="Hell oder dunkel"></button></span></div><div id="wrap"><div id="stage"></div></div><p id="cap"></p><div class="stamp">Mockup, keine echten Daten. Erstellt 22.12.2026 · Claude Opus 5.6 · Reasoning-Effort: xhigh</div></div><script>${js.replace(/<\/script/g, '<\\/script')}</script></body></html>`;
+fs.writeFileSync(path.resolve(out), html); console.log(`${out} ${(html.length / 1024) | 0} KB, symbols from ${syms}`);

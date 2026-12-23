@@ -1,0 +1,161 @@
+/* ---- the sign ---- */
+.v1{--ground:var(--ds-surface)}
+.v1 .sg{--pl:color-mix(in srgb,var(--ds-blue) 24%,var(--ds-surface));--ps:var(--ds-blue);display:block;flex:none;overflow:visible}
+/* in "Farbig" the signs are paper: colour belongs to the things, the one blue to the room you are in */
+[data-ink=color] .v1 .sg{--pl:color-mix(in srgb,var(--ink) 7%,var(--g2))}
+/* in the dark the soft plates need more colour for their outline to show, the filled ones less */
+[data-theme=dark] .v1 .sg{--pl:color-mix(in srgb,var(--ds-blue) 34%,var(--ds-surface))}[data-theme=dark][data-ink=color] .v1 .sg{--pl:var(--g2)}[data-theme=dark] .v1 .sg .pl{--ps2:color-mix(in srgb,var(--ps) 64%,var(--ds-surface))}
+/* while Snotra works there, the plate makes room for the line around it */
+.v1 .bd{transform-box:view-box;transform-origin:50% 50%;transition:transform .3s cubic-bezier(.4,0,.1,1)}.v1 .bd.in{transform:scale(.9)}.v1 .bd.in2{transform:scale(.84)}
+.v1 .pl{fill:var(--pl);transition:d .34s cubic-bezier(.4,0,.1,1),fill .2s}
+.v1 .sg.on .pl,.v1 .ln.on .sg:not(.out) .pl{fill:var(--ps2,var(--ps))}
+.v1 .ho{fill:var(--ground)}
+.v1 .halo{display:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.v1 .sg.on .halo,.v1 .ln.on .sg:not(.out) .halo{display:block}
+.v1 .halo *{stroke:var(--ds-surface)!important;stroke-width:7!important}
+.v1 .halo .s1,.v1 .halo .s2,.v1 .halo .s3,.v1 .halo .s4,.v1 .halo .sk{fill:var(--ds-surface)}.v1 .halo .st{display:none}
+.v1 .ob{transform-box:view-box;transform-origin:50% 70%;transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+.v1 .ln.on .ob{transform:translateY(-2px) scale(1.07)}
+/* only suggested: the paper's grey, the blue comes with the choice */
+:root .v1 button:not(:hover,:focus-visible)>.sg.plain{--pl:color-mix(in srgb,var(--g2) 46%,var(--ground))}:root[data-theme=dark] .v1 button:not(:hover,:focus-visible)>.sg.plain{--pl:color-mix(in srgb,var(--g2) 62%,var(--ground))}
+:root:root .v1 button:not(:hover,:focus-visible)>.plain .sym{--a:var(--g1);--b:var(--g2);--c:var(--g2)}
+/* no room there (yet): only the outline */
+.v1 .sg.hold .ob{visibility:hidden}
+.v1 .sg.hold .pl,.v1 .sg.out .pl{fill:none;stroke:var(--ds-grey-control-border);stroke-width:var(--dw);stroke-dasharray:var(--da);stroke-linecap:round}
+.v1 .sg.out .ob{opacity:.5}.v1 .sg.try .ob{opacity:1}
+/* large signs stand flush with the text below them and, in the profile, with their foot on the floor, whatever their outline */
+.v1 :is(.pfs,.nts)>.sg{--x:3%;--y:3%;position:absolute;z-index:1;left:0;bottom:0;translate:calc(-1*var(--x)) var(--y);transition:translate .34s cubic-bezier(.4,0,.1,1)}
+.v1 :is(.pfs,.nts)>.o2{--x:8%;--y:5%}.v1 :is(.pfs,.nts)>.o3{--x:9%;--y:9%}.v1 :is(.pfs,.nts)>.o4{--x:1%;--y:7%}.v1 :is(.pfs,.nts)>.o5{--x:9%;--y:4%}.v1 :is(.pfs,.nts)>.o6{--x:9%;--y:2.4%}
+/* what is special here speaks up: in colour its planes are fuller than in sym.css, so that a kind shows from afar; a rule is mostly paper,
+   its sheet takes a little of the pin. What is as everywhere only has a breath of its colour */
+.v1 .k-fact{--ka:var(--k-fact-a);--kb:var(--k-fact-b)}.v1 .k-rule{--ka:var(--k-rule-a);--kb:var(--k-rule-b)}.v1 .k-proc{--ka:var(--k-proc-a);--kb:var(--k-proc-b)}.v1 .k-instr{--ka:var(--k-instr-a);--kb:var(--k-instr-b)}.v1 .k-conv{--ka:var(--k-conv-a);--kb:var(--k-conv-b)}.v1 .k-data{--ka:var(--k-data-a);--kb:var(--k-data-b)}.v1 .k-app{--ka:var(--k-app-a);--kb:var(--k-app-b)}
+[data-ink=color] .v1 .sym.own[class*=k-]:not(.ghost){--a:color-mix(in srgb,var(--kb) 38%,var(--ka));--b:color-mix(in srgb,var(--k) 14%,var(--kb))}[data-ink=color] .v1 .sym.own.k-rule{--p4:var(--k-rule-a)}
+/* Snotra works: a line runs around the plate. Snotra waits: a bubble */
+.v1 .rg{stroke:var(--ds-blue-border)}.v1 .rn{stroke:var(--ds-blue);stroke-linecap:round;stroke-dasharray:26 74;animation:v1run 2.6s linear infinite}
+@keyframes v1run{to{stroke-dashoffset:-100}}
+.v1 .bu path{fill:var(--ds-blue);stroke:var(--ground);stroke-width:2.6;paint-order:stroke;stroke-linejoin:round}.v1 .bu .qm{fill:none;stroke:var(--ds-btn-primary-fg);stroke-width:2;stroke-linecap:round}
+
+.v1 small,.v1 h4,.v1 time{font-size:13px;font-weight:400;color:var(--ds-text-secondary)}
+.v1 kbd{border:0;background:none;padding:0;color:inherit;font-weight:500}
+.v1 .btn kbd{opacity:.8;font-size:14px}
+.v1 .qa code{background:none;padding:0;font-size:.94em;color:var(--ds-text-primary)}
+
+/* ---- 1: the list ---- */
+.v1 .lp{position:absolute;left:0;top:44px;bottom:0;width:828px;background:var(--ds-surface)}
+.v1 .hdr{position:absolute;left:136px;right:40px;top:26px;height:44px;display:flex;align-items:center;gap:20px}
+.v1 .find{flex:1;height:44px;display:flex;align-items:center;gap:12px;border-bottom:1.5px solid var(--ds-grey-control-border);color:var(--ds-text-secondary);cursor:text}
+.v1 .find:focus-within{border-color:var(--ds-blue);color:var(--ds-blue)}
+.v1 .find input{flex:1;min-width:0;border:0;background:none;outline:0;font:500 20px var(--ds-font-ui);letter-spacing:-.01em;color:var(--ds-text-primary);padding:0}.v1 .find input::placeholder{color:var(--ds-placeholder);font-weight:400}
+.v1 .nw.on{border-color:var(--ds-blue);color:var(--ds-blue-strong);background:var(--ds-blue-soft)}
+.v1 .gp h4{margin:0;font-weight:500;line-height:20px}
+.v1 .list{position:absolute;left:0;right:0;top:94px;bottom:0;padding:8px 28px 28px 0;border-top:1px solid var(--ds-grey-divider)}
+/* left the group, which stays in view while its rooms pass; every first line on one baseline */
+.v1 .gp{position:relative;display:grid;grid-template-columns:124px minmax(0,1fr)}.v1 .gp+.gp{margin-top:14px;padding-top:14px}.v1 .gp+.gp::before{content:"";position:absolute;left:136px;right:12px;top:0;border-top:1px solid var(--ds-grey-divider)}
+.v1 .gp h4{--at:29px;position:sticky;top:12px;align-self:start;margin:var(--at) 0 12px;padding-left:32px}
+.v1 .ln{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;--s:76px;--n:30px;--l:22px;--o:calc((var(--s) - var(--n) - var(--l))/2);grid-template-rows:var(--o) var(--n) var(--l) var(--o);column-gap:20px;align-items:baseline;padding:9px 12px;border-radius:6px;scroll-margin:24px}
+.v1 .ln>.sg{grid-area:1/1/5/2;align-self:center}.v1 .tx,.v1 .wh{display:contents}
+.v1 .ln.on{background:var(--ds-bg-secondary);--ground:var(--ds-bg-secondary)}[data-theme=dark] .v1 .ln.on{background:var(--ds-bg-tertiary);--ground:var(--ds-bg-tertiary)}
+.v1 .tx b{grid-area:2/2;font-size:24px;line-height:30px;font-weight:600;letter-spacing:-.018em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v1 .tx>span{grid-area:3/2;color:var(--ds-text-secondary);font-size:15px;line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v1 .works .tx>span,.v1 .asks .tx>span{color:var(--ds-text-primary)}
+.v1 .hitm .sym{position:absolute;left:0;top:50%;translate:0 -52%}.v1 .hitm{position:relative;display:block;padding-left:27px;overflow:hidden;text-overflow:ellipsis;color:var(--ds-text-primary);font-weight:500}
+.v1 .wh time{grid-area:2/3;text-align:right;white-space:nowrap}.v1 .wh em{grid-area:3/3;text-align:right;white-space:nowrap;font-style:normal;font-size:13px;line-height:22px;font-weight:500;color:var(--ds-blue-strong)}
+.v1 .long .tx b{font-size:19px}.v1 .gone .tx b,.v1 .ln.gone .wh em{color:var(--ds-text-secondary)}
+/* forty rooms: this week as before, everything older in two columns */
+.v1 .dense .gp{margin-top:0}.v1 .dense .gp+.gp{margin-top:8px;padding-top:8px}
+.v1 .dense .ln{--s:52px;--n:25px;--l:20px;column-gap:16px;padding:5px 12px}.v1 .dense .tx b{font-size:19px;line-height:25px}.v1 .dense .tx>span{font-size:14px;line-height:20px}.v1 .dense .gp h4{--at:12px}.v1 .dense .long .tx b{font-size:17px}
+.v1 .two>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 4px}
+.v1 .dense .ln.sm{--s:42px;--n:20px;--l:18px;column-gap:10px;padding:6px 12px}.v1 .dense .sm .tx b{font-size:15px;line-height:20px;letter-spacing:-.01em}.v1 .dense .sm .tx>span{grid-column:2/4;font-size:13px;line-height:18px}.v1 .dense .sm .wh time{font-size:12px}.v1 .dense .two h4{--at:8px}
+.v1 .none p{margin:22px 12px 4px;font-size:19px;line-height:28px;font-weight:600;overflow-wrap:anywhere}.v1 .none span{display:block;margin:0 12px 18px}.v1 .none .btn{margin-left:12px}.v1 .none h4{--at:27px}
+
+/* ---- the profile ---- */
+.v1 .pf{position:absolute;right:0;top:44px;bottom:0;width:452px;background:var(--ds-bg-secondary);--ground:var(--ds-bg-secondary);border-left:1px solid var(--ds-border);padding:22px 40px 0;overflow:hidden}
+/* the sign stands on the floor, and what only this room has stands on the boards it holds */
+.v1 .pfs{position:relative;height:200px;--rk:198px}.v1 .pfs::after{content:"";position:absolute;left:-40px;right:-40px;bottom:0;border-bottom:1px solid var(--bo)}
+.v1 .pfs,.v1 .nts{--bo:var(--ds-grey-control-border)}
+.v1 .rk{position:absolute;left:var(--rk);right:-26px;bottom:0;top:0;display:flex;flex-direction:column;justify-content:flex-end}
+.v1 .rk>small{line-height:18px;margin-bottom:2px}.v1 .rk>p{margin:0 26px 10px 0;font-size:14px;line-height:20px;color:var(--ds-text-secondary);text-wrap:pretty}
+.v1 .rk ul{list-style:none;margin:0;padding:0}
+.v1 .rk li{position:relative;height:var(--h);display:flex;align-items:flex-end;gap:10px}
+/* every object is drawn standing on a line a tenth above its lower edge: down to the board with it */
+.v1 .rk li>.sym{margin-bottom:calc(var(--z)*-.088);position:relative;z-index:1}
+.v1 .rk .bo{position:absolute;left:-112px;right:-14px;bottom:0;border-bottom:1px solid var(--bo)}.v1 .pfs li:last-child .bo{visibility:hidden}.v1 .rk.loose .bo{left:0}
+.v1 .rk li>span{flex:1;min-width:0;padding-bottom:6px}.v1 .rk b{display:block;font-size:14px;line-height:18px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.v1 .rk li small{display:block;font-size:12px;line-height:16px;white-space:nowrap}
+/* a full rack: one line each, what it is only where there is room for it */
+.v1 .rk.flat li>span{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:8px;height:20px;padding:0;margin-bottom:3px;overflow:hidden}.v1 .rk.flat b{font-size:13px;line-height:20px}.v1 .rk.flat li small{line-height:20px}
+.v1 .rk .no b{text-decoration:line-through;text-decoration-color:var(--ds-grey-control-border);color:var(--ds-text-secondary)}.v1 .rk .maybe b{color:var(--ds-text-secondary)}
+.v1 .pfs .rg,.v1 .nts .rg{fill:var(--ground)}
+.v1 .pft h2{margin:18px 0 0;font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.022em;overflow-wrap:anywhere}.v1 .pft h2.long{font-size:22px;line-height:28px}
+.v1 .meta{margin:2px 0 0;color:var(--ds-text-secondary);font-size:14px;display:flex;align-items:center;gap:8px}.v1 .meta i{width:3px;height:3px;border-radius:50%;background:currentColor}
+.v1 .la{margin:10px 0 0;font-size:15px;line-height:22px;text-wrap:pretty}.v1 .qa{margin-top:22px}.v1 .qa p{margin:4px 0 0;font-size:14px;line-height:21px;color:var(--ds-text-secondary);max-width:52ch;text-wrap:pretty}.v1 .qa b{color:var(--ds-text-primary);font-weight:600}.v1 .qa p.qq{font-size:19px;line-height:26px;font-weight:500;letter-spacing:-.008em;color:var(--ds-text-primary);margin-top:3px}
+.v1 .kit{margin-top:26px}.v1 .kit>div{position:relative;display:flex;gap:9px;margin-top:6px;width:max-content;border-radius:4px}.v1 .kit .sym{--a:transparent;--b:var(--g2);--p4:transparent;stroke:var(--ds-grey-control-border)}
+.v1 .tip.all{left:0;translate:0 3px;width:372px;white-space:normal}.v1 .kit>div:focus-visible>.tip.all{opacity:1;visibility:visible;translate:0 0}
+.v1 .pfb{position:absolute;left:40px;right:40px;bottom:22px}
+/* a symbol without a word next to it says its name on hover and focus */
+.v1 .ti{position:relative;display:block;border-radius:4px}
+.v1 .tip{position:absolute;z-index:40;left:50%;bottom:calc(100% + 7px);translate:-50% 3px;display:flex;gap:8px;align-items:baseline;white-space:nowrap;background:var(--ds-text-primary);color:var(--ds-surface);border-radius:6px;padding:5px 10px;font:500 12px/18px var(--ds-font-ui);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s,translate .12s}.v1 .tip b{font-weight:600}.v1 .tip>span,.v1 .tip kbd{opacity:.8;font-size:12px}
+.v1 .ti:hover>.tip,.v1 .ti:focus-visible>.tip,.v1 .th:hover>.tip,.v1 .rail button:hover>.tip,.v1 .rail button:focus-visible>.tip{opacity:1;visibility:visible;translate:-50% 0}
+
+/* ---- the rail ---- */
+.v1 .rail{position:absolute;left:0;top:44px;bottom:0;width:64px;background:var(--ds-bg-header);--ground:var(--ds-bg-header);border-right:1px solid var(--ds-border);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;z-index:6}
+.v1 .rail button{position:relative;width:48px;height:50px;display:grid;place-items:center;border-radius:6px}.v1 .rail .al{height:40px;color:var(--ds-text-secondary)}.v1 .rail .al:hover{background:var(--ds-bg-active);color:var(--ds-text-primary)}
+.v1 .rs{display:grid;gap:4px}.v1 .rs hr{width:24px;margin:4px auto;border:0;border-top:1px solid var(--ds-grey-control-border)}
+.v1 .rail .on::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--ds-blue)}
+.v1 .rs button:hover .ob{transform:translateY(-3px) scale(1.08)}
+.v1 .rail .tip{left:calc(100% + 6px);bottom:auto;top:50%;translate:-4px -50%}.v1 .rail button:hover>.tip,.v1 .rail button:focus-visible>.tip{translate:0 -50%}
+/* nine rooms stand on the rail, the others in a drawer next to it */
+.v1 .rail .mo{height:44px;align-content:center;justify-items:center;font-size:12px;line-height:15px;font-weight:500}.v1 .mo b{font-size:14px;line-height:17px;font-weight:600;color:var(--ds-text-primary)}.v1 .rail .mo[aria-expanded=true]{background:var(--ds-bg-active);color:var(--ds-text-primary)}
+.v1 .dr{position:absolute;left:64px;top:44px;bottom:0;width:320px;z-index:5;display:flex;flex-direction:column;background:var(--ds-surface);border-right:1px solid var(--ds-border);box-shadow:var(--ds-overlay-shadow)}
+.v1 .dr h3{margin:0;padding:16px 20px 10px;font-size:15px;line-height:20px;font-weight:600}.v1 .ml{flex:1;min-height:0;padding:0 8px 8px;border-top:1px solid var(--ds-grey-divider)}.v1 .ml h4{margin:12px 12px 4px;line-height:18px}
+.v1 .ml button{width:100%;height:42px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:0 12px;border-radius:6px}.v1 .ml button:hover:enabled{background:var(--ds-bg-hover)}.v1 .ml button:disabled{cursor:default}.v1 .ml button:focus-visible{outline-offset:-2px}
+.v1 .ml b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.v1 .ml time{font-size:12px}.v1 .ml :disabled b{color:var(--ds-text-secondary)}
+.v1 .dr>.btn{margin:14px 20px 16px;align-self:flex-start}.v1 .ml{border-bottom:1px solid var(--ds-grey-divider)}
+.v1 .app{background:none}
+.v1 .body{position:absolute;left:64px;right:0;top:0;bottom:0}
+.v1 .left{z-index:2}
+
+/* head of the file tree: what only this room has */
+.v1 .hd{padding:12px 16px 12px;border-bottom:1px solid var(--ds-border)}.v1 .hd>b{display:block;font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.v1 .hd>small{display:block;font-size:12px;line-height:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v1 .ft{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;align-items:center}.v1 .ft .muted{font-size:12px;line-height:22px}
+.v1 .th{position:relative;display:flex;align-items:center;gap:5px;height:22px;min-width:0}.v1 .th b{font-size:12px;font-weight:500;white-space:nowrap}.v1 .th[hidden]{display:none}.v1 .th .tip{z-index:41;bottom:auto;top:calc(100% + 4px);left:0;translate:0 -3px}.v1 .th:hover>.tip{translate:0 0;transition-delay:.5s}
+.v1 .th.no b{text-decoration:line-through;text-decoration-color:var(--ds-grey-control-border);color:var(--ds-text-secondary)}.v1 .th.fresh b{font-weight:600}.v1 .gap{visibility:hidden}
+.v1 .mt{display:flex;align-items:center;gap:3px;height:22px;padding:0 6px 0 8px;margin-left:-8px;border-radius:999px;font-size:12px;font-weight:500;color:var(--ds-blue-strong)}.v1 .mt[hidden]{display:none}.v1 .mt:hover{background:var(--ds-bg-hover)}.v1 .mt .i{width:13px;height:13px;transition:rotate .2s}.v1 .mt[aria-expanded=true] .i{rotate:180deg}
+
+/* ---- 2: the note ---- */
+.v1 .nt{position:absolute;inset:0;padding:34px 48px 32px}
+.v1 .nts{position:relative;height:132px;margin-bottom:16px;--rk:158px}.v1 .nts:has(.rk){height:154px}.v1 .nts .rk{right:0}.v1 .nts .bo{left:-90px;right:0}
+.v1 .nt h1{margin:0;font-size:36px;line-height:42px;font-weight:700;letter-spacing:-.025em;overflow-wrap:anywhere}.v1 .nt h1.long{font-size:26px;line-height:32px}
+.v1 .nz{margin:0 0 2px;color:var(--ds-text-secondary);font-size:13px}.v1 .nl{margin:4px 0 0;color:var(--ds-text-secondary);font-size:16px;text-wrap:pretty}
+.v1 .ns{margin-top:30px}.v1 .ns p:not(.nq){text-wrap:pretty}.v1 .nq{margin:4px 0 0;font-size:22px;line-height:30px;font-weight:500;letter-spacing:-.012em;text-wrap:balance}.v1 .nq b{font-weight:600}.v1 .ns.an small,.v1 .qa.an small{color:var(--ds-blue-strong);font-weight:500}
+.v1 .rws{margin:24px 0 26px;border-top:1px solid var(--ds-grey-divider)}
+.v1 .rw{width:100%;display:flex;align-items:center;gap:14px;padding:11px 4px;border-bottom:1px solid var(--ds-grey-divider)}.v1 .rw .i{color:var(--ds-text-secondary)}.v1 .rw>span{flex:1;min-width:0}.v1 .rw b{display:block;font-weight:600;line-height:20px}.v1 .rw small{display:block;line-height:18px}.v1 .rw em{font-style:normal;font-weight:500;color:var(--ds-blue-strong)}.v1 .rw:hover{background:var(--ds-bg-secondary)}
+
+/* ---- 3: the talk ---- */
+.v1 .bk{display:flex;align-items:center;gap:4px;color:var(--ds-text-secondary);font-weight:500;font-size:13px;margin-right:12px;padding:4px 10px 4px 6px;border-radius:999px}.v1 .bk:hover{background:var(--ds-bg-active);color:var(--ds-text-primary)}
+.v1 .talk{padding:40px 40px 40px 0;background:var(--ds-chat-bg);--ground:var(--ds-chat-bg)}
+.v1 .tq{display:grid;grid-template-columns:44px 1fr;gap:24px;padding:0 0 26px 68px}.v1 .tq p{margin:0;font:17px/1.5 var(--ds-font-chat);max-width:58ch;text-wrap:pretty}
+.v1 .tg{display:grid;justify-items:center;align-content:start}.v1 .done p{color:var(--ds-text-secondary)}
+.v1 .yn{display:flex;gap:10px;align-items:center;margin-top:14px}.v1 .yn.done{margin-top:10px}
+.v1 .yn.done .btn{padding:4px 14px;font-size:13px;gap:6px;color:var(--ds-text-secondary)}.v1 .yn.done [aria-pressed=true]{border-color:var(--ds-blue);color:var(--ds-blue-strong);background:var(--ds-blue-soft)}
+/* the first question is the big one: six signs to choose from; afterwards the other five stay small */
+.v1 .ch6{display:grid;grid-template-columns:repeat(3,176px);gap:10px 18px;margin:18px 0 0 -14px}.v1 .ch6 button{display:grid;justify-items:center;gap:10px;padding:12px 0 12px;border-radius:6px}.v1 .ch6 button:hover{background:var(--ds-bg-hover)}.v1 .ch6 span{font-size:15px;line-height:20px;font-weight:500}
+.v1 .alt{display:flex;align-items:center;gap:6px;margin-top:8px}.v1 .alt small{margin-right:8px}.v1 .alt button{position:relative;padding:4px;border-radius:6px}.v1 .alt button:hover{background:var(--ds-bg-hover)}
+.v1 .ch6 button:hover .ob,.v1 .alt button:hover .ob{transform:translateY(-3px) scale(1.07)}
+.v1 .ghost.rest{stroke:var(--ds-grey-control-border)}
+.v1 .end .tg .i{width:24px;height:24px;color:var(--ds-blue)}
+.v1 .ph{position:absolute;left:0;bottom:0;width:184px;height:172px;display:grid;place-content:center;text-align:center;color:var(--ds-text-secondary);font-size:14px;line-height:20px}
+.v1 .ph[hidden]{display:none}
+
+/* ---- 4 ---- */
+.v1 .aw{display:flex;gap:12px;align-items:flex-start;font-family:var(--ds-font-ui)}.v1 .aw>.sym{margin-top:12px}.v1 .aw>.ask{flex:1}
+.v1.fly{position:absolute;inset:0;z-index:60;pointer-events:none}
+.v1 .alt button:hover>.tip,.v1 .alt button:focus-visible>.tip{opacity:1;visibility:visible;translate:-50% 0}
+
+.v1 .q{text-wrap:pretty}.v1 .ask>b,.v1 .ask>.muted{display:block;text-wrap:balance}.v1 .ask>br{display:none}
+.v1 .wk{display:flex;gap:12px;align-items:center;margin:0 20px 2px;padding:9px 14px;border:1px solid var(--ds-blue-border);border-radius:6px;font-size:14px;line-height:19px}.v1 .wk small{display:block;line-height:17px}.v1 .wk svg{width:22px;height:22px;flex:none;fill:none;stroke-width:2}
+.v1 .ask>br+.muted{max-width:215px;text-wrap:wrap}
+/* declined: no longer offered, so no longer blue */
+.v1 .ask:not(:has(button)){border-color:var(--ds-border)}.v1 .aw:not(:has(button))>.sym{stroke:var(--ds-grey-control-border)}
+.v1 .msgs code{padding:1px 4px}
+/* "Farbig": what is only offered is dashed in the colour of its kind, as the graphic draws what is planned */
+[data-ink=color] .v1 .sym.ghost[class*=k-]:not(.rest){stroke:var(--k)}

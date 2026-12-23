@@ -1,0 +1,128 @@
+/* Way 3 "Nebenbei": the chat offers, the Raumbuch remembers, the complete view shows the kinds */
+.w3{--w3-line:var(--ds-grey-control-border);--w3-card:var(--ds-surface)}
+[data-theme=dark] .w3{--w3-card:var(--ds-grey-card)}
+.w3 .btn{padding:7px 15px;font:500 14px/20px var(--ds-font-ui)}
+.w3 .link{font:500 14px/20px var(--ds-font-ui);border-radius:4px}
+
+/* ---- the chat: the shared one, with a little more in it ---- */
+.w3 .s-msgs{padding:14px 24px}.w3 .right:has(.w3-line) .s-msgs{top:98px}
+.w3 .w3-over .ch{box-shadow:inset 0 -1px 0 var(--ds-border)}
+.w3 .q,.w3-turn>div{text-wrap:pretty}.w3 .s-msgs ul{margin:4px 0 8px;padding-left:20px}.w3 .s-msgs li{margin:2px 0}
+.w3 .s-msgs .t small{font-size:13px;color:var(--ds-text-secondary)}.w3 .s-msgs .t small::before{content:"· "}
+.w3-turn{display:flex;flex-direction:column;gap:10px}
+.w3-new{animation:w3-in .32s cubic-bezier(.2,.8,.2,1) both}@keyframes w3-in{from{opacity:0;transform:translateY(10px)}}
+.w3-dots{display:flex;gap:5px;padding:8px 0}.w3-dots i{width:7px;height:7px;border-radius:50%;background:var(--ds-grey-control-border);animation:w3-dot 1s infinite ease-in-out}.w3-dots i:nth-child(2){animation-delay:.14s}.w3-dots i:nth-child(3){animation-delay:.28s}
+@keyframes w3-dot{0%,70%,100%{opacity:.35;transform:none}35%{opacity:1;transform:translateY(-3px)}}
+.w3-done{display:flex;gap:8px;font:14px/20px var(--ds-font-ui);color:var(--ds-text-secondary)}.w3-done b{white-space:nowrap;font-weight:600;color:var(--ds-text-primary)}.w3-done .i{margin-top:2px;color:var(--ds-blue)}
+.w3 .starts{gap:8px;margin-top:2px}.w3-kn small{display:block;font:13px/18px var(--ds-font-ui);color:var(--ds-text-secondary);margin-bottom:6px}
+.w3-tags{display:flex;flex-wrap:wrap;gap:4px}.w3-tags .s-tag{margin:0}.w3-card .w3-tags{margin-top:12px}
+
+/* ---- the card: a thing and one decision ---- */
+.w3-card{position:relative;background:var(--w3-card);border:1px solid var(--ds-overlay-border);border-radius:6px;padding:0 16px 16px;font:14px/20px var(--ds-font-ui)}
+.w3-card p{margin:12px 0 0;color:var(--ds-text-secondary);text-wrap:pretty}.w3-card .w3-why{color:var(--ds-text-primary)}
+.w3-hd{display:flex;gap:12px;align-items:flex-end}.w3-hd>div{min-width:0;flex:1}
+.w3-hd b{display:block;font-weight:600;font-size:15px;line-height:20px;text-wrap:balance}.w3-hd small{display:block;font-size:13px;line-height:18px;color:var(--ds-text-secondary);text-wrap:pretty}
+.w3-bt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:14px}
+.w3-o{flex:none;display:block;width:var(--o);height:var(--o)}
+/* Zeichen: the thing stands on a board */
+.zeichen .w3-hd{margin:0 -16px;padding:12px 16px 0;border-bottom:1px solid var(--w3-line)}.zeichen .w3-hd>div{padding-bottom:9px}.zeichen .w3-hd .sym{transform:translateY(4px)}
+/* Postkarten: a small picture, pushed under the edge of the card */
+.postkarten .w3-card:not(:has(.w3-alt)){padding-top:14px}.postkarten .w3-card{box-shadow:0 1px 3px color-mix(in srgb,var(--ds-black) 10%,transparent)}.postkarten .w3-hd{align-items:center}
+.w3-pic{position:relative;width:calc(var(--o)*1.5);height:calc(var(--o)*1.36);border:4px solid var(--w3-card);background:var(--w3-card);border-radius:2px;box-shadow:0 1px 4px color-mix(in srgb,var(--ds-black) 28%,transparent);transform:rotate(-2deg);overflow:hidden}
+.w3-pic i{position:absolute;left:0;right:0}.w3-wa{top:0;bottom:36%;background:var(--wall);border-bottom:1.5px solid var(--ink)}.w3-ta{top:64%;bottom:0;background:var(--tab)}
+.w3-pic .sym{position:absolute;left:50%;bottom:4px;translate:-50% 0}.w3-pic .ghost{--a:var(--w3-card);--b:var(--w3-card);--c:var(--w3-card);--p4:var(--w3-card)}
+/* today's approval, with a third answer that settles it for the room */
+.w3-ask code{display:inline-block;margin:6px 0 4px;overflow-wrap:anywhere}.w3-ask code+.muted{display:block}.w3 .s-ask .btn{padding:6px 13px;font-size:13px}.w3-ask .acts{display:flex;margin-top:12px}
+.w3-third{display:flex;align-items:center;gap:10px;width:calc(100% + 32px);margin:14px -16px -14px;padding:10px 16px 11px;border-top:1px solid var(--ds-overlay-border);border-radius:0 0 6px 6px}.w3-third span,.w3-alt span{flex:1;min-width:0}
+.w3-third b,.w3-alt b{display:block;font-weight:600}.w3-third b{color:var(--ds-blue-strong)}.w3-third small,.w3-alt small{display:block;font-size:13px;line-height:18px;color:var(--ds-text-secondary)}.w3-third:hover,button.w3-alt:hover{background:var(--ds-bg-hover)}
+.w3-third .i{color:var(--ds-text-secondary)}
+.w3-alt{display:flex;align-items:center;gap:12px;width:calc(100% + 32px);margin:0 -16px;padding:10px 16px;border-bottom:1px solid var(--ds-overlay-border)}.w3-alt:first-child{border-radius:6px 6px 0 0}.w3-alt em{font-style:normal;font-weight:500;font-size:13px;color:var(--ds-text-secondary)}button.w3-alt em{color:var(--ds-blue-strong)}
+
+/* ---- the new room: the first message ---- */
+.w3-set{padding:0 0 14px}.postkarten .w3-card.w3-set{padding-top:0}.postkarten .w3-row{padding-right:11px}.w3-set .w3-bt{gap:8px 18px}
+.w3-row{display:flex;align-items:flex-start;gap:10px;width:100%;padding:11px 14px 11px;border-bottom:1px solid var(--ds-overlay-border)}.w3-row:first-child{border-radius:6px 6px 0 0}.w3-row:hover{background:var(--ds-bg-hover)}
+.w3-ck{width:18px;height:18px;margin-top:1px;flex:none;border-radius:4px;border:1.5px solid var(--ds-grey-control-border);display:grid;place-items:center;color:var(--ds-btn-primary-fg)}.w3-ck .i{width:13px;height:13px;stroke-width:3}
+[aria-checked=true]>.w3-ck{background:var(--ds-blue);border-color:var(--ds-blue)}
+.w3-row span{flex:1;min-width:0}.w3-row b{display:block;font-weight:600}.w3-row small{display:block;font-size:13px;line-height:18px;color:var(--ds-text-secondary);text-wrap:pretty;overflow-wrap:anywhere}
+.w3-row .w3-o{flex:none;align-self:center}
+.w3-also{width:calc(100% + 32px);margin:12px -16px 0;padding:10px 16px;border-top:1px solid var(--ds-overlay-border)}.w3-also+.w3-bt{margin-top:12px}.postkarten .w3-card .w3-also{padding-right:16px}
+.w3-set>p{margin:11px 14px 0}.w3-set .w3-pk,.w3-set .w3-bt{margin-left:14px;margin-right:14px}
+.w3-pk small{display:block;font-size:13px;line-height:18px;color:var(--ds-text-secondary);margin-bottom:3px}.w3-set .w3-pk{margin-top:12px}.w3-set .w3-bt{margin-top:12px}
+.w3-line{position:absolute;left:0;right:0;top:48px;height:50px;padding:0 24px;display:flex;align-items:center;gap:10px;background:var(--w3-card);border-top:1px solid var(--ds-border);border-bottom:1px solid var(--ds-border);font:500 14px var(--ds-font-ui)}.w3-line span{display:flex;gap:2px}.w3-line b{font-weight:600}.w3-line em{margin-left:auto;font-style:normal;color:var(--ds-blue-strong)}.w3-line:hover{background:var(--ds-bg-hover)}
+
+/* ---- behind the door ---- */
+.w3-hint{position:absolute;left:20px;right:20px;bottom:130px;z-index:2;background:var(--ds-surface);border:1px solid var(--ds-overlay-border);border-radius:6px;box-shadow:var(--ds-overlay-shadow);padding:15px 16px 14px;font:14px/20px var(--ds-font-ui);animation:w3-in .26s cubic-bezier(.2,.8,.2,1)}.w3-hint b{font-weight:600;font-size:15px}.w3-hint p{margin:4px 0 11px;color:var(--ds-text-secondary);text-wrap:pretty}
+.w3-or{margin:13px -16px 0;padding:11px 16px 0;border-top:1px solid var(--ds-overlay-border);color:var(--ds-text-secondary)}
+
+/* ---- the Raumbuch ---- */
+.w3-bh{font:600 14px var(--ds-font-ui);padding-right:12px}.w3-bh>b{white-space:nowrap}.w3-bh .ib{margin-left:auto}
+.w3-bh .w3-did{display:flex;align-items:center;gap:7px;min-width:0;margin-left:auto;padding:0;border:0;font:13px/18px var(--ds-font-ui);color:var(--ds-text-secondary);animation:w3-in .3s cubic-bezier(.2,.8,.2,1)}.w3-did i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.w3-did .i{width:14px;height:14px;color:var(--ds-blue)}.w3 .w3-did .link{font-size:13px;line-height:18px;flex:none}.w3-bh .w3-did+.ib{margin-left:0}
+.w3-back{display:flex;align-items:center;gap:4px;font-weight:500;color:var(--ds-blue-strong);border-radius:4px}
+.w3-bk{position:absolute;inset:48px 0 0;font:14px/20px var(--ds-font-ui)}
+.w3-pg h2{margin:0 0 6px;font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.008em;text-wrap:balance}
+.w3-pg h3{margin:0;font-size:13px;line-height:18px;font-weight:500;color:var(--ds-text-secondary)}
+.w3-ln{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--ds-overlay-border)}.w3-ln>div:first-child{flex:1;min-width:0}.w3-ln b{display:block;font-weight:600;font-size:15px;line-height:20px;text-wrap:pretty}.w3-ln small{display:block;font-size:13px;line-height:18px;color:var(--ds-text-secondary);text-wrap:pretty}
+.w3-ln .btn,.w3-en .btn{padding:4px 12px;font-size:13px}
+.w3-ln.srv{flex-wrap:wrap;gap:4px 12px;padding-top:11px}.w3-ln.srv>small{flex-basis:100%}.w3-now>p{margin:0;color:var(--ds-text-secondary)}
+.w3-stop{display:inline-flex;padding:2px;gap:2px;border:1px solid var(--ds-grey-control-border);border-radius:999px}.w3-stop button{padding:3px 10px;border-radius:999px;font-weight:500;font-size:13px;color:var(--ds-text-secondary)}.w3-stop button:not([aria-pressed=true]):hover{background:var(--ds-bg-hover);color:var(--ds-text-primary)}.w3-stop [aria-pressed=true]{background:var(--ds-blue);color:var(--ds-btn-primary-fg)}
+/* blue only where the room is different */
+.w3-stop [data-stop=all][aria-pressed=true]{background:var(--ds-bg-active);color:var(--ds-text-primary)}
+.w3-sg{position:relative;border-radius:6px;align-self:start}
+.w3-en{display:grid;align-items:center;gap:0 12px;padding:9px 0;border-top:1px solid var(--ds-overlay-border)}.w3-en b{display:block;font-weight:600}.w3-en small{display:block;font-size:13px;line-height:18px;color:var(--ds-text-secondary);text-wrap:pretty;overflow-wrap:anywhere}
+.w3-en time{font-size:13px;color:var(--ds-text-secondary)}.w3-eo{width:34px;height:34px}
+.w3-log{margin-top:16px}.w3-log h3{padding-bottom:6px}.w3-day1{margin:0;padding:10px 0;border-top:1px solid var(--ds-overlay-border);color:var(--ds-text-secondary)}
+.w3-old{display:grid;gap:9px;padding:2px 0 12px}.w3-old>div{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start}.w3-old .sym{justify-self:center}.w3-old b{display:block;font-weight:500;font-size:13px}.w3-nm{display:flex;flex-wrap:wrap;gap:4px 5px;margin-top:3px}
+.w3-nm button{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ds-overlay-border);border-radius:999px;padding:1px 7px 1px 10px;font-size:13px;line-height:20px}.w3-nm .i{width:12px;height:12px;color:var(--ds-text-secondary)}.w3-nm button:hover{border-color:var(--ds-grey-control-border);background:var(--ds-bg-hover)}
+.w3-tidy{margin-top:18px}.w3-tidy h3{margin-bottom:8px}.w3-tidy>p{margin:0}
+/* what is still to be answered lies below the first proposal */
+.w3-un{position:absolute;left:8px;right:8px;bottom:-5px;height:5px;border:1px solid var(--ds-overlay-border);border-top:0;border-radius:0 0 6px 6px;background:var(--w3-card)}.w3-un.two{left:16px;right:16px;bottom:-10px;height:10px}
+.w3-tidy h3{display:flex;justify-content:space-between;gap:12px;white-space:nowrap}.w3-tidy h3 span{font-weight:400}.w3-tidy>p{color:var(--ds-text-secondary)}
+.w3-allb{margin-left:auto}
+.w3-pg footer{display:flex;gap:12px;align-items:baseline;margin-top:24px;font-size:13px;color:var(--ds-text-secondary)}
+/* Zeichen: dates stand under the sign, everything hangs on one edge */
+.zeichen .w3-bk{background:var(--ds-surface)}.zeichen .w3-pg{padding:26px 32px 24px}
+.zeichen .w3-tp{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 24px;position:relative}.zeichen .w3-tp{--z-g:var(--ds-surface)}
+.zeichen .w3-en{grid-template-columns:86px 34px minmax(0,1fr) auto}.zeichen .w3-old{padding-left:98px}.zeichen .w3-en>.wide{grid-column:2/4}.w3-en .wide small{text-wrap:wrap}
+.w3-now .w3-pk{padding-top:14px}
+/* Postkarten: the back of the card, dates are postmarks */
+.postkarten .w3-bk{background:var(--desk)}.postkarten .w3-pg{position:relative;margin:18px 16px 20px;padding:22px 24px 20px;background:var(--card);border-radius:6px;box-shadow:var(--ds-overlay-shadow)}
+.postkarten .w3-tp{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:0 22px}.postkarten .w3-sg{order:2}
+.postkarten .w3-en{grid-template-columns:34px minmax(0,1fr) auto 64px;min-height:56px}.postkarten .w3-en>.wide{grid-column:1/3}.postkarten .w3-en>.w3-pm{order:9;margin:-6px 0}.postkarten .w3-en.old>span:first-child{order:9}
+.w3-pm{display:block;fill:none;stroke:color-mix(in srgb,var(--ds-text-primary) 46%,transparent);stroke-width:1.5}.w3-pm .fine{stroke-width:1}.w3-pm text{fill:var(--ds-text-primary);stroke:none;font:600 13px var(--ds-font-ui);text-anchor:middle}.w3-pm .day{font-size:17px}.w3-pm .now{font-size:14px}
+.postkarten .w3-ln,.postkarten .w3-en,.postkarten .w3-day1{border-color:var(--rule)}
+.w3-turnp{position:absolute;z-index:6;overflow:hidden;box-shadow:var(--ds-overlay-shadow)}
+
+/* ---- the complete view: two columns, the same places in every room ---- */
+.zeichen .w3-all{background:var(--ds-surface)}.postkarten .w3-all{background:var(--desk)}
+.zeichen .w3-sheet{padding:20px 28px 20px}.postkarten .w3-sheet{margin:14px 14px;padding:16px 20px 12px;background:var(--card);border-radius:6px;box-shadow:var(--ds-overlay-shadow)}
+.w3-cols{display:grid;grid-template-columns:5fr 6fr}.w3-cols>section{display:flex;flex-direction:column;min-width:0}.w3-cols>section:first-child{padding-right:20px}.w3-cols>section+section{padding-left:20px;border-left:1px solid var(--w3-line)}
+.w3-cols h3{margin:0;font-size:16px;line-height:22px;font-weight:600}.w3-cols p{margin:0 0 6px;font-size:13px;line-height:18px;color:var(--ds-text-secondary)}
+.w3-fa{flex:1;display:flex;gap:10px;min-height:76px;border-bottom:1px solid var(--w3-line)}.w3-fa>span:last-child{flex:1;min-width:0}.w3-fa b{display:block;font-size:14px;line-height:20px;font-weight:600}
+.w3-fa i{display:block;font-style:normal;font-size:13px;line-height:18px;color:var(--ds-text-secondary)}.w3-fa small{display:block;font-size:13px;line-height:18px;color:var(--ds-text-secondary);text-wrap:pretty}.w3-fa.sp small{color:var(--ds-text-primary);font-weight:500}
+.w3-fa .w3-tags{margin-top:4px;flex-wrap:nowrap}.w3-fa .w3-cost{margin-top:4px;text-wrap:pretty}.w3-fa:hover b{color:var(--ds-blue-strong)}
+/* Zeichen: the compartments are the boards of a rack, with a post in the middle */
+.zeichen .w3-fa{align-items:flex-end;margin-right:-20px;padding:8px 20px 8px 0}.zeichen section+section>.w3-fa{margin:0 0 0 -20px;padding:8px 0 8px 20px}.zeichen .w3-fa .w3-o{margin-bottom:-8px}.zeichen .w3-fa .sym{transform:translateY(4px)}
+.w3-fa .sym{transition:transform .16s ease-out}.zeichen .w3-fa:hover .sym{transform:translateY(1px) scale(1.05)}
+.zeichen .w3-fa{min-height:87px}.postkarten .w3-fa{min-height:85px;align-items:center;border-color:var(--rule);padding:8px 0}.postkarten .w3-cols>section+section{border-color:var(--rule)}.postkarten .w3-fa:last-child{border-bottom:0}.postkarten .w3-fa .sym{translate:-50% 0}
+.w3-app{display:flex;align-items:center;gap:6px 18px;width:100%;padding:10px 0;font-size:13px;color:var(--ds-text-secondary)}.w3-app b{margin-left:-6px;font-weight:600;color:var(--ds-text-primary)}.w3-app i{font-style:normal;color:var(--ds-text-primary)}.w3-app .here i{font-weight:600}.w3-app:hover b{color:var(--ds-blue-strong)}
+.postkarten .w3-app{border-top:1px solid var(--rule)}
+.w3-tip{margin:0;padding-top:10px;border-top:1px solid var(--ds-overlay-border);font-size:13px;line-height:18px;color:var(--ds-text-secondary);text-wrap:wrap}.postkarten .w3-tip{border-color:var(--rule)}
+/* one compartment, opened: the effect first, the name below it */
+.w3-kh{display:flex;gap:16px;align-items:center}.w3-kh h2{margin:0;font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.008em}.w3-kh p{margin:2px 0 0;color:var(--ds-text-secondary);text-wrap:pretty}.w3-kh .w3-tags{margin-top:8px}
+.zeichen .w3-kh{align-items:flex-end;margin:0 -28px;padding:0 28px;border-bottom:1px solid var(--w3-line)}.zeichen .w3-kh>div{padding-bottom:12px}.zeichen .w3-kh .sym{transform:translateY(4px)}
+.w3-sheet .w3-day1{border:0;padding-top:16px}.w3-gr{padding-top:18px}.w3-gr h3{margin:0;padding-bottom:6px;font-size:13px;line-height:18px;font-weight:500;color:var(--ds-text-secondary)}
+.w3-it{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:0 14px;padding:7px 0;border-top:1px solid var(--ds-overlay-border)}.postkarten .w3-it{border-color:var(--rule)}.w3-it .w3-eo{width:28px;height:28px}
+.w3-it b{display:block;font-weight:500;line-height:20px}.w3-it.here b{font-weight:600}.w3-it small{display:block;font-size:13px;line-height:18px;color:var(--ds-text-secondary);overflow-wrap:anywhere}.w3-it .btn{padding:4px 12px;font-size:13px}.w3-it small .s-tag{margin-left:6px}
+.w3-it em{display:inline-block;margin-left:8px;padding:0 6px;border-radius:4px;background:var(--ds-grey-card);font:500 12px/18px var(--ds-font-ui);color:var(--ds-grey-strong)}.w3-it .w3-srv{grid-column:2/-1;margin-top:4px}
+
+/* the examples under the mockup */
+#cap:has(.w3-try){max-width:none}.w3-try{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#cap .w3-try button{border:1px solid var(--ds-grey-control-border);border-radius:999px;padding:2px 11px;font-size:13px;color:var(--ds-text-primary)}#cap .w3-try button:hover{background:var(--ds-bg-hover)}#cap small{font-size:12px;color:var(--ds-text-secondary)}
+@media (prefers-reduced-motion:reduce){.w3 *{animation:none!important}}
+/* the server in the chat: its control and what it means */
+.w3-card .w3-stop{margin-top:14px}.w3-card .w3-stop+p{margin-top:10px}
+/* the heading of an opened compartment: the kind, and what it means beside it */
+.w3-kh h2 small{margin-left:10px;font-size:14px;font-weight:400;letter-spacing:0;color:var(--ds-text-secondary)}
+/* "Farbig": what is off or only offered is dashed in the colour of its kind, as the graphic draws what is planned */
+[data-ink=color] .w3 .sym.ghost[class*=k-]{stroke:var(--k)}
+/* the approval in the chat has the same buttons in every way */
+.w3 .s-ask .btn{padding:6px 14px;font:500 13px/20px var(--ds-font-ui)}
