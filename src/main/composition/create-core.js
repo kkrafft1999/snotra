@@ -84,6 +84,7 @@ const { createExecutionToolSettings, pythonCommandForSandbox } = require('../ser
 const { createLlmPresets } = require('../services/llm-settings');
 const { createSettingsService } = require('../services/settings-service');
 const { createWorkspaceScopes } = require('./create-workspace-scopes');
+const { createWorkspaceList } = require('./create-workspace-list');
 const { createSetupListSources, createWorkspaceMoveSources } = require('./create-setup-list');
 const { createInterpreterOverrideReader, createInterpreterPathsReader } = require('../services/workspace-settings-service');
 const { createChatHistoryService } = require('../services/chat-history-service');
@@ -772,6 +773,8 @@ function createCore({
     chatSessionSettings,
     toolCategoryOf: (name) => toolRegistry.getDefinition(name)?.category || null,
   });
+  // The list of workspaces, with where each one stopped (#1680).
+  const workspaceList = createWorkspaceList({ fs, path, chatHistoryStore, chatHistory, workspaceFolderStore, workspaceState, chatEngine, approvals, uiPrefsStore, toolPolicyStore, llmConfigStore });
   // Cost and tokens across the history, per model and workspace (#1258).
   const usageReport = createUsageReportService({
     chatHistoryStore,
@@ -967,6 +970,7 @@ function createCore({
     skillsService,
     chatConfiguration,
     workspaceScopes,
+    workspaceList,
     speech,
     settingsPresentation,
     chatEngine,

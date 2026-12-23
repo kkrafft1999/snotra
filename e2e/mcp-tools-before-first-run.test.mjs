@@ -81,9 +81,9 @@ test('an MCP tool switched off before the first run is not offered in it', { tim
   // request in time and the test fails as a flake (#1561).
   await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Hello');
-  await poll(() => model.requests.some((r) => !r.isTitleRequest && Array.isArray(r.body.tools)),
+  await poll(() => model.requests.some((r) => !r.isSideRequest && Array.isArray(r.body.tools)),
     { what: 'model asked', timeoutMs: 60_000 });
-  const offered = model.requests.find((r) => !r.isTitleRequest && Array.isArray(r.body.tools))
+  const offered = model.requests.find((r) => !r.isSideRequest && Array.isArray(r.body.tools))
     .body.tools.map((tool) => tool.function?.name);
   assert.ok(offered.includes('mcp__github__add'), `offered: ${offered.join(', ')}`);
   assert.ok(!offered.includes('mcp__github__echo'), `offered: ${offered.join(', ')}`);

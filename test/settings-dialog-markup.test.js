@@ -199,6 +199,7 @@ test('die Sofort-Schalter sind echte Schalter, keine Kaestchen (#297)', () => {
   // carry role="switch" and a label that points at them by id.
   for (const id of [
     'input-environment-info',
+    'input-chat-recap',
     'input-project-instructions',
     'input-python-enabled',
     'input-shell-enabled',
@@ -215,6 +216,7 @@ test('die Sofort-Schalter sind echte Schalter, keine Kaestchen (#297)', () => {
   // Und die Rueckmeldung „Gespeichert" steht als Live-Region daneben.
   for (const id of [
     'status-environment-info',
+    'status-chat-recap',
     'status-project-instructions',
     'status-python-enabled',
     'status-shell-enabled',

@@ -13,7 +13,7 @@ const { isMessage } = require('../../shared/contracts/message');
 const { isRecord } = require('../../shared/runtime/is-record');
 const { normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
 
-/** The `progress` types a remote hears of; `chat-saved` and `chat-named` stay with the window. */
+/** The `progress` types a remote hears of; `chat-saved`, `chat-named` and `chat-recap` stay with the window. */
 const PROGRESS_TYPES = new Set(['phase', 'reasoning', 'workspace', 'permission', 'run-end']);
 const MESSAGE_ID = /^m(0|[1-9]\d{0,8})$/;
 

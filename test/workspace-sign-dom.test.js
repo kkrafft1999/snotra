@@ -51,6 +51,11 @@ async function setup(t, { signs: initial = null, refuse = false } = {}) {
       paths: [ROOT, OTHER],
       entries: [{ path: ROOT, missing: false }, { path: OTHER, missing: false }, { path: GONE, missing: true }],
     }),
+    listWorkspaces: async () => ({
+      ok: true,
+      rooms: [ROOT, OTHER, GONE].map((root, i) => ({ root, name: root.split('/').at(-1), missing: root === GONE, open: root === appStore.rootPath, at: 9 - i, state: null, chat: null })),
+    }),
+    getWorkspaceDetails: async () => ({ ok: false }),
     readDirectory: async () => ({ entries: [], hidden: 0 }),
     onFsTreeChanged: () => () => {},
     onFsItemDeleted: () => {},
@@ -151,7 +156,7 @@ test('a sign is decoration; one that names nothing known is an empty outline', a
 
 // ── Where it shows ──────────────────────────────────────────────────────────
 
-test('title bar, header and switcher show it; the name stays the label', async (t) => {
+test('title bar, header and list show it; the name stays the label', async (t) => {
   const app = await setup(t);
   assert.equal(app.byId('project-sign').hidden, true, 'without a folder there is none');
   await app.openFolder();
@@ -163,11 +168,10 @@ test('title bar, header and switcher show it; the name stays the label', async (
 
   app.byId('btn-workspace').click();
   await settle();
-  const rows = [...app.document.querySelectorAll('.folder-history-item[data-path]')];
+  const rows = [...app.document.querySelectorAll('#rooms-list [role="option"]')];
   assert.deepEqual(rows.map(drawn), ['plant/arch here', 'globe/arch soft', 'plant/tag outline']);
   for (const row of rows) {
-    const labels = row.getAttribute('aria-labelledby').split(' ').map((id) => app.byId(id));
-    assert.equal(labels.some((node) => Boolean(node.querySelector('.ws-sign'))), false, 'the sign is no part of the name');
+    assert.equal(row.querySelector('.room-sign').getAttribute('aria-hidden'), 'true', 'the sign is no part of the name');
   }
 });
 

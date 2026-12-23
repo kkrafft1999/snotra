@@ -41,7 +41,7 @@ test('workspace signs: given to existing workspaces, changed by keyboard, the sa
     return {
       titlebar: of(document.getElementById('titlebar-workspace-sign')),
       header: of(document.getElementById('project-sign')),
-      switcher: [...document.querySelectorAll('.folder-history-item[data-path]')].map(of),
+      switcher: [...document.querySelectorAll('#rooms-list [role="option"]')].map(of),
     };
   });
   const inHeader = () => poll(async () => (await shown()).header !== null, { what: 'the sign in the header' });

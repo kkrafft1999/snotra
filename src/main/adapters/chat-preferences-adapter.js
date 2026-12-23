@@ -62,6 +62,10 @@ function createChatPreferencesAdapter({ uiPrefsStore, mcpConfigStore = null }) {
       if (prefs.projectInstructionsEnabled === false) {
         out.projectInstructionsEnabled = false;
       }
+      // And for the sentence about where a chat stopped (#1680).
+      if (prefs.chatRecapEnabled === false) {
+        out.chatRecapEnabled = false;
+      }
       // Und fuer die beiden Gedaechtnis-Ebenen (Issue #166). `memorySelfEnabled`
       // steht bewusst nicht hier: Ob Snotra ungefragt merken darf, betrifft das
       // Schreiben und wird im Memory-Adapter geprueft — der Chat-Core baut nur

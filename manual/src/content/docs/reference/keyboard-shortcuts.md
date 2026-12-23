@@ -62,7 +62,8 @@ Click into the tree, or move there with `Tab`. The full table with what each key
 | Start the filter with a letter | type the letter |
 | In the filter: choose · by page · open · close | `↑` `↓` · `PgUp` `PgDn` · `Enter` · `Esc` |
 | While renaming: take the name · leave it as it was | `Enter` · `Esc` |
-| In the list of recent folders: open · remove from the list | `Enter` or `Space` · `Delete` or `Backspace` |
+| In the list of workspaces, from the search: choose · open · empty the search, then close | `↑` `↓` · `Enter` · `Esc` |
+| In the list of workspaces, with the focus on the list: first · last · remove from the list | `Home` · `End` · `Delete` or `Backspace` |
 
 ## In the preview
 

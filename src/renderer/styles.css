@@ -435,231 +435,6 @@ summary:focus-visible,
   min-width: 0;
 }
 
-#folder-history-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 50;
-  min-width: 0;
-  max-width: none;
-  background: var(--bg-primary);
-  border: 1px solid var(--ds-overlay-border);
-  border-radius: 6px;
-  box-shadow: var(--ds-overlay-shadow);
-  padding: 4px 0;
-  overflow: hidden;
-}
-
-#folder-history-menu.hidden {
-  display: none;
-}
-
-.folder-history-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px 6px 12px;
-  font-size: 13px;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--text-primary);
-  cursor: pointer;
-  border: none;
-  background: transparent;
-  text-align: left;
-  font-family: var(--font-ui);
-}
-
-.folder-history-item:hover,
-.folder-history-item:focus-visible {
-  background: var(--bg-hover);
-}
-
-/* Inside the entry, so the clipped edges of the menu do not cut the ring off
-   (#638, as in the model menu, #583). */
-#folder-history-menu [role='menuitem']:focus-visible {
-  outline-offset: calc(-1 * var(--ds-focus-offset));
-}
-
-/* On the hover ground the secondary grey drops to 4.2:1; the small path takes
-   the stronger step there (ui-design-tokens.md, #610). */
-.folder-history-item:hover .folder-history-path,
-.folder-history-item:focus-visible .folder-history-path {
-  color: var(--text-muted-strong);
-}
-
-/* The workspace's sign (#1679); on the hover ground its light parts follow. */
-.folder-history-sign {
-  display: flex;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  margin-right: 4px;
-}
-
-.folder-history-item:hover,
-.folder-history-item:focus-visible {
-  --ws-sign-ground: var(--bg-hover);
-}
-
-.folder-history-item-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-/* The remove button (#57), a cross because only the entry goes: visible on
- * hover or focus of its row, so the menu stays calm. focus-visible covers the
- * keyboard. */
-.folder-history-item-remove {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  box-shadow: none;
-  opacity: 0;
-  transition:
-    opacity var(--ds-motion-fast),
-    background var(--ds-motion-fast),
-    color var(--ds-motion-fast),
-    transform 0.1s ease;
-}
-
-/* Since #638 the menu puts the focus on its first entry when it opens, also
-   on a click: the cross shows for keyboard focus only, not for that one. */
-.folder-history-item:hover .folder-history-item-remove,
-.folder-history-item:focus-visible .folder-history-item-remove {
-  opacity: 1;
-}
-
-.folder-history-item-remove:hover {
-  background: var(--bg-active);
-  color: var(--text-primary);
-}
-
-.folder-history-item-remove:active {
-  transform: scale(0.97);
-}
-
-/* Name and readiness on the first line of an entry (#1579): the name gives
-   way, the state badge of the workspace page keeps its words. */
-.folder-history-item-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.folder-history-item-top .folder-history-name {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.folder-history-status {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  margin-left: auto;
-}
-
-.folder-history-status:empty {
-  display: none;
-}
-
-/* A folder that has gone (#1579) cannot be opened; it can be found where it
-   is now (#1585), or removed. The entry is the control; the pill says what a
-   click does, and takes the inviting hover with the entry. */
-.folder-history-item-below {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.folder-history-item-below .folder-history-path {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.folder-history-find {
-  flex: none;
-  padding: 2px 10px;
-  border: 1px solid var(--ds-grey-control-border);
-  border-radius: 999px;
-  color: var(--text-primary);
-  font-size: var(--ds-font-size-sm);
-  font-weight: 500;
-}
-
-.folder-history-item:hover .folder-history-find,
-.folder-history-item:focus-visible .folder-history-find {
-  border-color: var(--ds-blue);
-  background: var(--ds-blue-soft);
-}
-
-.folder-history-item--missing[aria-disabled='true'] {
-  cursor: default;
-}
-
-.folder-history-item--missing .folder-history-name {
-  color: var(--text-muted);
-}
-
-.folder-history-item--missing:hover .folder-history-name,
-.folder-history-item--missing:focus-visible .folder-history-name {
-  color: var(--text-muted-strong);
-}
-
-.folder-history-item .folder-history-name {
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.folder-history-item .folder-history-path {
-  font-size: 11px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  direction: rtl;
-  text-align: left;
-}
-
-.folder-history-heading {
-  padding: 6px 12px 4px;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.folder-history-separator {
-  height: 1px;
-  margin: 4px 0;
-  background: var(--border);
-}
-
-.folder-history-empty {
-  padding: 8px 12px;
-  font-size: 13px;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--text-muted);
-}
-
 /* ── Icon-Buttons der Titelleiste ── */
 
 /* Toolbar-Zeilen: mehrere Kreis-Icon-Buttons horizontal — Abstaende zentral
@@ -7028,7 +6803,6 @@ select.modal-input {
   #tree-header #btn-tree-sandbox:active,
   #tree-header #btn-tree-clear-marks:active,
   #tree-header #btn-tree-actions:active,
-  .folder-history-item-remove:active,
   #btn-chat-new:active,
   #btn-chat-archive:active,
   .chat-header-action:active,
@@ -18097,6 +17871,735 @@ select.modal-input {
 .ws-sign-picker__note[hidden],
 .ws-sign-picker__problem:empty {
   display: none;
+}
+
+/* ── The list of workspaces (#1680) ──────────────────────────────────────
+ * After the look *Zeichen* in docs/ui-design/workspace-experience/: left the
+ * search and the rooms in groups, right the preview of the chosen one. The
+ * dialog is a size container, so that the older rooms stand in two columns
+ * and the preview gives way by its width, not by the window's. */
+.modal-workspaces {
+  padding: 32px;
+}
+
+.rooms-dialog {
+  flex-direction: row;
+  max-width: 1240px;
+  height: 100%;
+  max-height: 780px;
+  container-type: inline-size;
+  color: var(--text-primary);
+}
+
+.rooms-pane {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rooms-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 28px 24px 124px;
+  border-bottom: 1px solid var(--ds-grey-divider);
+}
+
+/* The field is its line; with the focus the ring takes the line's place. */
+.rooms-search {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-left: 12px;
+  color: var(--ds-text-secondary);
+  border-bottom: 1px solid var(--ds-grey-control-border);
+}
+
+.rooms-search:focus-within {
+  color: var(--ds-blue);
+  border-bottom-color: transparent;
+  border-radius: 6px;
+  outline: var(--ds-focus-ring);
+  outline-offset: 6px;
+}
+
+.rooms-search svg {
+  flex: none;
+}
+
+#rooms-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+
+#rooms-open-folder {
+  flex: none;
+}
+
+.rooms-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 16px 24px 0;
+}
+
+.rooms-list[hidden],
+.rooms-empty[hidden] {
+  display: none;
+}
+
+.rooms-list:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: calc(-1 * var(--ds-focus-offset) - 1px);
+}
+
+/* Left the group's name, which stays in view while its rooms pass. */
+.rooms-group {
+  position: relative;
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+}
+
+.rooms-group + .rooms-group {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+
+.rooms-group + .rooms-group::before {
+  content: '';
+  position: absolute;
+  inset: 0 12px auto 136px;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.rooms-group__label {
+  position: sticky;
+  top: 8px;
+  align-self: start;
+  padding: 14px 8px 8px 28px;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-md);
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.rooms-group__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.room {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto auto 1fr;
+  align-items: baseline;
+  column-gap: 16px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  scroll-margin: 40px 0 16px;
+  cursor: pointer;
+}
+
+.room[aria-selected='true'] {
+  --ws-sign-ground: var(--ds-bg-secondary);
+  background: var(--ds-bg-secondary);
+}
+
+[data-theme='dark'] .room[aria-selected='true'] {
+  --ws-sign-ground: var(--ds-bg-tertiary);
+  background: var(--ds-bg-tertiary);
+}
+
+/* The chosen room carries the ring as long as the keyboard is in the search
+   or on the list: the ground alone is too quiet for a focus. */
+.rooms-pane:has(#rooms-search:focus-visible, .rooms-list:focus-visible) .room[aria-selected='true'] {
+  box-shadow: inset 3px 0 0 var(--ds-blue);
+}
+
+.room-sign {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+.room > .room-sign {
+  grid-row: 1 / 5;
+  align-self: center;
+}
+
+.room__name {
+  display: flex;
+  grid-area: 2 / 2;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 25px;
+}
+
+.room__name-text,
+.room__place,
+.room__line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room__place {
+  flex: 0 2 auto;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-md);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.room__line {
+  grid-area: 3 / 2;
+  min-width: 0;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-base);
+  line-height: 20px;
+}
+
+/* Nothing stands behind it: the line takes the width under the time. */
+.room--plain .room__line {
+  grid-column: 2 / 4;
+}
+
+.room__line--find {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+}
+
+.room__line--find > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.room--now .room__line {
+  color: var(--text-primary);
+}
+
+.room__end {
+  display: contents;
+}
+
+.room__time,
+.room__state {
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-md);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.room__time {
+  grid-area: 2 / 3;
+  font-variant-numeric: tabular-nums;
+}
+
+.room__state {
+  grid-area: 3 / 3;
+  line-height: 20px;
+}
+
+.room__state--now {
+  color: var(--ds-blue-strong);
+  font-weight: 500;
+}
+
+.room--missing .room__name-text {
+  color: var(--ds-text-secondary);
+}
+
+/* The cross for the pointer, over the time. */
+.room__remove {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-touch-min);
+  height: var(--ds-touch-min);
+  margin-top: calc(var(--ds-touch-min) / -2);
+  border-radius: 50%;
+  background: var(--ds-bg-secondary);
+  color: var(--ds-text-secondary);
+}
+
+[data-theme='dark'] .room__remove {
+  background: var(--ds-bg-tertiary);
+}
+
+.room:hover .room__remove {
+  display: flex;
+}
+
+.room:hover :is(.room__time, .room__state) {
+  visibility: hidden;
+}
+
+.room__remove:hover {
+  background: var(--bg-active);
+  color: var(--text-primary);
+}
+
+.room--large {
+  column-gap: 20px;
+  padding-block: 10px;
+}
+
+.room--large .room__name {
+  font-size: 22px;
+  letter-spacing: -0.018em;
+  line-height: 30px;
+}
+
+.room--large .room__line {
+  font-size: var(--ds-font-size-lg);
+  line-height: 22px;
+}
+
+.room--small {
+  column-gap: 12px;
+}
+
+.room--small .room__name {
+  font-size: var(--ds-font-size-lg);
+  line-height: 20px;
+}
+
+.room--small .room__line {
+  font-size: var(--ds-font-size-md);
+  line-height: 18px;
+}
+
+.room--small :is(.room__time, .room__state) {
+  font-size: var(--ds-font-size-sm);
+}
+
+.rooms-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 32px 28px 32px 136px;
+}
+
+.rooms-empty__title {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.rooms-empty__text {
+  max-width: 52ch;
+  margin: 0 0 18px;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-base);
+  line-height: 21px;
+}
+
+/* At work: a line runs around the sign. Waiting: a bubble. */
+.room-sign--working .ws-sign {
+  transform: scale(0.86);
+}
+
+.room-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 3.4;
+  overflow: visible;
+}
+
+.room-ring__track {
+  stroke: var(--ds-blue-border);
+}
+
+.room-ring__run {
+  stroke: var(--ds-blue);
+  stroke-dasharray: 26 74;
+  stroke-linecap: round;
+  animation: room-ring-run 2.6s linear infinite;
+}
+
+@keyframes room-ring-run {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-ring__run {
+    animation: none;
+  }
+}
+
+.room-bubble {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  width: 44%;
+  max-width: 34px;
+  min-width: 22px;
+  fill: none;
+  overflow: visible;
+}
+
+.room-bubble__shape {
+  fill: var(--ds-blue);
+  stroke: var(--ws-sign-ground, var(--bg-primary));
+  stroke-width: 2.4;
+  paint-order: stroke;
+}
+
+.room-bubble__mark {
+  stroke: var(--ds-btn-primary-fg);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ── The preview ── */
+.room-preview {
+  --ws-sign-ground: var(--ds-bg-secondary);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 37%;
+  max-width: 452px;
+  min-height: 0;
+  background: var(--ds-bg-secondary);
+  border-left: 1px solid var(--ds-grey-divider);
+}
+
+.rooms-dialog--bare .room-preview {
+  display: none;
+}
+
+.room-preview__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 24px 32px 16px;
+}
+
+/* The sign stands on the floor; what only this room has stands on the boards
+   it holds. */
+.room-shelf {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  min-height: 200px;
+  margin: 0 -32px;
+  padding: 0 0 0 32px;
+  border-bottom: 1px solid var(--ds-grey-control-border);
+}
+
+.room-shelf > .room-sign {
+  z-index: 1;
+}
+
+.room-shelf__rack {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.room-shelf__none {
+  margin: 0;
+  padding: 0 24px 16px 0;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-base);
+  line-height: 20px;
+}
+
+.room-preview__label {
+  margin: 22px 0 2px;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-md);
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.room-shelf .room-preview__label {
+  margin: 0 0 4px;
+}
+
+.room-things {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-thing {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 44px;
+  padding-right: 20px;
+}
+
+/* A board reaches behind the sign, as if it held them. */
+.room-thing::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 -104px;
+  border-bottom: 1px solid var(--ds-grey-control-border);
+}
+
+.room-shelf .room-thing:last-child::after,
+.room-things--rest .room-thing::after {
+  display: none;
+}
+
+.room-thing > .ws-symbol {
+  position: relative;
+  z-index: 1;
+  /* Drawn standing on a line a tenth above its lower edge. */
+  margin-bottom: -3px;
+}
+
+.room-thing__words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: 5px;
+}
+
+.room-thing__name,
+.room-thing__what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-thing__name {
+  font-size: var(--ds-font-size-base);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.room-thing__what {
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-sm);
+  line-height: 16px;
+}
+
+.room-thing--off .room-thing__name {
+  color: var(--ds-text-secondary);
+  text-decoration: line-through;
+}
+
+.room-things--short .room-thing,
+.room-things--rest .room-thing {
+  height: 22px;
+}
+
+:is(.room-things--short, .room-things--rest) .room-thing > .ws-symbol {
+  margin-bottom: -1px;
+}
+
+:is(.room-things--short, .room-things--rest) .room-thing__words {
+  flex-direction: row;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+
+:is(.room-things--short, .room-things--rest) .room-thing__name {
+  flex: 1 1 auto;
+  font-size: var(--ds-font-size-md);
+}
+
+:is(.room-things--short, .room-things--rest) .room-thing__what {
+  flex: 0 1 auto;
+  line-height: 18px;
+}
+
+.room-preview__name {
+  margin: 18px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 32px;
+  overflow-wrap: anywhere;
+}
+
+.room-preview__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 2px 0 0;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-md);
+  line-height: 20px;
+}
+
+.room-preview__path {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.room-preview__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-md);
+  line-height: 19px;
+}
+
+.room-preview__state {
+  margin: 14px 0 0;
+  color: var(--ds-blue-strong);
+  font-size: var(--ds-font-size-md);
+  font-weight: 500;
+}
+
+.room-preview__recap {
+  margin: 12px 0 0;
+  font-size: var(--ds-font-size-lg);
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.room-preview__question {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.008em;
+  line-height: 25px;
+  overflow-wrap: anywhere;
+}
+
+.room-preview__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 32px 20px;
+}
+
+.room-preview__actions .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rooms-dialog__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+
+.rooms-dialog--bare .rooms-head {
+  padding-right: 60px;
+}
+
+@container (min-width: 1040px) {
+  .rooms-group__body--two {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 4px;
+  }
+}
+
+/* A small window: the group's name goes above its rooms. */
+@container (max-width: 959px) {
+  .rooms-head {
+    gap: 12px;
+    padding: 20px 16px 16px;
+  }
+
+  .rooms-list {
+    padding: 4px 4px 16px;
+  }
+
+  .rooms-group {
+    display: block;
+  }
+
+  .rooms-group + .rooms-group::before {
+    left: 12px;
+  }
+
+  .rooms-group__label {
+    position: static;
+    padding: 8px 12px 4px;
+  }
+
+  .rooms-empty {
+    padding: 24px 28px;
+  }
+
+  .room-preview__body {
+    padding: 20px 20px 12px;
+  }
+
+  .room-shelf {
+    display: block;
+    min-height: 0;
+    margin: 0 -20px;
+    padding: 0 0 0 20px;
+  }
+
+  .room-shelf > .room-sign {
+    width: 88px;
+  }
+
+  .room-shelf > .room-sign svg {
+    width: 88px;
+    height: 88px;
+  }
+
+  .room-shelf > .room-sign .room-bubble {
+    width: 34px;
+    height: 34px;
+  }
+
+  .room-shelf__rack {
+    margin-top: 12px;
+  }
+
+  .room-thing::after {
+    left: -20px;
+  }
+
+  .room-shelf__none {
+    padding-bottom: 12px;
+  }
+
+  .room-preview__actions {
+    padding: 12px 20px 16px;
+  }
 }
 
 /* ── Workspace signs (#1679) ─────────────────────────────────────────────

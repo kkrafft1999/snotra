@@ -114,6 +114,7 @@ const PAIRS = [
   ['--ds-blue-strong', [['--ds-warning-bg', '--ds-surface']], TEXT, '"Saved" on the sandbox tile while it is off (#1119)'],
   ['--ds-blue-strong', [['--ds-blue-soft', '--ds-bg-header']], TEXT, 'the phone indicator in the title bar (#1196)'],
   ['--ds-blue-strong', [['--ds-blue-soft', '--ds-surface']], TEXT, 'the tag of a folder kept writable (#1519)'],
+  ['--ds-blue-strong', ['--ds-bg-secondary', '--ds-bg-tertiary'], TEXT, 'the state of a workspace in the list, chosen and in the preview (#1680)'],
   ['--ds-text-secondary', ['--ds-diff-removed-bg'], TEXT, 'a removed line (#348)'],
   ['--ds-text-primary', [['--ds-comment-bg', '--ds-surface']], TEXT, 'a commented passage in the Markdown preview (#1388)'],
   ['--ds-blue-strong', [['--ds-comment-bg', '--ds-surface']], TEXT, 'a link inside a commented passage (#1388)'],
@@ -121,7 +122,7 @@ const PAIRS = [
     .map((role) => [`--ds-syntax-${role}`, ['--ds-surface'], TEXT, 'source text in the preview (#745)']),
   ['--ds-paper-ink', ['--ds-paper'], TEXT, 'the note on a page that could not be drawn (#641)'],
   ['--ds-qr-ink', ['--ds-qr-plate'], TEXT, 'the pairing QR code, light in both themes so a camera reads it (#1110)'],
-  ['--ds-grey-control-border', ['--ds-surface', '--ds-grey-bg'], NON_TEXT, 'edges of switches and fields'],
+  ['--ds-grey-control-border', ['--ds-surface', '--ds-grey-bg'], NON_TEXT, 'edges of switches and fields, the line of the workspace search (#1680)'],
   ['--ds-blue', ['--ds-surface', '--ds-grey-bg', ...CHAT_GROUNDS], NON_TEXT, 'the focus ring and an active control'],
   ['--ds-mic-recording', ['--ds-chat-composer-bg'], NON_TEXT, 'the recording microphone'],
 ];

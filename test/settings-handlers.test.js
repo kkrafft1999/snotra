@@ -763,6 +763,17 @@ test('an unreadable stored key does not block the save; the chat moves to a usab
   assert.ok(config.providers.openai.apiKeyEnc, 'the unreadable key is kept, not thrown away');
 });
 
+/** The history without the times of opening (#1680), which must be there and are never the same. */
+function withoutTimes(answer) {
+  return {
+    ...answer,
+    entries: answer.entries.map(({ openedAt, ...entry }) => {
+      assert.ok(Number.isFinite(Date.parse(openedAt)), `${entry.path} has the time it was opened`);
+      return entry;
+    }),
+  };
+}
+
 test('removeFolderFromHistory drops one entry and returns the remaining list', async (t) => {
   const { ipcMain, workspaceActivation } = await setupHandlers(t);
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-ws-'));
@@ -773,16 +784,16 @@ test('removeFolderFromHistory drops one entry and returns the remaining list', a
   await fs.mkdir(b);
   await workspaceActivation.activateChosenFolder(a);
   await workspaceActivation.activateChosenFolder(b);
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY), { paths: [b, a], entries: [{ path: b, missing: false }, { path: a, missing: false }] });
+  assert.deepEqual(withoutTimes(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY)), { paths: [b, a], entries: [{ path: b, missing: false }, { path: a, missing: false }] });
 
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a), { ok: true, paths: [b], entries: [{ path: b, missing: false }] });
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY), { paths: [b], entries: [{ path: b, missing: false }] });
+  assert.deepEqual(withoutTimes(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a)), { ok: true, paths: [b], entries: [{ path: b, missing: false }] });
+  assert.deepEqual(withoutTimes(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY)), { paths: [b], entries: [{ path: b, missing: false }] });
 
   // Unbekannter Eintrag: ok=false, Liste unverändert.
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a), { ok: false, paths: [b], entries: [{ path: b, missing: false }] });
+  assert.deepEqual(withoutTimes(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a)), { ok: false, paths: [b], entries: [{ path: b, missing: false }] });
 
   // Der aktuell geöffnete Ordner darf aus dem Verlauf, bleibt aber last folder.
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, b), { ok: true, paths: [], entries: [] });
+  assert.deepEqual(withoutTimes(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, b)), { ok: true, paths: [], entries: [] });
   assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_LAST_FOLDER), { folderPath: b });
 });
 
@@ -799,13 +810,13 @@ test('a folder that has gone stays in the history, marked as missing (#1579)', a
   await removeTempDir(a);
 
   const expected = { paths: [b], entries: [{ path: b, missing: false }, { path: a, missing: true }] };
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY), expected);
+  assert.deepEqual(withoutTimes(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY)), expected);
   // Read twice: the first read does not drop it either.
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY), expected);
+  assert.deepEqual(withoutTimes(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY)), expected);
 
   // A gone folder cannot be activated, but it can be removed.
   assert.equal((await ipcMain.invoke(REQ.SETTINGS_ACTIVATE_FOLDER, a)).ok, false);
-  assert.deepEqual(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a), {
+  assert.deepEqual(withoutTimes(await ipcMain.invoke(REQ.SETTINGS_REMOVE_FOLDER_FROM_HISTORY, a)), {
     ok: true,
     paths: [b],
     entries: [{ path: b, missing: false }],
@@ -814,7 +825,7 @@ test('a folder that has gone stays in the history, marked as missing (#1579)', a
   // Back on the disk, it is a folder of the history like any other.
   await fs.mkdir(a);
   await workspaceActivation.activateChosenFolder(a);
-  assert.deepEqual((await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY)).paths, [a, b]);
+  assert.deepEqual((withoutTimes(await ipcMain.invoke(REQ.SETTINGS_GET_FOLDER_HISTORY))).paths, [a, b]);
 });
 
 test('getSkillCatalog reicht die gespeicherte Auswahl an den Skill-Service durch', async (t) => {

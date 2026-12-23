@@ -935,6 +935,9 @@ function normalizeUiPrefs(raw) {
   // step 5): on unless switched off, since a run that waits for the user
   // stands still until they notice it.
   const approvalNotificationsEnabled = data.approvalNotificationsEnabled !== false;
+  // One sentence about where a chat stopped, written by its model after a run
+  // (#1680): on unless switched off (decision 11 of the design record).
+  const chatRecapEnabled = data.chatRecapEnabled !== false;
   // The silent update check after the start (#987): on unless switched off —
   // the quality model settled "automatic, but switchable". The check from the
   // menu ignores it.
@@ -1025,6 +1028,7 @@ function normalizeUiPrefs(raw) {
     environmentInfoEnabled,
     projectInstructionsEnabled,
     approvalNotificationsEnabled,
+    chatRecapEnabled,
     autoUpdateCheckEnabled,
     memoryWorkspaceEnabled,
     memoryUserEnabled,
@@ -1139,6 +1143,9 @@ function normalizeUiPrefsPatch(raw) {
   }
   if (typeof patch.approvalNotificationsEnabled === 'boolean') {
     out.approvalNotificationsEnabled = patch.approvalNotificationsEnabled;
+  }
+  if (typeof patch.chatRecapEnabled === 'boolean') {
+    out.chatRecapEnabled = patch.chatRecapEnabled;
   }
   if (typeof patch.autoUpdateCheckEnabled === 'boolean') {
     out.autoUpdateCheckEnabled = patch.autoUpdateCheckEnabled;

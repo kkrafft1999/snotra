@@ -165,6 +165,7 @@ const {
   effectiveKnowledgeSwitch,
 } = require('./workspace-settings');
 const { SIGN_OBJECTS, SIGN_SHAPES, FURNISHING_KINDS, workspaceSignOf, workspaceWithSign } = require('./workspace-signs');
+const { WORKSPACE_ROOM_STATES } = require('./workspace-list');
 const {
   CHAT_ACTIVATION,
   CHAT_TITLE_MAX_LENGTH,
@@ -467,6 +468,7 @@ module.exports = {
   SIGN_SHAPES,
   FURNISHING_KINDS,
   workspaceSignOf,
+  WORKSPACE_ROOM_STATES,
   workspaceWithSign,
   createMessage,
   isMessage,

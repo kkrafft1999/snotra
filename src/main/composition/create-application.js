@@ -36,6 +36,7 @@ const { registerSkillSuggestionHandlers } = require('../ipc/skill-suggestion-han
 const { registerSkillMoveHandlers } = require('../ipc/skill-move-handlers');
 const { registerChatConfigurationHandlers } = require('../ipc/chat-configuration-handlers');
 const { registerWorkspaceScopeHandlers } = require('../ipc/workspace-scope-handlers');
+const { registerWorkspaceListHandlers } = require('../ipc/workspace-list-handlers');
 const { registerApprovalNotificationHandlers } = require('../ipc/approval-notification-handlers');
 const { createWindowPush } = require('../electron/window-push');
 const { registerShellHandlers } = require('../ipc/shell-handlers');
@@ -278,6 +279,7 @@ function createApplication({
   });
   // Only here / Off here per workspace (#1581).
   registerWorkspaceScopeHandlers({ ipcMain, workspaceScopes: core.workspaceScopes, REQ });
+  registerWorkspaceListHandlers({ ipcMain, workspaceList: core.workspaceList, REQ });
   registerChatConfigurationHandlers({
     ipcMain,
     chatConfiguration: core.chatConfiguration,

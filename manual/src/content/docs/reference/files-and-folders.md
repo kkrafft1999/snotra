@@ -33,9 +33,9 @@ It still carries the name of the platform, Snotra AI, although the app is called
 | `tool-policy.json` and `tool-policy.key` | The mode, your blocks and allowances, the default mode of a folder. Signed, so a changed file is noticed. |
 | `mcp-servers.json` | The MCP servers. Secret environment variables and headers are encrypted. |
 | `web-search-config.json` | The key for the web search, encrypted. |
-| `chat-history/` | [since 1.25] Your chats, encrypted: `index.json` with the list, and one file per chat. Up to 1.24 they were in one file, `chat-history.json`; the first start of 1.25 moves them over and removes the old file once the copy has been checked. |
+| `chat-history/` | [since 1.25] Your chats, encrypted: `index.json` with the list, [since 1.43] including your last question in each chat and the sentence about where you stopped, and one file per chat. Up to 1.24 they were in one file, `chat-history.json`; the first start of 1.25 moves them over and removes the old file once the copy has been checked. |
 | `chat-attachments/` | The images that belong to your chats, one folder per chat. |
-| `folder-history.json` and `last-folder.json` | The recent folders, and the one that opens at the next start. |
+| `folder-history.json` and `last-folder.json` | The folders in the list of workspaces, up to 100, [since 1.43] with the time each was last opened, and the one that opens at the next start. |
 | `window-state.json` | Size and place of the window. |
 | `knowledge-journal.json` | [since 1.30] The last 50 changes Snotra made to a knowledge file, with the text before each one, for *Undo* under *Settings › All workspaces › Knowledge* — see [Let Snotra remember](../../customising/memory/#undo-a-change). |
 | `logs/` | [since 1.25] Snotra's log file, `main.log`, and the one before it, `main.old.log`: warnings and errors, never your chats — see [Find logs and report a problem](../../troubleshooting/logs-and-reports/#the-log-file). |

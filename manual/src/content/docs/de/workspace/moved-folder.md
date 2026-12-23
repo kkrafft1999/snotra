@@ -2,7 +2,7 @@
 title: Die Einrichtung eines verschobenen Ordners mitnehmen
 description: Verschiebst du einen Ordner oder benennst ihn um, bietet Snotra an, seine Einrichtung an den neuen Ort mitzunehmen — was du dort gewährt hast, eigene Werkzeuge und Einstellungen und die Chats. Es fragt immer zuerst.
 sidebar:
-  order: 12
+  order: 13
 ---
 
 [seit 1.42] Was du für einen Arbeitsraum einrichtest, bleibt auf diesem Computer und hängt am Pfad des Ordners. Verschiebst du den Ordner oder benennst ihn um, kann die Einrichtung mitziehen: die Hosts, Programme und Ordner, die du gewährt hast, die Sandbox-Einstellung, Standardmodus und Regeln, Umgebungsvariablen, eigene Werkzeuge, Skills und Einstellungen des Arbeitsraums und seine Chats.
@@ -43,4 +43,4 @@ Die ID ist eine Zeile in einer Datei, und eine Datei wird mit ihrem Ordner kopie
 
 - **Snotra bietet nichts an.** Vielleicht ist der alte Ordner noch da — dann ist der neue eine Kopie und beginnt ohne Freigaben. Oder er lag auf einem Laufwerk, das nicht verbunden ist, und Snotra kann es nicht wissen. Oder der Ordner hat keine Einrichtungsliste, oder du hast sie am alten Ort nie beantwortet: Nimm *Suchen …*.
 - **Der Dialog sagt, der Ordner trage eine andere ID.** Du hast einen Ordner mit der Einrichtungsliste eines anderen Arbeitsraums gewählt. Prüf, ob es der richtige ist, bevor du etwas mitnimmst.
-- **Der alte Eintrag steht nicht mehr in der Liste.** Sie zeigt die zehn zuletzt geöffneten Ordner. Richte den Ordner auf seiner [Raumseite](../workspace-page/) neu ein.
+- **Der alte Eintrag steht nicht mehr in der Liste.** Du hast ihn herausgenommen, oder er war der älteste von mehr als 100. Richte den Ordner auf seiner [Raumseite](../workspace-page/) neu ein.

@@ -13,6 +13,7 @@
  * @property {Record<string, string[]>} [activeWorkspaceSkills]  per workspace root, that folder's own switched-on skills (#576)
  * @property {boolean} [environmentInfoEnabled]  false leaves the environment block out (#138)
  * @property {boolean} [projectInstructionsEnabled]  false leaves AGENTS.md out (#212)
+ * @property {boolean} [chatRecapEnabled]  false: no sentence about where a chat stopped (#1680)
  * @property {boolean} [memoryWorkspaceEnabled]  false leaves the folder's memory out (#166)
  * @property {boolean} [memoryUserEnabled]  false leaves the user's memory out (#166)
  * @property {boolean} [rulesWorkspaceEnabled]  false leaves the folder's rules files out (#1275)

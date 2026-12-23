@@ -25,7 +25,7 @@ const { createEmbeddedTextFiles } = require('../services/embedded-text-file');
  * @param {Object} deps
  * @param {typeof import('fs/promises')} deps.fs
  * @param {typeof import('path')} deps.path
- * @param {typeof import('os')} deps.os
+ * @param {typeof import('os')} [deps.os]  left out, only the folder's own files are read (#1680)
  * @param {number} [deps.maxChars]  Grenze je Datei
  * @returns {import('../../application/ports/project-instructions-port').ProjectInstructionsPort}
  */

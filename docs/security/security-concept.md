@@ -2147,6 +2147,42 @@ that workspace must not.
   `test/workspace-arrival.test.js` and `test/workspace-set-up-like.test.js`
   that only what was offered and ticked is taken over.
 
+### Revision: a sentence about where a chat stopped (#1680)
+
+After an answer Snotra asks the model for one sentence that the list of
+workspaces shows. That is a request the user did not type, so what it carries
+and where it goes is fixed here.
+
+- **What is sent:** a short prompt of the app's own, the user's last question
+  (at most 1,200 characters) and the answer (its first 800 and last 400).
+  No tools, no tool results, no files, no memory, no `AGENTS.md`, no folder path.
+- **Where it goes:** to the model that just gave this answer, over the same
+  connection. That endpoint has seen both texts already, so no provider learns
+  anything new, a chat on a local model stays on the machine, and the provider
+  binding of sensitive content (§4) holds without a rule of its own: the request
+  carries no tool message, and the answer came from that very endpoint. If the
+  model was switched meanwhile, the request still goes to the one that answered.
+- **It can be switched off** under *Settings › General › Where you stopped*. It is
+  on by default (owner's decision, 2026-12-23). Off, no such request is sent and
+  the list shows the last question, which is worked out locally.
+- **What comes back is foreign text.** An answer can carry words from a file or a
+  web page, and so can a sentence about it. It is cut to one line of plain text
+  of at most 160 characters — no Markdown, no link, no control or direction
+  characters — and shown through `textContent`. It is never sent to a model
+  again and triggers nothing.
+- **Where it is kept:** in the chat's entry of the history index with the last
+  question, encrypted like the rest of the history and in the clear where the
+  history is (§9, *the history without encrypted storage*). Both go when the chat
+  is deleted.
+- **The list names what a workspace has of its own**, read from the folder and
+  the policy: names of skills, rules, servers, programs, hosts, variables and
+  folders. Values of variables and credentials are not part of the answer.
+- **Tests.** `test/chat-recap.test.js` checks which turns lead to a request and
+  what stays of a sentence with markup; `test/chat-engine.test.js` what the
+  request carries, to which model, and that none is sent with the switch off;
+  `test/workspace-list.test.js` that no value of a variable leaves main;
+  `e2e/workspace-list.test.mjs` the whole way in the running app.
+
 ## 10. Comparison with the official references
 
 Retrieved 2026-09-05. What the right-hand column adopts are Snotra decisions,

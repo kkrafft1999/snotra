@@ -8,12 +8,14 @@ const LIMITS = Object.freeze({
   // what the whole history held before, so a user who works in one folder
   // keeps exactly as much as before. Chats marked *Keep* do not count.
   MAX_CHAT_SESSIONS_PER_FOLDER: 200,
-  // The ceiling across all folders: the folder history remembers ten folders,
-  // ten times a full folder. It is a safeguard for the index held in memory
+  // The ceiling across all folders: ten times a full folder. It is a safeguard for the index held in memory
   // and is never applied by dropping chats — the list reports when it is
   // reached, and the user decides what goes.
   MAX_CHAT_SESSIONS: 2000,
-  MAX_FOLDER_HISTORY: 10,
+  // The workspaces the list shows (#1680). Ten until 1.42, when it was a menu
+  // without a search. Well below the 144 signs there are (#1679), so that
+  // every workspace in the list has one of its own.
+  MAX_FOLDER_HISTORY: 100,
   MAX_TOOL_ROUNDS: 14,
   MAX_READ_FILE_BYTES: 2 * 1024 * 1024,
   MAX_WRITE_FILE_BYTES: 2 * 1024 * 1024,

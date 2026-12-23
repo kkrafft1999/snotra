@@ -1160,7 +1160,7 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
     stopClickedAt,
     main: await readAbortTrace().catch((err) => ({ unreadable: String(err) })),
     server: model.requests
-      .filter((r) => !r.isTitleRequest && JSON.stringify(r.body).includes(LONG_QUESTION))
+      .filter((r) => !r.isSideRequest && JSON.stringify(r.body).includes(LONG_QUESTION))
       .map((r) => ({ aborted: r.aborted, finished: r.finished, ...r.trace })),
   });
   try {

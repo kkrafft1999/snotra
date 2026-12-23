@@ -79,7 +79,7 @@ test('a send that throws gives its draft back and says why, the next one goes th
   // request in time and the test fails as a flake (#1561).
   await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'Read the page MARK-F', { explain, t });
-  await poll(() => model.requests.some((r) => !r.isTitleRequest
+  await poll(() => model.requests.some((r) => !r.isSideRequest
     && r.body.messages?.some((m) => m.role === 'user' && String(m.content).includes('MARK-F'))),
   { what: 'the second try reaching the model', explain });
   await poll(() => page.evaluate(() => [...document.querySelectorAll('#chat-messages > .chat-msg.user')]

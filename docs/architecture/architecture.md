@@ -1382,8 +1382,9 @@ not as one file:
 ```
 chat-history/
   index.json    what the list needs of every chat — folder, title, time,
-                message count, cost, the chat's own model, mode, level and
-                overrides — and which chat each folder opens with
+                message count, cost, the last question and the sentence
+                about where it stopped (#1680), the chat's own model, mode,
+                level and overrides — and which chat each folder opens with
   <hash>.json   one chat with its messages; the name is the first 32 hex
                 digits of the SHA-256 of its id
 ```
@@ -2296,6 +2297,46 @@ usage. It adds the turn's cost to the chat's sum (#949) and answers with it as
 had come, the running step included; `abandon` writes nothing more. The
 renderer has no channel to write a chat: `chatHistory:upsert` and `chat:title`
 are gone.
+
+**Where a chat stopped (#1680).** The list of workspaces shows one sentence per
+workspace about what happened there last. A model writes it: after a turn that
+ended with an answer — and after the chat got its name — the conversation
+service calls `describeLastTurn`. It sends a short prompt of its own, the
+question (at most 1,200 characters) and the answer (the first 800 and the last
+400), without tools, memory or `AGENTS.md`, and asks for one sentence in the
+language of the interface.
+
+- **It goes to the model that gave the answer**, over the same connection, with
+  the least reasoning that model offers — not to the active model, which may be
+  another provider's by then. That holds for every provider alike.
+- **The run does not know about it.** The request starts after `run-end`; a slow
+  or failed one is logged and changes nothing. The chat's next question takes it
+  back. A model on this computer answers one request at a time, so any new turn
+  takes a request there back, and none starts while another turn runs.
+- **None is sent** for a turn that was stopped, failed or ended without text,
+  for a chat that did not change, for a sub-agent (its answer lands in the turn
+  that delegated it), or with *Settings › General › Where you stopped* off
+  (`chatRecapEnabled`, on by default).
+- **Its cost is the chat's** (`addCost`), so the chat's figure and the usage
+  report include it; `chat-recap` tells the window.
+- **It is kept in the index entry**, next to `lastQuestion`, which main works out
+  at every save. A new question clears the sentence, so it never describes an
+  older turn than the last one. `sanitizeChatRecap`
+  (`shared/contracts/chat-recap.js`) makes one line of plain text of it, without
+  Markdown or a link, and the renderer sets it as text.
+- **The last question stands in** where there is no sentence. A chat from before
+  has neither in the index: the list says so (`pending`), and the second request
+  below reads that one chat's file and keeps the question.
+
+**The list itself** comes in two answers (`main/services/workspace-list-service.js`).
+`workspaces:list` is what is known in memory or read in one go: the folder
+history with the time each folder was opened, the chats of the index, what runs
+and what waits. `workspaces:details` adds what each folder has of its own
+(`workspace-own-service.js`): the names of its skills and rules files, whether it
+has an `AGENTS.md`, how many facts its memory holds, and what the settings and
+permissions keep for that path — names only, no value of a variable and no
+credential. A folder that does not answer within two seconds costs its own files
+and nothing else. The search runs in the renderer over both answers.
 
 **What the model gets back of earlier turns (#1496).** Earlier turns go out as
 plain messages, never as replayed tool calls: arguments and results are not

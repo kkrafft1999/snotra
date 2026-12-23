@@ -2,7 +2,7 @@
 title: Einen neuen Arbeitsraum einrichten
 description: Öffnest du einen Ordner zum ersten Mal, begrüßt dich Snotra mit dem, was dort schon geht, und mit Vorschlägen für diesen Ordner. Übernimm, was passt, richte ihn ein wie einen anderen Arbeitsraum, oder leg einfach los.
 sidebar:
-  order: 9
+  order: 10
 ---
 
 [seit 1.42] Ein Ordner, den du zum ersten Mal öffnest, ist sofort ein Arbeitsraum: Alles, was du in jedem Ordner nutzt — deine *Grundausstattung* —, geht dort ohne Einrichtung. Die Begrüßung in der Mitte zeigt das und schlägt vor, was zu diesem Ordner zusätzlich passt.

@@ -266,7 +266,7 @@ try {
   console.log('cards in auto:', cards);
   console.log('outside file written:', await exists(outsideFile));
   const toolResult = model.requests
-    .filter((r) => !r.isTitleRequest)
+    .filter((r) => !r.isSideRequest)
     .flatMap((r) => r.body?.messages || [])
     .filter((m) => m.role === 'tool')
     .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)))

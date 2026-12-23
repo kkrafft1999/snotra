@@ -15,6 +15,7 @@ const { DEFAULT_REASONING_LEVEL } = require('../../shared/contracts/reasoning');
 const { CHAT_ACTIVATION, sanitizeChatId } = require('../../shared/contracts/chat');
 const { datedSessionCost, dayKeyOf, mergeSessionCost, normalizeSessionCost, withCostDays } = require('../../shared/contracts/cost');
 const { isTaskKindId, mayReplaceTaskKind } = require('../../shared/contracts/task-kind');
+const { lastQuestionOf, sameQuestionsAsked, sanitizeChatRecap } = require('../../shared/contracts/chat-recap');
 const { CHAT_HISTORY_UNREADABLE } = require('./chat-history-store');
 const { CHAT_LOCALITY } = require('./chat-history-normalization');
 
@@ -335,6 +336,9 @@ function createChatHistoryService({
           keep: existing?.keep,
           // Archived likewise (#1508): set by `setArchived` alone.
           archived: existing?.archived,
+          // The sentence about where it stopped likewise (#1680): set by
+          // `setRecap` alone, and gone with the next question.
+          recap: existing && sameQuestionsAsked(existing.messages, messages) ? existing.recap : undefined,
           // Where its turns ran (#1315): `local` from the first save, `cloud`
           // from `markCloudTurn` alone. A chat from before keeps having none.
           locality: existing
@@ -667,6 +671,42 @@ function createChatHistoryService({
   }
 
   /**
+   * Keeps the model's sentence about where a stored chat stopped (#1680), in
+   * the index alone like the title. A chat deleted meanwhile is not brought
+   * back. That no newer question was asked is the caller's to know: a turn
+   * that starts takes back the request for the sentence.
+   *
+   * @param {string} chatId
+   * @param {string} recap
+   */
+  function setRecap(chatId, recap) {
+    return /** @type {Promise<boolean>} */ (chatHistoryStore.withChatHistoryLock(async () => {
+      const id = sanitizeChatId(chatId);
+      const text = sanitizeChatRecap(recap);
+      if (!id || !text || !(await chatHistoryStore.getSessionMeta(id))) return false;
+      return chatHistoryStore.patchSession(id, { recap: text });
+    }));
+  }
+
+  /**
+   * Looks up the last question of chats saved before #1680, whose entries
+   * hold none, and keeps it there: each file is read once. A chat whose file
+   * cannot be read now is asked again the next time.
+   *
+   * @param {string[]} chatIds
+   */
+  async function fillLastQuestions(chatIds) {
+    for (const chatId of chatIds) {
+      await chatHistoryStore.withChatHistoryLock(async () => {
+        const meta = await chatHistoryStore.getSessionMeta(chatId);
+        if (!meta || typeof meta.lastQuestion === 'string') return;
+        const session = await chatHistoryStore.getSession(chatId);
+        if (session) await chatHistoryStore.patchSession(chatId, { lastQuestion: lastQuestionOf(session.messages) });
+      });
+    }
+  }
+
+  /**
    * Gives a stored chat its kind of task (#1281), unless the kind it has
    * outranks the source: `user` > `model` > `estimate`. The user's choice
    * always goes through. Null when nothing was written — no such chat, an
@@ -709,6 +749,8 @@ function createChatHistoryService({
     addCost,
     markCloudTurn,
     setTitle,
+    setRecap,
+    fillLastQuestions,
     setTaskKind,
   };
 }

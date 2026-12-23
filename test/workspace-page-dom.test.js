@@ -1,4 +1,4 @@
-// The workspace page (#1579) on the real markup: opened from the folder menu,
+// The workspace page (#1579) on the real markup: opened from the list of workspaces,
 // shown in its dialog (#1640), built from today's settings only. Main is faked — every source
 // the page reads answers from memory; what main decides is tested where each
 // source lives.
@@ -114,6 +114,11 @@ async function setup(t, {
     activateFolder: async () => ({ ok: true }),
     openFolder: async () => null,
     getFolderHistory: async () => ({ paths: [ROOT, OTHER] }),
+    listWorkspaces: async () => ({
+      ok: true,
+      rooms: [ROOT, OTHER].map((root) => ({ root, name: root.split('/').at(-1), missing: false, open: root === appStore.rootPath, at: 1, state: null, chat: null })),
+    }),
+    getWorkspaceDetails: async () => ({ ok: false }),
     removeFolderFromHistory: async () => ({ paths: [] }),
     readDirectory: async () => ({ entries: [{ name: 'README.md', path: `${appStore.rootPath}/README.md`, isDirectory: false, size: 5 }], hidden: 0 }),
     readFile: async () => ({ content: '# Hi', size: 4, modified: 0 }),
@@ -212,26 +217,23 @@ async function setup(t, {
       await tree.openProject(root);
       await settle();
     },
-    async openMenu() {
+    /** Opens the list of workspaces; the button for the page, or null. */
+    async openList() {
       document.getElementById('btn-workspace').click();
       await settle();
-      return [...document.querySelectorAll('#folder-history-menu [role="menuitem"]')];
+      return document.querySelector('#rooms-preview [data-action="workspace-page"]');
     },
   };
 }
 
 const text = (node) => (node?.textContent || '').replace(/\s+/g, ' ').trim();
 
-test('the folder menu offers the workspace page under "Open folder…" once a folder is open', async (t) => {
+test('the list of workspaces offers the page of the open one (#1680)', async (t) => {
   const s = await setup(t);
-  let items = await s.openMenu();
-  assert.equal(items.some((item) => item.dataset.action === 'workspace-page'), false, 'no folder, no page');
-  s.document.getElementById('btn-workspace').click();
+  assert.equal(Boolean(await s.openList()), false, 'no folder, no page');
+  s.document.getElementById('rooms-close').click();
   await s.openFolder();
-  items = await s.openMenu();
-  const actions = items.map((item) => item.dataset.action || 'folder');
-  assert.deepEqual(actions.slice(-2), ['open-folder', 'workspace-page']);
-  const entry = items.at(-1);
+  const entry = await s.openList();
   assert.equal(entry.textContent, 'Workspace page');
   entry.click();
   await s.settle();
@@ -239,7 +241,7 @@ test('the folder menu offers the workspace page under "Open folder…" once a fo
   assert.equal(Boolean(s.pageEl()), true, 'the page is in the dialog (#1640)');
   assert.equal(Boolean(s.document.querySelector('#preview-body .ws-page')), false, 'not in the content pane');
   assert.equal(s.revealed(), 0, 'the content pane is left as it was');
-  assert.equal(s.document.getElementById('folder-history-menu').classList.contains('hidden'), true, 'the menu closed');
+  assert.equal(s.document.getElementById('modal-workspaces').classList.contains('hidden'), true, 'the list closed');
   const heading = s.document.querySelector('#modal-workspace-head .ws-page__name');
   assert.equal(Boolean(heading), true, 'the head stands in the dialog header, out of the scroll area');
   assert.equal(s.document.activeElement === heading, true, 'reading starts at the heading');
@@ -253,21 +255,20 @@ test('the folder menu offers the workspace page under "Open folder…" once a fo
   await s.settle();
   assert.equal(s.shown(), false);
   assert.equal(Boolean(s.pageEl()), false, 'closed, the page is taken down');
-  assert.equal(s.document.activeElement === s.document.getElementById('btn-workspace'), true, 'the keyboard is back on the folder button, the menu is gone');
+  assert.equal(s.document.activeElement === s.document.getElementById('btn-workspace'), true, 'the keyboard is back on the folder button, the list is gone');
 });
 
-test('without a page the menu has no entry, as in a build that has none', async (t) => {
+test('without a page the list has no button for it, as in a build that has none', async (t) => {
   const s = await setup(t, { withPage: false });
   await s.openFolder();
-  const items = await s.openMenu();
-  assert.equal(items.some((item) => item.dataset.action === 'workspace-page'), false);
+  assert.equal(Boolean(await s.openList()), false);
   assert.equal(s.dialog, null);
 });
 
 test('the head names the folder and its path, and Escape hands the keyboard back to the folder button', async (t) => {
   const s = await setup(t);
   await s.openFolder();
-  (await s.openMenu()).at(-1).click();
+  (await s.openList()).click();
   await s.settle();
   assert.equal(text(s.document.querySelector('.ws-page__name')), 'customer-portal');
   assert.equal(text(s.document.querySelector('.ws-page__path')), '~/customer-portal');

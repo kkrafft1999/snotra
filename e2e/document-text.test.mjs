@@ -64,7 +64,7 @@ test('the model reads a PDF and a workbook through extract_document_text', { tim
   });
 
   const toolResults = () => {
-    const request = model.requests.find((r) => !r.isTitleRequest
+    const request = model.requests.find((r) => !r.isSideRequest
       && r.body.messages?.filter((m) => m.role === 'tool').length >= 4);
     return request ? request.body.messages.filter((m) => m.role === 'tool').map((m) => JSON.parse(m.content)) : null;
   };

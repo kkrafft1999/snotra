@@ -35,8 +35,9 @@ const ROOT_FILES = ['create-core.js', 'create-application.js']
  * Raised from 1000 for #1581: the per-workspace scopes need a service, the MCP servers' and the
  * preferences' view of them, and the open folder on the security page — wiring, nine lines.
  * Raised again for #1584: a workspace's setup list and what it is held against — two lines.
+ * And for #1680: the list of workspaces, wired in a module of its own — four lines.
  */
-const LINE_BUDGET = 1012;
+const LINE_BUDGET = 1016;
 
 /** The only conditions a branch may test: whether an optional dependency was handed in. */
 const ALLOWED_CONDITIONS = new Set([

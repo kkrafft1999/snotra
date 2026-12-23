@@ -719,6 +719,16 @@ test('a chat that got its name is chat.updated for its followers, and stays out 
   assert.deepEqual(events.slice(before).map((e) => e.method), ['chat.updated'], 'no state, no progress');
 });
 
+test('the sentence for the list of workspaces stays at the desktop and looks like no turn (#1680)', async () => {
+  const desktop = fakeDesktop({ chats: turnChats() });
+  const { call, events } = await setup({ desktop });
+  await call('chat.open', { chatId: 'a1' });
+  const before = events.length;
+  desktop.emit({ kind: 'run', chatId: 'a1', runId: 'r1', type: 'progress', payload: { type: 'chat-recap' } });
+  await settle();
+  assert.deepEqual(events.slice(before), []);
+});
+
 // ---------------------------------------------------------------- step 2c: switching the open workspace
 
 test('workspace.activate opens a released workspace at the desktop, by id', async () => {

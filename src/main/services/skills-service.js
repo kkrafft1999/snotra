@@ -321,6 +321,22 @@ function createSkillsService({ fs, path, os, systemSkillsDir = null, maxSkillBod
   }
 
   /**
+   * The names of the skills lying in a folder (#1680), whether switched on or
+   * not. For a folder that is not the open one: only its own directory is
+   * read, and nothing is kept in the scan cache.
+   *
+   * @param {string} workspaceRoot
+   * @returns {Promise<string[]>}
+   */
+  async function namesInFolder(workspaceRoot) {
+    const own = sourceDirectories(workspaceRoot).find(({ source }) => source === SKILL_SOURCES.WORKSPACE_AGENTS);
+    if (!own) return [];
+    return (await readSkillDirectory(own.source, own.dir))
+      .filter((skill) => skill.status !== SKILL_STATUS.INVALID)
+      .map((skill) => skill.name);
+  }
+
+  /**
    * Bodies der eingeschalteten Skills — Reihenfolge = Quellpriorität.
    *
    * `invokedSkills` sind die per `/name` im Chat aufgerufenen Skills
@@ -472,6 +488,7 @@ function createSkillsService({ fs, path, os, systemSkillsDir = null, maxSkillBod
 
   return {
     listCatalog,
+    namesInFolder,
     getActiveSkills,
     bindSelection,
     reload,

@@ -57,7 +57,7 @@ try {
     (await page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length)) > 0,
   { what: 'drawn tree' });
   if (!beforeRun) await sendChat(page, 'Hello');
-  if (!beforeRun) await poll(() => model.requests.some((r) => !r.isTitleRequest), { what: 'model asked', timeoutMs: 60_000 });
+  if (!beforeRun) await poll(() => model.requests.some((r) => !r.isSideRequest), { what: 'model asked', timeoutMs: 60_000 });
   if (!beforeRun) await poll(() => page.evaluate(() => !!document.querySelector('#chat-messages .chat-msg.assistant')
     && !document.getElementById('btn-chat-send').classList.contains('chat-send--stop')),
   { what: 'run finished', timeoutMs: 60_000 });

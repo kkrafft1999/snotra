@@ -2,7 +2,7 @@
 title: See what a workspace has
 description: The workspace page lists everything Snotra can use in the open folder — data, tools, knowledge, connections and working mode — says what is missing, adds and removes what applies in this workspace only, makes it available everywhere, and leads to the setting that changes the rest.
 sidebar:
-  order: 10
+  order: 11
 ---
 
 [since 1.41] A workspace is the open folder together with everything Snotra may use in it. The workspace page shows all of that in one place. [since 1.42] It opens in a dialog over the window, and the file you were looking at stays where it was.
@@ -85,7 +85,7 @@ Moving something into the base kit needs encrypted storage, as every permission 
 
 ## Choose another sign
 
-[since 1.43] Every workspace has a sign: an object — a globe, a bicycle, an anchor — on a shape. It stands next to the folder's name above the file tree, in the title bar, in the folder menu and at the head of this page, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
+[since 1.43] Every workspace has a sign: an object — a globe, a bicycle, an anchor — on a shape. It stands next to the folder's name above the file tree, in the title bar, in the [list of workspaces](../switch-workspace/) and at the head of this page, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
 
 To choose another one:
 
@@ -169,7 +169,7 @@ Every row says where it applies and what state it is in:
 - [since 1.41] ***Off here*** — on in every other workspace, left out of this one. The chip has a dashed edge and a struck-through pin.
 - **The state** — *on*, *off*, *ready*, *not installed*, *key missing*, *connected* and the like. *1 of 2 on* means some tools of a group are switched off.
 
-The folder menu at the top of the file tree counts the same top lines for every folder you opened: *ready* when there are none, *1 missing* when there is one — see [Open a folder](../../getting-started/open-a-folder/).
+The [list of workspaces](../switch-workspace/) counts the same top lines for every folder you opened: *ready* when there are none, *1 missing* when there is one.
 
 [since 1.42] Everything you change on the page applies to this workspace, unless you choose *Make available everywhere*. It reads the settings again when you switch folders, when a permission or a skill changes, and when you switch the language. [since 1.42] While it is open, the chat and the files wait behind it; the folder's name and path stay at the top of the dialog as you scroll the page.
 

@@ -11,7 +11,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openWorkspaceList, openWorkspacePage } from './helpers/app.mjs';
 
 const call = (page, name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
 const texts = (page, selector) => page.evaluate((s) => [...document.querySelectorAll(s)]
@@ -26,8 +26,8 @@ async function openFolder({ app, page }, folder) {
   await app.evaluate(({ dialog }, chosen) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chosen] });
   }, folder);
-  await page.click('#btn-workspace');
-  await page.click('.folder-history-item[data-action="open-folder"]');
+  await openWorkspaceList(page);
+  await page.click('#rooms-open-folder');
 }
 
 test('new workspace: welcomed once with suggestions, then the README', { timeout: 180000 }, async (t) => {

@@ -172,6 +172,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // The sign each workspace is recognised by (#1679).
   getWorkspaceSigns: () => ipcRenderer.invoke(REQ.SETTINGS_GET_WORKSPACE_SIGNS),
   setWorkspaceSign: (request) => ipcRenderer.invoke(REQ.SETTINGS_SET_WORKSPACE_SIGN, request),
+  // The list of workspaces with where each one stopped, and its slower half (#1680).
+  listWorkspaces: () => ipcRenderer.invoke(REQ.WORKSPACES_LIST),
+  getWorkspaceDetails: () => ipcRenderer.invoke(REQ.WORKSPACES_DETAILS),
   getToolCatalog: () => ipcRenderer.invoke(REQ.SETTINGS_GET_TOOL_CATALOG),
   // Skill-Katalog und Chat-Verlauf haengen am aktiven Workspace. Den kennt
   // der Main-Prozess selbst — er wird hier bewusst nicht mitgeschickt (#68).

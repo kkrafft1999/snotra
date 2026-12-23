@@ -62,7 +62,8 @@ Klick in den Baum oder geh mit `Tab` dorthin. Die ganze Tabelle mit dem, was jed
 | Den Filter mit einem Buchstaben starten | den Buchstaben tippen |
 | Im Filter: auswählen · seitenweise · öffnen · schließen | `↑` `↓` · `Bild↑` `Bild↓` · `Enter` · `Esc` |
 | Beim Umbenennen: den Namen übernehmen · alles lassen, wie es war | `Enter` · `Esc` |
-| In der Liste der letzten Ordner: öffnen · aus der Liste entfernen | `Enter` oder `Leertaste` · `Entf` oder `Rücktaste` |
+| In der Liste der Arbeitsräume, aus der Suche: wählen · öffnen · die Suche leeren, dann schließen | `↑` `↓` · `Enter` · `Esc` |
+| In der Liste der Arbeitsräume, mit dem Fokus auf der Liste: erster · letzter · aus der Liste nehmen | `Pos1` · `Ende` · `Entf` oder `Rücktaste` |
 
 ## In der Vorschau
 

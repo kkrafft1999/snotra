@@ -1,8 +1,8 @@
 # Opening, entering and setting up a workspace: mockups and decisions
 
 **Status 2026-12-23: all questions are decided and checked against the code.
-Step 1, the signs (#1679), is built; the rest is not. The issues are listed under
-*Issues*.**
+Steps 1 and 2, the signs (#1679) and the room list (#1680), are built; the rest is
+not. The issues are listed under *Issues*.**
 This is the record to continue from. It keeps apart what the owner decided, what
 follows from those decisions, and what is only a recommendation.
 
@@ -24,7 +24,7 @@ German terms are the product's: *Arbeitsraum*, short *Raum*, is a workspace.
 
 ## Decided by the owner
 
-1 to 6 on 2026-12-22, in this order; 7 to 10 on 2026-12-23.
+1 to 6 on 2026-12-22, in this order; 7 to 11 on 2026-12-23.
 
 1. **The room list is the base (direction C, *Faden*):** a searchable list with a
    sentence about where you stopped. Reason: nobody knows how many rooms there
@@ -66,6 +66,10 @@ German terms are the product's: *Arbeitsraum*, short *Raum*, is a workspace.
     mockups show it: *Du hast die Sommeraussaat für Beet 3 geplant.* The owner chose
     it over the last question, which would cost nothing. The last question stands in
     where there is no sentence yet.
+11. **The sentence can be switched off, and is on by default** (2026-12-23), under
+    *Einstellungen › Allgemein › Wo du aufgehört hast*. Off, no extra request is
+    sent and the last question is shown instead. The last question also stands in
+    for older chats, for a request that failed and without a connection.
 
 ## Follows from decision 6
 
@@ -117,7 +121,7 @@ and what follows.
 
 | Point | What the code says | What follows |
 | ----- | ------------------ | ------------ |
-| **The sentence "where you stopped"** | A chat's index entry holds title, time, message count and cost, neither a sentence nor the last question (`sessionMetaFromSession`). The app makes no such request by itself today | One short request after a run, to the chat's own provider and counted in the chat's cost; the sentence and the last question go into the index, so the list opens no chat file |
+| **The sentence "where you stopped"** | A chat's index entry holds title, time, message count and cost, neither a sentence nor the last question (`sessionMetaFromSession`). The app makes no such request by itself today | One short request after a run, to the chat's own provider and counted in the chat's cost; the sentence and the last question go into the index, so the list opens no chat file. **Built (#1680)** |
 | **The card "hier aus"** | It cannot come by itself: a tool that is off here is not offered to the model (`disabledNames` in `getTools`), so it is never called; `TOOL_OFF_HERE_MESSAGE` only covers a tool switched off during a run. But the model is told to call `get_configuration` before it says that something is not possible, and that lists what is off here. `propose_config_change` then refuses it | The card comes from `propose_config_change`, for what is off here too, and changes the workspace on the user's click. This follows from decision 8 and softens one sentence of the concept (§9, *Off here is a block*): the model may ask, only the user lifts it. An execution tool, a host, a program or a folder keeps the system's confirmation |
 | **Nur lesen for an MCP server** | A workspace can already leave out single MCP tools by name (`workspaceScopes`, kind `tools`). The server's `readOnlyHint` is ignored on purpose (`mcpRiskClassesFor`) | Store the choice per server, not a list of names, so that tools added later are covered. Our own rule on the tool's name decides; what it does not recognise counts as writing. It only takes away, and every call still asks as today |
 | **One search over all kinds** | `describeWorkspacePage` already builds a row with name and description for everything on the page, in the renderer | The index is built from these rows, no new source. Everyday words live next to the texts in `src/shared/i18n/messages`; a skill brings its own description |
@@ -138,9 +142,17 @@ In this order; each can be released by itself.
    name picks where to start, and the least used object is taken, so the first 24
    workspaces differ in the object alone. There are 144 pairs. Past the last one, the
    workspace that got its sign first and is not in the switcher gives it up. The
-   furnishing symbols are drawn by `furnishingSymbol()` and not shown anywhere yet.
+   furnishing symbols are drawn by `furnishingSymbol()`; the room list shows them.
 2. [#1680](https://github.com/kkrafft1999/snotra/issues/1680) **Room list:** choosing
-   and entering, with search and where you stopped.
+   and entering, with search and where you stopped. **Built.** A dialog in place of
+   the folder menu. What the pages show and the app does not: the excerpt of the
+   last answer (it would open a chat file), the row *Wie überall* with its symbols
+   (it belongs to the complete view of step 3), and entering as a page of its own —
+   the folder opens as it did, now with the chat its row was about. *Diese Woche*
+   became *Letzte 7 Tage*, so that a Monday does not empty the group. How the
+   sentence is asked for is in
+   [`architecture.md`](../../architecture/architecture.md) and
+   [`security-concept.md`](../../security/security-concept.md).
 3. [#1681](https://github.com/kkrafft1999/snotra/issues/1681) **Workspace page in one
    order:** the kinds replace the five areas, what is different here comes first; the
    graphic and the manual go along.

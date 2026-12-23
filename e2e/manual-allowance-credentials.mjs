@@ -106,7 +106,7 @@ async function idle() {
 
 function lastToolResult() {
   return model.requests
-    .filter((r) => !r.isTitleRequest)
+    .filter((r) => !r.isSideRequest)
     .flatMap((r) => r.body?.messages || [])
     .filter((m) => m.role === 'tool')
     .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)))

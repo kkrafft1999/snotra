@@ -234,17 +234,35 @@ export async function waitForFolderChat(page, { explain = null } = {}) {
 }
 
 /**
+ * Opens the list of workspaces (#1680) from the folder's name above the tree.
+ * Its rows are for the caller to wait for: a profile without folders has none.
+ */
+export async function openWorkspaceList(page) {
+  await page.click('#btn-workspace');
+  await poll(() => page.evaluate(() => !document.getElementById('modal-workspaces').classList.contains('hidden')),
+    { what: 'the list of workspaces' });
+}
+
+/** Goes to another workspace of the list, by its folder. */
+export async function switchWorkspace(page, folder) {
+  await openWorkspaceList(page);
+  const row = (root) => [...document.querySelectorAll('#rooms-list [role="option"]')].find((option) => option.dataset.root === root);
+  await poll(() => page.evaluate(`Boolean((${row})(${JSON.stringify(folder)}))`), { what: `the workspace ${folder} in the list` });
+  await page.evaluate(`(${row})(${JSON.stringify(folder)}).click()`);
+}
+
+/**
  * Opens the workspace page the way a user does: the folder's name above the
- * tree, then "Workspace page" in its menu (#1670). The entry is there once a
- * folder is open; what the page shows is for the caller to wait for.
+ * tree, then "Workspace page" in the preview of the open workspace (#1680),
+ * which is the one chosen when the list opens. What the page shows is for the
+ * caller to wait for.
  */
 export async function openWorkspacePage(page) {
-  const entry = '#folder-history-menu [data-action="workspace-page"]';
-  await page.click('#btn-workspace');
-  await poll(() => page.evaluate((selector) => Boolean(document.querySelector(selector))
-    && !document.getElementById('folder-history-menu').classList.contains('hidden'), entry),
-  { what: 'the workspace page in the folder menu' });
-  await page.click(entry);
+  const entry = '#rooms-preview [data-action="workspace-page"]';
+  await openWorkspaceList(page);
+  await poll(() => page.evaluate((selector) => Boolean(document.querySelector(selector)), entry),
+    { what: 'the workspace page in the list of workspaces' });
+  await page.evaluate((selector) => document.querySelector(selector).click(), entry);
 }
 
 /**

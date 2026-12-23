@@ -118,6 +118,12 @@ const REQUEST_CHANNELS = Object.freeze({
   // The sign each workspace is recognised by (#1679).
   SETTINGS_GET_WORKSPACE_SIGNS: 'settings:getWorkspaceSigns',
   SETTINGS_SET_WORKSPACE_SIGN: 'settings:setWorkspaceSign',
+  /**
+   * The list of workspaces with where each one stopped (#1680). `details` is
+   * the slower second half: what each workspace has of its own.
+   */
+  WORKSPACES_LIST: 'workspaces:list',
+  WORKSPACES_DETAILS: 'workspaces:details',
   SETTINGS_GET_TOOL_CATALOG: 'settings:getToolCatalog',
   /**
    * Websuche (Issue #63): Ob ein Schluessel des Suchdienstes hinterlegt ist,

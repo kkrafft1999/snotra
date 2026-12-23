@@ -420,6 +420,9 @@ function createRemoteDispatcher({
       }
       return;
     }
+    // Written for the desktop's list of workspaces after the turn has ended
+    // (#1680): nothing a phone shows, and no sign of a turn under way.
+    if (type === 'progress' && payload.type === 'chat-recap') return;
     // A turn that starts or ends changes `state`.
     if (type === 'progress' && payload.type === 'run-end') {
       seenRunning.delete(chatId);

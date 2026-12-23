@@ -192,9 +192,9 @@ function createProviderLlmAdapter({
    *
    * @type {NonNullable<LlmPort['reasoningLevelsFor']>}
    */
-  async function reasoningLevelsForChat({ chatId } = {}) {
+  async function reasoningLevelsForChat({ chatId, presetId } = {}) {
     const config = await llmConfigStore.readLLMConfig();
-    const own = await readOwnPreset(chatId);
+    const own = presetId || await readOwnPreset(chatId);
     const raw = llmConfigStore.resolveChatModelTarget(own ? { ...config, activePresetId: own } : config);
     const provider = providerRuntime.getProvider(raw.providerId);
     if (!provider) return [];

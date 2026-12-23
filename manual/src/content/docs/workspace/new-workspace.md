@@ -2,7 +2,7 @@
 title: Set up a new workspace
 description: Open a folder for the first time, and Snotra welcomes you with what already works there and with suggestions for this folder. Take over what fits, set it up like another workspace, or just start.
 sidebar:
-  order: 9
+  order: 10
 ---
 
 [since 1.42] A folder you open for the first time becomes a workspace right away: everything you use in every folder — your *base kit* — works there without any setup. The welcome in the middle shows that, and suggests what fits this folder in addition.

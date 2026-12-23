@@ -257,7 +257,10 @@ so you can ask while you set up ("What is this workspace still missing?").
 - **The switcher** becomes the workspace switcher: each workspace with its
   path and whether it is *ready*, has something *missing*, or its *folder is
   missing* (with *Find …*). Below: *Open a folder as a workspace …*, the open
-  workspace's page, and *All workspaces at a glance*.
+  workspace's page, and *All workspaces at a glance*. Since #1680 it is a
+  searchable list with a sentence about where each one stopped and a preview of
+  what it has of its own (see
+  [`workspace-experience/`](../ui-design/workspace-experience/README.md)).
 - **Settings shrink** to what is app-wide plus the base kit: *Models*, *All
   workspaces*, *Setup* (keys, MCP connections), *General*. Nothing per
   workspace is set in Settings any more.

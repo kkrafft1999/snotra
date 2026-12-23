@@ -986,6 +986,54 @@ test('classifyTaskKind asks for the kind alone, with the title\'s input, limits 
   assert.equal(empty.calls.length, 0);
 });
 
+test('describeLastTurn asks for one sentence, in the interface\'s language, with the ends of a long answer (#1680)', async () => {
+  const { RECAP_PROMPT_MARKER, TITLE_PROMPT_MARKER } = await import('../e2e/helpers/fake-model.mjs');
+  const preferences = { async read() { return { appLocale: 'de' }; } };
+  const ranOn = { target: { providerId: 'openai', model: 'gpt-ran', presetId: 'p9' }, runsLocally: false };
+  const { engine, calls } = makeEngine([assistantText('**Du hast die Saat geplant.**\nMehr dazu.')], { preferences });
+  const answer = `START ${'x'.repeat(5000)} MIDDLE ${'x'.repeat(5000)} END`;
+  assert.deepEqual(await engine.describeLastTurn({ question: 'What next?', answer, ranOn }), { recap: 'Du hast die Saat geplant.' });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].tools, []);
+  assert.equal(calls[0].target.model, 'gpt-ran', 'the model that gave the answer');
+  const [system, input] = calls[0].messages.map((message) => message.content);
+  assert.ok(system.includes(RECAP_PROMPT_MARKER), 'the e2e fake model tells it by its marker');
+  assert.equal(system.includes(TITLE_PROMPT_MARKER), false);
+  assert.match(system, /German|Deutsch/);
+  assert.match(input, /What next\?/);
+  assert.match(input, /START[\s\S]*END/);
+  assert.equal(input.includes('MIDDLE'), false);
+  assert.ok(input.length < 1500);
+});
+
+test('describeLastTurn sends nothing when it is switched off or there is no answer (#1680)', async () => {
+  const ranOn = { target: { providerId: 'openai', model: 'gpt-ran' }, runsLocally: false };
+  const off = makeEngine([assistantText('x')], { preferences: { async read() { return { chatRecapEnabled: false }; } } });
+  assert.deepEqual(await off.engine.describeLastTurn({ question: 'Q', answer: 'A', ranOn }), { off: true });
+  assert.equal(off.calls.length, 0);
+  const none = makeEngine([assistantText('x')]);
+  assert.ok((await none.engine.describeLastTurn({ question: 'Q', answer: '  ', ranOn })).error);
+  assert.equal(none.calls.length, 0);
+  const failing = makeEngine([{ error: 'down', code: 'NETWORK' }]);
+  assert.equal((await failing.engine.describeLastTurn({ question: 'Q', answer: 'A', ranOn })).error, 'down');
+  const blank = makeEngine([assistantText('  ')]);
+  assert.ok((await blank.engine.describeLastTurn({ question: 'Q', answer: 'A', ranOn })).error);
+});
+
+test('describeLastTurn asks with the least thinking the model offers (#1680)', async () => {
+  const ranOn = { target: { providerId: 'openai', model: 'gpt-ran', presetId: 'p9', reasoningEffort: 'high' }, runsLocally: false };
+  const asked = async (reasoningLevelsFor) => {
+    const llm = { ...makeLlmPort([assistantText('You did it.')]), reasoningLevelsFor };
+    const { engine, calls } = makeEngine(null, { llm });
+    assert.equal((await engine.describeLastTurn({ question: 'Q', answer: 'A', ranOn })).recap, 'You did it.');
+    return calls[0].target.reasoningEffort;
+  };
+  assert.equal(await asked(async () => ['low', 'medium', 'high']), 'low');
+  assert.equal(await asked(async () => ['none', 'low', 'high']), 'none');
+  assert.equal(await asked(async () => ['high']), 'high', 'no lower one offered');
+  assert.equal(await asked(async () => { throw new Error('unreadable'); }), 'high');
+});
+
 test('engine turns provider failures into the existing error DTO', async () => {
   const { engine } = makeEngine([{ error: 'Kontingent erschöpft', code: 'RATE_LIMIT' }]);
 

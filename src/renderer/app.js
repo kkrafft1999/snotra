@@ -764,6 +764,9 @@ const fileTree = initFileTree({
   // "ready" or "1 missing" for each workspace in the switcher (#1579).
   workspaceReadiness: createWorkspaceReadiness({ api }),
   workspaceSigns,
+  // The room of a chat that waits or works opens with that chat (#1680).
+  openChat: (chatId) => chatHistory.openChatSession(chatId),
+  getHomeDir: () => toolPermissions.get()?.homeDir || '',
   // `~` for the home folder in the header's path (#676).
   workspaceHeader: initWorkspaceHeader({
     getHomeDir: () => toolPermissions.get()?.homeDir || '',

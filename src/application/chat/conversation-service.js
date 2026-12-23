@@ -1,7 +1,7 @@
 const { isDerivedChatTitle } = require('../../shared/contracts/chat');
 const { CHAT_PROGRESS_TYPES } = require('../../shared/contracts/enums');
 const { createMessage } = require('../../shared/contracts/message');
-const { normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
+const { MESSAGE_ORIGIN_KINDS, normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
 const { classifiedTaskKindId, isTaskKindId, wantsModelTaskKind } = require('../../shared/contracts/task-kind');
 const { estimateTaskKind } = require('./task-kind-estimate');
 const { contentWithSteps } = require('./history-steps');
@@ -13,7 +13,7 @@ const { createTurnAnswer, applyTurnEvent, answerForCheckpoint, settleTurn } = re
  * has to repeat it: the question and the answer appended and saved — after
  * every finished step as well (#979) —, the turn's cost added to the chat's
  * sum (#949), the chat named after its first answer and given its kind of
- * task (#1281).
+ * task (#1281), and after every answer a sentence about where it stopped (#1680).
  *
  * @typedef {import('../ports/chat-history-port').ChatHistoryPort} ChatHistoryPort
  * @typedef {import('../ports/chat-history-port').StoredChatMessage} StoredChatMessage
@@ -21,7 +21,8 @@ const { createTurnAnswer, applyTurnEvent, answerForCheckpoint, settleTurn } = re
  * @typedef {import('../../shared/contracts/cost').SessionCost} SessionCost
  * @typedef {import('../../shared/contracts/task-kind').TaskKind} TaskKind
  * @typedef {Pick<ReturnType<typeof import('./chat-engine').createChatEngine>, 'send' | 'generateTitle' | 'classifyTaskKind' | 'abort'>
- *   & { stopTask?: (sessionId: string|number, taskId: string) => boolean, stopBackgroundTasks?: (sessionId: string|number) => void }} ConversationEngine
+ *   & { describeLastTurn?: ReturnType<typeof import('./chat-engine').createChatEngine>['describeLastTurn'],
+ *     stopTask?: (sessionId: string|number, taskId: string) => boolean, stopBackgroundTasks?: (sessionId: string|number) => void }} ConversationEngine
  * @typedef {import('./turn-messages').EngineEvent} EngineEvent
  * @typedef {import('./turn-messages').ChatMessage} ChatMessage
  *
@@ -114,6 +115,15 @@ function createConversationService({ engine, history, describeError = (error) =>
    * @type {Map<string, { turn: RunningTurn, sessionId: string|number, finished: Promise<unknown>, done: boolean }>}
    */
   const lastTurn = new Map();
+  /**
+   * Requests for the sentence about where a chat stopped (#1680) that are
+   * still out, by chat. A new turn takes its chat's back — the sentence would
+   * be about the turn before — and any that a model on this computer works
+   * on: such a model answers one request at a time, and the turn would wait.
+   *
+   * @type {Map<string, { controller: AbortController, runsLocally: boolean }>}
+   */
+  const recaps = new Map();
   /** @type {Map<string, RunningTurn>} the turns under way, by front end and chat */
   const running = new Map();
   /**
@@ -217,6 +227,9 @@ function createConversationService({ engine, history, describeError = (error) =>
     // Known from the first moment: a stop pressed while the chat is still
     // being loaded must not be lost.
     running.set(key, turn);
+    for (const [id, recap] of recaps) {
+      if (id === chatId || recap.runsLocally) recap.controller.abort();
+    }
     const previous = lastTurn.get(chatId);
     /** @type {() => void} */
     let finish = () => {};
@@ -235,7 +248,7 @@ function createConversationService({ engine, history, describeError = (error) =>
         }
         await previous.finished;
       }
-      return await runOneTurn(input, turn, key);
+      return await runOneTurn(input, turn, key, mine);
     } finally {
       mine.done = true;
       finish();
@@ -247,8 +260,9 @@ function createConversationService({ engine, history, describeError = (error) =>
    * @param {TurnInput} input
    * @param {RunningTurn} turn
    * @param {string} key
+   * @param {{ turn: RunningTurn, done: boolean }} mine  its entry in `lastTurn`
    */
-  async function runOneTurn({ sessionId, chatId, message, workspaceRoot = null, selectedPath = null, selectedIsDirectory = false, onEvent = () => {} }, turn, key) {
+  async function runOneTurn({ sessionId, chatId, message, workspaceRoot = null, selectedPath = null, selectedIsDirectory = false, onEvent = () => {} }, turn, key, mine) {
     const stored = await history.load(chatId);
     /** @type {ChatMessage} */
     const question = { role: 'user', content: typeof message?.content === 'string' ? message.content : '' };
@@ -313,6 +327,8 @@ function createConversationService({ engine, history, describeError = (error) =>
 
     /** @type {any} */
     let result;
+    /** @type {import('./chat-engine').RunTarget|null} the model this turn went to (#1680) */
+    let ranOn = null;
     /** @type {unknown} */
     let thrown = null;
     try {
@@ -334,6 +350,7 @@ function createConversationService({ engine, history, describeError = (error) =>
           chatId,
           ...(compaction ? { compaction } : {}),
         },
+        onTarget: (/** @type {import('./chat-engine').RunTarget} */ settled) => { ranOn = settled; },
         onEvent: (/** @type {EngineEvent} */ event) => {
           // A new summary is kept at once (#1621): written with the question,
           // it survives a turn that never ends.
@@ -382,11 +399,57 @@ function createConversationService({ engine, history, describeError = (error) =>
           ...(namedCost ? { chatCost: namedCost } : {}),
         }));
       }, (error) => console.error('[conversation] the chat was not named:', error));
-      background.add(naming);
-      void naming.finally(() => background.delete(naming));
+      // Where the chat stopped (#1680), after the name: one small request at
+      // a time. Only for a turn that ran to its answer — a stopped or failed
+      // one leaves the user's question standing in the list instead.
+      const answered = !thrown && !turn.stopped && !result?.error && !result?.cancelled;
+      const after = answered && ranOn
+        ? naming.then(() => recapChat(chatId, settled, /** @type {import('./chat-engine').RunTarget} */ (ranOn), mine, onEvent))
+          .catch((error) => console.error('[conversation] the chat got no sentence about where it stopped:', error))
+        : naming;
+      background.add(after);
+      void after.finally(() => background.delete(after));
     }
     if (thrown) throw thrown;
     return { ...result, durationMs, ...(chatCost === undefined ? {} : { chatCost }) };
+  }
+
+  /**
+   * Asks for one sentence about where the chat stopped and keeps it with the
+   * chat (#1680). It is nobody's turn: it holds nothing up, and when it fails
+   * or takes too long, the list shows the last question. Booked on the chat
+   * like the name, whatever came of it.
+   *
+   * @param {string} chatId
+   * @param {ChatMessage[]} messages  the chat as the turn left it
+   * @param {import('./chat-engine').RunTarget} ranOn
+   * @param {{ turn: RunningTurn, done: boolean }} mine  the turn it is about
+   * @param {(event: EngineEvent) => void} onEvent
+   */
+  async function recapChat(chatId, messages, ranOn, mine, onEvent) {
+    if (typeof engine.describeLastTurn !== 'function') return;
+    // A newer turn has begun while the chat was being named.
+    const latest = lastTurn.get(chatId);
+    if (latest && latest !== mine) return;
+    // A model on this computer is at work for another chat: it goes first.
+    if (ranOn.runsLocally && [...running.values()].some((turn) => turn !== mine.turn)) return;
+    const last = messages.at(-1);
+    const answer = last?.role === 'assistant' && !last.isError && typeof last.content === 'string' ? last.content : '';
+    if (!answer.trim()) return;
+    // A message that hands on a task's answer (#1475) is not the user's question.
+    const question = messages.findLast((m) => m.role === 'user' && normalizeMessageOrigin(m.origin)?.kind !== MESSAGE_ORIGIN_KINDS.TASK);
+    const request = { controller: new AbortController(), runsLocally: ranOn.runsLocally };
+    recaps.set(chatId, request);
+    try {
+      const reply = await engine.describeLastTurn({ question: question?.content, answer, ranOn, signal: request.controller.signal });
+      const chatCost = await addTurnCost(chatId, reply);
+      // Not once a newer turn took it back; a turn that starts from here on
+      // saves its question after this, and that save drops the sentence.
+      const kept = 'recap' in reply && !request.controller.signal.aborted && await history.setRecap(chatId, reply.recap);
+      if (kept || chatCost) onEvent(progressEvent(CHAT_PROGRESS_TYPES.CHAT_RECAP, chatCost ? { chatCost } : {}));
+    } finally {
+      if (recaps.get(chatId) === request) recaps.delete(chatId);
+    }
   }
 
   /**
@@ -506,7 +569,7 @@ function createConversationService({ engine, history, describeError = (error) =>
     }
   }
 
-  /** Resolves once no chat is being named any more — for a quit, and for tests. */
+  /** Resolves once no chat is being named or described any more — for a quit, and for tests. */
   async function settled() {
     while (background.size > 0) await Promise.all([...background]);
   }

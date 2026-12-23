@@ -1,0 +1,50 @@
+---
+title: Einen Arbeitsraum finden und wechseln
+description: Eine Liste aller deiner Arbeitsräume, mit einem Satz dazu, wo du jeweils aufgehört hast. Durchsuch sie, sieh nach, was ein Arbeitsraum Eigenes hat, und mach weiter.
+sidebar:
+  order: 9
+---
+
+[seit 1.43] Jeder Ordner, den du öffnest, wird zum Arbeitsraum. Die Liste der Arbeitsräume zeigt sie alle und dazu, wo du jeweils aufgehört hast. So findest du zurück, ohne einen nach dem anderen zu öffnen.
+
+![Die Liste der Arbeitsräume über dem Fenster. Links die Suche und „Ordner öffnen …“, darunter drei Arbeitsräume unter „Letzte 7 Tage“, jeder mit Zeichen, Name, einem Satz wie „Du hast die Sommeraussaat für Beet 3 geplant.“ und der Zeit, ältere unter ihrem Monat. Rechts die Vorschau des ersten: sein Zeichen, daneben auf einem Regal der Skill, die AGENTS.md und die Fakten, die nur dieser Arbeitsraum hat, darunter der Satz, die letzte Frage und die Knöpfe „Weitermachen“, „Raumseite“ und „Aus der Liste nehmen“.](screenshots/workspace-list.webp)
+
+## Was du brauchst
+
+Mindestens einen Ordner, den du schon einmal geöffnet hast. Siehe [Einen Ordner öffnen](../../getting-started/open-a-folder/).
+
+## Schritte
+
+1. Klick oben in der Seitenleiste auf den Namen des Ordners.
+2. Tipp ein Wort oder zeig auf einen Arbeitsraum. Rechts siehst du ihn in der Vorschau.
+3. Klick auf den Arbeitsraum oder drück `Enter` für den gewählten. Sein Ordner öffnet sich, mit dem Chat, den die Liste gezeigt hat.
+
+*Ordner öffnen …* neben der Suche öffnet einen Ordner, der noch nicht in der Liste steht.
+
+**Nur mit der Tastatur:** Mit `↑` und `↓` wählst du einen Arbeitsraum, während du tippst, und `Enter` öffnet ihn. `Esc` leert die Suche und schließt dann die Liste.
+
+## Was dann passiert
+
+- **Was dich braucht, steht oben.** Unter *Jetzt* stehen die Arbeitsräume, in denen Snotra auf deine Antwort wartet, dann die, in denen es arbeitet. Die übrigen folgen danach, wann du zuletzt dort warst.
+- **Die Zeile unter dem Namen sagt, wo du aufgehört hast:** ein Satz zu deiner letzten Frage dort und ihrer Antwort. Gibt es keinen Satz, steht deine letzte Frage in Anführungszeichen da.
+- **Die Vorschau zeigt, was hier anders ist:** Skills, Regeln, Fakten, Tools, Server, erlaubte Programme und Hosts oder ein Modus, den nur dieser Arbeitsraum hat. Was durchgestrichen ist, ist hier ausgeschaltet. *Alles wie in jedem Arbeitsraum* heißt, dass es nichts Eigenes gibt.
+- **Die Suche schaut nicht nur auf den Namen,** sondern auch auf den Pfad, den Satz, deine letzte Frage und alles, was die Vorschau nennt. *gitlab* findet die Arbeitsräume mit diesem Server. Steht der Grund nicht im Namen, sagt die Zeile, was gefunden wurde.
+- **Etwas fehlt.** *1 fehlt* heißt, dass etwas, das für diesen Arbeitsraum eingerichtet ist, auf diesem Computer nicht funktioniert. Was, sagt seine [Raumseite](../workspace-page/). Für den geöffneten Arbeitsraum hat die Vorschau einen Knopf dorthin.
+- **Bis zu 100 Arbeitsräume** bleiben in der Liste. Danach fällt der heraus, den du am längsten nicht geöffnet hast.
+
+## Der Satz dazu, wo du aufgehört hast
+
+Nach einer Antwort bittet Snotra das Modell um einen kurzen Satz dazu.
+
+- **Was geschickt wird:** deine letzte Frage und die Antwort, eine lange nur mit Anfang und Ende. Keine Dateien, kein Gedächtnis, keine anderen Nachrichten.
+- **Wohin es geht:** an das Modell, das geantwortet hat. Ein Chat mit einem Modell auf deinem Computer bleibt auf deinem Computer.
+- **Was es kostet:** eine kleine Anfrage je Antwort. Sie zählt zu den [Kosten des Chats](../../chatting/chat-cost/) und zum [Verbrauchsbericht](../../chatting/usage-report/).
+- **Wann es keinen gibt:** bei einer Antwort, die du abgebrochen hast oder die fehlgeschlagen ist, bei einem Chat von vor 1.43 oder ohne Verbindung. Dann steht deine letzte Frage da.
+
+Wenn du darauf verzichten willst, schalt unter *Einstellungen › Allgemein* den Schalter *Nach jeder Antwort einen Satz schreiben lassen* aus. Dann wird nichts zusätzlich geschickt, und ein Chat zeigt ab der nächsten Frage diese Frage.
+
+## Wenn es nicht klappt
+
+- **Ein Arbeitsraum zeigt *Ordner fehlt*.** Der Ordner wurde verschoben, umbenannt oder gelöscht, oder sein Laufwerk ist nicht verbunden. Ist er zurück, öffnet er sich wieder. Ist er für immer umgezogen, wähl *Suchen …* und den Ordner dort, wo er jetzt liegt: siehe [Die Einrichtung eines verschobenen Ordners mitnehmen](../moved-folder/).
+- **Du brauchst einen Arbeitsraum nicht mehr in der Liste.** Zeig auf ihn und klick auf das Kreuz am Ende der Zeile, oder wähl in der Vorschau *Aus der Liste nehmen*. Mit der Tastatur drückst du `Tab`, bis die Liste den Fokus hat, und dann `Entf` oder die Rücktaste. Der Ordner, seine Chats und seine Einrichtung bleiben, wie sie sind.
+- **Die Suche findet nichts.** Sie schaut nicht in die Chats selbst. Dafür kannst du [nach früheren Chats fragen](../../chatting/chat-history/#nach-früheren-chats-fragen).

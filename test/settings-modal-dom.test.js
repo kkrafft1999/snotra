@@ -1534,6 +1534,7 @@ test('scheitert das Speichern der Sprache, springt die Auswahl zurueck (#297)', 
 
 for (const [id, key] of [
   ['input-environment-info', 'environmentInfoEnabled'],
+  ['input-chat-recap', 'chatRecapEnabled'],
   ['input-project-instructions', 'projectInstructionsEnabled'],
   ['input-python-enabled', 'pythonExecutionEnabled'],
   ['input-shell-enabled', 'shellExecutionEnabled'],

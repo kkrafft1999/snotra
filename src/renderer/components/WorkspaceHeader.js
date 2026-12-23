@@ -72,7 +72,7 @@ export function initWorkspaceHeader({ getHomeDir = () => '', subscribeHomeDir, s
         'aria-label',
         open ? t('sidebar.workspace.label', { name, path: displayPath() }) : t('sidebar.workspace.labelEmpty'),
       );
-      switcher.title = open ? t('sidebar.workspace.title', { path: rootPath }) : t('sidebar.recentFolders');
+      switcher.title = open ? t('sidebar.workspace.title', { path: rootPath }) : t('workspaceList.title');
     }
     document.getElementById('titlebar')?.classList.toggle('titlebar--workspace', open);
     if (titlebarWorkspace) {

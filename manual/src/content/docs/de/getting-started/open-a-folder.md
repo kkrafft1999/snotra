@@ -18,13 +18,7 @@ Einen Ordner auf deinem Rechner, an dem du arbeiten willst. Jeder Ordner geht; e
 
 Einen Ordner, den du schon einmal geöffnet hast, findest du auf der Willkommensseite unter *zuletzt geöffnet*; ein Klick öffnet ihn wieder.
 
-Später wechselst du, indem du oben in der Seitenleiste auf den Namen des Ordners klickst. Das Menü zeigt die Ordner, die du zuletzt geöffnet hast; wähl einen davon oder *Ordner öffnen …* für einen neuen.
-
-[seit 1.41] Neben jedem Ordner zeigt das Menü, ob sein Arbeitsraum bereit ist: *bereit*, oder *1 fehlt*, wenn etwas, das für ihn eingerichtet ist, auf diesem Computer nicht funktioniert — seine [Raumseite](../../workspace/workspace-page/) zeigt, was. Ein Ordner, der verschoben oder gelöscht wurde, zeigt *Ordner fehlt*.
-
-[seit 1.43] Vor jedem Namen steht das eigene Zeichen des Arbeitsraums, ein Gegenstand auf einer Form. Dasselbe Zeichen steht neben dem Namen des Ordners über dem Dateibaum und in der Titelleiste. Du kannst [ein anderes wählen](../../workspace/workspace-page/#ein-anderes-zeichen-wählen).
-
-![Die linke obere Ecke des Fensters mit geöffnetem Ordner-Menü: unter „Zuletzt geöffnete Ordner“ der Ordner gartenplaner mit „bereit“ und der Ordner altes-projekt mit „Ordner fehlt“ und „Suchen …“, jeweils mit Zeichen und Pfad, darunter „Ordner öffnen …“ und „Raumseite“.](screenshots/switch-folder.webp)
+Später wechselst du, indem du oben in der Seitenleiste auf den Namen des Ordners klickst. [seit 1.43] Es öffnet sich die Liste der Arbeitsräume: alle Ordner, die du geöffnet hast, mit einem Satz dazu, wo du dort aufgehört hast. Wähl einen aus, such danach oder nimm *Ordner öffnen …* für einen neuen. Die Liste erklärt [Einen Arbeitsraum finden und wechseln](../../workspace/switch-workspace/).
 
 ## Was dann passiert
 
@@ -49,5 +43,5 @@ Um zu antworten, liest Snotra Dateien im Ordner von selbst. Bevor es dort etwas 
 
 - **Der Dateibaum bleibt leer.** Der Ordner ist leer oder enthält nur versteckte Dateien. Blende sie mit `Cmd+Shift+.` / `Strg+Shift+.` ein.
 - **Der Senden-Knopf bleibt gesperrt.** Es ist noch kein Modell angebunden: siehe [Ein Modell anbinden](../connect-a-model/).
-- **Ein Ordner zeigt *Ordner fehlt*.** Er ist nicht mehr dort, wo er war: verschoben, umbenannt, gelöscht oder auf einem Laufwerk, das gerade nicht verbunden ist. Aus der Liste lässt er sich nicht öffnen. Ist er zurück, öffnet er sich wieder. [seit 1.42] Ist er für immer umgezogen, klick auf den Eintrag — *Suchen …* — und wähl den Ordner dort aus, wo er jetzt liegt; Snotra bietet an, [seine Einrichtung mitzunehmen](../../workspace/moved-folder/). Mit `Entf` oder der Rücktaste entfernst du den Eintrag.
-- **Das Menü zeigt einen Ordner, den du nicht mehr brauchst.** Zeig auf ihn und klick auf das Kreuz am Ende der Zeile, oder geh mit den Pfeiltasten zu ihm und drück `Entf` oder die Rücktaste. Das nimmt ihn nur aus der Liste; der Ordner selbst bleibt unangetastet.
+- **Ein Ordner zeigt *Ordner fehlt*.** Er ist nicht mehr dort, wo er war: verschoben, umbenannt, gelöscht oder auf einem Laufwerk, das gerade nicht verbunden ist. Ist er zurück, öffnet er sich wieder. [seit 1.42] Ist er für immer umgezogen, wähl ihn aus — *Suchen …* — und dann den Ordner dort, wo er jetzt liegt; Snotra bietet an, [seine Einrichtung mitzunehmen](../../workspace/moved-folder/).
+- **Die Liste zeigt einen Ordner, den du nicht mehr brauchst.** Zeig auf ihn und klick auf das Kreuz am Ende der Zeile. Das nimmt ihn nur aus der Liste; der Ordner selbst bleibt unangetastet.

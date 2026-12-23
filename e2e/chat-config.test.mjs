@@ -57,7 +57,7 @@ test('pill, popover and get_configuration report the same skills and tools', { t
   await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await sendChat(page, 'What is switched on here?');
   const toolResult = () => {
-    const request = model.requests.find((r) => !r.isTitleRequest && r.body.messages?.some((m) => m.role === 'tool'));
+    const request = model.requests.find((r) => !r.isSideRequest && r.body.messages?.some((m) => m.role === 'tool'));
     const message = request?.body.messages.find((m) => m.role === 'tool');
     return message ? JSON.parse(message.content) : null;
   };
@@ -78,7 +78,7 @@ test('pill, popover and get_configuration report the same skills and tools', { t
   // web_search has no key here, so it is not in the model's list — and the
   // prompt tells the model to look before it says it cannot search (#916).
   assert.ok(answer.tools_off.some((tool) => tool.name === 'web_search' && tool.settings), JSON.stringify(answer.tools_off));
-  const asked = model.requests.find((r) => !r.isTitleRequest
+  const asked = model.requests.find((r) => !r.isSideRequest
     && r.body.messages?.some((m) => m.role === 'user' && String(m.content).includes('What is switched on')));
   assert.equal(asked.body.tools.some((tool) => tool.function.name === 'web_search'), false);
   const system = asked.body.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');

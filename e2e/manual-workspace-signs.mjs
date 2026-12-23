@@ -44,7 +44,7 @@ try {
   for (const name of ['light', 'dark']) {
     await theme(name);
     await page.click('#btn-workspace');
-    await poll(() => page.evaluate(() => document.querySelectorAll('.folder-history-sign .ws-sign').length === 10), { what: 'ten signs' });
+    await poll(() => page.evaluate(() => document.querySelectorAll('#rooms-list .ws-sign').length === 10), { what: 'ten signs' });
     await shoot(`switcher-${name}`);
     await page.keyboard.press('Escape');
 

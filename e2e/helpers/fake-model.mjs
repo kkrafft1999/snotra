@@ -19,6 +19,12 @@ const sse = (payload) => `data: ${JSON.stringify(payload)}\n\n`;
  */
 export const TITLE_PROMPT_MARKER = 'You name conversations.';
 
+/**
+ * The same for the sentence about where a chat stopped (#1680), asked for
+ * after every run: it never takes a queued answer either.
+ */
+export const RECAP_PROMPT_MARKER = 'You note where a conversation stopped.';
+
 const contentChunk = (text) => sse({
   id: 'fake', object: 'chat.completion.chunk', model: 'fake-model',
   choices: [{ index: 0, delta: { content: text }, finish_reason: null }],
@@ -42,6 +48,8 @@ export async function startFakeModel() {
   const answers = [];
   // What a title request gets; the manual's screenshots set a real title.
   let titleText = 'Kurz.';
+  // What a request for the sentence gets (#1680): a text, or `{ httpError }`.
+  let recapAnswer = { text: 'You asked something short.' };
   const requests = [];
   // Numbers the TCP connections, so a trace shows whether a request rode on a
   // kept-alive socket and whether that socket went away with the abort (#327).
@@ -91,13 +99,14 @@ export async function startFakeModel() {
       // Die Titel-Anfrage bekommt nie eine hinterlegte Antwort. Sie traegt die
       // ganze bisherige Konversation im Body und wuerde sonst die Antwort des
       // naechsten Schritts abraeumen — der Grund fuer einen zaehen Flake.
-      record.isTitleRequest = raw.includes(TITLE_PROMPT_MARKER);
-      const index = record.isTitleRequest
+      record.isRecapRequest = raw.includes(RECAP_PROMPT_MARKER);
+      record.isTitleRequest = !record.isRecapRequest && raw.includes(TITLE_PROMPT_MARKER);
+      record.isSideRequest = record.isTitleRequest || record.isRecapRequest;
+      const index = record.isSideRequest
         ? -1
         : answers.findIndex((a) => !a.match || raw.includes(a.match));
-      const answer = index >= 0
-        ? answers.splice(index, 1)[0]
-        : { text: record.isTitleRequest ? titleText : 'Kurz.', chunkDelayMs: 0 };
+      const spare = record.isRecapRequest ? recapAnswer : { text: record.isTitleRequest ? titleText : 'Kurz.' };
+      const answer = index >= 0 ? answers.splice(index, 1)[0] : { chunkDelayMs: 0, ...spare };
       record.answer = answer;
       // A model that takes its time before it answers at all (#792, step 5:
       // the card then arrives while the user looks at another chat).
@@ -206,9 +215,11 @@ export async function startFakeModel() {
     queueAnswer(answer) { answers.push(answer); },
     /** The title the app gets for the next conversations. */
     setTitle(text) { titleText = text; },
+    /** The sentence about where a chat stopped (#1680); an object plays a slow or refused request. */
+    setRecap(answer) { recapAnswer = typeof answer === 'string' ? { text: answer } : answer; },
     /** Die Anfrage, die diesen Text enthielt — fuer Zusicherungen zum Abbruch. */
     requestFor(match) {
-      return requests.find((r) => !r.isTitleRequest && JSON.stringify(r.body).includes(match)) ?? null;
+      return requests.find((r) => !r.isSideRequest && JSON.stringify(r.body).includes(match)) ?? null;
     },
     /**
      * One line per request, for a failing wait to show what the app asked
@@ -216,7 +227,7 @@ export async function startFakeModel() {
      */
     describeRequests() {
       return requests.map((r, i) => {
-        const kind = r.isTitleRequest ? 'title' : 'chat';
+        const kind = r.isTitleRequest ? 'title' : r.isRecapRequest ? 'recap' : 'chat';
         const answer = r.answer?.toolCalls?.length
           ? `tools ${r.answer.toolCalls.map((c) => c.name).join(',')}`
           : `text ${JSON.stringify(r.answer?.text ?? null)}`;

@@ -85,7 +85,7 @@ test('without a folder the title bar shows the brand alone, and the switcher say
   assert.equal(document.title, 'Snotra Agent');
   assert.equal(byId('project-name').textContent, 'No folder open');
   assert.equal(byId('project-path').hidden, true);
-  assert.equal(byId('btn-workspace').getAttribute('aria-label'), 'No folder open. Open a folder');
+  assert.equal(byId('btn-workspace').getAttribute('aria-label'), 'No folder open. Show workspaces');
   assert.equal(byId('btn-tree-actions').hidden, true, 'nothing to filter or create in yet');
 });
 
@@ -111,10 +111,9 @@ test('the switcher carries name and path, both in its label for the keyboard', a
     assert.equal(byId(id).textContent, '~/Projects/snotra-workbench', `${id} abbreviates the home folder`);
     assert.equal(byId(id).getAttribute('aria-hidden'), 'true', `${id} is read from the label`);
   }
-  assert.equal(button.getAttribute('aria-label'), 'snotra-workbench, ~/Projects/snotra-workbench. Switch folder');
-  assert.equal(button.title, `Switch folder · ${ROOT}`);
-  assert.equal(button.getAttribute('aria-haspopup'), 'menu');
-  assert.equal(button.getAttribute('aria-controls'), 'folder-history-menu');
+  assert.equal(button.getAttribute('aria-label'), 'snotra-workbench, ~/Projects/snotra-workbench. Switch workspace');
+  assert.equal(button.title, `Switch workspace · ${ROOT}`);
+  assert.equal(button.getAttribute('aria-haspopup'), 'dialog');
 });
 
 test('a home folder that arrives after the folder still shortens the path', async (t) => {
@@ -133,7 +132,7 @@ test('a language switch relabels the switcher and keeps the folder\'s name', asy
   try {
     await flush();
     assert.equal(byId('project-name').textContent, 'snotra-workbench');
-    assert.equal(byId('btn-workspace').getAttribute('aria-label'), 'snotra-workbench, ~/Projects/snotra-workbench. Ordner wechseln');
+    assert.equal(byId('btn-workspace').getAttribute('aria-label'), 'snotra-workbench, ~/Projects/snotra-workbench. Arbeitsraum wechseln');
   } finally {
     setLocale('en', { force: true });
     await flush();

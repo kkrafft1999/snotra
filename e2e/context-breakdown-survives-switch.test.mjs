@@ -11,7 +11,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForFolderChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, switchWorkspace, waitForFolderChat } from './helpers/app.mjs';
 
 /** What the counter and its panel show right now. The panel is opened and closed again. */
 async function readCounter(page) {
@@ -70,9 +70,7 @@ test('the breakdown and the budget figures survive a folder switch, a chat switc
   let snotra = await launchApp({ userDataDir });
   t.after(() => snotra.stop().catch(() => {}));
   let { page } = snotra;
-  const switchTo = (name) => page.evaluate((folderPath) => {
-    document.querySelector(`#folder-history-menu [role="menuitem"][data-path="${CSS.escape(folderPath)}"]`).click();
-  }, dirs[name]);
+  const switchTo = (name) => switchWorkspace(page, dirs[name]);
 
   await waitForFolderChat(page);
   model.queueAnswer({ match: 'Hello', text: 'Hi.' });

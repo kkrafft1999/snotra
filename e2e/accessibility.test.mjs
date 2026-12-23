@@ -18,7 +18,7 @@ import { mkdir, writeFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, openWorkspacePage } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, openWorkspaceList, openWorkspacePage } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 const THEMES = ['light', 'dark'];
@@ -234,6 +234,16 @@ test('the workspace and every settings section pass axe, light and dark; System 
   await toWindow('chat:progress', { ...route, type: 'run-end' });
   await poll(() => page.evaluate(() => !document.getElementById('btn-chat-send').classList.contains('chat-send--stop')),
     { what: 'the phone\'s turn, ended' });
+
+  // The list of workspaces (#1680): the room with what it has of its own, then
+  // a search without a hit.
+  await openWorkspaceList(page);
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('#rooms-preview .room-thing'))), { what: 'the list with its preview' });
+  await checkScreen(page, 'workspaces', findings, { context: '#modal-workspaces' });
+  await page.fill('#rooms-search', 'zzz');
+  await checkScreen(page, 'workspaces › no hit', findings, { context: '#modal-workspaces' });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
 
   // The workspace page in its dialog (#1640), every area unfolded and a row
   // menu open — the dialog only, as for the settings below.

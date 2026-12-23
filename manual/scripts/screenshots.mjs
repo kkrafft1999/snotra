@@ -50,7 +50,7 @@ if (missing.length > 0) {
 
 const { default: sharp } = await import('sharp');
 const { startFakeModel } = await import('../../e2e/helpers/fake-model.mjs');
-const { launchApp, makeTempDir, openWorkspacePage, poll, prepareUserData } = await import('../../e2e/helpers/app.mjs');
+const { launchApp, makeTempDir, openWorkspaceList, openWorkspacePage, poll, prepareUserData, switchWorkspace } = await import('../../e2e/helpers/app.mjs');
 const { routeOpenAiImages } = await import('../../e2e/helpers/fake-images.mjs');
 const { usageFolderNames, writeUsageHistory } = await import('../../e2e/helpers/usage-fixture.mjs');
 const { startFakeRealtime, routeRealtime, feedMicrophone, speechLikeWav } = await import('../../e2e/helpers/fake-realtime.mjs');
@@ -697,22 +697,63 @@ const MOTIFS = {
   },
 
   /**
-   * The folder switcher in the title of the sidebar, opened: the demo folder
-   * ready, and a folder that has gone since (#1579).
+   * The list of workspaces (#1680): the demo project chosen, two more of the
+   * last days, older ones by month. The chats lie in the single history file
+   * of older releases, which the app takes in on its first start.
    */
-  'switch-folder': {
+  'workspace-list': {
+    text: {
+      en: {
+        skill: 'planting-plan',
+        rooms: [
+          ['', 0, 'You planned the summer sowings for bed 3.', 'Does the chard still fit into bed 3?'],
+          ['invoice-tool', 1, 'You had the export checked against the tax rules.', 'Which fields does the export still lack?'],
+          ['holiday-photos', 3, 'You sorted the photos by place.', 'Which photos have no place yet?'],
+          ['club-magazine', 34, 'You shortened the lead article.', 'Can the lead article fit on one page?'],
+          ['sailing-licence', 41, 'You went through the lights at night.', 'Which lights does an anchored boat show?'],
+        ],
+      },
+      de: {
+        skill: 'pflanzplan',
+        rooms: [
+          ['', 0, 'Du hast die Sommeraussaat für Beet 3 geplant.', 'Passt der Mangold noch in Beet 3?'],
+          ['rechnungs-tool', 1, 'Du hast den Export gegen die Steuerregeln prüfen lassen.', 'Welche Felder fehlen dem Export noch?'],
+          ['urlaubsfotos', 3, 'Du hast die Fotos nach Orten sortiert.', 'Welche Fotos haben noch keinen Ort?'],
+          ['vereinsheft', 34, 'Du hast den Leitartikel gekürzt.', 'Passt der Leitartikel auf eine Seite?'],
+          ['segelschein', 41, 'Du bist die Lichterführung bei Nacht durchgegangen.', 'Welche Lichter zeigt ein Boot vor Anker?'],
+        ],
+      },
+    },
     async prepare({ userDataDir, workspace, locale }) {
-      const gone = path.join(path.dirname(workspace), locale === 'de' ? 'altes-projekt' : 'old-project');
-      await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: [workspace, gone] }), 'utf8');
+      const { rooms, skill } = MOTIFS['workspace-list'].text[locale];
+      const roots = rooms.map(([name]) => (name ? path.join(path.dirname(workspace), name) : workspace));
+      const agents = path.join(workspace, '.agents');
+      await mkdir(path.join(agents, 'skills', skill), { recursive: true });
+      await writeFile(path.join(agents, 'skills', skill, 'SKILL.md'), `---\nname: ${skill}\ndescription: Beds.\n---\nText\n`, 'utf8');
+      await writeFile(path.join(agents, 'memory.md'), '- Bed 3 lies in the shade.\n- The soil is heavy.\n- Beans went into bed 2.\n', 'utf8');
+      await writeFile(path.join(workspace, 'AGENTS.md'), 'Metric units.\n', 'utf8');
+      const times = rooms.map(([, days]) => Date.now() - days * 24 * 60 * 60 * 1000);
+      for (const root of roots) await mkdir(root, { recursive: true });
+      await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: roots }), 'utf8');
+      await writeFile(path.join(userDataDir, 'chat-history.json'), JSON.stringify({
+        sessions: rooms.map(([, , recap, question], i) => ({
+          id: `manual-${i}`, workspaceRoot: roots[i], title: question, updatedAt: times[i], recap,
+          messages: [{ role: 'user', content: question }, { role: 'assistant', content: recap }],
+        })),
+      }), 'utf8');
     },
     async setUp({ page }) {
-      await page.click('#btn-workspace');
-      await poll(() => shown(page, 'folder-history-menu'), { what: 'open folder menu' });
-      // The readiness line is read after the menu opens.
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('#folder-history-menu .folder-history-item:not([data-missing]) .folder-history-status .ws-state'))),
-        { what: 'readiness in the folder menu' });
-      // The top left of the window: the menu at a size where it can be read.
-      return { x: 0, y: 0, width: 640, height: 360 };
+      await openWorkspaceList(page);
+      await poll(() => page.evaluate(() => document.querySelectorAll('#rooms-list [role="option"]').length === 5
+        && document.querySelectorAll('.room-shelf .room-thing').length === 3
+        && Boolean(document.querySelector('.room-preview__note'))), { what: 'five workspaces and the preview' });
+      // The time of the chat is the time of the shot; the same in every one.
+      await page.evaluate(() => {
+        for (const node of document.querySelectorAll('.room__time, .room-preview__meta > span:last-child')) {
+          node.textContent = node.textContent.replace(/\d{1,2}:\d{2}/, '9:12').replace('PM', 'AM');
+        }
+      });
+      return null;
     },
   },
 
@@ -1430,8 +1471,8 @@ const MOTIFS = {
       // The folder open before has something of its own, so *Set up like…* has one to name.
       await page.evaluate((root) => window.electronAPI.setWorkspaceScope({ root, kind: 'tools', names: ['web_search'], scope: 'offHere' }), path.join(path.dirname(workspace), text.other));
       await app.evaluate(({ dialog }, folder) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] }); }, workspace);
-      await page.click('#btn-workspace');
-      await page.click('.folder-history-item[data-action="open-folder"]');
+      await openWorkspaceList(page);
+      await page.click('#rooms-open-folder');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-welcome__take'))), { what: 'the welcome' });
       await page.evaluate(() => document.activeElement?.blur());
       await page.mouse.move(0, 0);
@@ -1483,8 +1524,8 @@ const MOTIFS = {
         await window.electronAPI.setWorkspaceScope({ root, kind: 'tools', names: ['web_search'], scope: 'offHere' });
         await window.electronAPI.setWorkspaceSandbox(false);
       }, path.join(path.dirname(workspace), text.other));
-      await page.click('#btn-workspace');
-      await page.click('.folder-history-item[data-action="open-folder"]');
+      await openWorkspaceList(page);
+      await page.click('#rooms-open-folder');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-welcome__look'))), { what: 'the welcome' });
       await page.click('.ws-welcome__look');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.set-up-like-dialog'))), { what: 'the dialog' });
@@ -1535,8 +1576,7 @@ const MOTIFS = {
       await page.click('.setup-list-dialog__grant');
       await poll(() => page.evaluate(() => !document.querySelector('.setup-list-dialog')), { what: 'the list accepted' });
       await rm(path.join(path.dirname(workspace), text.old), { recursive: true });
-      await page.click('#btn-workspace');
-      await page.click(`.folder-history-item[data-path=${JSON.stringify(workspace)}]`);
+      await switchWorkspace(page, workspace);
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.workspace-move-dialog'))), { what: 'the moved workspace offered' });
       await page.evaluate(() => document.activeElement?.blur());
       await page.mouse.move(0, 0);

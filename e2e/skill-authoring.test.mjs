@@ -73,7 +73,7 @@ test('a skill written by the model lands in the open folder, is checked and show
   assert.equal(await readFile(path.join(workspace, '.agents', 'skills', 'release-notes', 'SKILL.md'), 'utf8'), SKILL);
 
   // The model learnt that the skill is valid and still has to be switched on.
-  const followUp = model.requests.find((r) => !r.isTitleRequest && JSON.stringify(r.body).includes('skill_check'));
+  const followUp = model.requests.find((r) => !r.isSideRequest && JSON.stringify(r.body).includes('skill_check'));
   assert.ok(followUp, `no request carried the skill check\n${await evidence()}`);
   const toolMessage = followUp.body.messages.find((m) => m.role === 'tool');
   const result = JSON.parse(toolMessage.content);

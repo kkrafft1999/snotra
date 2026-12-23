@@ -376,6 +376,7 @@ export function initSettingsModal(deps) {
   // Umgebungsangaben im Systemprompt (Issue #138). Voreingestellt an — der
   // Schalter ist da, weil der absolute Pfad den Benutzernamen enthaelt.
   const inputEnvironmentInfo = document.getElementById('input-environment-info');
+  const inputChatRecap = document.getElementById('input-chat-recap');
   const inputApprovalNotifications = document.getElementById('input-approval-notifications');
   const inputAutoUpdateCheck = document.getElementById('input-auto-update-check');
   const inputProjectInstructions = document.getElementById('input-project-instructions');
@@ -2414,6 +2415,7 @@ export function initSettingsModal(deps) {
       if (inputDelegateModelChoice) inputDelegateModelChoice.checked = up.delegateModelChoice === true;
       shellSwitch.set(up.shellExecutionEnabled === true);
       environmentSwitch.set(up.environmentInfoEnabled !== false);
+      chatRecapSwitch.set(up.chatRecapEnabled !== false);
       projectInstructionsSwitch.set(up.projectInstructionsEnabled !== false);
       approvalNotificationsSwitch.set(up.approvalNotificationsEnabled !== false);
       autoUpdateCheckSwitch.set(up.autoUpdateCheckEnabled !== false);
@@ -3236,6 +3238,8 @@ export function initSettingsModal(deps) {
   const environmentSwitch = bindPrefSwitch(
     inputEnvironmentInfo, 'status-environment-info', 'environmentInfoEnabled'
   );
+  // The sentence in the list of workspaces (#1680).
+  const chatRecapSwitch = bindPrefSwitch(inputChatRecap, 'status-chat-recap', 'chatRecapEnabled');
   const projectInstructionsSwitch = bindPrefSwitch(
     inputProjectInstructions, 'status-project-instructions', 'projectInstructionsEnabled'
   );

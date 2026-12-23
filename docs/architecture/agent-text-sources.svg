@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1340" width="1440" height="1340" role="img" aria-labelledby="title desc" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1386" width="1440" height="1386" role="img" aria-labelledby="title desc" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
   <title id="title">Snotra Agent — where the agent's text comes from</title>
-  <desc id="desc">Map of every source of text that reaches the model request. The colour of a box shows the kind of information — fact, rule, procedure, project instruction, conversation, data from tools, app text and settings; the column shows when it is loaded. Left: what is read from disk at every send and becomes the system message — base prompt from the settings, global memory (facts), skills (procedures), environment, AGENTS.md (project instructions), the rules files, project memory, the workspace and tools block — and what each message brings: the windowed chat history and the composer input. Middle: the request to the model provider with the system message in its fixed order, the tool schemas and the messages. Right: tools the model calls on demand during a run — local reads, documents, load_skill and load_rule, the planned search_chats, shell and Python, web search and URL fetch, MCP servers, and writes whose results are only confirmations. Dashed boxes are planned. Below: guards on the way in, the provider endpoint, and two separate smaller model calls for titles and skill suggestions.</desc>
+  <desc id="desc">Map of every source of text that reaches the model request. The colour of a box shows the kind of information — fact, rule, procedure, project instruction, conversation, data from tools, app text and settings; the column shows when it is loaded. Left: what is read from disk at every send and becomes the system message — base prompt from the settings, global memory (facts), skills (procedures), environment, AGENTS.md (project instructions), the rules files, project memory, the workspace and tools block — and what each message brings: the windowed chat history and the composer input. Middle: the request to the model provider with the system message in its fixed order, the tool schemas and the messages. Right: tools the model calls on demand during a run — local reads, documents, load_skill and load_rule, the planned search_chats, shell and Python, web search and URL fetch, MCP servers, and writes whose results are only confirmations. Dashed boxes are planned. Below: guards on the way in, the provider endpoint, and three separate smaller model calls: for a title, for one sentence about where the chat stopped, and for skill suggestions.</desc>
   <defs>
     <marker id="m-app" viewBox="0 0 8 6" markerWidth="9" markerHeight="7" refX="7" refY="3" orient="auto-start-reverse"><path d="M0,0 L8,3 L0,6 Z" fill="#5a6a78"/></marker>
     <marker id="m-fact" viewBox="0 0 8 6" markerWidth="9" markerHeight="7" refX="7" refY="3" orient="auto-start-reverse"><path d="M0,0 L8,3 L0,6 Z" fill="#2a5db0"/></marker>
@@ -61,7 +61,7 @@
     </style>
   </defs>
 
-  <rect width="1440" height="1340" fill="#ffffff"/>
+  <rect width="1440" height="1386" fill="#ffffff"/>
 
   <!-- Header -->
   <text class="t-title" x="30" y="48">Snotra Agent — where the agent's text comes from</text>
@@ -388,20 +388,24 @@
   <text class="bs" x="54" y="1204">to a different provider endpoint</text>
 
   <!-- side calls -->
-  <rect class="guard" x="1010" y="1080" width="400" height="140" rx="8"/>
+  <rect class="guard" x="1010" y="1080" width="400" height="186" rx="8"/>
   <text class="bt" x="1024" y="1102">Separate, smaller model calls</text>
   <text class="bs" x="1024" y="1122">No tools, no memory, no AGENTS.md:</text>
   <text class="bs" x="1024" y="1142" font-weight="700">Chat title</text>
   <text class="bs" x="1024" y="1156">own short prompt + first question and first answer,</text>
   <text class="bs" x="1024" y="1170">≤ 1,200 each</text>
-  <text class="bs" x="1024" y="1190" font-weight="700">Skill suggestion</text>
-  <text class="bs" x="1124" y="1190">(model mode)</text>
-  <text class="bs" x="1024" y="1204">≤ 40 skill names + descriptions, last 2,000 of the draft</text>
+  <text class="bs" x="1024" y="1190" font-weight="700">Where you stopped</text>
+  <text class="bs" x="1136" y="1190">(after an answer, can be switched off)</text>
+  <text class="bs" x="1024" y="1204">own short prompt + last question ≤ 1,200 and its answer,</text>
+  <text class="bs" x="1024" y="1218">first 800 + last 400, to the model that answered</text>
+  <text class="bs" x="1024" y="1238" font-weight="700">Skill suggestion</text>
+  <text class="bs" x="1124" y="1238">(model mode)</text>
+  <text class="bs" x="1024" y="1252">≤ 40 skill names + descriptions, last 2,000 of the draft</text>
 
   <!-- Footer -->
-  <line x1="30" y1="1250" x2="1410" y2="1250" stroke="#dde3e9"/>
-  <text class="src" x="30" y="1274">Sources: chat-engine.js · memory-adapter.js · skills-service.js · environment-adapter.js · project-instructions-adapter.js · workspace-tool-registry.js ·</text>
-  <text class="src" x="30" y="1290">fs-service.js · document-text-service.js · tavily-web-search-adapter.js · http-url-fetch-adapter.js · mcp-adapter.js · chat-history-trim.js · tool-policy.js</text>
-  <text class="src" x="30" y="1306">Planned (dashed): search_chats (#1315) — docs/concepts/memory-and-rules-concept.md</text>
-  <text class="stamp" x="1410" y="1326">Created 2026-10-06 · colour by kind 2026-10-31 · rules files 2026-10-31 · Claude Opus 5.5 · Reasoning effort: xhigh</text>
+  <line x1="30" y1="1296" x2="1410" y2="1296" stroke="#dde3e9"/>
+  <text class="src" x="30" y="1320">Sources: chat-engine.js · memory-adapter.js · skills-service.js · environment-adapter.js · project-instructions-adapter.js · workspace-tool-registry.js ·</text>
+  <text class="src" x="30" y="1336">fs-service.js · document-text-service.js · tavily-web-search-adapter.js · http-url-fetch-adapter.js · mcp-adapter.js · chat-history-trim.js · tool-policy.js</text>
+  <text class="src" x="30" y="1352">Planned (dashed): search_chats (#1315) — docs/concepts/memory-and-rules-concept.md</text>
+  <text class="stamp" x="1410" y="1372">Created 2026-10-06 · colour by kind 2026-10-31 · rules files 2026-10-31 · where you stopped 2026-12-23 · Claude Opus 5.5 · Reasoning effort: xhigh</text>
 </svg>

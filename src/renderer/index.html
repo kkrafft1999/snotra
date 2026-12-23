@@ -105,13 +105,13 @@
             </svg>
           </button>
           <!-- The workspace switcher (#676): the folder's name, its path on a
-               second line, and the recently opened folders behind it. No
+               second line, and the list of workspaces behind it (#1680). No
                `data-i18n` on the name: with a folder open it carries the
                folder's name, and `applyTranslations` would replace it with
                "No folder open" on a language switch (#292). WorkspaceHeader
-               sets name, path and labels; FileTree runs the menu. -->
+               sets name, path and labels; WorkspaceList is what it opens. -->
           <div id="folder-history-wrapper">
-            <button id="btn-workspace" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="folder-history-menu">
+            <button id="btn-workspace" type="button" aria-haspopup="dialog" aria-expanded="false">
               <!-- The workspace's sign (#1679), decoration: the name is the label. -->
               <span id="project-sign" aria-hidden="true" hidden></span>
               <span class="workspace-label">
@@ -124,8 +124,6 @@
                 <span id="project-path" class="workspace-path" aria-hidden="true" hidden></span>
               </span>
             </button>
-            <div id="folder-history-menu" class="hidden" role="menu" aria-labelledby="btn-workspace" aria-hidden="true"></div>
-            <span id="folder-history-hint" hidden data-i18n="sidebar.history.removeHint">Press Delete or Backspace to remove the folder from the history.</span>
           </div>
           <!-- The path again, for a narrow sidebar (#676): there the name takes
                the whole first line and the path shares the second with the
@@ -646,6 +644,34 @@
          out of the accessibility tree entirely (#315). -->
     <div id="empty-canvas" aria-hidden="true"></div>
   </main>
+
+  <!-- The list of workspaces (#1680), opened from the folder's name at the top
+       of the sidebar. Rows and preview are drawn by WorkspaceList.js. -->
+  <div id="modal-workspaces" class="modal modal-workspaces hidden" aria-hidden="true">
+    <div class="modal-backdrop" id="modal-workspaces-backdrop"></div>
+    <div class="modal-dialog rooms-dialog" role="dialog" aria-modal="true" aria-label="Workspaces" data-i18n-attr="aria-label:workspaceList.title">
+      <div class="rooms-pane">
+        <div class="rooms-head">
+          <div class="rooms-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+            <input type="text" id="rooms-search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="rooms-list" aria-describedby="rooms-hint" autocomplete="off" spellcheck="false" aria-label="Search workspaces" placeholder="Search workspaces" data-i18n-attr="aria-label:workspaceList.search;placeholder:workspaceList.search">
+          </div>
+          <button type="button" id="rooms-open-folder" class="btn-secondary" data-i18n="sidebar.openFolder">Open folder…</button>
+        </div>
+        <div id="rooms-list" class="rooms-list" role="listbox" tabindex="0" aria-label="Workspaces" aria-describedby="rooms-remove-hint" data-i18n-attr="aria-label:workspaceList.title"></div>
+        <div id="rooms-empty" class="rooms-empty" hidden></div>
+        <p id="rooms-hint" hidden data-i18n="workspaceList.hint">Up and Down choose a workspace, Enter opens it.</p>
+        <p id="rooms-remove-hint" hidden data-i18n="workspaceList.removeHint">Press Delete or Backspace to remove the workspace from the list.</p>
+        <p id="rooms-status" class="sr-only" role="status"></p>
+      </div>
+      <section id="rooms-preview" class="room-preview" aria-label="Preview of the chosen workspace" data-i18n-attr="aria-label:workspaceList.preview"></section>
+      <button type="button" id="rooms-close" class="modal-dialog__close rooms-dialog__close" aria-label="Close" data-i18n-attr="aria-label:workspaceList.close">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
 
   <!-- The workspace page (#1579) in a dialog (#1640). First among the modals on
        purpose: they share one z-index, so the settings its rows lead to and
@@ -1348,6 +1374,27 @@
                     &mdash; it contains your user name &mdash;, whether there is a Git repository in it, platform and
                     system version, the shell used by <code lang="en">shell_execute</code> (only when that is on),
                     today&rsquo;s date and the Snotra version. All of it goes to the provider with every request.
+                  </p>
+                </div>
+              </details>
+            </div>
+            <div class="modal-field-group">
+              <div class="modal-field-label eyebrow-row" data-i18n="settings.general.recap.label">Where you stopped</div>
+              <div class="settings-switch-row">
+                <label for="input-chat-recap" class="settings-switch-row__label" data-i18n="settings.general.recap.toggle">Have a sentence written after each answer</label>
+                <span id="status-chat-recap" class="settings-instant-status" role="status"></span>
+                <input type="checkbox" role="switch" class="ds-switch" id="input-chat-recap" aria-describedby="hint-chat-recap">
+              </div>
+              <details id="hint-chat-recap" class="settings-note settings-note--tight">
+                <summary class="settings-note__summary">
+                  <span data-i18n="settings.general.recap.note.summary">In the list of workspaces, it reminds you of what you did there last.</span>
+                </summary>
+                <div class="settings-note__body" data-i18n-html="settings.general.recap.note.body">
+                  <p>
+                    After an answer, Snotra asks the same model for one sentence about it. What is sent: your
+                    <strong>last question</strong> and the <strong>answer</strong>, a long one only with its beginning
+                    and end. It goes to the provider that gave the answer and counts towards the chat&rsquo;s cost.
+                    Switched off, nothing extra is sent and the list shows your last question instead.
                   </p>
                 </div>
               </details>

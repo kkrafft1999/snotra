@@ -102,7 +102,7 @@ try {
   await poll(() => page.evaluate((answer) => document.getElementById('chat-messages').textContent.includes(answer), TEXT.answer),
     { what: 'the answer', explain: () => model.describeRequests().join('\n') });
   await page.waitForTimeout(400);
-  const toolResult = JSON.stringify(model.requests.filter((r) => !r.isTitleRequest).flatMap((r) => r.body?.messages ?? []).filter((m) => m.role === 'tool'));
+  const toolResult = JSON.stringify(model.requests.filter((r) => !r.isSideRequest).flatMap((r) => r.body?.messages ?? []).filter((m) => m.role === 'tool'));
   console.log('tool result:', toolResult.slice(0, 600));
   console.log('found earlier chat:', toolResult.includes('earlier-0'), '| other folder leaked:', toolResult.includes('other-folder'),
     '| current chat leaked:', toolResult.includes('"chat":"current"'));
