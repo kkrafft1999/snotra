@@ -7,7 +7,7 @@ sidebar:
 
 [since 1.41] A workspace is the open folder together with everything Snotra may use in it. The workspace page shows all of that in one place. [since 1.42] It opens in a dialog over the window, and the file you were looking at stays where it was.
 
-![The workspace page of the demo project in its dialog: in the header the folder's name and path and the close button; on top the line that glab is not installed on this computer, with the button Show; below it a chip per area, then the areas Data and Tools. Tools is unfolded: the built-in groups Read & search, Write, Run, Web and Other marked Everywhere, the group Images marked Off here and off; each group row has a ⋯ button and an arrow at its end. At the bottom the button Close.](screenshots/workspace-page.webp)
+![The workspace page of the demo project in its dialog: in the header the workspace's sign, the folder's name and path and the close button; on top the line that glab is not installed on this computer, with the button Show; below it a chip per area, then the areas Data and Tools. Tools is unfolded: the built-in groups Read & search, Write, Run, Web and Other marked Everywhere, the group Images marked Off here and off; each group row has a ⋯ button and an arrow at its end. At the bottom the button Close.](screenshots/workspace-page.webp)
 
 ## What you need
 
@@ -82,6 +82,22 @@ Programs and hosts are only shown where commands run in a sandbox. Without one t
 - A variable that replaces one for all workspaces takes its place: every workspace then starts with this value.
 
 Moving something into the base kit needs encrypted storage, as every permission does. Without it the row says so, and nothing moves.
+
+## Choose another sign
+
+[since 1.43] Every workspace has a sign: an object — a globe, a bicycle, an anchor — on a shape. It stands next to the folder's name above the file tree, in the title bar, in the folder menu and at the head of this page, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
+
+To choose another one:
+
+1. Click the sign at the head of the page. It carries a small pencil.
+2. Choose an *Object*, a *Shape*, or both. The sign changes at once, everywhere in the window.
+3. Close the choice with `Esc` or a click beside it.
+
+![The choice of a sign open at the head of the workspace page: the shapes circle, arch, square, hexagon, tag and shield in one row, below them 24 objects such as a plant, a globe, a flag and a bicycle, the current shape and object in full blue. The object of another workspace is faded, and a line below says that another workspace already has the faded signs.](screenshots/workspace-sign.webp)
+
+With the keyboard: `Enter` on the sign opens the choice, `Tab` moves between shapes and objects, and the arrow keys choose.
+
+A faded one belongs to another workspace in the same combination. Choose a different shape first, and the object is free again.
 
 ## Use another Python interpreter here
 

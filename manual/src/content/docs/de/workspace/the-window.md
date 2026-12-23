@@ -13,12 +13,12 @@ Das Snotra-Fenster hat bis zu vier Spalten nebeneinander: den Dateibaum, die Vor
 
 | Spalte | Was darin steht |
 | --- | --- |
-| **Seitenleiste** | Name und Pfad des geöffneten Ordners und sein Dateibaum. Siehe [Im Dateibaum arbeiten](../file-tree/). Unten zwei Knöpfe: [Feedback senden](../../troubleshooting/send-feedback/) und die [Einstellungen](../../customising/settings/). |
+| **Seitenleiste** | Zeichen, Name und Pfad des geöffneten Ordners und sein Dateibaum. Siehe [Im Dateibaum arbeiten](../file-tree/). Unten zwei Knöpfe: [Feedback senden](../../troubleshooting/send-feedback/) und die [Einstellungen](../../customising/settings/). |
 | **Mittlere Spalte** | Die Vorschau der Datei, die du gewählt hast, oder die Willkommensseite. Siehe [Eine Datei ansehen](../preview/). |
 | **Chat** | Das Gespräch, unten mit dem Eingabefeld. Siehe [Eine Nachricht schreiben](../../chatting/write-a-message/). |
 | **Verlauf** | Deine früheren Chats. Siehe [Einen früheren Chat fortsetzen](../../chatting/chat-history/). |
 
-Die Titelleiste nennt in jedem Layout zuerst den geöffneten Ordner, und auch der Fenstertitel trägt ihn — so zeigen Dock, Fenstermenü und App-Umschalter, welcher Ordner das ist.
+Die Titelleiste nennt in jedem Layout zuerst den geöffneten Ordner, und auch der Fenstertitel trägt ihn — so zeigen Dock, Fenstermenü und App-Umschalter, welcher Ordner das ist. [seit 1.43] Vor dem Namen steht das [Zeichen des Arbeitsraums](../workspace-page/#ein-anderes-zeichen-wählen), an dem du Ordner auf einen Blick unterscheidest.
 
 ## Eine Spalte ein- und ausblenden
 

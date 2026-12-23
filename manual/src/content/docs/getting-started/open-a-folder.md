@@ -22,7 +22,9 @@ To switch later, click the name of the folder at the top of the sidebar. The men
 
 [since 1.41] Next to each folder the menu says whether its workspace is ready: *ready*, or *1 missing* when something set up for it does not work on this computer — its [workspace page](../../workspace/workspace-page/) lists what. A folder that was moved or deleted says *Folder missing*.
 
-![The top left of the window with the folder menu open: under "Recently opened folders" the folder garden-planner marked ready and the folder old-project marked Folder missing with Find… on it, each with its path, below them "Open folder…" and "Workspace page".](screenshots/switch-folder.webp)
+[since 1.43] In front of each name stands the workspace's own sign, an object on a shape. The same sign is next to the folder's name above the file tree and in the title bar. You can [choose another one](../../workspace/workspace-page/#choose-another-sign).
+
+![The top left of the window with the folder menu open: under "Recently opened folders" the folder garden-planner marked ready and the folder old-project marked Folder missing with Find… on it, each with its sign and path, below them "Open folder…" and "Workspace page".](screenshots/switch-folder.webp)
 
 ## What happens
 

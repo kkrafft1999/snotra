@@ -7,7 +7,7 @@ sidebar:
 
 [seit 1.41] Ein Arbeitsraum ist der offene Ordner mit allem, was Snotra darin nutzen darf. Die Raumseite zeigt das alles an einer Stelle. [seit 1.42] Sie öffnet sich als Dialog über dem Fenster, und die Datei, die du gerade angesehen hast, bleibt, wo sie war.
 
-![Die Raumseite des Demoprojekts in ihrem Dialog: in der Kopfzeile Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, mit dem Knopf Zeigen; darunter ein Chip je Bereich, dann die Bereiche Daten und Werkzeuge. Werkzeuge ist aufgeklappt: die eingebauten Gruppen Lesen & Suchen, Schreiben, Ausführen, Web und Weitere als Überall markiert, die Gruppe Bilder als Hier aus und aus; jede Gruppenzeile hat am Ende einen ⋯-Knopf und einen Pfeil. Unten der Knopf Schließen.](screenshots/workspace-page.webp)
+![Die Raumseite des Demoprojekts in ihrem Dialog: in der Kopfzeile Zeichen, Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, mit dem Knopf Zeigen; darunter ein Chip je Bereich, dann die Bereiche Daten und Werkzeuge. Werkzeuge ist aufgeklappt: die eingebauten Gruppen Lesen & Suchen, Schreiben, Ausführen, Web und Weitere als Überall markiert, die Gruppe Bilder als Hier aus und aus; jede Gruppenzeile hat am Ende einen ⋯-Knopf und einen Pfeil. Unten der Knopf Schließen.](screenshots/workspace-page.webp)
 
 ## Was du brauchst
 
@@ -82,6 +82,22 @@ Programme und Hosts stehen nur da, wo Befehle in einer Sandbox laufen. Ohne sie 
 - Eine Variable, die eine für alle Arbeitsräume ersetzt, tritt an deren Stelle: Jeder Arbeitsraum beginnt dann mit diesem Wert.
 
 Etwas in die Grundausstattung zu übernehmen, braucht verschlüsselten Speicher, wie jede Berechtigung. Ohne ihn sagt die Zeile das, und nichts wandert.
+
+## Ein anderes Zeichen wählen
+
+[seit 1.43] Jeder Arbeitsraum hat ein Zeichen: einen Gegenstand — einen Globus, ein Fahrrad, einen Anker — auf einer Form. Es steht neben dem Namen des Ordners über dem Dateibaum, in der Titelleiste, im Ordner-Menü und im Kopf dieser Seite. So siehst du, in welchem Arbeitsraum du bist, bevor du seinen Namen liest. Snotra gibt einem Ordner sein Zeichen, wenn es ihn zum ersten Mal sieht, und keine zwei Arbeitsräume haben dasselbe.
+
+So wählst du ein anderes:
+
+1. Klick auf das Zeichen im Kopf der Seite. Es trägt einen kleinen Stift.
+2. Wähl einen *Gegenstand*, eine *Form* oder beides. Das Zeichen ändert sich sofort, überall im Fenster.
+3. Schließ die Auswahl mit `Esc` oder einem Klick daneben.
+
+![Die Auswahl des Zeichens, geöffnet im Kopf der Raumseite: in einer Reihe die Formen Kreis, Bogen, Quadrat, Sechseck, Anhänger und Wappen, darunter 24 Gegenstände wie Pflanze, Globus, Fahne und Fahrrad, die aktuelle Form und der aktuelle Gegenstand in vollem Blau. Der Gegenstand eines anderen Arbeitsraums ist blass, und eine Zeile darunter sagt, dass blasse Zeichen schon ein anderer Arbeitsraum hat.](screenshots/workspace-sign.webp)
+
+Mit der Tastatur: `Enter` auf dem Zeichen öffnet die Auswahl, `Tab` wechselt zwischen Formen und Gegenständen, und die Pfeiltasten wählen aus.
+
+Ein blasses gehört in dieser Kombination schon einem anderen Arbeitsraum. Wähl zuerst eine andere Form, dann ist der Gegenstand wieder frei.
 
 ## Hier einen anderen Python-Interpreter nutzen
 

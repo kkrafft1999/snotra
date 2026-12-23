@@ -21,10 +21,10 @@
  * `move` carries it over, and only when asked: the grants of the signed
  * policy behind the system's confirmation (they loosen what the open folder
  * may do), the workspace's own tools, MCP servers, skills and settings, the
- * switches of its rules and hints, its chats, and the switcher's entry. An
- * execution tool that was on only there is switched on again through its own
- * confirmation (#1104). Phone access stays behind: it is opened again by
- * hand, and the dialog says so.
+ * switches of its rules and hints, its sign (#1679), its chats, and the
+ * switcher's entry. An execution tool that was on only there is switched on
+ * again through its own confirmation (#1104). Phone access stays behind: it
+ * is opened again by hand, and the dialog says so.
  *
  * Desktop only, like every change of the policy: the receipt comes from the
  * native dialog.
@@ -40,6 +40,7 @@ const {
   WORKSPACE_SCOPE_KINDS,
   normalizeWorkspaceScopes,
 } = require('../../shared/contracts/workspace-scopes');
+const { moveWorkspaceSign } = require('../../shared/contracts/workspace-signs');
 const { CONFIRMATION_ACTIONS, moveWorkspaceSubject } = require('../../application/permissions/user-confirmation');
 const { workspaceHoldings, movedHoldings, holdsAnything, loosens } = require('./tool-policy-workspace-move');
 const { moveWorkspaceDialog } = require('./tool-permission-dialogs');
@@ -321,7 +322,7 @@ function createWorkspaceMove({
 
   /**
    * The preferences of `from` moved to `to`: its own items and settings, the
-   * switches of its rules and hints. An execution tool on only at `from` is
+   * switches of its rules and hints, and its sign. An execution tool on only at `from` is
    * left out here and returned, to be switched on with its confirmation.
    *
    * @param {string} from
@@ -371,6 +372,9 @@ function createWorkspaceMove({
         next.activeWorkspaceSkills = { ...skills, [to]: [...new Set([...names(skills[to]), ...names(skills[from])])] };
         delete next.activeWorkspaceSkills[from];
       }
+      // It is recognised by the sign it had, not by the one the new path was given on opening.
+      const signs = moveWorkspaceSign(prefs.workspaceSigns, from, to);
+      if (signs) next.workspaceSigns = signs;
       if (Array.isArray(prefs.disabledRules)) next.disabledRules = [...new Set(prefs.disabledRules.map(rekey))];
       if (Array.isArray(prefs.dismissedKnowledgeHints)) next.dismissedKnowledgeHints = [...new Set(prefs.dismissedKnowledgeHints.map(rekey))];
       return next;

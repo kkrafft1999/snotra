@@ -28,6 +28,7 @@ Den Ordner an seinem neuen Ort, und am alten Ort nichts mehr. Die Einrichtung ei
 ## Was passiert
 
 - Die Einrichtung gehört ab jetzt zum neuen Pfad. Für den alten bleibt nichts gespeichert, und sein Eintrag verschwindet aus der Liste der Ordner.
+- [seit 1.43] Der Arbeitsraum behält sein [Zeichen](../workspace-page/#ein-anderes-zeichen-wählen).
 - Was der Ordner am neuen Ort schon hatte, bleibt; das Mitgenommene kommt dazu.
 - Was du in der Einrichtungsliste schon beantwortet hast, wird nicht noch einmal gefragt.
 - Waren Befehle oder Python nur für diesen Arbeitsraum eingeschaltet, fragt das System dafür eigens nach.

@@ -37,6 +37,7 @@ import { initAppVersionBadge } from './components/AppVersionBadge.js';
 import { initRemoteIndicator } from './components/RemoteIndicator.js';
 import { initWorkspaceHeader } from './components/WorkspaceHeader.js';
 import { createWorkspacePage } from './components/WorkspacePage.js';
+import { createWorkspaceSigns } from './state/workspace-signs.js';
 import { initWorkspaceDialog } from './components/WorkspaceDialog.js';
 import { initSetupListPrompt } from './components/SetupListDialog.js';
 import { initWorkspaceMovePrompt } from './components/WorkspaceMoveDialog.js';
@@ -661,6 +662,9 @@ for (const type of ['dragover', 'drop']) {
   });
 }
 
+// The signs the workspaces are recognised by (#1679), shared by the header,
+// the switcher and the workspace page.
+const workspaceSigns = createWorkspaceSigns({ api });
 // The workspace page (#1579): what the open folder has, in a dialog over the
 // window (#1640). Its rows lead to the settings, which open above it; the
 // pill in the composer opens it, and so does the folder menu.
@@ -677,6 +681,7 @@ const workspacePage = createWorkspacePage({
   openWelcome: async () => {
     if (await workspaceWelcome.open()) workspaceDialog.close({ returnFocus: false });
   },
+  signs: workspaceSigns,
 });
 const workspaceDialog = initWorkspaceDialog({
   page: workspacePage,
@@ -758,10 +763,12 @@ const fileTree = initFileTree({
   workspaceDialog,
   // "ready" or "1 missing" for each workspace in the switcher (#1579).
   workspaceReadiness: createWorkspaceReadiness({ api }),
+  workspaceSigns,
   // `~` for the home folder in the header's path (#676).
   workspaceHeader: initWorkspaceHeader({
     getHomeDir: () => toolPermissions.get()?.homeDir || '',
     subscribeHomeDir: (listener) => toolPermissions.subscribe(listener),
+    signs: workspaceSigns,
   }),
   onInputChanged: syncChatInputHeight,
   // *Find …* on a missing folder (#1585): the found one opens as any other,
