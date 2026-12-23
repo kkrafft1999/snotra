@@ -155,8 +155,9 @@ test('the usage report: three ways in, periods, both dimensions, a chat opened f
   const target = chats.find((c) => c.title === 'Navigation for the new site');
   await website.locator('.usage-chats__item', { hasText: target.title }).locator('.usage-chats__open').click();
   await poll(async () => !(await shown(page)), { what: 'the report closes' });
-  await poll(() => page.evaluate((name) => document.getElementById('workspace-header')?.textContent.includes(name)
-    || document.getElementById('btn-workspace')?.textContent.includes(name), 'website-relaunch'), { what: 'the folder switched' });
+  // By its label: the drawn name is cut in the middle where the sidebar is narrow (#1679).
+  await poll(() => page.evaluate((name) => document.getElementById('btn-workspace')?.getAttribute('aria-label')?.includes(name), 'website-relaunch'),
+    { what: 'the folder switched' });
   await poll(() => page.evaluate((title) => document.getElementById('chat-messages').textContent.includes(title), target.title),
     { what: 'the chat on screen' });
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'chat-input');

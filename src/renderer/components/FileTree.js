@@ -37,10 +37,14 @@ import { createFileViewHost } from '../file-views/host.js';
 import { createWorkspacePathSource } from '../tree/workspacePaths.js';
 import { initTreeFilter } from './TreeFilter.js';
 import { initTreeActionsMenu } from './TreeActionsMenu.js';
+import { SIGN_LOOKS, workspaceSign } from './WorkspaceSign.js';
 import { initWorkspaceHeader } from './WorkspaceHeader.js';
 import { pickFolderReadme } from '../utils/startupLayout.js';
 import { workspaceStateBadge } from './WorkspacePage.js';
 import contracts from '../generated/contracts.js';
+
+/** The sign of an entry in the switcher (#1679), in px. */
+const SWITCHER_SIGN_PX = 32;
 
 // What a quick start chip writes into the chat is the user's own message, so it
 // reads in the language of the interface (#310).
@@ -82,6 +86,9 @@ export function initFileTree(deps) {
     // Whether each workspace in the switcher is ready (#1579); app.js hands
     // in the reader. Without one the entries carry no readiness line.
     workspaceReadiness = null,
+    // The sign of each workspace in the switcher (#1679); app.js hands in the
+    // shared ones. Without them the entries start with their name.
+    workspaceSigns = null,
     // *Find …* on a folder that has gone (#1585): told which one, before the
     // found folder opens. Without it such an entry can only be removed.
     onFolderFound = null,
@@ -356,6 +363,8 @@ export function initFileTree(deps) {
     filter.close({ restoreFocus: false });
     filter.setAvailable(true);
     workspaceHeader.setWorkspace(folderPath);
+    // A folder opened for the first time gets its sign with this read (#1679).
+    workspaceSigns?.refresh().catch((err) => console.warn('[file tree] signs:', err?.message ?? err));
     // Something to filter and create in now (#349, #350).
     actionsMenu.setAvailable(true);
 
@@ -418,7 +427,9 @@ export function initFileTree(deps) {
   async function refreshFolderHistory() {
     let entries = [];
     try {
-      entries = historyEntriesOf(await api.getFolderHistory());
+      // The signs with the entries: a row does not start without its own.
+      const [answer] = await Promise.all([api.getFolderHistory(), workspaceSigns?.refresh()]);
+      entries = historyEntriesOf(answer);
     } catch {
       entries = [];
     }
@@ -469,6 +480,25 @@ export function initFileTree(deps) {
       slot.title = t('sidebar.history.missing.title');
     }
   }
+
+  /**
+   * The sign of one entry (#1679): filled for the open workspace, dashed for
+   * a folder that has gone. The slot keeps its width without one.
+   */
+  function fillSign(row) {
+    const slot = row.querySelector('.folder-history-sign');
+    if (!slot) return;
+    const { path: root, missing } = row.dataset;
+    let look = SIGN_LOOKS.SOFT;
+    if (missing === 'true') look = SIGN_LOOKS.MISSING;
+    else if (root === appStore.rootPath) look = SIGN_LOOKS.HERE;
+    slot.replaceChildren(workspaceSign(workspaceSigns.signOf(root), { size: SWITCHER_SIGN_PX, look }));
+  }
+
+  // One changed on the workspace page shows here as well.
+  workspaceSigns?.subscribe(() => {
+    for (const row of folderHistoryMenu.querySelectorAll('.folder-history-item[data-path]')) fillSign(row);
+  });
 
   // The folder history is a menu with the keyboard model of #583: the focus
   // goes into it on open, the arrows move it, Escape hands it back to the
@@ -665,8 +695,14 @@ export function initFileTree(deps) {
       remove.innerHTML =
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>';
 
+      if (workspaceSigns) {
+        const sign = document.createElement('span');
+        sign.className = 'folder-history-sign';
+        row.appendChild(sign);
+      }
       row.appendChild(main);
       row.appendChild(remove);
+      fillSign(row);
       fillReadiness(row);
 
       const openThis = () => {

@@ -1,7 +1,8 @@
 # Opening, entering and setting up a workspace: mockups and decisions
 
-**Status 2026-12-23: all questions are decided and checked against the code. Nothing is
-built in the app; the issues are listed under *Issues*.**
+**Status 2026-12-23: all questions are decided and checked against the code.
+Step 1, the signs (#1679), is built; the rest is not. The issues are listed under
+*Issues*.**
 This is the record to continue from. It keeps apart what the owner decided, what
 follows from those decisions, and what is only a recommendation.
 
@@ -124,7 +125,7 @@ and what follows.
 | **Dates ("seit 3. November")** | Scopes are plain lists of names; only permission rules carry `createdAt` | Leave the date out |
 | **New workspace, setup list, *Einrichten wie …*** | Rules for suggestions exist (`workspace-suggestions.js`: skills for Word, Excel, PowerPoint and PDF, GitLab, a folder named in `AGENTS.md`, a shared library). The dialogs share the style of a row (`setup-list-row`), each builds its own | One row for all three. The new workspace keeps the rules and gets the field |
 | **Parts of today's page the mockup does not draw** | Gaps, scope, state and a menu per row; variables, Python, hosts, permission rules, reading other chats | *What is missing* stays on top. Scope and menu go into the opened kind. Programs, Python, variables and hosts belong to *Befehle*, folders outside to *Dateien*, reading other workspaces' chats to *Frühere Chats*, permission rules to the row of settings |
-| **A sign per workspace** | Nothing stores one | A value in the workspace's own settings (`workspace-settings.js`), given by rule and unique as a pair, to be changed by hand; it moves with the workspace |
+| **A sign per workspace** | Nothing stores one | Given by rule and unique as a pair, to be changed by hand; it moves with the workspace. **Built (#1679)** as a preference of its own, `workspaceSigns`, and not in the workspace's settings as first noted here: an entry in `workspaceScopes` means "something differs here", so a sign in it would have kept the welcome of a new workspace from showing and turned up in *Set up like …* and in the summary of a move |
 | **The graphic** | `search_chats` is drawn as planned and exists | Redraw with the workspace page |
 
 ## Issues
@@ -133,6 +134,11 @@ In this order; each can be released by itself.
 
 1. [#1679](https://github.com/kkrafft1999/snotra/issues/1679) **Signs:** the symbol
    set in the app, a sign per workspace, shown in today's switcher and header.
+   **Built.** The rule is in `src/shared/contracts/workspace-signs.js`: the folder's
+   name picks where to start, and the least used object is taken, so the first 24
+   workspaces differ in the object alone. There are 144 pairs. Past the last one, the
+   workspace that got its sign first and is not in the switcher gives it up. The
+   furnishing symbols are drawn by `furnishingSymbol()` and not shown anywhere yet.
 2. [#1680](https://github.com/kkrafft1999/snotra/issues/1680) **Room list:** choosing
    and entering, with search and where you stopped.
 3. [#1681](https://github.com/kkrafft1999/snotra/issues/1681) **Workspace page in one

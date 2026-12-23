@@ -20,6 +20,9 @@
 // available everywhere* in its menu. Mode, sandbox and phone access are
 // switched from their rows. The settings keep the base kit.
 //
+// The head carries the workspace's sign (#1679); a click on it opens the choice
+// of another one (`WorkspaceSignPicker.js`).
+//
 // The dialog mounts the page when it opens and takes it down when it closes.
 // While it is shown it reads again when the folder changes, when a
 // permission, a skill or the phone's access changes, and when the language
@@ -48,9 +51,14 @@ import { openEnvironmentVariableDialog } from './EnvironmentVariableDialog.js';
 import { openHostDialog } from './HostDialog.js';
 import { openWorkspaceRuleDialog } from './WorkspaceRuleDialog.js';
 import { describeSetupListStatus } from '../utils/setup-list-view.js';
+import { SIGN_LOOKS, workspaceSign } from './WorkspaceSign.js';
+import { createSignPicker } from './WorkspaceSignPicker.js';
 
 /** A read that answers within this shows no loading line at all. */
 const LOADING_DELAY_MS = 150;
+
+/** The sign in the head of the page (#1679), in px. */
+const HEAD_SIGN_PX = 52;
 
 /** Room left above or below what the page scrolls to, in px. */
 const REVEAL_MARGIN_PX = 16;
@@ -178,9 +186,12 @@ function el(tag, className, text) {
  * @param {() => string} [deps.getHomeDir]  for `~` in paths
  * @param {(request: object) => void} [deps.openSettings]  `settingsModal.openSettingsModal`
  * @param {{ open: Function, close?: Function }|null} [deps.allowanceDialog]  the program dialog (#408), for *Add program…*
+ * @param {ReturnType<import('../state/workspace-signs.js').createWorkspaceSigns>|null} [deps.signs]
+ *   the signs of the workspaces (#1679); without them the head has a plain tile
  */
 export function createWorkspacePage({
   api, getRoot, getHomeDir = () => '', openSettings = () => {}, allowanceDialog = null, openSetupList = null, openWelcome = null,
+  signs = null,
 }) {
   /** Folded or not, per area — kept across redraws and folder switches. */
   const expanded = new Set(['tools']);
@@ -218,6 +229,8 @@ export function createWorkspacePage({
     const notes = new Map();
     // The interpreter dialog while it is open (#1582).
     let dialog = null;
+    // The choice of a sign while it is open (#1679), kept across redraws.
+    let signPicker = null;
 
     /** Reads again; a failure is logged, the page keeps what it showed. */
     function reload() {
@@ -229,6 +242,7 @@ export function createWorkspacePage({
       api.onSkillsChanged?.(reload),
       api.remote?.onReleasesChanged?.(reload),
       api.developerMode?.onChange?.(reload),
+      signs?.subscribe(drawSign),
     ].filter((off) => typeof off === 'function');
 
     async function ask(fn) {
@@ -927,8 +941,6 @@ export function createWorkspacePage({
 
     function renderHead(shown, root) {
       const head = el('div', 'ws-page__head');
-      const tile = el('span', 'ws-page__tile');
-      tile.append(icon('room', 20));
       const text = el('div', 'ws-page__head-text');
       const name = shown?.name || root.split(/[\\/]/).filter(Boolean).pop() || root;
       head.dataset.name = name;
@@ -940,9 +952,95 @@ export function createWorkspacePage({
       const path = el('p', 'ws-page__path', shown?.path || root);
       path.title = root;
       text.append(heading, path);
-      head.append(tile, text);
+      head.append(renderSign(root, name), text);
       return head;
     }
+
+    // ── The sign (#1679) ────────────────────────────────────────────────
+
+    /** The workspace's sign in the head, the way to choose another one. */
+    function renderSign(root, name) {
+      if (!signs) {
+        const tile = el('span', 'ws-page__tile');
+        tile.append(icon('room', 20));
+        return tile;
+      }
+      if (signPicker && signPicker.root !== root) signPicker = null;
+      const anchor = el('div', 'ws-page__sign');
+      const canChange = signs.canChange();
+      const holder = el(canChange ? 'button' : 'span', canChange ? 'ws-sign-button' : '');
+      holder.append(el('span', 'ws-page__sign-slot'));
+      if (canChange) {
+        holder.type = 'button';
+        holder.dataset.focusKey = 'sign';
+        holder.title = t('workspaceSign.change');
+        holder.setAttribute('aria-label', t('workspaceSign.change'));
+        holder.setAttribute('aria-haspopup', 'dialog');
+        holder.setAttribute('aria-expanded', String(Boolean(signPicker)));
+        const mark = el('span', 'ws-sign-button__mark');
+        mark.append(icon('pencil', 11));
+        holder.append(mark);
+        holder.addEventListener('click', () => (signPicker ? closeSignPicker() : openSignPicker(root, name)));
+      }
+      anchor.append(holder);
+      if (signPicker) anchor.append(signPicker.node);
+      drawSign(anchor);
+      return anchor;
+    }
+
+    function signAnchor() {
+      return (headHost || page).querySelector('.ws-page__sign');
+    }
+
+    /** The sign as it is stored now, in the head and in the open choice. */
+    function drawSign(anchor = signAnchor()) {
+      const slot = anchor?.querySelector('.ws-page__sign-slot');
+      if (!slot || !signs) return;
+      slot.replaceChildren(workspaceSign(signs.signOf(getRoot()), { size: HEAD_SIGN_PX, look: SIGN_LOOKS.HERE }));
+      signPicker?.draw();
+    }
+
+    function openSignPicker(root, name) {
+      const anchor = signAnchor();
+      if (!anchor) return;
+      closeMenu({ focusButton: false });
+      const picker = createSignPicker({ signs, root, name });
+      signPicker = { ...picker, root };
+      picker.node.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        // Escape closes the choice, not the dialog behind it.
+        e.preventDefault();
+        e.stopPropagation();
+        closeSignPicker({ focusButton: true });
+      });
+      // Tab past it closes it, like the row menus; a redraw takes the focus
+      // away for a moment and puts it back.
+      picker.node.addEventListener('focusout', (e) => {
+        if (e.relatedTarget && !signAnchor()?.contains(e.relatedTarget)) closeSignPicker();
+      });
+      anchor.append(picker.node);
+      const button = anchor.querySelector('.ws-sign-button');
+      button?.setAttribute('aria-expanded', 'true');
+      button?.setAttribute('aria-controls', picker.node.id);
+      picker.focus();
+    }
+
+    function closeSignPicker({ focusButton = false } = {}) {
+      if (!signPicker) return;
+      const { node } = signPicker;
+      signPicker = null;
+      node.remove();
+      const button = signAnchor()?.querySelector('.ws-sign-button');
+      button?.setAttribute('aria-expanded', 'false');
+      button?.removeAttribute('aria-controls');
+      if (focusButton) button?.focus({ preventScroll: true });
+    }
+
+    /** A click next to the choice closes it; one on the sign is the button's own. */
+    function onSignOutsideClick(e) {
+      if (signPicker && !signAnchor()?.contains(e.target)) closeSignPicker();
+    }
+    document.addEventListener('click', onSignOutsideClick);
 
     function linkButton(link, className, label) {
       const button = el('button', className);
@@ -1299,7 +1397,11 @@ export function createWorkspacePage({
 
     return {
       refresh: () => load(),
-      applyLabels: reload,
+      applyLabels() {
+        // Its words are of the language before.
+        closeSignPicker();
+        reload();
+      },
       reveal(target) {
         pendingReveal = target && typeof target === 'object' ? target : null;
         if (pendingReveal && model && !loading) revealTarget();
@@ -1310,6 +1412,7 @@ export function createWorkspacePage({
         dialog?.close();
         allowanceDialog?.close?.();
         document.removeEventListener('click', onDocumentClick);
+        document.removeEventListener('click', onSignOutsideClick);
         for (const off of subscriptions) off();
       },
     };

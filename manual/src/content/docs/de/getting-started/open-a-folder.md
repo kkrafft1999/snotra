@@ -22,7 +22,9 @@ Später wechselst du, indem du oben in der Seitenleiste auf den Namen des Ordner
 
 [seit 1.41] Neben jedem Ordner zeigt das Menü, ob sein Arbeitsraum bereit ist: *bereit*, oder *1 fehlt*, wenn etwas, das für ihn eingerichtet ist, auf diesem Computer nicht funktioniert — seine [Raumseite](../../workspace/workspace-page/) zeigt, was. Ein Ordner, der verschoben oder gelöscht wurde, zeigt *Ordner fehlt*.
 
-![Die linke obere Ecke des Fensters mit geöffnetem Ordner-Menü: unter „Zuletzt geöffnete Ordner“ der Ordner gartenplaner mit „bereit“ und der Ordner altes-projekt mit „Ordner fehlt“ und „Suchen …“, jeweils mit Pfad, darunter „Ordner öffnen …“ und „Raumseite“.](screenshots/switch-folder.webp)
+[seit 1.43] Vor jedem Namen steht das eigene Zeichen des Arbeitsraums, ein Gegenstand auf einer Form. Dasselbe Zeichen steht neben dem Namen des Ordners über dem Dateibaum und in der Titelleiste. Du kannst [ein anderes wählen](../../workspace/workspace-page/#ein-anderes-zeichen-wählen).
+
+![Die linke obere Ecke des Fensters mit geöffnetem Ordner-Menü: unter „Zuletzt geöffnete Ordner“ der Ordner gartenplaner mit „bereit“ und der Ordner altes-projekt mit „Ordner fehlt“ und „Suchen …“, jeweils mit Zeichen und Pfad, darunter „Ordner öffnen …“ und „Raumseite“.](screenshots/switch-folder.webp)
 
 ## Was dann passiert
 

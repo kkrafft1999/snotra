@@ -115,6 +115,9 @@ const REQUEST_CHANNELS = Object.freeze({
   SETTINGS_SET_WORKSPACE_SCOPE: 'settings:setWorkspaceScope',
   // A workspace's own knowledge switches, interpreter and default model (#1582).
   SETTINGS_SET_WORKSPACE_SETTING: 'settings:setWorkspaceSetting',
+  // The sign each workspace is recognised by (#1679).
+  SETTINGS_GET_WORKSPACE_SIGNS: 'settings:getWorkspaceSigns',
+  SETTINGS_SET_WORKSPACE_SIGN: 'settings:setWorkspaceSign',
   SETTINGS_GET_TOOL_CATALOG: 'settings:getToolCatalog',
   /**
    * Websuche (Issue #63): Ob ein Schluessel des Suchdienstes hinterlegt ist,

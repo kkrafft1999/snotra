@@ -247,6 +247,11 @@ test('the workspace and every settings section pass axe, light and dark; System 
     { what: 'every area unfolded' });
   await page.mouse.move(0, 0);
   await checkScreen(page, 'workspace page', findings, { context: '#modal-workspace' });
+  // The choice of a sign (#1679): 30 radio buttons, each a drawing.
+  await page.click('#modal-workspace .ws-sign-button');
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-sign-picker input:checked'))), { what: 'the choice of a sign' });
+  await checkScreen(page, 'workspace page › sign', findings, { context: '#modal-workspace' });
+  await page.keyboard.press('Escape');
   await page.click('#modal-workspace .ws-row__menu-btn');
   await poll(() => page.evaluate(() => Boolean(document.querySelector('#modal-workspace .ws-menu'))), { what: 'a row menu' });
   await checkScreen(page, 'workspace page › row menu', findings, { context: '#modal-workspace' });

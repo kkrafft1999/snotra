@@ -2,6 +2,11 @@ import { t, onLocaleChange } from '../i18n.js';
 import { basenameOf } from '../utils/nativePath.js';
 import { tildePath } from '../utils/program-allowance-view.js';
 import { fitMiddle } from '../utils/middleEllipsis.js';
+import { SIGN_LOOKS, workspaceSign } from './WorkspaceSign.js';
+
+/** The sign on the switcher and in the title bar (#1679), in px. */
+const SWITCHER_BUTTON_SIGN_PX = 32;
+const TITLEBAR_SIGN_PX = 24;
 
 /**
  * Where the open workspace is named (#676): in the title bar, on the switcher
@@ -13,8 +18,11 @@ import { fitMiddle } from '../utils/middleEllipsis.js';
  * Name and path are cut in the middle when they do not fit, and fitted again
  * whenever the header changes width. The switcher's label carries both whole,
  * so the path is there for the keyboard and a screen reader too.
+ *
+ * The workspace's sign (#1679) stands before the name in both places, as
+ * decoration: `signs` are the shared ones (`state/workspace-signs.js`).
  */
-export function initWorkspaceHeader({ getHomeDir = () => '', subscribeHomeDir } = {}) {
+export function initWorkspaceHeader({ getHomeDir = () => '', subscribeHomeDir, signs = null } = {}) {
   const switcher = document.getElementById('btn-workspace');
   const nameEl = document.getElementById('project-name');
   const pathEls = ['project-path', 'project-path-narrow']
@@ -23,10 +31,23 @@ export function initWorkspaceHeader({ getHomeDir = () => '', subscribeHomeDir } 
   const titlebarWorkspace = document.getElementById('titlebar-workspace');
   const titlebarName = document.getElementById('titlebar-workspace-name');
   const header = document.getElementById('tree-header');
+  const signSlots = [
+    [document.getElementById('project-sign'), SWITCHER_BUTTON_SIGN_PX],
+    [document.getElementById('titlebar-workspace-sign'), TITLEBAR_SIGN_PX],
+  ].filter(([slot]) => slot);
 
   let rootPath = null;
 
   const displayPath = () => tildePath(rootPath, getHomeDir());
+
+  /** The open workspace's sign; its place stays reserved until it is read. */
+  function drawSign() {
+    for (const [slot, size] of signSlots) {
+      slot.hidden = !rootPath || !signs;
+      const sign = slot.hidden ? null : signs.signOf(rootPath);
+      slot.replaceChildren(...(sign ? [workspaceSign(sign, { size, look: SIGN_LOOKS.HERE })] : []));
+    }
+  }
 
   /** Name and path into their boxes, cut where they have to be. */
   function fit() {
@@ -61,6 +82,7 @@ export function initWorkspaceHeader({ getHomeDir = () => '', subscribeHomeDir } 
     }
     // The window's title follows it, and with it Dock, window menu and the
     // app switcher (main/services/window-title.js).
+    drawSign();
     document.title = open ? `${name} — Snotra Agent` : 'Snotra Agent';
     fit();
   }
@@ -92,6 +114,7 @@ export function initWorkspaceHeader({ getHomeDir = () => '', subscribeHomeDir } 
   subscribeHomeDir?.(() => {
     if (rootPath) render();
   });
+  signs?.subscribe(drawSign);
   onLocaleChange(render);
   render();
 

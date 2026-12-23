@@ -28,6 +28,7 @@ The folder at its new place, and nothing left at the old one. Snotra never takes
 ## What happens
 
 - The setup belongs to the new path from now on. Nothing is kept for the old one, and its entry leaves the list of folders.
+- [since 1.43] The workspace keeps its [sign](../workspace-page/#choose-another-sign).
 - What the folder at the new place already had stays, and what was carried over is added to it.
 - What you already answered in the setup list is not asked again.
 - If *Run commands* or *Python* was switched on for this workspace only, the system asks about it separately.
