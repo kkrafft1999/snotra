@@ -1755,7 +1755,7 @@ const comeIn = (plain) => (plain ? moveIn({ plain: true }) : askSystem(chosen(),
     const { rest } = few(id), a = inShort(id); if (!rest.length) return a || 'Sonst alles wie überall';
     return `Mit ${rest.length < 3 ? rest.map((k) => inWords([k], withIt(k, id))).join(' und ') : inWords(rest, `${others(rest)} weiteren Dingen`)}, ${!a ? 'sonst alles wie überall' : /^Jira/.test(a) ? a : a.charAt(0).toLowerCase() + a.slice(1)}`;
   };
-  const bare = (html) => html.replace(/<[^>]*>/g, '');
+  const bare = (html) => html.split('<').map((part, i) => (i ? part.slice(part.indexOf('>') + 1) : part)).join('');
   /* two lines are there for it; when all differences come together the last one is said shorter */
   const inHead = (id) => { const s = sentence(id), t = bare(s).length > 68 ? s.replace('fragt bei jedem Schritt', 'fragt nach') : s; return `<p title="${bare(s)}">${bare(t).length > 72 ? t.replace('Jira und Confluence', 'Jira') : t}</p>`; };
   const whole = (id) => kinds(id).filter((k) => k.type !== 'mode').map((k) => title(k.type, k.ids, id)).join(', ');
@@ -3531,7 +3531,7 @@ const comeIn = (plain) => (plain ? moveIn({ plain: true }) : askSystem(chosen(),
   const hint = () => `<div class="w3-hint" role="note"><b>Schreib einfach, was du vorhast.</b><p>Ist etwas dafür in diesem Raum noch aus, biete ich es dir an, bevor ich antworte. Oder schreib nur das Wort, zum Beispiel „Folien“.</p>${starts(EXAMPLES().map(sayBtn))}<div class="w3-or">Lieber erst umsehen? ${lnk('data-all data-f="hintall"', 'Alles ansehen')}</div></div>`;
 
   /* ---- the bar above both pages: where you are, what just changed, and out ---- */
-  const pageBar = (title, back = '') => { const l = rs().log, did = l.length > W.mark && l[0]; return `<div class="mh w3-bh">${back}<b>${title}</b>${did ? `<span class="w3-did" role="status">${ic('check')}<i>${esc(did.text.replace(/\.\.\//g, '').replace(/^(.*) weggeräumt$/, 'Weggeräumt: $1').replace('Jira und Confluence liest hier nur', 'Jira und Confluence: hier nur lesen'))}</i>${lnk('data-undo data-f="undo"', 'Rückgängig')}</span>` : ''}<button class="ib" data-close data-f="close" aria-label="Schließen">${ic('x')}</button></div>`; };
+  const pageBar = (title, back = '') => { const l = rs().log, did = l.length > W.mark && l[0]; return `<div class="mh w3-bh">${back}<b>${title}</b>${did ? `<span class="w3-did" role="status">${ic('check')}<i>${esc(did.text.split('../').join('').replace(/^(.*) weggeräumt$/, 'Weggeräumt: $1').replace('Jira und Confluence liest hier nur', 'Jira und Confluence: hier nur lesen'))}</i>${lnk('data-undo data-f="undo"', 'Rückgängig')}</span>` : ''}<button class="ib" data-close data-f="close" aria-label="Schließen">${ic('x')}</button></div>`; };
   const pmark = (d, n) => { const [a, b] = d.split(' '); return `<svg class="w3-pm" width="64" height="64" viewBox="0 0 68 68" role="img" aria-label="${d}"><g transform="rotate(${[-9, 6, -4, 8][n % 4]} 34 34)"><circle cx="34" cy="34" r="32"/><circle class="fine" cx="34" cy="34" r="28.5"/><path d="M7 ${b ? 18.5 : 23}H61M7 ${b ? 49.5 : 45}H61"/><path class="fine" d="M22 14V10M28 14V7.500M34 14V6.500M40 14V7.500M46 14V10M22 54V58M28 54V60.500M34 54V61.500M40 54V60.500M46 54V58"/>${b ? `<text class="day" x="34" y="34">${parseInt(a, 10)}</text><text x="34" y="46">${b.length > 6 ? b.slice(0, 3) + '.' : b}</text>` : `<text class="now" x="34" y="38.500">${a.toLowerCase()}</text>`}</g></svg>`; };
   /* what was here before the book began: a few things one by one, many by their amount, and opened by kind */
   const oldHTML = (pk) => {

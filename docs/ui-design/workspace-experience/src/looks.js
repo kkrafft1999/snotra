@@ -84,7 +84,7 @@
     const { rest } = few(id), a = inShort(id); if (!rest.length) return a || 'Sonst alles wie überall';
     return `Mit ${rest.length < 3 ? rest.map((k) => inWords([k], withIt(k, id))).join(' und ') : inWords(rest, `${others(rest)} weiteren Dingen`)}, ${!a ? 'sonst alles wie überall' : /^Jira/.test(a) ? a : a.charAt(0).toLowerCase() + a.slice(1)}`;
   };
-  const bare = (html) => html.replace(/<[^>]*>/g, '');
+  const bare = (html) => html.split('<').map((part, i) => (i ? part.slice(part.indexOf('>') + 1) : part)).join('');
   /* two lines are there for it; when all differences come together the last one is said shorter */
   const inHead = (id) => { const s = sentence(id), t = bare(s).length > 68 ? s.replace('fragt bei jedem Schritt', 'fragt nach') : s; return `<p title="${bare(s)}">${bare(t).length > 72 ? t.replace('Jira und Confluence', 'Jira') : t}</p>`; };
   const whole = (id) => kinds(id).filter((k) => k.type !== 'mode').map((k) => title(k.type, k.ids, id)).join(', ');
