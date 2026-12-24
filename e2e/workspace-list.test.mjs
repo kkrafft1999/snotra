@@ -119,7 +119,7 @@ test('forty workspaces open at once and are used with the keyboard alone', { tim
   });
   // Far above what it takes (about 30 ms on a laptop); a busy runner is no failure.
   assert.ok(took < 1500, `the list took ${Math.round(took)} ms`);
-  await poll(() => page.evaluate(() => Boolean(document.querySelector('.room-shelf__rack'))), { what: 'what the workspaces have of their own' });
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('.room-kit'))), { what: 'what the workspaces have of their own' });
 
   assert.equal(await chosen(page), 'garden-planner');
   // By rows and columns: the older ones stand in two.
@@ -143,7 +143,7 @@ test('forty workspaces open at once and are used with the keyboard alone', { tim
 
   // Every stop of the Tab key shows its focus, and none leaves the dialog.
   const stops = [];
-  for (let i = 0; i < 9; i += 1) {
+  for (let i = 0; i < 10; i += 1) {
     stops.push(await page.evaluate(() => {
       const node = document.activeElement;
       const holder = node.id === 'rooms-search' ? node.parentElement : node;
@@ -153,7 +153,7 @@ test('forty workspaces open at once and are used with the keyboard alone', { tim
     await page.keyboard.press('Tab');
   }
   assert.deepEqual(stops.filter((stop) => !stop.inside || !stop.ring), []);
-  for (const id of ['rooms-search', 'rooms-open-folder', 'rooms-list', 'enter', 'remove', 'rooms-close']) {
+  for (const id of ['rooms-search', 'rooms-open-folder', 'rooms-list', 'enter', 'change', 'remove', 'rooms-close']) {
     assert.ok(stops.some((stop) => stop.id === id), `${id} is a stop: ${JSON.stringify(stops)}`);
   }
 

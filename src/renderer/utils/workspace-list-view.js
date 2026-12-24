@@ -3,9 +3,10 @@
 // search. The rooms come from main (`workspaces:list`).
 
 import { getLocale, t, tMessage } from '../i18n.js';
+import { kindName, toolName } from './workspace-kind-words.js';
 import contracts from '../generated/contracts.js';
 
-const { TOOL_PERMISSION_MODE_LABEL_KEYS, WORKSPACE_ROOM_STATES } = contracts;
+const { TOOL_PERMISSION_MODE_LABEL_KEYS, WORKSPACE_KINDS, WORKSPACE_ROOM_STATES, isNamedTool, namedToolsOf, workspaceKindOf } = contracts;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Months with a heading of their own; what is older stands together. */
@@ -161,6 +162,82 @@ export function ownItemWords(item, plural) {
   if (!name) return { kind: item.kind, name: kindLabel, what: t('workspaceList.own.offHere'), off };
   if (item.readOnly === true) return { kind: item.kind, name, what: t('workspaceList.own.kindReadOnly', { kind: what }), off };
   return { kind: item.kind, name, what: off ? t('workspaceList.own.kindOff', { kind: what }) : what, off };
+}
+
+/** The kinds the list calls by the word for what they hold, not by the page's heading. */
+const KIT_NAMES = {
+  memory: 'workspaceList.own.memory',
+  rules: 'workspaceList.own.rules',
+  skill: 'workspaceList.kit.skills',
+  agents: 'workspaceList.own.agents',
+};
+/** The kinds whose things are counted as *3 of its own*. */
+const OWN_COUNTED = new Set(['rules', 'skill', 'mcp']);
+/** The kinds whose tools go by a name for people; a skill or a program may be called like one of them. */
+const NAMED_TOOL_KINDS = new Set(['shell', 'python', 'web', 'image', 'chats']);
+/** What a workspace allows beyond the others, counted by its sort. */
+const ALLOWED = ['folder', 'program', 'host', 'env'];
+
+/** What a kind has or lacks in one workspace alone, in a few words each. */
+function kitWords(id, items, plural) {
+  const isTool = (item) => item.kind === 'files' || (NAMED_TOOL_KINDS.has(item.kind) && isNamedTool(item.name));
+  const off = items.filter((item) => item.off === true);
+  const offTools = off.filter(isTool);
+  const tools = namedToolsOf(id);
+  const allOff = off.some((item) => !item.name && item.kind === id)
+    || (tools.length > 0 && tools.every((name) => offTools.some((item) => item.name === name)));
+  if (allOff) return { words: [t('workspaceList.own.offHere')], allOff };
+
+  const words = [];
+  const on = items.filter((item) => !item.off);
+  const count = (key, number) => { if (number > 0) words.push(plural(`workspaceList.kit.${key}`, number)); };
+  if (id === 'memory') count('facts', on.reduce((sum, item) => sum + (item.count || 0), 0));
+  if (id === 'agents' && on.length > 0) words.push(t('workspaceList.kit.agents'));
+  if (OWN_COUNTED.has(id)) {
+    // A skill that lies in the folder and is off here is not one it has.
+    const left = new Set(off.map((item) => item.name));
+    const there = on.filter((item) => !left.has(item.name));
+    count(`own.${id}`, there.filter((item) => !item.readOnly).length);
+    count('readOnly', there.filter((item) => item.readOnly).length);
+    count('off', left.size);
+  }
+  for (const kind of ALLOWED) count(kind, on.filter((item) => item.kind === kind).length);
+  if (on.some((item) => item.kind === 'python' && item.value)) words.push(t('workspaceList.kit.interpreter'));
+  for (const item of on.filter((entry) => isTool(entry) && isNamedTool(entry.name))) words.push(toolName(item.name));
+  count('tools', on.filter((item) => isTool(item) && !isNamedTool(item.name)).length);
+  for (const item of offTools.filter((entry) => isNamedTool(entry.name))) words.push(t('workspaceList.kit.toolOff', { name: toolName(item.name) }));
+  count('toolsOff', offTools.filter((item) => !isNamedTool(item.name)).length);
+  for (const item of items) {
+    if (item.kind === 'mode' || item.kind === 'model') {
+      words.push(t('workspaceList.kit.setting', { what: t(KIND_LABELS[item.kind]), value: ownItemWords(item, plural).name }));
+    } else if (item.kind === 'sandbox') words.push(t('workspaceList.kit.sandboxOff'));
+  }
+  return { words, allOff };
+}
+
+/**
+ * Everything a room is furnished with, by the kinds of the workspace page and
+ * in their order: what only it has in numbers, the rest as in every other.
+ *
+ * @param {object[]} items  as main sent them
+ * @param {(key: string, count: number) => string} plural  `tPlural`
+ * @param {string[]} [offEverywhere]  the kinds that are off in the base kit
+ * @returns {Array<{ id: string, column: string, symbol: string, name: string, text: string, own: boolean, off: boolean, names: string[] }>}
+ */
+export function roomKit(items, plural, offEverywhere = []) {
+  return WORKSPACE_KINDS.map(({ id, column, symbols }) => {
+    const mine = items.filter((item) => workspaceKindOf(item.kind) === id);
+    const { words, allOff } = kitWords(id, mine, plural);
+    const own = words.length > 0;
+    const base = offEverywhere.includes(id) ? 'workspaceKind.rest.off' : 'workspaceKind.rest.same';
+    return {
+      id, column, symbol: symbols[0], own,
+      name: KIT_NAMES[id] ? t(KIT_NAMES[id]) : kindName(id),
+      text: own ? capitalised(words.join(', ')) : t(base),
+      off: own ? allOff : offEverywhere.includes(id),
+      names: mine.map((item) => ownItemWords(item, plural)).map(({ name, what }) => `${name} · ${what}`),
+    };
+  });
 }
 
 /** Lower case and without accents, so that "uber" finds "Über". */

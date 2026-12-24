@@ -1,13 +1,13 @@
 ---
 title: Einen Arbeitsraum finden und wechseln
-description: Eine Liste aller deiner Arbeitsräume, mit einem Satz dazu, wo du jeweils aufgehört hast. Durchsuch sie, sieh nach, was ein Arbeitsraum Eigenes hat, und mach weiter.
+description: Eine Liste aller deiner Arbeitsräume, mit einem Satz dazu, wo du jeweils aufgehört hast. Durchsuch sie, sieh nach, wie ein Arbeitsraum ausgestattet ist, und mach weiter.
 sidebar:
   order: 9
 ---
 
 [seit 1.43] Jeder Ordner, den du öffnest, wird zum Arbeitsraum. Die Liste der Arbeitsräume zeigt sie alle und dazu, wo du jeweils aufgehört hast. So findest du zurück, ohne einen nach dem anderen zu öffnen.
 
-![Die Liste der Arbeitsräume über dem Fenster. Links die Suche und „Neuer Arbeitsraum …“, darunter drei Arbeitsräume unter „Letzte 7 Tage“, jeder mit Zeichen, Name, einem Satz wie „Du hast die Sommeraussaat für Beet 3 geplant.“ und der Zeit, ältere unter ihrem Monat. Rechts die Vorschau des ersten: sein Zeichen, daneben auf einem Regal der Skill, die AGENTS.md und die Fakten, die nur dieser Arbeitsraum hat, darunter der Satz, die letzte Frage und die Knöpfe „Weitermachen“, „Raumseite“ und „Aus der Liste nehmen“.](screenshots/workspace-list.webp)
+![Die Liste der Arbeitsräume über dem Fenster. Links die Suche und „Neuer Arbeitsraum …“, darunter drei Arbeitsräume unter „Letzte 7 Tage“, jeder mit Zeichen, Name, einem Satz wie „Du hast die Sommeraussaat für Beet 3 geplant.“ und der Zeit, ältere unter ihrem Monat. Rechts die Vorschau des ersten: sein Zeichen und Name, der Satz und die letzte Frage, darunter seine Ausstattung mit allen Arten von Gedächtnis bis Einstellungen, in Blau das, was nur dieser Arbeitsraum hat, und die Knöpfe „Weitermachen“, „Ausstattung ändern“ und „Aus der Liste nehmen“.](screenshots/workspace-list.webp)
 
 ## Was du brauchst
 
@@ -27,9 +27,10 @@ Mindestens einen Ordner, den du schon einmal geöffnet hast. Siehe [Einen Ordner
 
 - **Was dich braucht, steht oben.** Unter *Jetzt* stehen die Arbeitsräume, in denen Snotra auf deine Antwort wartet, dann die, in denen es arbeitet. Die übrigen folgen danach, wann du zuletzt dort warst.
 - **Die Zeile unter dem Namen sagt, wo du aufgehört hast:** ein Satz zu deiner letzten Frage dort und ihrer Antwort. Gibt es keinen Satz, steht deine letzte Frage in Anführungszeichen da, oder der Titel des Chats, wenn du nur ein, zwei Wörter wie *ja* geschrieben hast.
-- **Die Vorschau zeigt, was hier anders ist:** Skills, Regeln, Fakten, Tools, Server, erlaubte Programme und Hosts oder ein Modus, den nur dieser Arbeitsraum hat. Was durchgestrichen ist, ist hier ausgeschaltet. *Alles wie in jedem Arbeitsraum* heißt, dass es nichts Eigenes gibt.
-- **Die Suche schaut nicht nur auf den Namen,** sondern auch auf den Pfad, den Satz, deine letzte Frage und alles, was die Vorschau nennt. *gitlab* findet die Arbeitsräume mit diesem Server. Steht der Grund nicht im Namen, sagt die Zeile, was gefunden wurde.
-- **Etwas fehlt.** *1 fehlt* heißt, dass etwas, das für diesen Arbeitsraum eingerichtet ist, auf diesem Computer nicht funktioniert. Was, sagt seine [Raumseite](../workspace-page/). Für den geöffneten Arbeitsraum hat die Vorschau einen Knopf dorthin.
+- **Die Vorschau zeigt die ganze Ausstattung:** alles, womit Snotra hier arbeiten kann, vom Gedächtnis bis zu früheren Chats. *Wie überall* ist, was jeder Arbeitsraum hat. Blau ist, was nur dieser hat oder was hier ausgeschaltet ist: *8 eigene* bei *Skills* heißt acht mehr als anderswo. Zeig auf eine Zeile, um die Namen zu sehen.
+- ***Ausstattung ändern* führt dorthin, wo du sie änderst,** auf die [Raumseite](../workspace-page/). Ist ein anderer Arbeitsraum geöffnet, öffnet sich dieser zuerst.
+- **Die Suche schaut nicht nur auf den Namen,** sondern auch auf den Pfad, den Satz, deine letzte Frage und die Namen von allem, was der Arbeitsraum Eigenes hat. *gitlab* findet die Arbeitsräume mit diesem Server. Steht der Grund nicht im Namen, sagt die Zeile, was gefunden wurde.
+- **Etwas fehlt.** *1 fehlt* heißt, dass etwas, das für diesen Arbeitsraum eingerichtet ist, auf diesem Computer nicht funktioniert. Was, siehst du über *Ausstattung ändern*.
 - **Bis zu 100 Arbeitsräume** bleiben in der Liste. Danach fällt der heraus, den du am längsten nicht geöffnet hast.
 
 ## Der Satz dazu, wo du aufgehört hast

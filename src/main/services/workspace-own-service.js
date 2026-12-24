@@ -19,7 +19,8 @@
  */
 
 const { MEMORY_SCOPES, parseMemoryEntries } = require('../../shared/contracts/memory');
-const { furnishingKindOfTool } = require('../../shared/contracts/workspace-kinds');
+const { WORKSPACE_KINDS, furnishingKindOfTool, namedToolsOf } = require('../../shared/contracts/workspace-kinds');
+const { isToolOnInBaseKit } = require('../../shared/contracts/workspace-scopes');
 const { WORKSPACE_KNOWLEDGE_KEYS } = require('../../shared/contracts/workspace-settings');
 
 /** A folder on a drive that is away must not keep the others waiting. */
@@ -35,6 +36,13 @@ const MAX_PER_KIND = 100;
  * `readOnly` that an MCP server only reads here (#1685).
  * @typedef {{ kind: string, name?: string, count?: number, value?: string, off?: true, readOnly?: true }} OwnItem
  */
+
+/** The kinds that are switched on and off as a whole, with their setting. */
+const KNOWLEDGE_SWITCHES = Object.freeze([
+  [WORKSPACE_KNOWLEDGE_KEYS.MEMORY, 'memory'],
+  [WORKSPACE_KNOWLEDGE_KEYS.RULES, 'rules'],
+  [WORKSPACE_KNOWLEDGE_KEYS.PROJECT_INSTRUCTIONS, 'agents'],
+]);
 
 /** @param {unknown} value @returns {any[]} */
 const listOf = (value) => (Array.isArray(value) ? value.slice(0, MAX_PER_KIND) : []);
@@ -116,11 +124,7 @@ function createWorkspaceOwnService({
     }
     scoped(scope.tools, furnishingKindOfTool);
     const settings = scope.settings || {};
-    for (const [key, kind] of [
-      [WORKSPACE_KNOWLEDGE_KEYS.MEMORY, 'memory'],
-      [WORKSPACE_KNOWLEDGE_KEYS.RULES, 'rules'],
-      [WORKSPACE_KNOWLEDGE_KEYS.PROJECT_INSTRUCTIONS, 'agents'],
-    ]) {
+    for (const [key, kind] of KNOWLEDGE_SWITCHES) {
       // Switched on here what is on anyway says nothing.
       if (settings[key] === false && prefs?.[key] !== false) out.push({ kind, off: true });
     }
@@ -201,7 +205,24 @@ function createWorkspaceOwnService({
     return Object.fromEntries(own);
   }
 
-  return { describe };
+  /**
+   * The kinds nobody has unless a workspace switches them on: off in the base
+   * kit with everything they consist of. Unreadable settings name none.
+   *
+   * @returns {Promise<string[]>}
+   */
+  async function offEverywhere() {
+    const prefs = await readOr('the settings', () => uiPrefsStore.readUIPrefs());
+    if (!prefs) return [];
+    const switchedOff = KNOWLEDGE_SWITCHES.filter(([key]) => prefs[key] === false).map(([, kind]) => kind);
+    const withoutTools = WORKSPACE_KINDS.map((kind) => kind.id).filter((id) => {
+      const tools = namedToolsOf(id);
+      return tools.length > 0 && tools.every((name) => !isToolOnInBaseKit(prefs, name));
+    });
+    return [...switchedOff, ...withoutTools];
+  }
+
+  return { describe, offEverywhere };
 }
 
 module.exports = { createWorkspaceOwnService };

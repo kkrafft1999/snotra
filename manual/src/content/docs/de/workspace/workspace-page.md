@@ -17,7 +17,7 @@ Einen offenen Ordner. Ohne ihn gibt es keinen Arbeitsraum, und der Menüeintrag 
 
 ## Schritte
 
-1. Klick oben im Dateibaum auf den Namen des Ordners und wähle *Raumseite*.
+1. Klick oben im Dateibaum auf den Namen des Ordners, wähl den Arbeitsraum in der Liste und klick auf *Ausstattung ändern*.
 2. Lies zuerst oben. Dort steht eine Zeile für alles, was eingerichtet ist, aber nicht funktioniert — ein Programm mit mehr Spielraum, das auf diesem Computer nicht mehr installiert ist, ein MCP-Server, der nicht erreichbar war. *Einstellung öffnen* führt dorthin, wo du es behebst; [seit 1.42] bei etwas, das dieser Arbeitsraum selbst hält, öffnet *Zeigen* sein Fach und springt zu seiner Zeile. Fehlt nichts, sagt die Seite das.
    [seit 1.42] Bringt der Ordner eine Einrichtungsliste mit, sagt eine Zeile darüber, wann der Arbeitsraum aus ihr eingerichtet wurde oder wie viele ihrer Anfragen neu sind — mit *Liste zeigen …* oder *Ansehen …*, um sie zu öffnen. Siehe [Einen Arbeitsraum aus seiner Einrichtungsliste einrichten](../setup-list/).
 3. [seit 1.43] Lies die Ansicht. Jede Art von Ding hat ihr Fach, immer an derselben Stelle. Was in diesem Arbeitsraum anders ist, ist markiert: *Nur hier: …* in Blau, *Hier aus: …* mit gestricheltem Rand. *12 wie überall* zählt den Rest. Siehe [Was die Ansicht zeigt](#was-die-ansicht-zeigt).
@@ -293,7 +293,7 @@ Die [Liste der Arbeitsräume](../switch-workspace/) zählt dieselben Zeilen oben
 ## Wenn es nicht klappt
 
 - **Es wird nichts zum Wegräumen angeboten.** Entweder wurden in diesem Arbeitsraum seit 1.43 noch keine 20 Chats gezählt, oder alles, was infrage kommt, wurde benutzt. Siehe [Was als nicht benutzt zählt](#was-als-nicht-benutzt-zählt).
-- **Im Menü steht keine *Raumseite*.** Es ist kein Ordner offen. Öffne zuerst einen.
+- **In der Liste steht kein *Ausstattung ändern*.** Der Ordner des gewählten Arbeitsraums fehlt. Wähl einen anderen, oder sag mit *Suchen …*, wo er jetzt liegt.
 - **Ein Programm steht auf *nicht installiert*, obwohl es da ist.** Die Freigabe nennt das Programm über seine Datei. Wurde es an anderer Stelle neu installiert — ein anderes Homebrew-Präfix, ein neuer Versionsordner —, erlaube es mit *Programm hinzufügen …* auf dieser Seite noch einmal, oder unter *Einstellungen › Alle Arbeitsräume › Sicherheit*, wenn es für alle Arbeitsräume erlaubt war.
 - **Eine Zeile hat kein ⋯.** Sie gilt für jeden Arbeitsraum: Ein Programm, ein Host, ein Ordner oder eine Variable mit *Wie überall* änderst du unter *Einstellungen › Alle Arbeitsräume › Sicherheit*, eine einzelne Regeldatei unter *Einstellungen › Alle Arbeitsräume › Wissen › Regeln*. Ein Skill, der sich nicht lesen lässt, hat nichts zu schalten.
 - **Es gibt kein *Programm hinzufügen …* oder *Host hinzufügen …*.** Befehle laufen auf diesem Computer nicht in einer Sandbox, oder noch nicht: siehe [die Sandbox](../../safety/sandbox/).

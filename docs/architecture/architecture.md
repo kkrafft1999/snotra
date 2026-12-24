@@ -2354,7 +2354,9 @@ and what waits. `workspaces:details` adds what each folder has of its own
 (`workspace-own-service.js`): the names of its skills and rules files, whether it
 has an `AGENTS.md`, how many facts its memory holds, and what the settings and
 permissions keep for that path — names only, no value of a variable and no
-credential. A folder that does not answer within two seconds costs its own files
+credential. It also names the kinds that are off in every workspace. The preview
+puts both together into the whole kit (`roomKit`), by the kinds of the workspace
+page. A folder that does not answer within two seconds costs its own files
 and nothing else. The search runs in the renderer over both answers.
 
 **What the model gets back of earlier turns (#1496).** Earlier turns go out as

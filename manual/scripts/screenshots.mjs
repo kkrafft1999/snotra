@@ -746,7 +746,7 @@ const MOTIFS = {
     async setUp({ page }) {
       await openWorkspaceList(page);
       await poll(() => page.evaluate(() => document.querySelectorAll('#rooms-list [role="option"]').length === 5
-        && document.querySelectorAll('.room-shelf .room-thing').length === 3
+        && document.querySelectorAll('.room-kit__row--own').length === 3
         && Boolean(document.querySelector('.room-preview__note'))), { what: 'five workspaces and the preview' });
       // The time of the chat is the time of the shot; the same in every one.
       await page.evaluate(() => {

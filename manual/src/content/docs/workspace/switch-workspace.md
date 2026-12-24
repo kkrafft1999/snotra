@@ -1,13 +1,13 @@
 ---
 title: Find and switch to a workspace
-description: One list of all your workspaces, with a sentence about where you stopped in each. Search it, look at what a workspace has of its own, and carry on.
+description: One list of all your workspaces, with a sentence about where you stopped in each. Search it, look at what a workspace is furnished with, and carry on.
 sidebar:
   order: 9
 ---
 
 [since 1.43] Every folder you open becomes a workspace. The list of workspaces shows them all, with where you stopped in each, so you find your way back without opening one after the other.
 
-![The list of workspaces over the window. On the left the search and New workspace…, below it three workspaces under Last 7 days, each with its sign, its name, a sentence such as "You planned the summer sowings for bed 3." and the time, and older ones under their month. On the right the preview of the first one: its sign, next to it on a shelf the skill, the AGENTS.md and the facts only this workspace has, below them the sentence, the last question and the buttons Continue, Workspace page and Remove from list.](screenshots/workspace-list.webp)
+![The list of workspaces over the window. On the left the search and New workspace…, below it three workspaces under Last 7 days, each with its sign, its name, a sentence such as "You planned the summer sowings for bed 3." and the time, and older ones under their month. On the right the preview of the first one: its sign and name, the sentence and the last question, below them its kit with every kind from Memory to Settings, in blue what only this workspace has, and the buttons Continue, Change kit and Remove from list.](screenshots/workspace-list.webp)
 
 ## What you need
 
@@ -27,9 +27,10 @@ At least one folder you opened before. See [Open a folder](../../getting-started
 
 - **What needs you comes first.** Under *Now* stand the workspaces where Snotra waits for your answer, then those where it is working. The others follow by the time you were last there.
 - **The line under the name says where you stopped:** one sentence about your last question there and its answer. Where there is no sentence, your last question stands in quotation marks, or the chat's title if you only wrote a word or two, such as *yes*.
-- **The preview shows what is different here:** skills, rules, facts, tools, servers, allowed programs and hosts, or a mode only this workspace has. What is struck through is switched off here. *Everything as in every workspace* means there is nothing of its own.
-- **The search looks at more than the name:** also at the path, the sentence, your last question and everything the preview lists. *gitlab* finds the workspaces with that server. If the reason is not in the name, the line says what was found.
-- **Something is missing.** *1 missing* means that something set up for this workspace does not work on this computer. Its [workspace page](../workspace-page/) says what. For the open workspace, the preview has a button for that page.
+- **The preview shows the whole kit:** everything Snotra can work with here, from its memory to earlier chats. *As everywhere* is what every workspace has. Blue is what only this one has, or what is off here: *8 of its own* next to *Skills* means eight more than elsewhere. Point at a line to see the names.
+- ***Change kit* leads to the place where you change it,** the [workspace page](../workspace-page/). If another workspace is open, this one opens first.
+- **The search looks at more than the name:** also at the path, the sentence, your last question and the names of everything the workspace has of its own. *gitlab* finds the workspaces with that server. If the reason is not in the name, the line says what was found.
+- **Something is missing.** *1 missing* means that something set up for this workspace does not work on this computer. Choose *Change kit* to see what.
 - **Up to 100 workspaces** stay in the list. After that, the one you opened longest ago leaves it.
 
 ## The sentence about where you stopped

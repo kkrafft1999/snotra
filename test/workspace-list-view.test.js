@@ -88,6 +88,24 @@ test('what a workspace has of its own, in words', async (t) => {
   assert.deepEqual(words({ kind: 'search', name: 'web_search' }), ['web_search', 'Tool'], 'a kind without a word of its own is a tool');
 });
 
+test('the kit counts what a workspace has of its own, kind by kind', async (t) => {
+  const { roomKit } = await view(t);
+  const says = (items, id) => { const kind = roomKit(items, plural).find((entry) => entry.id === id); return kind.own ? kind.text : null; };
+  const n = (key, count) => `${count} workspaceList.kit.${key}`;
+  assert.deepEqual(roomKit([], plural).map((kind) => kind.id), ['memory', 'rules', 'skill', 'agents', 'files', 'shell', 'web', 'mcp', 'image', 'chats', 'settings']);
+  assert.equal(says([{ kind: 'memory', count: 8 }], 'memory'), n('facts', 8));
+  assert.equal(says([{ kind: 'rules', name: 'units' }, { kind: 'rules', off: true }], 'rules'), 'Off here', 'rules that are off count for nothing');
+  assert.equal(says([{ kind: 'skill', name: 'a' }, { kind: 'skill', name: 'b' }, { kind: 'skill', name: 'b', off: true }], 'skill'), `${n('own.skill', 1)}, ${n('off', 1)}`);
+  assert.equal(says([{ kind: 'skill', name: 'web_search' }], 'skill'), n('own.skill', 1), 'a skill called like a tool');
+  assert.equal(says([{ kind: 'mcp', name: 'a' }, { kind: 'mcp', name: 'b', readOnly: true }], 'mcp'), `${n('own.mcp', 1)}, ${n('readOnly', 1)}`);
+  assert.equal(says([{ kind: 'folder', name: 'x' }, { kind: 'files', name: 'write_file_text', off: true }], 'files'), `${n('folder', 1)}, ${n('toolsOff', 1)}`);
+  assert.equal(says([{ kind: 'host', name: 'h' }, { kind: 'program', name: 'git' }, { kind: 'python', value: './.venv' }], 'shell'), `${n('program', 1)}, ${n('host', 1)}, its own Python interpreter`);
+  assert.equal(says([{ kind: 'web', name: 'web_search', off: true }], 'web'), 'Search the web off here');
+  assert.equal(says([{ kind: 'web', name: 'web_search', off: true }, { kind: 'web', name: 'fetch_url', off: true }], 'web'), 'Off here');
+  assert.equal(says([{ kind: 'chats', name: 'read_chats' }], 'chats'), 'Read chats of other workspaces');
+  assert.equal(says([{ kind: 'mode', value: 'auto' }, { kind: 'sandbox', off: true }], 'settings'), 'Mode: Auto, Sandbox off here');
+});
+
 test('the search looks in name, path, sentence, question, chat and own things', async (t) => {
   const { matchRoom } = await view(t);
   const garden = room('garden', { root: '/Users/u/Projects/garden', chat: chat({ recap: 'Du hast über Beete gesprochen.', lastQuestion: 'Passt der Mangold?' }) });

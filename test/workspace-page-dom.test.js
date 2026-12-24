@@ -13,11 +13,11 @@ const { ROOT, OTHER, GLAB, GIT, sources, setup, text } = require('./helpers/work
 
 test('the list of workspaces offers the page of the open one (#1680)', async (t) => {
   const s = await setup(t);
-  assert.equal(Boolean(await s.openList()), false, 'no folder, no page');
+  assert.equal(Boolean(await s.openList()), true, 'without an open folder as well: it opens the chosen one first');
   s.document.getElementById('rooms-close').click();
   await s.openFolder();
   const entry = await s.openList();
-  assert.equal(entry.textContent, 'Workspace page');
+  assert.equal(entry.textContent, 'Change kit');
   entry.click();
   await s.settle();
   assert.equal(s.shown(), true, 'the dialog is open');

@@ -250,6 +250,14 @@ test('a folder that does not answer costs its own files only, a source that fail
   });
 });
 
+test('the kinds that are off in every workspace, from the base kit', async () => {
+  const { createWorkspaceOwnService } = require('../src/main/services/workspace-own-service');
+  const off = (prefs) => createWorkspaceOwnService({ uiPrefsStore: { readUIPrefs: prefs }, log: { warn() {} } }).offEverywhere();
+  assert.deepEqual(await off(async () => ({ shellExecutionEnabled: true, disabledTools: ['web_search'] })), []);
+  assert.deepEqual(await off(async () => ({ rulesWorkspaceEnabled: false, disabledTools: ['web_search', 'fetch_url'] })), ['rules', 'shell', 'web']);
+  assert.deepEqual(await off(async () => { throw new Error('unreadable'); }), []);
+});
+
 test('the folder history remembers when a folder was opened, and forgets it with the folder', async (t) => {
   const { folder, storage, userDataPath } = await setup(t);
   const a = await folder('a');

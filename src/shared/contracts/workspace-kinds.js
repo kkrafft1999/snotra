@@ -74,6 +74,16 @@ function isNamedTool(name) {
 }
 
 /**
+ * The built-in tools of a kind that have a name for people.
+ *
+ * @param {string} id  the id of a WORKSPACE_KINDS entry
+ * @returns {string[]}
+ */
+function namedToolsOf(id) {
+  return [...TOOL_SYMBOLS].filter(([, symbol]) => workspaceKindOf(symbol) === id).map(([name]) => name);
+}
+
+/**
  * The kind a furnishing kind belongs to, or null for a name that is none.
  *
  * @param {unknown} furnishingKind
@@ -83,4 +93,4 @@ function workspaceKindOf(furnishingKind) {
   return WORKSPACE_KINDS.find((kind) => kind.symbols.some((symbol) => symbol === furnishingKind))?.id ?? null;
 }
 
-module.exports = { WORKSPACE_KIND_COLUMNS, WORKSPACE_KINDS, furnishingKindOfTool, isNamedTool, workspaceKindOf };
+module.exports = { WORKSPACE_KIND_COLUMNS, WORKSPACE_KINDS, furnishingKindOfTool, isNamedTool, namedToolsOf, workspaceKindOf };

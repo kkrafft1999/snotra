@@ -258,7 +258,7 @@ export async function switchWorkspace(page, folder) {
  * caller to wait for.
  */
 export async function openWorkspacePage(page) {
-  const entry = '#rooms-preview [data-action="workspace-page"]';
+  const entry = '#rooms-preview [data-action="change"]';
   await openWorkspaceList(page);
   await poll(() => page.evaluate((selector) => Boolean(document.querySelector(selector)), entry),
     { what: 'the workspace page in the list of workspaces' });

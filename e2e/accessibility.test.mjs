@@ -238,7 +238,7 @@ test('the workspace and every settings section pass axe, light and dark; System 
   // The list of workspaces (#1680): the room with what it has of its own, then
   // a search without a hit.
   await openWorkspaceList(page);
-  await poll(() => page.evaluate(() => Boolean(document.querySelector('#rooms-preview .room-thing'))), { what: 'the list with its preview' });
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('#rooms-preview .room-kit__row--own'))), { what: 'the list with its preview' });
   await checkScreen(page, 'workspaces', findings, { context: '#modal-workspaces' });
   await page.fill('#rooms-search', 'zzz');
   await checkScreen(page, 'workspaces › no hit', findings, { context: '#modal-workspaces' });

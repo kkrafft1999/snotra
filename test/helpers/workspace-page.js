@@ -231,7 +231,7 @@ async function setup(t, {
     async openList() {
       document.getElementById('btn-workspace').click();
       await settle();
-      return document.querySelector('#rooms-preview [data-action="workspace-page"]');
+      return document.querySelector('#rooms-preview [data-action="change"]');
     },
   };
 }

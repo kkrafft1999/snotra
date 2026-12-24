@@ -84,6 +84,8 @@ const IDENTICAL_ON_PURPOSE = new Set([
   // What needs a look in a kind of the workspace page (#1681): a name, a
   // colon and its state.
   'workspaceKind.attention',
+  // A setting in the list of workspaces (#1680): "Mode: Auto".
+  'workspaceList.kit.setting',
   // The field that finds everything (#1682): a button's name and what it is
   // about, and a hit as it is read out. Placeholders, a colon and a full stop.
   'workspaceSearch.action.label',

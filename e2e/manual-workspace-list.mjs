@@ -41,7 +41,7 @@ async function session(count, work) {
   }
 }
 
-const settle = (page) => poll(() => page.evaluate(() => Boolean(document.querySelector('.room-shelf__rack'))), { what: 'what the workspace has of its own' });
+const settle = (page) => poll(() => page.evaluate(() => Boolean(document.querySelector('.room-kit'))), { what: 'what the workspace has of its own' });
 
 try {
   await session(0, async ({ page, shoot }) => {

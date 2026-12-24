@@ -18418,142 +18418,128 @@ select.modal-input {
   padding: 24px 32px 16px;
 }
 
-/* The sign stands on the floor; what only this room has stands on the boards
-   it holds. */
-.room-shelf {
-  position: relative;
+.room-preview__head {
   display: flex;
-  align-items: flex-end;
-  gap: 24px;
-  min-height: 200px;
-  margin: 0 -32px;
-  padding: 0 0 0 32px;
-  border-bottom: 1px solid var(--ds-grey-control-border);
+  align-items: center;
+  gap: 18px;
 }
 
-.room-shelf > .room-sign {
-  z-index: 1;
-}
-
-.room-shelf__rack {
+.room-preview__title {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-.room-shelf__none {
-  margin: 0;
-  padding: 0 24px 16px 0;
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-font-size-base);
-  line-height: 20px;
+  /* Clear of the dialog's cross. */
+  padding-right: 20px;
 }
 
 .room-preview__label {
-  margin: 22px 0 2px;
+  margin: 18px 0 2px;
   color: var(--ds-text-secondary);
   font-size: var(--ds-font-size-md);
   font-weight: 400;
   line-height: 18px;
 }
 
-.room-shelf .room-preview__label {
-  margin: 0 0 4px;
+/* What the room is furnished with: every kind, blue where this one differs. */
+.room-kit {
+  margin-top: 20px;
 }
 
-.room-things {
+.room-kit__heading {
+  margin: 0;
+  font-size: var(--ds-font-size-base);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.room-kit__legend {
+  margin: 0 0 8px;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-md);
+  line-height: 18px;
+}
+
+.room-kit__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 20px;
+}
+
+/* The settings stand under the shorter first column, level with the last row of the second. */
+.room-kit__column--demand {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.room-kit__column--settings {
+  grid-column: 1;
+  align-self: end;
+}
+
+.room-kit__when {
+  margin: 0 0 4px;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-sm);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.room-kit__rows {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.room-thing {
-  position: relative;
+.room-kit__row {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  height: 44px;
-  padding-right: 20px;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 4px 0;
+  border-top: 1px solid var(--ds-grey-divider);
+  box-sizing: border-box;
 }
 
-/* A board reaches behind the sign, as if it held them. */
-.room-thing::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0 -104px;
-  border-bottom: 1px solid var(--ds-grey-control-border);
+.room-kit__row > .ws-symbol {
+  flex: none;
 }
 
-.room-shelf .room-thing:last-child::after,
-.room-things--rest .room-thing::after {
-  display: none;
+.room-kit__row:not(.room-kit__row--own) > .ws-symbol,
+.room-kit__row--off > .ws-symbol {
+  opacity: 0.45;
 }
 
-.room-thing > .ws-symbol {
-  position: relative;
-  z-index: 1;
-  /* Drawn standing on a line a tenth above its lower edge. */
-  margin-bottom: -3px;
-}
-
-.room-thing__words {
+.room-kit__words {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
-  padding-bottom: 5px;
 }
 
-.room-thing__name,
-.room-thing__what {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.room-thing__name {
+.room-kit__name {
+  color: var(--ds-text-secondary);
   font-size: var(--ds-font-size-base);
-  font-weight: 500;
   line-height: 18px;
 }
 
-.room-thing__what {
+.room-kit__state {
   color: var(--ds-text-secondary);
   font-size: var(--ds-font-size-sm);
   line-height: 16px;
+  overflow-wrap: anywhere;
 }
 
-.room-thing--off .room-thing__name {
-  color: var(--ds-text-secondary);
-  text-decoration: line-through;
+.room-kit__row--own .room-kit__name {
+  color: var(--ds-text-primary);
+  font-weight: 500;
 }
 
-.room-things--short .room-thing,
-.room-things--rest .room-thing {
-  height: 22px;
-}
-
-:is(.room-things--short, .room-things--rest) .room-thing > .ws-symbol {
-  margin-bottom: -1px;
-}
-
-:is(.room-things--short, .room-things--rest) .room-thing__words {
-  flex-direction: row;
-  gap: 8px;
-  padding-bottom: 2px;
-}
-
-:is(.room-things--short, .room-things--rest) .room-thing__name {
-  flex: 1 1 auto;
-  font-size: var(--ds-font-size-md);
-}
-
-:is(.room-things--short, .room-things--rest) .room-thing__what {
-  flex: 0 1 auto;
-  line-height: 18px;
+.room-kit__row--own .room-kit__state {
+  color: var(--ds-blue-strong);
+  font-weight: 500;
 }
 
 .room-preview__name {
-  margin: 18px 0 0;
+  margin: 0;
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.022em;
@@ -18674,37 +18660,24 @@ select.modal-input {
     padding: 20px 20px 12px;
   }
 
-  .room-shelf {
-    display: block;
-    min-height: 0;
-    margin: 0 -20px;
-    padding: 0 0 0 20px;
+  .room-preview__head {
+    gap: 14px;
   }
 
-  .room-shelf > .room-sign {
-    width: 88px;
+  .room-kit__columns {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
   }
 
-  .room-shelf > .room-sign svg {
-    width: 88px;
-    height: 88px;
+  .room-kit__column {
+    grid-row: auto;
+    grid-column: 1;
   }
 
-  .room-shelf > .room-sign .room-bubble {
-    width: 34px;
-    height: 34px;
-  }
-
-  .room-shelf__rack {
-    margin-top: 12px;
-  }
-
-  .room-thing::after {
-    left: -20px;
-  }
-
-  .room-shelf__none {
-    padding-bottom: 12px;
+  .room-preview__head > .room-sign,
+  .room-preview__head > .room-sign svg:not(.room-ring, .room-bubble) {
+    width: 64px;
+    height: 64px;
   }
 
   .room-preview__actions {

@@ -45,7 +45,8 @@ const { WORKSPACE_ROOM_STATES } = require('../../shared/contracts/workspace-list
  * @param {() => string|null} deps.getActiveWorkspaceRoot
  * @param {() => Iterable<string|null>} deps.runningChatIds
  * @param {() => Array<{ chatId?: unknown }>} deps.listPendingApprovals
- * @param {{ describe: (folders: Array<{ root: string, missing: boolean }>) => Promise<Record<string, unknown[]>> }} deps.own
+ * @param {{ describe: (folders: Array<{ root: string, missing: boolean }>) => Promise<Record<string, unknown[]>>,
+ *   offEverywhere: () => Promise<string[]> }} deps.own
  * @param {Pick<typeof import('path'), 'resolve'|'basename'>} deps.path
  */
 function createWorkspaceListService({
@@ -122,16 +123,17 @@ function createWorkspaceListService({
 
   /**
    * The part that takes longer, asked for once the list is on screen: what
-   * each folder has of its own, and the last questions still missing. The
-   * rooms come along, so that one answer is one state.
+   * each folder has of its own, what is off in every one, and the last
+   * questions still missing. The rooms come along, so that one answer is one state.
    */
   async function details() {
     const before = await list();
-    const [ownThings] = await Promise.all([
+    const [ownThings, offEverywhere] = await Promise.all([
       own.describe(before.rooms.map(({ root, missing }) => ({ root, missing }))),
+      own.offEverywhere(),
       chatHistory.fillLastQuestions(before.rooms.flatMap((room) => (room.pending && room.chat ? [room.chat.id] : []))),
     ]);
-    return { ...(await list()), own: ownThings };
+    return { ...(await list()), own: ownThings, offEverywhere };
   }
 
   /**

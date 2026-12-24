@@ -17,7 +17,7 @@ An open folder. Without one there is no workspace, and the menu entry is not sho
 
 ## Steps
 
-1. Click the folder's name at the top of the file tree and choose *Workspace page*.
+1. Click the folder's name at the top of the file tree, choose the workspace in the list and click *Change kit*.
 2. Read the top first. One line per thing that is set up but does not work — a program with more room that is no longer installed on this computer, an MCP server that could not be reached. *Open setting* goes to where it is fixed; [since 1.42] for something this workspace holds itself, *Show* opens its kind and goes to its row. When nothing is missing, the page says so.
    [since 1.42] When the folder brings a setup list, a line above them says when the workspace was set up from it, or how many of its requests are new — with *Show list…* or *Review…* to open it. See [Set up a workspace from its setup list](../setup-list/).
 3. [since 1.43] Read the view. Every kind of thing has its compartment, always at the same place. What is different in this workspace is marked: *Only here: …* in blue, *Off here: …* with a dashed edge. *12 as everywhere* counts the rest. See [What the view shows](#what-the-view-shows).
@@ -293,7 +293,7 @@ The [list of workspaces](../switch-workspace/) counts the same top lines for eve
 ## If it doesn't work
 
 - **Nothing is offered to put away.** Either fewer than 20 chats were counted in this workspace since 1.43, or everything that can be offered was used. See [What counts as not used](#what-counts-as-not-used).
-- **There is no *Workspace page* in the menu.** No folder is open. Open one first.
+- **There is no *Change kit* in the list.** The folder of the chosen workspace is missing. Choose another one, or *Find…* to say where it is now.
 - **A program shows *not installed* although it is there.** The allowance names the program by its file. If it was reinstalled somewhere else — another Homebrew prefix, a new version folder — allow it again with *Add program…* on this page, or under *Settings › All workspaces › Security* if it was allowed for every workspace.
 - **A row has no ⋯.** It is set for every workspace: a program, a host, a folder or a variable marked *As everywhere* is changed under *Settings › All workspaces › Security*, and a single rules file under *Settings › All workspaces › Knowledge › Rules*. A skill that cannot be read has nothing to switch.
 - **There is no *Add program…* or *Add host…*.** Commands do not run in a sandbox on this computer, or not yet: see [the sandbox](../../safety/sandbox/).
