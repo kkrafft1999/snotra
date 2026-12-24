@@ -10,6 +10,7 @@ import { describeCell, describeSettingsCell } from './workspace-kind-view.js';
 import { kindMarks, kindName, kindSub, toolName } from './workspace-kind-words.js';
 
 const {
+  KNOWLEDGE_REF_KINDS,
   CONFIG_SKILL_STATES,
   CONFIG_TOOL_GROUPS,
   ITEM_SCOPES,
@@ -96,6 +97,9 @@ const PLACES = Object.freeze({
   remote: { panel: 'remote' },
   models: { panel: 'models' },
 });
+
+/** The skills a user can open and change (#1691): those that do not come with the app. */
+const OWN_SKILL_SOURCES = new Set([SKILL_SOURCES.WORKSPACE_AGENTS, SKILL_SOURCES.USER_SNOTRA, SKILL_SOURCES.USER_AGENTS]);
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
@@ -353,6 +357,9 @@ function row({ id, symbol = null, icon = null, name, code = false, description =
     id, symbol, icon, name, code, description, scope, state: status, link: linkTo(place, name), menu, differs: differs ?? own,
   };
 }
+
+/** A row whose name opens its file in the preview (#1691); without a source there is no file to name. */
+const withFile = (file, options) => (file?.source ? { ...row(options), file } : row(options));
 
 /** What a workspace has a value of its own for: *Only here* once it is not the one every workspace starts with. */
 const ownScope = (differs) => (differs ? 'here' : 'everywhere');
@@ -996,7 +1003,9 @@ function skillRows(config) {
       let status = OFF();
       if (skill.state === CONFIG_SKILL_STATES.ON) status = ON();
       else if (skill.state === CONFIG_SKILL_STATES.INVALID) status = state('attention', t('workspacePage.state.invalid'));
-      return row({
+      // One that comes with the app is not the user's to change.
+      const own = OWN_SKILL_SOURCES.has(skill.source);
+      return withFile(own ? { kind: KNOWLEDGE_REF_KINDS.SKILL, source: skill.source, name: skill.name } : null, {
         id: `skill:${skill.name}`,
         symbol: 'skill',
         name: skill.name,
@@ -1050,7 +1059,7 @@ function ruleRows(knowledge) {
     }
     for (const file of files) {
       const on = levelOn && file.on !== false;
-      rows.push(row({
+      rows.push(withFile({ kind: KNOWLEDGE_REF_KINDS.RULE, source: file.source, name: file.name }, {
         id: `rule:${level.level}:${file.name}`,
         symbol: 'rules',
         name: file.name,
@@ -1099,7 +1108,7 @@ function agentsRows(knowledge) {
       menu,
     })];
   }
-  return files.map((file) => row({
+  return files.map((file) => withFile({ kind: KNOWLEDGE_REF_KINDS.AGENTS, source: file.source, name: '' }, {
     id: `agents:${file.source}`,
     symbol: 'agents',
     name: file.inFolder ? 'AGENTS.md' : file.path,
@@ -1133,6 +1142,8 @@ function memoryRows(memory) {
         menu: here ? switchMenuOf(WORKSPACE_SETTING_KEYS.MEMORY, view) : null,
         ...(here && on && entries === 0 ? { differs: false } : {}),
       }),
+      shortName: t(here ? 'workspacePage.memory.here.short' : 'workspacePage.memory.everywhere.short'),
+      file: { kind: KNOWLEDGE_REF_KINDS.MEMORY, source: scope.scope, name: '' },
       count: entries,
     };
   });

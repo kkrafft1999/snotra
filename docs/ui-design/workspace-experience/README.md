@@ -6,7 +6,7 @@
 MCP server in one control (#1685) and tidying up (#1686) are described under
 *Issues*, each with what became different from the mockup. The bar of signs
 (#1689), which was drawn and had been forgotten in the steps, and the kit in the left
-panel (#1690) followed on the same day. What was drawn and is not built stands under *Drawn, not built*.
+panel (#1690) followed on the same day, and knowledge in the preview (#1691). What was drawn and is not built stands under *Drawn, not built*.
 
 This is the record to continue from. It keeps apart what the owner decided, what
 follows from those decisions, and what is only a recommendation.
@@ -278,6 +278,17 @@ In this order; each can be released by itself.
    sidebar hidden the field keeps its small dialog. The height is remembered, but the app
    starts with the files. Where the window is too low for both, there is one or the
    other. A name comes before its state: what is missing or set stands on a second line.
+
+11. [#1691](https://github.com/kkrafft1999/snotra/issues/1691) **The kinds in their
+   columns, and knowledge in the preview.** **Built** after a picture with two variants;
+   the owner chose the list of entries over the bare Markdown file on 2026-12-24. In the
+   panel the kinds stand under *Knowledge* and *Tools & data* as in the dialog, the
+   settings below a line. Under *Memory* its sources are *This folder* and *Everywhere*,
+   with their number of facts; a click opens one in the preview, to change, add and delete
+   entries, with a switch to Markdown. Rules, instructions and own skills open there as
+   Markdown. *Settled while building*: the arrow to the settings is gone from these rows
+   in the panel, the memory carries the way there itself; deleting asks nothing and can be
+   taken back; the dialog closes when a name in it is clicked.
 
 1 comes before 2, 3 before 4, 4 before 5 and 8. 6 and 7 depend on nothing.
 

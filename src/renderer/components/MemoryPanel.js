@@ -20,6 +20,7 @@
 
 import contracts from '../generated/contracts.js';
 import { getLocale, t, tMessage, tPlural, onLocaleChange } from '../i18n.js';
+import { formatIsoDay } from '../utils/helpers.js';
 import { bindInstantSwitch } from './InstantSetting.js';
 import { scopeHintElement, switchHintScope } from '../utils/workspace-scope-hints.js';
 
@@ -27,12 +28,6 @@ const { MEMORY_SCOPES, MEMORY_ORIGINS, MAX_MEMORY_CHARS } = contracts;
 
 const TRASH_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
-
-/** `2026-09-21` in the app language's date form; anything else stays as it is in the file. */
-function formatDate(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
-  return match ? t('format.date', { year: match[1], month: match[2], day: match[3] }) : value || '';
-}
 
 function formatChars(count) {
   return new Intl.NumberFormat(getLocale()).format(count);
@@ -78,7 +73,7 @@ export function initMemoryPanel({ api, hints = null }) {
 
     const date = document.createElement('span');
     date.className = 'memory-item__date';
-    date.textContent = formatDate(entry.date);
+    date.textContent = formatIsoDay(entry.date);
     item.appendChild(date);
 
     const text = document.createElement('span');

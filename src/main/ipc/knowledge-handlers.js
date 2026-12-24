@@ -29,12 +29,15 @@ const {
   PROJECT_INSTRUCTION_SOURCES,
   PROJECT_INSTRUCTION_SOURCE_PATHS,
 } = require('../../shared/contracts/project-instructions');
-const { MEMORY_SCOPES, MEMORY_SCOPE_SHORT_PATHS } = require('../../shared/contracts/memory');
+const { MEMORY_SCOPES, MEMORY_SCOPE_SHORT_PATHS, isMemoryScope } = require('../../shared/contracts/memory');
+const { SKILL_SOURCES } = require('../../shared/contracts/skills');
+const { KNOWLEDGE_REF_KINDS } = require('../../shared/contracts/knowledge-ref');
 const { newRuleFileText } = require('../../shared/contracts/knowledge-write');
 const { findCovertSignals } = require('../../application/chat/injection-detector');
 const { planRules, applyKnowledgeBudget, ON_DEMAND_REASONS } = require('../../application/chat/rules-prompt');
 const { reviewKnowledge } = require('../../application/chat/knowledge-review');
 const { resolveHistoryCharLimit } = require('../../application/chat/chat-history-trim');
+const { createKnowledgeFileAccess } = require('../services/knowledge-file-access');
 const { createKnowledgeHintActions, HintActionError } = require('../services/knowledge-hint-actions');
 
 /** What a hint's button asks main to do (#1279); *Distil…* (#1316) joins them later. */
@@ -60,6 +63,7 @@ const kindsOf = (signals) => (signals ? [...new Set(signals.map((signal) => sign
  * @param {Record<string, string>} deps.REQ
  * @param {any} deps.knowledge  from create-knowledge.js
  * @param {any} deps.memory
+ * @param {any} [deps.skills]  the skills service, for the user's own `SKILL.md` files
  * @param {any} deps.uiPrefsStore
  * @param {() => string|null} deps.getActiveWorkspaceRoot
  * @param {Pick<import('electron').Shell, 'openPath'>|null} [deps.shell]
@@ -68,8 +72,9 @@ const kindsOf = (signals) => (signals ? [...new Set(signals.map((signal) => sign
  * @param {string} deps.homeDir
  * @param {() => Date} [deps.now]  the review's clock, for "noted a while ago"
  */
-function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsStore, getActiveWorkspaceRoot, shell = null, fs, path, homeDir, now = () => new Date() }) {
+function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsStore, getActiveWorkspaceRoot, skills = null, shell = null, fs, path, homeDir, now = () => new Date() }) {
   const { rules, projectInstructions, journal } = knowledge;
+  const fileAccess = createKnowledgeFileAccess({ fs, path });
   const hintActions = createKnowledgeHintActions({ fs, path, homeDir, rules, memory, knowledgeWriter: knowledge.knowledgeWriter, journal });
 
   async function buildState() {
@@ -187,23 +192,48 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
 
   /**
    * The file a request names, as the listing found it — never a path the
-   * renderer made up.
+   * renderer made up. One of the open folder must not lead out of it (`root`);
+   * `shown` is how the page writes its place.
    *
    * @param {{ kind?: unknown, source?: unknown, name?: unknown }} request
+   * @returns {Promise<{ file: string, root: string|null, shown: string, creatable?: boolean }|null>}
    */
-  async function fileOf({ kind, source, name }) {
+  async function targetOf({ kind, source, name }) {
     const workspaceRoot = getActiveWorkspaceRoot();
-    if (kind === 'rule') {
+    if (kind === KNOWLEDGE_REF_KINDS.MEMORY) {
+      if (!isMemoryScope(source)) return null;
+      const scope = /** @type {'workspace'|'user'} */ (source);
+      const file = memory?.paths({ workspaceRoot })[scope];
+      if (!file) return null;
+      return { file, root: scope === MEMORY_SCOPES.WORKSPACE ? workspaceRoot : null, shown: MEMORY_SCOPE_SHORT_PATHS[scope], creatable: true };
+    }
+    if (kind === KNOWLEDGE_REF_KINDS.RULE) {
       if (typeof source !== 'string' || !isValidRuleName(name)) return null;
       const dir = rules.dirOf?.({ workspaceRoot, source });
-      return dir ? path.join(dir, `${name}.md`) : null;
+      if (!dir) return null;
+      const shownDir = RULE_SOURCE_PATHS[/** @type {import('../../shared/contracts/rules').RuleSource} */ (source)];
+      return { file: path.join(dir, `${name}.md`), root: source === RULE_SOURCES.WORKSPACE ? workspaceRoot : null, shown: `${shownDir}/${name}.md` };
     }
-    if (kind === 'agents') {
+    if (kind === KNOWLEDGE_REF_KINDS.AGENTS) {
       const found = await projectInstructions.load({ workspaceRoot });
       if (!found.some((/** @type {any} */ file) => file.source === source)) return null;
       const shown = PROJECT_INSTRUCTION_SOURCE_PATHS[/** @type {string} */ (source)];
-      if (source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS) return workspaceRoot ? path.join(workspaceRoot, 'AGENTS.md') : null;
-      return typeof shown === 'string' && shown.startsWith('~/') ? path.join(homeDir, shown.slice(2)) : null;
+      if (source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS) {
+        return workspaceRoot ? { file: path.join(workspaceRoot, 'AGENTS.md'), root: workspaceRoot, shown: 'AGENTS.md' } : null;
+      }
+      return typeof shown === 'string' && shown.startsWith('~/') ? { file: path.join(homeDir, shown.slice(2)), root: null, shown } : null;
+    }
+    if (kind === KNOWLEDGE_REF_KINDS.SKILL) {
+      // A skill that comes with the app is part of it, not a file to change.
+      if (!skills || !name || source === SKILL_SOURCES.SYSTEM) return null;
+      const { skills: known } = await skills.listCatalog({ workspaceRoot });
+      const skill = known.find((/** @type {any} */ entry) => entry.source === source && entry.name === name);
+      if (!skill) return null;
+      return {
+        file: path.join(skill.path, 'SKILL.md'),
+        root: source === SKILL_SOURCES.WORKSPACE_AGENTS ? workspaceRoot : null,
+        shown: `${path.basename(skill.path)}/SKILL.md`,
+      };
     }
     return null;
   }
@@ -228,10 +258,28 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
   });
 
   ipcMain.handle(REQ.KNOWLEDGE_OPEN_FILE, async (_event, payload) => {
-    const file = await fileOf(payload || {});
-    if (!file || !shell) return createSettingsError(createMessage('settings.knowledge.error.open'));
-    const failure = await shell.openPath(file);
+    const target = await targetOf(payload || {});
+    if (!target || !shell) return createSettingsError(createMessage('settings.knowledge.error.open'));
+    const failure = await shell.openPath(target.file);
     return failure ? createSettingsError(failure) : { ok: true };
+  });
+
+  // The preview's way to the same files (#1691): read, and written back as the
+  // user's own edit. What lies in the home folder is reached by its source and
+  // name alone; the file tools' boundary stays the open folder.
+  ipcMain.handle(REQ.KNOWLEDGE_READ_FILE, async (_event, payload) => {
+    const target = await targetOf(payload || {});
+    if (!target) return { error: 'No such knowledge file.', reason: 'missing' };
+    return { ...(await fileAccess.read(target)), path: target.file, shown: target.shown };
+  });
+
+  ipcMain.handle(REQ.KNOWLEDGE_WRITE_FILE, async (_event, payload) => {
+    const target = await targetOf(payload?.file || {});
+    if (!target) return { error: 'No such knowledge file.', reason: 'missing' };
+    const written = await fileAccess.write(target, payload?.content, payload?.options || {});
+    // The next message shall have it, whether or not the folder watch was quicker.
+    if ('ok' in written && payload.file.kind === KNOWLEDGE_REF_KINDS.SKILL) skills.reload();
+    return written;
   });
 
   ipcMain.handle(REQ.KNOWLEDGE_NEW_RULE_FILE, async (_event, payload) => {

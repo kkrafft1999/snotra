@@ -289,6 +289,19 @@ test('the workspace and every settings section pass axe, light and dark; System 
     await page.click(`#kit-panel .kit-kind[data-kind="${kind}"] .kit-kind__open`);
     await checkScreen(page, `kit in the sidebar › ${kind}`, findings, KIT);
   }
+  // A memory in the preview (#1691): opened from its row, a new entry typed, then in the list.
+  const MEMORY = { context: '#file-preview' };
+  await page.click('#kit-panel .kit-kind[data-kind="memory"] .kit-kind__open');
+  await page.click('#kit-panel [data-row="memory:user"] .ws-row__file');
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('.memory-view__add'))), { what: 'the memory in the preview' });
+  await checkScreen(page, 'kit in the sidebar › memory on show', findings, KIT);
+  await checkScreen(page, 'memory in the preview › empty', findings, MEMORY);
+  await page.click('.memory-view__add');
+  await page.keyboard.type('Answer briefly.');
+  await checkScreen(page, 'memory in the preview › typing', findings, MEMORY);
+  await page.keyboard.press('Enter');
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('.memory-entry__text'))), { what: 'the entry in the list' });
+  await checkScreen(page, 'memory in the preview › entries', findings, MEMORY);
   await page.fill('#kit-panel .ws-find__input', 'internet');
   await checkScreen(page, 'kit in the sidebar › hits', findings, KIT);
   await page.focus('#kit-divider');

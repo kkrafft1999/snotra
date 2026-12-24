@@ -92,6 +92,11 @@ export function initFileTree(deps) {
     // *Find …* on a folder that has gone (#1585): told which one, before the
     // found folder opens. Without it such an entry can only be removed.
     onFolderFound = null,
+    // The preview and the knowledge files (#1691): the settings a view leads
+    // to, what is on show, and that the user changed one.
+    openSettings,
+    onPreviewShown,
+    onKnowledgeSaved,
   } = deps;
 
   const treeContainer = document.getElementById('tree-container');
@@ -103,6 +108,9 @@ export function initFileTree(deps) {
     confirmLeave,
     openFile: (path) => openFromPreview(path),
     getWorkspaceRoot: () => appStore.rootPath,
+    openSettings,
+    onShown: onPreviewShown,
+    onKnowledgeSaved,
     // The entries behind ‹ and › (#822), as a native menu.
     showHistoryMenu: typeof api.showPreviewHistoryMenu === 'function'
       ? (request) => api.showPreviewHistoryMenu(request)
@@ -1578,6 +1586,17 @@ export function initFileTree(deps) {
     return contentPane.openFromLink(path, { fragment });
   }
 
+  /**
+   * A memory, a rule, an `AGENTS.md` or a skill in the preview (#1691), named
+   * by what it is. No row of the tree stands for it, so none stays marked.
+   */
+  async function openKnowledgeFile(ref) {
+    revealContentPane?.();
+    const result = await contentPane.openKnowledge(ref);
+    if (result.ok) clearSelection();
+    return result;
+  }
+
   /** "Show changes" under a message of the chat: `{ relativePath, changes }`. */
   function showFileChanges({ relativePath, changes } = {}) {
     const path = markPathFor(appStore.rootPath, relativePath);
@@ -2097,6 +2116,12 @@ export function initFileTree(deps) {
 
     const openPath = contentPane.openPath();
     if (!openPath) return;
+    if (contentPane.shownKnowledge()) {
+      // A knowledge file has no row to go by (#1691), hidden files on or off:
+      // one of this folder is read again, one of the home folder is not reported.
+      if (!complete || reportedDirs.some((dir) => isInsideDir(openPath, dir))) await contentPane.refresh(openPath);
+      return;
+    }
     if (vanished && (openPath === vanished || isInsideDir(openPath, vanished))) {
       await contentPane.close('file-removed');
       return;
@@ -2444,6 +2469,9 @@ export function initFileTree(deps) {
     /** Opens the diff of a file the chat changed, from under a message (#348). */
     showFileChanges,
     openWorkspaceFile,
+    openKnowledgeFile,
+    /** The knowledge file on show, by its reference, or null (#1691). */
+    shownKnowledge: () => contentPane.shownKnowledge(),
     /** Hidden files on or off (#436); resolves once the tree is redrawn. */
     setShowHiddenFiles,
     toggleHiddenFiles,

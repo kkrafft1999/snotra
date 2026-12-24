@@ -34,7 +34,7 @@ Für Anweisungen, die in **jedem** Ordner gelten, leg eine `AGENTS.md` in `~/.sn
 - Änderungen wirken mit der nächsten Nachricht, ohne Neustart.
 - Jede Datei trägt bis zu 20.000 Zeichen bei; eine längere wird sichtbar gekürzt, nicht verworfen. Die Aufschlüsselung hinter der Token-Anzeige im Eingabefeld nennt, was jede Datei kostet — siehe [Eine Nachricht schreiben](../../chatting/write-a-message/#sehen-was-eine-anfrage-kostet).
 - Bevor eine Datei an den Anbieter geht, lässt Snotra sie weg, wenn sie einen deiner eigenen Schlüssel enthält, und maskiert Zugangsdaten wie Tokens oder `password = …`.
-- *Einstellungen › Alle Arbeitsräume › Wissen › AGENTS.md* listet die Dateien, die Snotra gefunden hat, mit ihrer Größe und *Öffnen*, das eine Datei in deinem Editor öffnet.
+- *Einstellungen › Alle Arbeitsräume › Wissen › AGENTS.md* listet die Dateien, die Snotra gefunden hat, mit ihrer Größe und *Öffnen*, das eine Datei in deinem Editor öffnet. [seit 1.43] In der [Ausstattung in der Seitenleiste](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) öffnet ein Klick auf eine Datei unter *Anweisungen* sie in der Vorschau, wo du sie bearbeiten kannst.
 
 ## Wenn Snotra etwas ergänzt
 

@@ -225,3 +225,43 @@ test('another folder, a changed permission and another language are followed', a
   setLocale('en', { force: true });
   assert.notEqual(ROOT, OTHER);
 });
+
+test('the kinds stand in the columns of the dialog, the settings apart; the arrows cross them (#1691)', async (t) => {
+  const s = await mount(t);
+  await s.click(s.byId('btn-kit-toggle'));
+  const columns = [...s.document.querySelectorAll('#kit-panel .kit-column')];
+  assert.deepEqual(columns.map((node) => [node.querySelector('h3')?.textContent ?? null, [...node.querySelectorAll('.kit-kind')].map((kind) => kind.dataset.kind)]), [
+    ['Knowledge', ['memory', 'rules', 'skill', 'agents']],
+    ['Tools & data', ['files', 'shell', 'web', 'mcp', 'image', 'chats']],
+    [null, ['settings']],
+  ]);
+  const opener = (id) => s.kind(id).querySelector('.kit-kind__open');
+  opener('agents').focus();
+  await s.press(opener('agents'), 'ArrowDown');
+  assert.equal(s.active(opener('files')), true);
+});
+
+test('a source opens its file in the preview, and the one on show is marked (#1691)', async (t) => {
+  const opened = [];
+  let shown = '';
+  const s = await mount(t, { openFile: (file) => opened.push(file), shownFile: () => shown });
+  await s.click(s.byId('btn-kit-toggle'));
+  await s.click(s.kind('memory').querySelector('.kit-kind__open'));
+  const files = () => [...s.document.querySelectorAll('#kit-panel .ws-row__file')];
+  assert.deepEqual(files().map(text), ['This folder 2', 'Everywhere 0']);
+  files()[1].click();
+  assert.deepEqual(opened.pop(), { kind: 'memory', source: 'user', name: '' });
+  shown = 'memory:user:';
+  s.kitPanel.markShown();
+  assert.deepEqual(files().map((node) => node.getAttribute('aria-current')), [null, 'true']);
+  await s.kitPanel.refresh();
+  assert.deepEqual(files().map((node) => node.getAttribute('aria-current')), [null, 'true'], 'drawn anew, it keeps the mark');
+
+  await s.click(s.kind('rules').querySelector('.kit-kind__open'));
+  assert.deepEqual(files().map((node) => node.dataset.file), ['rule:workspace:frontend', 'rule:user-snotra:writing'], 'the switch of the folder is no file');
+  await s.click(s.kind('agents').querySelector('.kit-kind__open'));
+  files()[0].click();
+  assert.deepEqual(opened.pop(), { kind: 'agents', source: 'workspace-agents', name: '' });
+  await s.click(s.kind('skill').querySelector('.kit-kind__open'));
+  assert.deepEqual(files().map((node) => node.dataset.file), ['skill:workspace-agents:mr-review', 'skill:user-snotra:meeting-protocol']);
+});

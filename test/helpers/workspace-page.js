@@ -62,8 +62,8 @@ function sources(patch = {}) {
     permissions: { workspaceMode: 'smart' },
     knowledge: {
       rules: [
-        { level: 'workspace', enabled: true, available: true, files: [{ name: 'frontend', description: 'Frontend conventions', on: true }] },
-        { level: 'user', enabled: true, available: true, files: [{ name: 'writing', description: 'How I write', on: false }] },
+        { level: 'workspace', enabled: true, available: true, files: [{ source: 'workspace', name: 'frontend', description: 'Frontend conventions', on: true }] },
+        { level: 'user', enabled: true, available: true, files: [{ source: 'user-snotra', name: 'writing', description: 'How I write', on: false }] },
       ],
       agents: { enabled: true, files: [{ source: 'workspace-agents', path: 'AGENTS.md', inFolder: true }] },
     },
@@ -82,7 +82,7 @@ function sources(patch = {}) {
 
 async function setup(t, {
   data = sources(), locale = 'en', withPage = true, setScope = null, setSetting = null, setEnvironment = null,
-  extra = {}, allowanceDialog = null, openSetupList = null, withPanel = false, persist = undefined,
+  extra = {}, allowanceDialog = null, openSetupList = null, withPanel = false, persist = undefined, openFile = null, shownFile = undefined,
 } = {}) {
   const dom = setupRendererDom();
   let dialog = null;
@@ -176,6 +176,8 @@ async function setup(t, {
       openSettings: (request) => settings.push(request),
       allowanceDialog,
       openSetupList,
+      openFile,
+      shownFile,
     })
     : null;
   dialog = page ? initWorkspaceDialog({ page, getRoot: () => appStore.rootPath }) : null;

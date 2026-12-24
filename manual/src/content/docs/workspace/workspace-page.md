@@ -33,6 +33,7 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
 
 1. Click the arrow at the right end of the strip. The kit opens and the file tree moves down. Click a symbol instead to open the kit at that kind, or + to go straight to the field *What do you need here?*.
 2. Click a kind. Its rows unfold below it, with the same menus and the same questions as in the dialog; what you choose applies at once. Click it again to fold it up.
+   The kinds stand in two groups, *Knowledge* and *Tools & data*, with the settings below. Under *Memory*, *Rules*, *Skills* and *Instructions* the names are links: a click opens the file in the preview, where you can read and change it — a memory as a list of its entries, see [Let Snotra remember](../../customising/memory/#see-and-change-what-it-keeps). A skill that comes with Snotra can't be opened.
 3. Drag the grip below the kit to give it more or less room. Pushed all the way down, only the line *File tree* is left of the files, and the kit has the whole sidebar.
 4. Click the arrow at the top right to close the kit, or the arrow in the line *File tree* to get the tree back.
 

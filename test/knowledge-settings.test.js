@@ -6,6 +6,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs/promises');
 const os = require('os');
 const path = require('path');
+const { createHash } = require('crypto');
+const { createSkillsService } = require('../src/main/services/skills-service');
 const { createKnowledgeJournal } = require('../src/main/services/knowledge-journal');
 const { registerKnowledgeHandlers } = require('../src/main/ipc/knowledge-handlers');
 const { createRulesAdapter } = require('../src/main/adapters/rules-adapter');
@@ -60,7 +62,7 @@ function handlers(deps) {
   return (channel, payload) => registered.get(channel)({}, payload);
 }
 
-async function setup() {
+async function setup({ withSkills = false } = {}) {
   const { base, root, home } = await tmp();
   const fakeOs = { homedir: () => home };
   const rulesDir = path.join(root, '.agents', 'rules');
@@ -76,6 +78,10 @@ async function setup() {
     updateUIPrefs: async (update) => { prefs = await update({ ...prefs }); return prefs; },
   };
   const opened = [];
+  if (withSkills) {
+    await fs.mkdir(path.join(home, '.snotra', 'skills', 'minutes'), { recursive: true });
+    await fs.writeFile(path.join(home, '.snotra', 'skills', 'minutes', 'SKILL.md'), '---\nname: minutes\ndescription: Writes minutes.\n---\n\nWrite.\n');
+  }
   const knowledge = {
     rules: createRulesAdapter({ fs, path, os: fakeOs }),
     projectInstructions: createProjectInstructionsAdapter({ fs, path, os: fakeOs }),
@@ -84,6 +90,7 @@ async function setup() {
   const call = handlers({
     knowledge,
     memory: createMemoryAdapter({ fs, path, os: fakeOs }),
+    skills: withSkills ? createSkillsService({ fs, path, os: fakeOs }) : null,
     uiPrefsStore,
     getActiveWorkspaceRoot: () => root,
     shell: { openPath: async (file) => { opened.push(file); return ''; } },
@@ -217,4 +224,74 @@ test('Settings › All workspaces › Knowledge says where the open workspace se
   const agents = doc.getElementById('settings-knowledge-agents');
   assert.equal(agents.querySelector('.settings-scope-hint')?.textContent, 'Off here in customer-portal');
   assert.equal(agents.querySelector('.settings-empty-hint'), null, 'not "No AGENTS.md found": nothing was looked for');
+});
+
+test('the preview reads and writes knowledge files by what they are (#1691)', async (t) => {
+  const { root, home, call } = await setup({ withSkills: true });
+  const read = (file) => call(REQ.KNOWLEDGE_READ_FILE, file);
+  const write = (file, content, options) => call(REQ.KNOWLEDGE_WRITE_FILE, { file, content, options });
+  const sha = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
+  const mine = { kind: 'memory', source: 'user', name: '' };
+
+  await t.test('a memory that is not there yet is empty, and the first write makes it', async () => {
+    const empty = await read(mine);
+    assert.deepEqual([empty.content, empty.missing, empty.path, empty.shown], ['', true, path.join(home, '.snotra', 'memory.md'), '~/.snotra/memory.md']);
+    const written = await write(mine, '- One\n', { baseHash: sha('') });
+    assert.equal(written.ok, true);
+    assert.equal(written.size, 6);
+    assert.equal((await read(mine)).content, '- One\n');
+  });
+
+  await t.test('a file changed meanwhile is not written over, unless the user says so', async () => {
+    assert.deepEqual(await write(mine, '- Two\n', { baseHash: sha('') }), { conflict: 'changed' });
+    assert.equal((await write(mine, '- Two\n', { baseHash: '', force: true })).ok, true);
+    await fs.rm(path.join(home, '.snotra', 'memory.md'));
+    assert.deepEqual(await write(mine, '- Three\n', { baseHash: sha('- Two\n') }), { conflict: 'deleted' });
+  });
+
+  await t.test('two writes from one state: the second hears that the first was there', async () => {
+    const [first, second] = await Promise.all([write(mine, '- A\n', { baseHash: sha('') }), write(mine, '- B\n', { baseHash: sha('') })]);
+    assert.equal(first.ok, true);
+    assert.deepEqual(second, { conflict: 'changed' });
+  });
+
+  await t.test('rules, AGENTS.md and own skills, with the place as the page writes it', async () => {
+    const rule = await read({ kind: 'rule', source: 'workspace', name: 'deploy' });
+    assert.match(rule.content, /Not on Fridays/);
+    assert.match(rule.shown, /rules\/deploy\.md$/);
+    assert.equal((await read({ kind: 'agents', source: 'workspace-agents' })).shown, 'AGENTS.md');
+    const skill = { kind: 'skill', source: 'user-snotra', name: 'minutes' };
+    const before = await read(skill);
+    assert.equal(before.shown, 'minutes/SKILL.md');
+    assert.equal((await write(skill, `${before.content}More.\n`, { baseHash: sha(before.content) })).ok, true);
+    assert.match(await fs.readFile(path.join(home, '.snotra', 'skills', 'minutes', 'SKILL.md'), 'utf8'), /More/);
+  });
+
+  await t.test('nothing else can be named', async () => {
+    for (const file of [
+      { kind: 'memory', source: '../../etc', name: '' },
+      { kind: 'rule', source: 'workspace', name: '../../AGENTS' },
+      { kind: 'rule', source: 'nowhere', name: 'deploy' },
+      { kind: 'agents', source: 'user-agents' },
+      { kind: 'skill', source: 'user-snotra', name: '../../x' },
+      { kind: 'skill', source: 'system', name: 'snotra-capabilities' },
+      { kind: 'file', source: '/etc/passwd', name: '' },
+      null,
+    ]) {
+      assert.equal((await read(file)).reason, 'missing', JSON.stringify(file));
+      assert.equal((await write(file, 'x', { force: true })).reason, 'missing', JSON.stringify(file));
+    }
+  });
+
+  await t.test('a link out of the open folder is refused; bytes that are no text are kept', { skip: process.platform === 'win32' }, async () => {
+    const outside = path.join(home, 'secret.txt');
+    await fs.writeFile(outside, 'secret');
+    await fs.symlink(outside, path.join(root, '.agents', 'memory.md'));
+    const here = { kind: 'memory', source: 'workspace', name: '' };
+    assert.deepEqual([(await read(here)).reason, (await read(here)).content], ['refused', undefined]);
+    assert.equal((await write(here, 'x', { force: true })).reason, 'refused');
+    assert.equal(await fs.readFile(outside, 'utf8'), 'secret');
+    await fs.writeFile(path.join(home, '.snotra', 'memory.md'), Buffer.from([0x2d, 0x20, 0xff, 0x0a]));
+    assert.equal((await write(mine, '- x\n', { force: true })).reason, 'encoding');
+  });
 });

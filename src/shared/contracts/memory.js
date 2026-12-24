@@ -286,6 +286,18 @@ function entryTextOf(rawLine) {
 }
 
 /**
+ * Where the entry `wanted` stands: in `line`, or wherever it moved to; -1 without one.
+ *
+ * @param {string[]} lines
+ * @param {number} line
+ * @param {string} wanted
+ */
+function indexOfEntry(lines, line, wanted) {
+  if (line >= 0 && line < lines.length && entryTextOf(lines[line]) === wanted) return line;
+  return lines.findIndex((candidate) => entryTextOf(candidate) === wanted);
+}
+
+/**
  * Den Eintrag mit dem Text `text` entfernen, der zuletzt in Zeile `line`
  * stand. Die Nummer allein reicht nicht (#577): Zwischen Anzeige und Klick
  * kann eine Zeile davor verschwunden sein — ein zweiter Klick, eine Änderung
@@ -306,11 +318,45 @@ function removeMemoryEntryLine(currentText, line, text) {
     return unchanged;
   }
   const lines = currentText.split(/\r?\n/);
-  let index = line < lines.length && entryTextOf(lines[line]) === wanted ? line : -1;
-  if (index === -1) index = lines.findIndex((candidate) => entryTextOf(candidate) === wanted);
+  const index = indexOfEntry(lines, line, wanted);
   if (index === -1) return unchanged;
   lines.splice(index, 1);
   return { text: lines.join(lineEndingOf(currentText)), removed: true };
+}
+
+/**
+ * The entry with the text `text`, last seen in `line`, says `next` instead
+ * (#1691). Found the way `removeMemoryEntryLine` finds it; its date and its
+ * origin stay, and so does every other line.
+ *
+ * @param {unknown} currentText
+ * @param {unknown} line
+ * @param {unknown} text
+ * @param {unknown} next
+ * @returns {{ text: string, replaced: boolean }}
+ */
+function replaceMemoryEntryLine(currentText, line, text, next) {
+  const unchanged = { text: typeof currentText === 'string' ? currentText : '', replaced: false };
+  const wanted = typeof text === 'string' ? text.trim() : '';
+  const body = typeof next === 'string' ? next.replace(/\s+/g, ' ').trim() : '';
+  if (typeof currentText !== 'string' || !wanted || !body || typeof line !== 'number') return unchanged;
+  const lines = currentText.split(/\r?\n/);
+  const index = indexOfEntry(lines, line, wanted);
+  if (index === -1) return unchanged;
+  const at = lines[index].lastIndexOf(wanted);
+  lines[index] = `${lines[index].slice(0, at)}${body}`;
+  return { text: lines.join(lineEndingOf(currentText)), replaced: true };
+}
+
+/**
+ * Does the file say more than its headings and entries — prose, a table, the
+ * second line of an entry? A list of the entries would not show that.
+ *
+ * @param {unknown} text
+ */
+function holdsOtherMemoryText(text) {
+  if (typeof text !== 'string') return false;
+  return text.split(/\r?\n/).some((line) => line.trim() && !/^#{1,6}\s/.test(line) && entryTextOf(line) === null);
 }
 
 /**
@@ -347,5 +393,7 @@ module.exports = {
   parseMemoryEntries,
   appendMemoryEntry,
   removeMemoryEntryLine,
+  replaceMemoryEntryLine,
+  holdsOtherMemoryText,
   normalizeMemoryFiles,
 };

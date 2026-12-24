@@ -52,6 +52,15 @@ Both are ordinary Markdown files: you can read and edit them in any editor. The 
 
 ## See and change what it keeps
 
+[since 1.43] The quickest way is the [kit in the sidebar](../../workspace/workspace-page/#use-the-kit-in-the-sidebar). Click *Memory*, then *This folder* or *Everywhere*: the preview shows the entries.
+
+- **Change an entry:** click its text. `Enter` saves, `Esc` discards; a click anywhere else saves too. The date stays.
+- **Add one:** click *Add an entry* below the list.
+- **Delete one:** click the bin. *Undo* under the list brings it back, as long as nothing else was changed.
+- **See the file itself:** choose *Markdown* at the top right. *Edit* lets you change the whole text; *Entries* leads back to the list.
+
+While Snotra is working on an answer, the entries can only be read. If the file changed in the meantime, your change goes into what stands there now.
+
 *Settings › All workspaces › Knowledge* shows both levels with every entry, its date, and whether Snotra remembered it on its own.
 
 ![Settings › All workspaces › Knowledge › Facts: the switch "Snotra may remember things on its own", the project memory of the folder garden-planner in .agents/memory.md with three entries — one marked "remembered on its own", with the hint "Reads like a rule" under it — each with a bin, and the count of characters used.](screenshots/memory-settings.webp)

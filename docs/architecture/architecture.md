@@ -2383,6 +2383,21 @@ in `renderer/utils/kit-panel-view.js`. `kitPanelHeight` and `kitPanelFull` in th
 preferences bring back how it was left, but every start begins with it closed. The
 menu of a row is a popover there, because the sidebar clips what leaves it.
 
+**Knowledge files in the preview (#1691).** The name of a memory, a rule, an
+`AGENTS.md` or an own skill opens the file in the content pane. Half of them lie in the
+home folder, where neither the preview nor the file tools may write, and that boundary
+stays: `fs:readFile` and `fs:writeFile` are unchanged. The renderer names such a file by
+what it is — `{ kind, source, name }`, `shared/contracts/knowledge-ref.js` — and
+`ipc/knowledge-handlers.js` works out the path from its own listings, so there is nothing
+a path could be put into; a skill that comes with the app is not among them.
+`services/knowledge-file-access.js` reads and writes: a file of the open folder must stay
+inside it, links included, a text changed meanwhile answers with a conflict, and a memory
+that is not there yet counts as empty. The host (`file-views/host.js`) treats the item
+like any other, only through these two channels; the tree has no row for it, so the
+history finds the way back by the reference. Nothing watches `~/.snotra/`: the file on
+show is read again when a run ends. What the user changes here is their own edit and is
+not in the journal of the agent's changes.
+
 **What the model gets back of earlier turns (#1496).** Earlier turns go out as
 plain messages, never as replayed tool calls: arguments and results are not
 stored, and providers differ in how they take old tool messages. An answer's
@@ -2481,6 +2496,7 @@ type: a new view is one module and one line in the registry.
 | `renderer/file-views/markdown-comments.js` | CriticMarkup rendering, block ranges, a selection traced back to the source, the comment text ([#1388](https://github.com/kkrafft1999/snotra/issues/1388)) | `test/markdown-comments.test.js` |
 | `renderer/file-views/markdown-comment-ui.js` | The comment button, form, markers and popover in the Markdown preview ([#1388](https://github.com/kkrafft1999/snotra/issues/1388)) | `test/markdown-comment-dom.test.js`, `e2e/smoke.test.mjs` |
 | `renderer/file-views/markdown-document.js` | What needs no mounted view: front matter, paths relative to the file, link kinds, the inert fragment | `test/markdown-document.test.js` |
+| `renderer/file-views/memory-view.js` | A memory opened as such: its entries, changed, added and deleted one line at a time, with an "Entries \| Markdown" switch to the plain-text editor ([#1691](https://github.com/kkrafft1999/snotra/issues/1691)) | `test/memory-view-dom.test.js`, `e2e/knowledge-preview.test.mjs` |
 | `renderer/file-views/image-view.js` | `png`, `jpg`/`jpeg`, `gif`, `webp`, `svg`: fitted, zoom in the header, drag to pan, checkerboard, pixel dimensions, a reason instead of an empty column; SVG with a "Preview \| Source" switch ([#345](https://github.com/kkrafft1999/snotra/issues/345)) | `test/image-view-dom.test.js`, `e2e/smoke.test.mjs` |
 | `renderer/file-views/mode-switch.js` | The "Preview \| Source" control, shared by Markdown and SVG | both view tests |
 | `renderer/file-views/read-failures.js` | Why a file is not shown as text: main's reason codes of `fs:readFile` and their catalogue sentences, for the info card and the SVG source ([#641](https://github.com/kkrafft1999/snotra/issues/641)) | `test/file-view-host-dom.test.js`, `test/image-view-dom.test.js` |

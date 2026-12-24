@@ -169,6 +169,7 @@ const {
   effectiveKnowledgeSwitch,
 } = require('./workspace-settings');
 const { SIGN_OBJECTS, SIGN_SHAPES, FURNISHING_KINDS, workspaceSignOf, workspaceWithSign } = require('./workspace-signs');
+const { KNOWLEDGE_REF_KINDS, knowledgeRefKey } = require('./knowledge-ref');
 const { WORKSPACE_KIND_COLUMNS, WORKSPACE_KINDS, furnishingKindOfTool, isNamedTool, namedToolsOf, workspaceKindOf } = require('./workspace-kinds');
 const { WORKSPACE_ROOM_STATES } = require('./workspace-list');
 const { CHAT_USE_KINDS, chatUseKey, parseChatUseKey } = require('./chat-use');
@@ -391,6 +392,10 @@ const {
   MAX_MEMORY_ENTRY_CHARS,
   isMemoryScope,
   parseMemoryEntries,
+  appendMemoryEntry,
+  removeMemoryEntryLine,
+  replaceMemoryEntryLine,
+  holdsOtherMemoryText,
 } = require('./memory');
 const {
   PROGRAM_ALLOWANCE_LIMITS,
@@ -480,6 +485,8 @@ module.exports = {
   chatUseKey,
   parseChatUseKey,
   WORKSPACE_KINDS,
+  KNOWLEDGE_REF_KINDS,
+  knowledgeRefKey,
   furnishingKindOfTool,
   isNamedTool,
   namedToolsOf,
@@ -798,6 +805,10 @@ module.exports = {
   MAX_MEMORY_ENTRY_CHARS,
   isMemoryScope,
   parseMemoryEntries,
+  appendMemoryEntry,
+  removeMemoryEntryLine,
+  replaceMemoryEntryLine,
+  holdsOtherMemoryText,
   MAX_VOICE_RECORDING_MS,
   VOICE_STOP_WARNING_MS,
   VOICE_SAMPLE_RATE,

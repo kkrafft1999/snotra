@@ -251,7 +251,7 @@ function createApplication({
   });
   // Settings › Knowledge (#1278): rules files, AGENTS.md, the agent's last changes.
   registerKnowledgeHandlers({
-    ipcMain, REQ, knowledge: core.knowledge, memory: core.memory, uiPrefsStore, getActiveWorkspaceRoot, shell,
+    ipcMain, REQ, knowledge: core.knowledge, memory: core.memory, skills: core.skillsService, uiPrefsStore, getActiveWorkspaceRoot, shell,
     fs, path, homeDir: core.os.homedir(),
   });
   registerModelPriceHandlers({ ipcMain, modelPrices: core.modelPrices, REQ });

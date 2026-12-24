@@ -690,7 +690,16 @@ const workspacePage = createWorkspacePage({
     if (await workspaceWelcome.open()) workspaceDialog.close({ returnFocus: false });
   },
   signs: workspaceSigns,
+  // A memory, a rule or a skill in the preview (#1691); behind the dialog nobody would see it.
+  openFile: (file) => {
+    if (workspaceDialog.isOpen()) workspaceDialog.close({ returnFocus: false });
+    fileTree.openKnowledgeFile(file)
+      .catch((err) => console.warn('[preview] the knowledge file could not be shown:', err?.message ?? err));
+  },
+  shownFile: () => contracts.knowledgeRefKey(shownKnowledge),
 });
+/** The knowledge file the preview shows, by its reference, or null (#1691). */
+let shownKnowledge = null;
 const workspaceDialog = initWorkspaceDialog({
   page: workspacePage,
   getRoot: () => appStore.rootPath || null,
@@ -809,6 +818,13 @@ const fileTree = initFileTree({
   openChat: (chatId) => chatHistory.openChatSession(chatId),
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
   workspaceHeader,
+  openSettings: (request) => settingsModal.openSettingsModal(request),
+  onPreviewShown: (item) => {
+    shownKnowledge = item?.knowledge ?? null;
+    kitPanel.markShown();
+  },
+  // How many facts and which rules there are stands in the kit.
+  onKnowledgeSaved: refreshKitPanel,
   onInputChanged: syncChatInputHeight,
   // *Find …* on a missing folder (#1585): the found one opens as any other,
   // then the setup of the missing one is offered to it.

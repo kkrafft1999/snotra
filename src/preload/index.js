@@ -36,6 +36,11 @@ function invokeImport(channel, files, destDir) {
   return ipcRenderer.invoke(channel, sources, destDir);
 }
 
+/** A knowledge file as main knows it: what it is and its name, no path (#1278, #1691). */
+function knowledgeFileRef(file) {
+  return { kind: String(file?.kind || ''), source: String(file?.source || ''), name: String(file?.name || '') };
+}
+
 contextBridge.exposeInMainWorld('electronAPI', {
   openFolder: () => ipcRenderer.invoke(REQ.DIALOG_OPEN_FOLDER),
   // *Find …* on a workspace whose folder is gone (#1585): the folder it is in now.
@@ -200,8 +205,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     key: typeof change?.key === 'string' ? change.key : undefined,
     enabled: change?.enabled === true,
   }),
-  openKnowledgeFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_OPEN_FILE, {
-    kind: String(file?.kind || ''), source: String(file?.source || ''), name: String(file?.name || ''),
+  openKnowledgeFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_OPEN_FILE, knowledgeFileRef(file)),
+  // For the preview (#1691): what the file is, never where; the answers are those of readFile and writeFile.
+  readKnowledgeFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_READ_FILE, knowledgeFileRef(file)),
+  writeKnowledgeFile: (file, content, options) => ipcRenderer.invoke(REQ.KNOWLEDGE_WRITE_FILE, {
+    file: knowledgeFileRef(file),
+    content,
+    options: { baseHash: String(options?.baseHash || ''), force: options?.force === true },
   }),
   newRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_NEW_RULE_FILE, {
     level: String(file?.level || ''), name: String(file?.name || ''), description: String(file?.description || ''), always: file?.always === true,

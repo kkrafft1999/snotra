@@ -95,6 +95,12 @@ function pad2(n) {
  * im Main-Prozess (`main/services/file-info.js`) — beide Stellen zeigen
  * denselben Zeitpunkt, und dann sollen sie ihn auch gleich schreiben (#292).
  */
+/** `2026-09-21` in the app language's date form; anything else stays as it is in the file. */
+export function formatIsoDay(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  return match ? t('format.date', { year: match[1], month: match[2], day: match[3] }) : value || '';
+}
+
 export function formatTimestamp(value) {
   const date = value instanceof Date ? value : new Date(value);
   const ms = date.getTime();

@@ -20,6 +20,9 @@ const FAILURE_KEYS = Object.freeze({
   missing: 'fileView.edit.reason.missing',
 });
 
+/** Why a save failed, in words; `reason` is main's code. */
+export const failureReason = (reason) => t(FAILURE_KEYS[reason] ?? 'fileView.edit.reason.failed');
+
 const STATUS_KEYS = Object.freeze({
   [SAVE_STATES.PENDING]: 'fileView.edit.state.saving',
   [SAVE_STATES.SAVING]: 'fileView.edit.state.saving',
@@ -113,7 +116,7 @@ export function createEditControls({ onToggle, onPrimary, onSecondary }) {
     notice.hidden = false;
     notice.dataset.kind = saveStatus === SAVE_STATES.FAILED ? 'failed' : conflict;
     if (saveStatus === SAVE_STATES.FAILED) {
-      message.textContent = t('fileView.edit.failed', { reason: t(FAILURE_KEYS[reason] ?? 'fileView.edit.reason.failed') });
+      message.textContent = t('fileView.edit.failed', { reason: failureReason(reason) });
       primary.textContent = t('fileView.edit.retry');
       secondary.textContent = t('fileView.edit.discard');
     } else {

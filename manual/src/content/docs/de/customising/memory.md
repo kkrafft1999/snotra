@@ -52,6 +52,15 @@ Beide sind gewöhnliche Markdown-Dateien: Du kannst sie in jedem Editor lesen un
 
 ## Sehen und ändern, was es behält
 
+[seit 1.43] Am schnellsten geht es über die [Ausstattung in der Seitenleiste](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen). Klick auf *Gedächtnis* und dann auf *Dieser Ordner* oder *Überall*: Die Vorschau zeigt die Einträge.
+
+- **Einen Eintrag ändern:** Klick auf seinen Text. `Enter` speichert, `Esc` verwirft; auch ein Klick daneben speichert. Das Datum bleibt.
+- **Einen hinzufügen:** Klick unter der Liste auf *Eintrag hinzufügen*.
+- **Einen löschen:** Klick auf den Papierkorb. *Rückgängig* unter der Liste holt ihn zurück, solange nichts anderes geändert wurde.
+- **Die Datei selbst sehen:** Wähl oben rechts *Markdown*. Mit *Bearbeiten* änderst du den ganzen Text; *Einträge* führt zur Liste zurück.
+
+Während Snotra an einer Antwort arbeitet, lassen sich die Einträge nur lesen. Hat sich die Datei inzwischen geändert, kommt deine Änderung zu dem dazu, was jetzt dort steht.
+
 *Einstellungen › Alle Arbeitsräume › Wissen* zeigt beide Ebenen mit jedem Eintrag, seinem Datum und ob Snotra ihn sich selbst gemerkt hat.
 
 ![Einstellungen › Alle Arbeitsräume › Wissen › Fakten: der Schalter „Snotra darf sich von selbst etwas merken“, das Projektgedächtnis des Ordners gartenplaner in .agents/memory.md mit drei Einträgen — einer als „selbst gemerkt“ markiert —, jeder mit Papierkorb, und die Zahl der genutzten Zeichen.](screenshots/memory-settings.webp)

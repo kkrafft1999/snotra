@@ -51,6 +51,7 @@
 // passes `preventScroll`, and `reveal()` scrolls the page alone.
 
 import { APP_LOCALES, t, tMessage, tPlural } from '../i18n.js';
+import contracts from '../generated/contracts.js';
 import {
   ADD_ACTIONS,
   MENU_ACTIONS,
@@ -71,6 +72,8 @@ import { kindMarkNodes, kindPicture, renderKinds, symbolAs } from './WorkspaceKi
 import { createSignPicker } from './WorkspaceSignPicker.js';
 import { createWorkspaceFinder } from './WorkspaceFinder.js';
 import { createWorkspaceTidy } from './WorkspaceTidy.js';
+
+const { WORKSPACE_KIND_COLUMNS, knowledgeRefKey } = contracts;
 
 /** A read that answers within this shows no loading line at all. */
 const LOADING_DELAY_MS = 150;
@@ -237,10 +240,13 @@ function el(tag, className, text) {
  * @param {{ open: Function, close?: Function }|null} [deps.allowanceDialog]  the program dialog (#408), for *Add program…*
  * @param {ReturnType<import('../state/workspace-signs.js').createWorkspaceSigns>|null} [deps.signs]
  *   the signs of the workspaces (#1679); without them the head has a plain tile
+ * @param {((file: { kind: string, source: string, name: string }) => void)|null} [deps.openFile]
+ *   shows a knowledge file in the preview (#1691); without it a name is only a name
+ * @param {() => string} [deps.shownFile]  the `knowledgeRefKey` of the one on show there
  */
 export function createWorkspacePage({
   api, getRoot, getHomeDir = () => '', openSettings = () => {}, allowanceDialog = null, openSetupList = null, openWelcome = null,
-  signs = null,
+  signs = null, openFile = null, shownFile = () => '',
 }) {
   /**
    * Draws the page into `hostEl`. `headHost` takes the head — the folder's
@@ -1362,22 +1368,41 @@ export function createWorkspacePage({
 
     // ── The kinds in the sidebar (#1690) ────────────────────────────────
 
-    /** Every kind on a line of its own; the open one with its rows below it. */
+    /**
+     * Every kind on a line of its own, the open one with its rows below it, in
+     * the columns of the dialog one under the other (#1691); the settings
+     * stand apart, their one line is name enough.
+     */
     function renderPanelKinds() {
       const words = new Map((panel.kit() || []).map((kind) => [kind.id, kind]));
       if (!model.kinds.some((kind) => kind.id === openKind)) openKind = null;
-      const list = el('ul', 'kit-kinds');
-      list.setAttribute('aria-label', t('workspacePage.kinds.label'));
-      list.append(...model.kinds.map((kind) => renderPanelKind(kind, words.get(kind.id))));
-      list.addEventListener('keydown', (e) => {
+      const all = el('nav', 'kit-columns');
+      all.setAttribute('aria-label', t('workspacePage.kinds.label'));
+      for (const column of [WORKSPACE_KIND_COLUMNS.ALWAYS, WORKSPACE_KIND_COLUMNS.DEMAND, WORKSPACE_KIND_COLUMNS.SETTINGS]) {
+        const kinds = model.kinds.filter((kind) => kind.column === column);
+        if (kinds.length === 0) continue;
+        const section = el('section', 'kit-column');
+        section.dataset.column = column;
+        const list = el('ul', 'kit-kinds');
+        if (column !== WORKSPACE_KIND_COLUMNS.SETTINGS) {
+          const heading = el('h3', 'kit-column__title', t(`workspaceKind.column.${column}`));
+          heading.id = idOf(`ws-column-${column}`);
+          list.setAttribute('aria-labelledby', heading.id);
+          section.append(heading);
+        }
+        list.append(...kinds.map((kind) => renderPanelKind(kind, words.get(kind.id))));
+        section.append(list);
+        all.append(section);
+      }
+      all.addEventListener('keydown', (e) => {
         const from = e.target.closest?.('.kit-kind__open');
         const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
         if (!from || !step || e.altKey || e.metaKey || e.ctrlKey) return;
         e.preventDefault();
-        const all = [...list.querySelectorAll('.kit-kind__open')];
-        focusOn(all[all.indexOf(from) + step]);
+        const openers = [...all.querySelectorAll('.kit-kind__open')];
+        focusOn(openers[openers.indexOf(from) + step]);
       });
-      return list;
+      return all;
     }
 
     function renderPanelKind(kind, said) {
@@ -1694,6 +1719,24 @@ export function createWorkspacePage({
       if (focusHere && !unmounted) focusOn(byFocusKey(focusKey) || byFocusKey(`reach-tools:${entry.id}`), { scroll: false });
     }
 
+    /** A name that opens its file in the preview (#1691); the one on show is marked. */
+    function fileButton(entry, name) {
+      const button = el('button', 'ws-row__file');
+      button.type = 'button';
+      button.dataset.focusKey = `file:${entry.id}`;
+      button.dataset.file = knowledgeRefKey(entry.file);
+      if (button.dataset.file === shownFile()) button.setAttribute('aria-current', 'true');
+      button.append(name);
+      if (panel && Number.isInteger(entry.count)) {
+        // Heard, the description beside the button has it in words.
+        const count = el('span', 'ws-row__count', String(entry.count));
+        count.setAttribute('aria-hidden', 'true');
+        button.append(' ', count);
+      }
+      button.addEventListener('click', () => openFile(entry.file));
+      return button;
+    }
+
     function renderRow(entry, { symbol = false } = {}) {
       const item = el('li', 'ws-row');
       item.dataset.row = entry.id;
@@ -1707,10 +1750,12 @@ export function createWorkspacePage({
         item.append(lead);
       }
       const main = el('span', 'ws-row__main');
-      const name = el(entry.code ? 'code' : 'span', 'ws-row__name', entry.name);
+      // Under its kind's name in the sidebar, a source needs only what tells it from the others.
+      const name = el(entry.code ? 'code' : 'span', 'ws-row__name', (panel && entry.shortName) || entry.name);
       // The sidebar has no room for the second line; the tooltip has.
       name.title = panel && entry.description ? `${entry.name}\n${entry.descriptionTitle || entry.description}` : entry.name;
-      main.append(name);
+      if (entry.file && openFile) main.append(fileButton(entry, name));
+      else main.append(name);
       if (entry.description) {
         // A value — an environment variable's (#1560) — reads as code.
         const description = el(entry.descriptionCode ? 'code' : 'span', entry.descriptionCode ? 'ws-row__desc ws-row__desc--code' : 'ws-row__desc', entry.description);
@@ -1838,6 +1883,14 @@ export function createWorkspacePage({
       refresh: () => load(),
       /** The words beside the kinds changed (#1690); nothing is read again. */
       redraw: () => { if (model && !unmounted) render(); },
+      /** The preview shows another file (#1691): only the mark moves. */
+      markShown() {
+        const shown = shownFile();
+        for (const button of page.querySelectorAll('.ws-row__file')) {
+          if (button.dataset.file === shown) button.setAttribute('aria-current', 'true');
+          else button.removeAttribute('aria-current');
+        }
+      },
       applyLabels() {
         // Its words are of the language before.
         closeSignPicker();

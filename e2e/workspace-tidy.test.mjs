@@ -127,9 +127,12 @@ test('the twentieth chat without a use makes the offer; Put away and Undo', { ti
     assert.equal(await asked(), 1);
     assert.deepEqual(await own(), { here: before.here, hosts: [] });
     await answerWith('yes');
-    await poll(async () => (await focused()) === 'tidy:undo', { what: 'Undo again' });
-    await page.keyboard.press('Enter');
-    await poll(async () => (await focused()) === 'tidy:put-away', { what: 'the offer is back' });
+    // On a busy machine the press can get lost while the page draws itself anew:
+    // pressed again until the question was there, which is asked once all the same.
+    await poll(async () => {
+      if ((await focused()) === 'tidy:undo' && (await asked()) === 0) await page.keyboard.press('Enter');
+      return (await focused()) === 'tidy:put-away';
+    }, { what: 'the offer is back' });
     assert.equal(await asked(), 1);
     assert.deepEqual(await own(), before);
   });

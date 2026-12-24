@@ -353,6 +353,8 @@ export function initKitPanel({ api, page, getRoot, persist = () => {} }) {
 
   return {
     isOpen, open, close, find, showTree,
+    /** The preview shows another file (#1691): the mark on its row follows. */
+    markShown: () => instance?.markShown(),
     /** What the preferences hold; the panel itself starts closed. */
     restore({ kitPanelHeight, kitPanelFull } = {}) {
       wanted = Number.isFinite(kitPanelHeight) ? kitPanelHeight : null;

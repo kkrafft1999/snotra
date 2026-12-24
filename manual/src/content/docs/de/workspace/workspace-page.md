@@ -33,6 +33,7 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
 
 1. Klick auf den Pfeil am rechten Ende des Streifens. Die Ausstattung geht auf, und der Dateibaum rückt nach unten. Klick stattdessen auf ein Symbol, um sie an diesem Fach zu öffnen, oder auf +, um gleich in das Feld *Was brauchst du hier?* zu kommen.
 2. Klick auf ein Fach. Seine Zeilen klappen darunter auf, mit denselben Menüs und denselben Rückfragen wie im Dialog; was du wählst, gilt sofort. Ein weiterer Klick klappt es zu.
+   Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Unter *Gedächtnis*, *Regeln*, *Skills* und *Anweisungen* sind die Namen Links: Ein Klick öffnet die Datei in der Vorschau, wo du sie lesen und ändern kannst — ein Gedächtnis als Liste seiner Einträge, siehe [Snotra etwas merken lassen](../../customising/memory/#sehen-und-ändern-was-es-behält). Ein Skill, der zu Snotra gehört, lässt sich nicht öffnen.
 3. Zieh am Griff unter der Ausstattung, um ihr mehr oder weniger Platz zu geben. Ganz nach unten geschoben, bleibt von den Dateien nur die Zeile *Dateibaum*, und die Ausstattung hat die ganze Seitenleiste.
 4. Klick auf den Pfeil oben rechts, um die Ausstattung zu schließen, oder auf den Pfeil in der Zeile *Dateibaum*, um den Baum zurückzuholen.
 

@@ -185,6 +185,10 @@ const REQUEST_CHANNELS = Object.freeze({
   KNOWLEDGE_SET_RULE_SWITCH: 'knowledge:setRuleSwitch',
   /** Open a rules file or an AGENTS.md the page lists, in the system's editor (#1278). */
   KNOWLEDGE_OPEN_FILE: 'knowledge:openFile',
+  /** Read a memory, a rule, an AGENTS.md or an own skill for the preview, named by source and name (#1691). */
+  KNOWLEDGE_READ_FILE: 'knowledge:readFile',
+  /** Write the user's edit of such a file back, against the text it started from (#1691). */
+  KNOWLEDGE_WRITE_FILE: 'knowledge:writeFile',
   /** Create a rules file with its front matter filled in, and open it (#1278). */
   KNOWLEDGE_NEW_RULE_FILE: 'knowledge:newRuleFile',
   /** Undo one of the agent's changes to a knowledge file (#1278). */

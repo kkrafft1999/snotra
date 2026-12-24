@@ -73,8 +73,8 @@ test('canHandle sees name, lower-case extension, size and an open mime slot', as
     { ...fakeView('spy'), canHandle: (file) => { seen.push(file); return false; } },
   ]);
   registry.resolve({ path: '/ws/Guide.MD', name: 'Guide.MD', size: 42, modified: 7 });
-  assert.deepEqual(seen, [{ name: 'Guide.MD', ext: 'md', size: 42, mime: undefined }]);
-  assert.deepEqual(describeFile({ name: 'Makefile' }), { name: 'Makefile', ext: '', size: undefined, mime: undefined });
+  assert.deepEqual(seen, [{ name: 'Guide.MD', ext: 'md', size: 42, mime: undefined, knowledge: undefined }]);
+  assert.deepEqual(describeFile({ name: 'Makefile' }), { name: 'Makefile', ext: '', size: undefined, mime: undefined, knowledge: undefined });
 });
 
 test('the first view that can handle a file wins, in registry order', async () => {
