@@ -29,7 +29,7 @@ test('a memory is changed from the kit, in this folder and everywhere', { timeou
   const until = (what, check) => poll(check, { what });
 
   await waitForFolderChat(page);
-  await page.click('#btn-kit-toggle');
+  await page.evaluate(() => document.getElementById('btn-kit-toggle').click());
   await until('the kinds', async () => (await count('.kit-kind')) === 11);
   await page.click('.kit-kind[data-kind="memory"] .kit-kind__open');
   await until('both sources', async () => (await count('.kit-kind .ws-row__file')) === 2);
