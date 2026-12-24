@@ -210,6 +210,11 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
       const definition = typeof toolRegistry.getDefinition === 'function' ? toolRegistry.getDefinition(name) : null;
       return definition ? definition.requiresWorkspace !== false : true;
     },
+    // Whether the tool runs a command or Python, from its descriptor (#1686).
+    executionOf(name) {
+      const definition = typeof toolRegistry.getDefinition === 'function' ? toolRegistry.getDefinition(name) : null;
+      return typeof definition?.execution === 'string' ? definition.execution : null;
+    },
     // A stored switch-off never reaches the basic equipment (#195, #552).
     isSwitchedOff(name, disabledNames) {
       if (typeof toolRegistry.isSwitchedOff === 'function') return toolRegistry.isSwitchedOff(name, disabledNames);

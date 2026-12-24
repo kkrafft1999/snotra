@@ -125,6 +125,9 @@ const REQUEST_CHANNELS = Object.freeze({
    */
   WORKSPACES_LIST: 'workspaces:list',
   WORKSPACES_DETAILS: 'workspaces:details',
+  /** What a workspace's last chats had no use for, and what the user decided about it (#1686). */
+  WORKSPACES_UNUSED: 'workspaces:unused',
+  WORKSPACES_SETTLE_UNUSED: 'workspaces:settleUnused',
   SETTINGS_GET_TOOL_CATALOG: 'settings:getToolCatalog',
   /**
    * Websuche (Issue #63): Ob ein Schluessel des Suchdienstes hinterlegt ist,
@@ -257,6 +260,7 @@ const REQUEST_CHANNELS = Object.freeze({
   TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST: 'toolPermissions:removeGlobalHost',
   TOOL_PERMISSIONS_ADD_READ_FOLDER: 'toolPermissions:addReadFolder',
   TOOL_PERMISSIONS_REMOVE_READ_FOLDER: 'toolPermissions:removeReadFolder',
+  TOOL_PERMISSIONS_RESTORE_READ_FOLDERS: 'toolPermissions:restoreReadFolders',
   TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX: 'toolPermissions:setNewWorkspaceSandbox',
   TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX: 'toolPermissions:resetWorkspaceSandbox',
   TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE: 'toolPermissions:resetSandboxEverywhere',

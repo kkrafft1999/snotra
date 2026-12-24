@@ -144,6 +144,7 @@ const { buildApprovalRequest } = require('../permissions/approval-request');
 const { createBuiltinInjectionDetector } = require('./injection-detector');
 const { flagToolResult } = require('./injection-flagging');
 const { createTaskSlots } = require('./task-slots');
+const { createChatUseCounter, ownGrantsIn } = require('./chat-use-counter');
 
 /**
  * A delegated task's place in a round of several (#1476).
@@ -1110,6 +1111,7 @@ function findUnsupportedAttachment(messages, sendBundle) {
  * @property {string[]} [globalHosts]
  * @property {Record<string, Array<{ path: string, file?: true, write?: true }>>} [workspaceReadFolders]
  * @property {Array<{ path: string, file?: true, write?: true }>} [globalReadFolders]
+ * @property {Record<string, string[]>} [workspaceProgramPaths]  root → its own program allowances, by path (#1686)
  * @property {true} [unreadable]  the snapshot could not be read: every tool stays blocked
  */
 
@@ -1351,7 +1353,7 @@ function mergeSandboxGrants(session, chosen) {
  *
  * @typedef {{ type: 'update', sessionId: string|number, chatId: string, task: import('../../shared/contracts/delegated-task').DelegatedTask }
  *   | { type: 'end', sessionId: string|number, chatId: string, task: import('../../shared/contracts/delegated-task').DelegatedTask,
- *       content: string, cost: unknown, abandoned: boolean }} BackgroundTaskEvent
+ *       content: string, cost: unknown, use?: import('../../shared/contracts/chat-use').ChatUse|null, abandoned: boolean }} BackgroundTaskEvent
  */
 
 /**
@@ -1654,6 +1656,10 @@ function createChatEngine({
           ? snapshot.workspaceReadFolders
           : {},
         globalReadFolders: Array.isArray(snapshot?.globalReadFolders) ? snapshot.globalReadFolders : [],
+        // Which programs the workspace allows for itself, to count their use (#1686).
+        workspaceProgramPaths: snapshot?.workspaceProgramPaths && typeof snapshot.workspaceProgramPaths === 'object'
+          ? snapshot.workspaceProgramPaths
+          : {},
       };
     } catch {
       // Fehlerhafte Sicherheitsregeln blockieren Tools, statt Sperren zu
@@ -1740,6 +1746,10 @@ function createChatEngine({
    * an answer, a cancel or an error after paid rounds alike. One entry per
    * model, so the renderer can add it to the chat's sum as it is.
    *
+   * `use` rides along the same way (#1686): the names of what the turn used,
+   * its delegated tasks included. The conversation service books both and
+   * hands only the cost on.
+   *
    * `onTarget` hears which model the run goes to, once that is settled
    * (#1680): what is asked about the run afterwards goes to the same one,
    * whatever the chat was switched to meanwhile.
@@ -1750,15 +1760,19 @@ function createChatEngine({
   async function send(args) {
     /** @type {{ value: ReturnType<typeof mergeSessionCost> }} */
     const turnCost = { value: null };
-    const result = await runSend(args, turnCost);
-    if (!turnCost.value || !result || typeof result !== 'object') return result;
-    return { ...result, cost: turnCost.value };
+    const turnUse = createChatUseCounter();
+    const result = await runSend(args, turnCost, turnUse);
+    if (!result || typeof result !== 'object') return result;
+    const use = turnUse.result();
+    return { ...result, ...(turnCost.value ? { cost: turnCost.value } : {}), ...(use ? { use } : {}) };
   }
 
   /**
    * @param {{ sessionId: string|number, payload?: ChatSendPayload, onEvent?: ChatEventSink,
    *   onTarget?: (ranOn: RunTarget) => void }} args
    * @param {{ value: ReturnType<typeof mergeSessionCost> }} turnCost
+   * @param {ReturnType<typeof createChatUseCounter>} turnUse  what the turn used (#1686); a delegated
+   *   task counts into the one of the turn that started it
    * @param {{ parentSignal: AbortSignal, stopSignal: AbortSignal, title: string, presetId?: string|null,
    *   taskId?: string, number?: number, onAwait?: (waiting: boolean) => void } | null} [sub]
    *   set when this run is a delegated task (#264): it belongs to the run that
@@ -1767,7 +1781,7 @@ function createChatEngine({
    *   `taskId` and `number` go onto its approval cards, and `onAwait` hears
    *   when one of them waits for the user (#1476).
    */
-  async function runSend({ sessionId, payload, onEvent, onTarget }, turnCost, sub = null) {
+  async function runSend({ sessionId, payload, onEvent, onTarget }, turnCost, turnUse, sub = null) {
     const abortController = new AbortController();
     const abortSignal = abortController.signal;
     const chatId = sanitizeChatId(payload?.chatId);
@@ -2213,7 +2227,28 @@ function createChatEngine({
             })
           : buildNoWorkspaceSystemPrompt({ toolsPrompt, skillFiles: skillFilesWithoutFolder });
       }
+      /**
+       * What the workspace fetched for itself and this turn could use
+       * (#1686), as it stands at its start. What comes in the middle of the
+       * turn had no full chance and is counted from the next one on.
+       */
+      async function noteWhatIsAtHand() {
+        const toolNames = availableToolDefs.map((definition) => definition?.function?.name || '').filter(Boolean);
+        turnUse.begin({
+          scopes: scopedPrefs.workspaceScopes,
+          workspaceRoot,
+          toolNames,
+          deferredToolNames: typeof tools.listDeferredTools === 'function' ? tools.listDeferredTools(toolOptions || {}) : [],
+          skillNames: canLoadSkills ? activeSkills.map((skill) => skill.name) : [],
+          executions: toolNames.map((name) => tools.executionOf?.(name) || '').filter(Boolean),
+          readsFiles: workspaceOpen && toolNames.length > 0,
+          grants: ownGrantsIn(await readPolicySnapshot(chatId), workspaceRoot),
+        });
+        const active = new Set(activeSkills.map((skill) => skill.name));
+        turnUse.called(collectInvokedSkillNames(messages).filter((name) => active.has(name)));
+      }
       await setupCapabilities();
+      if (!sub) await noteWhatIsAtHand();
       // The session approvals stay bound to the skills the run started with.
       const skillSignature = skillRoots.map((entry) => entry.name).sort().join(',');
 
@@ -3083,6 +3118,7 @@ function createChatEngine({
           // Title and number travel with it (#1525): the next run of this chat
           // is told which tasks are still writing in its folder.
           backgroundTasks.set(taskId, { sessionId, chatId: taskChatId, life, title, number, workspaceRoot });
+          turnUse.leftTask();
         }
         const parentSignal = life ? life.signal : abortSignal;
         /** @type {Record<string, any>} */
@@ -3216,6 +3252,7 @@ function createChatEngine({
                 onEvent: onTaskEvent,
               },
               taskCost,
+              turnUse,
               {
                 parentSignal,
                 stopSignal: stop.signal,
@@ -3305,10 +3342,13 @@ function createChatEngine({
               backgroundTasks.delete(taskId);
             }
             const shown = normalizeDelegatedTask(task);
+            // With the last of the turn's tasks it is known what the turn did not use (#1686).
+            const use = turnUse.taskEnded();
             try {
               if (shown) {
                 onBackgroundTask?.({
-                  type: 'end', sessionId, chatId: taskChatId, task: shown, content: ended.content, cost: ended.cost, abandoned,
+                  type: 'end', sessionId, chatId: taskChatId, task: shown, content: ended.content, cost: ended.cost,
+                  use, abandoned,
                 });
               }
             } catch (error) {
@@ -4085,11 +4125,14 @@ function createChatEngine({
         // the call changes nothing, the click does. Switched off, it is
         // refused like any other tool below.
         if (toolName === PROPOSE_CONFIG_CHANGE_TOOL && !toolDisabled && configProposals) {
+          // Asking is a use of this tool, not of the one it asks for (#1686).
+          turnUse.ran({ toolName });
           return proposeConfigChange({ entry, callIndex, args, policy });
         }
         // A delegated task runs a second loop of this engine (#264); its
         // steps go through this function one by one, under the same policy.
         if (toolName === DELEGATE_TASK_TOOL && !toolDisabled && !sub) {
+          turnUse.ran({ toolName });
           return runDelegatedTask({ entry, callIndex, args, slot });
         }
         if (toolName === DELEGATE_TASK_TOOL && sub) {
@@ -4388,7 +4431,33 @@ function createChatEngine({
               journalBefore = null;
             }
           }
-          const firstRun = await executeWith(sessionSandboxGrants(scopeKey, policy));
+          // It runs from here on, so it counts (#1686) — also one that fails
+          // or that the user stops: it was wanted.
+          const noteRun = () => {
+            const kept = entry.sandboxDecision?.outcome === 'allowed' && entry.sandboxDecision.duration === 'workspace' ? entry.sandboxDecision : null;
+            turnUse.ran({
+              toolName,
+              args,
+              plan,
+              folders: keptReadFolders(policy).map((folder) => folder.path),
+              grants: ownGrantsIn(policy, workspaceRoot),
+              hosts: [
+                ...live.decisions
+                  .filter((/** @type {any} */ d) => d.outcome === 'allowed' && d.duration === 'workspace')
+                  .map((/** @type {any} */ d) => d.pattern || d.target),
+                ...(kept?.paths || []).filter((/** @type {any} */ grant) => grant.kind === 'network').map((/** @type {any} */ grant) => grant.path),
+              ],
+              program: kept?.program ? plan.sandbox?.allowanceCandidate?.path : undefined,
+            });
+          };
+          /** @type {Awaited<ReturnType<typeof executeWith>>} */
+          let firstRun;
+          try {
+            firstRun = await executeWith(sessionSandboxGrants(scopeKey, policy));
+          } catch (error) {
+            noteRun();
+            throw error;
+          }
           if (journalBefore && knowledgeJournal) {
             try {
               await knowledgeJournal.commit(journalBefore, { source: 'file-tool', workspaceRoot: workspaceRoot ?? null });
@@ -4417,7 +4486,10 @@ function createChatEngine({
             executeWith,
             live,
           });
-          if ('refusal' in reviewed) return reviewed.refusal;
+          if ('refusal' in reviewed) {
+            noteRun();
+            return reviewed.refusal;
+          }
           let execution = reviewed.execution;
           const liveDecisions = normalizeSandboxLive(live.decisions);
           if (liveDecisions) {
@@ -4442,6 +4514,7 @@ function createChatEngine({
             };
           }
 
+          if (!execution?.invalidated && !execution?.reclassify?.length) noteRun();
           if (execution?.invalidated) {
             return endRunDenied(entry, { reason: PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED, riskClasses, mode: policy.mode, targets: plan.targets }, PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED);
           }
@@ -4575,6 +4648,7 @@ function createChatEngine({
           cacheKey,
         });
         awaitingProvider = false;
+        if (!sub) turnUse.answered();
         requestUsage = mergeUsage(requestUsage, streamed.usage);
         if (streamed.cost) {
           turnCost.value = mergeSessionCost(turnCost.value, {

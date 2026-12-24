@@ -181,6 +181,22 @@ function createConversationService({ engine, history, describeError = (error) =>
   }
 
   /**
+   * Keeps the names of what a run used in the chat's entry (#1686). The turn
+   * stands without them: the workspace then only learns less about itself.
+   *
+   * @param {string} chatId
+   * @param {unknown} use
+   */
+  async function addTurnUse(chatId, use) {
+    if (!use || typeof chatId !== 'string' || !chatId || typeof history.addUse !== 'function') return;
+    try {
+      await history.addUse(chatId, /** @type {import('../../shared/contracts/chat-use').ChatUse} */ (use));
+    } catch (error) {
+      console.error('[conversation] what the turn used was not kept:', error);
+    }
+  }
+
+  /**
    * A stored chat's messages as the model is sent them: role, text and the
    * images, read back from where the history keeps them (#94) — the images
    * of earlier turns go along as they did when the renderer held them. An
@@ -382,6 +398,7 @@ function createConversationService({ engine, history, describeError = (error) =>
     const durationMs = Math.max(0, settledAt - turn.startedAt);
     await writing;
     const chatCost = await addTurnCost(chatId, result);
+    await addTurnUse(chatId, result?.use);
     if (!turn.abandoned) {
       const settled = settleTurn(asked, answer, result, { describeError, stopped: turn.stopped, durationMs, settledAt });
       const usage = result && typeof result === 'object' ? ('contextUsage' in result && result.contextUsage) || result.usage : null;
@@ -413,7 +430,9 @@ function createConversationService({ engine, history, describeError = (error) =>
       void after.finally(() => background.delete(after));
     }
     if (thrown) throw thrown;
-    return { ...result, durationMs, ...(chatCost === undefined ? {} : { chatCost }) };
+    // The names stay in main (#1686): no front end is told them.
+    const { use: _use, ...reply } = result;
+    return { ...reply, durationMs, ...(chatCost === undefined ? {} : { chatCost }) };
   }
 
   /**
@@ -624,7 +643,7 @@ function createConversationService({ engine, history, describeError = (error) =>
     if (typeof engine.stopBackgroundTasks === 'function') engine.stopBackgroundTasks(sessionId);
   }
 
-  return { runTurn, stop, stopChat, stopTask, abandon, nameChat, bookCost: addTurnCost, settled, patchTask, stopBackgroundTasks };
+  return { runTurn, stop, stopChat, stopTask, abandon, nameChat, bookCost: addTurnCost, bookUse: addTurnUse, settled, patchTask, stopBackgroundTasks };
 }
 
 module.exports = { createConversationService, titleSource };

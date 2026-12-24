@@ -1,9 +1,12 @@
 # Opening, entering and setting up a workspace: mockups and decisions
 
-**Status 2026-12-23: all questions are decided and checked against the code.
-Steps 1 to 7, the signs (#1679), the room list (#1680), the workspace page in one
-order (#1681), the field that finds everything (#1682), the new workspace on one
-screen (#1683), the card in the chat (#1684) and an MCP server in one control (#1685), are built; the rest is not. The issues are listed under *Issues*.**
+**Status 2026-12-24: all eight steps are built.** The signs (#1679), the room list
+(#1680), the workspace page in one order (#1681), the field that finds everything
+(#1682), the new workspace on one screen (#1683), the card in the chat (#1684), an
+MCP server in one control (#1685) and tidying up (#1686) are described under
+*Issues*, each with what became different from the mockup. What was drawn and is
+not built stands under *Drawn, not built*.
+
 This is the record to continue from. It keeps apart what the owner decided, what
 follows from those decisions, and what is only a recommendation.
 
@@ -126,8 +129,8 @@ and what follows.
 | **The card "hier aus"** | It cannot come by itself: a tool that is off here is not offered to the model (`disabledNames` in `getTools`), so it is never called; `TOOL_OFF_HERE_MESSAGE` only covers a tool switched off during a run. But the model is told to call `get_configuration` before it says that something is not possible, and that lists what is off here. `propose_config_change` then refuses it | The card comes from `propose_config_change`, for what is off here too, and changes the workspace on the user's click. This follows from decision 8 and softens one sentence of the concept (§9, *Off here is a block*): the model may ask, only the user lifts it. An execution tool, a host, a program or a folder keeps the system's confirmation. **Built (#1684)** |
 | **Nur lesen for an MCP server** | A workspace can already leave out single MCP tools by name (`workspaceScopes`, kind `tools`). The server's `readOnlyHint` is ignored on purpose (`mcpRiskClassesFor`) | Store the choice per server, not a list of names, so that tools added later are covered. Our own rule on the tool's name decides; what it does not recognise counts as writing. It only takes away, and every call still asks as today. **Built (#1685)** |
 | **One search over all kinds** | `describeWorkspacePage` already builds a row with name and description for everything on the page, in the renderer | The index is built from these rows, no new source. Everyday words live next to the texts in `src/shared/i18n/messages`; a skill brings its own description. **Built (#1682)** |
-| **Not used lately** | Chats keep their tool calls in their own file, the index does not | A list of used tools, servers and skills per chat in the index. It counts from that release on, so the offer to tidy up appears only after enough new chats |
-| **Dates ("seit 3. November")** | Scopes are plain lists of names; only permission rules carry `createdAt` | Leave the date out |
+| **Not used lately** | Chats keep their tool calls in their own file, the index does not | A list of used tools, servers and skills per chat in the index. It counts from that release on, so the offer to tidy up appears only after enough new chats. **Built (#1686)**, with allowed programs, hosts and folders where a use can be known |
+| **Dates ("seit 3. November")** | Scopes are plain lists of names; only permission rules carry `createdAt` | Leave the date out. **Done (#1686):** no date is stored for it or shown |
 | **New workspace, setup list, *Einrichten wie …*** | Rules for suggestions exist (`workspace-suggestions.js`: skills for Word, Excel, PowerPoint and PDF, GitLab, a folder named in `AGENTS.md`, a shared library). The dialogs share the style of a row (`setup-list-row`), each builds its own | One row for all three. The new workspace keeps the rules and gets the field. **Built (#1683)** |
 | **Parts of today's page the mockup does not draw** | Gaps, scope, state and a menu per row; variables, Python, hosts, permission rules, reading other chats | *What is missing* stays on top. Scope and menu go into the opened kind. Programs, Python, variables and hosts belong to *Befehle*, folders outside to *Dateien*, reading other workspaces' chats to *Frühere Chats*, permission rules to the row of settings |
 | **A sign per workspace** | Nothing stores one | Given by rule and unique as a pair, to be changed by hand; it moves with the workspace. **Built (#1679)** as a preference of its own, `workspaceSigns`, and not in the workspace's settings as first noted here: an entry in `workspaceScopes` means "something differs here", so a sign in it would have kept the welcome of a new workspace from showing and turned up in *Set up like …* and in the summary of a move |
@@ -165,7 +168,7 @@ In this order; each can be released by itself.
    few things are named while many are counted, so a full room still says something
    in each compartment. A list of more than nine rows is divided into *Hier anders*,
    *An, wie überall* and *Aus*. Not built, because they belong to later steps: the
-   search field, *seit …* and what was not used lately.
+   search field (#1682), what was not used lately (#1686) and *seit …*.
 4. [#1682](https://github.com/kkrafft1999/snotra/issues/1682) **Dazuholen (⌘J):** one
    search over all kinds, on the page and in the window. **Built.** The index and
    the ranking are in `src/renderer/utils/workspace-search.js`, without the DOM; the
@@ -216,9 +219,35 @@ In this order; each can be released by itself.
    call, with what it does in numbers. A server that is off everywhere has no control,
    since there is nothing to go down from.
 8. [#1686](https://github.com/kkrafft1999/snotra/issues/1686) **Tidy up:** what was
-   not used lately.
+   not used lately. **Built.** *What is different here* is one line that unfolds in
+   place to at most eight (`src/renderer/utils/workspace-tidy-view.js`), on the page
+   and under the empty field; the offer below it is
+   `src/renderer/components/WorkspaceTidy.js`. **The rule**
+   (`src/shared/contracts/chat-use.js`): a thing is offered when it was at hand in
+   every one of the last 20 counted chats of the workspace and none of them used it.
+   Something added recently is missing from the older of those chats, so it needs 20
+   chats of its own; that takes no date. A chat from before the counting is skipped,
+   but what it uses from then on counts. *Never offered*, because a use cannot be
+   counted reliably: facts, rules, `AGENTS.md`, the mode, the model and variables
+   (they act without a call), and hosts and folders as soon as a command or Python ran
+   in one of the 20 chats (what it reached is not known for certain). Nor what could
+   not come back as it was: a program with a credential, one that is not installed.
+   Nor what is on everywhere, or lies in the folder itself. Different from the mockup:
+   each thing has a tick, so one can stay without the others; *Keep* ends the offer
+   for 20 more chats; the lines lead to their kind instead of switching something;
+   there is no *seit …*.
 
 1 comes before 2, 3 before 4, 4 before 5 and 8. 6 and 7 depend on nothing.
+
+## Drawn, not built
+
+- *The door of the Flur, once*, when moving into a new workspace: recommended, never
+  decided.
+- *Snotra fragen* under a search without a hit; it leads to the complete view.
+- The dates (*seit 3. November*): nothing stores one.
+- The excerpt of the last answer in the room list, and its row *Wie überall*.
+- Entering a room as a page of its own; the folder opens as it did.
+- The look *Postkarten* and colour by kind, dropped by decision 7.
 
 ## Known weak points
 

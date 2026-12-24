@@ -494,3 +494,21 @@ test('a card that reads and writes outside keeps nothing: one card, one access',
   assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, {});
   assert.equal((await pending).response, 'allow-once');
 });
+
+test('Undo brings back a folder that was just taken away, after the same question; a folder of its own making it refuses (#1686)', posixOnlyHandlers, async (t) => {
+  const { call, toolPolicyStore, dialogCalls } = await setup(t, { pickedFolder: '/Users/u/Projects/reference' });
+  const sender = makeSender();
+  const scope = { scope: 'workspace', root: OPEN };
+  const restore = (paths) => call(REQ.TOOL_PERMISSIONS_RESTORE_READ_FOLDERS, sender, { root: OPEN, paths });
+  await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, sender, scope);
+  const asked = dialogCalls.length;
+  assert.equal((await restore(['/Users/u/Projects/reference'])).ok, false, 'still there: nothing to bring back');
+  await call(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, sender, '/Users/u/Projects/reference', scope);
+  assert.equal((await restore(['/Users/u/Projects/other'])).ok, false);
+  assert.equal(dialogCalls.length, asked);
+  const answer = await restore(['/Users/u/Projects/reference']);
+  assert.deepEqual([answer.ok, answer.restored], [true, ['/Users/u/Projects/reference']]);
+  assert.equal(dialogCalls.length, asked + 1);
+  assert.equal(dialogCalls.at(-1).message, 'Keep this readable for this workspace?');
+  assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, { [OPEN]: [{ path: '/Users/u/Projects/reference' }] });
+});

@@ -1511,6 +1511,51 @@ The tests are in `test/mcp-tool-reading.test.js` (the rule),
 `test/mcp-reach-dom.test.js` (the control) and `e2e/mcp-read-only.test.mjs` (the
 whole way in the running app).
 
+### Revision: what a chat used, and tidying up a workspace (#1686)
+
+Built on 2026-12-24. The workspace page offers to put away what this workspace
+fetched for itself and its last 20 chats had no use for.
+
+**What the index now keeps.** The entry of a chat in `chat-history/index.json`
+carries names: the tools, MCP servers, skills, allowed programs, hosts and
+folders the chat used, and those it had at hand and did not use. **Never an
+argument, a command line, a file, a result or a time.** A program, a host or a
+folder is written as the grant itself stores it; what was reached beyond the
+grants is not recorded. The lists are bounded (`CHAT_USE_LIMITS` in
+`src/shared/contracts/chat-use.js`), encrypted with the index, moved and deleted
+with the chat, and older chats give up the list of what they did not use. The
+renderer never gets them: neither with the list of chats nor with a chat, and
+what it sends under that name is dropped. It asks for one workspace and gets the
+names of what was not used there.
+
+**Counting changes no permission.** Nothing is put away without the click, and
+the click only takes away: it makes the calls of the menus on the page
+(`setWorkspaceScope`, the removal of a program, a host or a folder), each with
+main's own checks. A forged list of names could at most make a wrong offer.
+
+**The way back asks like the first time.** A program, a host, a folder and an
+execution tool need the system's confirmation again, also with *Undo*; the offer
+says so before the click. *Undo* for a folder is a channel of its own
+(`TOOL_PERMISSIONS_RESTORE_READ_FOLDERS`), since a folder is otherwise chosen in
+the system dialog: main brings back only a folder it took away itself in this run
+of the app, in the same workspace and with the same reach, checks again that it
+may be opened, and asks in the system dialog, reading and changing apart
+(`src/main/services/removed-read-folders.js`). An MCP server set to *Read only*
+stays that way through both.
+
+**What is never offered**, because it cannot be counted reliably: rules, facts,
+`AGENTS.md`, the mode and environment variables act without a call; a host or a
+folder a command may have reached without Snotra seeing it — once a command or
+Python ran in one of the 20 chats, hosts and folders are out. And what could not
+come back: a program with a credential, whose value is gone with the allowance,
+and one that is not installed.
+
+The tests are in `test/chat-use.test.js` (the rule and the bounds),
+`test/chat-use-counter.test.js` and `test/chat-engine-use.test.js` (what counts as
+use), `test/chat-history-use.test.js` (the index), `test/removed-read-folders.test.js`
+(*Undo* for folders), `test/workspace-tidy-dom.test.js` (the offer) and
+`e2e/workspace-tidy.test.mjs` (the whole way in the running app).
+
 ### Revision: sandbox cards, and files outside the folder (#792)
 
 The sandbox of #329 refused a write outside the workspace, a read of a

@@ -200,7 +200,8 @@ test('a run reads the permission mode of its own chat', async () => {
 
   const result = await send(engine, 'chat-a');
   assert.equal(result.content, 'done');
-  assert.deepEqual(reads, ['chat-a']);
+  // Once for what is at hand (#1686), once for the call: never for another chat.
+  assert.deepEqual(reads, ['chat-a', 'chat-a']);
   assert.equal(requests.length, 1, '"smart" asks before a write, "auto" would not have');
   assert.equal(requests[0].chatId, 'chat-a');
   assert.equal(requests[0].mode, 'smart');

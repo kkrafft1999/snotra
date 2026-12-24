@@ -171,6 +171,7 @@ const {
 const { SIGN_OBJECTS, SIGN_SHAPES, FURNISHING_KINDS, workspaceSignOf, workspaceWithSign } = require('./workspace-signs');
 const { WORKSPACE_KIND_COLUMNS, WORKSPACE_KINDS, furnishingKindOfTool, isNamedTool, workspaceKindOf } = require('./workspace-kinds');
 const { WORKSPACE_ROOM_STATES } = require('./workspace-list');
+const { CHAT_USE_KINDS, chatUseKey, parseChatUseKey } = require('./chat-use');
 const {
   CHAT_ACTIVATION,
   CHAT_TITLE_MAX_LENGTH,
@@ -475,6 +476,9 @@ module.exports = {
   SIGN_SHAPES,
   FURNISHING_KINDS,
   WORKSPACE_KIND_COLUMNS,
+  CHAT_USE_KINDS,
+  chatUseKey,
+  parseChatUseKey,
   WORKSPACE_KINDS,
   furnishingKindOfTool,
   isNamedTool,

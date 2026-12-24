@@ -139,10 +139,13 @@ export function describeCell(kind) {
   let look = 'base';
   if (here.length > 0) look = 'own';
   else if (!anyOn) look = offHere.length > 0 ? 'offHere' : 'off';
+  const what = { here: wordsOf(added), readOnly: wordsOf(readOnly), offHere: offHere.length ? offWordsOf(offHere) : '' };
   return {
-    here: added.length ? t('workspaceKind.pill.here', { what: wordsOf(added) }) : '',
-    readOnly: readOnly.length ? t('workspaceKind.pill.readOnly', { what: wordsOf(readOnly) }) : '',
-    offHere: offHere.length ? t('workspaceKind.pill.offHere', { what: offWordsOf(offHere) }) : '',
+    // The bare words as well, for the overview in at most eight lines (#1686).
+    what,
+    here: added.length ? t('workspaceKind.pill.here', { what: what.here }) : '',
+    readOnly: readOnly.length ? t('workspaceKind.pill.readOnly', { what: what.readOnly }) : '',
+    offHere: offHere.length ? t('workspaceKind.pill.offHere', { what: what.offHere }) : '',
     rest: kind.failed ? '' : restOf(kind, rows, { differs }),
     failed: kind.failed === true,
     attention: attentionOf(rows),
@@ -160,6 +163,7 @@ export function describeSettingsCell(kind) {
   const values = rows.filter((row) => row.symbol);
   const rules = rows.filter((row) => !row.symbol);
   return {
+    what: { here: wordsOf(rules), readOnly: '', offHere: '' },
     values: values.map((row) => ({
       id: row.id, symbol: row.symbol, label: SHORT_LABELS.has(row.symbol) ? t(`workspaceKind.settings.${row.symbol}`) : row.name, text: row.state.text, state: row.state.kind, differs: differsHere(row),
     })),

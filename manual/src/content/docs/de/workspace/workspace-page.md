@@ -144,6 +144,36 @@ Programme und Hosts stehen nur da, wo Befehle in einer Sandbox laufen. Ohne sie 
 
 Etwas in die Grundausstattung zu übernehmen, braucht verschlüsselten Speicher, wie jede Berechtigung. Ohne ihn sagt die Zeile das, und nichts wandert.
 
+## Sehen, was hier anders ist, und aufräumen
+
+[seit 1.43] In einem Arbeitsraum sammelt sich einiges an: ein Programm für einen Nachmittag, ein Skill, den du einmal ausprobiert hast. *Was hier anders ist* fasst in höchstens acht Zeilen zusammen, was dieser Arbeitsraum anders hat als die übrigen. Es steht oben auf der Raumseite und unter dem leeren Feld, das `Cmd+J` / `Strg+J` öffnet.
+
+1. Klick auf *Was hier anders ist*, um es aufzuklappen. *Anders als überall* nennt die Einstellungen und was hier aus ist oder nur liest, *Hier dazu* das, was dieser Arbeitsraum zusätzlich hat.
+2. Klick auf eine Zeile, um zu dieser Art zu kommen.
+
+Wurde etwas lange nicht benutzt, steht darunter ein Angebot: *In den letzten 20 Chats hier nicht benutzt*, mit allem, worum es geht.
+
+1. Nimm den Haken bei dem weg, was du behalten willst.
+2. Klick auf *Wegräumen*. Was nur hier an war, ist wieder aus, und ein erlaubtes Programm, ein Host oder ein Ordner ist hier nicht mehr erlaubt. Gelöscht wird nichts, und andere Arbeitsräume behalten, was sie haben.
+3. Doch anders überlegt? *Rückgängig* holt alles so zurück, wie es war.
+
+*Behalten* lässt alles, wie es ist. Was du behalten oder abgewählt hast, taucht frühestens nach 20 weiteren Chats wieder auf. Von selbst räumt Snotra nie etwas weg.
+
+**Bevor du etwas wegräumst:** Ein Programm, ein Host, ein Ordner, Shell-Befehle und Python kommen erst zurück, wenn dich dein System noch einmal gefragt hat, auch bei *Rückgängig*. Lehnst du dort ab, bleibt es weggeräumt, und die Seite sagt das. *Rückgängig* steht da, bis du die Seite schließt. Danach nimmst du wie sonst auch den Knopf zum Hinzufügen oder das ⋯-Menü. Einen Skill oder ein Werkzeug kann das Modell dir wieder [für einen Chat](../../customising/skills/#wenn-das-modell-vorschlägt-etwas-einzuschalten) vorschlagen; einen MCP-Server schaltest nur du wieder ein.
+
+### Was als nicht benutzt zählt
+
+Angeboten wird etwas, das in jedem der letzten 20 Chats dieses Arbeitsraums zur Hand war und in keinem benutzt wurde. Was du gestern hinzugefügt hast, taucht also erst auf, wenn es selbst 20 Chats lang dabei war. Ein abgelehnter Aufruf zählt nicht als Benutzung; was ein [Sub-Agent](../../chatting/delegate-tasks/) benutzt hat, schon.
+
+Snotra zählt ab Version 1.43. Ältere Chats sagen nichts aus, deshalb gibt es am Anfang kein Angebot. Dafür merkt sich die Liste deiner Chats die Namen dessen, was ein Chat benutzt hat und was er zur Hand hatte — verschlüsselt wie der Rest, und nur die Namen, nicht, was damit gemacht wurde: siehe [Dateien und Ordner](../../reference/files-and-folders/).
+
+Manches wird nie angeboten, weil Snotra es nicht sicher weiß oder nicht zurückholen könnte:
+
+- **Fakten, Regeln und `AGENTS.md`**, der Modus, das Modell und Umgebungsvariablen. Sie wirken ohne einen Aufruf, den man zählen könnte.
+- **Hosts und Ordner, sobald in einem der 20 Chats ein Befehl oder Python lief**. Was ein Befehl erreicht hat, sieht Snotra nicht zuverlässig.
+- **Ein Programm mit hinterlegten Zugangsdaten**, deren Wert weg wäre, und eines, das nicht installiert ist.
+- **Was in jedem Arbeitsraum an ist**, und die Skills im Ordner selbst.
+
 ## Ein anderes Zeichen wählen
 
 [seit 1.43] Jeder Arbeitsraum hat ein Zeichen: einen Gegenstand — einen Globus, ein Fahrrad, einen Anker — auf einer Form. Es steht neben dem Namen des Ordners über dem Dateibaum, in der Titelleiste, in der [Liste der Arbeitsräume](../switch-workspace/) und im Kopf dieser Seite. So siehst du, in welchem Arbeitsraum du bist, bevor du seinen Namen liest. Snotra gibt einem Ordner sein Zeichen, wenn es ihn zum ersten Mal sieht, und keine zwei Arbeitsräume haben dasselbe.
@@ -262,6 +292,7 @@ Die [Liste der Arbeitsräume](../switch-workspace/) zählt dieselben Zeilen oben
 
 ## Wenn es nicht klappt
 
+- **Es wird nichts zum Wegräumen angeboten.** Entweder wurden in diesem Arbeitsraum seit 1.43 noch keine 20 Chats gezählt, oder alles, was infrage kommt, wurde benutzt. Siehe [Was als nicht benutzt zählt](#was-als-nicht-benutzt-zählt).
 - **Im Menü steht keine *Raumseite*.** Es ist kein Ordner offen. Öffne zuerst einen.
 - **Ein Programm steht auf *nicht installiert*, obwohl es da ist.** Die Freigabe nennt das Programm über seine Datei. Wurde es an anderer Stelle neu installiert — ein anderes Homebrew-Präfix, ein neuer Versionsordner —, erlaube es mit *Programm hinzufügen …* auf dieser Seite noch einmal, oder unter *Einstellungen › Alle Arbeitsräume › Sicherheit*, wenn es für alle Arbeitsräume erlaubt war.
 - **Eine Zeile hat kein ⋯.** Sie gilt für jeden Arbeitsraum: Ein Programm, ein Host, ein Ordner oder eine Variable mit *Wie überall* änderst du unter *Einstellungen › Alle Arbeitsräume › Sicherheit*, eine einzelne Regeldatei unter *Einstellungen › Alle Arbeitsräume › Wissen › Regeln*. Ein Skill, der sich nicht lesen lässt, hat nichts zu schalten.

@@ -187,6 +187,9 @@ function registerToolPermissionHandlers({
   });
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, async (event, rawPath, rawScope) =>
     permissions.removeReadFolder(notifier(event.sender), rawPath, rawScope));
+  // *Undo* of the above (#1686): only what main took away itself, confirmed again.
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_RESTORE_READ_FOLDERS, async (event, raw) =>
+    permissions.restoreReadFolders(notifier(event.sender), raw));
 
   // Approval cards: subscribing, answering, the open requests.
   ipcMain.handle(REQ.TOOL_APPROVAL_SUBSCRIBE, async (event) => {

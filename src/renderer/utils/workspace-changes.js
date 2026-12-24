@@ -8,6 +8,7 @@
 import contracts from '../generated/contracts.js';
 import { ENVIRONMENT_MENU_KIND, GRANT_KINDS, MENU_ACTIONS, SETTING_MENU_KIND, programPathsOf } from './workspace-page-view.js';
 import { promoteScopeItems } from './workspace-promotion.js';
+import { isCancelledResult } from '../state/tool-permissions.js';
 
 const { WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS } = contracts;
 
@@ -28,7 +29,7 @@ async function ask(fn) {
  * @param {string} root
  */
 export async function readWorkspace(api, root) {
-  const [config, catalog, python, overview, permissions, knowledge, memory, releases, developer, llm, list] = await Promise.all([
+  const [config, catalog, python, overview, permissions, knowledge, memory, releases, developer, llm, list, unused] = await Promise.all([
     ask(() => api.getChatConfiguration?.({ invokedSkills: [], scope: 'workspace' })),
     ask(() => api.getMcpCatalog?.()),
     ask(() => api.getPythonState?.()),
@@ -42,6 +43,8 @@ export async function readWorkspace(api, root) {
     ask(() => api.getLLMState?.()),
     // The folder's setup list (#1584).
     ask(() => api.reviewSetupList?.(root)),
+    // What its last chats had no use for (#1686).
+    ask(() => api.getUnusedInWorkspace?.(root)),
   ]);
   const workspace = (overview?.workspaces || []).find((ws) => ws?.root === root) || null;
   const paths = programPathsOf(workspace, overview);
@@ -54,6 +57,7 @@ export async function readWorkspace(api, root) {
     config, catalog, python, overview, permissions, knowledge, memory, releases, llm, files,
     developer: developer?.on === true,
     setupList: list?.ok && list.root === root ? list : null,
+    unused: unused?.ok ? unused : null,
   };
 }
 
@@ -184,4 +188,84 @@ export function itemThatUndoes(before, item) {
   }
   const choice = SCOPE_BEFORE[item.choice] || (before.scope === 'here' ? WORKSPACE_SCOPE_CHOICES.HERE : WORKSPACE_SCOPE_CHOICES.INHERIT);
   return { choice, names: item.names };
+}
+
+// ── Tidying up (#1686) ──────────────────────────────────────────────────
+
+/**
+ * Puts things away, one after the other, each through the call its row's own
+ * menu makes. It only ever takes something from the workspace, so main asks
+ * nothing.
+ *
+ * @param {object} api
+ * @param {string} root
+ * @param {Array<{ entry: object, item: object }>} things  from `describeUnused()`
+ * @returns {Promise<{ done: object[], failed: object[], error: unknown }>}
+ */
+export async function putAway(api, root, things) {
+  const done = [];
+  const failed = [];
+  let error = null;
+  for (const thing of things) {
+    const answer = await ask(() => applyMenuItem(api, root, thing.entry, thing.item));
+    if (answer?.ok) done.push(thing);
+    else {
+      failed.push(thing);
+      error ||= answer?.error || null;
+    }
+  }
+  return { done, failed, error };
+}
+
+/** The calls that bring things back, those of one sort together where one question can cover them. */
+function callsBack(api, root, things) {
+  const grants = (kind) => things.filter((thing) => thing.item.grant?.kind === kind);
+  const calls = [];
+  const hosts = grants(GRANT_KINDS.HOST);
+  if (hosts.length) calls.push({ things: hosts, run: () => api.addSandboxHosts?.({ hosts: hosts.map((thing) => thing.item.grant.key), scope: 'workspace', root }) });
+  const folders = grants(GRANT_KINDS.FOLDER);
+  // Main knows the folders it took away; the paths only say which of them.
+  if (folders.length) calls.push({ things: folders, run: () => api.restoreReadFolders?.({ root, paths: folders.map((thing) => thing.item.grant.key) }) });
+  for (const thing of grants(GRANT_KINDS.PROGRAM)) {
+    const { path, domains, writePaths, readPaths, trustd, variables, script } = thing.entry.allowance;
+    calls.push({
+      things: [thing],
+      run: () => api.setProgramAllowance?.({
+        program: path, domains, writePaths, readPaths, trustd, variables, credentials: [], script: Boolean(script), scope: 'workspace', root,
+      }),
+    });
+  }
+  for (const thing of things) {
+    if (thing.item.grant) continue;
+    calls.push({ things: [thing], run: () => applyMenuItem(api, root, thing.entry, itemThatUndoes(thing.entry, thing.item)) });
+  }
+  return calls;
+}
+
+/**
+ * Brings back what `putAway()` took. What was a grant is granted again, by
+ * the same calls as any grant: main asks the user, and a no leaves the thing
+ * away.
+ *
+ * @param {object} api
+ * @param {string} root
+ * @param {Array<{ key: string, entry: object, item: object }>} things  the rows as they were before
+ * @returns {Promise<{ back: object[], left: object[], error: unknown }>}
+ */
+export async function bringBack(api, root, things) {
+  const back = [];
+  const left = [];
+  let error = null;
+  for (const call of callsBack(api, root, things)) {
+    const answer = await ask(call.run);
+    // Folders to read and folders to change are two questions; one can be answered with no.
+    const restored = Array.isArray(answer?.restored) ? new Set(answer.restored) : null;
+    const declined = new Set(Array.isArray(answer?.notConfirmed) ? answer.notConfirmed : []);
+    for (const thing of call.things) {
+      const isBack = restored ? restored.has(thing.item.grant.key) : answer?.ok === true && !(thing.item.names || []).some((name) => declined.has(name));
+      (isBack ? back : left).push(thing);
+    }
+    if (!answer?.ok && !isCancelledResult(answer)) error ||= answer?.error || null;
+  }
+  return { back, left, error };
 }

@@ -66,6 +66,7 @@ const { createWorkspaceMove } = require('./workspace-move');
 const { createReadOnlyAnswer } = require('./workspace-read-only-answer');
 const { createWorkspaceLift } = require('./workspace-lift');
 const { createWorkspaceArrival } = require('./workspace-arrival');
+const { createRemovedReadFolders } = require('./removed-read-folders');
 const { createWorkspaceSetUpLike } = require('./workspace-set-up-like');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
@@ -1349,6 +1350,15 @@ function createToolPermissionService({
     return { ...createSettingsOk(), path: folderPath };
   }
 
+  const removedReadFolders = createRemovedReadFolders({
+    toolPolicyStore,
+    resolveRoot: sandboxRootFor,
+    folderAllowed: readFolderAllowed,
+    confirmLoosening,
+    canStoreLoosening,
+    getLocale,
+  });
+
   /**
    * A read folder taken away (#1461) — a tightening, no dialog.
    *
@@ -1362,8 +1372,11 @@ function createToolPermissionService({
     const scope = rawScope && typeof rawScope === 'object' ? rawScope : {};
     const target = await allowanceScopeFor(scope.scope, scope.root);
     if (!target) return createSettingsError(createMessage('permissions.error.noWorkspace'));
+    const removal = await removedReadFolders.beforeRemoval(target.root, folderPath);
     const result = await toolPolicyStore.removeReadFolder(folderPath, { root: target.root });
     if (!result.ok) return createSettingsError(result.error);
+    // *Undo* may ask for it back, and for nothing else (#1686).
+    removal.keep();
     // Cards and session grants built on it are void now.
     afterPolicyChange(notify);
     return createSettingsOk();
@@ -1705,6 +1718,7 @@ function createToolPermissionService({
     removeGlobalHost,
     addReadFolder,
     removeReadFolder,
+    restoreReadFolders: removedReadFolders.restore,
     canChooseReadFolders: () => !!outsideAccess,
     setNewWorkspaceSandbox,
     resetWorkspaceSandbox,

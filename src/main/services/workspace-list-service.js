@@ -39,7 +39,8 @@ const { WORKSPACE_ROOM_STATES } = require('../../shared/contracts/workspace-list
  * @param {object} deps
  * @param {{ listSessions: () => Promise<SessionMeta[]>, getActiveChatId: (bucket: string) => Promise<string|null>,
  *   normalizeWorkspaceRoot: (root: unknown) => string|null, workspaceBucketKey: (root: string|null) => string }} deps.chatHistoryStore
- * @param {{ fillLastQuestions: (chatIds: string[]) => Promise<void> }} deps.chatHistory
+ * @param {Pick<ReturnType<typeof import('./chat-history-service').createChatHistoryService>,
+ *   'fillLastQuestions'|'unusedIn'|'settleUnused'>} deps.chatHistory
  * @param {Pick<import('../ports/workspace-folder-store-port').WorkspaceFolderStorePort, 'getFolderHistoryEntries'>} deps.workspaceFolderStore
  * @param {() => string|null} deps.getActiveWorkspaceRoot
  * @param {() => Iterable<string|null>} deps.runningChatIds
@@ -133,7 +134,23 @@ function createWorkspaceListService({
     return { ...(await list()), own: ownThings };
   }
 
-  return { list, details };
+  /**
+   * What the workspace's last chats had no use for (#1686). Names alone, and
+   * how many chats were counted: no chat, no time.
+   *
+   * @param {unknown} root
+   */
+  async function unused(root) {
+    return { ...createSettingsOk(), ...(await chatHistory.unusedIn(root)) };
+  }
+
+  /** @param {any} request  `{ root, keys, on }`, straight from the renderer */
+  async function settleUnused(request) {
+    const keys = (Array.isArray(request?.keys) ? request.keys : []).filter((/** @type {unknown} */ key) => typeof key === 'string');
+    return chatHistory.settleUnused(request?.root, keys, request?.on === true);
+  }
+
+  return { list, details, unused, settleUnused };
 }
 
 module.exports = { createWorkspaceListService };

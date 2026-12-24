@@ -49,6 +49,9 @@ function createToolPolicyAdapter({ toolPolicyStore, resolveChatMode = () => null
         // Read folders outside the open folder (#1461), likewise outside the rules version.
         workspaceReadFolders: state.workspaceReadFolders,
         globalReadFolders: state.globalReadFolders,
+        // Which programs a workspace allows for itself (#1686): the path alone.
+        workspaceProgramPaths: Object.fromEntries(Object.entries(state.workspaceProgramAllowances || {})
+          .map(([root, programs]) => [root, programs.map((program) => program.path)])),
       };
     },
   };

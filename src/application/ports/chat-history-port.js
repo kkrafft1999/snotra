@@ -50,6 +50,8 @@
  *   the chat with its messages; null when it is not stored or cannot be read
  * @property {(chatId: string, cost: unknown) => Promise<SessionCost|null>} addCost
  *   adds a turn's cost to the chat's sum and answers with the new sum
+ * @property {(chatId: string, use: import('../../shared/contracts/chat-use').ChatUse) => Promise<boolean>} [addUse]
+ *   adds what a run used to the chat's entry (#1686); kept until the first save for a chat not stored yet
  * @property {(chatId: string, title: string) => Promise<boolean>} setTitle
  *   names a stored chat; false when there is none to name
  * @property {(chatId: string, recap: string) => Promise<boolean>} setRecap

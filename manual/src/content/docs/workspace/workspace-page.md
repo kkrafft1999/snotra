@@ -144,6 +144,36 @@ Programs and hosts are only shown where commands run in a sandbox. Without one t
 
 Moving something into the base kit needs encrypted storage, as every permission does. Without it the row says so, and nothing moves.
 
+## See what is different here, and tidy up
+
+[since 1.43] A workspace collects things: a program for one afternoon, a skill you tried once. *What is different here* sums up what this workspace has that others don't, in at most eight lines. It stands at the top of the workspace page and under the empty field that `Cmd+J` / `Ctrl+J` opens.
+
+1. Click *What is different here* to unfold it. *Different from everywhere* names the settings and what is off or only reads here, *Added here* what this workspace has on top.
+2. Click a line to go to that kind.
+
+When something was not used for a long time, an offer stands below it: *Not used here in the last 20 chats*, with everything it is about.
+
+1. Take the tick away from what you want to keep.
+2. Click *Put away*. What was on here only is off again, and an allowed program, host or folder is no longer allowed here. Nothing is deleted, and other workspaces keep what they have.
+3. Changed your mind? *Undo* brings everything back as it was.
+
+*Keep* leaves everything as it is. What you kept or unticked can come up again after 20 more chats at the earliest. Snotra never puts anything away by itself.
+
+**Before you put something away:** a program, a host, a folder, shell commands and Python come back only after your system has asked you again, also with *Undo*. If you decline there, the thing stays put away and the page says so. *Undo* stands there until you close the page. After that, use *Add…* or the ⋯ menu as for anything else. A skill or a tool the model can suggest again [for one chat](../../customising/skills/#when-the-model-suggests-switching-something-on); an MCP server only you can switch on again.
+
+### What counts as not used
+
+A thing is offered when it was at hand in each of the last 20 chats of this workspace and none of them used it. So something you added yesterday is not offered before it had 20 chats of its own. A refused call does not count as use; what a [sub-agent](../../chatting/delegate-tasks/) used does.
+
+Snotra counts from version 1.43 on. Chats from before say nothing, so in the beginning there is no offer. For this, the list of your chats keeps the names of what a chat used and what it had at hand — encrypted like the rest, and only the names, not what was done with it: see [Files and folders](../../reference/files-and-folders/).
+
+Some things are never offered, because Snotra cannot tell for sure or could not bring them back:
+
+- **Facts, rules and `AGENTS.md`**, the mode, the model and environment variables. They work without a call that could be counted.
+- **Hosts and folders, once a command or Python ran** in one of the 20 chats. What a command reached Snotra does not see for certain.
+- **A program with a stored credential**, whose value would be gone, and one that is not installed.
+- **What is on in every workspace**, and the skills inside the folder.
+
 ## Choose another sign
 
 [since 1.43] Every workspace has a sign: an object — a globe, a bicycle, an anchor — on a shape. It stands next to the folder's name above the file tree, in the title bar, in the [list of workspaces](../switch-workspace/) and at the head of this page, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
@@ -262,6 +292,7 @@ The [list of workspaces](../switch-workspace/) counts the same top lines for eve
 
 ## If it doesn't work
 
+- **Nothing is offered to put away.** Either fewer than 20 chats were counted in this workspace since 1.43, or everything that can be offered was used. See [What counts as not used](#what-counts-as-not-used).
 - **There is no *Workspace page* in the menu.** No folder is open. Open one first.
 - **A program shows *not installed* although it is there.** The allowance names the program by its file. If it was reinstalled somewhere else — another Homebrew prefix, a new version folder — allow it again with *Add program…* on this page, or under *Settings › All workspaces › Security* if it was allowed for every workspace.
 - **A row has no ⋯.** It is set for every workspace: a program, a host, a folder or a variable marked *As everywhere* is changed under *Settings › All workspaces › Security*, and a single rules file under *Settings › All workspaces › Knowledge › Rules*. A skill that cannot be read has nothing to switch.

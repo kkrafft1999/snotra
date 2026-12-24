@@ -33,7 +33,7 @@ Er trägt noch den Namen der Plattform, Snotra AI, obwohl die App Snotra Agent h
 | `tool-policy.json` und `tool-policy.key` | Der Modus, deine Sperren und Erlaubnisse, der Standardmodus eines Ordners. Signiert, damit eine veränderte Datei auffällt. |
 | `mcp-servers.json` | Die MCP-Server. Geheime Umgebungsvariablen und Header sind verschlüsselt. |
 | `web-search-config.json` | Der Schlüssel für die Websuche, verschlüsselt. |
-| `chat-history/` | [seit 1.25] Deine Chats, verschlüsselt: `index.json` mit der Liste, [seit 1.43] samt deiner letzten Frage in jedem Chat und dem Satz dazu, wo du aufgehört hast, und eine Datei je Chat. Bis 1.24 lagen sie in einer Datei, `chat-history.json`; der erste Start von 1.25 zieht sie um und entfernt die alte Datei, sobald die Kopie geprüft ist. |
+| `chat-history/` | [seit 1.25] Deine Chats, verschlüsselt: `index.json` mit der Liste, [seit 1.43] samt deiner letzten Frage in jedem Chat und dem Satz dazu, wo du aufgehört hast, und den Namen der Werkzeuge, MCP-Server, Skills, Programme, Hosts und Ordner, die ein Chat benutzt hat oder unbenutzt zur Hand hatte — für das Angebot, einen [Arbeitsraum aufzuräumen](../../workspace/workspace-page/#sehen-was-hier-anders-ist-und-aufräumen) —, und eine Datei je Chat. Bis 1.24 lagen sie in einer Datei, `chat-history.json`; der erste Start von 1.25 zieht sie um und entfernt die alte Datei, sobald die Kopie geprüft ist. |
 | `chat-attachments/` | Die Bilder, die zu deinen Chats gehören, ein Ordner je Chat. |
 | `folder-history.json` und `last-folder.json` | Die Ordner in der Liste der Arbeitsräume, bis zu 100, [seit 1.43] mit der Zeit, zu der du sie zuletzt geöffnet hast, und der, der beim nächsten Start öffnet. |
 | `window-state.json` | Größe und Platz des Fensters. |

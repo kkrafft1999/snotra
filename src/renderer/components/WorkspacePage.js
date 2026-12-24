@@ -64,6 +64,7 @@ import { SIGN_LOOKS, furnishingSymbol, workspaceSign } from './WorkspaceSign.js'
 import { kindMarkNodes, kindPicture, renderKinds } from './WorkspaceKinds.js';
 import { createSignPicker } from './WorkspaceSignPicker.js';
 import { createWorkspaceFinder } from './WorkspaceFinder.js';
+import { createWorkspaceTidy } from './WorkspaceTidy.js';
 
 /** A read that answers within this shows no loading line at all. */
 const LOADING_DELAY_MS = 150;
@@ -251,6 +252,8 @@ export function createWorkspacePage({
     let placesRoot = null;
     /** What main said of the folder's setup list when the page read (#1584). */
     let setupList = null;
+    /** What main said the last chats had no use for (#1686). */
+    let unused = null;
     /** The tools the page read last: what *Add rule…* can name. */
     let toolNames = [];
     /** Where to go once the page has read: `{ kind, id }` (#1583). */
@@ -298,6 +301,7 @@ export function createWorkspacePage({
         addingFrom = null;
         model = null;
         finder.reset();
+        tidy.reset();
         cover();
       }
       if (!root) {
@@ -333,6 +337,7 @@ export function createWorkspacePage({
       }
       model = describeWorkspacePage(sources, { root, homeDir: getHomeDir() || sources.overview?.homeDir || '' });
       setupList = sources.setupList;
+      unused = sources.unused;
       toolNames = [...new Set((Array.isArray(sources.config?.tools) ? sources.config.tools : [])
         .map((tool) => tool?.name).filter((name) => typeof name === 'string' && name))].sort();
       render();
@@ -373,30 +378,27 @@ export function createWorkspacePage({
       else openFromCell(kind);
     }
 
+    /** The complete view, with the keyboard on its heading. */
+    function seeEverything() {
+      grow();
+      focusOn(byFocusKey('heading'));
+    }
+
     /**
      * The start of the field while it stands alone and nothing is typed: how
-     * this workspace differs, and the way to see it all.
+     * this workspace differs, and what could be put away (#1686).
      */
     function renderStart() {
-      if (!alone || !model) return null;
-      const button = el('button', 'ws-find__start');
-      button.type = 'button';
-      button.dataset.focusKey = 'start';
-      const says = model.kinds.flatMap(({ cell }) => [cell.here, cell.readOnly, cell.offHere, ...(cell.values || []).filter((value) => value.differs).map((value) => `${value.label}: ${value.text}`)]).filter(Boolean);
-      const words = el('span', 'ws-find__start-words');
-      words.append(
-        el('span', 'ws-find__start-title', t(says.length ? 'workspaceSearch.differs' : 'workspaceSearch.same')),
-        ' ',
-        el('span', 'ws-find__start-text', says.length ? says.join(' · ') : t('workspaceSearch.same.detail')),
-      );
-      const arrow = icon('back', 14);
-      arrow.classList.add('ws-find__start-arrow');
-      button.append(words, arrow);
-      button.addEventListener('click', () => {
-        grow();
-        focusOn(byFocusKey('heading'));
-      });
-      return button;
+      return alone && model?.fullPath === getRoot() ? tidy.node({ alone: true, onSame: seeEverything }) : null;
+    }
+
+    /** The keyboard to what has `key`, in the field that stands alone or on the page. */
+    function focusTidy(key) {
+      const node = alone ? finder.node.querySelector(`[data-focus-key="${CSS.escape(key)}"]`) : byFocusKey(key);
+      if (node) node.focus({ preventScroll: true });
+      else if (alone) finder.focus();
+      else focusOn(byFocusKey('tidy:start') || byFocusKey('heading'));
+      if (node) reveal(node);
     }
 
     function drawFieldSign() {
@@ -526,7 +528,11 @@ export function createWorkspacePage({
       page.removeAttribute('aria-busy');
       const list = renderSetupList(setupList);
       if (list) page.append(list);
-      page.append(renderGaps(model.gaps), renderBody());
+      page.append(renderGaps(model.gaps));
+      // While a kind is open its rows are what it is about; the overview steps aside.
+      const tidying = !alone && !openKind ? tidy.node() : null;
+      if (tidying) page.append(tidying);
+      page.append(renderBody());
       if (typeof openWelcome === 'function') page.append(renderWelcomeLine());
       // A menu open before the redraw stays open, as long as its row is shown.
       const menuEntry = menuRow ? rowEntry(menuRow) : null;
@@ -1642,14 +1648,27 @@ export function createWorkspacePage({
       onAdd: addFromField,
       onLink: openLink,
       onShow: showOnPage,
-      onSeeAll: () => {
-        grow();
-        focusOn(byFocusKey('heading'));
-      },
+      onSeeAll: seeEverything,
       icon,
       badge: workspaceStateBadge,
       start: renderStart,
       onQuery: cover,
+    });
+    const tidy = createWorkspaceTidy({
+      api,
+      getRoot,
+      getModel: () => (model && model.fullPath === getRoot() ? model : null),
+      getUnused: () => unused,
+      reload: () => (unmounted ? Promise.resolve() : load()),
+      redraw() {
+        if (unmounted) return;
+        render();
+        finder.refresh();
+      },
+      focus: (key) => { if (!unmounted) focusTidy(key); },
+      onShow: showOnPage,
+      say: (text) => finder.say(text),
+      icon,
     });
     /** The folder the field was last about. */
     let findingIn = getRoot();

@@ -175,6 +175,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // The list of workspaces with where each one stopped, and its slower half (#1680).
   listWorkspaces: () => ipcRenderer.invoke(REQ.WORKSPACES_LIST),
   getWorkspaceDetails: () => ipcRenderer.invoke(REQ.WORKSPACES_DETAILS),
+  // What its last chats had no use for (#1686), and `{ root, keys, on }`: the user decided about it.
+  getUnusedInWorkspace: (root) => ipcRenderer.invoke(REQ.WORKSPACES_UNUSED, root),
+  settleUnusedInWorkspace: (request) => ipcRenderer.invoke(REQ.WORKSPACES_SETTLE_UNUSED, request),
   getToolCatalog: () => ipcRenderer.invoke(REQ.SETTINGS_GET_TOOL_CATALOG),
   // Skill-Katalog und Chat-Verlauf haengen am aktiven Workspace. Den kennt
   // der Main-Prozess selbst — er wird hier bewusst nicht mitgeschickt (#68).
@@ -628,6 +631,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Read folders outside the open folder (#1461): main picks the folder natively.
   addReadFolder: (scope) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, scope),
   removeReadFolder: (folderPath, scope) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, folderPath, scope),
+  // `{ root, paths }`: folders main took away in this run of the app (#1686); confirmed natively.
+  restoreReadFolders: (request) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESTORE_READ_FOLDERS, request),
   setNewWorkspaceSandbox: (enabled) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, enabled),
   resetWorkspaceSandbox: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX, root ?? null),
   resetSandboxEverywhere: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE),

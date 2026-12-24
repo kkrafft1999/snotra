@@ -21674,6 +21674,294 @@ code.ws-hit__name {
   }
 }
 
+/* Tidying up (#1686): what is different here in at most eight lines, and one
+ * offer to put away what the last chats had no use for. Under the field that
+ * stands alone it runs from edge to edge, on the page it is a card. */
+.ws-tidy {
+  container-type: inline-size;
+  margin-bottom: 16px;
+}
+
+.ws-tidy--alone {
+  margin-bottom: 0;
+}
+
+.ws-tidy__differences {
+  overflow: hidden;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+}
+
+.ws-tidy--alone .ws-tidy__differences {
+  border: none;
+  border-radius: 0;
+}
+
+.ws-find__start[aria-expanded] .ws-find__start-arrow {
+  transform: rotate(-90deg);
+}
+
+.ws-find__start[aria-expanded='true'] {
+  min-height: var(--ds-touch-ideal);
+}
+
+.ws-find__start[aria-expanded='true'] .ws-find__start-arrow {
+  transform: rotate(90deg);
+}
+
+.ws-tidy__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 24px;
+  padding: 0 8px 10px;
+}
+
+.ws-tidy__group:only-child {
+  grid-column: 1 / -1;
+}
+
+.ws-tidy__group-title {
+  margin: 4px 8px 2px;
+  font-size: var(--ds-font-size-md);
+  font-weight: var(--ds-font-weight-medium);
+  color: var(--text-secondary);
+}
+
+.ws-tidy__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-tidy__lines li + li {
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.ws-tidy__line {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--ds-touch-ideal);
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-tidy__line:hover {
+  background: var(--ds-blue-soft);
+}
+
+.ws-tidy__line:focus-visible {
+  outline-offset: -2px;
+}
+
+.ws-tidy__line .ws-thing {
+  justify-content: center;
+}
+
+.ws-tidy__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ws-tidy__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: var(--ds-font-size-base);
+}
+
+.ws-tidy__detail {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--ds-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-tidy__offer {
+  padding: 12px 14px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-grey-bg);
+}
+
+.ws-tidy__differences + .ws-tidy__offer {
+  margin-top: 8px;
+}
+
+.ws-tidy--alone .ws-tidy__offer {
+  margin: 0;
+  padding: 12px 16px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+.ws-tidy__title {
+  margin: 0;
+  font-size: var(--ds-font-size-base);
+  font-weight: var(--ds-font-weight-bold);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.ws-tidy__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-tidy__chips li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ws-tidy__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: var(--ds-touch-min);
+  padding: 2px 14px 2px 10px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface);
+  color: var(--text-primary);
+  font-size: var(--ds-font-size-md);
+  cursor: pointer;
+}
+
+.ws-tidy__chip:hover {
+  border-color: var(--ds-blue);
+}
+
+.ws-tidy__chip:has(input:focus-visible) {
+  outline: var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-offset);
+}
+
+.ws-tidy__chip input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--ds-blue);
+}
+
+.ws-tidy__chip input:focus-visible {
+  outline: none;
+}
+
+[data-theme='dark'] .ws-tidy__chip input {
+  color-scheme: dark;
+}
+
+.ws-tidy__chip:not(:has(input:checked)) .ws-thing {
+  opacity: 0.55;
+}
+
+.ws-tidy__name {
+  overflow: hidden;
+  max-width: 34ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-tidy__note {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--ds-font-size-md);
+}
+
+.ws-tidy__note--trouble {
+  color: var(--ds-error);
+}
+
+.ws-tidy__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  margin-top: 10px;
+}
+
+.ws-tidy__offer .btn-secondary {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--ds-touch-min);
+  padding: 4px 14px;
+  font-size: var(--ds-font-size-md);
+}
+
+.ws-tidy__offer .btn-secondary[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ws-tidy__keep {
+  min-height: var(--ds-touch-min);
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--ds-font-size-md);
+  text-decoration: underline;
+  text-decoration-color: var(--ds-grey-muted);
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+.ws-tidy__keep:hover {
+  color: var(--text-primary);
+}
+
+.ws-tidy__offer--done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.ws-tidy__said {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.ws-tidy__said .ws-tidy__title {
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.ws-tidy__said .ws-tidy__note {
+  margin-top: 2px;
+}
+
+@container (max-width: 760px) {
+  .ws-tidy__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ws-tidy__group + .ws-tidy__group {
+    margin-top: 8px;
+  }
+}
+
 /* *Also add to the setup list* under "Always for this workspace" (#1584):
  * a tick of its own, since granting and sharing are two decisions. */
 .chat-approval-card__share {

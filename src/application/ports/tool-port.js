@@ -234,6 +234,7 @@
  * @property {(options?: ToolListOptions) => string} buildSystemPrompt
  * @property {(name: string) => boolean} [requiresWorkspace]  Tool braucht einen geoeffneten Ordner (Issue #96)
  * @property {(name: string) => boolean} [supportsSkillPaths]  takes `skill:` paths, and so works without a folder while a skill is on (#429)
+ * @property {(name: string) => string|null} [executionOf]  what the tool runs — a command, Python — or null (#1686)
  * @property {(name: string, disabledNames: string[]) => boolean} [isSwitchedOff]  whether the user's
  *   switch-off applies to this tool; never to the basic equipment (#552). Without it, the name list decides
  *   on its own

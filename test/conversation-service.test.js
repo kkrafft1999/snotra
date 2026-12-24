@@ -278,3 +278,24 @@ test('a question from the phone is stored with its origin, and the model never s
   const desk = history.store.get('c1').messages[4];
   assert.deepEqual(desk, { role: 'user', content: 'At the desk', at: desk.at });
 });
+
+test('what a turn used goes to the history and not to the window (#1686)', async () => {
+  const kept = [];
+  const history = { ...memoryHistory(), addUse: async (id, use) => { kept.push([id, use]); return true; } };
+  const use = { counted: true, used: ['tool:read_file'], idle: [] };
+  const conversation = createConversationService({ engine: fakeEngine({ result: { content: 'Four.', use } }), history });
+  const reply = await conversation.runTurn({ sessionId: 1, chatId: 'c1', message: { content: 'What is 2+2?' } });
+  assert.deepEqual(kept, [['c1', use]]);
+  assert.equal(JSON.stringify(reply).includes('read_file'), false);
+  assert.equal(JSON.stringify(history.store.get('c1').messages).includes('idle'), false);
+
+  history.addUse = async () => { throw new Error('disk full'); };
+  const { error } = console;
+  console.error = () => {};
+  try {
+    const next = await conversation.runTurn({ sessionId: 1, chatId: 'c1', message: { content: 'And 3+3?' } });
+    assert.equal(next.content, 'Four.', 'counting never costs the user the answer');
+  } finally {
+    console.error = error;
+  }
+});

@@ -25,6 +25,8 @@
  * @property {Object<string, Array<{ path: string, file?: true, write?: true }>>} [workspaceReadFolders]  root → files
  *   and folders outside it the file tools and the sandbox may read without a card (#1461), `write` also change (#1519)
  * @property {Array<{ path: string, file?: true, write?: true }>} [globalReadFolders]  the same, for every workspace (#1461)
+ * @property {Object<string, string[]>} [workspaceProgramPaths]  root → the programs it allows for itself, by path
+ *   alone, to count their use (#1686)
  */
 
 /**

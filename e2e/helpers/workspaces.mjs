@@ -87,3 +87,28 @@ export async function seedWorkspaces({ base, userDataDir, count, locale = 'en' }
   }), 'utf8');
   return roots;
 }
+
+/**
+ * Chats of one workspace that Snotra counted (#1686): each had everything in
+ * `idle` at hand and used none of it, except what `used` names for it.
+ *
+ * @param {{ userDataDir: string, root: string, count: number, idle: string[], used?: (i: number) => string[], locale?: string }} options
+ *   names as the index keeps them: `program:/usr/bin/git`, `host:example.com:443`
+ */
+export async function seedCountedChats({ userDataDir, root, count, idle, used = () => [], locale = 'en' }) {
+  const german = locale === 'de';
+  const now = Date.now();
+  await writeFile(path.join(userDataDir, 'chat-history.json'), JSON.stringify({
+    sessions: Array.from({ length: count }, (_, i) => {
+      const own = used(i);
+      return {
+        id: `counted-${i}`,
+        workspaceRoot: root,
+        title: german ? `Frage ${i + 1}` : `Question ${i + 1}`,
+        updatedAt: now - (i + 1) * HOUR,
+        messages: [{ role: 'user', content: german ? 'Passt das so?' : 'Is this fine?' }, { role: 'assistant', content: german ? 'Ja.' : 'Yes.' }],
+        use: { counted: true, used: own, idle: idle.filter((key) => !own.includes(key)) },
+      };
+    }),
+  }), 'utf8');
+}

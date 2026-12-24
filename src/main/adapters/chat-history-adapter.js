@@ -6,13 +6,14 @@
  * on the operations the port names, typed against it.
  *
  * @param {Pick<ReturnType<typeof import('../services/chat-history-service').createChatHistoryService>,
- *   'load' | 'save' | 'addCost' | 'setTitle' | 'setRecap' | 'setTaskKind' | 'readAttachment'>} chatHistory
+ *   'load' | 'save' | 'addCost' | 'addUse' | 'setTitle' | 'setRecap' | 'setTaskKind' | 'readAttachment'>} chatHistory
  * @returns {import('../../application/ports/chat-history-port').ChatHistoryPort}
  */
 function createChatHistoryAdapter(chatHistory) {
   return {
     load: (chatId) => chatHistory.load(chatId),
     addCost: (chatId, cost) => chatHistory.addCost(chatId, cost),
+    addUse: (chatId, use) => chatHistory.addUse(chatId, use),
     setTitle: (chatId, title) => chatHistory.setTitle(chatId, title),
     setRecap: (chatId, recap) => chatHistory.setRecap(chatId, recap),
     setTaskKind: (chatId, kind) => chatHistory.setTaskKind(chatId, kind),

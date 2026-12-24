@@ -1387,7 +1387,8 @@ chat-history/
   index.json    what the list needs of every chat — folder, title, time,
                 message count, cost, the last question and the sentence
                 about where it stopped (#1680), the chat's own model, mode,
-                level and overrides — and which chat each folder opens with
+                level and overrides, what it used (#1686) — and which chat
+                each folder opens with
   <hash>.json   one chat with its messages; the name is the first 32 hex
                 digits of the SHA-256 of its id
 ```
@@ -1408,6 +1409,17 @@ encrypted all of them again on the main thread (AR-10).
   whose chat is unchanged writes no chat file. A chat's own settings
   (`patchSession`, from `chat-session-settings`) go into the index alone; the
   index is the record for everything but the messages.
+- **What a chat used is in the index, not worked out from the files** (#1686).
+  `use` holds flat names (`skill:release-notes`) in bounded lists: used, at hand
+  but idle, and the kinds the run could not see. The engine counts per turn
+  (`application/chat/chat-use-counter.js`), sub-agents included, and
+  `conversation-service.js` books it with `addUse`; a turn that brings nothing new
+  writes nothing. The rule (`unusedInChats` in `shared/contracts/chat-use.js`)
+  reads the rows in memory and opens no chat file. Only the 40 newest counted
+  chats of a workspace keep what they did not use. With 2,000 chats of ordinary
+  use, reading the index at the start takes about 2.5 ms longer (5.6 to 8.1 ms),
+  the list of a folder the same 0.8 ms, the question for the offer 0.5 ms
+  (measured on 2026-12-24, without encryption).
 - **The index is written behind the state in memory**: one write in flight,
   and whatever changes meanwhile goes into the next. Every caller still waits
   for the write that carries its change, so a failed save reaches the chat's
@@ -1794,6 +1806,7 @@ These are the topics that did move out:
 | The model's proposal to switch a skill or tool for one chat (`propose_config_change`, #774): checked behind the port, asked on a card (approval checkpoint `config`), kept in the chat's row | engine: `proposeConfigChange` / `refreshCapabilities` in `application/chat/chat-engine.js`, port `application/ports/config-proposal-port.js`; check: `prepareProposal` in `application/chat/chat-configuration-service.js`; storage: `configOverridesFor` in `application/chat/chat-session-settings.js`; arithmetic: `contracts/chat-configuration.js`; card: `renderer/utils/config-proposal-view.js` |
 | The model asks for something that is off in this workspace (#1684): a card in the chat, and only a click in the window lifts the block | check: `offHereCard` in `application/chat/chat-configuration-service.js`; who may ask: `LIFT_ASKED_BY` in `application/chat/chat-engine.js`, which goes on in `goOnWithLifted`; the click: `main/services/workspace-lift.js`, called by `respondToApproval` in `main/services/tool-permission-service.js`, over `main/services/workspace-scope-service.js`; which answers count: `main/adapters/tool-approval-adapter.js` (`windowOnly`); card: `renderer/utils/off-here-view.js`, `renderer/components/OffHereCard.js`; rules: [`security-concept.md`](../security/security-concept.md) |
 | An MCP server that only reads in a workspace (#1685) | the rule on the name: `contracts/mcp-tool-reading.js`; the arithmetic: `mcpReadOnly` in `contracts/workspace-scopes.js`; what is offered and refused: `runDisabledNames` and `takeInNewTools` in `application/chat/chat-engine.js`, and once more right before the call in `main/services/mcp-service.js`; the third answer of an approval: `main/services/workspace-read-only-answer.js`; the control: `renderer/utils/mcp-reach-view.js`, drawn by `renderer/components/WorkspacePage.js`; rules: [`security-concept.md`](../security/security-concept.md) |
+| What a workspace has not used lately, and putting it away (#1686) | the names, the bounds and the rule: `contracts/chat-use.js`; counted by `application/chat/chat-use-counter.js` in `application/chat/chat-engine.js`; kept by `main/services/chat-history-service.js` (`addUse`, `unusedIn`, `settleUnused`); the page: `renderer/utils/workspace-tidy-view.js`, `renderer/components/WorkspaceTidy.js`, the calls in `renderer/utils/workspace-changes.js` (`putAway`, `bringBack`); *Undo* for folders: `main/services/removed-read-folders.js`; rules: [`security-concept.md`](../security/security-concept.md) |
 | The update check after the start and from the menu | `createUpdateCheck` in `adapters/update-adapter.js` |
 | A chat whose "Auto" the policy store refuses runs at "Smart" (#419) | `applyModeOrDefault` in `application/chat/chat-session-settings.js` |
 | Settings › MCP: the saved servers taken over into the service, the test of one server (reload, connect, mask), the start-up move of deselected tools (#449) | `services/mcp-settings.js` |

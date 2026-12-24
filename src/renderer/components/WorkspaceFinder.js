@@ -573,6 +573,8 @@ export function createWorkspaceFinder({
       draw();
       say(t('workspaceSearch.said.added', { name: fresh.map((entry) => entry.name).join(', ') }));
     },
+    /** Reads a sentence out: the one place of this dialog that does (#1686). */
+    say,
     /** A word about a hit from outside: an *Add …* that was refused. */
     report,
     empty,
