@@ -9,7 +9,7 @@ import contracts from '../generated/contracts.js';
 import { ENVIRONMENT_MENU_KIND, GRANT_KINDS, MENU_ACTIONS, SETTING_MENU_KIND, programPathsOf } from './workspace-page-view.js';
 import { promoteScopeItems } from './workspace-promotion.js';
 
-const { WORKSPACE_SCOPE_CHOICES } = contracts;
+const { WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS } = contracts;
 
 async function ask(fn) {
   try {
@@ -119,7 +119,30 @@ export async function applyMenuItem(api, root, entry, item) {
     return api.setWorkspaceSetting({ root, key: item.key, value: item.value });
   }
   if (typeof api.setWorkspaceScope !== 'function') return null;
-  return api.setWorkspaceScope({ root, kind: entry.menu.kind, names: item.names, scope: item.choice });
+  return api.setWorkspaceScope({
+    root,
+    // A single tool of a server is changed from the server's row (#1685).
+    kind: item.kind || entry.menu.kind,
+    names: item.names,
+    scope: item.choice,
+    ...(Array.isArray(item.reads) ? { reads: item.reads } : {}),
+  });
+}
+
+/**
+ * What puts an MCP server back where it was (#1685): on, off or *Only here*,
+ * and with it whether it only read and what the user had said reads besides.
+ * One thing stays: a server that was off and was set to *Read only* is off
+ * again, but remembers *Read only* — undoing never leaves it with more.
+ */
+function serverItemThatUndoes({ scope, reads }, { choice, names }) {
+  const { ALL_TOOLS, FOLLOW, HERE, INHERIT, OFF_HERE, READ_ONLY } = WORKSPACE_SCOPE_CHOICES;
+  const kept = Array.isArray(reads) ? { reads } : {};
+  if (scope === 'offHere') return { choice: OFF_HERE, names, ...kept };
+  if (scope === 'here') return choice === READ_ONLY && !kept.reads ? { choice: ALL_TOOLS, names } : { choice: HERE, names, ...kept };
+  // It was off everywhere: a row says *as everywhere* then as well.
+  if (choice === HERE) return { choice: kept.reads ? FOLLOW : INHERIT, names };
+  return kept.reads ? { choice: READ_ONLY, names, ...kept } : { choice: INHERIT, names };
 }
 
 /** What puts a scope back where it was. */
@@ -136,7 +159,7 @@ const SCOPE_BEFORE = Object.freeze({
  * It goes through `applyMenuItem()` like any other: taking a restriction back
  * allows something again, and main asks for that as it always does.
  *
- * @param {{ scope?: string|null, menu: { kind: string, items: object[] } }} before
+ * @param {{ scope?: string|null, reads?: string[]|null, menu: { kind: string, items: object[] } }} before
  * @param {object} item  the item that was chosen
  */
 export function itemThatUndoes(before, item) {
@@ -150,6 +173,7 @@ export function itemThatUndoes(before, item) {
   // The sandbox, the phone: the other way round.
   if (item.action === MENU_ACTIONS.SANDBOX || item.action === MENU_ACTIONS.PHONE) return { ...item, value: !item.value };
   if (item.action) return null;
+  if (before.menu.kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS) return serverItemThatUndoes(before, item);
   const own = items.some((candidate) => candidate.choice === WORKSPACE_SCOPE_CHOICES.INHERIT);
   if (before.menu.kind === SETTING_MENU_KIND) {
     // A switch the workspace had set itself was the other way; one it had not goes back to none.

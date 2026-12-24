@@ -100,11 +100,12 @@ A server that does not start, cannot be reached or crashes does not break the ch
 
 ## Use a server in one workspace only
 
-[since 1.41] The switch next to a server is the base kit: on means available in every workspace. A single workspace can differ on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only), with ⋯ in the server's row under *MCP servers*:
+[since 1.41] The switch next to a server is the base kit: on means available in every workspace. A single workspace can differ on its [workspace page](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only), in the server's row under *MCP servers*:
 
 - ***As everywhere*** — the switch decides, in this workspace as in every other.
 - ***Only here*** — switched off in the settings, available in that one workspace. A server you need for one project stays away from all the others.
 - ***Off here*** — on everywhere, left out of that one workspace, with all of its tools. [since 1.43] Where the work needs it, Snotra [asks you on a card](../../workspace/workspace-page/#when-snotra-needs-something-that-is-off-here).
+- [since 1.43] ***Read only*** — on, but only with its tools that read. The rest is off in that one workspace, and so is every tool the server adds later that may change something. See [Let an MCP server only read here](../../workspace/workspace-page/#let-an-mcp-server-only-read-here).
 
 Only availability differs per workspace: the command, the address, the environment variables and the headers are set up once and stay the same everywhere. When you switch to another workspace, a server that is not available there is disconnected, unless a chat in a workspace that uses it is still running. Under *Settings › Setup* a server the open workspace adds or leaves out says so under its name — *Off here in garden-planner*, say.
 

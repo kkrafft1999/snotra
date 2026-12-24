@@ -184,3 +184,17 @@ test('Enter on the card itself switches nothing on', withDom(async () => {
   await settle();
   assert.deepEqual(page.calls, []);
 }));
+
+test('a server that comes back with its reading tools only says so, before and after, and Undo keeps it (#1685)', withDom(async () => {
+  const page = await mount();
+  page.request(dto('h1', { kind: 'mcp_server', name: 'desk', label: 'Desk', descriptionKey: null, systemAsks: false, readOnly: true }));
+  const el = card('h1');
+  assert.match(text(el.querySelector('.off-here__effect')), /whole workspace.*reading tools only/);
+  buttons(el)[0].click();
+  await settle();
+  page.resolve({ requestId: 'h1', response: 'allow-workspace' });
+  assert.match(text(el.querySelector('.chat-approval-card__result')), /only with its reading tools/);
+  el.querySelector('.off-here__undo').click();
+  await settle();
+  assert.deepEqual(page.scopes, [{ root: ROOT, kind: 'mcpServers', names: ['desk'], scope: 'offHere' }]);
+}));

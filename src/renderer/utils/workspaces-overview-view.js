@@ -29,6 +29,7 @@ const {
   WORKSPACE_SCOPE_KINDS,
   classifyItemScope,
   isToolOnInBaseKit,
+  readOnlyServerIn,
   scopeFor,
 } = contracts;
 
@@ -93,15 +94,17 @@ function baseState(flags) {
  * there: what is left out comes back, what is off in the base kit is added
  * here — or the other way round.
  */
-function scopeSteps(names, scopes, turnOn) {
+function scopeSteps(names, scopes, turnOn, kind) {
+  // A server keeps what the user chose about reading (#1685), whichever way it is switched here.
+  const back = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS ? WORKSPACE_SCOPE_CHOICES.FOLLOW : WORKSPACE_SCOPE_CHOICES.INHERIT;
   const by = (scope) => names.filter((_, i) => scopes[i] === scope);
   const steps = turnOn
     ? [
-      { scope: WORKSPACE_SCOPE_CHOICES.INHERIT, names: by(ITEM_SCOPES.OFF_HERE) },
+      { scope: back, names: by(ITEM_SCOPES.OFF_HERE) },
       { scope: WORKSPACE_SCOPE_CHOICES.HERE, names: by(ITEM_SCOPES.OFF) },
     ]
     : [
-      { scope: WORKSPACE_SCOPE_CHOICES.INHERIT, names: by(ITEM_SCOPES.HERE) },
+      { scope: back, names: by(ITEM_SCOPES.HERE) },
       { scope: WORKSPACE_SCOPE_CHOICES.OFF_HERE, names: by(ITEM_SCOPES.EVERYWHERE) },
     ];
   return steps.filter((step) => step.names.length > 0);
@@ -126,13 +129,16 @@ function scopedCells({ kind, names, inBase, baseAction, columns, scopes }) {
     }
     const lists = scopeFor(scopes, column.root, kind);
     const each = names.map((name) => classifyItemScope(inBase(name), lists, name));
-    const state = aggregate(each);
+    // On, but with its reading tools only (#1685): it counts as on, and the page is where that is changed.
+    const readsOnly = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS && names.every((name) => readOnlyServerIn(scopes, column.root, name));
+    const all = aggregate(each);
+    const state = readsOnly && all.checked === true ? cellOf('readOnly', t('workspacesOverview.state.readOnly'), true) : all;
     if (column.missing) return { column: column.key, ...state, action: null };
     const turnOn = state.checked !== true;
     return {
       column: column.key,
       ...state,
-      action: { type: CELL_ACTIONS.SCOPE, root: column.root, kind, steps: scopeSteps(names, each, turnOn), on: turnOn },
+      action: { type: CELL_ACTIONS.SCOPE, root: column.root, kind, steps: scopeSteps(names, each, turnOn, kind), on: turnOn },
     };
   });
 }

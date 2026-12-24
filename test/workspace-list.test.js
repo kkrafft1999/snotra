@@ -189,7 +189,8 @@ test('what a workspace has of its own comes from its files, the settings and the
     workspaceScopes: {
       [root]: {
         tools: { on: ['run_python'], off: ['web_search'] },
-        mcpServers: { on: ['lab-db'], off: [] },
+        mcpServers: { on: ['lab-db'], off: ['chat'] },
+        mcpReadOnly: { 'lab-db': [], chat: [], desk: ['run_report'] },
         skills: { on: [], off: ['letters'] },
         settings: { defaultPresetId: 'p1', memoryWorkspaceEnabled: true, rulesWorkspaceEnabled: false, pythonInterpreterPath: './.venv/bin/python' },
       },
@@ -212,7 +213,9 @@ test('what a workspace has of its own comes from its files, the settings and the
     { kind: 'agents' },
     { kind: 'memory', count: 2 },
     { kind: 'skill', name: 'letters', off: true },
-    { kind: 'mcp', name: 'lab-db' },
+    { kind: 'mcp', name: 'lab-db', readOnly: true },
+    { kind: 'mcp', name: 'chat', off: true },
+    { kind: 'mcp', name: 'desk', readOnly: true },
     { kind: 'python', name: 'run_python' },
     { kind: 'web', name: 'web_search', off: true },
     { kind: 'rules', off: true },

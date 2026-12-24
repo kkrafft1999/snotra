@@ -444,6 +444,14 @@ workspaces and adds the invariants from #1250.
   everywhere is no question for this card. The rules in detail, each with its
   test, are in [`security-concept.md`](../security/security-concept.md),
   *a card that lifts a block of the workspace*.
+- **A workspace can let an MCP server only read** (#1685, decided on 2026-12-23).
+  One control per server, *Off*, *Read only*, *As everywhere*, instead of one
+  switch per tool. In a workspace it only goes down. What is stored is the choice
+  per server, so a tool added later is covered; Snotra's own rule on the tool's
+  name decides what reads, and what it does not recognise is off. Every call that
+  is left still asks as before. The user can correct a single tool on the
+  workspace page; the model cannot ask for one. See *an MCP server that only reads
+  in a workspace* in [`security-concept.md`](../security/security-concept.md).
 - **A workspace switch separates cleanly.** Pending approvals expire; an
   approval from workspace A never authorises a call in workspace B. Running
   calls get a cancellation request where supported, stay bound to their

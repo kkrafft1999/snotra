@@ -43,6 +43,10 @@ const EXECUTION_ACTIONS = Object.freeze({
   pythonExecutionEnabled: CONFIRMATION_ACTIONS.PYTHON_EXECUTION,
 });
 
+/** The choices that store something for the workspace, so it needs room among those kept. */
+const ADDING_CHOICES = new Set([WORKSPACE_SCOPE_CHOICES.HERE, WORKSPACE_SCOPE_CHOICES.OFF_HERE, WORKSPACE_SCOPE_CHOICES.READ_ONLY]
+  .map((choice) => /** @type {string} */ (choice)));
+
 /**
  * @param {string} tool
  * @returns {'shellExecutionEnabled'|'pythonExecutionEnabled'|null}
@@ -151,9 +155,9 @@ function createWorkspaceScopeService({
 
   /**
    * @param {unknown} raw  straight from the renderer
-   * @param {{ confirmBackOn?: boolean, stillWanted?: () => boolean }} [options]  main's own, never the
-   *   renderer's (#1684): ask before an execution tool comes back, and look once more right before the
-   *   write whether the answer still counts
+   * @param {{ confirmBackOn?: boolean, stillWanted?: () => boolean, tighten?: boolean }} [options]  main's own, never
+   *   the renderer's (#1684): ask before an execution tool comes back, and look once more right before the
+   *   write whether the answer still counts; `tighten` (#1685): a server that is off here stays off
    */
   async function setScope(raw, options = {}) {
     const request = normalizeWorkspaceScopeRequest(raw);
@@ -192,8 +196,10 @@ function createWorkspaceScopeService({
             dropped = true;
             return prefs;
           }
-          const workspaceScopes = applyWorkspaceScope(prefs.workspaceScopes, root, request.kind, names, request.scope);
-          if (request.scope !== WORKSPACE_SCOPE_CHOICES.INHERIT && !workspaceScopes?.[root]) {
+          const workspaceScopes = applyWorkspaceScope(prefs.workspaceScopes, root, request.kind, names, request.scope, {
+            reads: request.reads, tighten: options.tighten === true,
+          });
+          if (ADDING_CHOICES.has(request.scope) && !workspaceScopes?.[root]) {
             full = true;
             return prefs;
           }

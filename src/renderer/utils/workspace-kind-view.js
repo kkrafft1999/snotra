@@ -129,6 +129,9 @@ export function describeCell(kind) {
   const rows = rowsOf(kind);
   const here = rows.filter((row) => differsHere(row) && row.scope !== 'offHere');
   const offHere = rows.filter((row) => differsHere(row) && row.scope === 'offHere');
+  // On as everywhere, but with its reading tools only (#1685).
+  const readOnly = here.filter((row) => row.readsOnly && row.scope === 'everywhere');
+  const added = here.filter((row) => !readOnly.includes(row));
   const differs = here.length + offHere.length > 0;
   const anyOn = rows.some((row) => isOn(row) && !row.unset && row.scope !== null && !(row.symbol === 'memory' && !row.count));
   // Struck through only once nothing of it is left: one server of five that
@@ -137,7 +140,8 @@ export function describeCell(kind) {
   if (here.length > 0) look = 'own';
   else if (!anyOn) look = offHere.length > 0 ? 'offHere' : 'off';
   return {
-    here: here.length ? t('workspaceKind.pill.here', { what: wordsOf(here) }) : '',
+    here: added.length ? t('workspaceKind.pill.here', { what: wordsOf(added) }) : '',
+    readOnly: readOnly.length ? t('workspaceKind.pill.readOnly', { what: wordsOf(readOnly) }) : '',
     offHere: offHere.length ? t('workspaceKind.pill.offHere', { what: offWordsOf(offHere) }) : '',
     rest: kind.failed ? '' : restOf(kind, rows, { differs }),
     failed: kind.failed === true,

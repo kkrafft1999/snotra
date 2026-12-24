@@ -527,8 +527,8 @@ test('the row menu offers what changes each scope: Off here, On here only, As ev
   assert.deepEqual(choices('tool:shell_execute'), ['here'], 'off in the base kit');
   assert.deepEqual(choices('tools:write'), ['inherit', 'promote'], 'added here, and so it can go into the base kit (#1583)');
   assert.deepEqual(choices('tools:read'), ['offHere']);
-  assert.deepEqual(choices('mcp:gitlab'), ['offHere']);
-  assert.deepEqual(choices('mcp:atlassian'), ['inherit']);
+  assert.equal(Boolean(menuButtonOf(s, 'mcp:gitlab')), false, 'a server has its control instead (#1685)');
+  assert.equal(Boolean(menuButtonOf(s, 'mcp:atlassian')), false);
 
   const button = menuButtonOf(s, 'tool:web_search');
   assert.equal(button.getAttribute('aria-haspopup'), 'menu');
@@ -569,7 +569,6 @@ test('a choice calls setWorkspaceScope with the kind, the names and the scope; a
   assert.deepEqual(await pick('tools:read', 'here'), { root: ROOT, kind: 'tools', names: ['search_in_files'], scope: 'here' }, 'only what is off');
   assert.deepEqual(await pick('tool:shell_execute', 'here'), { root: ROOT, kind: 'tools', names: ['shell_execute'], scope: 'here' });
   assert.deepEqual(await pick('tool:web_search', 'inherit'), { root: ROOT, kind: 'tools', names: ['web_search'], scope: 'inherit' });
-  assert.deepEqual(await pick('mcp:gitlab', 'offHere'), { root: ROOT, kind: 'mcpServers', names: ['gitlab'], scope: 'offHere' });
   assert.deepEqual(await pick('skill:snotra-capabilities', 'inherit'), { root: ROOT, kind: 'skills', names: ['snotra-capabilities'], scope: 'inherit' });
 });
 
@@ -660,14 +659,14 @@ test('a declined confirmation changes nothing and says so politely; an error is 
 
   answer = Promise.reject(new Error('gone'));
   answer.catch(() => {});
-  menuButtonOf(s, 'mcp:gitlab').click();
-  menuItemsOf(s, 'mcp:gitlab')[0].click();
+  menuButtonOf(s, 'skill:meeting-protocol').click();
+  menuItemsOf(s, 'skill:meeting-protocol')[0].click();
   await s.settle();
-  assert.equal(text(s.row('mcp:gitlab').querySelector('.ws-row__note')), 'The change could not be made.');
+  assert.equal(text(s.row('skill:meeting-protocol').querySelector('.ws-row__note')), 'The change could not be made.');
 
   // Opening the menu again clears what the row said.
-  menuButtonOf(s, 'mcp:gitlab').click();
-  assert.equal(text(s.row('mcp:gitlab').querySelector('.ws-row__note')), '');
+  menuButtonOf(s, 'skill:meeting-protocol').click();
+  assert.equal(text(s.row('skill:meeting-protocol').querySelector('.ws-row__note')), '');
 });
 
 test('the German menu says "Hier aus", "Nur hier an" and "Wie überall" (#1581)', async (t) => {
@@ -1206,14 +1205,14 @@ test('an MCP server on only here is switched on for every workspace with all els
   const s = await setup(t, { data, extra: { saveMcpServer: () => ({ ok: true }) } });
   await s.openFolder();
   await s.openPage();
-  assert.deepEqual(choicesOf2(s, 'mcp:gitlab'), ['inherit', 'promote']);
+  assert.deepEqual(choicesOf2(s, 'mcp:gitlab'), ['promote'], 'off is a stop of its control (#1685)');
   await pick(s, 'mcp:gitlab', 'promote');
   const [saved] = lastCall(s, 'saveMcpServer');
   assert.equal(saved.id, 'gitlab');
   assert.equal(saved.enabled, true);
   assert.equal(saved.command, 'glab-mcp', 'the command travels unchanged');
   assert.deepEqual(saved.env, { GITLAB_TOKEN: { secret: true, keep: true } }, 'a secret is kept, never sent');
-  assert.deepEqual(s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1], { root: ROOT, kind: 'mcpServers', names: ['gitlab'], scope: 'inherit' });
+  assert.deepEqual(s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1], { root: ROOT, kind: 'mcpServers', names: ['gitlab'], scope: 'follow' });
 });
 
 test('a skill in the folder moves to ~/.snotra/skills; a cancelled move says nothing (#1583)', async (t) => {
@@ -1312,7 +1311,7 @@ test('Add MCP server… and Add skill… offer what is left out here; a group wi
   addItems(s, 'mcp')[0].click();
   await s.settle();
   assert.deepEqual(s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1],
-    { root: ROOT, kind: 'mcpServers', names: ['atlassian'], scope: 'inherit' });
+    { root: ROOT, kind: 'mcpServers', names: ['atlassian'], scope: 'follow' });
   addButton(s, 'skill').click();
   assert.deepEqual(addItems(s, 'skill').map((item) => item.dataset.choice), ['add:skill:snotra-capabilities', 'settings']);
   assert.equal(addItems(s, 'skill')[0].querySelector('.ws-menu__label').tagName, 'CODE', 'a skill is named as code');

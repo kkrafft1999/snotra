@@ -17,6 +17,8 @@
 import contracts from '../generated/contracts.js';
 import i18n from '../generated/i18n.js';
 import { LOCALES, t } from '../i18n.js';
+import { readsShort } from './mcp-reach-view.js';
+import { isBackItem } from './workspace-page-view.js';
 
 const {
   TOOL_PERMISSION_MODES,
@@ -195,7 +197,7 @@ const LATER_WORD = 0.6;
 const LATER_NAME = 2;
 
 /** What is rarely meant comes after what is meant often, where both fit the same. */
-const HANDICAP = Object.freeze({ rules: 14, permission: 16, program: 5, host: 5, env: 8, self: 30, choice: 4, kind: 12 });
+const HANDICAP = Object.freeze({ rules: 14, permission: 16, program: 5, host: 5, env: 8, self: 30, choice: 4, kind: 12, readOnly: 20 });
 
 const itemOf = (row, choice) => list(row.menu?.items).find((item) => item.choice === choice) || null;
 
@@ -212,7 +214,7 @@ export function switchOnItem(row) {
     if (other) return other;
   }
   const here = itemOf(row, WORKSPACE_SCOPE_CHOICES.HERE);
-  const back = row.scope === 'offHere' ? itemOf(row, WORKSPACE_SCOPE_CHOICES.INHERIT) : null;
+  const back = row.scope === 'offHere' ? list(row.menu?.items).find(isBackItem) || null : null;
   if (row.menu?.kind === WORKSPACE_SCOPE_KINDS.TOOLS) {
     const mixed = here ? Boolean(itemOf(row, WORKSPACE_SCOPE_CHOICES.INHERIT)) : Boolean(back) && items.length > 1;
     if (mixed) return null;
@@ -224,7 +226,7 @@ export function switchOnItem(row) {
 export function switchOffItem(row) {
   if (switchOnItem(row) || !row.menu) return null;
   const offHere = itemOf(row, WORKSPACE_SCOPE_CHOICES.OFF_HERE);
-  const inherit = itemOf(row, WORKSPACE_SCOPE_CHOICES.INHERIT);
+  const inherit = list(row.menu.items).find(isBackItem) || null;
   if (row.menu.kind === WORKSPACE_SCOPE_KINDS.TOOLS && offHere && inherit) return null;
   if (offHere) return offHere;
   return inherit && row.scope === 'here' && row.state.kind !== 'value' && !inherit.dialog && isScopeOrSwitch(row) ? inherit : null;
@@ -246,6 +248,21 @@ function actionOfRow(row) {
   if (row.state.kind === 'off') return { action: row.link ? ENTRY_ACTIONS.LINK : ENTRY_ACTIONS.SHOW, item: null };
   // A value is chosen on its row; what is on is on.
   return { action: row.state.kind === 'on' ? ENTRY_ACTIONS.NONE : ENTRY_ACTIONS.SHOW, item: null };
+}
+
+/**
+ * *Read only* of an MCP server (#1685), as a choice of its own: "jira read
+ * only" means that and not the switch. One that is off is switched on here
+ * with its reading tools.
+ */
+function readOnlyEntryOf(row, base, kindWords) {
+  if (!row.readOnlyItem) return null;
+  const name = t('workspaceSearch.readOnly.name', { name: row.name });
+  const description = t(row.scope === 'here' || row.state.kind !== 'off' ? 'workspaceSearch.readOnly.desc' : 'workspaceSearch.readOnly.descOff');
+  return indexed({
+    ...base, marks: [], id: `${row.id}=read`, type: ENTRY_TYPES.CHOICE, row, symbol: row.symbol, icon: null, name, code: false,
+    description, of: t('workspaceSearch.readOnly.of'), action: row.readsOnly ? ENTRY_ACTIONS.NONE : ENTRY_ACTIONS.SWITCH, item: row.readsOnly ? null : row.readOnlyItem, off: null, asks: false,
+  }, { name, words: everydayWords('readOnly'), kindWords, description, tools: list(row.toolNames), handicap: HANDICAP.readOnly });
 }
 
 /** The key of a row's everyday words. */
@@ -309,6 +326,8 @@ export function buildSearchIndex(model) {
         }, {
           name: row.name, words: everydayWords(...wordKeysOf(row)), kindWords, description: row.description, tools: list(row.toolNames), handicap: handicapOf(row),
         }));
+        const readOnly = readOnlyEntryOf(row, base, kindWords);
+        if (readOnly) entries.push(readOnly);
         for (const choice of list(row.menu?.items).filter((candidate) => typeof candidate.checked === 'boolean')) {
           entries.push(indexed({
             ...base, id: `${row.id}=${choice.value}`, type: ENTRY_TYPES.CHOICE, row, symbol: row.symbol, icon: null, name: choice.label, code: false, lang: choice.labelLang,
@@ -461,6 +480,7 @@ export function entryState(entry) {
   if (entry.type === ENTRY_TYPES.CHOICE) return entry.action === ENTRY_ACTIONS.NONE ? { kind: 'on', text: t('workspaceSearch.state.chosen') } : null;
   if (!row) return null;
   if (entry.action === ENTRY_ACTIONS.SWITCH) return null;
+  if (entry.action === ENTRY_ACTIONS.NONE && row.readsOnly) return { kind: 'on', text: readsShort(row.tools) };
   if (entry.action === ENTRY_ACTIONS.NONE && row.menu && isScopeOrSwitch(row)) {
     return { kind: 'on', text: t(row.scope === 'here' ? 'workspaceSearch.state.here' : 'workspaceSearch.state.everywhere') };
   }

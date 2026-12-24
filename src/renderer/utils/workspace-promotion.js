@@ -44,7 +44,9 @@ export async function promoteScopeItems({ api, root, kind, names }) {
   }
   if (!step.ok) return { ok: false, error: step.error, ...(notConfirmed.length ? { notConfirmed } : {}) };
   if (done.length === 0) return { ok: true, notConfirmed };
-  const answer = await api.setWorkspaceScope({ root, kind, names: done, scope: WORKSPACE_SCOPE_CHOICES.INHERIT });
+  // A server that only reads here still only reads here (#1685): what becomes the same everywhere is that it is on.
+  const scope = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS ? WORKSPACE_SCOPE_CHOICES.FOLLOW : WORKSPACE_SCOPE_CHOICES.INHERIT;
+  const answer = await api.setWorkspaceScope({ root, kind, names: done, scope });
   if (!answer?.ok) return { ok: false, error: answer?.error };
   return { ok: true, ...(notConfirmed.length ? { notConfirmed } : {}) };
 }

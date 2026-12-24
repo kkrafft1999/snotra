@@ -86,7 +86,7 @@ export function renderKinds({ kinds, open, icon, onOpen, onRow, focus }) {
     const node = el('span', 'ws-scope ws-scope--words');
     node.dataset.scope = scope;
     node.title = text;
-    node.append(icon(scope === 'here' ? 'pin' : 'pinOff', 12), el('span', '', text));
+    node.append(icon({ here: 'pin', readOnly: 'eye' }[scope] || 'pinOff', 12), el('span', '', text));
     return node;
   }
 
@@ -137,6 +137,7 @@ export function renderKinds({ kinds, open, icon, onOpen, onRow, focus }) {
     for (const mark of kindMarkNodes(kind.marks)) title.append(' ', mark);
     const says = el('span', 'ws-cell__says');
     if (cell.here) says.append(pill('here', cell.here), ' ');
+    if (cell.readOnly) says.append(pill('readOnly', cell.readOnly), ' ');
     if (cell.offHere) says.append(pill('offHere', cell.offHere), ' ');
     if (cell.failed) says.append(el('span', 'ws-cell__failed', t('workspacePage.kind.failed')));
     if (cell.rest) says.append(el('span', 'ws-cell__rest', cell.rest), ' ');

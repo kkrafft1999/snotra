@@ -20,6 +20,7 @@ const {
   mcpLaunchSubject,
 } = require('./mcp-launch-confirmation');
 const { createMessage } = require('../../shared/contracts/message');
+const { withoutReadingCorrections } = require('../../shared/contracts/workspace-scopes');
 const { normalizeDomains, registryHostsFor } = require('../../shared/runtime/sandbox-domains');
 
 /** @typedef {import('../../shared/contracts/mcp').McpServerView} McpServerView */
@@ -62,6 +63,27 @@ function createMcpSettings({
       // section says so until a reload gets through (#1002).
       loadFailed = true;
       throw error;
+    }
+  }
+
+  /**
+   * What the user said reads in a workspace was said about the server under
+   * this identifier (#1685). Deleted, or pointed at something else, the next
+   * one starts without it; that it only reads stays. The server is off by then
+   * — a new endpoint switches it off — so nothing runs on the old word.
+   *
+   * @param {unknown} id
+   */
+  async function forgetReadingCorrections(id) {
+    const wanted = typeof id === 'string' ? id.trim().toLowerCase() : '';
+    if (!wanted) return;
+    try {
+      await uiPrefsStore.updateUIPrefs((prefs) => {
+        const workspaceScopes = withoutReadingCorrections(prefs.workspaceScopes, wanted);
+        return workspaceScopes ? { ...prefs, workspaceScopes } : prefs;
+      });
+    } catch (error) {
+      log.warn('[mcp] what reads besides could not be cleared for a changed server:', error instanceof Error ? error.message : error);
     }
   }
 
@@ -114,9 +136,17 @@ function createMcpSettings({
      * @param {Record<string, unknown>} input
      * @param {{ confirmation?: object|null }} [options]
      */
-    save: (input, options) => mcpConfigStore.saveMcpServer(input, options),
+    async save(input, options) {
+      const result = await mcpConfigStore.saveMcpServer(input, options);
+      if (result?.ok && result.endpointChanged) await forgetReadingCorrections(input?.id);
+      return result;
+    },
     /** @param {string} id */
-    remove: (id) => mcpConfigStore.deleteMcpServer(id),
+    async remove(id) {
+      const result = await mcpConfigStore.deleteMcpServer(id);
+      if (result?.ok) await forgetReadingCorrections(id);
+      return result;
+    },
     reload,
     /** @param {string} id */
     async test(id) {

@@ -9,6 +9,12 @@
  * skill selection. A workspace can add an item that is off there (*Only
  * here*) or leave out one that is on (*Off here*). There is no third layer.
  *
+ * An MCP server has one state in between (#1685): *Read only*. The choice is
+ * stored for the server, not as a list of the tools it takes away, so a tool
+ * the server brings later is judged by the same rule. It is kept next to the
+ * two lists and says nothing about whether the server is on: it only ever
+ * takes tools away, from a server that is on here.
+ *
  * Stored in the UI preferences as `workspaceScopes`, keyed by the resolved
  * workspace root like `activeWorkspaceSkills`. The caller resolves the root:
  * this module runs in the renderer too and knows no platform paths.
@@ -18,7 +24,8 @@
  */
 
 const { isRecord } = require('../runtime/is-record');
-const { parseQualifiedMcpToolName } = require('./mcp');
+const { isValidMcpServerId, parseQualifiedMcpToolName } = require('./mcp');
+const { isReadingMcpTool } = require('./mcp-tool-reading');
 const { normalizeWorkspaceSettings } = require('./workspace-settings');
 
 /** The three kinds of item a workspace can scope. */
@@ -33,6 +40,24 @@ const WORKSPACE_SCOPE_CHOICES = Object.freeze({
   INHERIT: 'inherit',
   HERE: 'here',
   OFF_HERE: 'offHere',
+  /** An MCP server: only its reading tools (#1685). Never switches one on that is off. */
+  READ_ONLY: 'readOnly',
+  /** An MCP server: all its tools again, wherever it is on — *Only here* stays that. */
+  ALL_TOOLS: 'allTools',
+  /** An MCP server: on or off as the base kit has it, and what the user chose about reading stays. */
+  FOLLOW: 'follow',
+  /** A tool of a server that only reads here: the user says it reads, and takes that back. */
+  READS: 'reads',
+  READS_NOT: 'readsNot',
+});
+
+/** What each kind of item can be set to. */
+const PLAIN_CHOICES = Object.freeze([WORKSPACE_SCOPE_CHOICES.INHERIT, WORKSPACE_SCOPE_CHOICES.HERE, WORKSPACE_SCOPE_CHOICES.OFF_HERE]);
+const CHOICES_OF_KIND = Object.freeze({
+  tools: Object.freeze([...PLAIN_CHOICES, WORKSPACE_SCOPE_CHOICES.READS, WORKSPACE_SCOPE_CHOICES.READS_NOT]),
+  mcpServers: Object.freeze([...PLAIN_CHOICES, WORKSPACE_SCOPE_CHOICES.READ_ONLY, WORKSPACE_SCOPE_CHOICES.ALL_TOOLS,
+    WORKSPACE_SCOPE_CHOICES.FOLLOW]),
+  skills: PLAIN_CHOICES,
 });
 
 /**
@@ -44,6 +69,8 @@ const ITEM_SCOPES = Object.freeze({
   HERE: 'here',
   OFF_HERE: 'offHere',
   OFF: 'off',
+  /** A tool that is on, but may change something, of a server that only reads here (#1685). */
+  READ_ONLY: 'readOnly',
 });
 
 /**
@@ -77,6 +104,7 @@ const KIND_LIST = Object.values(WORKSPACE_SCOPE_KINDS);
 /**
  * @typedef {{ on: string[], off: string[] }} ScopeLists
  * @typedef {{ tools?: ScopeLists, mcpServers?: ScopeLists, skills?: ScopeLists,
+ *   mcpReadOnly?: Record<string, string[]>,
  *   settings?: import('./workspace-settings').WorkspaceSettings }} WorkspaceScope
  * @typedef {Record<string, WorkspaceScope>} WorkspaceScopes
  */
@@ -89,6 +117,15 @@ function isWorkspaceScopeKind(value) {
 /** @param {unknown} value */
 function isWorkspaceScopeChoice(value) {
   return Object.values(WORKSPACE_SCOPE_CHOICES).some((choice) => choice === value);
+}
+
+/**
+ * @param {unknown} kind
+ * @param {unknown} choice
+ */
+function isChoiceOfKind(kind, choice) {
+  return isWorkspaceScopeKind(kind)
+    && CHOICES_OF_KIND[/** @type {keyof typeof CHOICES_OF_KIND} */ (kind)].some((/** @type {string} */ entry) => entry === choice);
 }
 
 /**
@@ -123,6 +160,22 @@ function normalizeScopeLists(raw) {
 }
 
 /**
+ * The servers that only read in a workspace (#1685), each with the tools the
+ * user said read as well. Whatever stands where that list belongs, the server
+ * stays read-only: a damaged entry loses the corrections, not the restriction.
+ *
+ * @param {unknown} raw
+ * @returns {Record<string, string[]>|null}
+ */
+function normalizeReadOnlyServers(raw) {
+  if (!isRecord(raw)) return null;
+  /** @type {Record<string, string[]>} */
+  const out = {};
+  for (const id of Object.keys(raw).filter(isValidMcpServerId).slice(0, MAX_WORKSPACE_SCOPE_NAMES)) out[id] = cleanNames(raw[id]);
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/**
  * The stored scopes, cleaned: unknown kinds, empty lists and empty roots
  * dropped. A workspace's own values (#1582) are kept under `settings`.
  * `null` when nothing is left.
@@ -145,6 +198,8 @@ function normalizeWorkspaceScopes(raw) {
       const lists = normalizeScopeLists(value[kind]);
       if (lists) scope[kind] = lists;
     }
+    const mcpReadOnly = normalizeReadOnlyServers(value.mcpReadOnly);
+    if (mcpReadOnly) scope.mcpReadOnly = mcpReadOnly;
     const settings = normalizeWorkspaceSettings(value.settings);
     if (settings) scope.settings = settings;
     if (Object.keys(scope).length === 0) continue;
@@ -174,27 +229,141 @@ function scopeFor(scopes, root, kind) {
 }
 
 /**
+ * The servers that only read in `root`, each with the tools the user said
+ * read as well (#1685).
+ *
+ * @param {unknown} scopes
+ * @param {string|null|undefined} root
+ * @returns {Record<string, string[]>}
+ */
+function readOnlyServersIn(scopes, root) {
+  if (!root || !isRecord(scopes) || !Object.prototype.hasOwnProperty.call(scopes, root)) return {};
+  const scope = scopes[root];
+  return (isRecord(scope) && normalizeReadOnlyServers(scope.mcpReadOnly)) || {};
+}
+
+/**
+ * The tools the user said read, of a server that only reads in `root`; `null`
+ * for a server without that restriction.
+ *
+ * @param {unknown} scopes
+ * @param {string|null|undefined} root
+ * @param {string} serverId
+ * @returns {string[]|null}
+ */
+function readOnlyServerIn(scopes, root, serverId) {
+  const servers = readOnlyServersIn(scopes, root);
+  return Object.prototype.hasOwnProperty.call(servers, serverId) ? servers[serverId] : null;
+}
+
+/**
+ * Does the tool belong to a server that only reads in `root`, and is it not
+ * one of those that read — by Snotra's rule on its name, or because the user
+ * said so (#1685)? The one question behind everything *Read only* takes away.
+ *
+ * @param {unknown} scopes
+ * @param {string|null|undefined} root
+ * @param {unknown} toolName  as the model calls it
+ */
+function isTakenAwayByReadOnly(scopes, root, toolName) {
+  const parsed = parseQualifiedMcpToolName(toolName);
+  if (!parsed) return false;
+  const reads = readOnlyServerIn(scopes, root, parsed.serverId);
+  return reads !== null && !reads.includes(parsed.name) && !isReadingMcpTool(parsed.name, parsed.serverId);
+}
+
+/**
+ * `mcpReadOnly` of a workspace after a choice about servers. *Off here*,
+ * *Only here* and `follow` leave it: whatever brings a server back brings it back the way
+ * the user had it, and nothing but the user's own choice loosens it.
+ *
+ * @param {Record<string, string[]>} servers
+ * @param {Set<string>} picked
+ * @param {string} choice
+ * @param {string[]|null} reads  with the choice: only read, and these read as well
+ */
+function readOnlyAfter(servers, picked, choice, reads) {
+  const next = { ...servers };
+  for (const id of picked) {
+    if (choice === WORKSPACE_SCOPE_CHOICES.INHERIT || choice === WORKSPACE_SCOPE_CHOICES.ALL_TOOLS) delete next[id];
+    else if (reads) next[id] = [...reads];
+    else if (choice === WORKSPACE_SCOPE_CHOICES.READ_ONLY && !Object.prototype.hasOwnProperty.call(next, id)) next[id] = [];
+  }
+  return next;
+}
+
+/**
+ * `mcpReadOnly` of a workspace after the user said of single tools that they
+ * read, or took that back. A tool whose server is not read-only here has
+ * nothing to be corrected.
+ *
+ * @param {Record<string, string[]>} servers
+ * @param {Set<string>} picked  names as the model calls them
+ * @param {boolean} reading
+ */
+function readOnlyCorrected(servers, picked, reading) {
+  const next = { ...servers };
+  for (const tool of picked) {
+    const parsed = parseQualifiedMcpToolName(tool);
+    if (!parsed || !Object.prototype.hasOwnProperty.call(next, parsed.serverId)) continue;
+    const others = next[parsed.serverId].filter((name) => name !== parsed.name);
+    next[parsed.serverId] = reading ? [...others, parsed.name] : others;
+  }
+  return next;
+}
+
+/**
  * The scopes after the user picked `choice` for `names` of `kind` in `root`.
- * `inherit` takes the names out of both lists.
+ * `inherit` takes the names out of both lists; for an MCP server it takes the
+ * restriction to reading away as well (#1685).
  *
  * @param {unknown} scopes
  * @param {string} root
  * @param {string} kind
  * @param {string[]} names
  * @param {string} choice
+ * @param {{ reads?: string[], tighten?: boolean }} [options]  `reads`: a server that only reads from now on, and what
+ *   reads besides; `tighten`: a server that is off here stays off — *Read only* out of an approval takes away and nothing else
  * @returns {WorkspaceScopes|null}
  */
-function applyWorkspaceScope(scopes, root, kind, names, choice) {
+function applyWorkspaceScope(scopes, root, kind, names, choice, { reads, tighten = false } = {}) {
   const current = normalizeWorkspaceScopes(scopes) || {};
-  if (!root || !isWorkspaceScopeKind(kind) || !isWorkspaceScopeChoice(choice)) return normalizeWorkspaceScopes(current);
+  if (!root || !isChoiceOfKind(kind, choice)) return normalizeWorkspaceScopes(current);
   const picked = new Set(cleanNames(names));
+  const own = current[root] || {};
+  const readOnly = readOnlyServersIn(current, root);
+  if (choice === WORKSPACE_SCOPE_CHOICES.READS || choice === WORKSPACE_SCOPE_CHOICES.READS_NOT) {
+    const mcpReadOnly = readOnlyCorrected(readOnly, picked, choice === WORKSPACE_SCOPE_CHOICES.READS);
+    return normalizeWorkspaceScopes({ ...current, [root]: { ...own, mcpReadOnly } });
+  }
   const lists = scopeFor(current, root, kind);
-  const on = lists.on.filter((name) => !picked.has(name));
-  const off = lists.off.filter((name) => !picked.has(name));
+  const keepsOn = choice === WORKSPACE_SCOPE_CHOICES.READ_ONLY || choice === WORKSPACE_SCOPE_CHOICES.ALL_TOOLS;
+  const on = keepsOn ? [...lists.on] : lists.on.filter((name) => !picked.has(name));
+  const off = tighten && choice === WORKSPACE_SCOPE_CHOICES.READ_ONLY ? [...lists.off] : lists.off.filter((name) => !picked.has(name));
   if (choice === WORKSPACE_SCOPE_CHOICES.HERE) on.push(...picked);
   if (choice === WORKSPACE_SCOPE_CHOICES.OFF_HERE) off.push(...picked);
-  const scope = { ...(current[root] || {}), [kind]: { on, off } };
-  return normalizeWorkspaceScopes({ ...current, [root]: scope });
+  const mcpReadOnly = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS
+    ? readOnlyAfter(readOnly, picked, choice, Array.isArray(reads) ? cleanNames(reads) : null)
+    : readOnly;
+  return normalizeWorkspaceScopes({ ...current, [root]: { ...own, [kind]: { on, off }, mcpReadOnly } });
+}
+
+/**
+ * The scopes after a server was deleted or now runs something else (#1685):
+ * what the user said about its tools was said about the old one. That it only
+ * reads stays, in every workspace that has it so.
+ *
+ * @param {unknown} scopes
+ * @param {string} serverId
+ * @returns {WorkspaceScopes|null}
+ */
+function withoutReadingCorrections(scopes, serverId) {
+  const current = normalizeWorkspaceScopes(scopes) || {};
+  for (const [root, scope] of Object.entries(current)) {
+    if ((readOnlyServerIn(current, root, serverId) || []).length === 0) continue;
+    current[root] = { ...scope, mcpReadOnly: { ...scope.mcpReadOnly, [serverId]: [] } };
+  }
+  return normalizeWorkspaceScopes(current);
 }
 
 /**
@@ -314,7 +483,9 @@ function connectionBlockedTools(prefs, root) {
  * with `mcpServers` and `toolNames` — every tool of an MCP server that is
  * not available here. The MCP tools come from servers, and a server left out
  * leaves out all of its tools. A connection tool not connected here (#1582)
- * is blocked as well.
+ * is blocked as well, and so is every tool among `toolNames` that may change
+ * something, of a server that only reads here (#1685) — also one the
+ * workspace has *Only here*.
  *
  * @param {{ workspaceScopes?: unknown, [pref: string]: unknown }} prefs
  * @param {string|null|undefined} root
@@ -329,6 +500,9 @@ function workspaceBlockedToolNames(prefs, root, { mcpServers, toolNames } = {}) 
     if (isOnInAnyWorkspace(prefs?.workspaceScopes, WORKSPACE_SCOPE_KINDS.TOOLS, tool)) out.add(tool);
   }
   for (const tool of connectionBlockedTools(prefs, root)) out.add(tool);
+  for (const name of [...lists.on, ...(Array.isArray(toolNames) ? toolNames : [])]) {
+    if (isTakenAwayByReadOnly(prefs?.workspaceScopes, root, name)) out.add(name);
+  }
   if (Array.isArray(mcpServers) && Array.isArray(toolNames)) {
     const unavailable = new Set(unavailableMcpServerIds(mcpServers, prefs?.workspaceScopes, root));
     if (unavailable.size > 0) {
@@ -393,6 +567,7 @@ function isToolOffHere(prefs, root, name, mcpServers) {
   if (scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS).off.includes(name)) return true;
   // A connection is switched on per workspace (#1582): its page is where.
   if (connectionBlockedTools(/** @type {any} */ (prefs), root).includes(name)) return true;
+  if (isTakenAwayByReadOnly(prefs?.workspaceScopes, root, name)) return true;
   const parsed = parseQualifiedMcpToolName(name);
   if (!parsed) return false;
   if (scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.MCP_SERVERS).off.includes(parsed.serverId)) return true;
@@ -441,7 +616,9 @@ function classifyItemScope(inBaseKit, lists, name) {
  */
 function toolScope(prefs, root, name, { essential = false } = {}) {
   if (essential) return ITEM_SCOPES.EVERYWHERE;
-  return classifyItemScope(isToolOnInBaseKit(prefs, name), scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS), name);
+  const scope = classifyItemScope(isToolOnInBaseKit(prefs, name), scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS), name);
+  // Before *Off here*: lifting that alone would not bring the tool back.
+  return scope !== ITEM_SCOPES.OFF && isTakenAwayByReadOnly(prefs?.workspaceScopes, root, name) ? ITEM_SCOPES.READ_ONLY : scope;
 }
 
 /**
@@ -469,16 +646,21 @@ function skillScope(onInBaseKit, scopes, root, name) {
  * checked field by field. `null` for anything malformed.
  *
  * @param {unknown} raw
- * @returns {{ root: string, kind: string, names: string[], scope: string }|null}
+ * @returns {{ root: string, kind: string, names: string[], scope: string, reads?: string[] }|null}
  */
 function normalizeWorkspaceScopeRequest(raw) {
   if (!isRecord(raw)) return null;
   const root = typeof raw.root === 'string' ? raw.root.trim() : '';
   if (!root || root.length > 4096) return null;
-  if (!isWorkspaceScopeKind(raw.kind) || !isWorkspaceScopeChoice(raw.scope)) return null;
+  if (!isChoiceOfKind(raw.kind, raw.scope)) return null;
   const names = cleanNames(raw.names);
   if (names.length === 0) return null;
-  return { root, kind: /** @type {string} */ (raw.kind), names, scope: /** @type {string} */ (raw.scope) };
+  const request = { root, kind: /** @type {string} */ (raw.kind), names, scope: /** @type {string} */ (raw.scope) };
+  if (raw.reads === undefined || raw.reads === null) return request;
+  // Which tools read besides goes with one server, and with a choice that can leave it read-only.
+  if (!Array.isArray(raw.reads) || raw.kind !== WORKSPACE_SCOPE_KINDS.MCP_SERVERS || names.length !== 1
+    || ![WORKSPACE_SCOPE_CHOICES.READ_ONLY, WORKSPACE_SCOPE_CHOICES.HERE, WORKSPACE_SCOPE_CHOICES.OFF_HERE].some((choice) => choice === raw.scope)) return null;
+  return { ...request, reads: cleanNames(raw.reads) };
 }
 
 module.exports = {
@@ -494,6 +676,10 @@ module.exports = {
   normalizeWorkspaceScopes,
   normalizeWorkspaceScopeRequest,
   scopeFor,
+  readOnlyServersIn,
+  readOnlyServerIn,
+  isTakenAwayByReadOnly,
+  withoutReadingCorrections,
   applyWorkspaceScope,
   applyWorkspaceSetting,
   isOnInAnyWorkspace,

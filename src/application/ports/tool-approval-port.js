@@ -42,6 +42,9 @@
  *   (#946); with `windowOnly` the run's folder, whose block the card may lift
  * @property {true} [windowOnly]  the card lifts a block of the workspace (#1684): only a window answers it with yes, and
  *   only with `allow-workspace` after main has changed the workspace
+ * @property {{ serverId: string, server: string, root: string, off: number, reads: number }} [readOnlyOffer]  `access`
+ *   checkpoint of an MCP call that may change something: *Only read in this workspace* is offered (#1685), for this server and
+ *   folder; how many of its tools go off here and how many stay
  * @property {{ path: string, name: string, script?: { interpreter: string, sha256: string } }} [workspaceProgram]
  *   `sandbox` checkpoint with `workspaceAllowed`: the program the card keeps an allowance for (#1471); without it hosts are kept
  * @property {object} [config]  `config` checkpoint: the proposal the card shows (#774)
@@ -65,6 +68,7 @@
  * @property {string} [reason]  PERMISSION_DENIAL_REASONS-Wert bei invalidated
  * @property {string} [requestId]
  * @property {string} [ruleId]  the command rule stored for `allow-always` (#121)
+ * @property {true} [readOnlyHere]  with `deny`: main has set the call's server to *Read only* in the workspace (#1685)
  * @property {string[]} [sandboxPaths]  on a sandbox card: the path chosen for each entry (#792)
  * @property {{ kind: string, scope: string }} [knowledgeChoice]  on a `remember` card: the kind and reader
  *   the user chose, when they re-sorted it (#1276)

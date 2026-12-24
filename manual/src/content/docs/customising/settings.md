@@ -53,6 +53,7 @@ A cell says what applies, in words:
 | *on* | On, as in the base kit. |
 | *only here* | Off in the base kit, added for this workspace. |
 | *off here* | On in the base kit, left out in this workspace. |
+| *reads only* | [since 1.43] An MCP server that keeps only its reading tools in this workspace. A click leaves it out; one more brings it back the same way. The [workspace page](../../workspace/workspace-page/#let-an-mcp-server-only-read-here) changes it. |
 | *off* | Off, as in the base kit. |
 | *2 of 3* | A tool group in which only some tools are on. A click switches all of them on. |
 

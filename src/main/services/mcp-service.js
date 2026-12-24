@@ -34,13 +34,14 @@ const {
   validateMcpServerConfig,
   MCP_ISOLATION_REASONS,
   isMcpContainerCommand,
+  qualifiedMcpToolName,
 } = require('../../shared/contracts/mcp');
 const { normalizeDomains, registryHostsFor } = require('../../shared/runtime/sandbox-domains');
 const { createMessage } = require('../../shared/contracts/message');
 const { createStdioTransport } = require('./mcp-stdio-transport');
 const { createHttpTransport } = require('./mcp-http-transport');
 const { isRecord } = require('../../shared/runtime/is-record');
-const { isMcpServerAvailable } = require('../../shared/contracts/workspace-scopes');
+const { isMcpServerAvailable, isTakenAwayByReadOnly } = require('../../shared/contracts/workspace-scopes');
 
 /** @typedef {import('../../shared/contracts/mcp').McpServerConfig} McpServerConfig */
 /** @typedef {import('../../shared/contracts/mcp').McpToolCatalogEntry} McpToolCatalogEntry */
@@ -658,6 +659,12 @@ function createMcpService({
       if (connection.state !== MCP_CONNECTION_STATES.READY || !connection.transport) {
         throw new Error(connection.modelError || `The MCP server “${connection.config.label}” is not connected.`);
       }
+      // Read once more after connecting, which can take a while: a server that
+      // only reads in this workspace gets no call that may change something (#1685).
+      if (isTakenAwayByReadOnly(await scopesNow(), workspaceRoot, qualifiedMcpToolName(serverId, name))) {
+        throw new Error(`The MCP server “${connection.config.label}” is set to read only in this workspace, and “${name}” may change something.`);
+      }
+      if (!connection.transport) throw new Error(`The MCP server “${connection.config.label}” is not connected.`);
       return connection.transport.request(
         'tools/call',
         { name, arguments: args && typeof args === 'object' ? args : {} },

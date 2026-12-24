@@ -42,10 +42,12 @@ function itemsRow(items) {
   const on = [...list(items?.tools?.on), ...list(items?.mcpServers?.on), ...list(items?.skills?.on), ...list(items?.folderSkills)];
   const off = [...list(items?.tools?.off), ...list(items?.mcpServers?.off), ...list(items?.skills?.off)];
   const settings = list(items?.settings);
-  if (on.length + off.length + settings.length === 0) return null;
+  const readOnly = list(items?.readOnly);
+  if (on.length + off.length + readOnly.length + settings.length === 0) return null;
   const details = [];
   if (on.length > 0) details.push(t('workspaceMove.items.on', { names: on.join(', ') }));
   if (off.length > 0) details.push(t('workspaceMove.items.off', { names: off.join(', ') }));
+  if (readOnly.length > 0) details.push(t('workspaceMove.items.readOnly', { names: readOnly.join(', ') }));
   if (settings.length > 0) details.push(tPlural('workspaceMove.items.settings', settings.length));
   return { icon: 'wrench', label: [{ text: t('workspaceMove.row.items') }], detail: details.join(' ') };
 }

@@ -73,11 +73,29 @@ Die Werkzeuge, die mit Dateien arbeiten, stehen in drei Zeilen, *Lesen & Suchen*
 
 Das Lesen der Chats anderer Arbeitsräume ist in der Grundausstattung aus [seit 1.41]. Soll das Modell sie von diesem Arbeitsraum aus lesen, wähl in der Zeile *Chats anderer Arbeitsräume lesen* den Punkt *Nur hier an*; jeder andere Arbeitsraum bleibt zu.
 
+### Einen MCP-Server hier nur lesen lassen
+
+[seit 1.43] Unter *MCP-Server* hat jeder Server, der nicht überall aus ist, einen Regler statt eines Menüpunkts:
+
+- ***Aus*** — in diesem Arbeitsraum weggelassen, mit allen seinen Werkzeugen.
+- ***Nur lesen*** — nur seine lesenden Werkzeuge bleiben, zum Beispiel *Liest mit 12 von 31 Werkzeugen*. Die anderen sind hier aus, und ebenso jedes Werkzeug, das der Server später dazubekommt und das etwas ändern könnte.
+- ***Wie überall*** — alle seine Werkzeuge, wie in jedem anderen Arbeitsraum. Bei einem Server, der nur in diesem Arbeitsraum an ist, heißt das *Alle Werkzeuge*.
+
+Der Regler nimmt nur weg. Was du in den Einstellungen oder hier für ein einzelnes Werkzeug ausgeschaltet hast, bleibt aus, und vor den Aufrufen, die noch möglich sind, fragt Snotra genauso wie vorher — in *Auto* also gar nicht. Ein Server, der überall aus ist, hat keinen Regler: Schalte ihn zuerst mit ⋯ › *Nur hier an* ein.
+
+**Welche Werkzeuge lesen,** erkennt Snotra am Namen: Er beginnt mit einem Wort wie `get`, `list` oder `search` — der Name des Servers oder Produkts darf davor stehen, wie in `jira_get_issue` —, und kein anderes Wort darin könnte eine Änderung bedeuten. Im Zweifel zählt ein Werkzeug als ändernd. *… Werkzeuge anzeigen* listet alle auf. Liegt Snotra bei einem falsch, klick daneben auf *Liest nur, einschalten*; *Zurücknehmen* macht das rückgängig. Änderst du den Befehl oder die Adresse des Servers, ist vergessen, was du über seine Werkzeuge gesagt hast, und *Nur lesen* bleibt.
+
+Der Name ist eine Angabe des Servers. Ein Server, dem du nicht traust, gehört auf *Aus*, nicht auf *Nur lesen*.
+
+Solange ein Server nicht verbunden ist, sind die Zahlen die der letzten Verbindung, und die Seite sagt das. Ein Server, der noch nie verbunden war, zeigt noch keine Zahlen; *Nur lesen* gilt trotzdem.
+
+Du kannst es auch aus dem Chat wählen, auf der [Karte, die vor einem Aufruf fragt](../../safety/approve-a-request/#den-server-künftig-nur-lesen-lassen), oder im Feld oben hinter dem Namen des Servers *nur lesen* tippen.
+
 ### Wenn Snotra etwas braucht, das hier aus ist
 
 [seit 1.43] Braucht die Arbeit in einem Chat ein Werkzeug, einen Skill oder einen MCP-Server, der in diesem Arbeitsraum aus und überall sonst an ist, zeigt Snotra eine Karte im Chat, zum Beispiel *Der Skill „docx“ ist hier aus*. Sie sagt, was ein eingebautes Werkzeug tut, und bei einem Werkzeug oder Server, ob die Hinweise *fragt vorher* und *geht ins Netz* gelten. Du entscheidest:
 
-- ***Hier einschalten*** holt es für diesen ganzen Arbeitsraum zurück, auch für seine anderen Chats, so wie *Wie überall* auf dieser Seite. Snotra arbeitet sofort damit weiter. Bei Shell-Befehlen und Python fragt vorher der Dialog des Systems; lehnst du dort ab, bleibt es aus, und die Karte wartet auf deine Antwort.
+- ***Hier einschalten*** holt es für diesen ganzen Arbeitsraum zurück, auch für seine anderen Chats, so wie *Wie überall* auf dieser Seite. Snotra arbeitet sofort damit weiter. Ein MCP-Server, den du auf *Nur lesen* gestellt hattest, kommt so zurück, und die Karte sagt das. Bei Shell-Befehlen und Python fragt vorher der Dialog des Systems; lehnst du dort ab, bleibt es aus, und die Karte wartet auf deine Antwort.
 - ***Weiter ohne*** lässt es aus, `Esc` ebenso. Snotra fragt in diesem Chat nicht noch einmal danach, auch nicht nach einem Neustart.
 
 Hast du entschieden, klappt die Karte auf eine Zeile zusammen. Nach *Hier einschalten* steht daneben *Rückgängig* und schaltet es hier wieder aus.
@@ -218,6 +236,7 @@ Mit der Tastatur: `Tab` bis ⋯, `Enter` oder `↓` öffnet das Menü, die Pfeil
 Ein Fach sagt nur, was dir hilft zu entscheiden, ob du es öffnest:
 
 - ***Nur hier: …*** nennt, was dieser Arbeitsraum für sich hat, oder zählt es, wenn es viel ist.
+- ***Liest hier nur: …*** nennt die MCP-Server, die auf [*Nur lesen*](#einen-mcp-server-hier-nur-lesen-lassen) stehen.
 - ***Hier aus: …*** nennt, was er weglässt.
 - ***12 wie überall*** — der Rest, genau wie in jedem Arbeitsraum. Hat ein Fach nichts Eigenes, steht dort nur *Wie überall*, und die Zeichnung bleibt grau.
 - **⚠ mit einem Namen** — etwas Eingerichtetes, das nicht funktioniert.

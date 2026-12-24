@@ -108,7 +108,8 @@ const REQUEST_CHANNELS = Object.freeze({
   SETTINGS_SET_UI_PREFS: 'settings:setUIPrefs',
   /**
    * Tools, MCP servers and skills per workspace (#1581):
-   * `{ root, kind: 'tools'|'mcpServers'|'skills', names, scope: 'inherit'|'here'|'offHere' }`.
+   * `{ root, kind: 'tools'|'mcpServers'|'skills', names, scope: 'inherit'|'here'|'offHere' }`,
+   * for an MCP server also 'readOnly', 'allTools' and 'follow', with `reads` (#1685).
    * Only the open folder or one opened before; an execution tool switched on
    * here is confirmed like the global switch (#1104).
    */

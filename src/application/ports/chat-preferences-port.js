@@ -26,7 +26,7 @@
  *   base kit; a run reads them through `withWorkspaceKnowledge` for its own folder.
  * @property {boolean} [shellExecutionEnabled]  the global switch of `shell_execute` (#102); the base kit for #1581
  * @property {boolean} [pythonExecutionEnabled]  the global switch of `run_python` (#86); the base kit for #1581
- * @property {Array<{ id: string, enabled: boolean }>} [mcpServers]  the saved MCP servers and their
+ * @property {Array<{ id: string, enabled: boolean, label?: string }>} [mcpServers]  the saved MCP servers and their
  *   global switch, for their availability per workspace (#1581)
  */
 

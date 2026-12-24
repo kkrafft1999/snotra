@@ -46,6 +46,17 @@ function scopeNow(config, { kind, name }) {
 }
 
 /**
+ * Does the server come back with its reading tools only (#1685)?
+ *
+ * @param {any} config
+ * @param {{ kind: string, name: string }} change
+ */
+function readsOnlyNow(config, { kind, name }) {
+  return kind === CONFIG_PROPOSAL_KINDS.MCP_SERVER
+    && (config?.mcpServers || []).some((/** @type {any} */ entry) => entry.id === name && entry.readOnly === true);
+}
+
+/**
  * @param {object} deps
  * @param {Pick<ReturnType<typeof import('../adapters/tool-approval-adapter').createToolApprovalAdapter>,
  *   'respond' | 'getPendingRequest'>} deps.approvals
@@ -96,15 +107,21 @@ function createWorkspaceLift({ approvals, describeConfiguration, setWorkspaceSco
 
     underWay.add(requestId);
     try {
-      const scope = scopeNow(await describeConfiguration(root), { kind: request.config.kind, name });
+      const config = await describeConfiguration(root);
+      const scope = scopeNow(config, { kind: request.config.kind, name });
       if (!stillWanted()) return createSettingsError(createMessage('approval.here.error.gone'));
       // Switched on by hand while the card waited: there is nothing left to lift.
       const isOn = scope === ITEM_SCOPES.EVERYWHERE || scope === ITEM_SCOPES.HERE;
       if (!isOn) {
         // The card says "on everywhere else". Where that no longer holds, it is not this card's to switch.
-        if (scope !== ITEM_SCOPES.OFF_HERE) return createSettingsError(createMessage('approval.here.error.changed'));
+        // Nor where the server would come back with other tools than it says (#1685).
+        if (scope !== ITEM_SCOPES.OFF_HERE || readsOnlyNow(config, { kind: request.config.kind, name }) !== (request.config.readOnly === true)) {
+          return createSettingsError(createMessage('approval.here.error.changed'));
+        }
+        // A server comes back the way the user had it: *Read only* is never lifted from a card.
+        const back = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS ? WORKSPACE_SCOPE_CHOICES.FOLLOW : WORKSPACE_SCOPE_CHOICES.INHERIT;
         const changed = await setWorkspaceScope(
-          { root, kind, names: [name], scope: WORKSPACE_SCOPE_CHOICES.INHERIT },
+          { root, kind, names: [name], scope: back },
           { confirmBackOn: true, stillWanted },
         );
         if (!changed?.ok) return createSettingsError(changed?.error, changed?.code);

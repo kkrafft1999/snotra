@@ -53,11 +53,13 @@ function describeRow(row, homeDir) {
     case 'tool':
     case 'mcp':
     case 'skill':
+      // On there as everywhere, but only reading (#1685).
+      if (row.readOnly && row.on === undefined) return { label: segmentsOf('workspaceLike.readOnly', {}, { name: row.name }), detail: '' };
       return {
         label: row.kind === 'tool'
           ? segmentsOf(row.on ? 'setupList.dialog.grant.tool' : 'workspaceLike.off.tool', { name: row.name })
           : segmentsOf(row.on ? `setupList.dialog.grant.${row.kind}` : `workspaceLike.off.${row.kind}`, {}, { name: row.name }),
-        detail: row.execution ? t('workspaceLike.execution') : '',
+        detail: row.execution ? t('workspaceLike.execution') : row.readOnly && row.on ? t('workspaceLike.readOnly.detail') : '',
       };
     case 'setting':
       return settingRow(row, homeDir);

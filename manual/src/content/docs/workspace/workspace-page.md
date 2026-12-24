@@ -73,11 +73,29 @@ Switching *Allow shell commands* or *Allow Python execution* on for a workspace 
 
 Reading the chats of other workspaces is off in the base kit [since 1.41]. To let the model read them from this workspace, choose *On here only* on the row *Read chats of other workspaces*; every other workspace stays closed.
 
+### Let an MCP server only read here
+
+[since 1.43] Under *MCP servers*, every server that is not off everywhere has one control instead of a menu item:
+
+- ***Off*** — left out of this workspace, with all of its tools.
+- ***Read only*** — only its tools that read are left, *Reads with 12 of 31 tools* for example. The others are off here, and so is every tool the server adds later that may change something.
+- ***As everywhere*** — all of its tools, as in every other workspace. For a server that is on in this workspace only, it is called *All tools*.
+
+The control only takes away. What you switched off in the settings, or here for a single tool, stays off, and Snotra asks before the calls that are left just as it did before — in *Auto*, that means not at all. A server that is off everywhere has no control: switch it on first with ⋯ › *On here only*.
+
+**Which tools read** Snotra tells by the name: it starts with a word such as `get`, `list` or `search` — the server's or product's own name may stand before it, as in `jira_get_issue` — and no other word in it could mean a change. In doubt a tool counts as changing something. *Show … tools* lists them all. If Snotra is wrong about one, click *Only reads, switch on* next to it; *Take back* undoes that. When you change the server's command or address, what you said about its tools is forgotten, and *Read only* stays.
+
+The name is the server's own word. A server you don't trust belongs on *Off*, not on *Read only*.
+
+While a server is not connected, the figures are those of its last connection, and the page says so. A server that has never been connected shows no figures yet; *Read only* applies all the same.
+
+You can also choose it from the chat, on the [card that asks before a call](../../safety/approve-a-request/#let-the-server-only-read-from-now-on), or type *read only* after the server's name into the field at the top.
+
 ### When Snotra needs something that is off here
 
 [since 1.43] When the work in a chat needs a tool, a skill or an MCP server that is off in this workspace and on everywhere else, Snotra shows a card in the chat, *The skill “docx” is off here* for example. It says what a built-in tool does and, for a tool or a server, whether it *asks first* or *goes online*. You decide:
 
-- ***Switch on here*** puts it back for this whole workspace, also for its other chats, as *As everywhere* does on this page. Snotra carries on with it right away. For shell commands and Python the system dialog asks first; if you decline there, it stays off and the card waits for your answer.
+- ***Switch on here*** puts it back for this whole workspace, also for its other chats, as *As everywhere* does on this page. Snotra carries on with it right away. An MCP server you had set to *Read only* comes back that way, and the card says so. For shell commands and Python the system dialog asks first; if you decline there, it stays off and the card waits for your answer.
 - ***Continue without*** leaves it off, and so does `Esc`. Snotra does not ask for it again in this chat, not even after a restart.
 
 Once you have decided, the card folds to one line. After *Switch on here*, *Undo* stands beside it and switches the thing off here again.
@@ -218,6 +236,7 @@ With the keyboard: `Tab` to ⋯, `Enter` or `↓` opens the menu, the arrow keys
 A compartment says only what helps you decide whether to open it:
 
 - ***Only here: …*** names what this workspace has of its own, or counts it when there is much.
+- ***Only reads here: …*** names the MCP servers that are set to [*Read only*](#let-an-mcp-server-only-read-here).
 - ***Off here: …*** names what it leaves out.
 - ***12 as everywhere*** — the rest, the same as in every workspace. With nothing of its own a compartment just says *As everywhere*, and the drawing stays grey.
 - **⚠ with a name** — something set up that does not work.

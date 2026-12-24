@@ -863,6 +863,7 @@ function sanitizeKnowledgeChange(raw) {
  * @property {true} [workspaceAllowed]
  * @property {{ name: string, script: boolean }} [workspaceProgram]  kept as a program allowance (#1471)
  * @property {ConfigProposal} [config]
+ * @property {{ server: string, off: number, reads: number }} [readOnlyOffer]  *Only read in this workspace* is offered (#1685)
  * @property {boolean} [knowledge]  a card about a knowledge file (#1319)
  * @property {boolean} [knowledgeWarning]
  * @property {string} [task]  the title of the delegated task the step belongs to (#264)
@@ -899,6 +900,7 @@ function sanitizeKnowledgeChange(raw) {
  * @param {string} [request.checkpoint]
  * @param {unknown} [request.sandbox]
  * @param {unknown} [request.config]
+ * @param {unknown} [request.readOnlyOffer]  the third answer of an MCP call that may change something (#1685)
  * @param {boolean} [request.knowledge]  a card about a knowledge file (#1319)
  * @param {boolean} [request.knowledgeWarning]  with the warning of #1280
  * @param {unknown} [request.knowledgeChange]  `knowledge` checkpoint: what a command changed
@@ -931,6 +933,7 @@ function createToolApprovalRequestDto({
   checkpoint,
   sandbox,
   config,
+  readOnlyOffer,
   knowledge,
   knowledgeWarning,
   knowledgeChange,
@@ -985,6 +988,9 @@ function createToolApprovalRequestDto({
   // A proposal to switch a skill or tool for the chat (#774).
   const configView = checkpoint === 'config' ? sanitizeConfigProposal(config) : null;
   if (configView) dto.config = configView;
+  // *Only read in this workspace* next to a call that may change something (#1685).
+  const readOnly = checkpoint === 'access' ? sanitizeReadOnlyOffer(readOnlyOffer) : null;
+  if (readOnly) dto.readOnlyOffer = readOnly;
   // A knowledge file (#1319), the warning of #1280, and after a command what it changed.
   if (knowledge === true) {
     dto.knowledge = true;
@@ -1070,6 +1076,22 @@ function createToolApprovalRequestDto({
   return dto;
 }
 
+/**
+ * What the third answer on the card of an MCP call does (#1685): which server,
+ * how many of its tools go off here and how many stay. Which folder and which
+ * server by its id stay in main, where the answer is carried out.
+ *
+ * @param {unknown} raw
+ * @returns {{ server: string, off: number, reads: number }|null}
+ */
+function sanitizeReadOnlyOffer(raw) {
+  if (!isRecord(raw)) return null;
+  const server = cardName(raw.server);
+  /** @param {unknown} value */
+  const count = (value) => (Number.isSafeInteger(value) ? Math.min(999, Math.max(0, /** @type {number} */ (value))) : 0);
+  return server ? { server, off: count(raw.off), reads: count(raw.reads) } : null;
+}
+
 const APPROVAL_CHECKPOINTS = Object.freeze(['access', 'output', 'sandbox', 'config', 'knowledge']);
 
 /**
@@ -1105,6 +1127,7 @@ function isApprovalCheckpoint(value) {
  * @property {true} [here]
  * @property {string} [label]
  * @property {true} [systemAsks]  the system's own question comes before it is switched on
+ * @property {true} [readOnly]  a server that comes back with its reading tools only (#1685)
  *
  * @param {unknown} raw
  * @returns {ConfigProposal|null}
@@ -1159,6 +1182,7 @@ function sanitizeHereProposal(raw) {
   }
   const classes = normalizeRiskClasses(raw.riskClasses);
   if (classes && classes.length) out.riskClasses = classes;
+  if (kind === 'mcp_server' && raw.readOnly === true) out.readOnly = true;
   if (raw.systemAsks === true) out.systemAsks = true;
   return out;
 }
@@ -1347,7 +1371,7 @@ function isToolApprovalRequestDto(value) {
  *
  * @param {unknown} raw
  * @returns {{ requestId: string, response: ApprovalResponse, sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string },
- *   setupList?: boolean }|null}
+ *   setupList?: boolean, readOnlyHere?: true }|null}
  */
 function normalizeToolApprovalResponse(raw) {
   if (!isRecord(raw)) return null;
@@ -1355,8 +1379,10 @@ function normalizeToolApprovalResponse(raw) {
   const response = normalizeApprovalResponse(raw.response);
   if (!requestId || requestId.length > 128 || !response) return null;
   /** @type {{ requestId: string, response: ApprovalResponse, sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string },
-   *   setupList?: boolean }} */
+   *   setupList?: boolean, readOnlyHere?: true }} */
   const out = { requestId, response };
+  // *Only read in this workspace* (#1685) is a no that does one thing more: whoever overlooks that reads a no.
+  if (raw.readOnlyHere === true && response === APPROVAL_RESPONSES.DENY) out.readOnlyHere = true;
   // A `remember` card the user re-sorted (#1276); main checks it against the card.
   if (isRecord(raw.knowledgeChoice) && CARD_KINDS.includes(/** @type {string} */ (raw.knowledgeChoice.kind))
     && CARD_READERS.includes(/** @type {string} */ (raw.knowledgeChoice.scope))) {

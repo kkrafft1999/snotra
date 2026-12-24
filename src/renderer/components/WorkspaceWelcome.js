@@ -26,7 +26,7 @@ import { onLocaleChange, t, tMessage, tPlural } from '../i18n.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
 import { dialogButton, el } from '../utils/dialog-parts.js';
 import { tildePath } from '../utils/program-allowance-view.js';
-import { applyMenuItem, readWorkspace } from '../utils/workspace-changes.js';
+import { applyMenuItem, itemThatUndoes, readWorkspace } from '../utils/workspace-changes.js';
 import { describeWorkspacePage } from '../utils/workspace-page-view.js';
 import { createSelection } from '../utils/workspace-selection.js';
 import { describeEnter, describeOwn, describeSelected, describeThere, namesOf } from '../utils/workspace-welcome-view.js';
@@ -522,6 +522,10 @@ export function initWorkspaceWelcome({
       return () => api.setToolPermissionMode(before);
     }
     const kind = suggestion.kind === 'skill' ? WORKSPACE_SCOPE_KINDS.SKILLS : WORKSPACE_SCOPE_KINDS.MCP_SERVERS;
+    if (kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS && entry?.row?.menu) {
+      const item = itemThatUndoes(entry.row, { choice: WORKSPACE_SCOPE_CHOICES.HERE, names: [suggestion.target || suggestion.name] });
+      return () => applyMenuItem(api, root, entry.row, item);
+    }
     const choice = entry?.row?.scope === 'offHere' ? WORKSPACE_SCOPE_CHOICES.OFF_HERE : WORKSPACE_SCOPE_CHOICES.INHERIT;
     return () => applyMenuItem(api, root, { menu: { kind } }, { choice, names: [suggestion.target || suggestion.name] });
   }

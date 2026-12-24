@@ -12385,6 +12385,23 @@ select.modal-input {
   display: none;
 }
 
+/* The answer that lasts (#1685), set off from the two about this one call. */
+.chat-approval-card__lasting {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.chat-approval-card__lasting[hidden] {
+  display: none;
+}
+
+.chat-approval-card__lasting-legend {
+  margin: 0 0 8px;
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted-strong);
+}
+
 .chat-approval-card__hint,
 .chat-approval-card__status {
   margin: 6px 0 0;
@@ -19662,7 +19679,8 @@ code.ws-row__name {
 }
 
 /* What belongs to this workspace carries the one accent. */
-.ws-scope[data-scope='here'] {
+.ws-scope[data-scope='here'],
+.ws-scope[data-scope='readOnly'] {
   border-color: var(--ds-blue-border);
   background: var(--ds-blue-soft);
   color: var(--ds-blue-strong);
@@ -19673,6 +19691,123 @@ code.ws-row__name {
 .ws-scope[data-scope='offHere'] {
   border-style: dashed;
   border-color: var(--ds-grey-muted);
+}
+
+/* How far an MCP server reaches here (#1685): the control and what it leaves
+ * under the row's name, its tools one by one below that. */
+.ws-reach {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 6px 0 10px;
+}
+
+.ws-row:has(> .ws-row__icon) > .ws-reach {
+  grid-column: 2 / -1;
+}
+
+.ws-reach__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.ws-reach__stops {
+  flex: none;
+}
+
+.ws-reach__stops .ds-segmented__option {
+  min-width: 0;
+  padding: 0 14px;
+  font-size: var(--ds-font-size-sm);
+}
+
+/* On a line of its own, below the control and the button: the same in every language. */
+.ws-reach__left {
+  order: 1;
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-reach__toggle,
+.ws-reach__act {
+  min-height: var(--ds-touch-min);
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--ds-blue);
+  font-family: var(--font-ui);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ws-reach__toggle:hover,
+.ws-reach__act:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.ws-reach__group {
+  margin-top: 10px;
+}
+
+.ws-reach__title {
+  margin: 0;
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.ws-reach__note {
+  max-width: 68ch;
+  margin: 2px 0 0;
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-muted);
+}
+
+.ws-reach__tools {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-reach__tool {
+  display: flex;
+  align-items: center;
+  gap: 2px 12px;
+  min-height: var(--ds-touch-min);
+}
+
+.ws-reach__tool + .ws-reach__tool {
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.ws-reach__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-reach__by {
+  flex: none;
+  font-size: var(--ds-font-size-xs);
+  color: var(--text-muted);
+}
+
+.ws-reach__act {
+  flex: none;
 }
 
 /* The chip with the words of what it is about, in the complete view. */
@@ -20081,6 +20216,7 @@ code.ws-row__desc--code {
     grid-template-areas:
       'main open'
       'meta open'
+      'reach reach'
       'note note';
     row-gap: 4px;
     padding-block: 8px;
@@ -20090,6 +20226,11 @@ code.ws-row__desc--code {
   .ws-row__main { grid-area: main; }
   .ws-row__actions { grid-area: open; }
   .ws-row__note { grid-area: note; }
+
+  .ws-reach,
+  .ws-row:has(> .ws-row__icon) > .ws-reach { grid-area: reach; }
+
+  .ws-reach__tool { flex-wrap: wrap; }
 
   .ws-row__meta {
     grid-area: meta;
@@ -20324,6 +20465,7 @@ code.wso-row__name {
 }
 
 .wso-state--here,
+.wso-state--readOnly,
 .wso-state--offHere {
   padding: 1px 8px;
   border: 1px solid var(--ds-blue-border);
@@ -20332,7 +20474,8 @@ code.wso-row__name {
   font-weight: var(--ds-font-weight-medium);
 }
 
-.wso-state--here {
+.wso-state--here,
+.wso-state--readOnly {
   background: var(--ds-blue-soft);
   color: var(--ds-blue-strong);
 }

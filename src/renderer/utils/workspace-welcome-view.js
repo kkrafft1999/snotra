@@ -43,7 +43,7 @@ export function describeThere(there) {
  */
 export function describeOwn(model) {
   return list(model?.kinds).filter((kind) => kind.id !== 'agents').flatMap(({ cell }) => [
-    cell.here, cell.offHere, ...list(cell.values).filter((value) => value.differs).map((value) => `${value.label}: ${value.text}`),
+    cell.here, cell.readOnly, cell.offHere, ...list(cell.values).filter((value) => value.differs).map((value) => `${value.label}: ${value.text}`),
   ]).filter(Boolean);
 }
 

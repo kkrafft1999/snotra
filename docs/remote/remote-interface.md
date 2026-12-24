@@ -442,7 +442,9 @@ one place at registration that no handler can forget.
    of a tool switched on that way still asks in *Smart*. The card that lifts a
    block of the workspace (#1684) is the exception: it goes out as one sentence
    without its `config`, `local` and `relay` may only `deny` it, and it needs a
-   window from start to end.
+   window from start to end. *Only read in this workspace* on the card of an MCP
+   call (#1685) is the window's alone: `local` and `relay` are not told of it, and
+   their `deny` is a plain one.
 4. **An answer is accepted** when the request is open, the connection is
    subscribed to its chat, and the option is one its kind may give. An option
    beyond that from `local` or `relay` is **refused** (`refused`), not quietly

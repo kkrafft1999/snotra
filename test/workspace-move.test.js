@@ -76,7 +76,9 @@ async function setup(t, { decline = false, unconfirmedTool = false } = {}) {
         tools: { on: ['shell_execute', 'web_search'], off: ['read_chats'] },
         skills: { on: ['docx'], off: [] },
         settings: { defaultPresetId: 'p1' },
+        mcpReadOnly: { desk: ['run_report'] },
       },
+      [to]: { mcpReadOnly: { wiki: [] } },
     },
     activeWorkspaceSkills: { [from]: ['mr-review'] },
     disabledRules: [`workspace:${from}#deploy`, 'user-snotra:style'],
@@ -223,6 +225,7 @@ test('confirmed, the move carries grants, own items, switches, chats and the swi
   // `shell_execute` is switched on again through its own confirmation, not copied.
   assert.deepEqual(scopes[to].tools, { on: ['web_search'], off: ['read_chats'] });
   assert.deepEqual(scopeCalls, [{ root: to, kind: 'tools', names: ['shell_execute'], scope: 'here' }]);
+  assert.deepEqual(scopes[to].mcpReadOnly, { wiki: [], desk: ['run_report'] }, 'a server that only reads goes on only reading (#1685)');
   assert.deepEqual(scopes[to].skills.on, ['docx']);
   assert.equal(scopes[to].settings.defaultPresetId, 'p1');
   assert.deepEqual(prefs().activeWorkspaceSkills, { [to]: ['mr-review'] });

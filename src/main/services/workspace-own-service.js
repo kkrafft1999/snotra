@@ -31,8 +31,9 @@ const MAX_PER_KIND = 100;
 
 /**
  * One thing a workspace has of its own. `kind` is one of the contract's
- * FURNISHING_KINDS; `off` says that it is on elsewhere and left out here.
- * @typedef {{ kind: string, name?: string, count?: number, value?: string, off?: true }} OwnItem
+ * FURNISHING_KINDS; `off` says that it is on elsewhere and left out here, and
+ * `readOnly` that an MCP server only reads here (#1685).
+ * @typedef {{ kind: string, name?: string, count?: number, value?: string, off?: true, readOnly?: true }} OwnItem
  */
 
 /** @param {unknown} value @returns {any[]} */
@@ -107,6 +108,12 @@ function createWorkspaceOwnService({
     };
     scoped(scope.skills, () => 'skill');
     scoped(scope.mcpServers, () => 'mcp');
+    // One that is off here says that and no more; one switched on here says both in one entry.
+    for (const name of listOf(Object.keys(scope.mcpReadOnly || {}))) {
+      const entry = out.find((item) => item.kind === 'mcp' && item.name === name);
+      if (!entry) out.push({ kind: 'mcp', name, readOnly: true });
+      else if (!entry.off) entry.readOnly = true;
+    }
     scoped(scope.tools, furnishingKindOfTool);
     const settings = scope.settings || {};
     for (const [key, kind] of [

@@ -54,8 +54,8 @@ const { moveWorkspaceDialog } = require('./tool-permission-dialogs');
  * @typedef {Object} MoveSummary
  * @property {WorkspacePolicyHoldings} policy
  * @property {{ tools: { on: string[], off: string[] }, mcpServers: { on: string[], off: string[] },
- *   skills: { on: string[], off: string[] }, folderSkills: string[], settings: string[] }} items
- *   `mcpServers` by the name the user gave the server; `folderSkills` are the
+ *   skills: { on: string[], off: string[] }, readOnly: string[], folderSkills: string[], settings: string[] }} items
+ *   `mcpServers` and `readOnly` (the servers that only read, #1685) by the name the user gave the server; `folderSkills` are the
  *   folder's own skills that are switched on
  * @property {number} chats
  * @property {boolean} phoneAccess  the folder was open to the phone; that stays behind
@@ -190,7 +190,7 @@ function createWorkspaceMove({
     const scope = scopeOf(prefs, from);
     /** @type {Map<string, string>} */
     let labels = new Map();
-    if (scope?.mcpServers) {
+    if (scope?.mcpServers || scope?.mcpReadOnly) {
       const open = openRoot(null);
       const config = open ? await describeConfiguration(open).catch(() => {
         // The dialog then shows a server by its id; what moves is the same.
@@ -207,6 +207,7 @@ function createWorkspaceMove({
       tools: { on: names(scope?.tools?.on), off: names(scope?.tools?.off) },
       mcpServers: { on: serverNames(scope?.mcpServers?.on), off: serverNames(scope?.mcpServers?.off) },
       skills: { on: names(scope?.skills?.on), off: names(scope?.skills?.off) },
+      readOnly: serverNames(Object.keys(scope?.mcpReadOnly || {})),
       folderSkills: folderSkills && Object.hasOwn(folderSkills, from) ? names(folderSkills[from]) : [],
       settings: scope?.settings ? Object.keys(scope.settings) : [],
     };
@@ -226,7 +227,7 @@ function createWorkspaceMove({
     return holdsAnything(summary.policy) || summary.chats > 0
       || KINDS.some((kind) => items[/** @type {'tools'|'mcpServers'|'skills'} */ (kind)].on.length > 0
         || items[/** @type {'tools'|'mcpServers'|'skills'} */ (kind)].off.length > 0)
-      || items.settings.length > 0 || items.folderSkills.length > 0;
+      || items.settings.length > 0 || items.readOnly.length > 0 || items.folderSkills.length > 0;
   }
 
   /**
@@ -360,6 +361,8 @@ function createWorkspaceMove({
           if (k === 'tools') lists.on = lists.on.filter((name) => !execution.includes(name) || names(kept.tools?.on).includes(name));
           merged[k] = lists;
         }
+        // *Read only* of a server comes along (#1685); where both folders say something about one server, the moved one counts, as with the lists.
+        if (moved.mcpReadOnly) merged.mcpReadOnly = { ...(kept.mcpReadOnly || {}), ...moved.mcpReadOnly };
         if (moved.settings) merged.settings = { ...(kept.settings || {}), ...moved.settings };
         scopes[to] = merged;
         delete scopes[from];

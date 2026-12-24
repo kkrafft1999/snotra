@@ -42,6 +42,8 @@ test('every language carries exactly the same keys', () => {
  * place where this test stops paying attention.
  */
 const IDENTICAL_ON_PURPOSE = new Set([
+  // Two slots and a colon: what the button says, and whose tools (#1685).
+  'mcpReach.tools.label',
   'settings.version.known',
   'settings.version.unknown',
   // Nothing but two placeholders and the server's own text between them —

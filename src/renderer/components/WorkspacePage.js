@@ -44,7 +44,7 @@
 // document, and title bar and headers slid out of sight. So every focus here
 // passes `preventScroll`, and `reveal()` scrolls the page alone.
 
-import { t, tMessage, tPlural } from '../i18n.js';
+import { APP_LOCALES, t, tMessage, tPlural } from '../i18n.js';
 import {
   ADD_ACTIONS,
   MENU_ACTIONS,
@@ -88,7 +88,14 @@ const SCOPE_CHIPS = Object.freeze({
   everywhere: { icon: 'globeSmall', key: 'workspacePage.scope.everywhere' },
   here: { icon: 'pin', key: 'workspacePage.scope.here' },
   offHere: { icon: 'pinOff', key: 'workspacePage.scope.offHere' },
+  readOnly: { icon: 'eye', key: 'workspacePage.scope.readOnly' },
 });
+
+/** The chip of a row. A server that is on everywhere and only reads here says that (#1685). */
+const chipScopeOf = (entry) => (entry.readsOnly && entry.scope === 'everywhere' ? 'readOnly' : entry.scope);
+
+/** What the menu of a row shows: not what a control in the row does already (#1685). */
+const shownItems = (entry) => (entry.menu?.items || []).filter((item) => !item.inControl);
 
 const SVG = (body, size = 16) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -116,6 +123,7 @@ const ICONS = Object.freeze({
   globeSmall: '<circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.6 1.7 2.3 3.6 2.3 5.6S9.6 11.9 8 13.6C6.4 11.9 5.7 10 5.7 8S6.4 4.1 8 2.4z"/>',
   pin: '<path d="M8 14.2s4.6-4.1 4.6-7.6a4.6 4.6 0 0 0-9.2 0c0 3.5 4.6 7.6 4.6 7.6z"/><circle cx="8" cy="6.6" r="1.6"/>',
   pinOff: '<path d="M8 14.2s4.6-4.1 4.6-7.6a4.6 4.6 0 0 0-9.2 0c0 3.5 4.6 7.6 4.6 7.6z"/><path d="M2.2 2.2 13.8 13.8"/>',
+  eye: '<path d="M1.6 8S4 3.8 8 3.8 14.4 8 14.4 8 12 12.2 8 12.2 1.6 8 1.6 8z"/><circle cx="8" cy="8" r="1.9"/>',
   check: '<path d="m3.2 8.4 3 3 6.6-6.8"/>',
   alert: '<path d="M8 1.9 14.6 13.6H1.4z"/><path d="M8 6.4v3.4M8 11.7v.01"/>',
   partly: '<circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/>',
@@ -258,6 +266,8 @@ export function createWorkspacePage({
     let menuRow = null;
     // A row whose change is under way: its menu button takes no second click.
     let busyRow = null;
+    /** The servers whose tools are shown one by one (#1685). */
+    const openTools = new Set();
     // A short word under a row after a change that did not go through.
     const notes = new Map();
     // The interpreter dialog while it is open (#1582).
@@ -372,7 +382,7 @@ export function createWorkspacePage({
       const button = el('button', 'ws-find__start');
       button.type = 'button';
       button.dataset.focusKey = 'start';
-      const says = model.kinds.flatMap(({ cell }) => [cell.here, cell.offHere, ...(cell.values || []).filter((value) => value.differs).map((value) => `${value.label}: ${value.text}`)]).filter(Boolean);
+      const says = model.kinds.flatMap(({ cell }) => [cell.here, cell.readOnly, cell.offHere, ...(cell.values || []).filter((value) => value.differs).map((value) => `${value.label}: ${value.text}`)]).filter(Boolean);
       const words = el('span', 'ws-find__start-words');
       words.append(
         el('span', 'ws-find__start-title', t(says.length ? 'workspaceSearch.differs' : 'workspaceSearch.same')),
@@ -520,7 +530,7 @@ export function createWorkspacePage({
       if (typeof openWelcome === 'function') page.append(renderWelcomeLine());
       // A menu open before the redraw stays open, as long as its row is shown.
       const menuEntry = menuRow ? rowEntry(menuRow) : null;
-      if (menuEntry?.menu && menuButton(menuRow)?.isConnected) showMenu(menuRow, menuEntry);
+      if (shownItems(menuEntry || {}).length > 0 && menuButton(menuRow)?.isConnected) showMenu(menuRow, menuEntry);
       else menuRow = null;
       page.scrollTop = scrollTop;
       // The scroll position is back already; the focus must not move it.
@@ -587,7 +597,7 @@ export function createWorkspacePage({
       menu.setAttribute('role', 'menu');
       // An *Add …* menu is named by its button; a row's by what it changes.
       menu.setAttribute('aria-label', entry.add ? entry.name : menuLabel(entry));
-      entry.menu.items.forEach((item, index) => {
+      shownItems(entry).forEach((item, index) => {
         const option = el('button', 'ws-menu__item');
         option.type = 'button';
         // A list to pick one from — the default model (#1582) — says which is picked.
@@ -648,7 +658,7 @@ export function createWorkspacePage({
 
     function openMenu(id) {
       const entry = rowEntry(id);
-      if (!entry?.menu) return;
+      if (shownItems(entry || {}).length === 0) return;
       if (menuRow && menuRow !== id) closeMenu();
       notes.delete(id);
       const note = noteNode(id);
@@ -1419,6 +1429,114 @@ export function createWorkspacePage({
       return holder;
     }
 
+    /**
+     * How far an MCP server reaches here (#1685): the control, what it leaves
+     * in a sentence, and the server's tools one by one behind a button.
+     */
+    function renderReach(entry) {
+      const { reach } = entry;
+      const box = el('div', 'ws-reach');
+      const line = el('div', 'ws-reach__line');
+      const control = el('div', 'ds-segmented ws-reach__stops');
+      control.setAttribute('role', 'radiogroup');
+      control.setAttribute('aria-label', t('mcpReach.legend', { name: entry.name }));
+      const sentenceId = `ws-reach-${entry.id.replace(/[^A-Za-z0-9_-]/g, '-')}`;
+      if (reach.sentence) control.setAttribute('aria-describedby', sentenceId);
+      for (const stop of reach.stops) {
+        const option = el('label', 'ds-segmented__option');
+        const input = el('input', 'ds-segmented__input');
+        input.type = 'radio';
+        input.name = sentenceId;
+        input.value = stop.id;
+        input.checked = stop.id === reach.value;
+        input.dataset.focusKey = `reach:${entry.id}:${stop.id}`;
+        input.addEventListener('change', () => pickReach(entry, stop.item, input.dataset.focusKey));
+        option.append(input, el('span', '', stop.label));
+        control.append(option);
+      }
+      line.append(control);
+      if (reach.sentence) {
+        const sentence = el('p', 'ws-reach__left', reach.sentence);
+        sentence.id = sentenceId;
+        line.append(sentence);
+      }
+      box.append(line);
+      if (reach.groups.length === 0) return box;
+      const open = openTools.has(entry.id);
+      const toggle = el('button', 'ws-reach__toggle');
+      toggle.type = 'button';
+      toggle.dataset.focusKey = `reach-tools:${entry.id}`;
+      toggle.setAttribute('aria-expanded', String(open));
+      const says = open ? t('mcpReach.tools.hide') : tPlural('mcpReach.tools.show', reach.count);
+      toggle.setAttribute('aria-label', t('mcpReach.tools.label', { what: says, name: entry.name }));
+      toggle.append(el('span', '', says));
+      toggle.addEventListener('click', () => {
+        if (open) openTools.delete(entry.id);
+        else openTools.add(entry.id);
+        render();
+      });
+      line.append(toggle);
+      if (open) box.append(...reach.groups.map((group) => renderToolGroup(entry, group)));
+      return box;
+    }
+
+    /** One part of a server's tools: on here, off because it only reads, off here, off everywhere. */
+    function renderToolGroup(entry, group) {
+      const part = el('section', 'ws-reach__group');
+      const title = el('h5', 'ws-reach__title', group.title);
+      part.setAttribute('aria-label', group.title);
+      part.append(title);
+      if (group.note) part.append(el('p', 'ws-reach__note', group.note));
+      const tools = el('ul', 'ws-reach__tools');
+      for (const tool of group.tools) {
+        const item = el('li', 'ws-reach__tool');
+        const name = el('code', 'ws-reach__name', tool.title);
+        name.title = tool.title;
+        name.lang = APP_LOCALES.EN;
+        item.append(name);
+        if (tool.note) item.append(el('span', 'ws-reach__by', tool.note));
+        if (tool.action) {
+          const button = el('button', 'ws-reach__act', tool.action.label);
+          button.type = 'button';
+          button.dataset.focusKey = `reach-tool:${tool.name}`;
+          button.setAttribute('aria-label', tool.action.ariaLabel);
+          button.addEventListener('click', () => pickReach(entry, tool.action.item, button.dataset.focusKey));
+          item.append(button);
+        }
+        tools.append(item);
+      }
+      part.append(tools);
+      return part;
+    }
+
+    /**
+     * A stop of the control, or a word about one tool, carried out. What did
+     * not go through is drawn the way it still is, and says so under the row.
+     */
+    async function pickReach(entry, item, focusKey) {
+      const root = getRoot();
+      if (busyRow || !root) {
+        render();
+        return;
+      }
+      closeMenu();
+      busyRow = entry.id;
+      let answer = null;
+      try {
+        answer = await applyMenuItem(api, root, entry, item);
+      } catch (err) {
+        console.warn('[workspace page] the change could not be made:', err?.message ?? err);
+      }
+      busyRow = null;
+      if (unmounted) return;
+      const focusHere = holds(document.activeElement) || document.activeElement === document.body;
+      noteRow(entry.id, answer?.ok ? '' : (answer && tMessage(answer.error)) || t('workspacePage.menu.failed'));
+      if (answer?.ok) await load();
+      else render();
+      // A tool that went into another part of the list takes the keyboard along.
+      if (focusHere && !unmounted) focusOn(byFocusKey(focusKey) || byFocusKey(`reach-tools:${entry.id}`), { scroll: false });
+    }
+
     function renderRow(entry, { symbol = false } = {}) {
       const item = el('li', 'ws-row');
       item.dataset.row = entry.id;
@@ -1446,10 +1564,11 @@ export function createWorkspacePage({
 
       const scope = el('span', 'ws-scope');
       if (entry.scope) {
-        scope.dataset.scope = entry.scope;
+        const scopeId = chipScopeOf(entry);
+        scope.dataset.scope = scopeId;
         // Everywhere, Only here, or Off here (#1581): a base-kit item this
         // workspace leaves out.
-        const chip = SCOPE_CHIPS[entry.scope] || SCOPE_CHIPS.everywhere;
+        const chip = SCOPE_CHIPS[scopeId] || SCOPE_CHIPS.everywhere;
         scope.append(icon(chip.icon, 12), el('span', '', t(chip.key)));
         scope.title = t(`${chip.key}.title`);
       }
@@ -1463,9 +1582,9 @@ export function createWorkspacePage({
       item.append(meta);
 
       const actions = el('span', 'ws-row__actions');
-      if (entry.menu) {
+      if (shownItems(entry).length > 0) {
         // Where the item applies in this workspace (#1581), changed here.
-        const chip = SCOPE_CHIPS[entry.scope] || SCOPE_CHIPS.everywhere;
+        const chip = SCOPE_CHIPS[chipScopeOf(entry)] || SCOPE_CHIPS.everywhere;
         const more = el('button', 'ws-row__menu-btn');
         more.type = 'button';
         more.innerHTML = SVG(ICONS.more, 16);
@@ -1507,6 +1626,7 @@ export function createWorkspacePage({
         actions.append(el('span', 'ws-row__open-gap'));
       }
       item.append(actions);
+      if (entry.reach) item.append(renderReach(entry));
       if (entry.menu) {
         // A change that did not go through says so here, politely.
         const note = el('p', 'ws-row__note', notes.get(entry.id) || '');

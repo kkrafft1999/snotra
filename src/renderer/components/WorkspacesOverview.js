@@ -22,7 +22,7 @@ const { EXECUTION_TOOL_PREFS, SKILL_STATUS } = contracts;
 /** The symbol of a kind next to its heading, in px. */
 const SECTION_SYMBOL_PX = 20;
 
-const STATE_ICONS = Object.freeze({ on: 'check', here: 'pin', offHere: 'pinOff', partly: 'partly' });
+const STATE_ICONS = Object.freeze({ on: 'check', here: 'pin', readOnly: 'eye', offHere: 'pinOff', partly: 'partly' });
 
 function el(tag, className, text) {
   const node = document.createElement(tag);

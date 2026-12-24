@@ -21,13 +21,16 @@ const {
 const { menuPath } = require('../../shared/i18n/ui-quotes');
 const { describeRememberedMcpTools } = require('../tools/mcp-remembered-tools');
 const { SKILL_SOURCES } = require('../../shared/contracts/skills');
-const { mcpRiskClassesFor, parseQualifiedMcpToolName } = require('../../shared/contracts/mcp');
+const { mcpRiskClassesFor, parseQualifiedMcpToolName, qualifiedMcpToolName } = require('../../shared/contracts/mcp');
+const { isReadingMcpTool } = require('../../shared/contracts/mcp-tool-reading');
 const {
   EXECUTION_TOOL_PREFS,
   ITEM_SCOPES,
   chatDisabledToolNames,
   isMcpServerAvailable,
+  isTakenAwayByReadOnly,
   mcpServerScope,
+  readOnlyServerIn,
   toolScope,
   workspaceBlockedToolNames,
 } = require('../../shared/contracts/workspace-scopes');
@@ -57,6 +60,10 @@ const {
  * @property {true} [otherWorkspaces]  reads what belongs to other folders (#1569, #1579)
  * @property {string} scope  an ITEM_SCOPES value: where its switch applies (#1581)
  * @property {string} [execution]  a TOOL_EXECUTION_KINDS value for an execution tool
+ * @property {string} [serverId]  an MCP tool: its server
+ * @property {string} [title]  an MCP tool: what the server calls it
+ * @property {'name'|'user'|'no'} [reads]  an MCP tool (#1685): only reads by its name, because the user said so in this
+ *   workspace, or counts as one that may change something
  */
 
 /**
@@ -66,6 +73,8 @@ const {
  * @property {boolean} enabled  its own switch: on in the base kit
  * @property {boolean} available  available in the described workspace
  * @property {string} scope  an ITEM_SCOPES value (#1581)
+ * @property {true} [readOnly]  *Read only* here (#1685) — or, while it is off here, once it is back
+ * @property {string[]} [reads]  with it: the tools the user said read as well, in this workspace
  */
 
 /**
@@ -108,6 +117,7 @@ const MODEL_REASON_BY_SETUP = /** @type {Readonly<Record<string, string>>} */ (O
  * @param {Pick<ConfigToolRow, 'reason' | 'setup'> & { scope?: string }} tool
  */
 function modelReason(tool) {
+  if (tool.scope === ITEM_SCOPES.READ_ONLY) return 'its MCP server is set to read only in this workspace, and this tool may change something';
   // Left out of this workspace (#1581) — itself, or its MCP server.
   if (tool.scope === ITEM_SCOPES.OFF_HERE) return 'switched off in this workspace';
   if (tool.reason === TOOL_OFFER_REASONS.SWITCHED_OFF) return 'switched off by the user';
@@ -115,6 +125,16 @@ function modelReason(tool) {
     return (tool.setup && MODEL_REASON_BY_SETUP[tool.setup]) || 'not available in this installation';
   }
   return 'not available';
+}
+
+/**
+ * What the model reads when it asks for more than *Read only* leaves (#1685).
+ *
+ * @param {string} label
+ */
+function readOnlyError(label) {
+  return `The user set the MCP server "${label}" to read only in this workspace: its tools that may change something are off here. `
+    + 'This cannot be asked for from a chat; only the user can change it, on the workspace page.';
 }
 
 /**
@@ -278,7 +298,11 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       skillNames: skillsOut.filter((skill) => skill.state === CONFIG_SKILL_STATES.ON).map((skill) => skill.name),
     });
     const isAvailable = (/** @type {{ id: string, enabled?: boolean }} */ server) => isMcpServerAvailable(server, scopes, root);
-    const remembered = rememberedMcpTools(servers, offers, new Set(disabledNames), locale, isAvailable);
+    // *Read only* judges by the name, so it holds for the tools a server had when it was last connected as well (#1685).
+    const takenAway = servers.filter(isAvailable)
+      .flatMap((server) => (Array.isArray(server.knownTools) ? server.knownTools : []).map((name) => qualifiedMcpToolName(server.id, name)))
+      .filter((name) => isTakenAwayByReadOnly(scopes, root, name));
+    const remembered = rememberedMcpTools(servers, offers, new Set([...disabledNames, ...takenAway]), locale, isAvailable);
     /**
      * Where a tool's switch applies. An MCP tool goes by its server first:
      * a server off or left out here takes its tools with it.
@@ -294,6 +318,15 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       if (ofServer === ITEM_SCOPES.OFF || ofServer === ITEM_SCOPES.OFF_HERE) return ofServer;
       if (ofServer === ITEM_SCOPES.HERE && own === ITEM_SCOPES.EVERYWHERE) return ITEM_SCOPES.HERE;
       return own;
+    };
+    /** @param {string} name */
+    const readsOf = (name) => {
+      const parsed = parseQualifiedMcpToolName(name);
+      if (!parsed) return {};
+      const its = { serverId: parsed.serverId, title: parsed.name };
+      if (isReadingMcpTool(parsed.name, parsed.serverId)) return { ...its, reads: /** @type {const} */ ('name') };
+      const byUser = readOnlyServerIn(scopes, root, parsed.serverId)?.includes(parsed.name) === true;
+      return { ...its, reads: byUser ? /** @type {const} */ ('user') : /** @type {const} */ ('no') };
     };
     /** @type {ConfigToolRow[]} */
     const tools = [...offers, ...remembered]
@@ -311,6 +344,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
         reason: tool.reason,
         setup: tool.setup,
         scope: scopeOfTool(tool.name),
+        ...readsOf(tool.name),
         ...('otherWorkspaces' in tool && tool.otherWorkspaces === true ? { otherWorkspaces: /** @type {true} */ (true) } : {}),
         ...('execution' in tool && typeof tool.execution === 'string' ? { execution: tool.execution } : {}),
         // On or off by a card in this chat, against the settings (#774).
@@ -319,6 +353,11 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
           : {}),
       }));
 
+    /** @param {string} id */
+    const readOnlyOf = (id) => {
+      const reads = readOnlyServerIn(scopes, root, id);
+      return reads ? { readOnly: /** @type {true} */ (true), reads } : {};
+    };
     /** @type {ConfigMcpServerRow[]} */
     const mcpServers = servers.map((server) => ({
       id: server.id,
@@ -326,6 +365,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       enabled: server.enabled === true,
       available: isAvailable(server),
       scope: mcpServerScope(server, scopes, root),
+      ...readOnlyOf(server.id),
     }));
 
     return { workspaceOpen: Boolean(root), skills: skillsOut, tools, mcpServers, locale };
@@ -352,6 +392,8 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       if (entry && typeof entry.serviceName === 'string' && entry.serviceName) services[entry.name] = entry.serviceName;
     }
     const serversOffHere = config.mcpServers.filter((server) => server.scope === ITEM_SCOPES.OFF_HERE)
+      .map((server) => ({ name: server.id, label: server.label }));
+    const serversReadOnly = config.mcpServers.filter((server) => server.readOnly && server.available)
       .map((server) => ({ name: server.id, label: server.label }));
     const chatState = (/** @type {boolean} */ on) => (on ? 'on for this chat only' : 'off for this chat only');
     return {
@@ -380,6 +422,8 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       ...(Object.keys(services).length ? { tool_services: services } : {}),
       // Asked for as a whole (#1684): its tools are off because it is.
       ...(serversOffHere.length ? { mcp_servers_off_in_this_workspace: serversOffHere } : {}),
+      // Not to be asked for (#1685): what a server may change here is the user's to say, on the page.
+      ...(serversReadOnly.length ? { mcp_servers_read_only_in_this_workspace: serversReadOnly } : {}),
       tools_needing_a_folder: offTools
         .filter((tool) => tool.reason === TOOL_OFFER_REASONS.NO_FOLDER)
         .map((tool) => tool.name),
@@ -447,6 +491,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       const server = config.mcpServers.find((entry) => entry.id === name) || config.mcpServers.find((entry) => entry.label === name);
       if (!server) return { error: `There is no MCP server named "${name}". Use a name get_configuration lists.` };
       if (enable && server.scope === ITEM_SCOPES.OFF_HERE) return askHere(offHereCard({ kind, server }));
+      if (enable && server.available && server.readOnly) return { error: readOnlyError(server.label) };
       if (enable && server.available) return { error: `The MCP server "${name}" is on in this workspace already.` };
       return { error: `The MCP server "${name}" cannot be switched from a chat; the user does that on the workspace page or in the settings.` };
     }
@@ -482,6 +527,13 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       return { error: `"${name}" cannot be switched from a chat.` };
     }
     if (tool.on === enable) return { error: `The tool "${name}" is ${enable ? 'on' : 'off'} in this chat already.` };
+    // Taken away by *Read only* (#1685): never lifted from a chat, not even for this one tool. Neither is
+    // a tool that would still be blocked by it once it is on in the settings.
+    if (enable && tool.reads === 'no') {
+      const parsed = parseQualifiedMcpToolName(name);
+      const server = config.mcpServers.find((entry) => entry.id === parsed?.serverId);
+      if (server?.readOnly && server.available) return { error: readOnlyError(server.label) };
+    }
     if (wasAsked({ kind, name, enable })) return { declined: true };
     // Left out here and on everywhere else (#1684): a card about the
     // workspace. An MCP tool that is off with its server is asked for as that
@@ -548,6 +600,8 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
     if (kind === CONFIG_PROPOSAL_KINDS.SKILL) return card;
     // What comes from a server counts as somebody else's program, known or not (#107).
     card.riskClasses = Array.isArray(riskClasses) ? riskClasses : mcpRiskClassesFor(null);
+    // It comes back the way the user had it (#1685), and the card says so.
+    if (isServer && server?.readOnly) card.readOnly = true;
     if (isServer) return card;
     if (server) card.mcpServer = cardName(server.label) || cardName(server.id);
     // Snotra's own sentence about its own tool.

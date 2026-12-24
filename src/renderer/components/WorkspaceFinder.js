@@ -249,6 +249,8 @@ export function createWorkspaceFinder({
   function noteOf(entry) {
     if (entry.action !== ENTRY_ACTIONS.SWITCH || listed(entry)) return '';
     if (entry.asks) return t('workspaceSearch.asks');
+    // What the user chose about reading comes back with the server (#1685).
+    if (entry.type === ENTRY_TYPES.ROW && entry.row.keptReadOnly) return t('workspacePage.menu.backReadOnly');
     return entry.symbol === 'skill' ? t('workspaceSearch.skill') : '';
   }
 

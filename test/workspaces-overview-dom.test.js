@@ -181,7 +181,7 @@ test('a workspace cell switches what is missing back on, in one step per kind of
   // Added only here: taken back to the base kit's state.
   page.cell('mcp:gitlab', OTHER).click();
   await settle();
-  assert.deepEqual(page.sent.at(-1), ['scope', { root: OTHER, kind: 'mcpServers', names: ['gitlab'], scope: 'inherit' }]);
+  assert.deepEqual(page.sent.at(-1), ['scope', { root: OTHER, kind: 'mcpServers', names: ['gitlab'], scope: 'follow' }]);
   assert.equal(page.textOf('mcp:gitlab', OTHER), 'off');
 });
 

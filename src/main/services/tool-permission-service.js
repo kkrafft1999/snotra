@@ -63,6 +63,7 @@ const { createEnvironmentPermissions } = require('./environment-permissions');
 const { createWorkspaceGrantPromotion } = require('./workspace-grant-promotion');
 const { createWorkspaceSetupList } = require('./workspace-setup-list');
 const { createWorkspaceMove } = require('./workspace-move');
+const { createReadOnlyAnswer } = require('./workspace-read-only-answer');
 const { createWorkspaceLift } = require('./workspace-lift');
 const { createWorkspaceArrival } = require('./workspace-arrival');
 const { createWorkspaceSetUpLike } = require('./workspace-set-up-like');
@@ -1381,6 +1382,12 @@ function createToolPermissionService({
     if (response.response === APPROVAL_RESPONSES.ALLOW_WORKSPACE && workspaceLift?.handles(sessionId, response.requestId)) {
       return workspaceLift.answer(sessionId, response.requestId);
     }
+    // *Only read in this workspace* (#1685): a no that sets the call's server to *Read only* first.
+    if (response.readOnlyHere) {
+      return readOnlyAnswer
+        ? readOnlyAnswer.answer(sessionId, response.requestId)
+        : createSettingsError(createMessage('approval.error.invalidResponse'));
+    }
     if (response.response === APPROVAL_RESPONSES.ALLOW_ALWAYS) {
       const remembered = await rememberCommand(sessionId, notify, response);
       if (remembered.error) return createSettingsError(remembered.error, remembered.code);
@@ -1478,6 +1485,11 @@ function createToolPermissionService({
       getActiveWorkspaceRoot,
       path: setupList.path,
     })
+    : null;
+
+  // *Only read in this workspace* on the card of an MCP call (#1685).
+  const readOnlyAnswer = setupList
+    ? createReadOnlyAnswer({ approvals, setWorkspaceScope: setupList.setWorkspaceScope })
     : null;
 
   // The setup list of the open folder (#1584): reviewed, and what the user ticked accepted.

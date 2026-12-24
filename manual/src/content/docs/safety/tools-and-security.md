@@ -39,6 +39,7 @@ Every tool that is on sends its description with each request, whether the model
 - ***As everywhere*** — the switch decides, in this workspace as in every other.
 - ***Only here*** — off here, but switched on for that one workspace.
 - ***Off here*** — on here, but left out of that one workspace. A call to it is refused there. [since 1.43] Snotra can [ask you for it on a card](../../workspace/workspace-page/#when-snotra-needs-something-that-is-off-here); only your click switches it on.
+- [since 1.43] ***Only reads here*** — an MCP server that keeps only its reading tools in that one workspace. See [Let an MCP server only read here](../../workspace/workspace-page/#let-an-mcp-server-only-read-here).
 
 Where the open workspace differs, the tool's row says so under its switch — *Off here in garden-planner*, say, or *Only here in garden-planner*. The switch itself still shows the base kit.
 

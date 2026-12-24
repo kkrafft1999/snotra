@@ -53,6 +53,7 @@ Eine Zelle sagt in Worten, was gilt:
 | *an* | An, wie in der Grundausstattung. |
 | *nur hier* | In der Grundausstattung aus, für diesen Arbeitsraum dazugenommen. |
 | *hier aus* | In der Grundausstattung an, in diesem Arbeitsraum weggelassen. |
+| *liest nur* | [seit 1.43] Ein MCP-Server, der in diesem Arbeitsraum nur seine lesenden Tools behält. Ein Klick lässt ihn weg, noch einer holt ihn genauso zurück. Geändert wird das auf der [Raumseite](../../workspace/workspace-page/#einen-mcp-server-hier-nur-lesen-lassen). |
 | *aus* | Aus, wie in der Grundausstattung. |
 | *2 von 3* | Eine Tool-Gruppe, in der nur ein Teil der Tools an ist. Ein Klick schaltet alle an. |
 

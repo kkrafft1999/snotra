@@ -76,7 +76,7 @@ export function buildOffHereCardView(dto) {
     headline: { template: title.replace('{name}', '{tool}').replace('{server}', () => config.mcpServer || ''), tool: name },
     everywhere: t('approval.here.everywhere'),
     description: descriptionOf(config),
-    effect: t('approval.here.effect'),
+    effect: t(config.readOnly === true ? 'approval.here.effect.readOnly' : 'approval.here.effect'),
     system: config.systemAsks === true ? t('workspaceSearch.asks') : '',
     marks: marksOf(config, dto.mode),
     status: t('approval.here.status'),
@@ -89,12 +89,12 @@ export function buildOffHereCardView(dto) {
 }
 
 /** How the card ended, in the words of its folded line; `null` for one that lapsed, which says so like any other. */
-export function describeOffHereOutcome({ response, invalidated } = {}, { undone = false } = {}) {
+export function describeOffHereOutcome({ response, invalidated } = {}, { undone = false, readOnly = false } = {}) {
   if (invalidated === true) return null;
   if (response === APPROVAL_RESPONSES.ALLOW_WORKSPACE) {
     return undone
       ? { status: 'denied', label: t('approval.here.outcome.undone'), detail: t('approval.here.outcome.noCard') }
-      : { status: 'allowed', label: t('approval.here.outcome.on'), detail: t('approval.here.outcome.on.detail'), undo: true };
+      : { status: 'allowed', label: t('approval.here.outcome.on'), detail: t(readOnly ? 'approval.here.outcome.on.readOnly' : 'approval.here.outcome.on.detail'), undo: true };
   }
   if (response === APPROVAL_RESPONSES.DENY) {
     return { status: 'denied', label: t('approval.here.outcome.without'), detail: t('approval.here.outcome.noCard') };
@@ -109,7 +109,7 @@ export function describeOffHereOutcome({ response, invalidated } = {}, { undone 
 export function undoOfOffHere(dto) {
   const config = offHereOf(dto);
   if (!config) return null;
-  const on = { choice: WORKSPACE_SCOPE_CHOICES.INHERIT, names: [config.name] };
+  const on = { choice: config.kind === 'mcp_server' ? WORKSPACE_SCOPE_CHOICES.FOLLOW : WORKSPACE_SCOPE_CHOICES.INHERIT, names: [config.name] };
   const row = { scope: 'offHere', menu: { kind: SCOPE_KIND_OF[config.kind], items: [on] } };
   return { row, item: itemThatUndoes(row, on) };
 }

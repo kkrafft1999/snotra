@@ -661,6 +661,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         : {}),
       // `extra.setupList`: *Also add to the setup list* ticked (#1584).
       ...(extra?.setupList === true ? { setupList: true } : {}),
+      // `extra.readOnlyHere`: *Only read in this workspace* (#1685); main knows which server and folder.
+      ...(extra?.readOnlyHere === true ? { readOnlyHere: true } : {}),
     }),
   listPendingToolApprovals: () => ipcRenderer.invoke(REQ.TOOL_APPROVAL_LIST_PENDING),
   onToolApprovalRequest: (callback) => {

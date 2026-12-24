@@ -273,6 +273,33 @@ export function initToolApprovalCards({
   }
 
   /**
+   * The answer that lasts (#1685), apart from the two about this one call: it
+   * refuses the call and sets the server to *Read only* in the workspace, and
+   * says so before the click.
+   */
+  function buildReadOnlyAnswer(readOnly, requestId) {
+    const box = el('div', 'chat-approval-card__lasting');
+    const legend = el('p', 'chat-approval-card__lasting-legend', readOnly.legend);
+    legend.id = domId(requestId, 'lasting');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-labelledby', legend.id);
+    const button = el('button', 'btn-secondary', readOnly.label);
+    button.type = 'button';
+    button.dataset.response = APPROVAL_RESPONSES.DENY;
+    button.dataset.readOnlyHere = '';
+    const effect = el('p', 'chat-approval-card__hint', readOnly.effect);
+    effect.id = domId(requestId, 'lasting-effect');
+    button.setAttribute('aria-describedby', effect.id);
+    button.addEventListener('click', () => {
+      if (button.disabled) return;
+      respond(requestId, APPROVAL_RESPONSES.DENY, { readOnlyHere: true })
+        .catch((error) => console.warn('[approval] the answer could not be given:', error?.message ?? error));
+    });
+    box.append(legend, button, effect);
+    return box;
+  }
+
+  /**
    * The headline as a sentence with two slots. `template` still carries
    * `{target}` and `{tool}` so that the path and the tool name can be rendered
    * as code — wherever the language puts them (#290). The order is the
@@ -980,6 +1007,8 @@ export function initToolApprovalCards({
       card.appendChild(hint);
     }
 
+    if (view.readOnly) card.appendChild(buildReadOnlyAnswer(view.readOnly, requestId));
+
     const status = el('p', 'chat-approval-card__status', view.waitingStatus || t('approval.status.waiting'));
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
@@ -1001,7 +1030,7 @@ export function initToolApprovalCards({
   }
 
   function setButtonsEnabled(card, view, enabled) {
-    for (const button of card.querySelectorAll('.chat-approval-card__actions button')) {
+    for (const button of card.querySelectorAll('.chat-approval-card__actions button, .chat-approval-card__lasting button')) {
       const action = Object.values(view.actions).find((entry) => entry.response === button.dataset.response);
       button.disabled = !enabled || !action?.enabled;
     }
@@ -1016,11 +1045,11 @@ export function initToolApprovalCards({
         before: entry.dto.sandbox?.before === true,
         program: entry.dto.workspaceProgram?.name || '',
       }))
-      || (entry.dto?.config?.here === true && describeOffHereOutcome(resolved, { undone: entry.undone === true }))
+      || (entry.dto?.config?.here === true && describeOffHereOutcome(resolved, { undone: entry.undone === true, readOnly: entry.dto.config.readOnly === true }))
       || (entry.dto?.checkpoint === 'config' && entry.dto.config?.here !== true
         && describeConfigProposalOutcome(resolved, { enable: entry.dto.config?.enable === true }))
       || (entry.dto?.checkpoint === 'knowledge' && describeKnowledgeChangeOutcome(resolved))
-      || describeApprovalOutcome(resolved);
+      || describeApprovalOutcome(resolved, { server: entry.dto?.readOnlyOffer?.server || '' });
     // A decided card about a waiting connection (#792) says how long it
     // waited, not that the command is still running. Taken once, so that a
     // card rebuilt for a language change says the same.
@@ -1043,6 +1072,8 @@ export function initToolApprovalCards({
       for (const button of actions.querySelectorAll('button')) button.disabled = true;
       actions.hidden = true;
     }
+    const lasting = card.querySelector('.chat-approval-card__lasting');
+    if (lasting) lasting.hidden = true;
     const hint = card.querySelector('.chat-approval-card__hint');
     if (hint) hint.hidden = true;
     const result = el('p', 'chat-approval-card__result');
@@ -1165,7 +1196,9 @@ export function initToolApprovalCards({
         : t('approval.error.rejected', { error: tMessage(result?.error) || t('approval.error.unknown.short') }));
       // Back to the button that was pressed, if the focus is still on the card.
       if (hadFocus && (document.activeElement === current || document.activeElement === document.body)) {
-        current.querySelector(`.chat-approval-card__actions button[data-response="${response}"]`)?.focus();
+        current.querySelector(extra?.readOnlyHere
+          ? '.chat-approval-card__lasting button'
+          : `.chat-approval-card__actions button[data-response="${response}"]`)?.focus();
       }
     }
   }

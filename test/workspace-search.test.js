@@ -169,7 +169,7 @@ test('Return does what the row\'s own menu does, for every sort of row', async (
   assert.deepEqual(says('tool:run_python'), ['switch', 'inherit', ['run_python']]);
   assert.deepEqual(says('tool:shell_execute'), ['switch', 'here', ['shell_execute']]);
   assert.deepEqual(says('skill:xlsx'), ['switch', 'here', ['xlsx']]);
-  assert.deepEqual(says('mcp:tracker'), ['switch', 'inherit', ['tracker']]);
+  assert.deepEqual(says('mcp:tracker'), ['switch', 'follow', ['tracker']]);
   assert.deepEqual(says('read-chats'), ['switch', 'here', ['read_chats']]);
   assert.deepEqual(says('rules:workspace'), ['switch', 'inherit', null]);
   assert.deepEqual(says('memory:workspace'), ['switch', 'here', true]);
@@ -180,7 +180,7 @@ test('Return does what the row\'s own menu does, for every sort of row', async (
   assert.deepEqual(says('tools:write'), ['switch', 'here', ['delete_item']]);
   // The item is the one of the row, not a copy that could drift.
   for (const entry of s.index.filter((candidate) => candidate.type !== 'add' && candidate.item)) {
-    assert.equal(entry.row.menu.items.includes(entry.item), true, entry.id);
+    assert.equal(entry.row.menu.items.includes(entry.item) || entry.row.readOnlyItem === entry.item, true, entry.id);
   }
   // On already: nothing happens.
   for (const id of ['tool:fetch_url', 'tool:view_image', 'skill:mail-cli', 'mode=smart', 'agents:workspace-agents', 'host-here:api.example.com', 'host-everywhere:pypi.org', 'read-here:/Users/u/photos', 'program-here:/usr/bin/git', 'env-here:LANG', 'folder']) {

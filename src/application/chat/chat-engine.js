@@ -26,11 +26,14 @@ const { LOAD_SKILL_TOOL, SKILL_SOURCES } = require('../../shared/contracts/skill
 const {
   PROPOSE_CONFIG_CHANGE_TOOL,
   CONFIG_PROPOSAL_KINDS,
+  cardName,
 } = require('../../shared/contracts/chat-configuration');
 const {
   WORKSPACE_SCOPE_KINDS,
   chatDisabledToolNames,
+  isTakenAwayByReadOnly,
   isToolOffHere,
+  readOnlyServerIn,
   scopeFor,
 } = require('../../shared/contracts/workspace-scopes');
 const { withWorkspaceKnowledge } = require('../../shared/contracts/workspace-settings');
@@ -39,6 +42,7 @@ const {
   LOAD_MCP_TOOLS_TOOL,
   mcpToolNotLoadedError,
 } = require('../../shared/contracts/mcp');
+const { isReadingMcpTool } = require('../../shared/contracts/mcp-tool-reading');
 const {
   CONTEXT_PART_GROUPS,
   CONTEXT_CONTENT_KINDS,
@@ -188,7 +192,8 @@ const {
  *
  * What a card's answer comes to (`askUser`): an answer, or a lapse.
  * @typedef {{ response?: string, reason?: string, invalidated?: boolean, ruleId?: string,
- *   sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string }, keptProgram?: string }} CardAnswer
+ *   sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string }, keptProgram?: string,
+ *   readOnlyServer?: string }} CardAnswer
  *
  * Why a call was refused, for the audit entry and the message to the model.
  * @typedef {{ reason?: string, ruleId?: string, riskClasses?: string[]|null, mode?: string,
@@ -314,6 +319,10 @@ const LIFT_ASKED_BY = new Set([null, MESSAGE_ORIGIN_KINDS.RELAY, MESSAGE_ORIGIN_
  * leaves it out (#1581): English like every sentence to the model (#276).
  */
 const TOOL_OFF_HERE_MESSAGE = 'Tool is switched off in this workspace. The user can switch it on for this workspace on its workspace page.';
+
+/** The same for a tool that *Read only* takes away (#1685): it is not for a card, so the model is told not to ask. */
+const TOOL_READ_ONLY_MESSAGE = 'The user set this tool\'s MCP server to read only in this workspace, and this tool may change something. '
+  + 'It cannot be asked for from a chat; only the user can change that, on the workspace page. Do not try to get the same done another way.';
 
 /**
  * Hinweis an den **Nutzer**, wenn ein Tool-Aufruf den Lauf beendet (Konzept §6)
@@ -2008,12 +2017,26 @@ function createChatEngine({
        * (#774), and what the workspace blocks once more.
        *
        * @param {ChatPreferences} prefs
+       * @param {string} [called]  the tool a call names, whether or not it is in the registry
        */
-      function runDisabledNames(prefs) {
+      function runDisabledNames(prefs, called) {
+        const known = typeof tools.listToolNames === 'function' ? tools.listToolNames() : [];
         return chatDisabledToolNames(prefs, workspaceRoot, configOverrides, {
           mcpServers: prefs?.mcpServers,
-          toolNames: typeof tools.listToolNames === 'function' ? tools.listToolNames() : [],
+          toolNames: called ? [...known, called] : known,
         });
+      }
+
+      /**
+       * The run's list once more, with the tools the registry has by now: a
+       * server may bring one along while the run goes on, and what *Read
+       * only* takes away has to cover that one too (#1685).
+       */
+      function takeInNewTools() {
+        const names = new Set([...disabledNames, ...runDisabledNames(scopedPrefs)]);
+        if (names.size === disabledNames.length) return;
+        disabledNames = [...names];
+        if (toolOptions) toolOptions = { ...toolOptions, disabledNames };
       }
 
       /**
@@ -2054,11 +2077,17 @@ function createChatEngine({
           // Unreadable now: the last good read decides, at first the run's start.
           prefs = lastGoodPrefs;
         }
-        const names = runDisabledNames(prefs);
+        const names = runDisabledNames(prefs, toolName);
         const off = typeof tools.isSwitchedOff === 'function'
           ? tools.isSwitchedOff(toolName, names) === true
           : names.includes(toolName);
-        if (off) return { off, here: isToolOffHere(prefs, workspaceRoot, toolName, prefs?.mcpServers) };
+        if (off) {
+          return {
+            off,
+            here: isToolOffHere(prefs, workspaceRoot, toolName, prefs?.mcpServers),
+            ...(isTakenAwayByReadOnly(prefs?.workspaceScopes, workspaceRoot, toolName) ? { message: TOOL_READ_ONLY_MESSAGE } : {}),
+          };
+        }
         if (toolName === LOAD_SKILL_TOOL) {
           const name = typeof args?.name === 'string' ? args.name.trim() : '';
           const skill = activeSkills.find((entry) => entry?.name === name);
@@ -2489,6 +2518,7 @@ function createChatEngine({
        * @param {ToolArguments} args
        */
       function revealTools(args) {
+        takeInNewTools();
         const deferred = new Set(typeof tools.listDeferredTools === 'function' ? tools.listDeferredTools(toolOptions || {}) : []);
         const asked = Array.isArray(args?.names) ? args.names : [];
         const fresh = asked.filter((name) => typeof name === 'string' && deferred.has(name));
@@ -2830,6 +2860,8 @@ function createChatEngine({
         // What only the run knows about a `remember` card (#1276): whether the
         // target is switched off, and whether a new `always` rule still fits.
         if (request.knowledgeCard) Object.assign(request.knowledgeCard, knowledgeCardRunFacts(request.knowledgeCard));
+        const readOnlyOffer = checkpoint === 'access' ? readOnlyOfferFor(toolName) : null;
+        if (readOnlyOffer) request.readOnlyOffer = readOnlyOffer;
         // What the sandbox refused and what the card may offer (#792). Its
         // "for this session" opens a resource for the chat's runs, not a tool
         // call, so the call's risk classes do not decide whether it is offered
@@ -2912,7 +2944,11 @@ function createChatEngine({
         }
         if (outcome.response === APPROVAL_RESPONSES.DENY) {
           deniedPlanKeys.add(plan.planKey);
-          return { response: APPROVAL_RESPONSES.DENY, reason: PERMISSION_DENIAL_REASONS.USER_DENIED };
+          return {
+            response: APPROVAL_RESPONSES.DENY,
+            reason: PERMISSION_DENIAL_REASONS.USER_DENIED,
+            ...(outcome.readOnlyHere === true && request.readOnlyOffer ? { readOnlyServer: request.readOnlyOffer.server } : {}),
+          };
         }
         // A sandbox card (#792) grants paths, not the call: what it allowed,
         // and for how long, is decided by the caller from the card's choice.
@@ -3511,6 +3547,54 @@ function createChatEngine({
               + 'Its calls are checked and asked for as always.',
           }),
         };
+      }
+
+      /**
+       * What *Only read in this workspace* on the card of a call would do
+       * (#1685) — offered for an MCP tool that may change something, in a
+       * folder. The numbers are the server's tools of this run: how many go
+       * off, how many stay.
+       *
+       * @param {string} toolName
+       * @returns {{ serverId: string, server: string, root: string, off: number, reads: number }|null}
+       */
+      function readOnlyOfferFor(toolName) {
+        const parsed = parseQualifiedMcpToolName(toolName);
+        if (!parsed || !workspaceRoot || isReadingMcpTool(parsed.name, parsed.serverId)) return null;
+        // Set already, and the user said that this one reads: the answer would change nothing.
+        if (readOnlyServerIn(lastGoodPrefs.workspaceScopes, workspaceRoot, parsed.serverId)) return null;
+        const known = typeof tools.listToolNames === 'function' ? tools.listToolNames() : [];
+        const its = known.filter((name) => parseQualifiedMcpToolName(name)?.serverId === parsed.serverId && !disabledNames.includes(name));
+        const reads = its.filter((name) => isReadingMcpTool(parseQualifiedMcpToolName(name)?.name, parsed.serverId)).length;
+        const label = lastGoodPrefs.mcpServers?.find((server) => server.id === parsed.serverId)?.label;
+        return { serverId: parsed.serverId, server: cardName(label) || parsed.serverId, root: workspaceRoot, off: its.length - reads, reads };
+      }
+
+      /**
+       * The user refused the call and set its server to *Read only* in this
+       * workspace (#1685); main has stored it. The run reads the workspace
+       * again, so the tools that may change something are gone from the next
+       * step on.
+       *
+       * @param {ToolTraceEntry} entry
+       * @param {string} server
+       * @param {DenialDetails} details
+       * @returns {Promise<ToolCallOutcome>}
+       */
+      async function goOnReadOnly(entry, server, details) {
+        try {
+          scopedPrefs = { ...uiPrefs, workspaceScopes: (await preferences.read()).workspaceScopes };
+        } catch {
+          // Unreadable now: the list stays as it was, and every call is still checked against what is stored.
+        }
+        await refreshCapabilities();
+        return permissionDenied(entry, {
+          ...details,
+          reason: PERMISSION_DENIAL_REASONS.USER_DENIED,
+          message: `The user declined this call and set the MCP server "${server}" to read only in this workspace: its tools that may `
+            + 'change something are off here from now on, also in other chats. Go on with the tools it has left, or tell the user what '
+            + 'you could not do. Do not try to get the same done another way.',
+        });
       }
 
       /**
@@ -4151,6 +4235,9 @@ function createChatEngine({
             ruleId = undefined;
           } else if (verdict.decision === POLICY_DECISIONS.ASK) {
             const answer = await askUser({ entry, callIndex, toolName, plan, verdict, policy, checkpoint: 'access' });
+            if (answer.readOnlyServer) {
+              return goOnReadOnly(entry, answer.readOnlyServer, { riskClasses, mode: policy.mode, targets: plan.targets });
+            }
             const refusal = refusalFromAnswer(answer, entry, { riskClasses, mode: policy.mode, targets: plan.targets });
             if (refusal) return refusal;
             // A `remember` card the user re-sorted (#1276). Another reader, or
@@ -4241,6 +4328,8 @@ function createChatEngine({
           const onSandboxNetworkAsk = (request, { signal } = {}) => askLiveConnection({
             entry, callIndex, toolName, plan, policy, scopeKey, live, request, signal,
           });
+          // `load_tools` reads the list: a tool that came since the run began is judged as well (#1685).
+          takeInNewTools();
           /** @param {SandboxGrants|null} sandboxGrants */
           const executeWith = (sandboxGrants) => tools.execute(toolName, args, {
             workspaceRoot,

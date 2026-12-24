@@ -29,7 +29,7 @@ const SHARED = path.resolve('/work/shared');
 // Allowances name programs by POSIX paths only: without a sandbox, Windows has none.
 const GLAB = '/opt/bin/glab';
 
-async function setup(t, { decline = false, notConfirmed = [], script = false } = {}) {
+async function setup(t, { decline = false, notConfirmed = [], script = false, scopes: scopesOf = {} } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-like-'));
   t.after(() => removeTempDir(dir));
   const receipts = createConfirmationReceipts();
@@ -80,6 +80,7 @@ async function setup(t, { decline = false, notConfirmed = [], script = false } =
         settings: { defaultPresetId: 'p1', pythonInterpreterPath: './.venv/bin/python' },
       },
       [GONE]: { skills: { on: ['docx'], off: [] } },
+      ...scopesOf,
     },
   };
   const asked = [];
@@ -91,7 +92,7 @@ async function setup(t, { decline = false, notConfirmed = [], script = false } =
     folderHistory: { entries: async () => [{ path: OLD, missing: false }] },
     folderExists: async (root) => root !== GONE,
     describeConfiguration: async () => ({
-      tools: [{ name: 'shell_execute' }, { name: 'web_search' }], mcpServers: [{ id: 'srv1', label: 'GitLab' }], skills: [],
+      tools: [{ name: 'shell_execute' }, { name: 'web_search' }], mcpServers: [{ id: 'srv1', label: 'GitLab', available: scopesOf.available !== false }], skills: [],
     }),
     setWorkspaceScope: async (request) => { scopes.push(request); return { ok: true, notConfirmed }; },
     setWorkspaceSetting: async (request) => { settings.push(request); return { ok: true }; },
@@ -200,4 +201,24 @@ test('the store grants nothing without the receipt for exactly this', async (t) 
     assert.equal((await store.grantLike(NEW, grants, { confirmation })).ok, false);
   }
   assert.equal((await store.grantLike(NEW, grants, { confirmation: issue(CONFIRMATION_ACTIONS.SET_UP_LIKE, subject) })).ok, true);
+});
+
+test('*Read only* of a server comes over, with what the user said reads, and never loosens what is set here (#1685)', async (t) => {
+  const mcpReadOnly = { srv1: ['run_report'] };
+  const everywhere = await setup(t, { scopes: { [OLD]: { mcpReadOnly } } });
+  const { rows } = await everywhere.service.describe({ from: OLD });
+  assert.deepEqual(rows.filter((row) => row.kind === 'mcp').map(({ id, name, readOnly, reads }) => ({ id, name, readOnly, reads })),
+    [{ id: 'mcp:read:srv1', name: 'GitLab', readOnly: true, reads: ['run_report'] }]);
+  assert.equal((await everywhere.service.accept(() => {}, { root: NEW, from: OLD, ids: ['mcp:read:srv1'] })).ok, true);
+  assert.deepEqual(everywhere.scopes, [{ root: NEW, kind: 'mcpServers', names: ['srv1'], scope: 'readOnly', reads: ['run_report'] }]);
+
+  const added = await setup(t, { scopes: { [OLD]: { mcpServers: { on: ['srv1'], off: [] }, mcpReadOnly } } });
+  assert.equal((await added.service.accept(() => {}, { root: NEW, from: OLD, ids: ['mcp:on:srv1'] })).ok, true);
+  assert.deepEqual(added.scopes, [{ root: NEW, kind: 'mcpServers', names: ['srv1'], scope: 'here', reads: ['run_report'] }], 'on here, and only reading like there');
+
+  const own = await setup(t, { scopes: { [OLD]: { mcpServers: { on: ['srv1'], off: [] }, mcpReadOnly }, [NEW]: { mcpReadOnly: { srv1: [] } } } });
+  const [row] = (await own.service.describe({ from: OLD })).rows.filter((entry) => entry.kind === 'mcp');
+  assert.deepEqual([row.id, row.readOnly, row.reads], ['mcp:on:srv1', true, undefined]);
+  await own.service.accept(() => {}, { root: NEW, from: OLD, ids: ['mcp:on:srv1'] });
+  assert.deepEqual(own.scopes, [{ root: NEW, kind: 'mcpServers', names: ['srv1'], scope: 'here' }], 'what is chosen here stays as strict as it is');
 });

@@ -256,6 +256,7 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
         // The card in the window says the phone answered it (#1197).
         ...(remote ? { by } : {}),
         ...(outcome.setupList ? { setupList: outcome.setupList } : {}),
+        ...(outcome.readOnlyHere ? { readOnlyHere: true } : {}),
       });
     }
     entry.resolve({ ...outcome, requestId, ...(remote ? { by } : {}) });
@@ -397,9 +398,9 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
      *
      * @param {string|number} sessionId
      * @param {{ requestId?: string, response?: string, ruleId?: string, sandboxPaths?: string[], workspaceStored?: boolean,
-     *   knowledgeChoice?: { kind: string, scope: string }, setupListOutcome?: 'added'|'failed' }} [answer]
+     *   knowledgeChoice?: { kind: string, scope: string }, setupListOutcome?: 'added'|'failed', readOnlyHere?: boolean }} [answer]
      */
-    respond(sessionId, { requestId, response, ruleId, sandboxPaths, workspaceStored, knowledgeChoice, setupListOutcome } = {}) {
+    respond(sessionId, { requestId, response, ruleId, sandboxPaths, workspaceStored, knowledgeChoice, setupListOutcome, readOnlyHere } = {}) {
       const entry = typeof requestId === 'string' ? pending.get(requestId) : undefined;
       if (!entry || requestId === undefined) return { ok: false, error: createMessage('approval.error.noPending') };
       if (entry.sessionId !== sessionId) return { ok: false, error: createMessage('approval.error.otherWindow') };
@@ -442,6 +443,11 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
       const shared = response === APPROVAL_RESPONSES.ALLOW_WORKSPACE && (setupListOutcome === 'added' || setupListOutcome === 'failed')
         ? { setupList: setupListOutcome }
         : {};
+      // *Only read in this workspace* (#1685) counts only where the card offered it and main has stored it. Otherwise it is a plain no.
+      if (response === APPROVAL_RESPONSES.DENY && readOnlyHere === true && workspaceStored === true && entry.request?.readOnlyOffer) {
+        settle(requestId, { response, readOnlyHere: true });
+        return { ok: true, response };
+      }
       settle(requestId, response === APPROVAL_RESPONSES.ALLOW_ALWAYS
         ? { response, ruleId }
         : { response, ...paths, ...(choice ? { knowledgeChoice: choice } : {}), ...shared });

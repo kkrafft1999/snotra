@@ -3,6 +3,7 @@ import { APP_LOCALES, t, tPlural } from '../i18n.js';
 import { basenameOf } from './nativePath.js';
 import { settingsMenuPath } from './settings-pages.js';
 import { describeConnection } from './mcp-connection-view.js';
+import { REACH_STOPS, reachOf, reachSentence, reachToolGroups, toolsOfServer } from './mcp-reach-view.js';
 import { programLabel, tildePath } from './program-allowance-view.js';
 import { describeRule, toolModeOptions } from './tool-approval-view.js';
 import { describeCell, describeSettingsCell } from './workspace-kind-view.js';
@@ -166,6 +167,11 @@ function groupChip(tools) {
   if (scopes.includes('offHere')) return 'offHere';
   if (scopes.includes('here')) return 'here';
   return 'everywhere';
+}
+
+/** Back to what holds everywhere: *As everywhere*, and for an MCP server the one that keeps *Read only* (#1685). */
+export function isBackItem(item) {
+  return item?.choice === WORKSPACE_SCOPE_CHOICES.INHERIT || item?.choice === WORKSPACE_SCOPE_CHOICES.FOLLOW;
 }
 
 const KNOWN_ITEM_SCOPES = new Set(Object.values(ITEM_SCOPES));
@@ -508,6 +514,35 @@ function toolNamesOf(server, config) {
   return [...new Set([...list(server.knownTools), ...listed.map((tool) => tool.name)])].filter((name) => typeof name === 'string' && name);
 }
 
+/**
+ * The menu of a server (#1685): the one every item has, with two differences.
+ * On and off go through `follow`, which leaves alone what the user chose about
+ * reading; and what the control beside it does already is marked `inControl`
+ * and not shown in the menu a second time.
+ */
+function serverMenuOf(server, { control }) {
+  const menu = scopeMenuOf(WORKSPACE_SCOPE_KINDS.MCP_SERVERS, [{ name: server.id, scope: server.scope }]);
+  if (!menu) return null;
+  const { FOLLOW, HERE, INHERIT, OFF_HERE } = WORKSPACE_SCOPE_CHOICES;
+  const items = menu.items.map((item) => {
+    const bringsBack = item.choice === HERE || (item.choice === INHERIT && server.scope === ITEM_SCOPES.OFF_HERE);
+    return {
+      ...item,
+      choice: item.choice === INHERIT ? FOLLOW : item.choice,
+      ...(bringsBack && server.readOnly ? { description: t('workspacePage.menu.backReadOnly') } : {}),
+      ...(control && (item.choice === INHERIT || item.choice === OFF_HERE) ? { inControl: true } : {}),
+    };
+  });
+  return { ...menu, items };
+}
+
+/** *Read only* for the field that finds everything (#1685): an item for a server that is off as well. */
+function readOnlyItemOf(server) {
+  const { HERE, READ_ONLY } = WORKSPACE_SCOPE_CHOICES;
+  const off = server.scope === ITEM_SCOPES.OFF;
+  return { choice: off ? HERE : READ_ONLY, names: [server.id], ...(off ? { reads: list(server.reads) } : {}) };
+}
+
 function mcpRows(catalog, config = null) {
   const connections = list(catalog?.connections);
   const scopes = list(config?.mcpServers);
@@ -535,6 +570,9 @@ function mcpRows(catalog, config = null) {
       shown = state('neutral', status.pending ? status.text : t('workspacePage.state.notConnected'));
       description = t('workspacePage.mcp.lazy');
     }
+    const control = reachOf(reported);
+    const tools = toolsOfServer(config, server.id);
+    const readsOnly = reported?.readOnly === true;
     return {
       ...row({
         id: `mcp:${server.id}`,
@@ -544,8 +582,23 @@ function mcpRows(catalog, config = null) {
         scope,
         status: shown,
         place: PLACES.mcp,
-        menu: reported ? scopeMenuOf(WORKSPACE_SCOPE_KINDS.MCP_SERVERS, [{ name: server.id, scope: reported.scope }]) : null,
+        menu: reported ? serverMenuOf(reported, { control }) : null,
+        // Only its reading tools, where every other workspace has all of them.
+        ...(control?.value === REACH_STOPS.READ ? { differs: true } : {}),
       }),
+      // How far it reaches here (#1685): the control, what is left, and its tools one by one.
+      reach: control ? {
+        ...control,
+        sentence: reachSentence(reported, tools, { value: control.value, connected: status.kind === 'on' }),
+        groups: reachToolGroups(reported, tools),
+        count: tools.length,
+      } : null,
+      readsOnly: readsOnly && control?.value === REACH_STOPS.READ,
+      // What the user chose stays while it is off here, and comes back with it.
+      keptReadOnly: readsOnly && !available,
+      reads: readsOnly ? list(reported.reads) : null,
+      readOnlyItem: reported ? readOnlyItemOf(reported) : null,
+      tools,
       failedConnection: available && status.kind === 'error',
       // Not shown in the row; the search (#1682) finds a server by what its tools are called.
       toolNames: toolNamesOf(server, config),
@@ -751,7 +804,7 @@ export function addMenuOf(rows, setup) {
   for (const entry of rows) {
     if (!entry?.menu || entry.state?.kind === 'on') continue;
     const on = entry.menu.items.find((item) => item.choice === WORKSPACE_SCOPE_CHOICES.HERE)
-      || (entry.scope === 'offHere' ? entry.menu.items.find((item) => item.choice === WORKSPACE_SCOPE_CHOICES.INHERIT) : null);
+      || (entry.scope === 'offHere' ? entry.menu.items.find(isBackItem) : null);
     if (!on) continue;
     items.push({
       choice: `add:${entry.id}`,

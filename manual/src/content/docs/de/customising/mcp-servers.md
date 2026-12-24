@@ -100,11 +100,12 @@ Ein Server, der nicht startet, nicht erreichbar ist oder abstürzt, legt den Cha
 
 ## Einen Server nur in einem Arbeitsraum nutzen
 
-[seit 1.41] Der Schalter neben einem Server ist die Grundausstattung: An heißt, in jedem Arbeitsraum verfügbar. Ein einzelner Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen, mit ⋯ in der Zeile des Servers unter *MCP-Server*:
+[seit 1.41] Der Schalter neben einem Server ist die Grundausstattung: An heißt, in jedem Arbeitsraum verfügbar. Ein einzelner Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen, in der Zeile des Servers unter *MCP-Server*:
 
 - ***Wie überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
 - ***Nur hier*** — in den Einstellungen ausgeschaltet, in diesem einen Arbeitsraum verfügbar. Ein Server, den du für ein Projekt brauchst, bleibt allen anderen fern.
 - ***Hier aus*** — überall an, in diesem einen Arbeitsraum weggelassen, mit allen seinen Tools. [seit 1.43] Braucht die Arbeit ihn, [fragt Snotra dich auf einer Karte](../../workspace/workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist).
+- [seit 1.43] ***Nur lesen*** — an, aber nur mit seinen lesenden Tools. Die übrigen sind in diesem einen Arbeitsraum aus, und ebenso jedes Tool, das der Server später dazubekommt und das etwas ändern könnte. Siehe [Einen MCP-Server hier nur lesen lassen](../../workspace/workspace-page/#einen-mcp-server-hier-nur-lesen-lassen).
 
 Je Arbeitsraum unterscheidet sich nur die Verfügbarkeit: Befehl, Adresse, Umgebungsvariablen und Header richtest du einmal ein, und sie bleiben überall gleich. Wechselst du in einen anderen Arbeitsraum, wird ein Server getrennt, der dort nicht verfügbar ist — es sei denn, ein Chat in einem Arbeitsraum, der ihn nutzt, läuft noch. Unter *Einstellungen › Einrichtung* sagt ein Server, den der offene Arbeitsraum dazunimmt oder weglässt, das unter seinem Namen — etwa *Hier aus in gartenplaner*.
 

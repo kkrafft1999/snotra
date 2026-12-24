@@ -3,19 +3,23 @@
 /**
  * @param {{
  *   uiPrefsStore: import('../ports/ui-prefs-store-port').UiPrefsStorePort,
- *   mcpConfigStore?: { readMcpServers?: () => Promise<Array<{ id?: unknown, enabled?: unknown }>> } | null,
+ *   mcpConfigStore?: { readMcpServers?: () => Promise<Array<{ id?: unknown, enabled?: unknown, label?: unknown }>> } | null,
  * }} deps
  * @returns {import('../../application/ports/chat-preferences-port').ChatPreferencesPort}
  */
 function createChatPreferencesAdapter({ uiPrefsStore, mcpConfigStore = null }) {
-  /** The saved servers' ids and global switches; none when they cannot be read. */
+  /** The saved servers' ids, names and global switches; none when they cannot be read. */
   async function readMcpServers() {
     if (!mcpConfigStore || typeof mcpConfigStore.readMcpServers !== 'function') return null;
     try {
       const servers = await mcpConfigStore.readMcpServers();
       return (Array.isArray(servers) ? servers : [])
         .filter((server) => server && typeof server.id === 'string' && server.id)
-        .map((server) => ({ id: /** @type {string} */ (server.id), enabled: server.enabled === true }));
+        .map((server) => ({
+          id: /** @type {string} */ (server.id),
+          enabled: server.enabled === true,
+          ...(typeof server.label === 'string' && server.label ? { label: server.label } : {}),
+        }));
     } catch {
       // Unreadable servers: a run goes on with the tools the registry has;
       // the MCP service still refuses a server not available in the run's folder.

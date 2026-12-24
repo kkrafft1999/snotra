@@ -1451,6 +1451,66 @@ reopened chat, foreign words, and a renderer that names something else.
 `test/off-here-card-dom.test.js` the card, and `e2e/off-here-card.test.mjs` the
 whole way in the running app.
 
+### Revision: an MCP server that only reads in a workspace (#1685)
+
+Decided on 2026-12-23, built on 2026-12-24. A server with many tools could be
+left out of a workspace as a whole or tool by tool. Now a workspace has one
+control per server: *Off*, *Read only*, *As everywhere*. **It only takes away.**
+A server or a tool that is off everywhere stays off, and *Read only* grants
+nothing: what is left has the same risk classes (`execute` and `external`) and
+asks before every call exactly as before. The word "read" on the control is no
+permission.
+
+**Which tool reads** is decided by Snotra's own rule on the tool's name, in one
+place (`isReadingMcpTool` in `src/shared/contracts/mcp-tool-reading.js`). A tool
+reads when its name starts with a reading word — the server's or a product's own
+name may stand before it — and no other word in it could mean a change.
+Everything else counts as writing: an unknown word, another language, a
+character outside plain ASCII. The server's `readOnlyHint` and a tool's
+description are never looked at.
+
+**What is stored is the choice, not a list.** `workspaceScopes[root].mcpReadOnly`
+holds the server and, beside it, the tools the *user* said read as well. A tool
+the server brings later, or under a new name, is judged by the same rule, also
+in the middle of a run: it is neither offered nor run. The check stands in three
+places of main: what the model is offered, the engine before a call, and
+`mcp-service.js` right before `tools/call`, so an approval given before the
+change does not carry the call through.
+
+**Who may loosen it.** The user, on the workspace page, and nobody else:
+
+- **The model cannot ask for a single tool** that *Read only* takes away. A
+  proposal for it gets an error and no card, for the chat and for the workspace.
+- **A card that switches a server on here** (#1684) brings it back as the user had
+  it, says when that means its reading tools only, and lifts nothing when that
+  changed while it waited.
+- **A corrected tool is tied to what the server runs.** When its command or its
+  address changes, or it is deleted, the corrections go and the restriction
+  stays. A damaged entry in the file loses its corrections, not the restriction.
+- *Set up like…* never makes a server do more that only reads here already.
+
+**The third answer of an approval**, *Only read in this workspace*, stands on the
+card of a call the rule does not count as reading. It refuses the call and sets
+the server to *Read only*. Main takes the server and the folder from the open
+request, never from the renderer; it changes the workspace first and answers the
+card after that (`src/main/services/workspace-read-only-answer.js`). When that
+cannot be stored, the card stays open and the call waits. The system does not ask:
+the answer only takes away, and a server switched off meanwhile stays off. No yes
+can carry it, a renderer that claims it was stored gets a plain no, and a phone is
+neither offered it nor can give it.
+
+What remains: the name is the server's own claim. A server that calls its delete
+`get_report` keeps that tool, and a reading call can leak what its arguments
+carry. That is why nothing asks less. *Read only* protects against a tool used by
+mistake or talked into, not against a server that lies; such a server belongs off.
+
+The tests are in `test/mcp-tool-reading.test.js` (the rule),
+`test/workspace-scopes-read-only.test.js` (the arithmetic),
+`test/workspace-read-only.test.js` (the engine, the cards and the third answer),
+`test/mcp-service-workspace-scopes.test.js` (the last check),
+`test/mcp-reach-dom.test.js` (the control) and `e2e/mcp-read-only.test.mjs` (the
+whole way in the running app).
+
 ### Revision: sandbox cards, and files outside the folder (#792)
 
 The sandbox of #329 refused a write outside the workspace, a read of a

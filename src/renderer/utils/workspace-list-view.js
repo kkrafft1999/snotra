@@ -127,7 +127,7 @@ const KIND_LABELS = {
 /**
  * One thing a room has of its own, in words: its name and what it is.
  *
- * @param {{ kind: string, name?: string, count?: number, value?: string, off?: true }} item
+ * @param {{ kind: string, name?: string, count?: number, value?: string, off?: true, readOnly?: true }} item
  * @param {(key: string, count: number) => string} plural  `tPlural`
  * @returns {{ kind: string, name: string, what: string, off: boolean }}
  */
@@ -146,6 +146,7 @@ export function ownItemWords(item, plural) {
   }
   // A switch without a name of its own — rules, memory, the sandbox — is named by its kind.
   if (!name) return { kind: item.kind, name: kindLabel, what: t('workspaceList.own.offHere'), off };
+  if (item.readOnly === true) return { kind: item.kind, name, what: t('workspaceList.own.kindReadOnly', { kind: what }), off };
   return { kind: item.kind, name, what: off ? t('workspaceList.own.kindOff', { kind: what }) : what, off };
 }
 

@@ -28,7 +28,7 @@ const { createMessage } = require('../../shared/contracts/message');
 const { createTranslator } = require('../../shared/i18n');
 const { isPathInside } = require('../../shared/runtime/path-inside');
 const { PERMISSION_RULE_EFFECTS, TOOL_PERMISSION_MODES } = require('../../shared/contracts/tool-permissions');
-const { WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS, EXECUTION_TOOL_PREFS } = require('../../shared/contracts/workspace-scopes');
+const { WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS, EXECUTION_TOOL_PREFS, readOnlyServerIn, readOnlyServersIn } = require('../../shared/contracts/workspace-scopes');
 const { WORKSPACE_SETTING_KEYS } = require('../../shared/contracts/workspace-settings');
 const { CONFIRMATION_ACTIONS, setupListSubject } = require('../../application/permissions/user-confirmation');
 const { normalizeSetupGrants } = require('../../application/permissions/tool-policy-rules');
@@ -53,6 +53,8 @@ const KINDS = /** @type {const} */ ([
  * @property {boolean} preselected
  * @property {string} [target]       what is stored, where it is not the name
  * @property {boolean} [on]          an item switched on here, or left out
+ * @property {true} [readOnly]       an MCP server that only reads here afterwards (#1685)
+ * @property {string[]} [reads]      with it: what the user said there reads as well
  * @property {any} [value]           a setting's value
  * @property {string[]} [hosts]
  * @property {boolean} [write]
@@ -187,6 +189,19 @@ function createWorkspaceSetUpLike({
       mcp: new Map((config?.mcpServers || []).map((/** @type {any} */ server) => [server.id, server.label])),
       skill: new Map((config?.skills || []).map((/** @type {any} */ skill) => [skill.name, skill.name])),
     };
+    const scopes = prefs?.workspaceScopes;
+    /**
+     * *Read only* of a server (#1685). What this workspace chose itself stays:
+     * a copy never makes a server that only reads here do more.
+     *
+     * @param {string} id
+     * @returns {{ readOnly?: true, reads?: string[] }}
+     */
+    const readingOf = (id) => {
+      if (readOnlyServerIn(scopes, root, id)) return { readOnly: true };
+      const reads = readOnlyServerIn(scopes, from, id);
+      return reads ? { readOnly: true, reads } : {};
+    };
     for (const [kind, scopeKind] of KINDS) {
       for (const on of [true, false]) {
         const list = on ? 'on' : 'off';
@@ -195,10 +210,18 @@ function createWorkspaceSetUpLike({
           if (!known[kind].has(target) || names(ours[scopeKind]?.[list]).includes(target)) continue;
           rows.push({
             id: `${kind}:${list}:${target}`, group: 'item', kind, name: known[kind].get(target), target, on, preselected: true,
+            ...(kind === 'mcp' ? readingOf(target) : {}),
             ...(on && kind === 'tool' && Object.hasOwn(EXECUTION_TOOL_PREFS, target) ? { execution: true } : {}),
           });
         }
       }
+    }
+    // On there as everywhere, but with its reading tools only.
+    for (const target of Object.keys(readOnlyServersIn(scopes, from))) {
+      const here = (config?.mcpServers || []).find((/** @type {any} */ server) => server.id === target);
+      const said = rows.some((row) => row.kind === 'mcp' && row.target === target);
+      if (!here?.available || said || names(theirs.mcpServers?.off).includes(target) || readOnlyServerIn(scopes, root, target)) continue;
+      rows.push({ id: `mcp:read:${target}`, group: 'item', kind: 'mcp', name: known.mcp.get(target), target, preselected: true, ...readingOf(target) });
     }
     for (const [key, value] of Object.entries(theirs.settings || {})) {
       if (ours.settings && Object.hasOwn(ours.settings, key)) continue;
@@ -372,11 +395,18 @@ function createWorkspaceSetUpLike({
     };
     for (const [kind, scopeKind] of KINDS) {
       for (const on of [true, false]) {
-        const rows = chosen.filter((row) => row.kind === kind && row.on === on);
+        // What the user said reads goes along with one server at a time.
+        const rows = chosen.filter((row) => row.kind === kind && row.on === on && !row.reads);
         await apply(rows, () => setWorkspaceScope({
           root, kind: scopeKind, names: rows.map((row) => row.target), scope: on ? WORKSPACE_SCOPE_CHOICES.HERE : WORKSPACE_SCOPE_CHOICES.OFF_HERE,
         }));
       }
+    }
+    for (const row of chosen.filter((entry) => entry.reads)) {
+      const { HERE, OFF_HERE, READ_ONLY } = WORKSPACE_SCOPE_CHOICES;
+      await apply([row], () => setWorkspaceScope({
+        root, kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS, names: [row.target], scope: { true: HERE, false: OFF_HERE }[String(row.on)] || READ_ONLY, reads: row.reads,
+      }));
     }
     for (const row of chosen.filter((entry) => entry.kind === 'setting')) {
       await apply([row], () => setWorkspaceSetting({ root, key: row.name, value: row.value }));

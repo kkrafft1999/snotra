@@ -568,8 +568,12 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
     // The three buttons of the card, in order. A command card has "always"
     // in the middle instead of "for this session" (#121).
     actionOrder: offersAlways(dto) ? ['once', 'always', 'deny'] : ['once', 'session', 'deny'],
+    // *Only read in this workspace*, for an MCP call that may change something (#1685).
+    readOnly: describeReadOnlyOffer(dto.readOnlyOffer),
     scopeNote: '',
   };
+  // An MCP call is never allowed for the session; next to a third answer that can be given, a dead one only confuses.
+  if (view.readOnly && dto.sessionAllowed !== true) view.actionOrder = ['once', 'deny'];
   if (dto.sessionAllowed === true) {
     const parts = [];
     const scope = tMessage(dto.sessionScope || dto.sessionScopeLabel);
@@ -675,10 +679,25 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
 }
 
 /**
+ * The third answer of an MCP call (#1685): what the button says, and before
+ * the click what it does — how many tools go off here, how many stay.
+ */
+function describeReadOnlyOffer(offer) {
+  if (!offer || typeof offer.server !== 'string' || !offer.server) return null;
+  const { server, off, reads } = offer;
+  const left = reads > 0 ? tPlural('approval.readOnly.left', reads) : t('approval.readOnly.left.none');
+  return {
+    legend: t('approval.readOnly.legend'),
+    label: t('approval.readOnly.action'),
+    effect: tPlural('approval.readOnly.effect', off, { server, left }),
+  };
+}
+
+/**
  * Outcome of a card in words (concept §6): decision, expiry or cancellation —
  * separate from the execution result, which the tool line shows.
  */
-export function describeApprovalOutcome({ response, invalidated, reason, aborted } = {}) {
+export function describeApprovalOutcome({ response, invalidated, reason, aborted, readOnlyHere } = {}, { server = '' } = {}) {
   if (aborted === true) {
     return {
       status: 'cancelled',
@@ -693,6 +712,13 @@ export function describeApprovalOutcome({ response, invalidated, reason, aborted
       status: 'invalidated',
       label: t('approval.outcome.invalidated.label'),
       detail: t('approval.outcome.invalidated.detail', { reason: message }),
+    };
+  }
+  if (response === APPROVAL_RESPONSES.DENY && readOnlyHere === true) {
+    return {
+      status: 'denied',
+      label: t('approval.outcome.readOnly.label'),
+      detail: t('approval.outcome.readOnly.detail', { server }),
     };
   }
   if (response === APPROVAL_RESPONSES.DENY) {
