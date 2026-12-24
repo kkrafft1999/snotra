@@ -36,7 +36,6 @@ module.exports = {
   'sidebar.workspace.labelEmpty': 'No folder open. Show workspaces',
   'sidebar.workspace.title': 'Switch workspace · {path}',
   'sidebar.actions': 'More actions',
-  'sidebar.openFolder': 'Open folder…',
   'sidebar.hiddenFiles.show': 'Show hidden files',
   'sidebar.hiddenFiles.shortcut': 'Ctrl+Shift+.',
   'sidebar.sandbox.on': 'Isolated: runs of {tools} stay in the sandbox in this workspace.',
@@ -63,6 +62,7 @@ module.exports = {
   // The list of workspaces (#1680)
   'workspaceList.title': 'Workspaces',
   'workspaceList.search': 'Search workspaces',
+  'workspaceList.new': 'New workspace…',
   'workspaceList.close': 'Close',
   'workspaceList.preview': 'Preview of the chosen workspace',
   'workspaceList.hint': 'Up and Down choose a workspace, Enter opens it.',

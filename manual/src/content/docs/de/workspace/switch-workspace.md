@@ -7,7 +7,7 @@ sidebar:
 
 [seit 1.43] Jeder Ordner, den du öffnest, wird zum Arbeitsraum. Die Liste der Arbeitsräume zeigt sie alle und dazu, wo du jeweils aufgehört hast. So findest du zurück, ohne einen nach dem anderen zu öffnen.
 
-![Die Liste der Arbeitsräume über dem Fenster. Links die Suche und „Ordner öffnen …“, darunter drei Arbeitsräume unter „Letzte 7 Tage“, jeder mit Zeichen, Name, einem Satz wie „Du hast die Sommeraussaat für Beet 3 geplant.“ und der Zeit, ältere unter ihrem Monat. Rechts die Vorschau des ersten: sein Zeichen, daneben auf einem Regal der Skill, die AGENTS.md und die Fakten, die nur dieser Arbeitsraum hat, darunter der Satz, die letzte Frage und die Knöpfe „Weitermachen“, „Raumseite“ und „Aus der Liste nehmen“.](screenshots/workspace-list.webp)
+![Die Liste der Arbeitsräume über dem Fenster. Links die Suche und „Neuer Arbeitsraum …“, darunter drei Arbeitsräume unter „Letzte 7 Tage“, jeder mit Zeichen, Name, einem Satz wie „Du hast die Sommeraussaat für Beet 3 geplant.“ und der Zeit, ältere unter ihrem Monat. Rechts die Vorschau des ersten: sein Zeichen, daneben auf einem Regal der Skill, die AGENTS.md und die Fakten, die nur dieser Arbeitsraum hat, darunter der Satz, die letzte Frage und die Knöpfe „Weitermachen“, „Raumseite“ und „Aus der Liste nehmen“.](screenshots/workspace-list.webp)
 
 ## Was du brauchst
 
@@ -19,7 +19,7 @@ Mindestens einen Ordner, den du schon einmal geöffnet hast. Siehe [Einen Ordner
 2. Tipp ein Wort oder zeig auf einen Arbeitsraum. Rechts siehst du ihn in der Vorschau.
 3. Klick auf den Arbeitsraum oder drück `Enter` für den gewählten. Sein Ordner öffnet sich, mit dem Chat, den die Liste gezeigt hat.
 
-*Ordner öffnen …* neben der Suche öffnet einen Ordner, der noch nicht in der Liste steht.
+*Neuer Arbeitsraum …* neben der Suche ist für einen, der noch nicht in der Liste steht: Wähl einen Ordner oder leg einen neuen an, und er wird zum Arbeitsraum.
 
 **Nur mit der Tastatur:** Mit `↑` und `↓` wählst du einen Arbeitsraum, während du tippst, und `Enter` öffnet ihn. `Esc` leert die Suche und schließt dann die Liste.
 

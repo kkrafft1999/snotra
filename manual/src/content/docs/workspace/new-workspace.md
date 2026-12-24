@@ -11,7 +11,7 @@ sidebar:
 
 ## Steps
 
-1. Open the folder: click the folder's name above the file tree, then *Open folder…*.
+1. Click the folder's name above the file tree, then *New workspace…*, and choose the folder.
 2. Look at the rows, at most three. Each says what it is good for and what Snotra saw. Untick what you don't want.
 3. If something is missing, type what you need into the field ***Anything missing?*** — *calendar*, for example — and press `Return`. It becomes one more row with a tick. `Cmd+J` / `Ctrl+J` puts you into the field.
 4. Click ***Enter with 3 things***; the button counts your ticks. When a folder outside this one is among them, the system asks you to confirm it.

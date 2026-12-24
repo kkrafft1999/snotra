@@ -35,8 +35,16 @@ const SIGN_PX = Object.freeze({ large: 68, medium: 48, small: 40, preview: 168 }
 /** So many things stand on boards next to the sign, so many in short rows; the rest below. */
 const SHELF_ROOMY = 4;
 const SHELF_SHORT = 8;
-/** The pointer rests this long on a room before the preview follows. */
+/**
+ * The preview follows the pointer at once. Only on its way over to the
+ * preview, where it crosses other rooms, does the choice wait for this rest:
+ * the button aimed at must still be about the room it was aimed from.
+ */
 const HOVER_MS = 120;
+/** So far to the right for each px up or down is a way to the preview, not down the list. */
+const WAY_SLOPE = 0.5;
+/** After a pause this long the pointer sets out anew. */
+const WAY_PAUSE_MS = 100;
 /** Events of a run come in bursts; the open list reads again once after them. */
 const REFRESH_MS = 250;
 
@@ -71,7 +79,7 @@ function el(tag, className, text) {
  * @param {() => string|null} deps.getCurrentChatId
  * @param {(root: string) => Promise<boolean>} deps.openFolder  switches to a folder of the list
  * @param {(chatId: string) => unknown} deps.openChat  a chat of the open folder
- * @param {() => Promise<unknown>} deps.pickFolder  *Open folder…*
+ * @param {() => Promise<unknown>} deps.pickFolder  *New workspace…*
  * @param {((root: string) => Promise<unknown>)|null} [deps.findFolder]  *Find…* for one that has gone
  * @param {(answer: { paths?: string[] }) => void} [deps.onRemoved]  main's answer after a room left the list
  * @param {{ open: (options: object) => boolean }|null} [deps.workspaceDialog]
@@ -107,6 +115,8 @@ export function initWorkspaceList({
   let drawnFrom = '';
   let refreshTimer = null;
   let hoverTimer = null;
+  /** Where the pointer set out, and when it last moved. */
+  let way = null;
   let loaded = false;
 
   const isOpen = () => !modal.classList.contains('hidden');
@@ -144,19 +154,21 @@ export function initWorkspaceList({
   async function readDetails() {
     const mine = ++detailsTicket;
     const seen = readTicket;
-    const [more, counts] = await Promise.all([
-      ask('what the workspaces have of their own', () => api.getWorkspaceDetails()),
-      readiness ? readiness.read(rooms.filter((room) => !room.missing).map((room) => room.root)) : null,
-    ]);
-    if (mine !== detailsTicket) return;
-    if (counts instanceof Map) gaps = counts;
-    if (more) {
+    // Each is drawn when it is there: neither waits for the slower one.
+    const things = ask('what the workspaces have of their own', () => api.getWorkspaceDetails()).then((more) => {
+      if (mine !== detailsTicket || !more) return;
       ownItems = more.own || {};
       wordOwn();
       // The rooms come along with their last questions, unless read again since.
       if (seen === readTicket) rooms = more.rooms;
-    }
-    if (isOpen()) draw();
+      if (isOpen()) draw();
+    });
+    const missing = readiness?.read(rooms.filter((room) => !room.missing).map((room) => room.root)).then((counts) => {
+      if (mine !== detailsTicket || !(counts instanceof Map)) return;
+      gaps = counts;
+      if (isOpen()) draw();
+    });
+    await Promise.all([things, missing]);
   }
 
   /** The items as main sent them, to word them again in another language. */
@@ -571,14 +583,25 @@ export function initWorkspaceList({
   // `pointermove`, not `pointerover`: a list that scrolls under a resting
   // pointer must not take the choice away from the keyboard.
   list.addEventListener('pointermove', (event) => {
+    const { clientX: x, clientY: y } = event;
+    const now = performance.now();
+    if (!way || now - way.moved > WAY_PAUSE_MS) way = { x, y, moved: now };
+    way.moved = now;
     const option = event.target.closest('[role="option"]');
     clearTimeout(hoverTimer);
     if (!option || option.dataset.root === activeRoot) return;
-    hoverTimer = setTimeout(() => {
-      if (option.isConnected && isOpen()) choose(option, { scroll: false });
-    }, HOVER_MS);
+    const follow = () => {
+      if (!option.isConnected || !isOpen()) return;
+      way = { x, y, moved: now };
+      choose(option, { scroll: false });
+    };
+    if (x - way.x > Math.abs(y - way.y) * WAY_SLOPE) hoverTimer = setTimeout(follow, HOVER_MS);
+    else follow();
   });
-  list.addEventListener('pointerleave', () => clearTimeout(hoverTimer));
+  list.addEventListener('pointerleave', () => {
+    clearTimeout(hoverTimer);
+    way = null;
+  });
 
   /** The keys of the list; true when one was meant for it. */
   function onListKey(event) {

@@ -53,4 +53,4 @@ Chats, die ein Modell genutzt haben. Einrichten musst du nichts: Der Bericht lie
 - **Das Kürzel tut nichts.** Ein anderes Programm hat `Cmd+Shift+K` bzw. `Strg+Shift+K` womöglich für sich belegt. Nimm *Ansicht › Nutzung & Kosten…* oder den Knopf unten in der Seitenleiste.
 - **Das meiste ist *Nicht eingeordnet*.** Diese Chats sind älter als 1.29, oder ihre Namensanfrage ist gescheitert und Snotra konnte keine Art schätzen. Wähl in der Chatliste dieser Zeile eine Art – das genügt für den Bericht.
 - **Die Art eines Chats ließ sich nicht ändern.** Der Bericht sagt *Die Art ließ sich nicht speichern.* Vielleicht wurde der Chat inzwischen gelöscht; schließ den Bericht, öffne ihn neu und versuch es noch einmal.
-- **Ein Chat öffnet sich nicht.** Sein Ordner wurde verschoben oder gelöscht; der Bericht meldet *Der Ordner … ließ sich nicht öffnen.* Öffne den Ordner an seinem neuen Ort mit *Ordner öffnen …* und versuch es noch einmal.
+- **Ein Chat öffnet sich nicht.** Sein Ordner wurde verschoben oder gelöscht; der Bericht meldet *Der Ordner … ließ sich nicht öffnen.* Öffne den Ordner an seinem neuen Ort mit *Neuer Arbeitsraum …* und versuch es noch einmal.

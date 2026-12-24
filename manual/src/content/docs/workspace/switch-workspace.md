@@ -7,7 +7,7 @@ sidebar:
 
 [since 1.43] Every folder you open becomes a workspace. The list of workspaces shows them all, with where you stopped in each, so you find your way back without opening one after the other.
 
-![The list of workspaces over the window. On the left the search and Open folder…, below it three workspaces under Last 7 days, each with its sign, its name, a sentence such as "You planned the summer sowings for bed 3." and the time, and older ones under their month. On the right the preview of the first one: its sign, next to it on a shelf the skill, the AGENTS.md and the facts only this workspace has, below them the sentence, the last question and the buttons Continue, Workspace page and Remove from list.](screenshots/workspace-list.webp)
+![The list of workspaces over the window. On the left the search and New workspace…, below it three workspaces under Last 7 days, each with its sign, its name, a sentence such as "You planned the summer sowings for bed 3." and the time, and older ones under their month. On the right the preview of the first one: its sign, next to it on a shelf the skill, the AGENTS.md and the facts only this workspace has, below them the sentence, the last question and the buttons Continue, Workspace page and Remove from list.](screenshots/workspace-list.webp)
 
 ## What you need
 
@@ -19,7 +19,7 @@ At least one folder you opened before. See [Open a folder](../../getting-started
 2. Type a word, or point at a workspace. The preview on the right shows it.
 3. Click the workspace, or press `Enter` for the chosen one. Its folder opens, with the chat the list was showing.
 
-*Open folder…* next to the search opens a folder that is not in the list yet.
+*New workspace…* next to the search is for one that is not in the list yet: choose a folder or make a new one, and it becomes a workspace.
 
 **With the keyboard alone:** `↑` and `↓` choose a workspace while you type, and `Enter` opens it. `Esc` empties the search, then closes the list.
 

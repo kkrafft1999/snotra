@@ -53,4 +53,4 @@ Chats that used a model. Nothing has to be set up: the report reads the same est
 - **The shortcut does nothing.** Another program may have taken `Cmd+Shift+K` / `Ctrl+Shift+K` for itself. Use *View › Usage & Cost…* or the button at the foot of the sidebar.
 - **Most of the cost is *Unclassified*.** Those chats are older than 1.29, or their naming request failed and Snotra could not estimate a kind. Choose a kind in the chat list of that row — that is enough for the report.
 - **The kind of a chat could not be changed.** The report says *The kind could not be stored.* The chat may have been deleted in the meantime; close the report, open it again and try once more.
-- **A chat does not open.** Its folder was moved or deleted; the report says *The folder … could not be opened.* Open the folder from its new place with *Open folder…* and try again.
+- **A chat does not open.** Its folder was moved or deleted; the report says *The folder … could not be opened.* Open the folder from its new place with *New workspace…* and try again.

@@ -22,7 +22,7 @@ const visible = (page, id) => page.evaluate((of) => {
   return Boolean(node) && node.getClientRects().length > 0;
 }, id);
 
-/** Opens `folder` the way a user does: the switcher, *Open folder…*, the native dialog. */
+/** Opens `folder` the way a user does: the switcher, *New workspace…*, the native dialog. */
 async function openFolder({ app, page }, folder) {
   await app.evaluate(({ dialog }, chosen) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chosen] });

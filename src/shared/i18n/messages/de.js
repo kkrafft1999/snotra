@@ -41,7 +41,6 @@ module.exports = {
   'sidebar.workspace.labelEmpty': 'Kein Ordner geöffnet. Arbeitsräume zeigen',
   'sidebar.workspace.title': 'Arbeitsraum wechseln · {path}',
   'sidebar.actions': 'Weitere Aktionen',
-  'sidebar.openFolder': 'Ordner öffnen …',
   'sidebar.hiddenFiles.show': 'Versteckte Dateien anzeigen',
   'sidebar.hiddenFiles.shortcut': 'Strg+Shift+.',
   'sidebar.sandbox.on': 'Isoliert: Läufe von {tools} bleiben in diesem Arbeitsraum in der Sandbox.',
@@ -68,6 +67,7 @@ module.exports = {
   // The list of workspaces (#1680)
   'workspaceList.title': 'Arbeitsräume',
   'workspaceList.search': 'Arbeitsraum suchen',
+  'workspaceList.new': 'Neuer Arbeitsraum …',
   'workspaceList.close': 'Schließen',
   'workspaceList.preview': 'Vorschau des gewählten Arbeitsraums',
   'workspaceList.hint': 'Mit den Pfeiltasten hoch und runter wählst du einen Arbeitsraum, Enter öffnet ihn.',

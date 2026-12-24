@@ -355,7 +355,7 @@ test('a room that could not be removed stays', async (t) => {
 
 // ── Empty, missing, ready ────────────────────────────────────────────────────
 
-test('without a workspace the list says how to get one, and "Open folder…" is there', async (t) => {
+test('without a workspace the list says how to get one, and "New workspace…" is there', async (t) => {
   const s = await setup(t, { paths: [], chosenFolder: '/Users/k/other' });
   await s.open();
   assert.match(s.byId('rooms-empty').textContent, /No workspace yet/);
@@ -425,6 +425,56 @@ test('a reader that does not answer claims nothing (#1579)', async (t) => {
   const s = await setup(t, { workspaceReadiness: { read: async () => null } });
   await s.open();
   assert.equal(Boolean(s.preview.querySelector('.room-preview__note')), false);
+});
+
+test('what a room has of its own does not wait for the reader of what is missing', async (t) => {
+  let answer;
+  const slow = new Promise((resolve) => { answer = resolve; });
+  const s = await setup(t, { own: { [POSIX]: [{ kind: 'skill', name: 'release-notes' }] }, workspaceReadiness: { read: () => slow } });
+  await s.open();
+  assert.match(s.preview.textContent, /release-notes/);
+  assert.equal(Boolean(s.preview.querySelector('.room-preview__note')), false);
+  answer(new Map([[POSIX, 2]]));
+  await s.settle();
+  assert.match(s.preview.querySelector('.room-preview__note').textContent, /2 missing/);
+});
+
+// ── The pointer ──────────────────────────────────────────────────────────────
+
+/** Moves the pointer to a place in the row of a room. */
+function pointTo(s, root, clientX, clientY) {
+  const row = s.options().find((option) => option.dataset.root === root);
+  row.dispatchEvent(new s.dom.window.MouseEvent('pointermove', { clientX, clientY, bubbles: true }));
+}
+
+test('the preview follows the pointer down the list at once, without a rest', async (t) => {
+  const s = await setup(t);
+  await s.open();
+  pointTo(s, POSIX, 300, 100);
+  pointTo(s, WINDOWS, 304, 150);
+  assert.equal(s.chosen(), WINDOWS);
+  assert.match(s.preview.querySelector('.room-preview__name').textContent, /^repo$/);
+  pointTo(s, UNC, 310, 200);
+  assert.equal(s.chosen(), UNC);
+  pointTo(s, WINDOWS, 306, 150);
+  assert.equal(s.chosen(), WINDOWS, 'and up again');
+});
+
+test('on the way over to the preview the rooms crossed do not take the choice; a rest does', async (t) => {
+  const s = await setup(t);
+  await s.open();
+  pointTo(s, POSIX, 300, 100);
+  pointTo(s, WINDOWS, 380, 150);
+  pointTo(s, UNC, 460, 200);
+  assert.equal(s.chosen(), POSIX, 'its buttons are still about the room it came from');
+  s.list.dispatchEvent(new s.dom.window.MouseEvent('pointerleave'));
+  await new Promise((resolve) => { setTimeout(resolve, 200); });
+  assert.equal(s.chosen(), POSIX, 'arrived there, nothing follows late');
+
+  pointTo(s, POSIX, 300, 100);
+  pointTo(s, WINDOWS, 380, 150);
+  await new Promise((resolve) => { setTimeout(resolve, 200); });
+  assert.equal(s.chosen(), WINDOWS, 'it stopped there');
 });
 
 // ── The preview ──────────────────────────────────────────────────────────────

@@ -11,7 +11,7 @@ sidebar:
 
 ## Schritte
 
-1. Öffne den Ordner: Klick auf den Namen des Ordners über dem Dateibaum, dann auf *Ordner öffnen …*.
+1. Klick auf den Namen des Ordners über dem Dateibaum, dann auf *Neuer Arbeitsraum …*, und wähl den Ordner.
 2. Sieh dir die Zeilen an, höchstens drei. Jede sagt, wofür sie gut ist und was Snotra gesehen hat. Nimm den Haken weg, wo du etwas nicht willst.
 3. Fehlt etwas, tipp in das Feld ***Fehlt noch etwas?***, was du brauchst — zum Beispiel *Termine* —, und drück `Return`. Es wird eine weitere Zeile mit Haken. `Cmd+J` / `Strg+J` bringt dich in das Feld.
 4. Klick auf ***Mit 3 Dingen eintreten***; der Knopf zählt deine Haken. Ist ein Ordner außerhalb dieses Ordners dabei, lässt dich das System ihn bestätigen.
