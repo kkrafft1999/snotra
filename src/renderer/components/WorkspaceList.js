@@ -495,11 +495,10 @@ export function initWorkspaceList({
 
     const running = roomStateText(room);
     if (running) body.append(el('p', 'room-preview__state', running));
-    if (room.chat?.recap) body.append(el('p', 'room-preview__recap', room.chat.recap));
+    const line = roomLine(room);
+    if (!line.quoted) body.append(el('p', 'room-preview__recap', line.text));
     if (room.chat?.lastQuestion) {
       body.append(el('p', 'room-preview__label', t('workspaceList.lastQuestion')), el('p', 'room-preview__question', t('workspaceList.quote', { text: room.chat.lastQuestion })));
-    } else if (!room.chat?.recap) {
-      body.append(el('p', 'room-preview__recap', roomLine(room).text));
     }
     if (things && things.length > SHELF_SHORT) {
       const rest = el('ul', 'room-things room-things--rest');

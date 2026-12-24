@@ -261,13 +261,13 @@ test('two folders of one name are told apart by the folder they lie in', async (
 test('without a sentence the last question stands in, without a chat the row says so', async (t) => {
   const s = await setup(t, {
     patches: {
-      [POSIX]: { chat: { id: 'c', title: 'A chat', recap: null, lastQuestion: 'Is it done?', updatedAt: 1 } },
+      [POSIX]: { chat: { id: 'c', title: 'A chat', recap: null, lastQuestion: 'Is it all done now?', updatedAt: 1 } },
       [WINDOWS]: { chat: null },
     },
   });
   await s.open();
   const lines = s.options().map((option) => option.querySelector('.room__line').textContent);
-  assert.deepEqual(lines.slice(0, 2), ['“Is it done?”', 'No chat yet']);
+  assert.deepEqual(lines.slice(0, 2), ['“Is it all done now?”', 'No chat yet']);
 });
 
 // ── Search ───────────────────────────────────────────────────────────────────
@@ -437,6 +437,14 @@ test('what a room has of its own does not wait for the reader of what is missing
   answer(new Map([[POSIX, 2]]));
   await s.settle();
   assert.match(s.preview.querySelector('.room-preview__note').textContent, /2 missing/);
+});
+
+test('for a question of one word row and preview give the chat\'s title, the preview the question as well', async (t) => {
+  const s = await setup(t, { patches: { [POSIX]: { chat: { id: 'c', title: 'Sowing in summer', recap: '', lastQuestion: 'yes', updatedAt: 1 } } } });
+  await s.open();
+  assert.equal(s.options()[0].querySelector('.room__line').textContent, 'Sowing in summer');
+  assert.equal(s.preview.querySelector('.room-preview__recap').textContent, 'Sowing in summer');
+  assert.equal(s.preview.querySelector('.room-preview__question').textContent, '“yes”');
 });
 
 // ── The pointer ──────────────────────────────────────────────────────────────

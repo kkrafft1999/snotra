@@ -74,13 +74,13 @@ test('after an answer the model writes one sentence; a failure, a stop and the s
 
   // Refused: the answer stands, nothing is shown to the user, the question stands in.
   model.setRecap({ httpError: { status: 500, message: 'out of order' } });
-  model.queueAnswer({ match: 'And the peas', text: 'From March.' });
-  await sendChat(page, 'And the peas?', { t });
+  model.queueAnswer({ match: 'And when do the peas', text: 'From March.' });
+  await sendChat(page, 'And when do the peas go?', { t });
   await idle(page);
   await poll(() => recaps().length >= 2 && recaps().at(-1).finished, { what: 'the refused request' });
   assert.equal(await page.evaluate(() => document.getElementById('chat-messages').textContent.includes('out of order')), false);
   await openWorkspaceList(page);
-  await firstRow('the last question', ({ line }) => line === '“And the peas?”');
+  await firstRow('the last question', ({ line }) => line === '“And when do the peas go?”');
   await page.keyboard.press('Escape');
   const asked = recaps().length;
 
@@ -96,11 +96,11 @@ test('after an answer the model writes one sentence; a failure, a stop and the s
 
   // Switched off: no request either, and the question again.
   assert.equal((await page.evaluate(() => window.electronAPI.setUIPrefs({ chatRecapEnabled: false })))?.ok !== false, true);
-  model.queueAnswer({ match: 'And the leeks', text: 'In April.' });
-  await sendChat(page, 'And the leeks?', { t });
+  model.queueAnswer({ match: 'And when do the leeks', text: 'In April.' });
+  await sendChat(page, 'And when do the leeks go?', { t });
   await idle(page);
   await openWorkspaceList(page);
-  await firstRow('the last question with the switch off', ({ line }) => line === '“And the leeks?”');
+  await firstRow('the last question with the switch off', ({ line }) => line === '“And when do the leeks go?”');
   await new Promise((resolve) => setTimeout(resolve, 500));
   assert.equal(recaps().length, asked, 'none for the stopped turn, none with the switch off');
 });

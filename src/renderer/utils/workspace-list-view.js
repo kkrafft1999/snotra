@@ -10,6 +10,8 @@ const { TOOL_PERMISSION_MODE_LABEL_KEYS, WORKSPACE_ROOM_STATES } = contracts;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Months with a heading of their own; what is older stands together. */
 const MONTH_GROUPS = 5;
+/** A last question of so few words ("yes", "/traffic", "all folders") does not say where a chat stopped. */
+const SHORT_QUESTION_WORDS = 3;
 
 const startOfDay = (time) => new Date(time.getFullYear(), time.getMonth(), time.getDate()).getTime();
 
@@ -87,9 +89,17 @@ function chatTitle(chat) {
   return chat?.title && typeof chat.title === 'object' ? tMessage(chat.title) : chat?.title || '';
 }
 
+/** A title of its own, for a question too short to say anything; empty when the question says as much. */
+function titleForShortQuestion(chat) {
+  if (chat.lastQuestion.trim().split(/\s+/).length > SHORT_QUESTION_WORDS) return '';
+  const title = typeof chat.title === 'string' ? chat.title.trim() : '';
+  return foldForSearch(title) === foldForSearch(chat.lastQuestion.trim()) ? '' : title;
+}
+
 /**
- * Where a room stopped: the model's sentence, else the last question, else
- * the chat's name. `quoted` tells the question from the sentence.
+ * Where a room stopped: the model's sentence, else the last question — or the
+ * chat's title where that is only a word or two —, else the chat's name.
+ * `quoted` tells the question from the rest.
  *
  * @param {object} room
  * @returns {{ text: string, quoted: boolean }}
@@ -98,7 +108,10 @@ export function roomLine(room) {
   const { chat } = room;
   if (!chat) return { text: t('workspaceList.noChat'), quoted: false };
   if (chat.recap) return { text: chat.recap, quoted: false };
-  if (chat.lastQuestion) return { text: t('workspaceList.quote', { text: chat.lastQuestion }), quoted: true };
+  if (chat.lastQuestion) {
+    const title = titleForShortQuestion(chat);
+    return title ? { text: title, quoted: false } : { text: t('workspaceList.quote', { text: chat.lastQuestion }), quoted: true };
+  }
   return { text: chatTitle(chat), quoted: false };
 }
 

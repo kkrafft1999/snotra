@@ -26,7 +26,7 @@ Mindestens einen Ordner, den du schon einmal geöffnet hast. Siehe [Einen Ordner
 ## Was dann passiert
 
 - **Was dich braucht, steht oben.** Unter *Jetzt* stehen die Arbeitsräume, in denen Snotra auf deine Antwort wartet, dann die, in denen es arbeitet. Die übrigen folgen danach, wann du zuletzt dort warst.
-- **Die Zeile unter dem Namen sagt, wo du aufgehört hast:** ein Satz zu deiner letzten Frage dort und ihrer Antwort. Gibt es keinen Satz, steht deine letzte Frage in Anführungszeichen da.
+- **Die Zeile unter dem Namen sagt, wo du aufgehört hast:** ein Satz zu deiner letzten Frage dort und ihrer Antwort. Gibt es keinen Satz, steht deine letzte Frage in Anführungszeichen da, oder der Titel des Chats, wenn du nur ein, zwei Wörter wie *ja* geschrieben hast.
 - **Die Vorschau zeigt, was hier anders ist:** Skills, Regeln, Fakten, Tools, Server, erlaubte Programme und Hosts oder ein Modus, den nur dieser Arbeitsraum hat. Was durchgestrichen ist, ist hier ausgeschaltet. *Alles wie in jedem Arbeitsraum* heißt, dass es nichts Eigenes gibt.
 - **Die Suche schaut nicht nur auf den Namen,** sondern auch auf den Pfad, den Satz, deine letzte Frage und alles, was die Vorschau nennt. *gitlab* findet die Arbeitsräume mit diesem Server. Steht der Grund nicht im Namen, sagt die Zeile, was gefunden wurde.
 - **Etwas fehlt.** *1 fehlt* heißt, dass etwas, das für diesen Arbeitsraum eingerichtet ist, auf diesem Computer nicht funktioniert. Was, sagt seine [Raumseite](../workspace-page/). Für den geöffneten Arbeitsraum hat die Vorschau einen Knopf dorthin.
@@ -39,7 +39,7 @@ Nach einer Antwort bittet Snotra das Modell um einen kurzen Satz dazu.
 - **Was geschickt wird:** deine letzte Frage und die Antwort, eine lange nur mit Anfang und Ende. Keine Dateien, kein Gedächtnis, keine anderen Nachrichten.
 - **Wohin es geht:** an das Modell, das geantwortet hat. Ein Chat mit einem Modell auf deinem Computer bleibt auf deinem Computer.
 - **Was es kostet:** eine kleine Anfrage je Antwort. Sie zählt zu den [Kosten des Chats](../../chatting/chat-cost/) und zum [Verbrauchsbericht](../../chatting/usage-report/).
-- **Wann es keinen gibt:** bei einer Antwort, die du abgebrochen hast oder die fehlgeschlagen ist, bei einem Chat von vor 1.43 oder ohne Verbindung. Dann steht deine letzte Frage da.
+- **Wann es keinen gibt:** bei einer Antwort, die du abgebrochen hast oder die fehlgeschlagen ist, bei einem Chat von vor 1.43 oder ohne Verbindung. Dann steht deine letzte Frage oder der Titel des Chats da.
 
 Wenn du darauf verzichten willst, schalt unter *Einstellungen › Allgemein* den Schalter *Nach jeder Antwort einen Satz schreiben lassen* aus. Dann wird nichts zusätzlich geschickt, und ein Chat zeigt ab der nächsten Frage diese Frage.
 

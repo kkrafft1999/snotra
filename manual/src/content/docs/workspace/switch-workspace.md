@@ -26,7 +26,7 @@ At least one folder you opened before. See [Open a folder](../../getting-started
 ## What happens
 
 - **What needs you comes first.** Under *Now* stand the workspaces where Snotra waits for your answer, then those where it is working. The others follow by the time you were last there.
-- **The line under the name says where you stopped:** one sentence about your last question there and its answer. Where there is no sentence, your last question stands in quotation marks.
+- **The line under the name says where you stopped:** one sentence about your last question there and its answer. Where there is no sentence, your last question stands in quotation marks, or the chat's title if you only wrote a word or two, such as *yes*.
 - **The preview shows what is different here:** skills, rules, facts, tools, servers, allowed programs and hosts, or a mode only this workspace has. What is struck through is switched off here. *Everything as in every workspace* means there is nothing of its own.
 - **The search looks at more than the name:** also at the path, the sentence, your last question and everything the preview lists. *gitlab* finds the workspaces with that server. If the reason is not in the name, the line says what was found.
 - **Something is missing.** *1 missing* means that something set up for this workspace does not work on this computer. Its [workspace page](../workspace-page/) says what. For the open workspace, the preview has a button for that page.
@@ -39,7 +39,7 @@ After an answer, Snotra asks the model for one short sentence about it.
 - **What is sent:** your last question and the answer, a long one only with its beginning and its end. No files, no memory, no other messages.
 - **Where it goes:** to the model that gave the answer. A chat with a model on your computer stays on your computer.
 - **What it costs:** a small request per answer. It counts towards [the chat's cost](../../chatting/chat-cost/) and the [usage report](../../chatting/usage-report/).
-- **When there is none:** for an answer you stopped, one that failed, a chat from before 1.43, or without a connection. Your last question is shown instead.
+- **When there is none:** for an answer you stopped, one that failed, a chat from before 1.43, or without a connection. Your last question or the chat's title is shown instead.
 
 To do without it, switch off *Have a sentence written after each answer* under *Settings › General*. Then nothing extra is sent, and from its next question on a chat shows that question.
 

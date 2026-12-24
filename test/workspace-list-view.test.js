@@ -56,9 +56,23 @@ test('times read as people say them, in the language of the interface', async (t
 test('the second line: the sentence, else the last question in quotes, else the chat\'s name', async (t) => {
   const { roomLine } = await view(t);
   assert.deepEqual(roomLine(room('a', { chat: chat({ recap: 'You planted.', lastQuestion: 'Where?' }) })), { text: 'You planted.', quoted: false });
-  assert.deepEqual(roomLine(room('a', { chat: chat({ lastQuestion: 'Where?' }) })), { text: '“Where?”', quoted: true });
+  assert.deepEqual(roomLine(room('a', { chat: chat({ lastQuestion: 'Where do the beans go?' }) })), { text: '“Where do the beans go?”', quoted: true });
   assert.deepEqual(roomLine(room('a', { chat: chat() })), { text: 'Beans', quoted: false });
   assert.equal(roomLine(room('a')).text, 'No chat yet');
+});
+
+test('a last question of a word or two gives way to the chat\'s title, if that says more', async (t) => {
+  const { roomLine, matchRoom } = await view(t);
+  const line = (patch) => roomLine(room('a', { chat: chat(patch) }));
+  for (const lastQuestion of ['ja', '/traffic', ' all  folders ', 'yes, do it']) {
+    assert.deepEqual(line({ lastQuestion }), { text: 'Beans', quoted: false }, lastQuestion);
+  }
+  assert.deepEqual(line({ lastQuestion: 'yes, please do it' }), { text: '“yes, please do it”', quoted: true });
+  assert.equal(line({ lastQuestion: 'ja', recap: 'You planted.' }).text, 'You planted.', 'the sentence comes first');
+  assert.equal(line({ lastQuestion: 'Beans', title: 'beans' }).text, '“Beans”', 'a title taken from the question says no more');
+  assert.equal(line({ lastQuestion: 'ja', title: '' }).text, '“ja”');
+  assert.equal(line({ lastQuestion: 'ja', title: { key: 'chat.title.new' } }).text, '“ja”', 'a chat without a title has none to show');
+  assert.equal(matchRoom(room('a', { chat: chat({ lastQuestion: '/traffic' }) }), 'traffic').because.kind, 'question', 'still found by the question');
 });
 
 test('what a workspace has of its own, in words', async (t) => {

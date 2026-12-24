@@ -2342,9 +2342,10 @@ language of the interface.
   older turn than the last one. `sanitizeChatRecap`
   (`shared/contracts/chat-recap.js`) makes one line of plain text of it, without
   Markdown or a link, and the renderer sets it as text.
-- **The last question stands in** where there is no sentence. A chat from before
-  has neither in the index: the list says so (`pending`), and the second request
-  below reads that one chat's file and keeps the question.
+- **The last question stands in** where there is no sentence, and the chat's own
+  title for a question of up to three words such as *yes*. A chat from before
+  has neither sentence nor question in the index: the list says so (`pending`),
+  and the second request below reads that one chat's file and keeps the question.
 
 **The list itself** comes in two answers (`main/services/workspace-list-service.js`).
 `workspaces:list` is what is known in memory or read in one go: the folder
