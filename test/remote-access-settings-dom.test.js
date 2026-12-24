@@ -124,7 +124,7 @@ test('paired: the phone with its status, the released workspaces and a link to t
   assert.ok(q('.ra-status--on'), 'a filled dot');
   assert.match(text(), /Your iPhone ?Connected/);
   assert.match(text(), /2 open to it/);
-  assert.equal(q('.ra-link').textContent, 'Change on the workspace page');
+  assert.equal(q('.ra-link').textContent, 'Change in the workspace’s kit');
   q('.ra-link').click();
   assert.deepEqual(opened, ['workspace-phone']);
   assert.equal(action('replace').disabled, false);

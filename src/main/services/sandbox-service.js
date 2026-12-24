@@ -1860,7 +1860,7 @@ function annotateBlockedTrustd(stderr) {
   const text = String(stderr ?? '');
   if (text.includes('<sandbox_certificates>')) return text;
   // A program allowance lives on a workspace page or in the base kit (#1583).
-  const where = 'on the program\'s row of the workspace page, or for every workspace under '
+  const where = 'on the program\'s row in the workspace\'s kit, or for every workspace under '
     + 'Settings › All workspaces › Security › Programs with more room';
   let note = '';
   if (/x509: OSStatus -26276\b/.test(text)) {

@@ -28,7 +28,7 @@ At least one folder you opened before. See [Open a folder](../../getting-started
 - **What needs you comes first.** Under *Now* stand the workspaces where Snotra waits for your answer, then those where it is working. The others follow by the time you were last there.
 - **The line under the name says where you stopped:** one sentence about your last question there and its answer. Where there is no sentence, your last question stands in quotation marks, or the chat's title if you only wrote a word or two, such as *yes*.
 - **The preview shows the whole kit:** everything Snotra can work with here, from its memory to earlier chats. *As everywhere* is what every workspace has. Blue is what only this one has, or what is off here: *8 of its own* next to *Skills* means eight more than elsewhere. Point at a line to see the names.
-- ***Change kit* leads to the place where you change it,** the [workspace page](../workspace-page/). If another workspace is open, this one opens first.
+- ***Change kit* opens the [whole kit](../workspace-page/)** with every single entry, and there you change it. If another workspace is open, this one opens first.
 - **The search looks at more than the name:** also at the path, the sentence, your last question and the names of everything the workspace has of its own. *gitlab* finds the workspaces with that server. If the reason is not in the name, the line says what was found.
 - **Something is missing.** *1 missing* means that something set up for this workspace does not work on this computer. Choose *Change kit* to see what.
 - **Up to 100 workspaces** stay in the list. After that, the one you opened longest ago leaves it.

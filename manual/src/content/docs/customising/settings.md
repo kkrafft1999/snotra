@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Everything you set up for Snotra as a whole is in one place: the settings. They open over the window and leave your chat where it is. What one workspace has of its own — its default mode, its sandbox, the tools, programs, hosts and rules only it has — is set on its [workspace page](../../workspace/workspace-page/).
+Everything you set up for Snotra as a whole is in one place: the settings. They open over the window and leave your chat where it is. What one workspace has of its own — its default mode, its sandbox, the tools, programs, hosts and rules only it has — is set in its [kit](../../workspace/workspace-page/).
 
 ## Open the settings
 
@@ -42,7 +42,7 @@ At least one folder opened in Snotra. Every folder you have opened is a column, 
 1. Open *Settings › All workspaces › Overview*.
 2. Read across a row: the grey column *Base kit* says whether the item is on in every workspace; each workspace column says what applies there.
 3. Click a cell to switch it. In a workspace column it adds the item there or leaves it out there; in the grey column it switches the base kit, and every workspace that has not set it otherwise follows.
-4. To set up a workspace in full, click its name at the top of its column: the settings close and its [workspace page](../../workspace/workspace-page/) opens.
+4. To set up a workspace in full, click its name at the top of its column: the settings close and its [kit](../../workspace/workspace-page/) opens.
 
 ### What happens
 
@@ -53,13 +53,13 @@ A cell says what applies, in words:
 | *on* | On, as in the base kit. |
 | *only here* | Off in the base kit, added for this workspace. |
 | *off here* | On in the base kit, left out in this workspace. |
-| *reads only* | [since 1.43] An MCP server that keeps only its reading tools in this workspace. A click leaves it out; one more brings it back the same way. The [workspace page](../../workspace/workspace-page/#let-an-mcp-server-only-read-here) changes it. |
+| *reads only* | [since 1.43] An MCP server that keeps only its reading tools in this workspace. A click leaves it out; one more brings it back the same way. The [workspace's kit](../../workspace/workspace-page/#let-an-mcp-server-only-read-here) changes it. |
 | *off* | Off, as in the base kit. |
 | *2 of 3* | A tool group in which only some tools are on. A click switches all of them on. |
 
-[since 1.43] The rows are grouped by the kinds of the [workspace page](../../workspace/workspace-page/#what-the-view-shows), in its order: your own skills and the built-in ones under *Procedures*, the tools that work on files under *Files*, commands, Python and every host kept open for them under *Commands*, then *Web*, your *MCP servers*, *Images* and *Earlier chats*. A folder's own skills from its `.agents/skills` folder belong to it alone and are not listed.
+[since 1.43] The rows are grouped by the kinds of the [workspace's kit](../../workspace/workspace-page/#what-the-view-shows), in its order: your own skills and the built-in ones under *Procedures*, the tools that work on files under *Files*, commands, Python and every host kept open for them under *Commands*, then *Web*, your *MCP servers*, *Images* and *Earlier chats*. A folder's own skills from its `.agents/skills` folder belong to it alone and are not listed.
 
-A change takes effect at once, like on the workspace page. What loosens a protection — switching on *Run* commands, keeping a host open — is confirmed in a system dialog first; if you cancel it, the cell stays as it was.
+A change takes effect at once, like in the workspace's kit. What loosens a protection — switching on *Run* commands, keeping a host open — is confirmed in a system dialog first; if you cancel it, the cell stays as it was.
 
 A host kept open for every workspace is open in all of them: its cells in the workspace columns say *on* and cannot be switched off for one workspace. Close it in the grey column, or keep it open only where it is needed.
 

@@ -353,7 +353,7 @@ test('the project memory switch says that it applies to every folder', async (t)
   t.after(ui.cleanup);
   const project = ui.doc.getElementById('memory-send-workspace');
   const hint = ui.doc.getElementById(project.getAttribute('aria-describedby'));
-  assert.equal(hint.textContent, 'This switch applies to every folder, not just this one. A workspace can set its own on its workspace page.');
+  assert.equal(hint.textContent, 'This switch applies to every folder, not just this one. A workspace can set its own in its kit.');
   assert.equal(ui.card('workspace').contains(hint), true);
   assert.equal(ui.doc.getElementById('memory-send-user').hasAttribute('aria-describedby'), false,
     'the global card already says "applies in every folder" in its title');
@@ -361,7 +361,7 @@ test('the project memory switch says that it applies to every folder', async (t)
   ui.setLocale('de');
   await flush();
   const again = ui.doc.getElementById(ui.doc.getElementById('memory-send-workspace').getAttribute('aria-describedby'));
-  assert.equal(again.textContent, 'Dieser Schalter gilt für alle Ordner, nicht nur für diesen. Ein Arbeitsraum kann auf seiner Raumseite einen eigenen Wert festlegen.');
+  assert.equal(again.textContent, 'Dieser Schalter gilt für alle Ordner, nicht nur für diesen. Ein Arbeitsraum kann in seiner Ausstattung einen eigenen Wert festlegen.');
 });
 
 // Item 3: the self switch's status sits in the markup and kept its language.

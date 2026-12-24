@@ -24,7 +24,7 @@ Das Zeichen vor dem Titel gehört zum Arbeitsraum. Klick darauf, um ein anderes 
 
 Nach dem Eintreten führt eine Zeile unter dem Namen des Ordners *Zurück zur Auswahl*. [seit 1.43] Dort stehen dieselben Zeilen mit denselben Haken. Setz oder entfern Haken und tritt noch einmal ein: Snotra ergänzt, was neu ist, und nimmt zurück, was keinen Haken mehr hat. *So lassen* ändert nichts.
 
-Die Zeile bleibt bis zu deiner ersten Nachricht. Sie geht auch, wenn du einen anderen Ordner öffnest oder sie mit ihrem Kreuz schließt. Danach änderst du alles auf der [Raumseite](../workspace-page/).
+Die Zeile bleibt bis zu deiner ersten Nachricht. Sie geht auch, wenn du einen anderen Ordner öffnest oder sie mit ihrem Kreuz schließt. Danach änderst du alles in der [Ausstattung](../workspace-page/).
 
 Sagst du auf die Frage des Systems nein, trittst du ohne dieses eine Ding ein, alles andere kommt mit, und die Zeile sagt, was draußen geblieben ist.
 
@@ -51,7 +51,7 @@ Hat ein anderer deiner Arbeitsräume etwas Eigenes, steht *Einrichten wie …* n
 2. Geh die Liste durch:
    - ***Kommt mit*** — was dieser Arbeitsraum für sich ein- oder ausgeschaltet hat, seine Einstellungen, *Immer fragen* und Regeln, die blockieren. Schon angehakt.
    - ***Zu gewähren*** — Verbindungen, Programme mit ihren Hosts und Ordner außerhalb. Nichts davon ist angehakt: Was ein Ordner darf, sagt nichts über den anderen, deshalb entscheidest du jedes für sich.
-   - ***Nicht kopiert*** — die ausgeschaltete Sandbox, *Auto*, Regeln, die erlauben, Umgebungsvariablen, Hilfsskripte und was ein Programm über seine Hosts hinaus darf. Brauchst du es hier, richte es auf der Raumseite ein.
+   - ***Nicht kopiert*** — die ausgeschaltete Sandbox, *Auto*, Regeln, die erlauben, Umgebungsvariablen, Hilfsskripte und was ein Programm über seine Hosts hinaus darf. Brauchst du es hier, richte es in der Ausstattung ein.
 3. Klick auf ***übernehmen***. Der Systemdialog nennt jede Verbindung, jedes Programm und jeden Ordner, den du angehakt hast; bestätige ihn dort. Was du hier übernimmst, gilt sofort, noch bevor du eintrittst.
 
 Es ist eine Kopie. Was du später in einem der beiden änderst, ändert den anderen nicht.
@@ -59,11 +59,11 @@ Es ist eine Kopie. Was du später in einem der beiden änderst, ändert den ande
 ## Was passiert
 
 - Was mitkommt, gilt nur in diesem Arbeitsraum. Jeder andere bleibt, wie er ist.
-- Die Begrüßung kommt einmal je Ordner. Willst du sie noch einmal sehen, öffne die [Raumseite](../workspace-page/) und klick auf *Begrüßung zeigen* — die Vorschläge passen dann zu dem, was der Ordner inzwischen hat.
+- Die Begrüßung kommt einmal je Ordner. Willst du sie noch einmal sehen, öffne die [Ausstattung](../workspace-page/) und klick auf *Begrüßung zeigen* — die Vorschläge passen dann zu dem, was der Ordner inzwischen hat.
 - Ein Ordner mit [Einrichtungsliste](../setup-list/) zeigt stattdessen die Liste. Ein Ordner, den du verschoben hast, kann [seine Einrichtung mitnehmen](../moved-folder/).
 
 ## Wenn es nicht klappt
 
-- **Es kommt keine Begrüßung.** Der Ordner ist für Snotra nicht neu: Er stand in der Liste der letzten Ordner, hat Chats, oder es ist schon etwas für ihn eingerichtet. *Begrüßung zeigen* auf der Raumseite holt sie.
+- **Es kommt keine Begrüßung.** Der Ordner ist für Snotra nicht neu: Er stand in der Liste der letzten Ordner, hat Chats, oder es ist schon etwas für ihn eingerichtet. *Begrüßung zeigen* in der Ausstattung holt sie.
 - **Es gibt kein *Einrichten wie …*.** Kein anderer Arbeitsraum hat bisher etwas Eigenes, oder sein Ordner ist nicht mehr da. Einen Ordner, den es nicht mehr gibt, kopierst du nicht, sondern [nimmst seine Einrichtung mit](../moved-folder/).
 - **Ein Skill wird nicht vorgeschlagen.** Snotra geht nach dem Namen des Skills — `docx`, `firmen-word-vorlage` — und schlägt nur einen vor, der hier aus ist. Jeden anderen Skill findest du über das Feld *Fehlt noch etwas?*.

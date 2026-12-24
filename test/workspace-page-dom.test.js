@@ -31,7 +31,7 @@ test('the list of workspaces offers the page of the open one (#1680)', async (t)
   const box = s.document.querySelector('#modal-workspace .ws-dialog');
   assert.equal(box.getAttribute('role'), 'dialog');
   assert.equal(box.getAttribute('aria-modal'), 'true');
-  assert.equal(box.getAttribute('aria-label'), 'Workspace page of customer-portal');
+  assert.equal(box.getAttribute('aria-label'), 'Kit of customer-portal');
   assert.equal(s.pageEl().hasAttribute('role'), false, 'the dialog carries the name, the page is no region of its own');
 
   s.document.getElementById('modal-workspace-close').click();
@@ -301,13 +301,13 @@ test('switching folders while it is open shows the new folder; the language foll
   await s.settle();
   assert.equal(s.shown(), true, 'the dialog stays open');
   assert.equal(text(s.document.querySelector('.ws-page__name')), 'proposal-utilities');
-  assert.equal(s.document.querySelector('#modal-workspace .ws-dialog').getAttribute('aria-label'), 'Workspace page of proposal-utilities');
+  assert.equal(s.document.querySelector('#modal-workspace .ws-dialog').getAttribute('aria-label'), 'Kit of proposal-utilities');
 
   const { setLocale } = await importRenderer('i18n.js');
   setLocale('de', { force: true });
   await s.settle();
-  assert.equal(s.document.querySelector('#modal-workspace .ws-dialog').getAttribute('aria-label'), 'Raumseite von proposal-utilities');
-  assert.equal(s.document.getElementById('modal-workspace-close').getAttribute('aria-label'), 'Raumseite schließen');
+  assert.equal(s.document.querySelector('#modal-workspace .ws-dialog').getAttribute('aria-label'), 'Ausstattung von proposal-utilities');
+  assert.equal(s.document.getElementById('modal-workspace-close').getAttribute('aria-label'), 'Ausstattung schließen');
   assert.equal(s.document.getElementById('modal-workspace-done').textContent, 'Schließen');
   assert.deepEqual([...s.document.querySelectorAll('.ws-cell__name')].map(text),
     ['Fakten', 'Regeln', 'Abläufe', 'AGENTS.md', 'Dateien', 'Befehle', 'Web', 'MCP-Server', 'Bilder', 'Frühere Chats', 'Einstellungen']);

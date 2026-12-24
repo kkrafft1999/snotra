@@ -1009,7 +1009,10 @@ export function createWorkspacePage({
       heading.dataset.focusKey = 'heading';
       const path = el('p', 'ws-page__path', shown?.path || root);
       path.title = root;
-      text.append(heading, path);
+      // The word every text uses for this place ("in der Ausstattung"); the dialog's own name carries it for a screen reader.
+      const title = el('p', 'ws-page__title', t('workspacePage.title'));
+      title.setAttribute('aria-hidden', 'true');
+      text.append(title, heading, path);
       head.append(renderSign(root, name), text);
       return head;
     }

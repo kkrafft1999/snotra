@@ -24,7 +24,7 @@ The sign in front of the title is the workspace's own. Click it to pick another 
 
 After you entered, a line under the folder's name leads *Back to the selection*. [since 1.43] The same rows are there with the same ticks. Tick or untick, and enter again: Snotra adds what is new and takes back what lost its tick. *Leave it as it is* changes nothing.
 
-The line stays until your first message. It also goes when you open another folder or close it with its cross. After that, change things on the [workspace page](../workspace-page/).
+The line stays until your first message. It also goes when you open another folder or close it with its cross. After that, change things in the [workspace's kit](../workspace-page/).
 
 If you say no to the system's question, you enter without that one thing, everything else comes along, and the line says what stayed out.
 
@@ -51,7 +51,7 @@ When another workspace of yours has something of its own, *Set up like…* stand
 2. Go through the list:
    - ***Comes over*** — what that workspace switched on or left out for itself, its settings, *Always ask*, and rules that block. Ticked for you.
    - ***To grant*** — connections, programs with their hosts, and folders outside. None is ticked: what one folder may do says nothing about the other, so you decide each.
-   - ***Not copied*** — the sandbox switched off, *Auto*, rules that allow, environment variables, helper scripts, and what a program may do beyond its hosts. Set those up on the workspace page if you need them here.
+   - ***Not copied*** — the sandbox switched off, *Auto*, rules that allow, environment variables, helper scripts, and what a program may do beyond its hosts. Set those up in the workspace's kit if you need them here.
 3. Click ***Take over***. The system dialog names every connection, program and folder you ticked; confirm it there. What you take over here applies at once, before you enter.
 
 It is a copy. What you change later in one workspace does not reach the other.
@@ -59,11 +59,11 @@ It is a copy. What you change later in one workspace does not reach the other.
 ## What happens
 
 - What comes along applies to this workspace only. Every other workspace stays as it is.
-- The welcome comes once per folder. To see it again, open the [workspace page](../workspace-page/) and click *Show welcome* — the suggestions then fit what the folder has by now.
+- The welcome comes once per folder. To see it again, open the [workspace's kit](../workspace-page/) and click *Show welcome* — the suggestions then fit what the folder has by now.
 - A folder that brings a [setup list](../setup-list/) shows that instead. A folder you moved can [bring its setup along](../moved-folder/).
 
 ## If it doesn't work
 
-- **No welcome appears.** The folder is not new to Snotra: it was in the list of recent folders, has chats, or something is already set up for it. *Show welcome* on the workspace page brings it up.
+- **No welcome appears.** The folder is not new to Snotra: it was in the list of recent folders, has chats, or something is already set up for it. *Show welcome* in the workspace's kit brings it up.
 - **There is no *Set up like…*.** No other workspace has anything of its own yet, or its folder is gone. A folder that is gone is not copied but [carried over](../moved-folder/).
 - **A skill is not suggested.** Snotra goes by the skill's name — `docx`, `company-word-template` — and suggests only one that is off here. Any other skill you find with the field *Anything missing?*.

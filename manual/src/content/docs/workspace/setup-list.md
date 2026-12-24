@@ -31,8 +31,8 @@ A folder with `.agents/workspace.json` in it. A folder without one opens as befo
 - What you granted applies to this workspace only, from now on, in every chat and mode. Every other workspace keeps asking.
 - What you left unticked is not asked about again by the list. A card in the chat asks when a command needs it — as for any folder without a list.
 - When the list changes — after a `git pull`, say — the dialog comes back with only what is new: an entry that was added, or one that wants more than before, such as another host for a program. Less than before asks nothing.
-- The [workspace page](../workspace-page/) says where the workspace was set up from and when, and how many requests you did not grant. *Show list…* opens the dialog with every open request again, so you can still grant one. After a change it says *Review…* instead.
-- You remove a grant on the workspace page, like any other.
+- The [workspace's kit](../workspace-page/) says where the workspace was set up from and when, and how many requests you did not grant. *Show list…* opens the dialog with every open request again, so you can still grant one. After a change it says *Review…* instead.
+- You remove a grant in the workspace's kit, like any other.
 
 ## Add a grant to the list
 
@@ -101,7 +101,7 @@ A `reason` is optional everywhere; it is what the dialog quotes.
 ## If it doesn't work
 
 - **The dialog says *This setup list can't be used*.** The file is not valid JSON, a value has the wrong type, or a list is too long. The dialog names the field. Nothing of the list is taken over until it is corrected.
-- ***Not added to the setup list*.** The file cannot be read as a list — the dialog says which field, open it from the workspace page — or the grant is something no list can name, such as a single file. Your grant applies all the same.
-- **The dialog does not come back.** You answered this version of the list. Open it from the workspace page with *Show list…*.
+- ***Not added to the setup list*.** The file cannot be read as a list — the dialog says which field, open it from the workspace's kit — or the grant is something no list can name, such as a single file. Your grant applies all the same.
+- **The dialog does not come back.** You answered this version of the list. Open it from the workspace's kit with *Show list…*.
 - ***Nothing granted: … encrypted storage*.** Grants are stored signed, and this system offers no encrypted storage for the key — a Linux desktop without a keyring, say. See [Files and folders](../../reference/files-and-folders/).
 - ***The setup list changed while you looked at it*.** The file changed between opening the dialog and *Grant* — a `git pull` in between. The dialog shows what it asks now; grant again.

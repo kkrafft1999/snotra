@@ -197,8 +197,9 @@ function kitWords(id, items, plural) {
     // A skill that lies in the folder and is off here is not one it has.
     const left = new Set(off.map((item) => item.name));
     const there = on.filter((item) => !left.has(item.name));
-    count(`own.${id}`, there.filter((item) => !item.readOnly).length);
+    count(`own.${id}`, there.filter((item) => !item.readOnly && !item.idle).length);
     count('readOnly', there.filter((item) => item.readOnly).length);
+    count('idle', there.filter((item) => item.idle).length);
     count('off', left.size);
   }
   for (const kind of ALLOWED) count(kind, on.filter((item) => item.kind === kind).length);

@@ -34,7 +34,7 @@ Ein Skill aus einem Ordner ist nie von selbst an: Er ist fremder Inhalt, ihn ein
 
 ### Überall, nur hier, hier aus
 
-[seit 1.41] Die Haken bei deinen eigenen Skills und den System-Skills sind die Grundausstattung: Sie gelten in jedem Arbeitsraum. Ein einzelner Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen, mit ⋯ in der Zeile des Skills unter *Abläufe*:
+[seit 1.41] Die Haken bei deinen eigenen Skills und den System-Skills sind die Grundausstattung: Sie gelten in jedem Arbeitsraum. Ein einzelner Arbeitsraum kann in seiner [Ausstattung](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen, mit ⋯ in der Zeile des Skills unter *Abläufe*:
 
 - ***Wie überall*** — der Haken entscheidet, in diesem Arbeitsraum wie in jedem anderen.
 - ***Nur hier*** — nicht angehakt, aber in diesem einen Arbeitsraum an.

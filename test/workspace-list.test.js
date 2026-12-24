@@ -183,9 +183,11 @@ test('what a workspace has of its own comes from its files, the settings and the
   await write(root, 'AGENTS.md', 'Be brief.');
   await write(root, '.agents/rules/naming.md', 'Use short names.');
   await write(root, '.agents/skills/lab-report/SKILL.md', '---\nname: lab-report\ndescription: Writes the report.\n---\nDo it.');
+  await write(root, '.agents/skills/lab-setup/SKILL.md', '---\nname: lab-setup\ndescription: Sets the lab up.\n---\nDo it.');
   await write(root, '.agents/memory.md', '- The scale is in grams.\n- Tests run at night.\n');
   state.config = { presets: [{ id: 'p1', model: 'model-a' }] };
   state.prefs = {
+    activeWorkspaceSkills: { [root]: ['lab-report'] },
     workspaceScopes: {
       [root]: {
         tools: { on: ['run_python'], off: ['web_search'] },
@@ -209,6 +211,7 @@ test('what a workspace has of its own comes from its files, the settings and the
   assert.equal(JSON.stringify(own).includes('private-value'), false);
   assert.deepEqual(own[root], [
     { kind: 'skill', name: 'lab-report' },
+    { kind: 'skill', name: 'lab-setup', idle: true },
     { kind: 'rules', name: 'naming' },
     { kind: 'agents' },
     { kind: 'memory', count: 2 },

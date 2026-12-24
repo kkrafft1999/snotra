@@ -204,7 +204,7 @@ test('the native dialogs speak the interface language and name the page the rule
   assert.equal(
     dialogCalls[1].detail,
     'From now on, the tool edit_file may access “docs/**” without asking (workspace /work/projekt). '
-      + 'The rule applies in “Smart” mode until you delete it on the workspace page.',
+      + 'The rule applies in “Smart” mode until you delete it in the workspace’s kit.',
   );
 
   await invoke(REQ.TOOL_PERMISSIONS_ADD_RULE, sender, { effect: 'deny', riskClass: 'write', pathPattern: '*.md' });
@@ -327,7 +327,7 @@ test('sandbox off needs the native confirmation; cancelling stores nothing', asy
   assert.equal(dialogCalls[0].message, 'Run without sandbox in this workspace?');
   assert.match(dialogCalls[0].detail, /In \/work\/projekt, shell_execute and run_python will run with your full rights/);
   assert.match(dialogCalls[0].detail, /In “Auto” mode they run without asking/);
-  assert.match(dialogCalls[0].detail, /on the workspace page/);
+  assert.match(dialogCalls[0].detail, /in the workspace’s kit/);
   assert.deepEqual(dialogCalls[0].buttons, ['Run without sandbox', 'Cancel']);
   assert.equal(dialogCalls[0].cancelId, 1, 'Cancel is the default');
   assert.equal(await toolPolicyStore.isWorkspaceSandboxDisabled('/work/projekt'), false);
@@ -559,7 +559,7 @@ test('workspace default "auto" needs the native confirmation naming the folder; 
   assert.match(dialogCalls[0].detail, /Every new chat in \/work\/projekt will run in “Auto” mode/);
   assert.match(dialogCalls[0].detail, /also after an app restart/);
   assert.match(dialogCalls[0].detail, /switched to “Smart”/);
-  assert.match(dialogCalls[0].detail, /change the default on the workspace page/);
+  assert.match(dialogCalls[0].detail, /change the default in the workspace’s kit/);
   assert.deepEqual(dialogCalls[0].buttons, ['Make “Auto” the default', 'Cancel']);
   assert.equal(dialogCalls[0].cancelId, 1, 'Cancel is the default');
   assert.equal(await toolPolicyStore.readWorkspaceMode('/work/projekt'), 'smart');
@@ -983,7 +983,7 @@ test('workspace host: confirmed natively, kept for the run\'s folder, and the ca
   assert.equal(dialogCalls[0].title, 'Allow these connections for this workspace?');
   assert.match(dialogCalls[0].detail, /\*\.example\.com/);
   assert.match(dialogCalls[0].detail, /\/work\/run-root/);
-  assert.match(dialogCalls[0].detail, /on the workspace page/);
+  assert.match(dialogCalls[0].detail, /in the workspace’s kit/);
   // The run's folder, not the one on screen.
   assert.deepEqual((await toolPolicyStore.read()).workspaceHosts, { '/work/run-root': ['*.example.com'] });
   assert.ok(sender.sent.some((s) => s.channel === PUSH.TOOL_PERMISSIONS_CHANGED));
@@ -1124,7 +1124,7 @@ test('workspace host: the German dialog speaks German and names the page', async
   await pending;
   assert.equal(dialogCalls[0].title, 'Diese Verbindungen für diesen Arbeitsraum erlauben?');
   assert.equal(dialogCalls[0].buttons[0], 'Für diesen Arbeitsraum erlauben');
-  assert.match(dialogCalls[0].detail, /auf der Raumseite/);
+  assert.match(dialogCalls[0].detail, /in der Ausstattung/);
 });
 
 // ── "Always for this workspace" as a program allowance (#1471) ──────────────

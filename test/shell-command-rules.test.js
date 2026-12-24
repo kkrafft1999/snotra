@@ -422,7 +422,7 @@ test('the dialog names command, folder and network in both languages', () => {
   assert.equal(de.title, 'Diesen Befehl immer erlauben?');
   assert.match(de.detail, /Befehl: git status\nArbeitsordner: Projektordner\nNetzwerk: pypi\.org/);
   // A remembered command belongs to one workspace: removed on its page (#1583).
-  assert.match(de.detail, /bis du sie auf der Raumseite löschst/);
+  assert.match(de.detail, /bis du sie in der Ausstattung löschst/);
 });
 
 // ── Card and rule list ──────────────────────────────────────────────────────

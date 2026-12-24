@@ -11,17 +11,17 @@ Eine Seite in den Einstellungen zeigt alles, was im geöffneten Ordner über ein
 
 Öffne die Einstellungen — auf macOS *Snotra Agent › Einstellungen…*, auf Windows und Linux *Ansicht › Einstellungen…*, oder mit `Cmd+,` / `Strg+,` — und wähle unter *Alle Arbeitsräume* den Bereich *Autonomie*. [seit 1.26] Bis 1.25 hieß diese Seite *Tools & Sicherheit*. Auch der Link unten im Modus-Menü des Chats führt dorthin.
 
-[seit 1.42] Die Seite enthält, was in jedem Arbeitsraum gilt. Was ein Arbeitsraum für sich hat — seinen Standardmodus, seine Sandbox und die Regeln nur für ihn —, stellst du auf seiner [Raumseite](../../workspace/workspace-page/) ein. Die Sandbox, die Programme mit mehr Spielraum und die offen gehaltenen Hosts für alle Arbeitsräume haben daneben eine eigene Seite, *Einstellungen › Alle Arbeitsräume › Sicherheit*: siehe [Befehle in der Sandbox ausführen](../sandbox/#die-sandbox-einrichten).
+[seit 1.42] Die Seite enthält, was in jedem Arbeitsraum gilt. Was ein Arbeitsraum für sich hat — seinen Standardmodus, seine Sandbox und die Regeln nur für ihn —, stellst du in seiner [Ausstattung](../../workspace/workspace-page/) ein. Die Sandbox, die Programme mit mehr Spielraum und die offen gehaltenen Hosts für alle Arbeitsräume haben daneben eine eigene Seite, *Einstellungen › Alle Arbeitsräume › Sicherheit*: siehe [Befehle in der Sandbox ausführen](../sandbox/#die-sandbox-einrichten).
 
-![Einstellungen › Alle Arbeitsräume › Autonomie für den Ordner gartenplaner: oben eine Zusammenfassung — liest ohne Rückfrage, fragt vor jeder Dateiänderung, fragt vor jedem Befehl (in der Sandbox), fragt, bevor Web oder MCP genutzt werden —, eine Zeile, wie viele Tokens Kontext die eingeschalteten Tools ungefähr belegen, und die Zeile, dass sein Standardmodus, seine Sandbox und seine eigenen Regeln auf der Raumseite eingestellt werden, mit dem Knopf Raumseite öffnen. Darunter die Zeilen Lesen (Läuft), Sensible Daten lesen, Ändern und Überschreiben ohne Rückweg (jeweils Fragt).](screenshots/tools-and-security.webp)
+![Einstellungen › Alle Arbeitsräume › Autonomie für den Ordner gartenplaner: oben eine Zusammenfassung — liest ohne Rückfrage, fragt vor jeder Dateiänderung, fragt vor jedem Befehl (in der Sandbox), fragt, bevor Web oder MCP genutzt werden —, eine Zeile, wie viele Tokens Kontext die eingeschalteten Tools ungefähr belegen, und die Zeile, dass sein Standardmodus, seine Sandbox und seine eigenen Regeln in der Ausstattung eingestellt werden, mit dem Knopf Ausstattung ändern. Darunter die Zeilen Lesen (Läuft), Sensible Daten lesen, Ändern und Überschreiben ohne Rückweg (jeweils Fragt).](screenshots/tools-and-security.webp)
 
 ## Was sie zeigt
 
-- **Oben** den Ordner, für den sie gilt, und einen Satz, der zusammenfasst, was Snotra dort tut. [seit 1.42] Darunter sagt eine Zeile, dass der Standardmodus des Ordners, seine Sandbox und die Regeln nur für ihn auf der Raumseite eingestellt werden; *Raumseite öffnen* öffnet sie. Wie der Standardmodus funktioniert, steht unter [Einen Modus wählen](../choose-a-mode/#der-standardmodus-des-ordners).
+- **Oben** den Ordner, für den sie gilt, und einen Satz, der zusammenfasst, was Snotra dort tut. [seit 1.42] Darunter sagt eine Zeile, dass der Standardmodus des Ordners, seine Sandbox und die Regeln nur für ihn in der Ausstattung eingestellt werden; *Ausstattung ändern* öffnet sie. Wie der Standardmodus funktioniert, steht unter [Einen Modus wählen](../choose-a-mode/#der-standardmodus-des-ordners).
 - [seit 1.27.2] **Was die Tools kosten.** Unter diesem Satz steht in einer Zeile, wie viele Tokens Kontext die eingeschalteten Tools in jeder Anfrage ungefähr belegen. Jede Zeile nennt neben ihrer Zahl an Tools auch deren Summe, und jedes Tool zeigt seinen eigenen Wert neben seinem Schalter — auch wenn es aus ist, damit du siehst, was das Einschalten hinzufügen würde. Die Werte sind geschätzt aus der Länge von Beschreibung und Parametern; wie viele es genau sind, hängt vom Modell ab. Ein MCP-Tool, das nur dem Namen nach bekannt ist, zeigt *Tokens unbekannt*, bis sein Server verbunden war.
 - **Sechs Zeilen**, eine pro Risikoklasse — *Lesen*, *Sensible Daten lesen*, *Ändern*, *Überschreiben ohne Rückweg*, *Ausführen*, *Externe Dienste*. Jede sagt, wie viele Tools sie hat, warum sie sich so verhält und ob ihre Aufrufe *Läuft*, *Fragt* oder *Aus* sind.
-- **Eine aufgeklappte Zeile** beantwortet drei Fragen: Darf Snotra das (die Tools, jedes mit seinem Schalter)? Fragt es vorher (der Modus, deine Freigaben, gemerkte Befehle, Sitzungsfreigaben)? Und wo oder was genau (die Ordner, die sensiblen Muster, deine Sperren, was deinen Rechner verlässt)? [seit 1.26] In der Zeile *Ausführen* ist die dritte Frage eine Zeile mit dem Zustand der Sandbox im geöffneten Ordner — *In der Sandbox abgeschirmt* mit der Zahl der Programme und Hosts, die mehr Spielraum haben, oder *Nicht isoliert* in Bernstein. [seit 1.42] Ihr Knopf *Raumseite öffnen* führt dorthin, wo die Sandbox des Ordners eingestellt wird.
-- [seit 1.42] **Was nur dieser Arbeitsraum hat.** Was nur im geöffneten Arbeitsraum gilt — eine Regel oder ein gemerkter Befehl —, steht ebenfalls in seiner Zeile, markiert mit *nur dieser Arbeitsraum*. Statt eines Papierkorbs hat es *Auf seiner Seite*, das die Raumseite bei diesem Eintrag öffnet.
+- **Eine aufgeklappte Zeile** beantwortet drei Fragen: Darf Snotra das (die Tools, jedes mit seinem Schalter)? Fragt es vorher (der Modus, deine Freigaben, gemerkte Befehle, Sitzungsfreigaben)? Und wo oder was genau (die Ordner, die sensiblen Muster, deine Sperren, was deinen Rechner verlässt)? [seit 1.26] In der Zeile *Ausführen* ist die dritte Frage eine Zeile mit dem Zustand der Sandbox im geöffneten Ordner — *In der Sandbox abgeschirmt* mit der Zahl der Programme und Hosts, die mehr Spielraum haben, oder *Nicht isoliert* in Bernstein. [seit 1.42] Ihr Knopf *Ausstattung ändern* führt dorthin, wo die Sandbox des Ordners eingestellt wird.
+- [seit 1.42] **Was nur dieser Arbeitsraum hat.** Was nur im geöffneten Arbeitsraum gilt — eine Regel oder ein gemerkter Befehl —, steht ebenfalls in seiner Zeile, markiert mit *nur dieser Arbeitsraum*. Statt eines Papierkorbs hat es *Auf seiner Seite*, das die Ausstattung bei diesem Eintrag öffnet.
 - **Unten** die *Sitzungsfreigaben*, die noch gelten, und *Alle Berechtigungen zurücksetzen*.
 
 Alles auf dieser Seite wirkt sofort. Was den Schutz lockert, bestätigst du vorher in einem Dialog des Betriebssystems.
@@ -34,7 +34,7 @@ Jedes eingeschaltete Tool schickt seine Beschreibung mit jeder Anfrage mit, ob d
 
 ### Wie überall, nur hier, hier aus
 
-[seit 1.41] Diese Schalter sind die Grundausstattung: Sie gelten in jedem Arbeitsraum. Ein einzelner Arbeitsraum kann auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen:
+[seit 1.41] Diese Schalter sind die Grundausstattung: Sie gelten in jedem Arbeitsraum. Ein einzelner Arbeitsraum kann in seiner [Ausstattung](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen:
 
 - ***Wie überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
 - ***Nur hier*** — hier aus, aber für diesen einen Arbeitsraum eingeschaltet.
@@ -47,10 +47,10 @@ Weicht der offene Arbeitsraum ab, sagt die Zeile des Tools das unter seinem Scha
 
 [seit 1.41] Manche Projekte brauchen in jedem Befehl eine Variable – ein `LANG`, ein `GOFLAGS`, das `CACHE_DIR` eines Builds. Vor den Befehl geschrieben – `LANG=C make test` – macht sie die Zeile zu mehr als dem Programm, und ein [Programm mit mehr Spielraum](../sandbox/#einem-programm-mehr-spielraum-geben) verliert seine Freigabe. Setz sie stattdessen einmal, dann startet jeder Lauf von `shell_execute` und `run_python` damit.
 
-- **Für einen Arbeitsraum:** auf seiner [Raumseite](../../workspace/workspace-page/#umgebungsvariablen-für-diesen-arbeitsraum-setzen), unter *Befehle › Umgebungsvariablen*.
+- **Für einen Arbeitsraum:** in seiner [Ausstattung](../../workspace/workspace-page/#umgebungsvariablen-für-diesen-arbeitsraum-setzen), unter *Befehle › Umgebungsvariablen*.
 - **Für alle Räume:** in *Einstellungen › Alle Arbeitsräume › Sicherheit* klickst du unter *Umgebungsvariablen* auf *Variable hinzufügen …*. Gib Name und Wert ein und klick auf *Speichern*; das Betriebssystem lässt dich bestätigen.
 
-[seit 1.42] Die Einstellungen listen nur die Variablen für alle Arbeitsräume. Die eigenen eines Arbeitsraums stehen auf seiner Raumseite, wo auch die für alle Arbeitsräume stehen, markiert mit *Wie überall*.
+[seit 1.42] Die Einstellungen listen nur die Variablen für alle Arbeitsräume. Die eigenen eines Arbeitsraums stehen in seiner Ausstattung, wo auch die für alle Arbeitsräume stehen, markiert mit *Wie überall*.
 
 Was ein Lauf bekommt, wenn derselbe Name an mehreren Stellen gesetzt ist:
 
@@ -58,7 +58,7 @@ Was ein Lauf bekommt, wenn derselbe Name an mehreren Stellen gesetzt ist:
 2. der eigene Wert des Arbeitsraums;
 3. der Wert für alle Räume.
 
-Ein Wert, der mit `./` beginnt, meint den Projektordner, und ein Ordner, den er nennt, wird vor dem Lauf angelegt – wie bei einer Freigabe. Nichts wird ersetzt: `$HOME` bleibt, wie es dasteht. Die Werte sind nicht geheim – sie stehen in den Einstellungen, auf der Raumseite und auf jeder Freigabekarte unter *Umgebung*. Ein Lauf nimmt sie für den Ordner, in dem er gestartet wurde; öffnest du einen anderen Ordner, während er wartet oder läuft, ändert das nichts daran.
+Ein Wert, der mit `./` beginnt, meint den Projektordner, und ein Ordner, den er nennt, wird vor dem Lauf angelegt – wie bei einer Freigabe. Nichts wird ersetzt: `$HOME` bleibt, wie es dasteht. Die Werte sind nicht geheim – sie stehen in den Einstellungen, in der Ausstattung und auf jeder Freigabekarte unter *Umgebung*. Ein Lauf nimmt sie für den Ordner, in dem er gestartet wurde; öffnest du einen anderen Ordner, während er wartet oder läuft, ändert das nichts daran.
 
 Namen, die entscheiden, wie ein Programm startet – `PATH`, `HOME`, die Proxy-Einstellungen, `LD_…`, `DYLD_…` –, werden abgelehnt, wie bei einer Freigabe. Ebenso Namen, die Programme Code von dort laden lassen, wohin sie zeigen, oder ein Programm starten lassen, das sie nennen: Hier gesetzt, würden sie jedes Programm mit mehr Spielraum erreichen, samt seinem Token. Das betrifft `NODE_OPTIONS`, `EDITOR`, `PAGER` und `GH_PAGER`, dazu vier ganze Familien, in denen nur ein paar harmlose Namen offen bleiben:
 
@@ -80,11 +80,11 @@ Setz eine solche Variable stattdessen an der Freigabe des einen Programms.
 
 Eine Sperre gewinnt immer, in jedem Modus, auch in *Auto*. Sie wieder zu löschen, bestätigst du in einem Systemdialog.
 
-[seit 1.42] Eine Sperre oder Erlaubnis nur für einen Arbeitsraum legst du auf seiner [Raumseite](../../workspace/workspace-page/) an, dort unter *Einstellungen › Freigaben und Sperren*, mit *Regel hinzufügen …*, und entfernst sie dort mit *Entfernen* im ⋯-Menü der Zeile. Diese Seite listet sie in ihrer Zeile, markiert mit *nur dieser Arbeitsraum*, mit *Auf seiner Seite* statt eines Papierkorbs.
+[seit 1.42] Eine Sperre oder Erlaubnis nur für einen Arbeitsraum legst du in seiner [Ausstattung](../../workspace/workspace-page/) an, dort unter *Einstellungen › Freigaben und Sperren*, mit *Regel hinzufügen …*, und entfernst sie dort mit *Entfernen* im ⋯-Menü der Zeile. Diese Seite listet sie in ihrer Zeile, markiert mit *nur dieser Arbeitsraum*, mit *Auf seiner Seite* statt eines Papierkorbs.
 
 ## Etwas dauerhaft erlauben
 
-In den Zeilen *Lesen* und *Ändern* öffnet *Dauerhaft erlauben…* dasselbe Formular für eine Erlaubnis: Passende Aufrufe fragen dann in *Intelligent* nicht mehr nach — [seit 1.42] in jedem Arbeitsraum; eine für einen einzelnen Arbeitsraum legst du wie eine Sperre auf seiner Raumseite an. Das Betriebssystem lässt dich das mit *Erlaubnis anlegen* bestätigen. Alles andere — sensible Dateien, Überschreiben ohne Rückweg, Befehle, externe Dienste — lässt sich nur pro Aufruf erlauben oder, wo die Karte es anbietet, für eine Sitzung. Einen einzelnen Befehl merkst du dir stattdessen von seiner Karte aus: siehe [Auf eine Freigabe-Anfrage antworten](../approve-a-request/).
+In den Zeilen *Lesen* und *Ändern* öffnet *Dauerhaft erlauben…* dasselbe Formular für eine Erlaubnis: Passende Aufrufe fragen dann in *Intelligent* nicht mehr nach — [seit 1.42] in jedem Arbeitsraum; eine für einen einzelnen Arbeitsraum legst du wie eine Sperre in seiner Ausstattung an. Das Betriebssystem lässt dich das mit *Erlaubnis anlegen* bestätigen. Alles andere — sensible Dateien, Überschreiben ohne Rückweg, Befehle, externe Dienste — lässt sich nur pro Aufruf erlauben oder, wo die Karte es anbietet, für eine Sitzung. Einen einzelnen Befehl merkst du dir stattdessen von seiner Karte aus: siehe [Auf eine Freigabe-Anfrage antworten](../approve-a-request/).
 
 ## Weitere Dateien als sensibel markieren
 
@@ -93,13 +93,13 @@ Die Zeile *Sensible Daten lesen* listet die eingebauten Muster — `.env*`, `*.p
 ## Eine Freigabe widerrufen oder zurücksetzen
 
 - ***Sitzungsfreigaben*** listet jedes *Für diese Sitzung erlauben*, das noch gilt, nach Chat gruppiert, mit dem, was es umfasst, und wann du es gegeben hast. Widerruf sie einzeln oder mit *Alle widerrufen*.
-- ***Offen gehaltene Hosts*** [seit 1.22] — jeder Host, den eine Verbindungskarte *Für diesen Arbeitsraum* offen gehalten hat — zählt die zugeklappte Zeile *Ausführen*. [seit 1.42] Aufgelistet und geschlossen werden sie auf der Raumseite des Ordners unter *Befehle*, ebenso die Programme, die mehr Spielraum haben: siehe [Befehle in der Sandbox ausführen](../sandbox/#einen-host-offen-halten).
-- **Was ein Arbeitsraum für sich hat**, [seit 1.42] entfernst du auf seiner [Raumseite](../../workspace/workspace-page/#etwas-entfernen-oder-überall-verfügbar-machen): seine Regeln, Hosts und Programmfreigaben einzeln, mit *Entfernen* im ⋯-Menü der Zeile; seine Sandbox und seinen Standardmodus stellst du dort unter *Einstellungen* zurück. *Regeln dieses Arbeitsraums zurücksetzen* gibt es nicht mehr.
+- ***Offen gehaltene Hosts*** [seit 1.22] — jeder Host, den eine Verbindungskarte *Für diesen Arbeitsraum* offen gehalten hat — zählt die zugeklappte Zeile *Ausführen*. [seit 1.42] Aufgelistet und geschlossen werden sie in der Ausstattung des Ordners unter *Befehle*, ebenso die Programme, die mehr Spielraum haben: siehe [Befehle in der Sandbox ausführen](../sandbox/#einen-host-offen-halten).
+- **Was ein Arbeitsraum für sich hat**, [seit 1.42] entfernst du in seiner [Ausstattung](../../workspace/workspace-page/#etwas-entfernen-oder-überall-verfügbar-machen): seine Regeln, Hosts und Programmfreigaben einzeln, mit *Entfernen* im ⋯-Menü der Zeile; seine Sandbox und seinen Standardmodus stellst du dort unter *Einstellungen* zurück. *Regeln dieses Arbeitsraums zurücksetzen* gibt es nicht mehr.
 - ***Alle Berechtigungen zurücksetzen*** löscht jede Regel, deine eigenen sensiblen Muster, jede Freigabe pro Programm, jeden offen gehaltenen Host und jede Sitzungsfreigabe, schaltet die Sandbox überall wieder ein — auch für neue Arbeitsräume — und stellt *Intelligent* wieder her, auch als Standard jedes Ordners. Das fragt immer in einem Systemdialog nach, der aufzählt, welcher Schutz dabei wegfällt.
 
 ## Wenn es nicht klappt
 
-- **Die Seite sagt *Kein Arbeitsraum offen*.** Sie zeigt dann, was in jedem Ordner gilt, bis du einen öffnest. Regeln für einen einzelnen Arbeitsraum legst du auf seiner Raumseite an, und die braucht einen geöffneten Ordner.
+- **Die Seite sagt *Kein Arbeitsraum offen*.** Sie zeigt dann, was in jedem Ordner gilt, bis du einen öffnest. Regeln für einen einzelnen Arbeitsraum legst du in seiner Ausstattung an, und die braucht einen geöffneten Ordner.
 - **Eine Regel hat *Auf seiner Seite* statt eines Papierkorbs.** [seit 1.42] Sie gilt nur im geöffneten Arbeitsraum. Klick auf *Auf seiner Seite* und entferne sie dort.
 - **Eine Zeile steht auf *Aus*.** Kein Tool dieser Art ist eingeschaltet, oder eine Sperre erfasst jeden Pfad.
 - **Eine Variable, die du gesetzt hast, kommt bei einem Programm nicht an.** Eine Programmfreigabe setzt denselben Namen selbst und geht für dieses Programm vor, oder der Lauf wurde in einem anderen Arbeitsraum gestartet. Die Freigabekarte zeigt, womit der Lauf startet.

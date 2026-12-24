@@ -702,7 +702,7 @@
       aria-modal="true">
       <div class="ws-dialog__header">
         <div id="modal-workspace-head" class="ws-dialog__head"></div>
-        <button type="button" id="modal-workspace-close" class="modal-dialog__close" aria-label="Close workspace page" data-i18n-attr="aria-label:workspacePage.dialog.close">
+        <button type="button" id="modal-workspace-close" class="modal-dialog__close" aria-label="Close kit" data-i18n-attr="aria-label:workspacePage.dialog.close">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
             <path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/>
           </svg>
@@ -895,8 +895,8 @@
               <!-- Since #1583 a workspace's default mode, sandbox and own
                    rules are set on its page; this line leads there. -->
               <p id="settings-security-workspace-page" class="settings-security-header__page" hidden>
-                <span id="settings-security-workspace-page-text" data-i18n="security.header.ownOnPage">Its default mode, its sandbox and the rules only for it are set on the workspace page.</span>
-                <button type="button" class="btn-secondary settings-security-header__page-btn" id="btn-security-workspace-page" aria-describedby="settings-security-workspace-page-text" data-i18n="security.header.openPage">Open workspace page</button>
+                <span id="settings-security-workspace-page-text" data-i18n="security.header.ownOnPage">Its default mode, its sandbox and the rules only for it are set in the workspace’s kit.</span>
+                <button type="button" class="btn-secondary settings-security-header__page-btn" id="btn-security-workspace-page" aria-describedby="settings-security-workspace-page-text" data-i18n="security.header.openPage">Change kit</button>
               </p>
               <div id="settings-security-other-chats" class="settings-security-header__chats" hidden></div>
               <p id="settings-security-summary" class="settings-security-summary" role="status"></p>
@@ -981,7 +981,7 @@
                     reaches the network only for the domains the call names &mdash; you approve them on the card, except
                     in &ldquo;Auto&rdquo;; <code>pip</code> and <code>npm</code> installs get their registry automatically. It can still <strong>read</strong> your
                     other files, and tools that verify certificates through the macOS keychain (<code>gh</code>,
-                    <code>terraform</code>) cannot reach the network inside it &mdash; unless you give them more room on the workspace page or, for every workspace, under <strong>All workspaces › Security</strong>. On Linux the sandbox needs the packages
+                    <code>terraform</code>) cannot reach the network inside it &mdash; unless you give them more room in the workspace’s kit or, for every workspace, under <strong>All workspaces › Security</strong>. On Linux the sandbox needs the packages
                     <code>bubblewrap</code>, <code>socat</code> and <code>ripgrep</code>.
                   </p>
                   <p>

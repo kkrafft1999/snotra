@@ -255,7 +255,7 @@ test('nothing found says so and leads to the complete view', async (t) => {
   assert.equal(s.input().value, '');
   assert.equal(s.document.activeElement.classList.contains('ws-page__name'), true);
   assert.equal(s.document.getElementById('modal-workspace-note').hidden, true);
-  assert.equal(s.$('.ws-dialog').getAttribute('aria-label'), 'Workspace page of customer-portal');
+  assert.equal(s.$('.ws-dialog').getAttribute('aria-label'), 'Kit of customer-portal');
 });
 
 test('on the page the hits take its place and give it back', async (t) => {

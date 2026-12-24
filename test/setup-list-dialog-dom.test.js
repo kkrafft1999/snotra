@@ -250,7 +250,7 @@ test('a grant that switched on less than was ticked says which, and closes on "D
   await ui.prompt.check(ROOT);
   ui.primary().click();
   await ui.settle();
-  assert.deepEqual(ui.texts('.setup-list-dialog__outcome'), ['Granted. Not switched on: shell_execute. You can switch them on on the workspace page.']);
+  assert.deepEqual(ui.texts('.setup-list-dialog__outcome'), ['Granted. Not switched on: shell_execute. You can switch them on in the workspace’s kit.']);
   ui.document.querySelector('.setup-list-dialog .btn-primary').click();
   assert.equal(Boolean(ui.dialog()), false);
   assert.equal(await ui.prompt.check(ROOT), true, 'answered here, but the fake main still says pending');

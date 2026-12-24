@@ -1,15 +1,15 @@
 ---
 title: Sehen, was ein Arbeitsraum hat
-description: Die Raumseite listet alles, was Snotra im offenen Ordner nutzen kann — was immer dabei ist, was es bei Bedarf holt und die Einstellungen —, sagt, was hier anders ist und was fehlt, fügt hinzu und entfernt, was nur in diesem Arbeitsraum gilt, macht es überall verfügbar und führt zu der Einstellung, die den Rest ändert.
+description: Die Ausstattung listet alles, was Snotra im offenen Ordner nutzen kann — was immer dabei ist, was es bei Bedarf holt und die Einstellungen —, sagt, was hier anders ist und was fehlt, fügt hinzu und entfernt, was nur in diesem Arbeitsraum gilt, macht es überall verfügbar und führt zu der Einstellung, die den Rest ändert.
 sidebar:
   order: 11
 ---
 
-[seit 1.41] Ein Arbeitsraum ist der offene Ordner mit allem, was Snotra darin nutzen darf. Die Raumseite zeigt das alles an einer Stelle. [seit 1.42] Sie öffnet sich als Dialog über dem Fenster, und die Datei, die du gerade angesehen hast, bleibt, wo sie war.
+[seit 1.41] Ein Arbeitsraum ist der offene Ordner mit allem, was Snotra darin nutzen darf. Die Ausstattung zeigt das alles an einer Stelle. [seit 1.42] Sie öffnet sich als Dialog über dem Fenster, und die Datei, die du gerade angesehen hast, bleibt, wo sie war.
 
 [seit 1.43] Sie zeigt alles in einer Ansicht, geordnet nach der Frage, die beim Arbeiten zählt: Was weiß Snotra immer, und was holt es sich, wenn es das braucht?
 
-![Die Raumseite des Demoprojekts in ihrem Dialog: in der Kopfzeile Zeichen, Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, mit dem Knopf Zeigen; darunter zwei Spalten mit Fächern, in jedem ein gezeichneter Gegenstand. Immer dabei: Fakten, Regeln, Abläufe und AGENTS.md. Bei Bedarf: Dateien, Befehle mit den blauen Worten Nur hier: 2 Programme, 1 Host, Web, MCP-Server, Bilder mit Hier aus: Bilder erzeugen in gestricheltem Rand und Frühere Chats. Unter beiden eine Zeile mit den Einstellungen Modus, Modell und Sandbox. Unten der Knopf Schließen.](screenshots/workspace-page.webp)
+![Die Ausstattung des Demoprojekts in ihrem Dialog: in der Kopfzeile Zeichen, Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, mit dem Knopf Zeigen; darunter zwei Spalten mit Fächern, in jedem ein gezeichneter Gegenstand. Immer dabei: Fakten, Regeln, Abläufe und AGENTS.md. Bei Bedarf: Dateien, Befehle mit den blauen Worten Nur hier: 2 Programme, 1 Host, Web, MCP-Server, Bilder mit Hier aus: Bilder erzeugen in gestricheltem Rand und Frühere Chats. Unter beiden eine Zeile mit den Einstellungen Modus, Modell und Sandbox. Unten der Knopf Schließen.](screenshots/workspace-page.webp)
 
 ## Was du brauchst
 
@@ -31,7 +31,7 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
 
 [seit 1.43] Du musst nicht wissen, in welches Fach etwas gehört. Das Feld *Was brauchst du hier?* findet alles, was ein Arbeitsraum haben kann, mit den Worten, die du selbst benutzt: *Termine*, *Tabelle*, *Internet*.
 
-1. Drück `Cmd+J` / `Strg+J`, egal wo im Fenster — oder wähl *Ansicht › Dazuholen…* oder *Dazuholen* im `⋯`-Menü oben am Dateibaum. Das Feld öffnet sich allein. Auf der Raumseite steht es ganz oben. In einem [neuen Arbeitsraum](../new-workspace/) führen die Tasten stattdessen in das Feld der Begrüßung.
+1. Drück `Cmd+J` / `Strg+J`, egal wo im Fenster — oder wähl *Ansicht › Dazuholen…* oder *Dazuholen* im `⋯`-Menü oben am Dateibaum. Das Feld öffnet sich allein. In der Ausstattung steht es ganz oben. In einem [neuen Arbeitsraum](../new-workspace/) führen die Tasten stattdessen in das Feld der Begrüßung.
 2. Tipp, was du brauchst. Kleinschreibung, fehlende Umlaute und ein einzelner Vertipper machen nichts. Der beste Treffer steht oben und ist blau markiert; unter seinem Namen steht, in welches Fach er gehört und warum er gefunden wurde.
 3. Drück `Enter`. Der Treffer ist an, nur in diesem Arbeitsraum. Mit `↑` `↓` wählst du vorher einen anderen.
 4. Tipp das nächste Wort, oder drück `Esc`: Einmal leert das Feld, noch einmal schließt es.
@@ -44,17 +44,17 @@ Was `Enter` tut, steht auf dem Knopf des Treffers:
 | *Hier einstellen* | Mit diesem Modus oder Modell beginnen neue Chats in diesem Arbeitsraum. |
 | *Hinzufügen …* | Öffnet den Dialog, der einen Ordner, ein Programm, einen Host, eine Variable oder eine Regel hinzufügt. Ein ausgeschriebener Host wie `docs.example.com` steht dort schon drin. |
 | *Einrichten …* | Führt zu der Einstellung, an der noch etwas fehlt, etwa zum Schlüssel für die Websuche. |
-| *Zeigen* | Öffnet die Raumseite an dieser Stelle. |
+| *Zeigen* | Öffnet die Ausstattung an dieser Stelle. |
 
 `Enter` schaltet nie etwas aus. Was schon an ist, sagt das, und es ändert sich nichts. Um es in diesem Arbeitsraum wegzulassen, klick daneben auf *Hier ausschalten*.
 
 **Um eine Änderung zurückzunehmen**, klick am Treffer auf *Rückgängig*. Was du geändert hast, seit das Feld offen ist, steht auch darunter, solange es leer ist, unter *Gerade geändert*.
 
-*Alles ansehen* macht aus dem kleinen Dialog die ganze Raumseite.
+*Alles ansehen* macht aus dem kleinen Dialog die ganze Ausstattung.
 
 ## Festlegen, was nur in diesem Arbeitsraum gilt
 
-[seit 1.41] Ein eingebautes Werkzeug, ein MCP-Server, einer deiner eigenen oder der System-Skills, die Regeln, das Gedächtnis und die `AGENTS.md` des Ordners und das Lesen der Chats anderer Arbeitsräume können in diesem Arbeitsraum anders sein als in allen anderen. Die Einstellungen bleiben die Grundausstattung — das, womit jeder Arbeitsraum beginnt —, und die Raumseite ändert diesen einen Raum. Wo er abweicht, sagen die Einstellungen es unter dem Schalter, etwa *Hier aus in kundenportal*.
+[seit 1.41] Ein eingebautes Werkzeug, ein MCP-Server, einer deiner eigenen oder der System-Skills, die Regeln, das Gedächtnis und die `AGENTS.md` des Ordners und das Lesen der Chats anderer Arbeitsräume können in diesem Arbeitsraum anders sein als in allen anderen. Die Einstellungen bleiben die Grundausstattung — das, womit jeder Arbeitsraum beginnt —, und in der Ausstattung änderst du diesen einen Raum. Wo er abweicht, sagen die Einstellungen es unter dem Schalter, etwa *Hier aus in kundenportal*.
 
 1. Öffne das Fach, in dem die Zeile steht. Das Gedächtnis des Ordners steht unter *Fakten*, seine Regeln unter *Regeln*, die Skills unter *Abläufe*, ein Werkzeug bei dem, womit es arbeitet — *Dateien*, *Befehle*, *Web*, *Bilder* oder *Frühere Chats*.
 2. Klick auf ⋯ am Ende der Zeile. Das Menü bietet an, was sie ändert:
@@ -146,7 +146,7 @@ Etwas in die Grundausstattung zu übernehmen, braucht verschlüsselten Speicher,
 
 ## Sehen, was hier anders ist, und aufräumen
 
-[seit 1.43] In einem Arbeitsraum sammelt sich einiges an: ein Programm für einen Nachmittag, ein Skill, den du einmal ausprobiert hast. *Was hier anders ist* fasst in höchstens acht Zeilen zusammen, was dieser Arbeitsraum anders hat als die übrigen. Es steht oben auf der Raumseite und unter dem leeren Feld, das `Cmd+J` / `Strg+J` öffnet.
+[seit 1.43] In einem Arbeitsraum sammelt sich einiges an: ein Programm für einen Nachmittag, ein Skill, den du einmal ausprobiert hast. *Was hier anders ist* fasst in höchstens acht Zeilen zusammen, was dieser Arbeitsraum anders hat als die übrigen. Es steht oben in der Ausstattung und unter dem leeren Feld, das `Cmd+J` / `Strg+J` öffnet.
 
 1. Klick auf *Was hier anders ist*, um es aufzuklappen. *Anders als überall* nennt die Einstellungen und was hier aus ist oder nur liest, *Hier dazu* das, was dieser Arbeitsraum zusätzlich hat.
 2. Klick auf eine Zeile, um zu dieser Art zu kommen.
@@ -184,7 +184,7 @@ So wählst du ein anderes:
 2. Wähl einen *Gegenstand*, eine *Form* oder beides. Das Zeichen ändert sich sofort, überall im Fenster.
 3. Schließ die Auswahl mit `Esc` oder einem Klick daneben.
 
-![Die Auswahl des Zeichens, geöffnet im Kopf der Raumseite: in einer Reihe die Formen Kreis, Bogen, Quadrat, Sechseck, Anhänger und Wappen, darunter 24 Gegenstände wie Pflanze, Globus, Fahne und Fahrrad, die aktuelle Form und der aktuelle Gegenstand in vollem Blau. Der Gegenstand eines anderen Arbeitsraums ist blass, und eine Zeile darunter sagt, dass blasse Zeichen schon ein anderer Arbeitsraum hat.](screenshots/workspace-sign.webp)
+![Die Auswahl des Zeichens, geöffnet im Kopf der Ausstattung: in einer Reihe die Formen Kreis, Bogen, Quadrat, Sechseck, Anhänger und Wappen, darunter 24 Gegenstände wie Pflanze, Globus, Fahne und Fahrrad, die aktuelle Form und der aktuelle Gegenstand in vollem Blau. Der Gegenstand eines anderen Arbeitsraums ist blass, und eine Zeile darunter sagt, dass blasse Zeichen schon ein anderer Arbeitsraum hat.](screenshots/workspace-sign.webp)
 
 Mit der Tastatur: `Enter` auf dem Zeichen öffnet die Auswahl, `Tab` wechselt zwischen Formen und Gegenständen, und die Pfeiltasten wählen aus.
 
@@ -199,7 +199,7 @@ Ein blasses gehört in dieser Kombination schon einem anderen Arbeitsraum. Wähl
 3. Gib den Pfad ein. Beginn mit `./` für einen in diesem Ordner — etwa `./.venv/bin/python`. Ein voller Pfad oder ein Programmname wie `python3.12` geht auch.
 4. Klick auf *Speichern*.
 
-![Der Dialog Python-Interpreter für gartenplaner über der Raumseite: der Satz, dass Python in diesem Arbeitsraum mit diesem Interpreter läuft und jeder andere Arbeitsraum seinen behält, das Feld Interpreter mit ./.venv/bin/python, der Hinweis, mit ./ für einen im Ordner zu beginnen, und die Knöpfe Abbrechen und Speichern.](screenshots/workspace-interpreter.webp)
+![Der Dialog Python-Interpreter für gartenplaner über der Ausstattung: der Satz, dass Python in diesem Arbeitsraum mit diesem Interpreter läuft und jeder andere Arbeitsraum seinen behält, das Feld Interpreter mit ./.venv/bin/python, der Hinweis, mit ./ für einen im Ordner zu beginnen, und die Knöpfe Abbrechen und Speichern.](screenshots/workspace-interpreter.webp)
 
 Die Zeile zeigt den Pfad so, wie du ihn eingegeben hast, markiert mit *Nur hier*, und Snotra prüft ihn sofort: *bereit*, wenn er startet, *nicht gefunden*, wenn nicht. Ein Pfad mit `./` darf nicht aus dem Ordner herausführen; der Dialog sagt das unter dem Feld und bleibt offen. Zurück zum Interpreter aller Arbeitsräume kommst du mit *Wie überall* im selben Menü.
 
@@ -211,7 +211,7 @@ Die Zeile zeigt den Pfad so, wie du ihn eingegeben hast, markiert mit *Nur hier*
 2. Gib den Namen ein, etwa `CACHE_DIR`, und den Wert, etwa `./.cache/build`. Ein Wert, der mit `./` beginnt, meint diesen Ordner; ein Ordner, den er nennt, wird vor dem Lauf angelegt.
 3. Klick auf *Speichern* und bestätige im Dialog des Systems, der die Variable mit ihrem Wert nennt.
 
-![Der Dialog Umgebungsvariable hinzufügen über der Raumseite: die Zeile, dass sie für jeden Befehl und jeden Python-Lauf in garden-planner gilt und andere Arbeitsräume ihre behalten, das Feld Name mit CACHE_DIR, das Feld Wert mit ./.cache/build, der Hinweis, dass ./ den Projektordner meint und nichts ersetzt wird, und die Knöpfe Abbrechen und Speichern.](screenshots/workspace-environment.webp)
+![Der Dialog Umgebungsvariable hinzufügen über der Ausstattung: die Zeile, dass sie für jeden Befehl und jeden Python-Lauf in garden-planner gilt und andere Arbeitsräume ihre behalten, das Feld Name mit CACHE_DIR, das Feld Wert mit ./.cache/build, der Hinweis, dass ./ den Projektordner meint und nichts ersetzt wird, und die Knöpfe Abbrechen und Speichern.](screenshots/workspace-environment.webp)
 
 ![Die Liste Umgebungsvariablen am Ende von Befehle, oben rechts der Knopf Variable hinzufügen …: CACHE_DIR mit ./.cache/build, gesetzt, und LANG mit de_DE.UTF-8, ersetzt den üblichen Wert, beide Nur hier; darunter NO_COLOR mit 1, gesetzt, und LANG mit en_US.UTF-8, hier ersetzt, beide Wie überall. Die Zeilen dieses Arbeitsraums enden mit ⋯, die anderen mit einem Pfeil.](screenshots/workspace-environment-rows.webp)
 

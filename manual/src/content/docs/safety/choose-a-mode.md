@@ -35,7 +35,7 @@ Going back to *Smart* or on to *Always ask* never asks — making Snotra more ca
 
 - The menu marks the default with *Default in ‹folder›*.
 - Opening an older chat from the history does not change the default; only picking a mode does.
-- [since 1.42] You can also set the default without opening a chat: on the folder's [workspace page](../../workspace/workspace-page/#choose-the-mode-and-the-sandbox-here), with ⋯ on the row *Default mode* under *Settings*. *Auto* is confirmed there in a system dialog that names the folder, with *Make “Auto” the default*.
+- [since 1.42] You can also set the default without opening a chat: in the folder's [kit](../../workspace/workspace-page/#choose-the-mode-and-the-sandbox-here), with ⋯ on the row *Default mode* under *Settings*. *Auto* is confirmed there in a system dialog that names the folder, with *Make “Auto” the default*.
 
 The default is stored with your permissions, not in the folder. A repository you download cannot make itself *Auto*.
 

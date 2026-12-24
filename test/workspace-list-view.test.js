@@ -96,6 +96,7 @@ test('the kit counts what a workspace has of its own, kind by kind', async (t) =
   assert.equal(says([{ kind: 'memory', count: 8 }], 'memory'), n('facts', 8));
   assert.equal(says([{ kind: 'rules', name: 'units' }, { kind: 'rules', off: true }], 'rules'), 'Off here', 'rules that are off count for nothing');
   assert.equal(says([{ kind: 'skill', name: 'a' }, { kind: 'skill', name: 'b' }, { kind: 'skill', name: 'b', off: true }], 'skill'), `${n('own.skill', 1)}, ${n('off', 1)}`);
+  assert.equal(says([{ kind: 'skill', name: 'a' }, { kind: 'skill', name: 'b', idle: true }], 'skill'), `${n('own.skill', 1)}, ${n('idle', 1)}`, 'in the folder, but not switched on');
   assert.equal(says([{ kind: 'skill', name: 'web_search' }], 'skill'), n('own.skill', 1), 'a skill called like a tool');
   assert.equal(says([{ kind: 'mcp', name: 'a' }, { kind: 'mcp', name: 'b', readOnly: true }], 'mcp'), `${n('own.mcp', 1)}, ${n('readOnly', 1)}`);
   assert.equal(says([{ kind: 'folder', name: 'x' }, { kind: 'files', name: 'write_file_text', off: true }], 'files'), `${n('folder', 1)}, ${n('toolsOff', 1)}`);

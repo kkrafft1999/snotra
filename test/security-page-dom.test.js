@@ -165,7 +165,7 @@ test('six rows, each a closed disclosure button with its status in words', async
     assert.equal(link.dataset.tone, 'on');
     assert.match(link.textContent, /Isolated in the sandbox/);
     assert.match(link.textContent, /Nothing has more room in snotra/);
-    assert.match(link.querySelector('.settings-sandbox-link__go').textContent, /^Open workspace page$/);
+    assert.match(link.querySelector('.settings-sandbox-link__go').textContent, /^Change kit$/);
     toggles[4].click();
     assert.equal(body.hidden, true);
   } finally {
@@ -255,7 +255,7 @@ test('what only the open workspace has leads to its page; what applies everywher
     assert.equal(write.querySelector('button[data-rule-remove="w"]'), null, 'one for this workspace is not');
     const onPage = write.querySelector('button[data-open-rule="w"]');
     assert.equal(onPage.textContent, 'On its page');
-    assert.equal(onPage.getAttribute('aria-label'), 'notes/**: change on the workspace page');
+    assert.equal(onPage.getAttribute('aria-label'), 'notes/**: change in the workspace’s kit');
     onPage.click();
     assert.deepEqual(opened, [{ kind: 'settings', id: 'rule:w' }]);
     doc.getElementById('btn-security-workspace-page').click();

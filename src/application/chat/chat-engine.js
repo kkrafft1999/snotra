@@ -319,11 +319,11 @@ const LIFT_ASKED_BY = new Set([null, MESSAGE_ORIGIN_KINDS.RELAY, MESSAGE_ORIGIN_
  * What the model reads when a tool is refused because the run's workspace
  * leaves it out (#1581): English like every sentence to the model (#276).
  */
-const TOOL_OFF_HERE_MESSAGE = 'Tool is switched off in this workspace. The user can switch it on for this workspace on its workspace page.';
+const TOOL_OFF_HERE_MESSAGE = 'Tool is switched off in this workspace. The user can switch it on for this workspace in its kit.';
 
 /** The same for a tool that *Read only* takes away (#1685): it is not for a card, so the model is told not to ask. */
 const TOOL_READ_ONLY_MESSAGE = 'The user set this tool\'s MCP server to read only in this workspace, and this tool may change something. '
-  + 'It cannot be asked for from a chat; only the user can change that, on the workspace page. Do not try to get the same done another way.';
+  + 'It cannot be asked for from a chat; only the user can change that, in the workspace\'s kit. Do not try to get the same done another way.';
 
 /**
  * Hinweis an den **Nutzer**, wenn ein Tool-Aufruf den Lauf beendet (Konzept §6)
@@ -2110,7 +2110,7 @@ function createChatEngine({
             return {
               off: true,
               here: true,
-              message: `The skill "${name}" is switched off in this workspace and cannot be loaded here. The user can switch it on for this workspace on its workspace page.`,
+              message: `The skill "${name}" is switched off in this workspace and cannot be loaded here. The user can switch it on for this workspace in its kit.`,
             };
           }
         }

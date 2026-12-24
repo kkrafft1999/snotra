@@ -134,7 +134,7 @@ function modelReason(tool) {
  */
 function readOnlyError(label) {
   return `The user set the MCP server "${label}" to read only in this workspace: its tools that may change something are off here. `
-    + 'This cannot be asked for from a chat; only the user can change it, on the workspace page.';
+    + 'This cannot be asked for from a chat; only the user can change it, in the workspace\'s kit.';
 }
 
 /**
@@ -493,7 +493,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       if (enable && server.scope === ITEM_SCOPES.OFF_HERE) return askHere(offHereCard({ kind, server }));
       if (enable && server.available && server.readOnly) return { error: readOnlyError(server.label) };
       if (enable && server.available) return { error: `The MCP server "${name}" is on in this workspace already.` };
-      return { error: `The MCP server "${name}" cannot be switched from a chat; the user does that on the workspace page or in the settings.` };
+      return { error: `The MCP server "${name}" cannot be switched from a chat; the user does that in the workspace's kit or in the settings.` };
     }
 
     if (kind === CONFIG_PROPOSAL_KINDS.SKILL) {
@@ -557,7 +557,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
     // here, an execution tool on only in other workspaces — no card can
     // bring back.
     if (enable && await blockedInWorkspace(workspaceRoot, name)) {
-      return { error: `The tool "${name}" is switched off in this workspace; only the user can change that, on the workspace page.` };
+      return { error: `The tool "${name}" is switched off in this workspace; only the user can change that, in the workspace's kit.` };
     }
     if (enable && tool.reason !== TOOL_OFFER_REASONS.SWITCHED_OFF) {
       const where = toolSettingsPlace(tool);
@@ -594,7 +594,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
     const isServer = kind === CONFIG_PROPOSAL_KINDS.MCP_SERVER;
     const id = isServer ? server?.id || '' : name;
     const label = cardName(isServer ? server?.label : toolName || name) || cardName(id);
-    if (!label) return { error: 'It has no name that could be shown to the user; they can switch it on on the workspace page.' };
+    if (!label) return { error: 'It has no name that could be shown to the user; they can switch it on in the workspace\'s kit.' };
     /** @type {any} */
     const card = { kind, name: id, enable: true, here: true, label };
     if (kind === CONFIG_PROPOSAL_KINDS.SKILL) return card;

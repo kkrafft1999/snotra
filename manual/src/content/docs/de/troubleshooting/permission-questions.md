@@ -23,7 +23,7 @@ Einen Chat, in dem Snotra gefragt, nicht gefragt oder etwas abgelehnt hat. Das T
 ## Warum hat Snotra nicht gefragt?
 
 - In *Intelligent* läuft Lesen im geöffneten Ordner ohne Nachfrage.
-- Eine Erlaubnis greift: eine für diese Sitzung, eine dauerhafte oder ein gemerkter Befehl. *Einstellungen › Alle Arbeitsräume › Autonomie* listet sie auf und widerruft sie: [Sehen und ändern, was Snotra darf](../../safety/tools-and-security/#eine-freigabe-widerrufen-oder-zurücksetzen). [seit 1.42] Eine, die nur im geöffneten Arbeitsraum gilt, entfernst du auf seiner [Raumseite](../../workspace/workspace-page/).
+- Eine Erlaubnis greift: eine für diese Sitzung, eine dauerhafte oder ein gemerkter Befehl. *Einstellungen › Alle Arbeitsräume › Autonomie* listet sie auf und widerruft sie: [Sehen und ändern, was Snotra darf](../../safety/tools-and-security/#eine-freigabe-widerrufen-oder-zurücksetzen). [seit 1.42] Eine, die nur im geöffneten Arbeitsraum gilt, entfernst du in seiner [Ausstattung](../../workspace/workspace-page/).
 - Der Chat steht auf *Auto*, oder der Ordner hat *Auto* als Standard. Die Modus-Pille in der Chat-Eingabe zeigt es: [Einen Modus wählen](../../safety/choose-a-mode/).
 
 ## Warum wurde ein Aufruf ohne Karte abgelehnt?
@@ -52,4 +52,4 @@ In diesem Ordner liefen Befehle und Python ohne Sandbox und ohne Nachfrage: Du h
 ## Wenn es nicht klappt
 
 - **Die Berechtigungsdatei war beschädigt oder verändert.** *Einstellungen › Alle Arbeitsräume › Autonomie* sagt es. Snotra läuft dann in *Intelligent*, oder in *Immer fragen*, wenn das eingestellt war; Erlaubnisse werden verworfen, Sperren bleiben in Kraft. Richte ein, was du brauchst, neu ein.
-- **Du willst von vorn anfangen.** *Alle Berechtigungen zurücksetzen*, unten unter *Einstellungen › Alle Arbeitsräume › Autonomie*. [seit 1.42] Was ein Arbeitsraum für sich hat, entfernst du auf seiner [Raumseite](../../workspace/workspace-page/#etwas-entfernen-oder-überall-verfügbar-machen); *Regeln dieses Arbeitsraums zurücksetzen* gibt es nicht mehr.
+- **Du willst von vorn anfangen.** *Alle Berechtigungen zurücksetzen*, unten unter *Einstellungen › Alle Arbeitsräume › Autonomie*. [seit 1.42] Was ein Arbeitsraum für sich hat, entfernst du in seiner [Ausstattung](../../workspace/workspace-page/#etwas-entfernen-oder-überall-verfügbar-machen); *Regeln dieses Arbeitsraums zurücksetzen* gibt es nicht mehr.

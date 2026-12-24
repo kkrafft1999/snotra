@@ -1,15 +1,15 @@
 ---
 title: See what a workspace has
-description: The workspace page lists everything Snotra can use in the open folder — what is always there, what it fetches on demand and the settings — says what is different here and what is missing, adds and removes what applies in this workspace only, makes it available everywhere, and leads to the setting that changes the rest.
+description: The kit lists everything Snotra can use in the open folder — what is always there, what it fetches on demand and the settings — says what is different here and what is missing, adds and removes what applies in this workspace only, makes it available everywhere, and leads to the setting that changes the rest.
 sidebar:
   order: 11
 ---
 
-[since 1.41] A workspace is the open folder together with everything Snotra may use in it. The workspace page shows all of that in one place. [since 1.42] It opens in a dialog over the window, and the file you were looking at stays where it was.
+[since 1.41] A workspace is the open folder together with everything Snotra may use in it. The kit shows all of that in one place. [since 1.42] It opens in a dialog over the window, and the file you were looking at stays where it was.
 
 [since 1.43] It has one view of everything, sorted by the question that matters while you work: what does Snotra always know, and what does it fetch when it needs it?
 
-![The workspace page of the demo project in its dialog: in the header the workspace's sign, the folder's name and path and the close button; on top the line that glab is not installed on this computer, with the button Show; below it two columns of compartments, each with a drawn object. Always there: Facts, Rules, Procedures and AGENTS.md. On demand: Files, Commands with the blue words Only here: 2 programs, 1 host, Web, MCP servers, Images with Off here: Create images in a dashed edge, and Earlier chats. Under both a row with the settings Mode, Model and Sandbox. At the bottom the button Close.](screenshots/workspace-page.webp)
+![The kit of the demo project in its dialog: in the header the workspace's sign, the folder's name and path and the close button; on top the line that glab is not installed on this computer, with the button Show; below it two columns of compartments, each with a drawn object. Always there: Facts, Rules, Procedures and AGENTS.md. On demand: Files, Commands with the blue words Only here: 2 programs, 1 host, Web, MCP servers, Images with Off here: Create images in a dashed edge, and Earlier chats. Under both a row with the settings Mode, Model and Sandbox. At the bottom the button Close.](screenshots/workspace-page.webp)
 
 ## What you need
 
@@ -31,7 +31,7 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
 
 [since 1.43] You don't have to know which kind a thing belongs to. The field *What do you need here?* finds everything a workspace can have, by the words you would use: *appointments*, *spreadsheet*, *internet*.
 
-1. Press `Cmd+J` / `Ctrl+J`, anywhere in the window — or choose *View › Add to This Workspace…*, or *Add to this workspace* in the `⋯` menu at the top of the file tree. The field opens alone. On the workspace page it stands at the top. In a [new workspace](../new-workspace/) the keys lead to the field of the welcome instead.
+1. Press `Cmd+J` / `Ctrl+J`, anywhere in the window — or choose *View › Add to This Workspace…*, or *Add to this workspace* in the `⋯` menu at the top of the file tree. The field opens alone. In the workspace's kit it stands at the top. In a [new workspace](../new-workspace/) the keys lead to the field of the welcome instead.
 2. Type what you need. Small letters, missing accents and one slip of the finger don't matter. The best hit is on top, marked in blue; under its name it says which kind it belongs to and why it was found.
 3. Press `Enter`. The hit is on, in this workspace only. `↑` `↓` choose another one first.
 4. Type the next word, or press `Esc`: once empties the field, once more closes it.
@@ -44,17 +44,17 @@ What `Enter` does stands on the button of the hit:
 | *Set here* | A mode or a model becomes what new chats in this workspace start with. |
 | *Add…* | Opens the dialog that adds a folder, a program, a host, a variable or a rule. A host you typed in full, such as `docs.example.com`, is filled in. |
 | *Set up…* | Goes to the setting where something is still missing, a key for the web search for example. |
-| *Show* | Opens the workspace page at that place. |
+| *Show* | Opens the workspace's kit at that place. |
 
 `Enter` never switches anything off. What is on already says so, and nothing changes. To leave it out of this workspace, click *Switch off here* next to it.
 
 **To take a change back**, click *Undo* on the hit. The changes you made since you opened the field also stand under it while it is empty, under *Just changed*.
 
-*See everything* turns the small dialog into the whole workspace page.
+*See everything* turns the small dialog into the whole kit.
 
 ## Set what applies in this workspace only
 
-[since 1.41] A built-in tool, an MCP server, one of your own or the system skills, the folder's rules, memory and `AGENTS.md`, and reading the chats of other workspaces can differ in this workspace from all the others. The settings stay the base kit — what every workspace starts with — and the workspace page changes this one workspace. Where it differs, the settings say so under the switch, for example *Off here in customer-portal*.
+[since 1.41] A built-in tool, an MCP server, one of your own or the system skills, the folder's rules, memory and `AGENTS.md`, and reading the chats of other workspaces can differ in this workspace from all the others. The settings stay the base kit — what every workspace starts with — and the workspace's kit changes this one workspace. Where it differs, the settings say so under the switch, for example *Off here in customer-portal*.
 
 1. Open the kind the row is in. The folder's memory is under *Facts*, its rules under *Rules*, the skills under *Procedures*, a tool under what it works on — *Files*, *Commands*, *Web*, *Images* or *Earlier chats*.
 2. Click ⋯ at the end of the row. The menu offers what changes it:
@@ -146,7 +146,7 @@ Moving something into the base kit needs encrypted storage, as every permission 
 
 ## See what is different here, and tidy up
 
-[since 1.43] A workspace collects things: a program for one afternoon, a skill you tried once. *What is different here* sums up what this workspace has that others don't, in at most eight lines. It stands at the top of the workspace page and under the empty field that `Cmd+J` / `Ctrl+J` opens.
+[since 1.43] A workspace collects things: a program for one afternoon, a skill you tried once. *What is different here* sums up what this workspace has that others don't, in at most eight lines. It stands at the top of the workspace's kit and under the empty field that `Cmd+J` / `Ctrl+J` opens.
 
 1. Click *What is different here* to unfold it. *Different from everywhere* names the settings and what is off or only reads here, *Added here* what this workspace has on top.
 2. Click a line to go to that kind.
@@ -184,7 +184,7 @@ To choose another one:
 2. Choose an *Object*, a *Shape*, or both. The sign changes at once, everywhere in the window.
 3. Close the choice with `Esc` or a click beside it.
 
-![The choice of a sign open at the head of the workspace page: the shapes circle, arch, square, hexagon, tag and shield in one row, below them 24 objects such as a plant, a globe, a flag and a bicycle, the current shape and object in full blue. The object of another workspace is faded, and a line below says that another workspace already has the faded signs.](screenshots/workspace-sign.webp)
+![The choice of a sign open at the head of the workspace's kit: the shapes circle, arch, square, hexagon, tag and shield in one row, below them 24 objects such as a plant, a globe, a flag and a bicycle, the current shape and object in full blue. The object of another workspace is faded, and a line below says that another workspace already has the faded signs.](screenshots/workspace-sign.webp)
 
 With the keyboard: `Enter` on the sign opens the choice, `Tab` moves between shapes and objects, and the arrow keys choose.
 
@@ -199,7 +199,7 @@ A faded one belongs to another workspace in the same combination. Choose a diffe
 3. Enter the path. Start it with `./` for one inside this folder — `./.venv/bin/python`, say. A full path, or a program name such as `python3.12`, works too.
 4. Click *Save*.
 
-![The dialog Python interpreter for garden-planner over the workspace page: the line that Python in this workspace runs with this interpreter while every other workspace keeps its own, the field Interpreter with ./.venv/bin/python typed in, the hint to start with ./ for one inside the folder, and the buttons Cancel and Save.](screenshots/workspace-interpreter.webp)
+![The dialog Python interpreter for garden-planner over the workspace's kit: the line that Python in this workspace runs with this interpreter while every other workspace keeps its own, the field Interpreter with ./.venv/bin/python typed in, the hint to start with ./ for one inside the folder, and the buttons Cancel and Save.](screenshots/workspace-interpreter.webp)
 
 The row shows the path as you entered it, marked *Only here*, and Snotra checks it at once: *ready* when it starts, *not found* when it does not. A path with `./` may not lead out of the folder; the dialog says so under the field and stays open. To go back to the interpreter of every workspace, choose *As everywhere* in the same menu.
 
@@ -211,7 +211,7 @@ The row shows the path as you entered it, marked *Only here*, and Snotra checks 
 2. Type the name, such as `CACHE_DIR`, and the value, such as `./.cache/build`. A value that starts with `./` means this folder; a folder it names is created before the run.
 3. Click *Save* and confirm in the system dialog, which names the variable with its value.
 
-![The dialog Add an environment variable over the workspace page: the line that it is for every command and Python run in garden-planner while other workspaces keep theirs, the field Name with CACHE_DIR, the field Value with ./.cache/build, the hint that ./ means the project folder and nothing is expanded, and the buttons Cancel and Save.](screenshots/workspace-environment.webp)
+![The dialog Add an environment variable over the workspace's kit: the line that it is for every command and Python run in garden-planner while other workspaces keep theirs, the field Name with CACHE_DIR, the field Value with ./.cache/build, the hint that ./ means the project folder and nothing is expanded, and the buttons Cancel and Save.](screenshots/workspace-environment.webp)
 
 ![The list Environment variables at the end of Commands, with the button Add variable… at its top right: CACHE_DIR with ./.cache/build, set, and LANG with de_DE.UTF-8, replaces the usual value, both Only here; below them NO_COLOR with 1, set, and LANG with en_US.UTF-8, replaced here, both As everywhere. The rows of this workspace end in ⋯, the others in an arrow.](screenshots/workspace-environment-rows.webp)
 

@@ -27,14 +27,14 @@ Commands run in your login shell on macOS and Linux (zsh, bash …), with the `P
 
 [since 1.42] The sandbox is set up in two places:
 
-- **On the [workspace page](../../workspace/workspace-page/)**, for one folder: whether runs there are isolated, in the row *Settings*, and what the folder has of its own — programs with more room, hosts and environment variables under *Commands*, folders outside the project under *Files*. [since 1.36] Programs a sandbox card kept with *Always for this workspace* are listed there as well.
+- **In the [workspace's kit](../../workspace/workspace-page/)**, for one folder: whether runs there are isolated, in the row *Settings*, and what the folder has of its own — programs with more room, hosts and environment variables under *Commands*, folders outside the project under *Files*. [since 1.36] Programs a sandbox card kept with *Always for this workspace* are listed there as well.
 - **Under *Settings › All workspaces › Security***, for every folder: whether new workspaces start with the sandbox, the programs, hosts, folders and environment variables for every workspace, what the sandbox always does on this computer, and *Reset the sandbox everywhere*.
 
-The shield next to the folder name, the *Not isolated* link on a card and the box *The sandbox blocked …* under an answer open the workspace page of the open folder, at its sandbox. With no folder open, they lead to *Settings › All workspaces › Security*.
+The shield next to the folder name, the *Not isolated* link on a card and the box *The sandbox blocked …* under an answer open the kit of the open folder, at its sandbox. With no folder open, they lead to *Settings › All workspaces › Security*.
 
 ![Settings › All workspaces › Security, the base kit: under New workspaces the switch "Sandbox on in new workspaces", below it "Programs with more room" with curl and "Hosts open everywhere" with gitlab.example.com:22.](screenshots/tool-security.webp)
 
-On the workspace page, what applies everywhere is listed next to what the folder has of its own, marked *As everywhere*; its arrow leads to *Settings › All workspaces › Security*, where it is changed. While the sandbox of a workspace is off, its own allowances rest. To compare the workspaces side by side, open *Settings › All workspaces › Overview* — see [Settings](../../customising/settings/#see-every-workspace-at-a-glance).
+In the workspace's kit, what applies everywhere is listed next to what the folder has of its own, marked *As everywhere*; its arrow leads to *Settings › All workspaces › Security*, where it is changed. While the sandbox of a workspace is off, its own allowances rest. To compare the workspaces side by side, open *Settings › All workspaces › Overview* — see [Settings](../../customising/settings/#see-every-workspace-at-a-glance).
 
 ## What the sandbox allows
 
@@ -48,11 +48,11 @@ What it does not do: it does not stop a run from *reading* your other files, and
 
 ## See whether a run is isolated
 
-**On the card.** A card for a command carries the badge *Isolated* or, in amber, *Not isolated* with the reason and a link to the sandbox setting. [since 1.42] The link opens the workspace page, at the sandbox. The card also lists the shell, the working folder and the network access.
+**On the card.** A card for a command carries the badge *Isolated* or, in amber, *Not isolated* with the reason and a link to the sandbox setting. [since 1.42] The link opens the workspace's kit, at the sandbox. The card also lists the shell, the working folder and the network access.
 
 ![An approval card titled "Confirm execution" with the badge "Isolated": Snotra wants to run a command in zsh. Below it the shell, the working folder, network "No access", the reason and the mode, the note that the run writes only in the project folder and a temporary folder, the command node src/calendar.js, and the buttons "Allow once", "Always allow this command" and "Deny".](screenshots/shell-approval.webp)
 
-**Next to the folder name.** While commands or Python are switched on, a shield stands next to the name of the folder at the top of the sidebar: a plain shield while runs in this folder are isolated, a struck-through amber one while they are not. [since 1.42] Click it to get to the sandbox switch of this folder on its [workspace page](../../workspace/workspace-page/).
+**Next to the folder name.** While commands or Python are switched on, a shield stands next to the name of the folder at the top of the sidebar: a plain shield while runs in this folder are isolated, a struck-through amber one while they are not. [since 1.42] Click it to get to the sandbox switch of this folder in its [kit](../../workspace/workspace-page/).
 
 ![The top left of the window: the shield next to the folder name garden-planner, above the file tree.](screenshots/sandbox-shield.webp)
 
@@ -60,7 +60,7 @@ What it does not do: it does not stop a run from *reading* your other files, and
 
 [since 1.18] Sometimes a command needs more than the sandbox allows: a build tool writes its cache under `~/Library/Caches`, a tool reads its login from `~/.config/gcloud`, `pip` wants a host the call did not name. The sandbox refuses it, and Snotra shows you what was refused instead of leaving the model to guess.
 
-**What you see.** Right under the tool steps of the answer, a box lists what was blocked — a write, a read of a protected location or a connection — with the path or host and why. The raw lines of the sandbox are folded away underneath. The box stays with the chat when you open it again later. [since 1.42] Its link *Sandbox settings for this workspace* opens the workspace page, at the sandbox.
+**What you see.** Right under the tool steps of the answer, a box lists what was blocked — a write, a read of a protected location or a connection — with the path or host and why. The raw lines of the sandbox are folded away underneath. The box stays with the chat when you open it again later. [since 1.42] Its link *Sandbox settings for this workspace* opens the workspace's kit, at the sandbox.
 
 **Allow a write or a read.** For a write outside the project folder or a read of a protected location, a card appears right after a run that failed or timed out — in every mode, *Auto* included:
 
@@ -71,7 +71,7 @@ What it does not do: it does not stop a run from *reading* your other files, and
 
 **What happens.** Allowed, the command runs a second time, from the start, with exactly that path opened; the sandbox stays on for everything else. Whatever the command already did the first time happens again. The box then says how the second run went. Allowed *for this session*, later commands and Python runs in the same chat get the path without asking; it is listed among the session allowances under *Settings › All workspaces › Autonomy*, where you can revoke it, and it ends with the chat, a change of mode or a restart. Denied or not answered, the command does not run again, and the model is told to tell you what was blocked instead of working around it.
 
-**Keep the room for a program.** [since 1.36] When a write was blocked and the command runs one program on its own — a build tool, a formatter, a helper script such as `./build.sh` or `python3 lauf.py` — the card also offers *Always for this workspace*. Picked, a note below it says what will be kept: a [program allowance](#give-one-program-more-room) for that program in this workspace, the folder you chose to write in and any host the same card asked about, and that you can remove it on the [workspace page](../../workspace/workspace-page/#remove-something-or-make-it-available-everywhere). The operating system asks you to confirm, naming the program and the folder. From then on that program writes there and reaches those hosts in this folder without a card — in every chat, also after a restart — and nothing else gets the room. If the program already has an allowance here, the folder and hosts are added to it. A helper script is kept by its content, as one added in the settings: once it changes, it gets nothing until you confirm it again.
+**Keep the room for a program.** [since 1.36] When a write was blocked and the command runs one program on its own — a build tool, a formatter, a helper script such as `./build.sh` or `python3 lauf.py` — the card also offers *Always for this workspace*. Picked, a note below it says what will be kept: a [program allowance](#give-one-program-more-room) for that program in this workspace, the folder you chose to write in and any host the same card asked about, and that you can remove it in the [workspace's kit](../../workspace/workspace-page/#remove-something-or-make-it-available-everywhere). The operating system asks you to confirm, naming the program and the folder. From then on that program writes there and reaches those hosts in this folder without a card — in every chat, also after a restart — and nothing else gets the room. If the program already has an allowance here, the folder and hosts are added to it. A helper script is kept by its content, as one added in the settings: once it changes, it gets nothing until you confirm it again.
 
 **A read is kept the same way.** [since 1.37] A blocked read used to be a one-off: you could open it for the run or the chat, and the next day it was blocked again. Now the card offers *Always for this workspace* for a read as well, and the folder goes into the same program allowance — as a folder that program may read, not one every run may. That is the difference that makes it safe to offer: a keychain or a program's own configuration opened for the whole workspace would stand open to every command; opened for `git` alone it does not. You do not have to copy the path anywhere: it goes straight from the card into the allowance, and the system dialog names it as a read before anything is stored.
 
@@ -88,7 +88,7 @@ The choice is not offered for a command with chaining or pipes, for a program th
 
 **What happens then.** Allowed, the connection goes through and the command simply carries on; nothing runs twice. Allowed *for this session*, later commands in the same chat reach the host without asking, listed among the session allowances like a path. Denied, the connection stays closed and the command fails on its own; it is not asked about any further host, and the model is told not to work around it. If the command gives up before you decide — `pip` does after 15 seconds — the card says *Stopped waiting*, and a second card after the run offers the host with *Allow and run again*.
 
-**Keep a host open for the folder.** [since 1.22] *For this workspace* is the answer for a server you work with every day. The operating system asks you to confirm it first, naming the host and the folder. From then on every command and Python run in this folder reaches the host — in every chat and every mode, also after a restart — and no card asks about it again; everything else stays inside the sandbox. [since 1.42] The host is listed on the workspace page under *Commands*, where *Remove* in its ⋯ menu closes it again — see [Keep a host open](#keep-a-host-open). The choice is offered only for connections, not in *Always ask*, and only where Snotra can store it encrypted. Cancelling the system dialog leaves the card open.
+**Keep a host open for the folder.** [since 1.22] *For this workspace* is the answer for a server you work with every day. The operating system asks you to confirm it first, naming the host and the folder. From then on every command and Python run in this folder reaches the host — in every chat and every mode, also after a restart — and no card asks about it again; everything else stays inside the sandbox. [since 1.42] The host is listed in the workspace's kit under *Commands*, where *Remove* in its ⋯ menu closes it again — see [Keep a host open](#keep-a-host-open). The choice is offered only for connections, not in *Always ask*, and only where Snotra can store it encrypted. Cancelling the system dialog leaves the card open.
 
 **Once you have answered.** [since 1.21] When the command is through, the card gives way to the box under the tool steps. If you answered everything it asked, the box folds to a single line — for example *The sandbox blocked 1 resource · denied · Command “cat ~/.aws/config” run* — and a click opens it: what was blocked and why, what you decided and what that opened, how the second run went, and the raw lines of the sandbox. A box with something nobody answered, or with a refusal on the second run, stays open. A card the command gave up on (*Stopped waiting*) stays as it is. The output of the first run, which the card showed, is not kept.
 
@@ -127,7 +127,7 @@ Only Git's SSH takes this route. `ssh` or `scp` called on their own still connec
 
 When the sandbox gets in the way of something legitimate in one project — writing to a sibling repository, a tool that needs the network, an older `pip` in a virtual environment:
 
-1. [since 1.42] Open the folder's [workspace page](../../workspace/workspace-page/#choose-the-mode-and-the-sandbox-here) and click *Settings* at its end.
+1. [since 1.42] Open the folder's [kit](../../workspace/workspace-page/#choose-the-mode-and-the-sandbox-here) and click *Settings* at its end.
 2. Click ⋯ on the row *Sandbox* and choose *Switch off here…*.
 3. The operating system asks: *Run without sandbox in this workspace?*, naming the folder. Confirm with *Run without sandbox*.
 
@@ -141,15 +141,15 @@ It applies to that one folder only, never to all of them, and it is stored with 
 2. Under *New workspaces*, switch off *Sandbox on in new workspaces*.
 3. The operating system asks: *Start new workspaces without sandbox?* Confirm with *Start without sandbox*.
 
-Every folder you open for the first time from then on runs without the sandbox, and the shield next to its name says so. Folders Snotra already knows keep their setting — those you opened before, and those that have a sandbox setting. Switched back on, the default applies to new folders again; folders that started without the sandbox in the meantime keep that until you switch it on on their workspace page.
+Every folder you open for the first time from then on runs without the sandbox, and the shield next to its name says so. Folders Snotra already knows keep their setting — those you opened before, and those that have a sandbox setting. Switched back on, the default applies to new folders again; folders that started without the sandbox in the meantime keep that until you switch it on in their kit.
 
 ## Give one program more room
 
 Often it is a single program that needs more — a tool whose login has to be refreshed, a program that has to read something the sandbox keeps shut, or `gh` and `terraform` on macOS, which cannot reach the network inside the sandbox. Give that program an allowance instead of switching the sandbox off. [since 1.36] For a folder it writes in, and [since 1.37] for one it reads, *Always for this workspace* on the sandbox card does it for you, see [When the sandbox blocks something](#when-the-sandbox-blocks-something). By hand:
 
-1. [since 1.42] For one workspace, click *Add program…* next to *Programs with more room* in *Commands* on its [workspace page](../../workspace/workspace-page/#add-something-to-this-workspace). For every workspace, click *Add program* under *Programs with more room* in *Settings › All workspaces › Security*.
+1. [since 1.42] For one workspace, click *Add program…* next to *Programs with more room* in *Commands* in its [kit](../../workspace/workspace-page/#add-something-to-this-workspace). For every workspace, click *Add program* under *Programs with more room* in *Settings › All workspaces › Security*.
 2. Under *Program*, enter its name as you type it in the terminal, or its full path. Snotra shows which file it found.
-3. [since 1.26] Under *Applies to*, *This workspace* is chosen when you come from the workspace page — the usual choice — and *All workspaces*, for a tool you trust in every folder, when you come from the settings. You can change it; without an open folder, only *All workspaces* is possible.
+3. [since 1.26] Under *Applies to*, *This workspace* is chosen when you come from the workspace's kit — the usual choice — and *All workspaces*, for a tool you trust in every folder, when you come from the settings. You can change it; without an open folder, only *All workspaces* is possible.
 4. [since 1.38] Under *What it may do on top* stands one row per right: *Network*, *Write*, *Read*, *Certificates*, *Variables* and *Credentials*. While you are adding a program every row is open; later you open the one you want to change with a click on it.
 5. Under *Network*, add the domains it may reach, one per line, and under *Write* any folder it keeps its data in. [since 1.37] Under *Read*, add what it has to read outside the project — with *Add folder…* or, for a single file such as a certificate bundle, *Add file…*.
 6. On macOS, open *Certificates* and tick *Check certificates through macOS* for programs written in Go, such as `gh` and `terraform`, and for `git` and `curl` when they reach a server whose certificate your Mac trusts only through the keychain. It weakens the isolation a little; the row says *Through macOS* from then on, and the dialog says what that means.
@@ -176,7 +176,7 @@ Program allowances made before 1.26 apply in all workspaces, as they did; move o
 
 ### Steps
 
-1. [since 1.42] Click *Add program…* on the workspace page, or *Add program* in *Settings › All workspaces › Security* — see [Give one program more room](#give-one-program-more-room).
+1. [since 1.42] Click *Add program…* in the workspace's kit, or *Add program* in *Settings › All workspaces › Security* — see [Give one program more room](#give-one-program-more-room).
 2. Under *Program*, enter the script's full path. Snotra shows *Helper script, run by python3* and what the allowance means. A script that can also run as a program on its own — an installed tool written in Python, say — stays a program unless you switch on *Allow it as a helper script*.
 3. Fill in the domains, folders, certificate check and credentials as for a program — see [Give one program more room](#give-one-program-more-room).
 4. Click *Save* and confirm in the system dialog. It names the script, its interpreter and the start of its fingerprint.
@@ -208,7 +208,7 @@ Program allowances made before 1.26 apply in all workspaces, as they did; move o
 
 ### Steps
 
-1. [since 1.42] Open the program's allowance: *Edit…* in its ⋯ menu on the workspace page, or *Edit* in *Settings › All workspaces › Security* for one that applies everywhere. Or add one — see [Give one program more room](#give-one-program-more-room).
+1. [since 1.42] Open the program's allowance: *Edit…* in its ⋯ menu in the workspace's kit, or *Edit* in *Settings › All workspaces › Security* for one that applies everywhere. Or add one — see [Give one program more room](#give-one-program-more-room).
 2. Under *Credentials*, click *Add credential*. The variable the program reads is filled in — `GH_TOKEN` for `gh`, `GITLAB_TOKEN` for `glab`. Change it if your program reads another one.
 3. Paste the token under *Token*.
 4. Click *Save* and confirm in the system dialog, which names the variable.
@@ -243,7 +243,7 @@ The program itself still sees the token, and so does whatever it starts. That is
 
 ### Steps
 
-1. [since 1.42] Open the program's allowance: *Edit…* in its ⋯ menu on the workspace page, or *Edit* in *Settings › All workspaces › Security* for one that applies everywhere. Or add one — see [Give one program more room](#give-one-program-more-room).
+1. [since 1.42] Open the program's allowance: *Edit…* in its ⋯ menu in the workspace's kit, or *Edit* in *Settings › All workspaces › Security* for one that applies everywhere. Or add one — see [Give one program more room](#give-one-program-more-room).
 2. Open the *Variables* row and click *Add variable*.
 3. Type the variable's name under *Variable* and its value under *Value*. A value that starts with `./` means the project folder: `./.agents/tmp` is the folder `.agents/tmp` in whichever workspace the run is in, which is what an allowance for all workspaces needs.
 4. Click *Save* and confirm in the system dialog, which names each variable with its value.
@@ -267,25 +267,25 @@ The program itself still sees the token, and so does whatever it starts. That is
 
 A host every run in a folder needs — your Git server, a package mirror — can be kept open, so that no card asks about it:
 
-- **For one workspace** [since 1.22]: choose *For this workspace* on the connection card, see [Allow a connection](#when-the-sandbox-blocks-something). [since 1.42] Or click *Add host…* next to *Hosts commands may reach* in *Commands* on the [workspace page](../../workspace/workspace-page/#add-something-to-this-workspace).
+- **For one workspace** [since 1.22]: choose *For this workspace* on the connection card, see [Allow a connection](#when-the-sandbox-blocks-something). [since 1.42] Or click *Add host…* next to *Hosts commands may reach* in *Commands* in the [workspace's kit](../../workspace/workspace-page/#add-something-to-this-workspace).
 - **For all workspaces** [since 1.26]: in *Settings › All workspaces › Security*, click *Add host* under *Hosts open everywhere*. Only the settings offer it, never a card: opening a host for every folder is a decision for the settings, not for the middle of a run.
 
-Enter the host with its port, such as `api.example.com:443`, or as `*.example.com` for every host one level below. A domain that many unrelated sites share, such as `github.io`, is accepted host by host only. Click *Keep open* and confirm in the system dialog. In the settings, the trash button next to a host closes it again, without a dialog; on the workspace page, *Remove* in its ⋯ menu does.
+Enter the host with its port, such as `api.example.com:443`, or as `*.example.com` for every host one level below. A domain that many unrelated sites share, such as `github.io`, is accepted host by host only. Click *Keep open* and confirm in the system dialog. In the settings, the trash button next to a host closes it again, without a dialog; in the workspace's kit, *Remove* in its ⋯ menu does.
 
 ## Keep a folder open outside the project
 
 [since 1.35] A folder outside the project you read from all the time — a shared reference folder, the docs of another repository — can be kept readable, so that no card asks about it. The file tools and every command and Python run may then read there, with everything below the folder.
 
-- **For one workspace**: choose *Always for this workspace* on the card before reading outside the project, see [A file outside the open folder](../approve-a-request/#a-file-outside-the-open-folder). [since 1.42] Or click *Add folder…* next to *Outside this folder* in *Files* on the [workspace page](../../workspace/workspace-page/#add-something-to-this-workspace) and choose *Folder to read…*.
+- **For one workspace**: choose *Always for this workspace* on the card before reading outside the project, see [A file outside the open folder](../approve-a-request/#a-file-outside-the-open-folder). [since 1.42] Or click *Add folder…* next to *Outside this folder* in *Files* in the [workspace's kit](../../workspace/workspace-page/#add-something-to-this-workspace) and choose *Folder to read…*.
 - **For all workspaces**: in *Settings › All workspaces › Security*, click *Add folder…* under *Folders in every workspace*. Only the settings offer it, never a card.
 
-Pick the folder in the system's folder dialog and confirm in the system dialog that follows. Never accepted: your home folder or anything above it, a disk's root, a folder many programs share such as `~/Documents` or `/tmp`, Snotra's own storage, and any folder that holds or lies in a place with credentials such as `~/.ssh` — the same lines as on the card. In the settings, the trash button next to a folder takes it away again, without a dialog; on the workspace page, *Remove* in its ⋯ menu does.
+Pick the folder in the system's folder dialog and confirm in the system dialog that follows. Never accepted: your home folder or anything above it, a disk's root, a folder many programs share such as `~/Documents` or `/tmp`, Snotra's own storage, and any folder that holds or lies in a place with credentials such as `~/.ssh` — the same lines as on the card. In the settings, the trash button next to a folder takes it away again, without a dialog; in the workspace's kit, *Remove* in its ⋯ menu does.
 
 ### Keep a folder writable
 
 [since 1.36.4] A folder several workspaces share and Snotra is meant to keep up to date — a contact file a skill writes back to, notes a skill learns — can be kept **writable**. Without it, every such write stops the run with a card, and a skill that is supposed to remember something cannot do it while you are away.
 
-- **For all workspaces**: click *Add writable folder…* instead of *Add folder…* in *Settings › All workspaces › Security*. [since 1.42] For one workspace, choose *Folder to write…* after *Add folder…* on its workspace page. The system dialog that follows says plainly that files there can be overwritten and deleted.
+- **For all workspaces**: click *Add writable folder…* instead of *Add folder…* in *Settings › All workspaces › Security*. [since 1.42] For one workspace, choose *Folder to write…* after *Add folder…* in its kit. The system dialog that follows says plainly that files there can be overwritten and deleted.
 - **On the card**: a card that only writes outside the project offers *Always for this workspace* as well, and keeps exactly what you chose on it — the one file, or the folder around it.
 
 Each line in the list says what it opens: *Read*, or *Read and write*. Adding the same folder again with the other button changes it over; the trash button takes it away.
@@ -296,7 +296,7 @@ A single **file** kept writable stays exactly that for the file tools. Commands 
 
 ## Clean up
 
-- **One workspace** [since 1.42]: on its [workspace page](../../workspace/workspace-page/#remove-something-or-make-it-available-everywhere), *Remove* in the ⋯ menu of a row takes away one of its programs, hosts, folders or variables, and *Switch on here* on the row *Sandbox* switches its sandbox back on. Neither asks, since both only take rights away. What applies in all workspaces stays.
+- **One workspace** [since 1.42]: in its [kit](../../workspace/workspace-page/#remove-something-or-make-it-available-everywhere), *Remove* in the ⋯ menu of a row takes away one of its programs, hosts, folders or variables, and *Switch on here* on the row *Sandbox* switches its sandbox back on. Neither asks, since both only take rights away. What applies in all workspaces stays.
 - ***Reset the sandbox everywhere***, in *Settings › All workspaces › Security*, switches the sandbox back on in every workspace and for new ones, and removes every program and host allowance and every kept folder, those for all workspaces included. It asks in a system dialog first.
 - **A folder that is gone** [since 1.42] stays a column of *Settings › All workspaces › Overview*, marked *folder gone*, while settings for it are stored. Click *Remove settings* in its column header.
 
@@ -320,5 +320,5 @@ A single **file** kept writable stays exactly that for the file tools. Commands 
 - **macOS: Google Chrome does not start inside the sandbox.** [since 1.36] Chrome and the other browser apps need the clipboard, the window server and more, which the sandbox keeps closed; a program allowance does not change that. For a screenshot or a PDF of a file in the folder, Snotra can use `chrome-headless-shell`, the windowless browser that Playwright and Puppeteer install: it runs inside the sandbox, but loads no pages from the network there. If it is not on your Mac yet, install it in a terminal with `npx playwright install chromium-headless-shell`.
 - **macOS: `git` or `curl` over HTTPS reports *SSL certificate problem: unable to get local issuer certificate*, while the same command works in the terminal.** Your Mac trusts the server's certificate only through the keychain, and the sandbox keeps that check closed. Give the program a [program allowance](#give-one-program-more-room) with the server's host and *Check certificates through macOS*. Don't switch certificate verification off.
 - **The sandbox of a workspace cannot be switched off.** That needs the system's encrypted storage; where there is none, the sandbox stays on. The same holds for programs, hosts and *Sandbox on in new workspaces*.
-- **Windows: *Settings › All workspaces › Security* has nothing to set up.** There is no sandbox on Windows yet, so there is nothing to widen; the page says so, and the workspace page shows no programs or hosts.
-- **An allowance does not apply in one folder.** Its sandbox is off there — the allowances rest while it is — or the allowance belongs to another workspace. [since 1.42] Open the folder's workspace page to see what applies there.
+- **Windows: *Settings › All workspaces › Security* has nothing to set up.** There is no sandbox on Windows yet, so there is nothing to widen; the page says so, and the workspace's kit shows no programs or hosts.
+- **An allowance does not apply in one folder.** Its sandbox is off there — the allowances rest while it is — or the allowance belongs to another workspace. [since 1.42] Open the folder's kit to see what applies there.

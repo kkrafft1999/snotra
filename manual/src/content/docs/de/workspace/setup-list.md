@@ -31,8 +31,8 @@ Einen Ordner, in dem `.agents/workspace.json` liegt. Ein Ordner ohne diese Datei
 - Was du gewährt hast, gilt nur in diesem Arbeitsraum, ab sofort, in jedem Chat und Modus. Jeder andere Arbeitsraum fragt weiter.
 - Was du nicht angehakt hast, erfragt die Liste nicht noch einmal. Eine Karte im Chat fragt, wenn ein Befehl es braucht — wie in jedem Ordner ohne Liste.
 - Ändert sich die Liste — etwa nach einem `git pull` —, kommt der Dialog mit nur dem Neuen wieder: einem Eintrag, der dazukam, oder einem, der mehr will als vorher, etwa einen weiteren Host für ein Programm. Weniger als vorher fragt nichts.
-- Die [Raumseite](../workspace-page/) sagt, woraus und wann der Arbeitsraum eingerichtet wurde und wie viele Anfragen du nicht gewährt hast. *Liste zeigen …* öffnet den Dialog wieder mit jeder offenen Anfrage, sodass du eine noch gewähren kannst. Nach einer Änderung steht dort *Ansehen …*.
-- Eine Freigabe entfernst du auf der Raumseite, wie jede andere.
+- Die [Ausstattung](../workspace-page/) sagt, woraus und wann der Arbeitsraum eingerichtet wurde und wie viele Anfragen du nicht gewährt hast. *Liste zeigen …* öffnet den Dialog wieder mit jeder offenen Anfrage, sodass du eine noch gewähren kannst. Nach einer Änderung steht dort *Ansehen …*.
+- Eine Freigabe entfernst du in der Ausstattung, wie jede andere.
 
 ## Eine Freigabe in die Liste aufnehmen
 
@@ -101,6 +101,6 @@ Ein `reason` ist überall optional; ihn zitiert der Dialog.
 ## Wenn es nicht klappt
 
 - **Der Dialog sagt *Diese Einrichtungsliste ist nicht verwendbar*.** Die Datei ist kein gültiges JSON, ein Wert hat den falschen Typ, oder eine Liste ist zu lang. Der Dialog nennt das Feld. Nichts aus der Liste wird übernommen, bevor sie korrigiert ist.
-- **Der Dialog kommt nicht wieder.** Du hast diese Fassung der Liste beantwortet. Öffne sie auf der Raumseite mit *Liste zeigen …*.
+- **Der Dialog kommt nicht wieder.** Du hast diese Fassung der Liste beantwortet. Öffne sie in der Ausstattung mit *Liste zeigen …*.
 - ***Nichts gewährt: … verschlüsselten Speicher*.** Freigaben werden signiert gespeichert, und dieses System bietet keinen verschlüsselten Speicher für den Schlüssel — etwa ein Linux-Desktop ohne Schlüsselbund. Siehe [Dateien und Ordner](../../reference/files-and-folders/).
 - ***Die Einrichtungsliste hat sich geändert, während du sie angesehen hast*.** Die Datei hat sich zwischen dem Öffnen des Dialogs und *Gewähren* geändert — ein `git pull` dazwischen. Der Dialog zeigt, worum sie jetzt bittet; gewähre noch einmal.

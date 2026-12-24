@@ -33,8 +33,9 @@ const MAX_PER_KIND = 100;
 /**
  * One thing a workspace has of its own. `kind` is one of the contract's
  * FURNISHING_KINDS; `off` says that it is on elsewhere and left out here, and
- * `readOnly` that an MCP server only reads here (#1685).
- * @typedef {{ kind: string, name?: string, count?: number, value?: string, off?: true, readOnly?: true }} OwnItem
+ * `readOnly` that an MCP server only reads here (#1685). `idle` is a skill that
+ * lies in the folder and is not switched on.
+ * @typedef {{ kind: string, name?: string, count?: number, value?: string, off?: true, readOnly?: true, idle?: true }} OwnItem
  */
 
 /** The kinds that are switched on and off as a whole, with their setting. */
@@ -159,8 +160,8 @@ function createWorkspaceOwnService({
     return out.filter((item) => item.kind === 'mode' || item.kind === 'sandbox' || (typeof item.name === 'string' && item.name));
   }
 
-  /** @param {string} root @returns {Promise<OwnItem[]>} */
-  async function fromFiles(root) {
+  /** @param {string} root @param {any} prefs @returns {Promise<OwnItem[]>} */
+  async function fromFiles(root, prefs) {
     const [skillNames, listing, instructions, remembered] = await Promise.all([
       readOr('the skills of a folder', () => skills.namesInFolder(root)),
       readOr('the rules of a folder', () => rules.load({ workspaceRoot: root })),
@@ -170,8 +171,12 @@ function createWorkspaceOwnService({
     const entries = listOf(remembered)
       .filter((file) => file.scope === MEMORY_SCOPES.WORKSPACE)
       .reduce((sum, file) => sum + parseMemoryEntries(file.text).length, 0);
+    // A folder's skill keeps its own list of what is on (#576); unreadable settings say nothing about it.
+    const switchedOn = new Set(listOf(prefs?.activeWorkspaceSkills?.[root]));
+    /** @type {OwnItem[]} */
+    const ownSkills = listOf(skillNames).map((name) => ({ kind: 'skill', name, ...(prefs && !switchedOn.has(name) ? { idle: true } : {}) }));
     return [
-      ...listOf(skillNames).map((name) => ({ kind: 'skill', name })),
+      ...ownSkills,
       ...listOf(listing?.files).map((file) => ({ kind: 'rules', name: file.name })),
       ...(listOf(instructions).length > 0 ? [{ kind: 'agents' }] : []),
       ...(entries > 0 ? [{ kind: 'memory', count: entries }] : []),
@@ -197,7 +202,7 @@ function createWorkspaceOwnService({
     const work = async () => {
       for (let next = queue.shift(); next; next = queue.shift()) {
         const { root, missing } = next;
-        const files = missing ? [] : await within(fromFiles(root), [], filesTimeoutMs);
+        const files = missing ? [] : await within(fromFiles(root, prefs), [], filesTimeoutMs);
         own.set(root, [...files, ...fromSettings(root, prefs, config), ...fromPolicy(root, policy)]);
       }
     };

@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Alles, was du für Snotra als Ganzes einrichtest, steht an einer Stelle: in den Einstellungen. Sie öffnen sich über dem Fenster und lassen deinen Chat, wo er ist. Was ein Arbeitsraum für sich hat — seinen Standardmodus, seine Sandbox, die Tools, Programme, Hosts und Regeln nur für ihn —, stellst du auf seiner [Raumseite](../../workspace/workspace-page/) ein.
+Alles, was du für Snotra als Ganzes einrichtest, steht an einer Stelle: in den Einstellungen. Sie öffnen sich über dem Fenster und lassen deinen Chat, wo er ist. Was ein Arbeitsraum für sich hat — seinen Standardmodus, seine Sandbox, die Tools, Programme, Hosts und Regeln nur für ihn —, stellst du in seiner [Ausstattung](../../workspace/workspace-page/) ein.
 
 ## Die Einstellungen öffnen
 
@@ -42,7 +42,7 @@ Mindestens einen Ordner, den du in Snotra geöffnet hast. Jeder Ordner, den du g
 1. Öffne *Einstellungen › Alle Arbeitsräume › Übersicht*.
 2. Lies eine Zeile von links nach rechts: Die graue Spalte *Grundausstattung* sagt, ob der Eintrag in jedem Arbeitsraum an ist; jede Arbeitsraum-Spalte sagt, was dort gilt.
 3. Klick auf eine Zelle, um sie umzuschalten. In einer Arbeitsraum-Spalte nimmst du den Eintrag dort dazu oder lässt ihn dort weg; in der grauen Spalte schaltest du die Grundausstattung um, und jeder Arbeitsraum, der es nicht anders festgelegt hat, folgt ihr.
-4. Um einen Arbeitsraum ganz einzurichten, klick oben in seiner Spalte auf seinen Namen: Die Einstellungen schließen sich, und seine [Raumseite](../../workspace/workspace-page/) öffnet sich.
+4. Um einen Arbeitsraum ganz einzurichten, klick oben in seiner Spalte auf seinen Namen: Die Einstellungen schließen sich, und seine [Ausstattung](../../workspace/workspace-page/) öffnet sich.
 
 ### Was dann passiert
 
@@ -53,13 +53,13 @@ Eine Zelle sagt in Worten, was gilt:
 | *an* | An, wie in der Grundausstattung. |
 | *nur hier* | In der Grundausstattung aus, für diesen Arbeitsraum dazugenommen. |
 | *hier aus* | In der Grundausstattung an, in diesem Arbeitsraum weggelassen. |
-| *liest nur* | [seit 1.43] Ein MCP-Server, der in diesem Arbeitsraum nur seine lesenden Tools behält. Ein Klick lässt ihn weg, noch einer holt ihn genauso zurück. Geändert wird das auf der [Raumseite](../../workspace/workspace-page/#einen-mcp-server-hier-nur-lesen-lassen). |
+| *liest nur* | [seit 1.43] Ein MCP-Server, der in diesem Arbeitsraum nur seine lesenden Tools behält. Ein Klick lässt ihn weg, noch einer holt ihn genauso zurück. Geändert wird das in der [Ausstattung](../../workspace/workspace-page/#einen-mcp-server-hier-nur-lesen-lassen). |
 | *aus* | Aus, wie in der Grundausstattung. |
 | *2 von 3* | Eine Tool-Gruppe, in der nur ein Teil der Tools an ist. Ein Klick schaltet alle an. |
 
-[seit 1.43] Die Zeilen sind nach den Fächern der [Raumseite](../../workspace/workspace-page/#was-die-ansicht-zeigt) geordnet, in ihrer Reihenfolge: deine eigenen Skills und die eingebauten unter *Abläufe*, die Werkzeuge für Dateien unter *Dateien*, Befehle, Python und jeder Host, der für sie offen gehalten wird, unter *Befehle*, dann *Web*, deine *MCP-Server*, *Bilder* und *Frühere Chats*. Die eigenen Skills eines Ordners aus seinem Ordner `.agents/skills` gehören nur ihm und stehen nicht in der Liste.
+[seit 1.43] Die Zeilen sind nach den Fächern der [Ausstattung](../../workspace/workspace-page/#was-die-ansicht-zeigt) geordnet, in ihrer Reihenfolge: deine eigenen Skills und die eingebauten unter *Abläufe*, die Werkzeuge für Dateien unter *Dateien*, Befehle, Python und jeder Host, der für sie offen gehalten wird, unter *Befehle*, dann *Web*, deine *MCP-Server*, *Bilder* und *Frühere Chats*. Die eigenen Skills eines Ordners aus seinem Ordner `.agents/skills` gehören nur ihm und stehen nicht in der Liste.
 
-Eine Änderung wirkt sofort, wie auf der Raumseite. Was einen Schutz lockert — *Ausführen* einschalten, einen Host offen halten —, bestätigst du zuerst in einem Systemdialog; brichst du ihn ab, bleibt die Zelle, wie sie war.
+Eine Änderung wirkt sofort, wie in der Ausstattung. Was einen Schutz lockert — *Ausführen* einschalten, einen Host offen halten —, bestätigst du zuerst in einem Systemdialog; brichst du ihn ab, bleibt die Zelle, wie sie war.
 
 Ein Host, der für jeden Arbeitsraum offen ist, ist in allen offen: Seine Zellen in den Arbeitsraum-Spalten sagen *an* und lassen sich für einen einzelnen Arbeitsraum nicht ausschalten. Schließ ihn in der grauen Spalte, oder halte ihn nur dort offen, wo er gebraucht wird.
 
