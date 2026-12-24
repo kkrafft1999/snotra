@@ -67,7 +67,7 @@ blocked; there is no implicit `read` default.
 
 | Class | Meaning | Assignment / example |
 | --- | --- | --- |
-| `read` | Reading ordinary data, or an action without side effects | `list_directory`, `read_file_text`, `read_file_lines`, `search_in_files`, `find_files`, `stat_path`, `outline_file`, `extract_document_text`, `list_directory_tree`, `load_skill`, `get_configuration` (#773), `propose_config_change` (#774 — its card is the approval) |
+| `read` | Reading ordinary data, or an action without side effects | `list_directory`, `read_file_text`, `read_file_lines`, `search_in_files`, `find_files`, `stat_path`, `outline_file`, `extract_document_text`, `list_directory_tree`, `load_skill`, `get_configuration` (#773), `propose_config_change` (#774, #1684 — its card is the approval) |
 | `read-sensitive` | Sensitive content, or targeted access to a sensitive path | A dynamic escalation of the read tools, including under `skill:` |
 | `write` | Creating a file, changing it selectively, or overwriting it with a recovery copy | `write_file_text` for a new file, or with a recovery copy created successfully (section 9); `edit_file`, `apply_patch`; `generate_image` (#85), always together with `external` |
 | `delete` | Deleting, or overwriting completely without a secured recovery | `write_file_text` or `generate_image` on an existing file when the recovery copy cannot be created; a future delete tool |
@@ -1314,7 +1314,8 @@ the chat has — and nothing more:
 - **Read only, class `read`.** It reads Snotra's own settings, no file, and
   changes nothing. Switching a skill or tool on stays a click of the user's in
   the settings; prompt injection cannot widen what the model may do through it.
-  A proposal the user confirms for one chat followed with #774, below.
+  A proposal the user confirms for one chat followed with #774, one for the
+  workspace with #1684, both below.
 - **Never a skill's instructions.** The answer carries a skill's name, state,
   origin and description — the body of a skill that is off stays where it is
   (#18). `test/chat-configuration-service.test.js` and
@@ -1374,6 +1375,81 @@ and still switch nothing:
 - **Switching off asks too.** Taking a capability away is no injection path,
   but a card for both directions keeps one rule and leaves the user in charge
   of every change in the chat.
+
+### Revision: a card that lifts a block of the workspace (#1684)
+
+Decided on 2026-12-23, built on 2026-12-24. Until then a proposal for
+something that is *Off here* was refused, and the user had to find the
+workspace page. Now `propose_config_change` leads to a card for it. It differs
+from the card of #774 in what is at stake: the user has switched the thing off
+for this folder, so the click takes back a decision about security, and it
+does so for the whole workspace. **The model may ask; only the user lifts the
+block.**
+
+What the card covers: a built-in tool, a tool of an MCP server, a skill, and an
+MCP server as a whole, where each is off in this workspace and on everywhere
+else. A tool whose server is off here is asked for as the server, which is what
+would be switched. Off everywhere stays with #774 and the settings; hosts,
+programs and folders have cards of their own (#792) and cannot be asked for
+here. A tool that would not work anyway, for want of a key or a program, gets
+an error and no card.
+
+**Who may ask.** The conversation the user follows, and nobody else. The engine
+holds a list of the ways in that may (`LIFT_ASKED_BY` in `chat-engine.js`): the
+window, the phone (its question, not its answer) and the turn that hands on a
+task's result. A sub-agent is refused, and so is every way in that is not on the
+list, a workspace agent (#1586) among them, until somebody puts it there.
+
+**Who may lift it.** One click in the window of Snotra:
+
+- **The only yes is `allow-workspace`, and only main can give it effect.** The
+  card's button sends the request's id. `src/main/services/workspace-lift.js`
+  takes the folder, the kind and the name from the open request main kept,
+  never from the renderer, looks at the setting once more, changes it with the
+  call the workspace page uses, and only then answers the card. The approval
+  adapter refuses every other yes, and this one without the mark of that
+  change. *Once*, *for this session* and *always* do not exist here.
+- **No mode, no rule.** The card is not a permission decision, so neither
+  *Auto* nor a stored rule can answer it.
+- **Not from the phone.** A phone sees one sentence and may only refuse. Without
+  a window the proposal is refused, and an open card lapses with its window.
+- **Not twice, not late.** While an answer is on its way, a second click is no
+  answer. A card whose run was stopped, or whose folder is no longer the open
+  one, changes nothing: this is checked at the click, after the system's
+  question and inside the write. If the run stops in the moment of writing, the
+  block is put back.
+- **Commands and Python keep the system's question**, bound to the folder. A no
+  leaves the tool off and the card open.
+- **What comes after is checked as always.** The run reads the workspace again
+  and offers the thing from its next step on; whether a call may run is decided
+  right before the call. *Undo* on the decided card puts the block back at once,
+  for a run that is still going too.
+
+**Whose words.** The app's. The card carries no reason of the model's and no
+description from a skill's file or a server, not even folded away. The names of
+skills, servers and their tools are other people's text: main cleans them
+(`cardName`: one line, no control, format or direction characters, no pile of
+accents, no quotation marks, 60 characters), and the card sets them in
+quotation marks and says which kind of thing they name.
+
+**Asked once.** *Continue without* holds for the chat and is kept with it, so it
+also holds after a restart. A thing the user switched on and took back by hand
+is not asked for again either.
+
+What remains: an injected text can make the model ask, once for each thing in
+each chat, at a moment that seems to fit. The card then says what would be
+switched on, that it is on everywhere else, and that it applies to the whole
+workspace; the decision is the user's.
+
+The tests, one for each *never*, are in `test/workspace-lift.test.js`, with the
+real check, engine, cards, service and scopes: no click in any mode, a stored
+rule, another answer, the phone with and without a window, a sub-agent, another
+way in, a double and a late answer, a stopped run, another folder, a setting that
+changed meanwhile, the system's no, a call after the lift and after *Undo*, a
+reopened chat, foreign words, and a renderer that names something else.
+`test/remote-dispatcher.test.js` holds the phone's side,
+`test/off-here-card-dom.test.js` the card, and `e2e/off-here-card.test.mjs` the
+whole way in the running app.
 
 ### Revision: sandbox cards, and files outside the folder (#792)
 

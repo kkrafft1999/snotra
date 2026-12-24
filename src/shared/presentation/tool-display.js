@@ -348,6 +348,10 @@ function proposalLine(entry, phase, t) {
       : t('tools.line.proposeConfig.start.on', { name });
   }
   const outcome = entry?.configProposal?.outcome;
+  // About the workspace (#1684): the name its card showed, not the model's spelling.
+  if (entry?.configProposal?.here === true && (outcome === 'accepted' || outcome === 'declined')) {
+    return t(`tools.line.proposeConfig.here.${outcome}`, { name: truncateToolLabel(entry.configProposal.label || name, 32) });
+  }
   if (outcome === 'accepted') {
     return direction === 'off'
       ? t('tools.line.proposeConfig.accepted.off', { name })

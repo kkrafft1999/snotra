@@ -1,7 +1,7 @@
 const { isDerivedChatTitle } = require('../../shared/contracts/chat');
 const { CHAT_PROGRESS_TYPES } = require('../../shared/contracts/enums');
 const { createMessage } = require('../../shared/contracts/message');
-const { MESSAGE_ORIGIN_KINDS, normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
+const { MESSAGE_ORIGIN_KINDS, messageOriginKind, normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
 const { classifiedTaskKindId, isTaskKindId, wantsModelTaskKind } = require('../../shared/contracts/task-kind');
 const { estimateTaskKind } = require('./task-kind-estimate');
 const { contentWithSteps } = require('./history-steps');
@@ -348,6 +348,8 @@ function createConversationService({ engine, history, describeError = (error) =>
           selectedPath,
           selectedIsDirectory,
           chatId,
+          // Not every way in may lead to a card that lifts a block of the workspace (#1684).
+          askedBy: messageOriginKind(message?.origin),
           ...(compaction ? { compaction } : {}),
         },
         onTarget: (/** @type {import('./chat-engine').RunTarget} */ settled) => { ranOn = settled; },

@@ -439,7 +439,10 @@ one place at registration that no handler can forget.
    between the paths or hosts it offers counts as part of *allow once*, checked
    against the offer as now; a configuration card (#774) can be answered
    too — it switches no more than a tick in the settings would, and every call
-   of a tool switched on that way still asks in *Smart*.
+   of a tool switched on that way still asks in *Smart*. The card that lifts a
+   block of the workspace (#1684) is the exception: it goes out as one sentence
+   without its `config`, `local` and `relay` may only `deny` it, and it needs a
+   window from start to end.
 4. **An answer is accepted** when the request is open, the connection is
    subscribed to its chat, and the option is one its kind may give. An option
    beyond that from `local` or `relay` is **refused** (`refused`), not quietly

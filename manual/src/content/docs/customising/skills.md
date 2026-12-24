@@ -38,7 +38,7 @@ A skill from a folder is never on by itself: it is someone else's content, so sw
 
 - ***As everywhere*** — the tick decides, in this workspace as in every other.
 - ***Only here*** — not ticked, but on in that one workspace.
-- ***Off here*** — ticked, but left out of that one workspace. Calling it with `/name` does not bring it back there.
+- ***Off here*** — ticked, but left out of that one workspace. Calling it with `/name` does not bring it back there. [since 1.43] Where the work needs it, Snotra [asks you on a card](../../workspace/workspace-page/#when-snotra-needs-something-that-is-off-here).
 
 Where the open workspace differs, the skill says so under its name in this list — *Off here in garden-planner*, say. The skills of a folder are only here anyway and have no such choice.
 
@@ -101,6 +101,8 @@ The model sees the same list. When something fails or a capability seems to be m
 - ***Decline*** leaves it off. Snotra does not show the same suggestion again in this chat. `Esc` declines too.
 
 The model can also suggest switching something off for a chat — when you asked it to work from your documents only, for example. That card asks *Switch off* or *Keep it on*.
+
+[since 1.43] Something that is off in this workspace only gets a card of its own, which switches it on for the whole workspace: see [When Snotra needs something that is off here](../../workspace/workspace-page/#when-snotra-needs-something-that-is-off-here).
 
 ### What happens
 

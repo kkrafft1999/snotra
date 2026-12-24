@@ -1,9 +1,9 @@
 # Opening, entering and setting up a workspace: mockups and decisions
 
 **Status 2026-12-23: all questions are decided and checked against the code.
-Steps 1 to 5, the signs (#1679), the room list (#1680), the workspace page in one
-order (#1681), the field that finds everything (#1682) and the new workspace on one
-screen (#1683), are built; the rest is not. The issues are listed under *Issues*.**
+Steps 1 to 6, the signs (#1679), the room list (#1680), the workspace page in one
+order (#1681), the field that finds everything (#1682), the new workspace on one
+screen (#1683) and the card in the chat (#1684), are built; the rest is not. The issues are listed under *Issues*.**
 This is the record to continue from. It keeps apart what the owner decided, what
 follows from those decisions, and what is only a recommendation.
 
@@ -123,7 +123,7 @@ and what follows.
 | Point | What the code says | What follows |
 | ----- | ------------------ | ------------ |
 | **The sentence "where you stopped"** | A chat's index entry holds title, time, message count and cost, neither a sentence nor the last question (`sessionMetaFromSession`). The app makes no such request by itself today | One short request after a run, to the chat's own provider and counted in the chat's cost; the sentence and the last question go into the index, so the list opens no chat file. **Built (#1680)** |
-| **The card "hier aus"** | It cannot come by itself: a tool that is off here is not offered to the model (`disabledNames` in `getTools`), so it is never called; `TOOL_OFF_HERE_MESSAGE` only covers a tool switched off during a run. But the model is told to call `get_configuration` before it says that something is not possible, and that lists what is off here. `propose_config_change` then refuses it | The card comes from `propose_config_change`, for what is off here too, and changes the workspace on the user's click. This follows from decision 8 and softens one sentence of the concept (§9, *Off here is a block*): the model may ask, only the user lifts it. An execution tool, a host, a program or a folder keeps the system's confirmation |
+| **The card "hier aus"** | It cannot come by itself: a tool that is off here is not offered to the model (`disabledNames` in `getTools`), so it is never called; `TOOL_OFF_HERE_MESSAGE` only covers a tool switched off during a run. But the model is told to call `get_configuration` before it says that something is not possible, and that lists what is off here. `propose_config_change` then refuses it | The card comes from `propose_config_change`, for what is off here too, and changes the workspace on the user's click. This follows from decision 8 and softens one sentence of the concept (§9, *Off here is a block*): the model may ask, only the user lifts it. An execution tool, a host, a program or a folder keeps the system's confirmation. **Built (#1684)** |
 | **Nur lesen for an MCP server** | A workspace can already leave out single MCP tools by name (`workspaceScopes`, kind `tools`). The server's `readOnlyHint` is ignored on purpose (`mcpRiskClassesFor`) | Store the choice per server, not a list of names, so that tools added later are covered. Our own rule on the tool's name decides; what it does not recognise counts as writing. It only takes away, and every call still asks as today |
 | **One search over all kinds** | `describeWorkspacePage` already builds a row with name and description for everything on the page, in the renderer | The index is built from these rows, no new source. Everyday words live next to the texts in `src/shared/i18n/messages`; a skill brings its own description. **Built (#1682)** |
 | **Not used lately** | Chats keep their tool calls in their own file, the index does not | A list of used tools, servers and skills per chat in the index. It counts from that release on, so the offer to tidy up appears only after enough new chats |
@@ -195,7 +195,15 @@ In this order; each can be released by itself.
    was told no to is left out and named, and the rest comes along. Not built: *the door
    of the Flur, once*, which is not decided.
 6. [#1684](https://github.com/kkrafft1999/snotra/issues/1684) **The card in the chat**
-   for what is off here.
+   for what is off here. **Built.** The model asks with `propose_config_change`;
+   `src/main/services/workspace-lift.js` changes the workspace on the click and only
+   then answers the card. The card is `src/renderer/components/OffHereCard.js`, its
+   words `src/renderer/utils/off-here-view.js`; who may ask and who may lift the block
+   is in [`security-concept.md`](../../security/security-concept.md). Different from
+   the mockup: names that are not the app's stand in quotation marks, the reason of
+   the model is left out, and a no to the system's question leaves the card open, so
+   that *Continue without* stays the user's own answer. Decided, the card folds to
+   one line like the other cards, with *Undo* beside it.
 7. [#1685](https://github.com/kkrafft1999/snotra/issues/1685) **An MCP server in one
    control**, and *In diesem Raum nur lesen* as the third answer of an approval.
 8. [#1686](https://github.com/kkrafft1999/snotra/issues/1686) **Tidy up:** what was

@@ -145,7 +145,7 @@ const { createTaskSlots } = require('./task-slots');
  * A delegated task's place in a round of several (#1476).
  * @typedef {{ number?: number, slots: ReturnType<typeof createTaskSlots>, backgroundNumber?: number }} TaskSlot
  */
-const { normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
+const { MESSAGE_ORIGIN_KINDS, normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
 const {
   createSensitiveMarker,
   redactSensitiveToolMessages,
@@ -178,6 +178,7 @@ const {
  * is unchecked input: the engine sanitizes what it uses.
  * @typedef {Object} ChatSendPayload
  * @property {unknown} [chatId]
+ * @property {string|null} [askedBy]  which way the question came in, null for the window (`messageOriginKind`, #1684)
  * @property {boolean} [injectionFlagged]  a tool result earlier in the chat was flagged (#1280); main sets it from the stored history
  * @property {Array<{ role: string, content?: unknown, attachments?: unknown }>} [messages]
  * @property {string|null} [workspaceRoot]
@@ -297,6 +298,16 @@ const CHAT_ENGINE_EVENTS = Object.freeze({
 
 /** Wie oft ein Aufruf nach geändertem Plan neu bewertet wird, bevor er verfällt. */
 const MAX_PLAN_ATTEMPTS = 3;
+
+/**
+ * Whose questions may lead to a card that lifts a block of the workspace
+ * (#1684): the window's (`null`), the phone's — the card stands in the window
+ * all the same — and the turn that hands on a task's answer. A list of who
+ * may, so that another way in, a workspace agent (#1586) say, may not until
+ * somebody decides that it does.
+ */
+/** @type {Set<string|null>} */
+const LIFT_ASKED_BY = new Set([null, MESSAGE_ORIGIN_KINDS.RELAY, MESSAGE_ORIGIN_KINDS.TASK]);
 
 /**
  * What the model reads when a tool is refused because the run's workspace
@@ -1898,6 +1909,8 @@ function createChatEngine({
         }
       };
       let configOverrides = await readConfigOverrides();
+      // Which way the question came in (#1684), null for the window.
+      const askedBy = payload?.askedBy ?? null;
       /** @type {string[]} */
       let disabledNames = [];
       // Deaktivierte Tools bleiben unsichtbar und gesperrt; der Modus allein
@@ -2012,6 +2025,14 @@ function createChatEngine({
       let lastGoodPrefs = uiPrefs;
 
       /**
+       * What the run's tools and skills are worked out from: the set it
+       * started with, and the workspace's lists read again once the user
+       * lifted a block on a card (#1684).
+       * @type {ChatPreferences}
+       */
+      let scopedPrefs = uiPrefs;
+
+      /**
        * Whether a tool is off right now, read afresh (#1581): permissions are
        * evaluated immediately before a call runs, so a tool switched off — or
        * left out of this workspace — while the run went on, or while its card
@@ -2059,8 +2080,8 @@ function createChatEngine({
        * something (#774): everything below reads these bindings, so the rest
        * of the run goes on with the new set.
        */
-      async function setupCapabilities({ refresh = false } = {}) {
-        disabledNames = runDisabledNames(uiPrefs);
+      async function setupCapabilities({ refresh = false, prepareTools = false } = {}) {
+        disabledNames = runDisabledNames(scopedPrefs);
         const invokedByName = collectInvokedSkillNames(messages);
         const cardSkillsOff = new Set(configOverrides?.skills?.off || []);
         activeSkills = [];
@@ -2073,7 +2094,7 @@ function createChatEngine({
               // A workspace skill is on only where it was ticked (#576).
               activeWorkspaceSkills: uiPrefs.activeWorkspaceSkills || null,
               // What this workspace adds to the global skills or leaves out (#1581).
-              ...(uiPrefs.workspaceScopes ? { workspaceScopes: uiPrefs.workspaceScopes } : {}),
+              ...(scopedPrefs.workspaceScopes ? { workspaceScopes: scopedPrefs.workspaceScopes } : {}),
               // Aufrufe aus dem gesamten Verlauf, nicht nur aus der letzten
               // Nachricht: Ein einmal gerufener Skill soll auch die Folgeantworten
               // prägen (Issue #124). A skill a card switched on for this chat
@@ -2119,10 +2140,12 @@ function createChatEngine({
         // Tools, die erst zur Laufzeit feststehen, einmal je Lauf auffrischen
         // (Issue #107). Danach ist die Liste fuer diesen Lauf fest — ein Server,
         // der mittendrin dazukommt, wirkt ab der naechsten Nachricht.
-        if (!refresh && typeof tools.prepare === 'function') await tools.prepare({ ...toolOptions, workspaceRoot });
+        // The one that comes mid-run is a server the user switched on here on
+        // a card (#1684): then they are read again.
+        if ((!refresh || prepareTools) && typeof tools.prepare === 'function') await tools.prepare({ ...toolOptions, workspaceRoot });
         // The MCP tools are known now: those of a server not available in
         // this workspace go off with it (#1581).
-        disabledNames = runDisabledNames(uiPrefs);
+        disabledNames = runDisabledNames(scopedPrefs);
         toolOptions.disabledNames = disabledNames;
         // A sub-agent starts no tasks of its own (#264): one level is what
         // the user can follow, and what the limits are set for.
@@ -2447,9 +2470,9 @@ function createChatEngine({
        * round goes out with the new tool list and the system message that
        * names it. The history and its budget stay as they were.
        */
-      async function refreshCapabilities() {
+      async function refreshCapabilities({ prepareTools = false } = {}) {
         configOverrides = await readConfigOverrides();
-        await setupCapabilities({ refresh: true });
+        await setupCapabilities({ refresh: true, prepareTools });
         composeSystem();
         const hasSystem = apiMessages[0]?.role === 'system';
         if (combinedSystem && hasSystem) apiMessages[0] = { role: 'system', content: combinedSystem };
@@ -3294,6 +3317,12 @@ function createChatEngine({
        * put on a card; only the user's click switches, and only for this
        * chat. A proposal declined before is not shown again.
        *
+       * Something that is off in this workspace gets a card about the
+       * workspace (#1684). Such a card lifts a block, so it is asked for by a
+       * conversation the user follows only, needs a window, and its yes comes
+       * from there alone, after main has changed the workspace. Nothing in
+       * this function changes it.
+       *
        * @param {{ entry: ToolTraceEntry, callIndex: number, args: ToolArguments, policy: PolicyState }} call
        * @returns {Promise<ToolCallOutcome>}
        */
@@ -3329,16 +3358,22 @@ function createChatEngine({
           return {
             content: JSON.stringify({
               accepted: false,
-              message: 'The user declined this change earlier in this chat, so it was not shown again. '
+              message: 'The user declined this change earlier in this chat, or took it back, so it was not shown again. '
                 + 'Carry on without it.',
             }),
           };
         }
         if (!prepared?.card) return refuse(prepared?.error || 'The proposal could not be checked.');
-        if (!chatId || !approvals || typeof approvals.requestApproval !== 'function' || !approvals.isAvailable?.(sessionId, chatId)) {
+        const { card } = prepared;
+        const here = card.here === true;
+        if (here && (sub || !LIFT_ASKED_BY.has(askedBy))) {
+          return refuse(`"${card.name}" is switched off in this workspace, and only the conversation with the user can ask for it. `
+            + 'Carry on without it and say in your answer what it was needed for.');
+        }
+        if (!chatId || !approvals || typeof approvals.requestApproval !== 'function'
+          || !approvals.isAvailable?.(sessionId, chatId, ...(here ? [{ windowOnly: true }] : []))) {
           return refuse('There is no window to ask the user in. Point them to the settings page instead.');
         }
-        const { card } = prepared;
         const change = { kind: card.kind, name: card.name, enable: card.enable };
         emit(
           onEvent,
@@ -3359,6 +3394,14 @@ function createChatEngine({
               chatId,
               checkpoint: 'config',
               config: card,
+              // The folder stays in main; a front end without this card says
+              // the sentence instead.
+              ...(here ? {
+                windowOnly: true,
+                workspaceAllowed: true,
+                workspaceRoot,
+                reasonParts: [createMessage('approval.here.elsewhere', { name: card.label || '' })],
+              } : {}),
             },
           });
         } catch (error) {
@@ -3386,14 +3429,15 @@ function createChatEngine({
             invalidatedReason: outcome?.reason || PERMISSION_DENIAL_REASONS.REQUEST_INVALIDATED,
           };
         }
-        const what = `${card.kind === CONFIG_PROPOSAL_KINDS.SKILL ? 'The skill' : 'The tool'} "${card.name}"`;
-        if (outcome.response !== APPROVAL_RESPONSES.ALLOW_ONCE) {
+        const what = `${{ skill: 'The skill', tool: 'The tool', mcp_server: 'The MCP server' }[card.kind]} "${card.name}"`;
+        if (here) entry.configProposal = { outcome: 'declined', here: true, label: card.label };
+        if (outcome.response !== (here ? APPROVAL_RESPONSES.ALLOW_WORKSPACE : APPROVAL_RESPONSES.ALLOW_ONCE)) {
           try {
             configOverrides = await configProposals.decline(chatId, change);
           } catch {
             // Not remembered: the next proposal of it asks again — no harm.
           }
-          entry.configProposal = { outcome: 'declined' };
+          if (!here) entry.configProposal = { outcome: 'declined' };
           return {
             content: JSON.stringify({
               accepted: false,
@@ -3401,6 +3445,10 @@ function createChatEngine({
                 + 'the change and do not propose it again in this chat.',
             }),
           };
+        }
+        if (here) {
+          entry.configProposal = { outcome: 'accepted', here: true, label: card.label };
+          return goOnWithLifted({ card, change, what });
         }
         try {
           await configProposals.accept(chatId, change);
@@ -3420,6 +3468,47 @@ function createChatEngine({
             accepted: true,
             message: `${what} is ${card.enable ? 'on' : 'off'} for this chat now — new chats keep the user's `
               + `settings. ${next}`,
+          }),
+        };
+      }
+
+      /**
+       * The user switched something on for this workspace (#1684), and main
+       * has stored it: the run reads the workspace again and goes on. Whether
+       * a call may run is decided by the call, as always.
+       *
+       * @param {{ card: import('../../shared/contracts/tool-permissions').ConfigProposal,
+       *   change: import('../ports/config-proposal-port').ConfigProposal, what: string }} lifted
+       * @returns {Promise<ToolCallOutcome>}
+       */
+      async function goOnWithLifted({ card, change, what }) {
+        try {
+          await configProposals?.settleHere?.(/** @type {string} */ (chatId), change);
+        } catch {
+          // Not remembered: taken back by hand, it could be asked for once more.
+        }
+        try {
+          scopedPrefs = { ...uiPrefs, workspaceScopes: (await preferences.read()).workspaceScopes };
+        } catch {
+          // Unreadable now: the run goes on with what it had.
+        }
+        const isServer = card.kind === CONFIG_PROPOSAL_KINDS.MCP_SERVER;
+        await refreshCapabilities({ prepareTools: isServer });
+        let next = card.kind === CONFIG_PROPOSAL_KINDS.SKILL
+          ? 'Load it with load_skill when it fits the task.'
+          : 'You can call it from your next step on.';
+        if (isServer) {
+          const its = (typeof tools.listToolNames === 'function' ? tools.listToolNames() : [])
+            .some((name) => parseQualifiedMcpToolName(name)?.serverId === card.name && !disabledNames.includes(name));
+          next = its
+            ? 'Its tools are in your list from your next step on.'
+            : 'It offers no tools at the moment, probably because it could not be reached; tell the user.';
+        }
+        return {
+          content: JSON.stringify({
+            accepted: true,
+            message: `${what} is on in this workspace again — the user switched it on, also for other chats here. ${next} `
+              + 'Its calls are checked and asked for as always.',
           }),
         };
       }

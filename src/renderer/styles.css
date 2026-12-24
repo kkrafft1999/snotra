@@ -12411,6 +12411,99 @@ select.modal-input {
   color: var(--text-muted-strong);
 }
 
+/* The card about something that is off in this workspace (#1684): its symbol,
+   crossed out as on the workspace page, stands on the line under the head. */
+.off-here__head {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ds-grey-divider);
+}
+
+.off-here__symbol {
+  flex-shrink: 0;
+  margin-bottom: -4px;
+}
+
+.off-here__words {
+  min-width: 0;
+  padding-bottom: 10px;
+}
+
+.off-here__title {
+  margin: 0;
+  font-size: var(--ds-font-size-lg);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.off-here__sub {
+  margin: 0;
+  font-size: var(--ds-font-size-md);
+  color: var(--text-muted-strong);
+}
+
+.off-here__text {
+  margin: 10px 0 0;
+  font-size: var(--ds-font-size-md);
+  overflow-wrap: anywhere;
+}
+
+.off-here__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+
+/* Decided, the line and its way back share one row; opened, the rest below. */
+.chat-approval-card--off-here:has(> .off-here__undo) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* In a narrow chat the way back takes a row of its own, or the name would go. */
+.chat-approval-card--off-here:has(> .off-here__undo) > .chat-approval-card__toggle {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.chat-approval-card--off-here > .chat-approval-card__body {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.off-here__undo {
+  flex-shrink: 0;
+  min-height: 32px;
+  margin: 0 6px 0 auto;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  font: inherit;
+  font-size: var(--ds-font-size-md);
+  font-weight: 500;
+  color: var(--ds-blue);
+  cursor: pointer;
+}
+
+.off-here__undo:hover {
+  background: var(--ds-blue-soft);
+  color: var(--ds-blue-strong);
+}
+
+.off-here__undo:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-offset);
+}
+
 /* A decided card folds to one line (the decision · the question), the same
    chevron as the tool log; the line is the button that opens it again. The
    card gives its padding to the line and the body, so the whole line is the

@@ -178,6 +178,10 @@ request chat's mode in B.
 - **Nobody to answer** — the phone asked and the window is closed, say — ends
   the request with `no-answer`, as `remote-interface.md` §7.4 has it, and the
   caller is told.
+- **No card for what is off in B.** The card that lifts a block of a workspace
+  (#1684) is for the conversation its user follows; `LIFT_ASKED_BY` in
+  `chat-engine.js` names the ways in that may ask, and a workspace agent is
+  not among them.
 - The system notification for a card that is not on screen (#792) covers a
   card of a request in the background.
 

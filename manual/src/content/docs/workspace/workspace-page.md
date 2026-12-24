@@ -58,7 +58,7 @@ What `Enter` does stands on the button of the hit:
 
 1. Open the kind the row is in. The folder's memory is under *Facts*, its rules under *Rules*, the skills under *Procedures*, a tool under what it works on — *Files*, *Commands*, *Web*, *Images* or *Earlier chats*.
 2. Click ⋯ at the end of the row. The menu offers what changes it:
-   - ***Off here*** — on everywhere, but left out of this workspace. A call to it is refused here, even if the model asks or a chat card tries to switch it on.
+   - ***Off here*** — on everywhere, but left out of this workspace. A call to it is refused here. [since 1.43] Snotra can ask you for it in the chat, and only your click brings it back — see [When Snotra needs something that is off here](#when-snotra-needs-something-that-is-off-here).
    - ***On here only*** — off in the settings, switched on for this workspace alone.
    - ***As everywhere*** — back to the base kit: an item you left out comes back on, an item you added goes off again.
 3. Choose one. The row changes at once, and the keyboard stays on the ⋯ button.
@@ -72,6 +72,17 @@ Switching *Allow shell commands* or *Allow Python execution* on for a workspace 
 *Rules of this folder* switches all rules files in the folder's `.agents/rules/` at once; a single rules file is still switched under *Settings › All workspaces › Knowledge › Rules*. The `AGENTS.md` switch covers every `AGENTS.md` Snotra would send in this workspace, also yours in the home folder.
 
 Reading the chats of other workspaces is off in the base kit [since 1.41]. To let the model read them from this workspace, choose *On here only* on the row *Read chats of other workspaces*; every other workspace stays closed.
+
+### When Snotra needs something that is off here
+
+[since 1.43] When the work in a chat needs a tool, a skill or an MCP server that is off in this workspace and on everywhere else, Snotra shows a card in the chat, *The skill “docx” is off here* for example. It says what a built-in tool does and, for a tool or a server, whether it *asks first* or *goes online*. You decide:
+
+- ***Switch on here*** puts it back for this whole workspace, also for its other chats, as *As everywhere* does on this page. Snotra carries on with it right away. For shell commands and Python the system dialog asks first; if you decline there, it stays off and the card waits for your answer.
+- ***Continue without*** leaves it off, and so does `Esc`. Snotra does not ask for it again in this chat, not even after a restart.
+
+Once you have decided, the card folds to one line. After *Switch on here*, *Undo* stands beside it and switches the thing off here again.
+
+Nothing comes back without your click: not in *Auto*, not through a rule, and not because a file or a web page says so. A [sub-agent](../../chatting/delegate-tasks/) cannot ask for it. Each call is then checked and asked for as always. What is off everywhere is not on this card: that you switch on in the settings, or [for one chat](../../customising/skills/#when-the-model-suggests-switching-something-on).
 
 [since 1.42] The folders, programs and hosts you allowed for this workspace, its environment variables and the skills inside the folder have a ⋯ menu too: see the next two sections. What is set for every workspace keeps its arrow to the settings.
 

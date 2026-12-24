@@ -63,6 +63,7 @@ const { createEnvironmentPermissions } = require('./environment-permissions');
 const { createWorkspaceGrantPromotion } = require('./workspace-grant-promotion');
 const { createWorkspaceSetupList } = require('./workspace-setup-list');
 const { createWorkspaceMove } = require('./workspace-move');
+const { createWorkspaceLift } = require('./workspace-lift');
 const { createWorkspaceArrival } = require('./workspace-arrival');
 const { createWorkspaceSetUpLike } = require('./workspace-set-up-like');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
@@ -138,7 +139,8 @@ const {
  * @param {string} [deps.homeDir]
  * @param {Pick<ReturnType<typeof import('./outside-access').createOutsideAccess>, 'isKeepable'>|null} [deps.outsideAccess]
  * @param {{ files: { read: (root: string) => Promise<any> }, describeConfiguration: (root: string) => Promise<any>,
- *   setWorkspaceScope: (request: unknown) => Promise<any>, knownToolNames: () => string[],
+ *   setWorkspaceScope: (request: unknown, options?: { confirmBackOn?: boolean, stillWanted?: () => boolean }) => Promise<any>,
+ *   knownToolNames: () => string[],
  *   setWorkspaceSetting?: (request: unknown) => Promise<any>, followWorkspaceItems?: (root: string) => void,
  *   writer?: { add: (root: string, additions: any) => Promise<any> },
  *   fs: Pick<typeof import('fs/promises'), 'stat'|'realpath'>, path: typeof import('path') }|null} [deps.setupList]
@@ -1375,6 +1377,10 @@ function createToolPermissionService({
     /** @type {ApprovalAnswer|null} */
     const response = normalizeToolApprovalResponse(payload);
     if (!response) return createSettingsError(createMessage('approval.error.invalidResponse'));
+    // A card that lifts a block of the workspace (#1684): its yes changes the workspace first.
+    if (response.response === APPROVAL_RESPONSES.ALLOW_WORKSPACE && workspaceLift?.handles(sessionId, response.requestId)) {
+      return workspaceLift.answer(sessionId, response.requestId);
+    }
     if (response.response === APPROVAL_RESPONSES.ALLOW_ALWAYS) {
       const remembered = await rememberCommand(sessionId, notify, response);
       if (remembered.error) return createSettingsError(remembered.error, remembered.code);
@@ -1462,6 +1468,17 @@ function createToolPermissionService({
     homeDir,
     afterPolicyChange,
   });
+
+  // *Switch on here* on a card in the chat (#1684).
+  const workspaceLift = setupList
+    ? createWorkspaceLift({
+      approvals,
+      describeConfiguration: setupList.describeConfiguration,
+      setWorkspaceScope: setupList.setWorkspaceScope,
+      getActiveWorkspaceRoot,
+      path: setupList.path,
+    })
+    : null;
 
   // The setup list of the open folder (#1584): reviewed, and what the user ticked accepted.
   const setupLists = setupList

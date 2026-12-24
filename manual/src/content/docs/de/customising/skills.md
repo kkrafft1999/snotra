@@ -38,7 +38,7 @@ Ein Skill aus einem Ordner ist nie von selbst an: Er ist fremder Inhalt, ihn ein
 
 - ***Wie überall*** — der Haken entscheidet, in diesem Arbeitsraum wie in jedem anderen.
 - ***Nur hier*** — nicht angehakt, aber in diesem einen Arbeitsraum an.
-- ***Hier aus*** — angehakt, aber in diesem einen Arbeitsraum weggelassen. Ein Aufruf mit `/name` holt ihn dort nicht zurück.
+- ***Hier aus*** — angehakt, aber in diesem einen Arbeitsraum weggelassen. Ein Aufruf mit `/name` holt ihn dort nicht zurück. [seit 1.43] Braucht die Arbeit ihn, [fragt Snotra dich auf einer Karte](../../workspace/workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist).
 
 Weicht der offene Arbeitsraum ab, sagt der Skill das in dieser Liste unter seinem Namen — etwa *Hier aus in gartenplaner*. Die Skills eines Ordners gelten ohnehin nur dort und haben diese Wahl nicht.
 
@@ -101,6 +101,8 @@ Das Modell sieht dieselbe Liste. Scheitert etwas oder scheint eine Fähigkeit zu
 - ***Ablehnen*** lässt ihn aus. Denselben Vorschlag zeigt Snotra in diesem Chat nicht noch einmal. `Esc` lehnt ebenfalls ab.
 
 Das Modell kann auch vorschlagen, etwas für einen Chat auszuschalten – etwa wenn du es gebeten hast, nur mit deinen Dokumenten zu arbeiten. Diese Karte fragt *Ausschalten* oder *Anlassen*.
+
+[seit 1.43] Was nur in diesem Arbeitsraum aus ist, bekommt eine eigene Karte, und die schaltet es für den ganzen Arbeitsraum ein: siehe [Wenn Snotra etwas braucht, das hier aus ist](../../workspace/workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist).
 
 ### Was passiert
 

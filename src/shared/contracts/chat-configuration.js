@@ -37,14 +37,27 @@ const GET_CONFIGURATION_TOOL = 'get_configuration';
  */
 const PROPOSE_CONFIG_CHANGE_TOOL = 'propose_config_change';
 
-/** What a proposal can switch. */
-const CONFIG_PROPOSAL_KINDS = Object.freeze({ SKILL: 'skill', TOOL: 'tool' });
+/**
+ * What a proposal can switch. An MCP server only where it is off in this
+ * workspace (#1684): a chat has no switch of its own for a whole server.
+ */
+const CONFIG_PROPOSAL_KINDS = Object.freeze({ SKILL: 'skill', TOOL: 'tool', MCP_SERVER: 'mcp_server' });
 
 /** The model's reason travels to the card as its own text, cut to this. */
 const MAX_PROPOSAL_REASON_CHARS = 300;
 
 /** A chat holds at most this many names per list — a bound, not a budget. */
 const MAX_CHAT_OVERRIDE_NAMES = 64;
+
+/**
+ * Answers a chat keeps, and how long one may be: more and longer than the
+ * names, because an answer that is dropped would be asked for again (#1684).
+ */
+const MAX_CHAT_DECLINED = 500;
+const MAX_DECLINED_KEY_CHARS = 240;
+
+/** A name on a card is cut to this: a skill's and a server's are other people's words. */
+const MAX_CARD_NAME_CHARS = 60;
 
 /**
  * Descriptions are cut to this length, like in the skill suggestion: a folder
@@ -173,15 +186,34 @@ const OVERRIDE_KINDS = ['tools', 'skills'];
 
 /**
  * @param {unknown} raw
+ * @param {{ maxChars?: number, maxNames?: number }} [bounds]
  * @returns {string[]}
  */
-function cleanOverrideNames(raw) {
+function cleanOverrideNames(raw, { maxChars = 128, maxNames = MAX_CHAT_OVERRIDE_NAMES } = {}) {
   if (!Array.isArray(raw)) return [];
   /** @type {string[]} */
   const names = raw
-    .filter((name) => typeof name === 'string' && name.trim() && name.length <= 128)
+    .filter((name) => typeof name === 'string' && name.trim() && name.length <= maxChars)
     .map((name) => name.trim());
-  return [...new Set(names)].slice(0, MAX_CHAT_OVERRIDE_NAMES);
+  return [...new Set(names)].slice(0, maxNames);
+}
+
+/**
+ * The name of a skill or an MCP server as a card may show it (#1684): one
+ * line, no control, format or direction characters, which could make it read
+ * as something else, no pile of accents over the lines around it, no quotation
+ * mark that would end the ones the card puts around it, and cut to size. Only
+ * for showing — a change goes by the name itself.
+ *
+ * @param {unknown} name
+ * @returns {string}
+ */
+function cardName(name) {
+  const plain = String(name ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').replace(/(\p{M}{2})\p{M}+/gu, '$1')
+    .replace(/["\u00AB\u00BB\u201C-\u201F\u2039\u203A\u301D-\u301F\uFF02]/g, "'")
+    .replace(/\s+/g, ' ').trim();
+  const chars = [...plain];
+  return chars.length <= MAX_CARD_NAME_CHARS ? plain : `${chars.slice(0, MAX_CARD_NAME_CHARS - 1).join('').trimEnd()}…`;
 }
 
 /**
@@ -193,7 +225,8 @@ function cleanOverrideNames(raw) {
  * @typedef {Object} ChatConfigOverrides
  * @property {{ on?: string[], off?: string[] }} [tools]
  * @property {{ on?: string[], off?: string[] }} [skills]
- * @property {string[]} [declined]  `proposalKey`s of the proposals the user declined
+ * @property {string[]} [declined]  `proposalKey`s of the proposals not to be shown again: declined, or
+ *   answered with *Switch on here* (#1684) — taken back by hand, that is not asked for once more
  *
  * @param {unknown} raw  anything; only an object can pass
  * @returns {ChatConfigOverrides|null}
@@ -214,7 +247,7 @@ function normalizeChatConfigOverrides(raw) {
       out[kind] = entry;
     }
   }
-  const declined = cleanOverrideNames(raw.declined);
+  const declined = cleanOverrideNames(raw.declined, { maxChars: MAX_DECLINED_KEY_CHARS, maxNames: MAX_CHAT_DECLINED });
   if (declined.length) out.declined = declined;
   return Object.keys(out).length ? out : null;
 }
@@ -274,6 +307,23 @@ function declineConfigProposal(overrides, proposal) {
   return normalizeChatConfigOverrides({ ...current, declined: [...(current.declined || []), proposalKey(proposal)] });
 }
 
+/**
+ * The overrides after *Switch on here* (#1684). The workspace was changed, not
+ * the chat, so nothing is added; an *off for this chat* goes, or the answer
+ * would have no effect. The question counts as asked: whoever takes the answer
+ * back does not get the card again.
+ *
+ * @param {unknown} overrides
+ * @param {ConfigProposalChange} proposal
+ * @returns {ChatConfigOverrides|null}
+ */
+function settleWorkspaceProposal(overrides, proposal) {
+  const key = proposal.kind === CONFIG_PROPOSAL_KINDS.SKILL ? 'skills' : 'tools';
+  const current = normalizeChatConfigOverrides(overrides) || {};
+  const off = (current[key]?.off || []).filter((name) => name !== proposal.name);
+  return declineConfigProposal({ ...current, [key]: { ...current[key], off } }, proposal);
+}
+
 module.exports = {
   GET_CONFIGURATION_TOOL,
   PROPOSE_CONFIG_CHANGE_TOOL,
@@ -285,6 +335,9 @@ module.exports = {
   effectiveDisabledTools,
   applyConfigProposal,
   declineConfigProposal,
+  settleWorkspaceProposal,
+  cardName,
+  MAX_CARD_NAME_CHARS,
   MAX_CONFIG_DESCRIPTION_CHARS,
   CONFIG_SKILL_STATES,
   TOOL_OFFER_REASONS,

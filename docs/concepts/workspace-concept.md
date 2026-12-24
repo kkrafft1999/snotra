@@ -434,6 +434,16 @@ workspaces and adds the invariants from #1250.
 - **Off here is a block, not a hiding place.** A tool that is off in a
   workspace is refused when it runs, not only left out of the list the model
   sees. Permissions are evaluated immediately before execution.
+  **The model may ask, only the user lifts the block** (#1684, decided on
+  2026-12-23). Where the work needs a tool, a skill or an MCP server that is
+  off here and on everywhere else, the conversation with the user may ask for
+  it, and the chat shows a card: *Switch on here* or *Continue without*. The
+  click changes the workspace, for all of its chats, the way the workspace
+  page does. A sub-agent, a workspace agent (#1586) and a phone cannot lift
+  it; neither can a mode, a stored rule or a text in the folder. What is off
+  everywhere is no question for this card. The rules in detail, each with its
+  test, are in [`security-concept.md`](../security/security-concept.md),
+  *a card that lifts a block of the workspace*.
 - **A workspace switch separates cleanly.** Pending approvals expire; an
   approval from workspace A never authorises a call in workspace B. Running
   calls get a cancellation request where supported, stay bound to their

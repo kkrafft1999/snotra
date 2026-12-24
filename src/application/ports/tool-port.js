@@ -186,7 +186,8 @@
  * @property {import('../../shared/contracts/injection-flag').InjectionFlag} [injectionFlag]  the result looks like
  *   a prompt injection (#1011) — a warning for the user, read by nothing that decides
  * @property {string} [skillPath]  a skill file reached by its absolute path, in the skill's own spelling (#427)
- * @property {{ outcome?: string }} [configProposal]  how a `propose_config` call ended (#774)
+ * @property {{ outcome?: string, here?: true, label?: string }} [configProposal]  how a `propose_config` call ended
+ *   (#774); `here`: it was about this workspace, and `label` is the name its card showed (#1684)
  * @property {import('../../shared/contracts/delegated-task').DelegatedTask} [task]  a delegated task and where it stands (#264)
  * @property {string} [lead]  what the model wrote before the calls of its round, on the round's first step (#1488)
  */

@@ -104,7 +104,7 @@ Ein Server, der nicht startet, nicht erreichbar ist oder abstürzt, legt den Cha
 
 - ***Wie überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
 - ***Nur hier*** — in den Einstellungen ausgeschaltet, in diesem einen Arbeitsraum verfügbar. Ein Server, den du für ein Projekt brauchst, bleibt allen anderen fern.
-- ***Hier aus*** — überall an, in diesem einen Arbeitsraum weggelassen, mit allen seinen Tools.
+- ***Hier aus*** — überall an, in diesem einen Arbeitsraum weggelassen, mit allen seinen Tools. [seit 1.43] Braucht die Arbeit ihn, [fragt Snotra dich auf einer Karte](../../workspace/workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist).
 
 Je Arbeitsraum unterscheidet sich nur die Verfügbarkeit: Befehl, Adresse, Umgebungsvariablen und Header richtest du einmal ein, und sie bleiben überall gleich. Wechselst du in einen anderen Arbeitsraum, wird ein Server getrennt, der dort nicht verfügbar ist — es sei denn, ein Chat in einem Arbeitsraum, der ihn nutzt, läuft noch. Unter *Einstellungen › Einrichtung* sagt ein Server, den der offene Arbeitsraum dazunimmt oder weglässt, das unter seinem Namen — etwa *Hier aus in gartenplaner*.
 

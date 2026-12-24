@@ -17,7 +17,7 @@
 
 /**
  * @typedef {Object} ConfigProposal
- * @property {'skill'|'tool'} kind
+ * @property {'skill'|'tool'|'mcp_server'} kind
  * @property {string} name
  * @property {boolean} enable
  * @property {string} [reason]  the model's sentence, shown as its words
@@ -32,6 +32,9 @@
  *   checks a proposal; only `card` may reach the user
  * @property {(chatId: string, proposal: ConfigProposal) => Promise<ChatConfigOverrides|null>} accept
  * @property {(chatId: string, proposal: ConfigProposal) => Promise<ChatConfigOverrides|null>} decline
+ * @property {(chatId: string, proposal: ConfigProposal) => Promise<ChatConfigOverrides|null>} [settleHere]
+ *   the user switched it on for the workspace (#1684); the workspace itself was changed by main before the
+ *   card was answered, never through this port
  */
 
 module.exports = {};

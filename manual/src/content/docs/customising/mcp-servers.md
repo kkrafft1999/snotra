@@ -104,7 +104,7 @@ A server that does not start, cannot be reached or crashes does not break the ch
 
 - ***As everywhere*** — the switch decides, in this workspace as in every other.
 - ***Only here*** — switched off in the settings, available in that one workspace. A server you need for one project stays away from all the others.
-- ***Off here*** — on everywhere, left out of that one workspace, with all of its tools.
+- ***Off here*** — on everywhere, left out of that one workspace, with all of its tools. [since 1.43] Where the work needs it, Snotra [asks you on a card](../../workspace/workspace-page/#when-snotra-needs-something-that-is-off-here).
 
 Only availability differs per workspace: the command, the address, the environment variables and the headers are set up once and stay the same everywhere. When you switch to another workspace, a server that is not available there is disconnected, unless a chat in a workspace that uses it is still running. Under *Settings › Setup* a server the open workspace adds or leaves out says so under its name — *Off here in garden-planner*, say.
 

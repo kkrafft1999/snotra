@@ -38,7 +38,7 @@ Jedes eingeschaltete Tool schickt seine Beschreibung mit jeder Anfrage mit, ob d
 
 - ***Wie überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
 - ***Nur hier*** — hier aus, aber für diesen einen Arbeitsraum eingeschaltet.
-- ***Hier aus*** — hier an, aber in diesem einen Arbeitsraum weggelassen. Ein Aufruf wird dort abgewiesen.
+- ***Hier aus*** — hier an, aber in diesem einen Arbeitsraum weggelassen. Ein Aufruf wird dort abgewiesen. [seit 1.43] Snotra kann [dich auf einer Karte danach fragen](../../workspace/workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist); nur dein Klick schaltet es ein.
 
 Weicht der offene Arbeitsraum ab, sagt die Zeile des Tools das unter seinem Schalter — etwa *Hier aus in gartenplaner* oder *Nur hier in gartenplaner*. Der Schalter selbst zeigt weiter die Grundausstattung.
 

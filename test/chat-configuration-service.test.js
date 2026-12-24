@@ -347,10 +347,14 @@ test('each tool, MCP server and skill says where it applies in the described wor
   // A "/name" call does not bring back a skill left out here, and no card a tool.
   const invoked = await service.describe({ workspaceRoot: root, chatSkillNames: ['snotra-capabilities'] });
   assert.equal(invoked.skills.find((entry) => entry.name === 'snotra-capabilities').state, 'off');
+  // Off here and without its key: a card would promise something that does not work.
   const proposal = await service.prepareProposal({ workspaceRoot: root, proposal: { kind: 'tool', name: 'web_search', enable: true } });
-  assert.match(proposal.error, /switched off in this workspace/);
-  const skillProposal = await service.prepareProposal({ workspaceRoot: root, proposal: { kind: 'skill', name: 'snotra-capabilities', enable: true } });
-  assert.match(skillProposal.error, /switched off in this workspace/);
+  assert.match(proposal.error, /switched off in this workspace, and it would not work there: no web search key.*Settings › Setup/);
+  // A skill off here is a card about the workspace (#1684), without a word from its file.
+  const skillProposal = await service.prepareProposal({
+    workspaceRoot: root, proposal: { kind: 'skill', name: 'snotra-capabilities', enable: true, reason: 'It would help.' },
+  });
+  assert.deepEqual(skillProposal.card, { kind: 'skill', name: 'snotra-capabilities', enable: true, here: true, label: 'snotra-capabilities' });
 
   // Another folder sees the base kit.
   const elsewhere = await service.describe({ workspaceRoot: null });

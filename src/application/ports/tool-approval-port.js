@@ -38,7 +38,10 @@
  * @property {object} [commandRule]  the rule main stores on "always"; never sent to the renderer
  * @property {object} [sandbox]  `sandbox` checkpoint: what the card shows and may open (#792)
  * @property {boolean} [workspaceAllowed]  `sandbox` checkpoint: whether "for this workspace" is offered (#946)
- * @property {string} [workspaceRoot]  `sandbox` checkpoint with `workspaceAllowed`: the folder the hosts are kept open for (#946)
+ * @property {string} [workspaceRoot]  `sandbox` checkpoint with `workspaceAllowed`: the folder the hosts are kept open for
+ *   (#946); with `windowOnly` the run's folder, whose block the card may lift
+ * @property {true} [windowOnly]  the card lifts a block of the workspace (#1684): only a window answers it with yes, and
+ *   only with `allow-workspace` after main has changed the workspace
  * @property {{ path: string, name: string, script?: { interpreter: string, sha256: string } }} [workspaceProgram]
  *   `sandbox` checkpoint with `workspaceAllowed`: the program the card keeps an allowance for (#1471); without it hosts are kept
  * @property {object} [config]  `config` checkpoint: the proposal the card shows (#774)
@@ -57,6 +60,7 @@
  * @typedef {Object} ToolApprovalOutcome
  * @property {'allow-once'|'allow-session'|'allow-always'|'allow-workspace'|'deny'} [response]
  *   absent when the request was `invalidated`; `allow-workspace` only on a sandbox card that offered it (#946, #1461, #1471)
+ *   and on a `windowOnly` card, once main has lifted the block (#1684)
  * @property {boolean} [invalidated]  Anfrage verfallen (Abbruch, Fenster zu, Kontextwechsel, keine UI)
  * @property {string} [reason]  PERMISSION_DENIAL_REASONS-Wert bei invalidated
  * @property {string} [requestId]
@@ -70,8 +74,9 @@
 
 /**
  * @typedef {Object} ToolApprovalPort
- * @property {(sessionId: string|number, chatId?: string|null) => boolean} isAvailable
- *   a window can show the card — or, for a phone's turn, a phone that takes cards follows the chat (#1251)
+ * @property {(sessionId: string|number, chatId?: string|null, options?: { windowOnly?: boolean }) => boolean} isAvailable
+ *   a window can show the card — or, for a phone's turn, a phone that takes cards follows the chat (#1251);
+ *   with `windowOnly` the window alone counts (#1684)
  * @property {(params: { sessionId: string|number, request: ToolApprovalRequest, abortSignal?: AbortSignal })
  *   => Promise<ToolApprovalOutcome>} requestApproval
  * @property {(sessionId: string|number, reason?: string) => void} [invalidateSession]

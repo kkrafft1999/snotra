@@ -941,6 +941,22 @@ test('a knowledge card goes to the phone in full, and only a client that shows i
   assert.equal((await full.call('approval.respond', { requestId: 'r1', response: 'allow-once' })).result.response, 'allow-once');
 });
 
+test('a card that lifts a block of the workspace is only denied on the phone, whatever the phone can show (#1684)', async () => {
+  const desktop = fakeDesktop({ chats: turnChats() });
+  desktop.state.cards = [card('r1', 'a1', ALPHA, {
+    tool: 'propose_config_change', targets: [], preview: undefined, checkpoint: 'config', workspaceAllowed: true,
+    config: { kind: 'tool', name: 'shell_execute', enable: true, here: true, label: 'shell_execute' },
+    reasonParts: [createMessage('approval.here.elsewhere', { name: 'shell_execute' })],
+  })];
+  const { call } = await setup({ desktop, capabilities: ['approvals', 'knowledge-cards'] });
+  const [shown] = (await call('chat.open', { chatId: 'a1' })).result.pendingApprovals;
+  assert.deepEqual(shown.options, ['deny']);
+  assert.equal('config' in shown, false, 'or a front end would call it a change for this chat');
+  assert.match(shown.reason, /shell_execute.*window of Snotra on the computer|shell_execute.*Fenster von Snotra/);
+  assertError(await call('approval.respond', { requestId: 'r1', response: 'allow-once' }), 'refused');
+  assert.equal((await call('approval.respond', { requestId: 'r1', response: 'deny' })).result.response, 'deny');
+});
+
 test('a rules file changed or removed from the chat, or a file under ~/.snotra, is only denied on the phone (#1495)', async () => {
   const removal = card('r1', 'a1', ALPHA, {
     tool: 'remember', knowledge: true, targets: [],

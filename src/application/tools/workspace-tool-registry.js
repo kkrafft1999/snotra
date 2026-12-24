@@ -2600,7 +2600,8 @@ function createWorkspaceToolRegistry({
       configGroup: CONFIG_TOOL_GROUPS.READ,
       display: { key: 'tools.line.proposeConfig', target: TOOL_LINE_TARGETS.CONFIG_PROPOSAL },
       // The call itself changes nothing: it puts a card in front of the user,
-      // and only the click switches — for this chat (#774). The card is the
+      // and only the click switches — for this chat (#774), or for the
+      // workspace where the thing is off in it (#1684). The card is the
       // approval, so the class is `read` and no second card asks first.
       riskClass: TOOL_RISK_CLASSES.READ,
       requiresWorkspace: false,
@@ -2611,7 +2612,9 @@ function createWorkspaceToolRegistry({
         'Asks the user to switch a skill or tool on or off for this chat only. The user sees a card '
         + 'with what the skill or tool does and decides; you never switch anything yourself. Use it '
         + 'when a skill or tool that is off (see get_configuration) would clearly help with what the '
-        + 'user asked, or when one that is on stands in the way of it. Give the name exactly as '
+        + 'user asked, or when one that is on stands in the way of it. What get_configuration reports '
+        + 'as off in this workspace — a tool, a skill or an MCP server — you can ask for as well: the '
+        + 'card then offers to switch it on for the workspace. Give the name exactly as '
         + 'get_configuration lists it, and one sentence of reason addressed to the user. Accepted, '
         + 'the change applies from your next step on; declined, carry on without it and do not '
         + 'propose the same change again in this chat. A tool that still needs setting up (a key, a '
@@ -2620,8 +2623,8 @@ function createWorkspaceToolRegistry({
       parameters: {
         type: 'object',
         properties: {
-          kind: { type: 'string', enum: Object.values(CONFIG_PROPOSAL_KINDS), description: 'skill or tool' },
-          name: { type: 'string', description: 'The skill or tool, as get_configuration names it.' },
+          kind: { type: 'string', enum: Object.values(CONFIG_PROPOSAL_KINDS), description: 'skill or tool; mcp_server only for a server that is off in this workspace' },
+          name: { type: 'string', description: 'The skill, tool or MCP server, as get_configuration names it.' },
           enable: { type: 'boolean', description: 'true to switch it on, false to switch it off' },
           reason: {
             type: 'string',

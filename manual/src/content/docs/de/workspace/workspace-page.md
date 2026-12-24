@@ -58,7 +58,7 @@ Was `Enter` tut, steht auf dem Knopf des Treffers:
 
 1. Öffne das Fach, in dem die Zeile steht. Das Gedächtnis des Ordners steht unter *Fakten*, seine Regeln unter *Regeln*, die Skills unter *Abläufe*, ein Werkzeug bei dem, womit es arbeitet — *Dateien*, *Befehle*, *Web*, *Bilder* oder *Frühere Chats*.
 2. Klick auf ⋯ am Ende der Zeile. Das Menü bietet an, was sie ändert:
-   - ***Hier aus*** — überall an, aber in diesem Arbeitsraum weggelassen. Ein Aufruf wird hier abgewiesen, auch wenn das Modell danach fragt oder eine Chat-Karte es einschalten will.
+   - ***Hier aus*** — überall an, aber in diesem Arbeitsraum weggelassen. Ein Aufruf wird hier abgewiesen. [seit 1.43] Snotra kann dich im Chat danach fragen, und nur dein Klick holt es zurück — siehe [Wenn Snotra etwas braucht, das hier aus ist](#wenn-snotra-etwas-braucht-das-hier-aus-ist).
    - ***Nur hier an*** — in den Einstellungen aus, für diesen Arbeitsraum allein eingeschaltet.
    - ***Wie überall*** — zurück zur Grundausstattung: Was du weggelassen hast, ist wieder an, was du dazugenommen hast, wieder aus.
 3. Wähl eines aus. Die Zeile ändert sich sofort, und die Tastatur bleibt auf dem ⋯-Knopf.
@@ -72,6 +72,17 @@ Die Werkzeuge, die mit Dateien arbeiten, stehen in drei Zeilen, *Lesen & Suchen*
 *Regeln dieses Ordners* schaltet alle Regeldateien in `.agents/rules/` des Ordners auf einmal; eine einzelne Regeldatei schaltest du weiter unter *Einstellungen › Alle Arbeitsräume › Wissen › Regeln*. Der Schalter für `AGENTS.md` gilt für jede `AGENTS.md`, die Snotra in diesem Arbeitsraum mitschicken würde, auch für deine im Home-Ordner.
 
 Das Lesen der Chats anderer Arbeitsräume ist in der Grundausstattung aus [seit 1.41]. Soll das Modell sie von diesem Arbeitsraum aus lesen, wähl in der Zeile *Chats anderer Arbeitsräume lesen* den Punkt *Nur hier an*; jeder andere Arbeitsraum bleibt zu.
+
+### Wenn Snotra etwas braucht, das hier aus ist
+
+[seit 1.43] Braucht die Arbeit in einem Chat ein Werkzeug, einen Skill oder einen MCP-Server, der in diesem Arbeitsraum aus und überall sonst an ist, zeigt Snotra eine Karte im Chat, zum Beispiel *Der Skill „docx“ ist hier aus*. Sie sagt, was ein eingebautes Werkzeug tut, und bei einem Werkzeug oder Server, ob die Hinweise *fragt vorher* und *geht ins Netz* gelten. Du entscheidest:
+
+- ***Hier einschalten*** holt es für diesen ganzen Arbeitsraum zurück, auch für seine anderen Chats, so wie *Wie überall* auf dieser Seite. Snotra arbeitet sofort damit weiter. Bei Shell-Befehlen und Python fragt vorher der Dialog des Systems; lehnst du dort ab, bleibt es aus, und die Karte wartet auf deine Antwort.
+- ***Weiter ohne*** lässt es aus, `Esc` ebenso. Snotra fragt in diesem Chat nicht noch einmal danach, auch nicht nach einem Neustart.
+
+Hast du entschieden, klappt die Karte auf eine Zeile zusammen. Nach *Hier einschalten* steht daneben *Rückgängig* und schaltet es hier wieder aus.
+
+Ohne deinen Klick kommt nichts zurück: nicht in *Auto*, nicht durch eine Regel und nicht, weil eine Datei oder eine Webseite es sagt. Ein [Sub-Agent](../../chatting/delegate-tasks/) kann nicht danach fragen. Jeder Aufruf wird danach geprüft und nachgefragt wie immer. Was überall aus ist, kommt nicht auf diese Karte: Das schaltest du in den Einstellungen ein oder [für einen Chat](../../customising/skills/#wenn-das-modell-vorschlägt-etwas-einzuschalten).
 
 [seit 1.42] Die Ordner, Programme und Hosts, die du für diesen Arbeitsraum erlaubt hast, seine Umgebungsvariablen und die Skills im Ordner haben ebenfalls ein ⋯-Menü: siehe die nächsten beiden Abschnitte. Was für jeden Arbeitsraum gilt, behält seinen Pfeil zu den Einstellungen.
 

@@ -18,6 +18,11 @@
  * The one exception to "no window, no card" (#1251): a phone's turn in a chat
  * that a phone which takes cards follows. Its card is kept without a window,
  * answered on the phone, and taken over by a window that opens later.
+ *
+ * A card that lifts a block of the workspace (`windowOnly`, #1684) is out of
+ * that exception: it needs a window from start to end. A phone may refuse it,
+ * and *yes* is one answer only — the window's, once main has changed the
+ * workspace.
  */
 
 const {
@@ -195,6 +200,15 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
   }
 
   /**
+   * The same for one request: a card only a window may answer has no other place.
+   * @param {ToolApprovalRequest} request
+   * @param {string|number} origin
+   */
+  function answeredWithoutWindow(request, origin) {
+    return request?.windowOnly !== true && remoteAnswers(origin, request?.chatId);
+  }
+
+  /**
    * @param {ApprovalWindow|undefined} target
    * @param {string} channel
    * @param {object} payload
@@ -276,7 +290,7 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
           entry.sessionId = next;
           continue;
         }
-        if (remoteAnswers(entry.origin, entry.chatId)) {
+        if (answeredWithoutWindow(entry.request, entry.origin)) {
           entry.sessionId = entry.origin;
           continue;
         }
@@ -338,14 +352,14 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
       subscribers.delete(sessionId);
       releaseWindow(sessionId, PERMISSION_DENIAL_REASONS.NO_APPROVAL_UI);
     },
-    isAvailable(requestedBy, chatId) {
-      return liveWindow(answeringSession(requestedBy)) !== null || remoteAnswers(requestedBy, chatId);
+    isAvailable(requestedBy, chatId, { windowOnly = false } = {}) {
+      return liveWindow(answeringSession(requestedBy)) !== null || (!windowOnly && remoteAnswers(requestedBy, chatId));
     },
     requestApproval({ sessionId: requestedBy, request, abortSignal }) {
       const sessionId = answeringSession(requestedBy);
       const target = liveWindow(sessionId);
       // Without a window, a phone that takes cards answers it alone (#1251).
-      const remote = remoteAnswers(requestedBy, request?.chatId);
+      const remote = answeredWithoutWindow(request, requestedBy);
       if (!target && !remote) {
         return Promise.resolve({ invalidated: true, reason: PERMISSION_DENIAL_REASONS.NO_APPROVAL_UI, requestId: '' });
       }
@@ -390,6 +404,13 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
       if (!entry || requestId === undefined) return { ok: false, error: createMessage('approval.error.noPending') };
       if (entry.sessionId !== sessionId) return { ok: false, error: createMessage('approval.error.otherWindow') };
       if (!isApprovalResponse(response)) {
+        return { ok: false, error: createMessage('approval.error.invalidResponse') };
+      }
+      // A block of the workspace (#1684): no, or yes once main has lifted it.
+      // Every other yes — once, for the chat, always, or one that never went
+      // through main's change — is no answer, and nothing is made of it.
+      if (entry.request?.windowOnly === true && response !== APPROVAL_RESPONSES.DENY
+        && !(response === APPROVAL_RESPONSES.ALLOW_WORKSPACE && workspaceStored === true)) {
         return { ok: false, error: createMessage('approval.error.invalidResponse') };
       }
       // A sandbox card (#792) opens paths: only those it offered, one per
@@ -467,6 +488,7 @@ function createToolApprovalAdapter({ randomUUID, PUSH, log = console, answeredBy
       const entry = typeof requestId === 'string' ? pending.get(requestId) : undefined;
       if (!entry || typeof requestId !== 'string') return { ok: false, reason: 'not-found' };
       if (typeof response !== 'string' || !REMOTE_RESPONSES.has(response)) return { ok: false, reason: 'refused' };
+      if (entry.request?.windowOnly === true && response !== APPROVAL_RESPONSES.DENY) return { ok: false, reason: 'refused' };
       const sandbox = entry.request?.sandbox;
       const offered = isRecord(sandbox) && Array.isArray(sandbox.entries) ? sandbox.entries : null;
       if (sandboxPaths !== undefined) {

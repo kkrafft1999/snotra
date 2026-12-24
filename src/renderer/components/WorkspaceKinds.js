@@ -49,7 +49,7 @@ export function kindMarkNodes(marks) {
 }
 
 /** One symbol, drawn as it stands here: in the accent, quiet, crossed out, or pale. */
-function symbolAs(symbol, look, size) {
+export function symbolAs(symbol, look, size) {
   const holder = el('span', 'ws-thing');
   holder.dataset.look = look;
   const drawing = furnishingSymbol(symbol, { size });

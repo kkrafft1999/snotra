@@ -17,7 +17,7 @@ const { createSetupListWriter } = require('../services/workspace-setup-list-writ
  * @param {typeof import('path')} deps.path
  * @param {typeof import('crypto')} deps.crypto
  * @param {{ describe: (input: { workspaceRoot: string }) => Promise<unknown> }} deps.chatConfiguration
- * @param {{ setScope: (request: unknown) => Promise<unknown>, setSetting: (request: unknown) => Promise<unknown>,
+ * @param {{ setScope: (request: unknown, options?: { confirmBackOn?: boolean, stillWanted?: () => boolean }) => Promise<unknown>, setSetting: (request: unknown) => Promise<unknown>,
  *   workspaceChanged: (root: string|null) => void }} deps.workspaceScopes
  * @param {{ describeOffers: (options: object) => Array<{ name: string }> }} deps.toolRegistry
  * @param {{ noteOwnWrite?: (write: { workspaceRoot: string, path: string, from: string|null, to: string }) => void }|null} [deps.knowledgeFiles]
@@ -28,8 +28,11 @@ function createSetupListSources({ fs, path, crypto, chatConfiguration, workspace
     files: createSetupListFiles({ fs, path, crypto }),
     /** @param {string} root */
     describeConfiguration: (root) => chatConfiguration.describe({ workspaceRoot: root }),
-    /** @param {unknown} request */
-    setWorkspaceScope: (request) => workspaceScopes.setScope(request),
+    /**
+     * @param {unknown} request
+     * @param {{ confirmBackOn?: boolean, stillWanted?: () => boolean }} [options]  *Switch on here* in the chat (#1684)
+     */
+    setWorkspaceScope: (request, options) => workspaceScopes.setScope(request, options),
     /** @param {unknown} request */
     setWorkspaceSetting: (request) => workspaceScopes.setSetting(request),
     /** @param {string} root  whose items and settings were written past the two above (#1585) */

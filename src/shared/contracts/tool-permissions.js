@@ -9,6 +9,7 @@
 'use strict';
 
 const { isMessage } = require('./message');
+const { cardName } = require('./chat-configuration');
 const { KNOWLEDGE_HINTS } = require('./knowledge-hints');
 const { normalizeToolPresentation } = require('./tool-presentation');
 const { isRecord } = require('../runtime/is-record');
@@ -1084,8 +1085,13 @@ function isApprovalCheckpoint(value) {
  * tool, and the model's reason as its own, bounded text. Main checked the
  * name against the catalogue before; here it is only bounded.
  *
+ * With `here` the card is about the workspace (#1684): something that is off in
+ * it and on everywhere else. Such a card carries no text of the model's, of a
+ * skill's author or of a server but the names, cleaned (`cardName`): what it
+ * says comes from the app. `name` is what is switched, `label` what is read.
+ *
  * @typedef {Object} ConfigProposal
- * @property {'skill'|'tool'} kind
+ * @property {'skill'|'tool'|'mcp_server'} kind
  * @property {string} name
  * @property {boolean} enable
  * @property {string} [reason]
@@ -1096,12 +1102,16 @@ function isApprovalCheckpoint(value) {
  * @property {string} [mcpServer]
  * @property {ToolRiskClass[]} [riskClasses]
  * @property {string} [settingsMenu]
+ * @property {true} [here]
+ * @property {string} [label]
+ * @property {true} [systemAsks]  the system's own question comes before it is switched on
  *
  * @param {unknown} raw
  * @returns {ConfigProposal|null}
  */
 function sanitizeConfigProposal(raw) {
   if (!isRecord(raw)) return null;
+  if (raw.here === true) return sanitizeHereProposal(raw);
   if (raw.kind !== 'skill' && raw.kind !== 'tool') return null;
   if (typeof raw.name !== 'string' || !raw.name.trim() || typeof raw.enable !== 'boolean') return null;
   /** @param {unknown} value @param {number} max */
@@ -1126,6 +1136,33 @@ function sanitizeConfigProposal(raw) {
   }
   return out;
 }
+
+/**
+ * The card about something that is off in this workspace (#1684). Field by
+ * field, and nothing else: a reason or a description that came along is not
+ * passed on, whoever put it there.
+ *
+ * @param {Record<string, unknown>} raw
+ * @returns {ConfigProposal|null}
+ */
+function sanitizeHereProposal(raw) {
+  const kind = raw.kind === 'skill' || raw.kind === 'tool' || raw.kind === 'mcp_server' ? raw.kind : null;
+  const label = cardName(raw.label);
+  // The name goes back as it is, for *Undo*: a cut one would mean something else.
+  if (!kind || raw.enable !== true || !label || typeof raw.name !== 'string' || !raw.name.trim() || raw.name.length > 200) return null;
+  /** @type {ConfigProposal} */
+  const out = { kind, name: raw.name, enable: true, here: true, label };
+  const mcpServer = cardName(raw.mcpServer);
+  if (mcpServer) out.mcpServer = mcpServer;
+  if (kind === 'tool' && typeof raw.descriptionKey === 'string' && /^tools\.short\.[a-z0-9_]{1,64}$/.test(raw.descriptionKey)) {
+    out.descriptionKey = raw.descriptionKey;
+  }
+  const classes = normalizeRiskClasses(raw.riskClasses);
+  if (classes && classes.length) out.riskClasses = classes;
+  if (raw.systemAsks === true) out.systemAsks = true;
+  return out;
+}
+
 const SANDBOX_CARD_LIMITS = Object.freeze({
   ENTRIES: 10, OPTIONS: 8, OTHERS: 10, RAW: 20, PATH: 1024, COMMAND: 4000, OUTPUT: 4000, DOMAINS: 40, DOMAIN: 253,
 });

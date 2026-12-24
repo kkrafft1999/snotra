@@ -7,6 +7,9 @@ import {
 } from '../utils/sandbox-approval-view.js';
 import { SANDBOX_SETTINGS_EVENT } from '../chat/sandboxBlocked.js';
 import { buildConfigProposalCardView, describeConfigProposalOutcome } from '../utils/config-proposal-view.js';
+import { buildOffHereCardView, describeOffHereOutcome, undoOfOffHere } from '../utils/off-here-view.js';
+import { applyMenuItem } from '../utils/workspace-changes.js';
+import { buildOffHereCard, buildOffHereUndo, offHereName } from './OffHereCard.js';
 import contracts from '../generated/contracts.js';
 import { createToolApprovalQueue, APPROVAL_ENTRY_STATES } from '../utils/tool-approval-queue.js';
 import { APP_LOCALES, onLocaleChange, t, tMessage } from '../i18n.js';
@@ -293,7 +296,7 @@ export function initToolApprovalCards({
    * (#792), or the card before a call or for its output.
    */
   function viewOf(dto) {
-    if (dto?.checkpoint === 'config') return buildConfigProposalCardView(dto);
+    if (dto?.checkpoint === 'config') return buildOffHereCardView(dto) || buildConfigProposalCardView(dto);
     const homeDir = readHomeDir();
     if (dto?.checkpoint === 'knowledge') return buildKnowledgeChangeCardView(dto, { homeDir });
     return buildSandboxCardView(dto, { homeDir }) || buildApprovalCardView(dto, { homeDir });
@@ -661,11 +664,7 @@ export function initToolApprovalCards({
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     card.appendChild(status);
-    actions.addEventListener('click', (e) => {
-      const button = e.target.closest('button[data-response]');
-      if (!button || button.disabled) return;
-      void respond(requestId, button.dataset.response);
-    });
+    answerOnClick(actions, requestId);
     return card;
   }
 
@@ -788,7 +787,62 @@ export function initToolApprovalCards({
     return card;
   }
 
+  /** A card whose buttons are the whole answer: a click on one sends it. */
+  function answerOnClick(actions, requestId, before = () => {}) {
+    actions.addEventListener('click', (e) => {
+      const button = e.target.closest('button[data-response]');
+      if (!button || button.disabled) return;
+      before();
+      void respond(requestId, button.dataset.response);
+    });
+  }
+
+  /** The card about something that is off in this workspace (#1684). */
+  function buildWorkspaceCard(entry, view) {
+    const { requestId } = entry.dto;
+    const { actions } = buildActions(view, requestId);
+    const card = buildOffHereCard(view, (suffix) => domId(requestId, suffix), actions);
+    card.dataset.requestId = requestId;
+    card.dataset.state = 'pending';
+    card.tabIndex = -1;
+    // The folder the answer is about, for *Undo*: main takes it for the open one only.
+    answerOnClick(actions, requestId, () => { entry.root = appStore.rootPath || null; });
+    return card;
+  }
+
+  /**
+   * *Undo* (#1684) puts the block back, by the call the page and the field
+   * make. The run may go on: a call that comes after it is refused.
+   */
+  async function undoSwitchOn(entry) {
+    const { requestId } = entry.dto;
+    const undo = undoOfOffHere(entry.dto);
+    if (!undo || !entry.root || entry.undone || entry.undoing) return;
+    entry.undoing = true;
+    let answer = null;
+    try {
+      answer = await applyMenuItem(api, entry.root, undo.row, undo.item);
+    } catch (error) {
+      answer = { ok: false, error: invokeErrorDetail(error) };
+    }
+    entry.undoing = false;
+    const card = cards.get(requestId);
+    if (answer?.ok) {
+      entry.undone = true;
+      if (card) applyOutcome(card, entry);
+      return;
+    }
+    if (!card) return;
+    const failed = t('approval.here.undo.failed', { error: tMessage(answer?.error) || t('approval.error.unknown.short') });
+    entry.expanded = true;
+    syncFold(card, entry);
+    const result = card.querySelector('.chat-approval-card__result');
+    if (result) result.textContent = failed;
+    setStatus(card, failed);
+  }
+
   function buildCardBody(entry, view) {
+    if (view.kind === 'off-here') return buildWorkspaceCard(entry, view);
     if (view.kind === 'config') return buildConfigCard(entry, view);
     if (view.kind === 'sandbox') return buildSandboxCard(entry, view);
     const requestId = entry.dto.requestId;
@@ -962,7 +1016,8 @@ export function initToolApprovalCards({
         before: entry.dto.sandbox?.before === true,
         program: entry.dto.workspaceProgram?.name || '',
       }))
-      || (entry.dto?.checkpoint === 'config'
+      || (entry.dto?.config?.here === true && describeOffHereOutcome(resolved, { undone: entry.undone === true }))
+      || (entry.dto?.checkpoint === 'config' && entry.dto.config?.here !== true
         && describeConfigProposalOutcome(resolved, { enable: entry.dto.config?.enable === true }))
       || (entry.dto?.checkpoint === 'knowledge' && describeKnowledgeChangeOutcome(resolved))
       || describeApprovalOutcome(resolved);
@@ -1030,6 +1085,12 @@ export function initToolApprovalCards({
       });
       card.prepend(toggle, body);
     }
+    // *Undo* (#1684) stands beside the line, not in it: a button holds no other.
+    card.querySelector('.off-here__undo')?.remove();
+    const view = card.__approvalView;
+    if (outcome.undo && entry.root && view) toggle.after(buildOffHereUndo(view, () => {
+      undoSwitchOn(entry).catch((error) => console.warn('[approval] taking it back failed:', error));
+    }));
     toggle.replaceChildren();
     toggle.insertAdjacentHTML('afterbegin', CHEVRON_HTML);
     toggle.appendChild(el('strong', 'chat-approval-card__toggle-label', outcome.label));
@@ -1042,6 +1103,12 @@ export function initToolApprovalCards({
       // A proposal folds to its name (#774); the description stays inside.
       line.querySelector('.chat-approval-card__headline-desc')?.remove();
       toggle.appendChild(line);
+    }
+    if (view?.kind === 'off-here') {
+      const line = el('span', 'chat-approval-card__toggle-headline');
+      line.append(offHereName(view));
+      toggle.append(el('span', 'chat-approval-card__toggle-sep', '·'), line);
+      setStatus(card, t('approval.status.resolved', { label: `${outcome.label}: ${view.name}` }));
     }
     status?.classList.add('sr-only');
     syncFold(card, entry);
@@ -1090,7 +1157,10 @@ export function initToolApprovalCards({
       setButtonsEnabled(current, currentView, true);
       // A cancelled native dialog ("always", #121) is the user's own answer:
       // the card stays open and says nothing went wrong (CR-B13-06).
-      setStatus(current, isCancelledResult(result)
+      // The card about the workspace (#1684) says in main's words why nothing was switched.
+      setStatus(current, currentView.kind === 'off-here'
+        ? tMessage(result?.error) || t('approval.error.unknown.short')
+        : isCancelledResult(result)
         ? t('approval.status.waiting')
         : t('approval.error.rejected', { error: tMessage(result?.error) || t('approval.error.unknown.short') }));
       // Back to the button that was pressed, if the focus is still on the card.
@@ -1147,6 +1217,9 @@ export function initToolApprovalCards({
     if (box) {
       box.appendChild(card);
       if (chatMessagesEl) chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      // The message list is not a live region (#592); this card says itself once (#1684).
+      const announcer = view.kind === 'off-here' ? document.getElementById('chat-announcer') : null;
+      if (announcer) announcer.textContent = t('notify.approval.body', { what: headlineText(view) });
     }
     notifyIfOutOfSight(entry, view);
     notifyPendingChanged();
