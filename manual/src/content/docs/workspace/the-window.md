@@ -13,7 +13,7 @@ The Snotra window has up to four columns side by side: the file tree, the previe
 
 | Column | What it holds |
 | --- | --- |
-| **Sidebar** | The open folder's name and path, [since 1.43] the workspace's [kit](../workspace-page/#use-the-kit-in-the-sidebar) as one line you can open, and the file tree. See [Work in the file tree](../file-tree/). At its foot, two buttons: [send feedback](../../troubleshooting/send-feedback/) and the [settings](../../customising/settings/). |
+| **Sidebar** | The open folder's name and path, [since 1.43] the workspace's [kit](../workspace-page/#use-the-kit-in-the-sidebar) as one line you can open, and the file tree. See [Work in the file tree](../file-tree/). [since 1.43] At the foot of the workspace bar at the left edge stand [send feedback](../../troubleshooting/send-feedback/), usage and cost, and the [settings](../../customising/settings/); without the bar they stand at the foot of the sidebar. |
 | **Middle column** | The preview of the file you picked, or the welcome page. See [Look at a file](../preview/). |
 | **Chat** | The conversation, with the input field at the bottom. See [Write a message](../../chatting/write-a-message/). |
 | **History** | Your earlier chats. See [Continue an earlier chat](../../chatting/chat-history/). |

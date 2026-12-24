@@ -80,6 +80,10 @@ export function initWorkspaceBar({ workspaces, signs = null, getOpenRoot, persis
   const bar = document.getElementById('workspace-bar');
   const buttons = document.getElementById('workspace-bar-buttons');
   const drawer = document.getElementById('workspace-bar-drawer');
+  // Feedback, usage and settings belong to the app, not to the open folder:
+  // they stand at the foot of the bar, and in the sidebar only without one.
+  const foot = document.getElementById('sidebar-footer');
+  const footHome = foot?.parentElement ?? null;
   if (!bar || !buttons || !drawer) return { setVisible() {}, toggle: async () => {}, goTo: () => false };
 
   /** Not before the preferences are read. */
@@ -210,6 +214,26 @@ export function initWorkspaceBar({ workspaces, signs = null, getOpenRoot, persis
     for (const [key, { node }] of drawn) if (node.tagName === 'BUTTON') node.tabIndex = key === stop ? 0 : -1;
   }
 
+  /**
+   * Puts the foot where it belongs. In the bar its buttons get the bubble of
+   * the signs instead of the system's tooltip, in the words of their label.
+   */
+  function placeFoot() {
+    if (!foot || !footHome) return;
+    const inBar = !bar.hidden;
+    const held = foot.contains(document.activeElement) ? document.activeElement : null;
+    if (inBar && foot.parentElement !== bar) bar.append(foot);
+    else if (!inBar && foot.parentElement !== footHome) footHome.append(foot);
+    for (const node of foot.querySelectorAll('button')) {
+      node.querySelector('.workspace-bar__tip')?.remove();
+      if (inBar) {
+        node.removeAttribute('title');
+        node.append(tip({ name: node.getAttribute('aria-label') }));
+      } else node.title = node.getAttribute('aria-label');
+    }
+    if (held && document.activeElement !== held) held.focus({ preventScroll: true });
+  }
+
   function draw() {
     const rooms = workspaces.rooms();
     const left = openRoot;
@@ -220,6 +244,8 @@ export function initWorkspaceBar({ workspaces, signs = null, getOpenRoot, persis
       bar.hidden = hidden;
       onShown();
     }
+    // Before the signs are fitted: the foot takes its height from them.
+    placeFoot();
     if (bar.hidden) {
       closeDrawer();
       return;
@@ -326,6 +352,16 @@ export function initWorkspaceBar({ workspaces, signs = null, getOpenRoot, persis
     // A click by key has no `detail`; then the focus goes along.
     else if (key === 'more') (isDrawerOpen() ? closeDrawer : openDrawer)({ focus: event.detail === 0 });
     else enter(key.slice('room '.length));
+  });
+
+  // The foot's bubbles come and go like those of the signs.
+  const showFootTips = () => delete foot.dataset.quiet;
+  foot?.addEventListener('pointerover', showFootTips);
+  foot?.addEventListener('focusin', showFootTips);
+  foot?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || bar.hidden || foot.dataset.quiet !== undefined) return;
+    foot.dataset.quiet = '';
+    event.stopPropagation();
   });
 
   /** The bubble shows again once the pointer or the focus comes to a button. */

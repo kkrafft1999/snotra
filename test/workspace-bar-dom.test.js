@@ -231,3 +231,15 @@ test('no workspace, no bar; and the switch in the menu keeps the choice', async 
   await refused.bar.toggle();
   assert.equal(refused.nav.hidden, false);
 });
+
+test('feedback, usage and settings stand at the foot of the bar, and in the sidebar without it', async (t) => {
+  const { document } = await setup(t);
+  const foot = document.getElementById('sidebar-footer');
+  const settings = document.getElementById('btn-sidebar-settings');
+  assert.equal(foot.parentElement.id, 'workspace-bar');
+  assert.equal(settings.hasAttribute('title'), false, 'one bubble, not the system’s too');
+  assert.equal(settings.querySelector('.workspace-bar__tip b').textContent, settings.getAttribute('aria-label'));
+  const hidden = await setup(t, { visible: false });
+  assert.equal(hidden.document.getElementById('sidebar-footer').parentElement.id, 'sidebar');
+  assert.equal(hidden.document.getElementById('btn-sidebar-settings').title, 'Settings');
+});

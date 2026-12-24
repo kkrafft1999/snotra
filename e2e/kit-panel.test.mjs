@@ -115,6 +115,8 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   await poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('#modal-workspace .ws-find'))), { what: 'the field alone' });
   await page.keyboard.press('Escape');
   await page.click('#btn-toggle-sidebar');
+  // It slides in; a click placed meanwhile would land on a symbol.
+  await poll(() => page.evaluate(() => !document.getElementById('app').matches('.app--no-sidebar, .app--sidebar-animating')), { what: 'the sidebar back' });
 
   // The narrowest sidebar: nothing runs out sideways.
   await toggle();

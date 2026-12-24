@@ -9,7 +9,7 @@ Everything you set up for Snotra as a whole is in one place: the settings. They 
 
 ## Open the settings
 
-*Snotra Agent › Settings…* on macOS, *View › Settings…* on Windows and Linux, or `Cmd+,` / `Ctrl+,`. [since 1.25] Or click the gear at the bottom of the sidebar, next to the [feedback](../../troubleshooting/send-feedback/) button. The menu and the shortcut stay when you hide the sidebar.
+*Snotra Agent › Settings…* on macOS, *View › Settings…* on Windows and Linux, or `Cmd+,` / `Ctrl+,`. [since 1.25] Or click the gear at the foot of the workspace bar on the left, by the [feedback](../../troubleshooting/send-feedback/) button; without the bar it stands at the foot of the sidebar.
 
 ## The sections
 

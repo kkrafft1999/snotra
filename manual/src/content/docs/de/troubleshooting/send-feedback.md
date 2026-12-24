@@ -13,7 +13,7 @@ Eine Internetverbindung. Eine E-Mail-Adresse ist freiwillig.
 
 ## Schritte
 
-1. Klick auf die Sprechblase unten in der Seitenleiste, unter den Dateien. Oder wähl *Hilfe › Feedback senden…*.
+1. Klick auf die Sprechblase unten in der Arbeitsraum-Leiste links (ohne die Leiste unten in der Seitenleiste). Oder wähl *Hilfe › Feedback senden…*.
 2. Wähl, worum es geht: *Fehler*, *Idee* oder *Lob*.
 3. Schreib deine Nachricht, bis zu 5.000 Zeichen. Bei einem Fehler: was passiert ist und was du stattdessen erwartet hast.
 4. Wenn wir dich etwas zurückfragen dürfen, gib deine E-Mail-Adresse ein.
