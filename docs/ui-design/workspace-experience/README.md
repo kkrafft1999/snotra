@@ -276,8 +276,11 @@ In this order; each can be released by itself.
    and the header has no `⋯` any more. *Settled while building*: *Add to this workspace*
    is no longer in that menu, + and ⌘J lead to the field in the panel, and with the
    sidebar hidden the field keeps its small dialog. The height is remembered, but the app
-   starts with the files. Where the window is too low for both, there is one or the
-   other. A name comes before its state: what is missing or set stands on a second line.
+   starts with the files. A name comes before its state: what is missing or set stands on a
+   second line. **Changed after trying it** (owner, 2026-12-24, from a clickable mockup):
+   no grip and no half position — one of kit and tree has the height, the other is one
+   line, and a click on a line swaps them. The plus is gone, the closed line carries the
+   word *Kit*, and its symbols have a tooltip that comes after 0.1 s.
 
 11. [#1691](https://github.com/kkrafft1999/snotra/issues/1691) **The kinds in their
    columns, and knowledge in the preview.** **Built** after a picture with two variants;

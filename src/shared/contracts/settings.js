@@ -189,9 +189,6 @@ const CHAT_HISTORY_WIDTH_MAX = 800;
 // unreadable, beyond three times a line holds a handful of words.
 const MARKDOWN_ZOOM_MIN = 0.5;
 const MARKDOWN_ZOOM_MAX = 3;
-// The kit above the file tree (#1690), as high as the user pushed it.
-const KIT_PANEL_HEIGHT_MIN = 140;
-const KIT_PANEL_HEIGHT_MAX = 2000;
 const HISTORY_CHAR_LIMIT_MIN = 4000;
 const HISTORY_CHAR_LIMIT_MAX = 2_000_000;
 
@@ -205,12 +202,6 @@ function clampMaxToolRounds(raw) {
 function clampSidebarWidth(raw) {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return undefined;
   return Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, Math.round(raw)));
-}
-
-/** @param {unknown} raw @returns {number|undefined} */
-function clampKitPanelHeight(raw) {
-  if (typeof raw !== 'number' || !Number.isFinite(raw)) return undefined;
-  return Math.min(KIT_PANEL_HEIGHT_MAX, Math.max(KIT_PANEL_HEIGHT_MIN, Math.round(raw)));
 }
 
 /** @param {unknown} raw @returns {number|undefined} */
@@ -907,7 +898,6 @@ function normalizeUiPrefs(raw) {
     maxToolRounds = Math.round(data.maxToolRounds);
   }
   const sidebarWidth = clampSidebarWidth(data.sidebarWidth);
-  const kitPanelHeight = clampKitPanelHeight(data.kitPanelHeight);
   const chatPanelWidth = clampChatPanelWidth(data.chatPanelWidth);
   const chatHistoryWidth = clampChatHistoryWidth(data.chatHistoryWidth);
   const historyCharLimit = clampHistoryCharLimit(data.historyCharLimit);
@@ -991,8 +981,6 @@ function normalizeUiPrefs(raw) {
     sidebarVisible: data.sidebarVisible !== false,
     // The bar of workspace signs (#1689): shown unless switched off.
     workspaceBarVisible: data.workspaceBarVisible !== false,
-    // Whether the kit had the whole height of the sidebar when it was last open (#1690).
-    kitPanelFull: data.kitPanelFull === true,
     // Verlaufsspalte (Epic #223, Phase B): voreingestellt zu — der Verlauf war
     // vorher ein Ausklapper und soll niemanden ungefragt eine Spalte kosten.
     // Deshalb `=== true` statt `!== false`.
@@ -1027,7 +1015,6 @@ function normalizeUiPrefs(raw) {
     ...(workspaceScopes ? { workspaceScopes } : {}),
     ...(typeof maxToolRounds === 'number' ? { maxToolRounds } : {}),
     ...(typeof sidebarWidth === 'number' ? { sidebarWidth } : {}),
-    ...(typeof kitPanelHeight === 'number' ? { kitPanelHeight } : {}),
     ...(typeof chatPanelWidth === 'number' ? { chatPanelWidth } : {}),
     ...(typeof chatHistoryWidth === 'number' ? { chatHistoryWidth } : {}),
     ...(typeof historyCharLimit === 'number' ? { historyCharLimit } : {}),
@@ -1077,9 +1064,6 @@ function normalizeUiPrefsPatch(raw) {
   if (typeof patch.workspaceBarVisible === 'boolean') {
     out.workspaceBarVisible = patch.workspaceBarVisible;
   }
-  if (typeof patch.kitPanelFull === 'boolean') {
-    out.kitPanelFull = patch.kitPanelFull;
-  }
   if (typeof patch.chatHistoryVisible === 'boolean') {
     out.chatHistoryVisible = patch.chatHistoryVisible;
   }
@@ -1108,10 +1092,6 @@ function normalizeUiPrefsPatch(raw) {
   const sidebarWidth = clampSidebarWidth(patch.sidebarWidth);
   if (typeof sidebarWidth === 'number') {
     out.sidebarWidth = sidebarWidth;
-  }
-  const kitPanelHeight = clampKitPanelHeight(patch.kitPanelHeight);
-  if (typeof kitPanelHeight === 'number') {
-    out.kitPanelHeight = kitPanelHeight;
   }
   const chatPanelWidth = clampChatPanelWidth(patch.chatPanelWidth);
   if (typeof chatPanelWidth === 'number') {
@@ -1583,7 +1563,6 @@ module.exports = {
   MAX_TOOL_ROUNDS_MIN,
   MAX_TOOL_ROUNDS_MAX,
   SIDEBAR_WIDTH_MIN,
-  KIT_PANEL_HEIGHT_MIN,
   SIDEBAR_WIDTH_MAX,
   CHAT_PANEL_WIDTH_MIN,
   CHAT_PANEL_WIDTH_MAX,

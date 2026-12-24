@@ -7,7 +7,7 @@ sidebar:
 
 Der Dateibaum links zeigt den geöffneten Ordner so, wie er auf der Platte liegt. Er folgt Änderungen, während sie passieren — eine Datei, die Snotra oder ein anderes Programm schreibt, erscheint sofort.
 
-[seit 1.43] In der Zeile *Dateibaum* darüber steht, was du mit den Dateien tust: Ihr `⋯`-Menü filtert sie, legt eine Datei oder einen Ordner an und blendet versteckte Dateien ein. Über dieser Zeile steht die [Ausstattung des Arbeitsraums](../workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen), die du über den Baum aufziehen kannst.
+[seit 1.43] In der Zeile *Dateibaum* darüber steht, was du mit den Dateien tust: Ihr `⋯`-Menü filtert sie, legt eine Datei oder einen Ordner an und blendet versteckte Dateien ein. Über dieser Zeile steht die [Ausstattung des Arbeitsraums](../workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen), die du anstelle des Baums öffnen kannst.
 
 ## Was du brauchst
 
@@ -66,6 +66,6 @@ Während Snotra in einem Chat arbeitet, markiert der Baum am rechten Rand der Ze
 
 ## Wenn es nicht klappt
 
-- **Nur die Zeile *Dateibaum* ist da, ohne Dateien.** Die Ausstattung hat die ganze Seitenleiste. Klick auf den Pfeil in dieser Zeile. [seit 1.43]
+- **Nur die Zeile *Dateibaum* ist da, ohne Dateien.** Die Ausstattung ist offen. Klick auf diese Zeile. [seit 1.43]
 - **Ein Ordner endet mit einer Zeile, wie viele Einträge nicht gezeigt werden.** Der Baum listet höchstens 2.000 Einträge pro Ordner. Die übrigen erreichst du über den Filter.
 - **Eine Datei öffnet sich nicht in ihrer App.** Auf deinem System ist keine App für diesen Typ eingerichtet; die Meldung sagt das.

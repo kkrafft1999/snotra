@@ -31,7 +31,7 @@ Jede Spalte hat ihren eigenen Schalter in der Titelleiste, und [seit 1.25] zeigt
 
 `Cmd+B` / `Strg+B` oder *Ansicht › Seitenleiste ein-/ausblenden* blenden die Seitenleiste ebenfalls ein und aus. Eine Spalte kommt von selbst zurück, wenn du sie brauchst: Ein Klick auf eine Datei im Baum öffnet die mittlere Spalte, ein Klick auf einen Chat im Verlauf öffnet den Chat.
 
-Die Breite einer Spalte änderst du, indem du die Linie zwischen zwei Spalten ziehst. Mit der Tastatur fokussierst du die Linie und nimmst `←` und `→`, mit `Shift` für größere Schritte, und `Pos1` / `Ende` für ihre Endstellungen. [seit 1.43] Der Griff zwischen Ausstattung und Dateibaum geht genauso, mit `↑` und `↓`.
+Die Breite einer Spalte änderst du, indem du die Linie zwischen zwei Spalten ziehst. Mit der Tastatur fokussierst du die Linie und nimmst `←` und `→`, mit `Shift` für größere Schritte, und `Pos1` / `Ende` für ihre Endstellungen.
 
 ## Was die mittlere Spalte zeigt, wenn du einen Ordner öffnest
 

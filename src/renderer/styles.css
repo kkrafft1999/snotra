@@ -1050,37 +1050,48 @@ body {
 }
 
 /* ── The kit above the file tree (#1690) ──
- * `KitPanel.js`: closed a strip of symbols, open the kinds of the workspace
- * page as a plain list on the page's own surface, the tree below it on the
- * sidebar's ground. `data-kit` on the sidebar is the position. */
+ * `KitPanel.js`: closed one line with the symbols, open the kinds of the
+ * workspace page as a plain list on the page's own surface and of the tree one
+ * line. `data-kit` on the sidebar says which of the two has the height. */
 #kit-panel {
   display: flex;
-  flex: none;
+  flex: 0 0 41px;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
   background: var(--ds-surface);
+  transition: flex-grow var(--ds-motion-fast) ease;
 }
 
 #kit-panel[hidden],
 #kit-panel [hidden],
-#kit-divider[hidden],
 #files-head[hidden],
 #files-head [hidden] {
   display: none;
 }
 
-#sidebar[data-kit='full'] #kit-panel {
+#sidebar[data-kit='open'] #kit-panel {
+  flex-grow: 1;
+}
+
+#sidebar #tree-container {
   flex: 1 1 0;
+  min-height: 0;
+  /* Seen at once when it comes back, so that it can take the keyboard; only
+     leaving, it stays until it is out of the way. */
+  transition: flex-grow var(--ds-motion-fast) ease;
 }
 
 /* Out of sight, but laid out: the tree keeps where it was scrolled to. */
-#sidebar[data-kit='full'] :is(#tree-container, #tree-filter, #tree-filter-results, #tree-filter-status) {
-  flex: none;
+#sidebar[data-kit='open'] :is(#tree-container, #tree-filter, #tree-filter-results, #tree-filter-status) {
+  flex: 0 0 0;
   height: 0;
   min-height: 0;
   padding-block: 0;
   overflow: hidden;
   visibility: hidden;
+  transition: flex-grow var(--ds-motion-fast) ease, visibility var(--ds-motion-fast);
 }
 
 #kit-head,
@@ -1110,16 +1121,18 @@ body {
   white-space: nowrap;
 }
 
-/* The symbols say what the strip is; its name is for who does not see them. */
-#sidebar[data-kit='closed'] #kit-panel:not(.kit-panel--same) #kit-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
+#kit-title {
+  flex: none;
 }
 
-.kit-panel--same #kit-title {
-  flex: none;
+/* Above the button that covers the line, and letting the click through to it. */
+#kit-title,
+#kit-same,
+#files-title,
+#kit-strip {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
 }
 
 #kit-same {
@@ -1137,63 +1150,94 @@ body {
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
-  /* The first symbol, not its button, stands on the edge of the names. */
-  margin-left: -3px;
+  margin-left: 8px;
+  /* Clear of the arrow at the end of the line. */
+  padding-right: 28px;
   overflow: hidden;
 }
 
+/* As many as the line can carry (`STRIP_THING_PX`), so a little under 32 wide. */
 .kit-strip__thing,
-.kit-strip__more,
-.kit-btn,
-#btn-show-tree {
+.kit-strip__more {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
+  width: 30px;
   height: var(--ds-touch-min);
   padding: 0;
   border: none;
+  border-radius: var(--ds-radius-md);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
   cursor: pointer;
+  pointer-events: auto;
   transition: background var(--ds-motion-fast), color var(--ds-motion-fast);
 }
 
-/* As many as a strip can carry (`STRIP_THING_PX`), so a little under 32 wide. */
-.kit-strip__thing,
-.kit-strip__more {
-  width: 30px;
-  border-radius: var(--ds-radius-md);
-}
-
-.kit-btn {
-  width: var(--ds-touch-min);
-  border-radius: 50%;
-}
-
 .kit-strip__thing:hover,
-.kit-strip__more:hover,
-.kit-btn:hover {
+.kit-strip__more:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
 
-.kit-btn:active {
-  box-shadow: var(--ds-icon-btn-active-shadow);
+/* The whole line opens and closes, the arrow at its end says which. */
+#btn-kit-toggle,
+#btn-show-tree {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 16px 0 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--ds-motion-fast), color var(--ds-motion-fast);
 }
 
-:is(.kit-strip__thing, .kit-strip__more, .kit-btn, #btn-show-tree):focus-visible {
+#btn-kit-toggle:hover,
+#btn-show-tree:hover {
+  background: var(--ds-blue-soft);
+  color: var(--text-primary);
+}
+
+:is(.kit-strip__thing, .kit-strip__more, #btn-kit-toggle, #btn-show-tree):focus-visible {
   outline: var(--ds-focus-ring);
   outline-offset: -2px;
 }
 
-.kit-btn:focus-visible {
-  border-radius: 50%;
+#btn-kit-toggle svg {
+  transition: transform var(--ds-motion-fast);
 }
 
-.kit-btn[aria-expanded='true'] svg {
+#btn-kit-toggle[aria-expanded='true'] svg {
   transform: rotate(180deg);
+}
+
+/* The quick tooltip of the symbols (`hover-tip.js`), on the body. */
+.hover-tip {
+  position: fixed;
+  z-index: 1200;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: var(--ds-radius-md);
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  font-size: var(--ds-font-size-sm);
+  line-height: 1.4;
+  box-shadow: var(--ds-icon-btn-active-shadow);
+}
+
+.hover-tip[hidden] {
+  display: none;
+}
+
+.hover-tip strong {
+  display: block;
+  font-weight: var(--ds-font-weight-bold);
 }
 
 /* What stands in the kit as everywhere: there, and nothing to look at first. */
@@ -1251,25 +1295,12 @@ body {
 }
 
 /* With the tree out of sight the line is the way back to it, all of it. */
-#sidebar[data-kit='full'] #files-head {
+#sidebar[data-kit='open'] #files-head {
   background: var(--ds-surface);
 }
 
-#sidebar[data-kit='full'] #files-head > .icon-btn-row {
+#sidebar[data-kit='open'] #files-head > .icon-btn-row {
   display: none;
-}
-
-#btn-show-tree {
-  position: absolute;
-  inset: 0;
-  justify-content: flex-end;
-  height: auto;
-  padding-right: 16px;
-}
-
-#btn-show-tree:hover {
-  background: var(--ds-blue-soft);
-  color: var(--text-primary);
 }
 
 /* ── The workspace page in the sidebar (#1690) ── */

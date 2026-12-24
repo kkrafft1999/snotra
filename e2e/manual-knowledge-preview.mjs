@@ -51,8 +51,6 @@ try {
   await poll(() => page.evaluate(() => document.querySelectorAll('.kit-strip__thing').length > 0), { what: 'the strip' });
   await click('#btn-kit-toggle');
   await poll(() => page.evaluate(() => document.querySelectorAll('.kit-kind').length === 11), { what: 'the kinds' });
-  await page.evaluate(() => document.querySelector('#kit-divider').focus());
-  await page.keyboard.press('End');
   await kind('memory');
   await click('[data-row="memory:workspace"] .ws-row__file');
   await both('memory');

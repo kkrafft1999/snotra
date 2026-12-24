@@ -268,16 +268,6 @@ test('the workspace bar is shown unless switched off (#1689)', () => {
   assert.equal(normalizeUiPrefsPatch({ workspaceBarVisible: false }).workspaceBarVisible, false);
 });
 
-test('the kit above the file tree keeps its height in range and whether it had all of it (#1690)', () => {
-  const { normalizeUiPrefs, normalizeUiPrefsPatch } = require('../src/shared/contracts/settings');
-  assert.equal('kitPanelHeight' in normalizeUiPrefs({}), false);
-  assert.equal(normalizeUiPrefs({}).kitPanelFull, false);
-  assert.equal(normalizeUiPrefs({ kitPanelHeight: 312.4, kitPanelFull: true }).kitPanelHeight, 312);
-  assert.equal(normalizeUiPrefs({ kitPanelFull: 'yes' }).kitPanelFull, false);
-  assert.deepEqual(normalizeUiPrefsPatch({ kitPanelHeight: 3, kitPanelFull: true }), { kitPanelHeight: 140, kitPanelFull: true });
-  assert.deepEqual(normalizeUiPrefsPatch({ kitPanelHeight: 'high', kitPanelFull: 1 }), {});
-});
-
 test('normalizeUiPrefs keeps hidden files off unless switched on (#436)', () => {
   const { normalizeUiPrefs, normalizeUiPrefsPatch } = require('../src/shared/contracts/settings');
 

@@ -2377,10 +2377,10 @@ kinds are a list that unfolds in place. Rows, menus, the search and every reques
 main are the page's, so a choice made here takes the same way, with the same system
 questions. Closed, nothing is mounted; the strip then needs only what the open folder
 has of its own, which `workspaces:openKit` answers for the active folder — the request
-carries no path. The panel is `closed`, `half` or `full` (`#sidebar[data-kit]`); what a
-height becomes in a given room, by pointer and by key, is worked out without the DOM
-in `renderer/utils/kit-panel-view.js`. `kitPanelHeight` and `kitPanelFull` in the UI
-preferences bring back how it was left, but every start begins with it closed. The
+carries no path. The panel is closed or open (`#sidebar[data-kit]`): one of kit and tree
+has the height, the other is one line, and nothing of it is remembered. How many symbols
+fit the closed line is worked out without the DOM in `renderer/utils/kit-panel-view.js`;
+their quick tooltip is `renderer/utils/hover-tip.js`. The
 menu of a row is a popover there, because the sidebar clips what leaves it.
 
 **Knowledge files in the preview (#1691).** The name of a memory, a rule, an

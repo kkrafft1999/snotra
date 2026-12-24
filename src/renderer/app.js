@@ -714,7 +714,6 @@ const kitPanel = initKitPanel({
   api,
   page: workspacePage,
   getRoot: () => appStore.rootPath || null,
-  persist: (prefs) => api.setUIPrefs(prefs),
 });
 function refreshKitPanel() {
   kitPanel.refresh().catch((err) => console.warn('[kit panel] could not follow:', err?.message ?? err));
@@ -938,7 +937,7 @@ api.onToggleHiddenFiles?.(() => {
 
 // Menu "View > Filter Files…" or Cmd/Ctrl+P (#350) — the same as the
 // entry in the `⋯` menu of the files' line, from anywhere. A closed sidebar
-// opens first, and a kit over the whole height makes room: the filter lives there.
+// opens first, and an open kit makes room: the filter lives there.
 api.onFilterFiles?.(() => {
   if (!appStore.rootPath) return;
   if (appRoot.classList.contains('app--no-sidebar')) void toggleSidebar();
@@ -1028,7 +1027,6 @@ const startup = trackChatSwitch((async () => {
     // nicht erst ins Bild fahren.
     setSidebarVisible(uiPrefs.sidebarVisible !== false, { animate: false });
     workspaceBar.setVisible(uiPrefs.workspaceBarVisible !== false);
-    kitPanel.restore(uiPrefs);
     // Der gemerkte Zustand ist kein neuer Wunsch — deshalb nicht zurueck-
     // schreiben. Gefuellt wird die Liste hier noch nicht: Welcher Ordner aktiv
     // ist, entscheidet sich erst weiter unten, und vorher liefert der Verlauf

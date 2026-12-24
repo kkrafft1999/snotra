@@ -1,5 +1,5 @@
-// Looks at the kit above the file tree (#1690) in the real app: closed, half,
-// full, with a kind open, a menu, the field; dark, narrow, low, nothing of its
+// Looks at the kit above the file tree (#1690) in the real app: closed, open,
+// its tooltip, with a kind open, a menu, the field; dark, narrow, low, nothing of its
 // own and very much. No test — the pictures are for eyes.
 //
 //   node e2e/manual-kit-panel.mjs [out dir] [en|de]
@@ -44,7 +44,6 @@ const resize = async (width, height) => {
 };
 const theme = (name) => page.evaluate((value) => { document.documentElement.dataset.theme = value; }, name);
 const click = async (selector) => { await page.evaluate((s) => document.querySelector(s).click(), selector); await rest(); };
-const key = async (selector, ...keys) => { await page.evaluate((s) => document.querySelector(s).focus(), selector); for (const k of keys) await page.keyboard.press(k); await rest(500); };
 const type = async (text) => {
   await page.evaluate((value) => {
     const input = document.querySelector('#kit-panel .ws-find__input');
@@ -64,17 +63,17 @@ try {
   await click('#btn-tree-actions');
   await shoot('files-menu');
   await click('#btn-tree-actions');
+  await page.hover('#kit-strip [data-kind="memory"]');
+  await rest();
+  await both('tooltip');
+  await page.mouse.move(900, 400);
   await click('#btn-kit-toggle');
   await poll(() => page.evaluate(() => document.querySelectorAll('.kit-kind').length === 11), { what: 'the kinds' });
-  await both('half');
-  await click('#btn-tree-actions');
-  await shoot('half-files-menu');
-  await click('#btn-tree-actions');
-  await key('#kit-divider', 'End');
+  await both('open');
   await click('.kit-kind[data-kind="skill"] .kit-kind__open');
-  await both('full');
+  await both('open-kind');
   await click('.kit-kind[data-kind="skill"] .ws-row__menu-btn');
-  await both('full-menu');
+  await both('open-menu');
   await page.keyboard.press('Escape');
   for (const kind of ['memory', 'rules', 'agents', 'files', 'shell', 'web', 'mcp', 'image', 'chats', 'settings']) {
     await click(`.kit-kind[data-kind="${kind}"] .kit-kind__open`);

@@ -144,20 +144,16 @@
         <!-- After entering a new workspace, the way back to its selection for a
              while (#1683), filled by WorkspaceWayBack.js. -->
         <div id="way-back-sidebar"></div>
-        <!-- The kit above the file tree (#1690): closed a strip with what only
-             this workspace has, open the workspace page in its plain form.
-             KitPanel.js fills it; the grip below pushes the tree down. -->
+        <!-- The kit above the file tree (#1690): closed one line with what only
+             this workspace has, open the workspace page in its plain form and
+             of the tree one line. KitPanel.js fills it. -->
         <section id="kit-panel" aria-labelledby="kit-title" hidden>
           <div id="kit-head">
             <h2 id="kit-title" data-i18n="workspacePage.title">Kit</h2>
             <span id="kit-same" data-i18n="kitPanel.same" hidden>as everywhere</span>
             <div id="kit-strip" role="group" aria-label="What only this workspace has" data-i18n-attr="aria-label:kitPanel.strip" hidden></div>
-            <button id="btn-kit-add" class="kit-btn" type="button" title="Add to this workspace" aria-label="Add to this workspace" data-i18n-attr="title:workspaceSearch.entry;aria-label:workspaceSearch.entry">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 5v14M5 12h14"/>
-              </svg>
-            </button>
-            <button id="btn-kit-toggle" class="kit-btn" type="button" aria-expanded="false" aria-controls="kit-panel-body">
+            <!-- Covers the whole line. -->
+            <button id="btn-kit-toggle" type="button" aria-expanded="false" aria-controls="kit-panel-body">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m6 9 6 6 6-6"/>
               </svg>
@@ -165,7 +161,6 @@
           </div>
           <div id="kit-panel-body" role="region" hidden></div>
         </section>
-        <div id="kit-divider" role="separator" aria-orientation="horizontal" aria-controls="kit-panel" aria-label="Height of the kit" tabindex="0" data-i18n-attr="aria-label:kitPanel.divider" hidden></div>
         <!-- The files' own line (#1690): what is done with them is here, no
              longer beside the workspace's name. -->
         <div id="files-head" hidden>
@@ -229,8 +224,8 @@
               </div>
             </div>
           </div>
-          <!-- Only while the kit has the whole height: the line brings the files back. -->
-          <button id="btn-show-tree" type="button" title="Show the file tree" aria-label="Show the file tree" data-i18n-attr="title:kitPanel.showTree;aria-label:kitPanel.showTree" hidden>
+          <!-- Only while the kit is open: the line brings the files back. -->
+          <button id="btn-show-tree" type="button" aria-label="Show the file tree" data-i18n-attr="aria-label:kitPanel.showTree" hidden>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m6 15 6-6 6 6"/>
             </svg>

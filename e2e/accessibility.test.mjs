@@ -280,8 +280,7 @@ test('the workspace and every settings section pass axe, light and dark; System 
   const KIT = { context: '#kit-panel' };
   await checkScreen(page, 'kit in the sidebar › closed', findings, KIT);
   await checkScreen(page, 'kit in the sidebar › line of the files', findings, { context: '#files-head' });
-  await page.focus('#kit-divider');
-  await page.keyboard.press('End');
+  await page.evaluate(() => document.getElementById('btn-kit-toggle').click());
   await poll(() => page.evaluate(() => document.querySelectorAll('#kit-panel .kit-kind').length > 0), { what: 'the kinds in the sidebar' });
   await checkScreen(page, 'kit in the sidebar', findings, KIT);
   await checkScreen(page, 'kit in the sidebar › files put away', findings, { context: '#files-head' });
@@ -304,8 +303,7 @@ test('the workspace and every settings section pass axe, light and dark; System 
   await checkScreen(page, 'memory in the preview › entries', findings, MEMORY);
   await page.fill('#kit-panel .ws-find__input', 'internet');
   await checkScreen(page, 'kit in the sidebar › hits', findings, KIT);
-  await page.focus('#kit-divider');
-  await page.keyboard.press('Home');
+  await page.evaluate(() => document.getElementById('btn-kit-toggle').click());
   // Alone in its small dialog, as Cmd/Ctrl+J opens it where the sidebar is hidden.
   await page.click('#btn-toggle-sidebar');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
