@@ -16,13 +16,16 @@
  *
  * What to do with a chosen room — opening folders, finding a missing one —
  * is the file tree's business and comes in as functions.
+ *
+ * The bar at the left edge (#1689, `WorkspaceBar.js`) is this list folded up:
+ * it reads the rooms here and enters them here, so there is one way to switch.
  */
 
 import { getLocale, onLocaleChange, t, tPlural } from '../i18n.js';
 import { basenameOf, parentDirOf } from '../utils/nativePath.js';
 import { tildePath } from '../utils/program-allowance-view.js';
 import { groupRooms, matchRoom, ownItemWords, roomKit, roomLine, roomStateText, roomTime } from '../utils/workspace-list-view.js';
-import { SIGN_LOOKS, furnishingSymbol, workspaceSign } from './WorkspaceSign.js';
+import { SIGN_LOOKS, furnishingSymbol, roomSign } from './WorkspaceSign.js';
 import { workspaceStateBadge } from './WorkspacePage.js';
 import contracts from '../generated/contracts.js';
 
@@ -57,9 +60,6 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [tabindex]:not
 
 const ENTER_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>';
 const CROSS_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>';
-// Snotra is at work there: a line runs around the sign. It waits: a bubble.
-const WORKING_RING = '<svg class="room-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="room-ring__track" cx="50" cy="50" r="48"/><circle class="room-ring__run" cx="50" cy="50" r="48" pathLength="100"/></svg>';
-const WAITING_BUBBLE = '<svg class="room-bubble" viewBox="0 0 24 24" aria-hidden="true"><path class="room-bubble__shape" d="M12 2a9.5 9.5 0 1 1-4.6 17.8L3 21.5l1.6-4.6A9.5 9.5 0 0 1 12 2z"/><path class="room-bubble__mark" d="M9.6 9.2a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.7M12 16.2v.1"/></svg>';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -96,7 +96,10 @@ export function initWorkspaceList({
   const preview = document.getElementById('rooms-preview');
   const announcer = document.getElementById('rooms-status');
   if (!modal || !dialog || !search || !list || !empty || !preview) {
-    return { open() {}, close() {}, isOpen: () => false, refresh: async () => {} };
+    return {
+      open() {}, close() {}, isOpen: () => false, refresh: async () => {},
+      rooms: () => [], sharedNames: () => new Set(), subscribe: () => () => {}, enter() {}, pickNew() {}, folderChanged() {},
+    };
   }
 
   let rooms = [];
@@ -110,11 +113,17 @@ export function initWorkspaceList({
   let detailsTicket = 0;
   /** What the rows on screen were drawn from; the same again needs no new ones. */
   let drawnFrom = '';
+  /** The chats with a run whose start has been noticed. */
+  const atWork = new Set();
   let refreshTimer = null;
   let hoverTimer = null;
   /** Where the pointer set out, and when it last moved. */
   let way = null;
   let loaded = false;
+  /** Who shows the rooms beside the list: the bar. */
+  const watchers = new Set();
+  /** Where the focus goes when the list closes. */
+  let returnTo = opener;
 
   const isOpen = () => !modal.classList.contains('hidden');
   const options = () => [...list.querySelectorAll('[role="option"]')];
@@ -122,6 +131,12 @@ export function initWorkspaceList({
   const roomOf = (root) => rooms.find((room) => room.root === root) || null;
   const pathOf = (root) => tildePath(root, getHomeDir());
   const canFind = (room) => room.missing && typeof findFolder === 'function';
+
+  /** The rooms, or the folder that is open, changed. */
+  function changed() {
+    if (isOpen()) draw();
+    for (const watcher of [...watchers]) watcher();
+  }
 
   // ── Reading ───────────────────────────────────────────────────────────────
 
@@ -142,7 +157,7 @@ export function initWorkspaceList({
     if (mine === readTicket) {
       loaded = true;
       if (answer) rooms = answer.rooms;
-      if (isOpen()) draw();
+      changed();
     }
     if (details) await readDetails();
   }
@@ -177,29 +192,19 @@ export function initWorkspaceList({
     own = new Map(Object.entries(ownItems).map(([root, items]) => [root, items.map((item) => ownItemWords(item, tPlural))]));
   }
 
-  /** Something happened to a chat: the open list follows, once for a burst. */
+  /** Something happened to a chat: list and bar follow, once for a burst. */
   function follow() {
-    if (!isOpen() || refreshTimer !== null) return;
+    const seen = () => isOpen() || watchers.size > 0;
+    if (!seen() || refreshTimer !== null) return;
     refreshTimer = setTimeout(() => {
       refreshTimer = null;
-      if (isOpen()) refresh({ details: false }).catch((err) => console.warn('[workspace list] could not follow:', err?.message ?? err));
+      if (seen()) refresh({ details: false }).catch((err) => console.warn('[workspace list] could not follow:', err?.message ?? err));
     }, REFRESH_MS);
   }
 
   // ── The rows ──────────────────────────────────────────────────────────────
 
-  function signOf(room, size, look) {
-    const holder = el('span', 'room-sign');
-    holder.setAttribute('aria-hidden', 'true');
-    holder.append(workspaceSign(signs?.signOf(room.root), { size, look: room.missing ? SIGN_LOOKS.MISSING : look }));
-    if (room.state === WORKSPACE_ROOM_STATES.WORKING) {
-      holder.classList.add('room-sign--working');
-      holder.insertAdjacentHTML('beforeend', WORKING_RING);
-    } else if (room.state === WORKSPACE_ROOM_STATES.WAITING) {
-      holder.insertAdjacentHTML('beforeend', WAITING_BUBBLE);
-    }
-    return holder;
-  }
+  const signOf = (room, size, look) => roomSign(room, { signs, size, look });
 
   /** The state in words: at work, waiting, gone, something missing, or on screen. */
   function stateOf(room) {
@@ -550,8 +555,10 @@ export function initWorkspaceList({
 
   // ── Opening and closing ───────────────────────────────────────────────────
 
-  function open() {
+  /** @param {{ from?: HTMLElement|null }} [options]  the button that opened it, when it is another one */
+  function open({ from = null } = {}) {
     if (isOpen()) return;
+    returnTo = from || opener;
     search.value = '';
     announcer.textContent = '';
     activeRoot = getOpenRoot();
@@ -568,21 +575,21 @@ export function initWorkspaceList({
   function close({ returnFocus = true } = {}) {
     if (!isOpen()) return;
     clearTimeout(hoverTimer);
-    clearTimeout(refreshTimer);
-    refreshTimer = null;
     modal.classList.add('hidden');
     modal.setAttribute('aria-hidden', 'true');
     opener?.setAttribute('aria-expanded', 'false');
-    if (returnFocus) opener?.focus({ preventScroll: true });
+    if (returnFocus) returnTo?.focus({ preventScroll: true });
   }
 
   opener?.addEventListener('click', () => open());
   document.getElementById('modal-workspaces-backdrop')?.addEventListener('click', () => close());
   document.getElementById('rooms-close')?.addEventListener('click', () => close());
-  document.getElementById('rooms-open-folder')?.addEventListener('click', () => {
+  /** *New workspace…*, here and in the bar. */
+  function pickNew() {
     close();
     Promise.resolve(pickFolder()).catch((err) => console.warn('[workspace list] no folder could be opened:', err?.message ?? err));
-  });
+  }
+  document.getElementById('rooms-open-folder')?.addEventListener('click', pickNew);
 
   search.addEventListener('input', () => {
     // The best hit is the first one, wherever the choice was before.
@@ -698,7 +705,12 @@ export function initWorkspaceList({
     if (isOpen()) draw();
   });
   api.onChatProgress?.((payload) => {
-    if (LIST_EVENTS.has(payload?.type)) follow();
+    const { type, chatId } = payload ?? {};
+    // A run says nothing special when it starts: the first event of its chat does.
+    const starts = type !== undefined && !LIST_EVENTS.has(type) && !atWork.has(chatId);
+    if (starts) atWork.add(chatId);
+    if (type === CHAT_PROGRESS_TYPES.RUN_END) atWork.delete(chatId);
+    if (starts || LIST_EVENTS.has(type)) follow();
   });
   api.onToolApprovalRequest?.(follow);
   api.onToolApprovalResolved?.(follow);
@@ -707,5 +719,18 @@ export function initWorkspaceList({
     if (isOpen()) draw();
   });
 
-  return { open, close, isOpen, refresh };
+  return {
+    open, close, isOpen, refresh, pickNew,
+    /** What was read last; main's order says nothing, `groupRooms` does. */
+    rooms: () => rooms,
+    sharedNames,
+    /** Switches as a click on the row does: with the chat the room stopped in. */
+    enter: go,
+    /** The folder on screen is another one: at once, before the rooms are read again. */
+    folderChanged: () => { for (const watcher of [...watchers]) watcher(); },
+    subscribe(watcher) {
+      watchers.add(watcher);
+      return () => watchers.delete(watcher);
+    },
+  };
 }

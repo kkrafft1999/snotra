@@ -64,6 +64,20 @@ module.exports = {
   'sidebar.history.folderMissing.find': 'Dieser Ordner ist nicht mehr dort, wo er war. Hast du ihn verschoben, such ihn am neuen Ort; seine Einrichtung kann mitkommen.',
   'sidebar.history.find': 'Suchen …',
 
+  // The bar of workspace signs (#1689)
+  'workspaceBar.label': 'Arbeitsraum wechseln',
+  'workspaceBar.all.one': 'Liste der Arbeitsräume',
+  'workspaceBar.all.other': 'Alle {count} Arbeitsräume',
+  'workspaceBar.more.one': 'weiterer',
+  'workspaceBar.more.other': 'weitere',
+  'workspaceBar.others.one': '{count} weiterer Arbeitsraum',
+  'workspaceBar.others.other': '{count} weitere Arbeitsräume',
+  'workspaceBar.waiting.one': '{count} wartet auf dich',
+  'workspaceBar.waiting.other': '{count} warten auf dich',
+  'workspaceBar.search': 'In allen suchen',
+  'workspaceBar.shortcut': 'Strg+{place}',
+  'workspaceBar.shortcut.mac': '⌘{place}',
+
   // The list of workspaces (#1680)
   'workspaceList.title': 'Arbeitsräume',
   'workspaceList.search': 'Arbeitsraum suchen',
@@ -3404,6 +3418,7 @@ module.exports = {
   'menu.edit.voiceInput': 'Spracheingabe',
   'menu.view': 'Ansicht',
   'menu.view.toggleSidebar': 'Seitenleiste ein-/ausblenden',
+  'menu.view.toggleWorkspaceBar': 'Arbeitsraum-Leiste ein-/ausblenden',
   'menu.view.showHiddenFiles': 'Versteckte Dateien anzeigen',
   'menu.view.filterFiles': 'Dateien filtern…',
   'menu.view.fetch': 'Dazuholen…',

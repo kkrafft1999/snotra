@@ -21,13 +21,14 @@ Diese Kürzel wirken auch, wenn der Fokus im Chat-Eingabefeld liegt.
 | Versteckte Dateien im Baum zeigen oder verbergen | `Cmd+Shift+.` | `Strg+Shift+.` | *Ansicht › Versteckte Dateien anzeigen* |
 | Den Dateibaum filtern | `Cmd+P` | `Strg+P` | *Ansicht › Dateien filtern…* |
 | Finden, was du brauchst, und es in diesem Arbeitsraum einschalten [seit 1.43] | `Cmd+J` | `Strg+J` | *Ansicht › Dazuholen…* |
+| In den ersten bis neunten Arbeitsraum der Leiste am linken Rand wechseln [seit 1.43] | `Cmd+1` bis `Cmd+9` | `Strg+1` bis `Strg+9` | — |
 | Zu der Datei zurück, die die Vorschau davor gezeigt hat [seit 1.18] | `Cmd+[` | `Alt+←` | *Ansicht › Zurück* |
 | Wieder vor [seit 1.18] | `Cmd+]` | `Alt+→` | *Ansicht › Vor* |
 | Eine Markdown- oder SVG-Datei zwischen Vorschau und Quelltext umschalten | `Cmd+Shift+M` | `Strg+Shift+M` | *Ansicht › Preview oder Quelltext* |
 | Die markierte Stelle einer Markdown-Vorschau kommentieren [seit 1.32] | `Option+Cmd+M` | `Strg+Alt+M` | — |
 | Dieses Handbuch öffnen [seit 1.19] | `F1` | `F1` | *Hilfe › Snotra-Handbuch* |
 
-Versteckte Dateien, *Zurück* und *Vor* folgen der **Taste**, nicht dem Zeichen darauf: `Cmd+Shift+.` funktioniert auch auf einer deutschen Tastatur, auf der `Shift+.` einen Doppelpunkt tippt, und `Cmd+[` und `Cmd+]` wirken auf den Tasten an ihrer Stelle. Die Einstellungen haben bewusst keinen Knopf im Fenster — siehe [Dich in den Einstellungen zurechtfinden](../../customising/settings/).
+Versteckte Dateien, *Zurück*, *Vor* und die Ziffern der Arbeitsräume folgen der **Taste**, nicht dem Zeichen darauf: `Cmd+Shift+.` funktioniert auch auf einer deutschen Tastatur, auf der `Shift+.` einen Doppelpunkt tippt, und `Cmd+[` und `Cmd+]` wirken auf den Tasten an ihrer Stelle. Die Einstellungen haben bewusst keinen Knopf im Fenster — siehe [Dich in den Einstellungen zurechtfinden](../../customising/settings/).
 
 ![Die linke obere Ecke des Fensters mit dem geöffneten ⋯-Menü des Baums: Dateien filtern (⌘P), Neue Datei, Neuer Ordner und Versteckte Dateien anzeigen (⇧⌘.).](screenshots/tree-actions.webp)
 

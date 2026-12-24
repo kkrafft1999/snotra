@@ -259,6 +259,15 @@ test('normalizeUiPrefs merkt die ausgeblendete Seitenleiste', () => {
   assert.equal(normalizeUiPrefsPatch({ sidebarVisible: true }).sidebarVisible, true);
 });
 
+test('the workspace bar is shown unless switched off (#1689)', () => {
+  const { normalizeUiPrefs, normalizeUiPrefsPatch } = require('../src/shared/contracts/settings');
+  assert.equal(normalizeUiPrefs({}).workspaceBarVisible, true);
+  assert.equal(normalizeUiPrefs({ workspaceBarVisible: 'no' }).workspaceBarVisible, true);
+  assert.equal(normalizeUiPrefs({ workspaceBarVisible: false }).workspaceBarVisible, false);
+  assert.equal('workspaceBarVisible' in normalizeUiPrefsPatch({ workspaceBarVisible: 0 }), false);
+  assert.equal(normalizeUiPrefsPatch({ workspaceBarVisible: false }).workspaceBarVisible, false);
+});
+
 test('normalizeUiPrefs keeps hidden files off unless switched on (#436)', () => {
   const { normalizeUiPrefs, normalizeUiPrefsPatch } = require('../src/shared/contracts/settings');
 

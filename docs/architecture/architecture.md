@@ -2359,6 +2359,18 @@ puts both together into the whole kit (`roomKit`), by the kinds of the workspace
 page. A folder that does not answer within two seconds costs its own files
 and nothing else. The search runs in the renderer over both answers.
 
+**The bar at the left edge (#1689)** is the same list folded up
+(`renderer/components/WorkspaceBar.js`). It has no reading and no switching of its
+own: `WorkspaceList.js` holds the rooms, tells the bar when they changed
+(`subscribe`), and enters one (`enter`), with the chat its row is about. While the
+bar is there, the rooms are read again when a run starts, ends or waits, at most
+once in 250 ms. Which nine stand in it is decided without the DOM
+(`renderer/utils/workspace-bar-view.js`): the order is the list's at the start, and
+from then on a sign keeps its place. The bar stands beside `#app`, not in it, so
+everything that measures `#app` — the column widths first of all — measures the
+room without it. An HTML page in the preview is drawn over the window; it steps
+back while the bar's drawer is open, as it does for a dialog.
+
 **What the model gets back of earlier turns (#1496).** Earlier turns go out as
 plain messages, never as replayed tool calls: arguments and results are not
 stored, and providers differ in how they take old tool messages. An answer's

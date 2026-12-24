@@ -467,6 +467,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on(channel, listener);
     return () => ipcRenderer.removeListener(channel, listener);
   },
+  // The bar of workspace signs (#1689): menu "View". The renderer holds the state.
+  onToggleWorkspaceBar: (callback) => {
+    const channel = PUSH.UI_TOGGLE_WORKSPACE_BAR;
+    const listener = () => callback();
+    ipcRenderer.on(channel, listener);
+    return () => ipcRenderer.removeListener(channel, listener);
+  },
   // Hidden files in the tree (#436): menu "View" or Cmd+Shift+. / Ctrl+Shift+.
   // Like the sidebar, the renderer holds the state and only gets the signal.
   onToggleHiddenFiles: (callback) => {

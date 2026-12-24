@@ -95,6 +95,14 @@
   <!-- The same way back while the sidebar is hidden (#1683). -->
   <div id="way-back-wide" class="way-back-slot--wide"></div>
 
+  <div id="window-body">
+  <!-- The bar of workspace signs (#1689): the list of workspaces, folded up.
+       WorkspaceBar fills it and shows it once there is a workspace. -->
+  <nav id="workspace-bar" aria-label="Workspaces" data-i18n-attr="aria-label:workspaceList.title" hidden>
+    <div id="workspace-bar-buttons" role="toolbar" aria-orientation="vertical" aria-label="Switch workspace" data-i18n-attr="aria-label:workspaceBar.label"></div>
+    <section id="workspace-bar-drawer" class="workspace-bar__drawer hidden" aria-labelledby="workspace-bar-drawer-title"></section>
+  </nav>
+
   <main id="app" class="app--no-preview app--no-history">
     <div id="workspace">
       <aside id="sidebar">
@@ -660,6 +668,7 @@
          out of the accessibility tree entirely (#315). -->
     <div id="empty-canvas" aria-hidden="true"></div>
   </main>
+  </div>
 
   <!-- The list of workspaces (#1680), opened from the folder's name at the top
        of the sidebar. Rows and preview are drawn by WorkspaceList.js. -->

@@ -38,6 +38,7 @@ import { initRemoteIndicator } from './components/RemoteIndicator.js';
 import { initWorkspaceHeader } from './components/WorkspaceHeader.js';
 import { createWorkspacePage } from './components/WorkspacePage.js';
 import { createWorkspaceSigns } from './state/workspace-signs.js';
+import { initWorkspaceBar } from './components/WorkspaceBar.js';
 import { initWorkspaceDialog } from './components/WorkspaceDialog.js';
 import { initSetupListPrompt } from './components/SetupListDialog.js';
 import { initWorkspaceMovePrompt } from './components/WorkspaceMoveDialog.js';
@@ -775,6 +776,12 @@ async function arriveIn(root) {
   if (root && root === appStore.rootPath) await setupListPrompt.check(root);
 }
 
+// `~` for the home folder in the header's path (#676).
+const workspaceHeader = initWorkspaceHeader({
+  getHomeDir: () => toolPermissions.get()?.homeDir || '',
+  subscribeHomeDir: (listener) => toolPermissions.subscribe(listener),
+  signs: workspaceSigns,
+});
 const fileTree = initFileTree({
   api,
   appStore,
@@ -785,12 +792,7 @@ const fileTree = initFileTree({
   // The room of a chat that waits or works opens with that chat (#1680).
   openChat: (chatId) => chatHistory.openChatSession(chatId),
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
-  // `~` for the home folder in the header's path (#676).
-  workspaceHeader: initWorkspaceHeader({
-    getHomeDir: () => toolPermissions.get()?.homeDir || '',
-    subscribeHomeDir: (listener) => toolPermissions.subscribe(listener),
-    signs: workspaceSigns,
-  }),
+  workspaceHeader,
   onInputChanged: syncChatInputHeight,
   // *Find …* on a missing folder (#1585): the found one opens as any other,
   // then the setup of the missing one is offered to it.
@@ -838,6 +840,18 @@ const fileTree = initFileTree({
   revealChatPanel,
   workspacePaths,
 });
+// The bar of workspace signs at the left edge (#1689). It stays when the
+// sidebar is hidden, and goes with its own entry in the menu "View". Shown
+// once the preferences are read, so that a bar switched off never flashes up.
+const workspaceBar = initWorkspaceBar({
+  workspaces: fileTree.workspaces,
+  signs: workspaceSigns,
+  getOpenRoot: () => appStore.rootPath || null,
+  persist: (visible) => api.setUIPrefs({ workspaceBarVisible: visible }),
+  // The sign in the header beside it steps back, and the name has its room.
+  onShown: () => workspaceHeader.refit(),
+});
+api.onToggleWorkspaceBar?.(() => workspaceBar.toggle());
 syncPreviewEditingLock = () => fileTree.setPreviewEditingBlocked(chatStream.runs.anyRunning());
 
 // The usage report (#1258): the sidebar's foot, View > Usage & Cost… and
@@ -977,6 +991,7 @@ const startup = trackChatSwitch((async () => {
     // Beim Start ohne Animation: die Leiste soll gleich richtig stehen und
     // nicht erst ins Bild fahren.
     setSidebarVisible(uiPrefs.sidebarVisible !== false, { animate: false });
+    workspaceBar.setVisible(uiPrefs.workspaceBarVisible !== false);
     // Der gemerkte Zustand ist kein neuer Wunsch — deshalb nicht zurueck-
     // schreiben. Gefuellt wird die Liste hier noch nicht: Welcher Ordner aktiv
     // ist, entscheidet sich erst weiter unten, und vorher liefert der Verlauf
@@ -999,6 +1014,7 @@ const startup = trackChatSwitch((async () => {
     await fileTree.setShowHiddenFiles(uiPrefs.showHiddenFiles === true, { persist: false });
   } catch {
     setSidebarVisible(true, { animate: false });
+    workspaceBar.setVisible(true);
   }
   // The resizer lays the columns out as it is built and again after every
   // column switch — it watches the classes on #app, so the switches above and

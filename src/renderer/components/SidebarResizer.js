@@ -514,7 +514,8 @@ export function initSidebarResizer({
 
   document.addEventListener('mousemove', (e) => {
     if (isResizing) {
-      resizeColumn('sidebar', e.clientX);
+      // The bar of workspaces stands left of the sidebar (#1689).
+      resizeColumn('sidebar', e.clientX - (appRoot?.getBoundingClientRect().left ?? 0));
       return;
     }
     if (isResizingChat && appRoot && chatPanel) {

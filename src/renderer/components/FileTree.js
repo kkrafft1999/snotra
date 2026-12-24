@@ -361,6 +361,7 @@ export function initFileTree(deps) {
     filter.close({ restoreFocus: false });
     filter.setAvailable(true);
     workspaceHeader.setWorkspace(folderPath);
+    workspaceList.folderChanged();
     // A folder opened for the first time gets its sign with this read (#1679).
     workspaceSigns?.refresh().catch((err) => console.warn('[file tree] signs:', err?.message ?? err));
     // Something to filter and create in now (#349, #350).
@@ -2449,6 +2450,8 @@ export function initFileTree(deps) {
     openFilter: () => filter.open(),
     /** The list of workspaces (#1680), for what needs one that is open. */
     openWorkspaceList: () => workspaceList.open(),
+    /** The same list for the bar at the left edge (#1689). */
+    workspaces: workspaceList,
     /** The folder's README the column opens with, or null (#351). */
     readableFolderReadme,
     showFolderReadme,

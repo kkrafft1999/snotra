@@ -176,7 +176,7 @@ Some things are never offered, because Snotra cannot tell for sure or could not 
 
 ## Choose another sign
 
-[since 1.43] Every workspace has a sign: an object — a globe, a bicycle, an anchor — on a shape. It stands next to the folder's name above the file tree, in the title bar, in the [list of workspaces](../switch-workspace/) and at the head of this page, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
+[since 1.43] Every workspace has a sign: an object — a globe, a bicycle, an anchor — on a shape. It stands in the bar at the left edge, next to the folder's name in the title bar, in the [list of workspaces](../switch-workspace/) and at the head of this page, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
 
 To choose another one:
 

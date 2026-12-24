@@ -979,6 +979,8 @@ function normalizeUiPrefs(raw) {
     // Seitenleiste (Issue #167): voreingestellt sichtbar — wer sie wegschaltet,
     // findet sie nach dem Neustart weggeschaltet vor. Deshalb `!== false`.
     sidebarVisible: data.sidebarVisible !== false,
+    // The bar of workspace signs (#1689): shown unless switched off.
+    workspaceBarVisible: data.workspaceBarVisible !== false,
     // Verlaufsspalte (Epic #223, Phase B): voreingestellt zu — der Verlauf war
     // vorher ein Ausklapper und soll niemanden ungefragt eine Spalte kosten.
     // Deshalb `=== true` statt `!== false`.
@@ -1058,6 +1060,9 @@ function normalizeUiPrefsPatch(raw) {
   }
   if (typeof patch.sidebarVisible === 'boolean') {
     out.sidebarVisible = patch.sidebarVisible;
+  }
+  if (typeof patch.workspaceBarVisible === 'boolean') {
+    out.workspaceBarVisible = patch.workspaceBarVisible;
   }
   if (typeof patch.chatHistoryVisible === 'boolean') {
     out.chatHistoryVisible = patch.chatHistoryVisible;

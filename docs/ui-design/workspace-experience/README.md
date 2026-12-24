@@ -4,8 +4,9 @@
 (#1680), the workspace page in one order (#1681), the field that finds everything
 (#1682), the new workspace on one screen (#1683), the card in the chat (#1684), an
 MCP server in one control (#1685) and tidying up (#1686) are described under
-*Issues*, each with what became different from the mockup. What was drawn and is
-not built stands under *Drawn, not built*.
+*Issues*, each with what became different from the mockup. The bar of signs
+(#1689), which was drawn and had been forgotten in the steps, followed on the same
+day. What was drawn and is not built stands under *Drawn, not built*.
 
 This is the record to continue from. It keeps apart what the owner decided, what
 follows from those decisions, and what is only a recommendation.
@@ -237,10 +238,30 @@ In this order; each can be released by itself.
    for 20 more chats; the lines lead to their kind instead of switching something;
    there is no *seit …*.
 
+9. [#1689](https://github.com/kkrafft1999/snotra/issues/1689) **The bar of signs**
+   at the left edge (`rail()` and `drawer()` in `src/v1.js`): the list, folded up.
+   **Built.** Drawn under *Zeichen › Benutzen* and missed by the owner in the first
+   build he tried, because no step had named it. The bar is
+   `src/renderer/components/WorkspaceBar.js`, who stands where
+   `src/renderer/utils/workspace-bar-view.js`; the rooms and the switching are the
+   list's. Settled while building: *A sign keeps its place* while the window is open.
+   The order is the list's at the start; a workspace from outside the nine stands
+   below the line while it is open and takes the place of the least used one when it
+   is left, so nothing moves under the pointer. *The bar stays without the sidebar*
+   and is switched off under *View › Toggle Workspace Bar*. A missing folder takes
+   only a place that is left over, and a click looks for it, as in the list. ⌘1 to ⌘9
+   follow the key; no other entry had them. Different from the mockup: a low window
+   shows fewer signs; *31 more* carries the bubble when one of them waits; the list has
+   no shortcut of its own (Escape, as drawn, refuses a card in the chat); the header of
+   the sidebar leaves its sign out while the bar shows it, as drawn.
+
 1 comes before 2, 3 before 4, 4 before 5 and 8. 6 and 7 depend on nothing.
 
 ## Drawn, not built
 
+- The symbols of what a room has, above the file tree (`head()` and `fold()` in
+  `src/v1.js`). [#1690](https://github.com/kkrafft1999/snotra/issues/1690) carries them
+  further: the kit in the left panel, with the tree pushed down.
 - *The door of the Flur, once*, when moving into a new workspace: recommended, never
   decided.
 - *Snotra fragen* under a search without a hit; it leads to the complete view.

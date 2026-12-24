@@ -176,7 +176,7 @@ Manches wird nie angeboten, weil Snotra es nicht sicher weiß oder nicht zurück
 
 ## Ein anderes Zeichen wählen
 
-[seit 1.43] Jeder Arbeitsraum hat ein Zeichen: einen Gegenstand — einen Globus, ein Fahrrad, einen Anker — auf einer Form. Es steht neben dem Namen des Ordners über dem Dateibaum, in der Titelleiste, in der [Liste der Arbeitsräume](../switch-workspace/) und im Kopf dieser Seite. So siehst du, in welchem Arbeitsraum du bist, bevor du seinen Namen liest. Snotra gibt einem Ordner sein Zeichen, wenn es ihn zum ersten Mal sieht, und keine zwei Arbeitsräume haben dasselbe.
+[seit 1.43] Jeder Arbeitsraum hat ein Zeichen: einen Gegenstand — einen Globus, ein Fahrrad, einen Anker — auf einer Form. Es steht in der Leiste am linken Rand, in der Titelleiste neben dem Namen des Ordners, in der [Liste der Arbeitsräume](../switch-workspace/) und im Kopf dieser Seite. So siehst du, in welchem Arbeitsraum du bist, bevor du seinen Namen liest. Snotra gibt einem Ordner sein Zeichen, wenn es ihn zum ersten Mal sieht, und keine zwei Arbeitsräume haben dasselbe.
 
 So wählst du ein anderes:
 

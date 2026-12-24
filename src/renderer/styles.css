@@ -534,10 +534,308 @@ body {
   flex-shrink: 0;
 }
 
-#app {
+/* The bar of workspace signs (#1689) and beside it the app, which takes what
+   is left: whoever measures #app measures the room without the bar. */
+#window-body {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+#app {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ── The bar of workspace signs (#1689) ──
+ * The list of workspaces, folded up, after the look *Zeichen* in
+ * docs/ui-design/workspace-experience/. Above the columns, because its
+ * bubbles and its drawer lie over them. */
+#workspace-bar {
+  --ws-sign-ground: var(--ds-bg-header);
+  position: relative;
+  z-index: 60;
+  display: flex;
+  flex: none;
+  width: 65px;
+  background: var(--ds-bg-header);
+  border-right: 1px solid var(--border);
+}
+
+#workspace-bar[hidden] {
+  display: none;
+}
+
+/* The open workspace's sign stands filled in the bar; the header right beside
+   it leaves its own out, which gives the name the room. */
+#workspace-bar:not([hidden]) ~ #app #project-sign {
+  display: none;
+}
+
+#workspace-bar-buttons {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 0;
+}
+
+#workspace-bar-buttons button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 50px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#workspace-bar-buttons .workspace-bar__action {
+  height: 40px;
+  transition:
+    background var(--ds-motion-fast),
+    color var(--ds-motion-fast);
+}
+
+#workspace-bar-buttons .workspace-bar__action:hover,
+#workspace-bar-buttons .workspace-bar__more[aria-expanded='true'] {
+  background: var(--ds-bg-active);
+  color: var(--ds-text-primary);
+}
+
+/* The object lifts a little under the pointer; its shape stays. */
+.workspace-bar__sign .ws-sign svg {
+  transition: transform var(--ds-motion-fast);
+}
+
+.workspace-bar__sign:hover .ws-sign svg {
+  transform: scale(1.08);
+}
+
+/* The open one: filled, and marked at the edge of the window. */
+.workspace-bar__sign[aria-current]::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: -8px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--ds-blue);
+}
+
+.workspace-bar__line {
+  flex: none;
+  width: 24px;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--ds-grey-control-border);
+}
+
+#workspace-bar-buttons .workspace-bar__more {
+  align-content: center;
+  height: 44px;
+  font-size: var(--ds-font-size-sm);
+  font-weight: 500;
+  line-height: 15px;
+}
+
+.workspace-bar__more b {
+  color: var(--ds-text-primary);
+  font-size: var(--ds-font-size-md);
+  font-weight: 600;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+#workspace-bar-buttons .room-bubble {
+  top: -4px;
+  right: -4px;
+  width: 20px;
+  min-width: 0;
+}
+
+.workspace-bar__sign .room-bubble {
+  top: -6px;
+  right: -8px;
+}
+
+/* Name, state and shortcut beside a button. Part of it, so the pointer can go
+   there without the bubble closing. */
+.workspace-bar__tip {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 420px;
+  margin-left: 14px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--ds-text-primary);
+  color: var(--ds-surface);
+  font-size: var(--ds-font-size-sm);
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-4px, -50%);
+  transition:
+    opacity var(--ds-motion-fast),
+    transform var(--ds-motion-fast);
+}
+
+/* The way from the button to it. */
+.workspace-bar__tip::before {
+  content: '';
+  position: absolute;
+  inset: 0 100% 0 -14px;
+}
+
+#workspace-bar-buttons button:hover > .workspace-bar__tip,
+#workspace-bar-buttons button:focus-visible > .workspace-bar__tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+
+#workspace-bar-buttons[data-quiet] button > .workspace-bar__tip {
+  visibility: hidden;
+}
+
+.workspace-bar__tip b {
+  overflow: hidden;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  text-overflow: ellipsis;
+}
+
+.workspace-bar__tip[data-shortcut]::after {
+  content: attr(data-shortcut);
+}
+
+/* The others, next to the bar. */
+.workspace-bar__drawer {
+  --ws-sign-ground: var(--ds-surface);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  background: var(--ds-surface);
+  border-right: 1px solid var(--ds-overlay-border);
+  box-shadow: var(--ds-overlay-shadow);
+}
+
+.workspace-bar__drawer.hidden {
+  display: none;
+}
+
+.workspace-bar__drawer-title {
+  margin: 0;
+  padding: 16px 20px 10px;
+  font-size: var(--ds-font-size-md);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.workspace-bar__rooms {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.workspace-bar__group {
+  margin: 12px 12px 4px;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-font-size-sm);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.workspace-bar__room {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  font-size: var(--ds-font-size-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.workspace-bar__room:hover {
+  --ws-sign-ground: var(--ds-bg-secondary);
+  background: var(--ds-bg-secondary);
+}
+
+[data-theme='dark'] .workspace-bar__room:hover {
+  --ws-sign-ground: var(--ds-bg-tertiary);
+  background: var(--ds-bg-tertiary);
+}
+
+.workspace-bar__room-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-bar__room-place,
+.workspace-bar__room-end {
+  color: var(--text-muted-strong);
+  font-size: var(--ds-font-size-sm);
+  font-weight: 400;
+}
+
+.workspace-bar__room-end {
+  flex: none;
+}
+
+.workspace-bar__room-end--now {
+  color: var(--ds-blue-strong);
+  font-weight: 500;
+}
+
+.workspace-bar__room .room-bubble {
+  top: -5px;
+  right: -7px;
+  width: 17px;
+  min-width: 0;
+}
+
+.workspace-bar__search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 20px 16px;
 }
 
 /* Ausgeblendete Seitenleiste (Issue #167). Die Breite steht als Inline-Wert am

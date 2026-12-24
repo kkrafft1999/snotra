@@ -23,6 +23,22 @@ Mindestens einen Ordner, den du schon einmal geöffnet hast. Siehe [Einen Ordner
 
 **Nur mit der Tastatur:** Mit `↑` und `↓` wählst du einen Arbeitsraum, während du tippst, und `Enter` öffnet ihn. `Esc` leert die Suche und schließt dann die Liste.
 
+## Mit einem Klick wechseln
+
+[seit 1.43] Die schmale Leiste am linken Rand des Fensters ist die zusammengeklappte Liste: bis zu neun Arbeitsräume als Zeichen. Klick auf eines, und sein Ordner öffnet sich mit dem Chat, in dem du dort warst. Zeig auf ein Zeichen, um den Namen zu sehen.
+
+- **Das gefüllte Zeichen** mit der Marke am Rand ist der geöffnete Arbeitsraum.
+- **Ein laufender Rand** heißt, dass Snotra dort arbeitet, **eine Sprechblase**, dass es auf deine Antwort wartet.
+- **Ein gestricheltes Zeichen** ist ein Ordner, der fehlt. Klick darauf, um zu sagen, wo er jetzt liegt.
+- **Eine Zahl** unter den Zeichen, etwa *31 weitere*, öffnet die übrigen neben der Leiste. Der Knopf ganz oben öffnet die ganze Liste mit der Suche, das Plus ist *Neuer Arbeitsraum …*.
+- **`Cmd+1` bis `Cmd+9`** / `Strg+1` bis `Strg+9` öffnen das erste bis neunte Zeichen.
+
+Die Zeichen beginnen in der Reihenfolge der Liste und behalten dann ihren Platz, solange Snotra geöffnet ist. Ein Arbeitsraum, der nicht dabei ist, steht unter einer Linie, solange er geöffnet ist. Verlässt du ihn, bekommt er den Platz dessen, den du am längsten nicht benutzt hast. In einem niedrigen Fenster sind es weniger Zeichen und eine größere Zahl.
+
+Mit der Tastatur drückst du `Tab`, bis die Leiste den Fokus hat, dann `↑` und `↓` und `Enter`.
+
+Die Leiste bleibt, wenn du die Seitenleiste ausblendest. Willst du auf sie verzichten, wähl *Ansicht › Arbeitsraum-Leiste ein-/ausblenden*.
+
 ## Was dann passiert
 
 - **Was dich braucht, steht oben.** Unter *Jetzt* stehen die Arbeitsräume, in denen Snotra auf deine Antwort wartet, dann die, in denen es arbeitet. Die übrigen folgen danach, wann du zuletzt dort warst.

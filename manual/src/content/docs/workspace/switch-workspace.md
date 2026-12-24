@@ -23,6 +23,22 @@ At least one folder you opened before. See [Open a folder](../../getting-started
 
 **With the keyboard alone:** `↑` and `↓` choose a workspace while you type, and `Enter` opens it. `Esc` empties the search, then closes the list.
 
+## Switch with one click
+
+[since 1.43] The narrow bar at the left edge of the window is the list, folded up: up to nine workspaces as signs. Click one, and its folder opens with the chat you were in there. Point at a sign to see its name.
+
+- **The filled sign** with the mark at the edge is the open workspace.
+- **A running edge** means Snotra is working there, **a bubble** that it waits for your answer.
+- **A dashed sign** is a folder that is missing. Click it to say where the folder is now.
+- **A number** below the signs, such as *31 more*, opens the others next to the bar. The button on top opens the whole list with its search, the plus is *New workspace…*.
+- **`Cmd+1` to `Cmd+9`** / `Ctrl+1` to `Ctrl+9` open the first to the ninth sign.
+
+The signs start in the order of the list and then keep their place as long as Snotra is open. A workspace that is not among them stands below a line while it is open. When you leave it, it takes the place of the one you have not used for the longest time. In a low window there are fewer signs and a larger number.
+
+With the keyboard, press `Tab` until the bar has the focus, then `↑` and `↓`, and `Enter`.
+
+The bar stays when you hide the sidebar. To do without it, choose *View › Toggle Workspace Bar*.
+
 ## What happens
 
 - **What needs you comes first.** Under *Now* stand the workspaces where Snotra waits for your answer, then those where it is working. The others follow by the time you were last there.

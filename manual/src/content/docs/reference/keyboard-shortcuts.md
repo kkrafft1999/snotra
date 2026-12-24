@@ -21,13 +21,14 @@ These work with the focus in the chat input as well.
 | Show or hide hidden files in the tree | `Cmd+Shift+.` | `Ctrl+Shift+.` | *View › Show Hidden Files* |
 | Filter the file tree | `Cmd+P` | `Ctrl+P` | *View › Filter Files…* |
 | Find what you need and switch it on in this workspace [since 1.43] | `Cmd+J` | `Ctrl+J` | *View › Add to This Workspace…* |
+| Switch to the first to ninth workspace in the bar at the left edge [since 1.43] | `Cmd+1` to `Cmd+9` | `Ctrl+1` to `Ctrl+9` | — |
 | Go back to the file the preview showed before [since 1.18] | `Cmd+[` | `Alt+←` | *View › Back* |
 | Go forward again [since 1.18] | `Cmd+]` | `Alt+→` | *View › Forward* |
 | Switch a Markdown or SVG file between its preview and its source | `Cmd+Shift+M` | `Ctrl+Shift+M` | *View › Preview or Source* |
 | Comment on the passage selected in a Markdown preview [since 1.32] | `Option+Cmd+M` | `Ctrl+Alt+M` | — |
 | Open this manual [since 1.19] | `F1` | `F1` | *Help › Snotra User Manual* |
 
-Hidden files, *Back* and *Forward* follow the **key**, not the character on it: `Cmd+Shift+.` works on a German keyboard, where `Shift+.` types a colon, and `Cmd+[` and `Cmd+]` work on the keys in their place. The settings have no button in the window on purpose — see [Find your way around the settings](../../customising/settings/).
+Hidden files, *Back*, *Forward* and the digits of the workspaces follow the **key**, not the character on it: `Cmd+Shift+.` works on a German keyboard, where `Shift+.` types a colon, and `Cmd+[` and `Cmd+]` work on the keys in their place. The settings have no button in the window on purpose — see [Find your way around the settings](../../customising/settings/).
 
 ![The top left of the window with the ⋯ menu of the tree open: Filter files (⌘P), New file, New folder, and Show hidden files (⇧⌘.).](screenshots/tree-actions.webp)
 

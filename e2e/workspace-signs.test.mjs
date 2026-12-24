@@ -59,11 +59,18 @@ test('workspace signs: given to existing workspaces, changed by keyboard, the sa
   assert.equal(given.switcher[0], given.header);
   assert.notEqual(given.switcher[1].split('/')[0], given.header.split('/')[0], 'told apart by the object alone');
 
-  const levels = await snotra.page.evaluate(() => ({
+  // Beside the bar, which shows it too, the header leaves its sign out (#1689).
+  const levels = () => snotra.page.evaluate(() => ({
     sign: document.getElementById('project-sign').getBoundingClientRect().height,
     button: document.getElementById('btn-workspace').getBoundingClientRect().height,
   }));
-  assert.deepEqual(levels, { sign: 32, button: 32 });
+  const toggleBar = () => snotra.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:toggle-workspace-bar'));
+  assert.deepEqual(await levels(), { sign: 0, button: 32 });
+  await toggleBar();
+  await poll(async () => (await levels()).sign === 32, { what: 'the sign in the header without the bar' });
+  assert.deepEqual(await levels(), { sign: 32, button: 32 });
+  await toggleBar();
+  await poll(async () => (await levels()).sign === 0, { what: 'the bar again' });
 
   // On the page: from the heading back to the sign, open it, one object on.
   const { page } = snotra;

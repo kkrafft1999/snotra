@@ -692,3 +692,11 @@ test('the dividers come out of the room, not out of the content pane (#637)', as
     CONTENT_MIN,
   );
 });
+
+test('dragging the sidebar counts from its own edge, beside the workspace bar (#1689)', async (t) => {
+  const { dom, appRoot, divider, sidebar } = await mount();
+  t.after(dom.cleanup);
+  appRoot.getBoundingClientRect = () => ({ width: 1135, height: 800, top: 0, bottom: 800, left: 65, right: 1200, x: 65, y: 0 });
+  drag(dom, divider, 365);
+  assert.equal(width(sidebar), 300);
+});

@@ -59,6 +59,20 @@ module.exports = {
   'sidebar.history.folderMissing.find': 'This folder is no longer where it was. If you moved it, find it where it is now; its setup can come along.',
   'sidebar.history.find': 'Find…',
 
+  // The bar of workspace signs (#1689)
+  'workspaceBar.label': 'Switch workspace',
+  'workspaceBar.all.one': 'List of workspaces',
+  'workspaceBar.all.other': 'All {count} workspaces',
+  'workspaceBar.more.one': 'more',
+  'workspaceBar.more.other': 'more',
+  'workspaceBar.others.one': '{count} more workspace',
+  'workspaceBar.others.other': '{count} more workspaces',
+  'workspaceBar.waiting.one': '{count} is waiting for you',
+  'workspaceBar.waiting.other': '{count} are waiting for you',
+  'workspaceBar.search': 'Search all',
+  'workspaceBar.shortcut': 'Ctrl+{place}',
+  'workspaceBar.shortcut.mac': '⌘{place}',
+
   // The list of workspaces (#1680)
   'workspaceList.title': 'Workspaces',
   'workspaceList.search': 'Search workspaces',
@@ -3398,6 +3412,7 @@ module.exports = {
   'menu.edit.voiceInput': 'Voice Input',
   'menu.view': 'View',
   'menu.view.toggleSidebar': 'Toggle Sidebar',
+  'menu.view.toggleWorkspaceBar': 'Toggle Workspace Bar',
   'menu.view.showHiddenFiles': 'Show Hidden Files',
   'menu.view.filterFiles': 'Filter Files…',
   'menu.view.fetch': 'Add to This Workspace…',

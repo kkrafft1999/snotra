@@ -187,6 +187,12 @@ function createApplicationMenuTemplate({
           viaShortcut: event?.triggeredByAccelerator === true,
         }),
       },
+      // #1689: the bar of workspace signs. No shortcut: it is a choice made
+      // once. The renderer holds the state, as it does for the sidebar.
+      {
+        label: t('menu.view.toggleWorkspaceBar'),
+        click: () => send(PUSH.UI_TOGGLE_WORKSPACE_BAR),
+      },
       // #436: dot files in the tree, next to the sidebar they belong to. The
       // renderer holds the state and answers with it, which ticks this box via
       // MENU_ITEM_IDS. The accelerator is only shown here: Shift+. types a

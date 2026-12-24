@@ -20,6 +20,9 @@ import {
   OBJECT_FIT,
   SHAPE_DRAWINGS,
 } from '../utils/workspace-symbols.js';
+import contracts from '../generated/contracts.js';
+
+const { WORKSPACE_ROOM_STATES } = contracts;
 
 /** How a sign is drawn: the open workspace, another one, a folder that has gone. */
 export const SIGN_LOOKS = Object.freeze({ HERE: 'here', SOFT: 'soft', MISSING: 'missing' });
@@ -28,6 +31,10 @@ export const SIGN_LOOKS = Object.freeze({ HERE: 'here', SOFT: 'soft', MISSING: '
 const SMALL_OBJECT_PX = 28;
 /** Below this many px the object leaves the shape a little more edge. */
 const SMALL_SIGN_PX = 50;
+
+// Snotra is at work there: a line runs around the sign. It waits: a bubble.
+const WORKING_RING = '<svg class="room-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="room-ring__track" cx="50" cy="50" r="48"/><circle class="room-ring__run" cx="50" cy="50" r="48" pathLength="100"/></svg>';
+export const WAITING_BUBBLE = '<svg class="room-bubble" viewBox="0 0 24 24" aria-hidden="true"><path class="room-bubble__shape" d="M12 2a9.5 9.5 0 1 1-4.6 17.8L3 21.5l1.6-4.6A9.5 9.5 0 0 1 12 2z"/><path class="room-bubble__mark" d="M9.6 9.2a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.7M12 16.2v.1"/></svg>';
 
 const own = (map, key) => (typeof key === 'string' && Object.hasOwn(map, key) ? map[key] : null);
 
@@ -83,6 +90,27 @@ export function workspaceSign(sign, { size = 32, look = SIGN_LOOKS.SOFT } = {}) 
     node.dataset.shape = shapeName;
   }
   return node;
+}
+
+/**
+ * A room of the list with its sign and what goes on there, for the list
+ * (#1680) and the bar (#1689).
+ *
+ * @param {{ root: string, missing: boolean, state: string|null }} room
+ * @param {{ signs: { signOf: (root: string) => object|null }|null, size: number, look: string }} options
+ */
+export function roomSign(room, { signs, size, look }) {
+  const holder = document.createElement('span');
+  holder.className = 'room-sign';
+  holder.setAttribute('aria-hidden', 'true');
+  holder.append(workspaceSign(signs?.signOf(room.root), { size, look: room.missing ? SIGN_LOOKS.MISSING : look }));
+  if (room.state === WORKSPACE_ROOM_STATES.WORKING) {
+    holder.classList.add('room-sign--working');
+    holder.insertAdjacentHTML('beforeend', WORKING_RING);
+  } else if (room.state === WORKSPACE_ROOM_STATES.WAITING) {
+    holder.insertAdjacentHTML('beforeend', WAITING_BUBBLE);
+  }
+  return holder;
 }
 
 /**
