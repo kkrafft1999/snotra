@@ -46,6 +46,21 @@ test('forty workspaces: signs that fit, switching with the chat, a run elsewhere
   assert.equal(order[0], 'garden-planner');
   assert.equal(await more(), 31);
 
+  // The work area slides, the one left and the next one as one.
+  await page.evaluate(() => {
+    window.__slides = [];
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (change) => {
+      const transition = start(change);
+      transition.ready.then(
+        () => window.__slides.push(document.getAnimations().map((motion) => motion.animationName).filter((name) => name?.startsWith('room-')).sort().join(' ')),
+        (err) => window.__slides.push(`skipped: ${err.message}`),
+      );
+      return transition;
+    };
+  });
+  const slides = () => page.evaluate(() => window.__slides);
+
   // A click, and a digit with the focus in the chat input: the folder and its chat.
   await page.click('.workspace-bar__sign[aria-label="family-photos"]');
   await poll(async () => (await question()).includes('Which photos have no place yet?'), { what: 'the chat of the third' });
@@ -55,6 +70,8 @@ test('forty workspaces: signs that fit, switching with the chat, a run elsewhere
   await poll(async () => (await question()).includes('Check every link in the docs'), { what: 'the chat of the second' });
   assert.equal(await current(), 'customer-portal');
   assert.deepEqual(await names(), order, 'no sign moved');
+  assert.deepEqual(await slides(), ['room-in-up room-out-up', 'room-in-down room-out-down']);
+  await poll(() => page.evaluate(() => document.documentElement.dataset.roomSlide === undefined), { what: 'the move over' });
 
   // At work there, seen from here.
   model.queueAnswer({ match: 'Take your time', text: 'One two three', holdUntil: new Promise((resolve) => { release = resolve; }) });

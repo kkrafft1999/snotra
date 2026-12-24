@@ -27,6 +27,8 @@ Mindestens einen Ordner, den du schon einmal geöffnet hast. Siehe [Einen Ordner
 
 [seit 1.43] Die schmale Leiste am linken Rand des Fensters ist die zusammengeklappte Liste: bis zu neun Arbeitsräume als Zeichen. Klick auf eines, und sein Ordner öffnet sich mit dem Chat, in dem du dort warst. Zeig auf ein Zeichen, um den Namen zu sehen.
 
+Den Wechsel sollst du sehen: Die Spalten des Arbeitsraums, den du verlässt, schieben sich hinaus, die des nächsten herein – nach oben, wenn sein Zeichen weiter unten steht, nach unten, wenn es weiter oben steht. Wünscht dein System weniger Bewegung, wechseln sie sofort.
+
 - **Das gefüllte Zeichen** mit der Marke am Rand ist der geöffnete Arbeitsraum.
 - **Ein laufender Rand** heißt, dass Snotra dort arbeitet, **eine Sprechblase**, dass es auf deine Antwort wartet.
 - **Ein gestricheltes Zeichen** ist ein Ordner, der fehlt. Klick darauf, um zu sagen, wo er jetzt liegt.

@@ -18,6 +18,7 @@
 import { getLocale, onLocaleChange, t, tPlural } from '../i18n.js';
 import { basenameOf, parentDirOf } from '../utils/nativePath.js';
 import { dismissOnFocusLeave, dismissOnOutsideClick } from '../utils/helpers.js';
+import { slideRoom } from '../utils/room-slide.js';
 import { groupRooms, roomStateText, roomTime } from '../utils/workspace-list-view.js';
 import { BAR_PLACES, barPlaces, barView } from '../utils/workspace-bar-view.js';
 import { SIGN_LOOKS, WAITING_BUBBLE, roomSign } from './WorkspaceSign.js';
@@ -338,7 +339,13 @@ export function initWorkspaceBar({ workspaces, signs = null, getOpenRoot, persis
   function enter(root) {
     const room = workspaces.rooms().find((entry) => entry.root === root);
     if (!room) return false;
-    workspaces.enter(room);
+    // Nothing to slide to: it is on screen, or the user has yet to point at it.
+    if (room.root === openRoot || room.missing) workspaces.enter(room);
+    else {
+      // Those without a sign of their own stand below all of them.
+      const at = (of) => (places.includes(of) ? places.indexOf(of) : places.length);
+      slideRoom(document, at(root) < at(openRoot) ? 'down' : 'up', () => workspaces.enter(room));
+    }
     return true;
   }
 

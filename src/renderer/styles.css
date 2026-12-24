@@ -549,6 +549,45 @@ body {
   min-height: 0;
 }
 
+/* ── The change of workspaces (#1689) ──
+ * The work area slides as a whole, the one left out and the next one in; the
+ * bar and the title bar stand. utils/room-slide.js sets the attribute for the
+ * time of the move, and which way: up towards a sign further down. */
+:root[data-room-slide] {
+  view-transition-name: none;
+}
+
+:root[data-room-slide] #app {
+  view-transition-name: work-area;
+}
+
+/* A second click during the move reaches the bar. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(work-area) {
+  overflow: clip;
+  animation: none;
+}
+
+::view-transition-old(work-area),
+::view-transition-new(work-area) {
+  height: 100%;
+  mix-blend-mode: normal;
+  animation: var(--ds-motion-room) cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+:root[data-room-slide='up']::view-transition-old(work-area) { animation-name: room-out-up; }
+:root[data-room-slide='up']::view-transition-new(work-area) { animation-name: room-in-up; }
+:root[data-room-slide='down']::view-transition-old(work-area) { animation-name: room-out-down; }
+:root[data-room-slide='down']::view-transition-new(work-area) { animation-name: room-in-down; }
+
+@keyframes room-out-up { to { transform: translateY(-100%); } }
+@keyframes room-in-up { from { transform: translateY(100%); } }
+@keyframes room-out-down { to { transform: translateY(100%); } }
+@keyframes room-in-down { from { transform: translateY(-100%); } }
+
 /* ── The bar of workspace signs (#1689) ──
  * The list of workspaces, folded up, after the look *Zeichen* in
  * docs/ui-design/workspace-experience/. Above the columns, because its

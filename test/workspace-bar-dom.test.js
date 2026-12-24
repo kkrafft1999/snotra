@@ -106,6 +106,25 @@ test('a click switches the way the list does, with the chat, and no sign moves',
   assert.ok(sign('r2') && sign('r1').getAttribute('aria-current') === null);
 });
 
+test('a switch slides the work area: up to a sign further down, down to one further up', async (t) => {
+  const { click, sign, byKey, drawer, document, calls } = await setup(t);
+  const slides = [];
+  document.startViewTransition = (change) => {
+    slides.push(document.documentElement.dataset.roomSlide);
+    const finished = Promise.resolve().then(change);
+    return { ready: Promise.resolve(), finished };
+  };
+  await click(sign('r4'));
+  await click(sign('r2'));
+  await click(byKey('more'));
+  await click(drawer.querySelector('[data-root="/w/r11"]'));
+  assert.deepEqual(slides, ['up', 'down', 'up']);
+  assert.deepEqual(calls.filter((call) => call.startsWith('folder')), ['folder /w/r4', 'folder /w/r2', 'folder /w/r11']);
+  assert.equal(document.documentElement.dataset.roomSlide, undefined, 'gone with the move');
+  await click(sign('r11'));
+  assert.equal(slides.length, 3, 'the open one does not move');
+});
+
 test('one from the drawer stands below the line, and takes a place once it is left', async (t) => {
   const { click, sign, byKey, labels, drawer, document, calls } = await setup(t);
   await click(byKey('more'));

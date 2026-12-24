@@ -27,6 +27,8 @@ At least one folder you opened before. See [Open a folder](../../getting-started
 
 [since 1.43] The narrow bar at the left edge of the window is the list, folded up: up to nine workspaces as signs. Click one, and its folder opens with the chat you were in there. Point at a sign to see its name.
 
+The switch is made to be seen: the columns of the workspace you leave slide out, and those of the next one slide in — up towards a sign further down, down towards one further up. If your system asks for reduced motion, they change at once.
+
 - **The filled sign** with the mark at the edge is the open workspace.
 - **A running edge** means Snotra is working there, **a bubble** that it waits for your answer.
 - **A dashed sign** is a folder that is missing. Click it to say where the folder is now.

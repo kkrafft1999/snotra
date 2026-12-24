@@ -327,6 +327,7 @@
   /* ── Motion ───────────────────────────────────────────────────────────── */
   --ds-motion-fast: 0.15s;
   --ds-motion-medium: 0.3s;
+  --ds-motion-room: 0.4s;      /* one workspace slides out, the next one in */
   --ds-motion-pulse: 1.6s;     /* Heartbeat fuer Live-Dot */
 }
 
@@ -447,6 +448,7 @@
   :root {
     --ds-motion-fast: 0.001s;
     --ds-motion-medium: 0.001s;
+    --ds-motion-room: 0.001s;
     --ds-motion-pulse: 0.001s;
   }
 }

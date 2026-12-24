@@ -399,9 +399,7 @@ export function initWorkspaceList({
     }
   }
 
-  const go = (room) => {
-    enter(room).catch((err) => console.warn('[workspace list] the workspace could not be opened:', err?.message ?? err));
-  };
+  const go = (room) => enter(room).catch((err) => console.warn('[workspace list] the workspace could not be opened:', err?.message ?? err));
 
   /** The workspace page, where the kit is changed; it is about the open folder, so that comes first. */
   async function openPage(room) {
