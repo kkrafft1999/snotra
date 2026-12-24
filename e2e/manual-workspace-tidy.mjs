@@ -111,6 +111,8 @@ async function look(name) {
     const focused = () => page.evaluate(() => document.activeElement?.dataset.focusKey || document.activeElement?.className);
     const said = () => page.evaluate(() => document.querySelector('#modal-workspace .ws-find > [role="status"]').textContent);
     // Under the field alone.
+    // Alone only where the sidebar is hidden (#1690).
+    await page.evaluate(() => document.getElementById('btn-toggle-sidebar').click());
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
     await poll(() => page.evaluate(() => Boolean(document.querySelector('#modal-workspace .ws-find__start'))), { what: 'the field alone' });
     await pause(400);
@@ -120,6 +122,7 @@ async function look(name) {
     await theme('dark'); await shoot('alone-open-dark'); await theme('light');
     await size(480, 620); await shoot('alone-narrow'); await size(1360, 860);
     await page.keyboard.press('Escape');
+    await page.evaluate(() => document.getElementById('btn-toggle-sidebar').click());
     await openWorkspacePage(page);
     await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 11), { what: 'the kinds' });
     await pause(1000);

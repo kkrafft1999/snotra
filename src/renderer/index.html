@@ -140,6 +140,36 @@
                the whole first line and the path shares the second with the
                buttons. The stylesheet shows one of the two. -->
           <span id="project-path-narrow" class="workspace-path" aria-hidden="true" hidden></span>
+        </div>
+        <!-- After entering a new workspace, the way back to its selection for a
+             while (#1683), filled by WorkspaceWayBack.js. -->
+        <div id="way-back-sidebar"></div>
+        <!-- The kit above the file tree (#1690): closed a strip with what only
+             this workspace has, open the workspace page in its plain form.
+             KitPanel.js fills it; the grip below pushes the tree down. -->
+        <section id="kit-panel" aria-labelledby="kit-title" hidden>
+          <div id="kit-head">
+            <h2 id="kit-title" data-i18n="workspacePage.title">Kit</h2>
+            <span id="kit-same" data-i18n="kitPanel.same" hidden>as everywhere</span>
+            <div id="kit-strip" role="group" aria-label="What only this workspace has" data-i18n-attr="aria-label:kitPanel.strip" hidden></div>
+            <button id="btn-kit-add" class="kit-btn" type="button" title="Add to this workspace" aria-label="Add to this workspace" data-i18n-attr="title:workspaceSearch.entry;aria-label:workspaceSearch.entry">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+            </button>
+            <button id="btn-kit-toggle" class="kit-btn" type="button" aria-expanded="false" aria-controls="kit-panel-body">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+          <div id="kit-panel-body" role="region" hidden></div>
+        </section>
+        <div id="kit-divider" role="separator" aria-orientation="horizontal" aria-controls="kit-panel" aria-label="Height of the kit" tabindex="0" data-i18n-attr="aria-label:kitPanel.divider" hidden></div>
+        <!-- The files' own line (#1690): what is done with them is here, no
+             longer beside the workspace's name. -->
+        <div id="files-head" hidden>
+          <h2 id="files-title" data-i18n="sidebar.files">File tree</h2>
           <div class="icon-btn-row">
             <!-- Clears what the agent read or changed (#347). Only there while
                  the conversation on screen has marks; FileTree shows it. The
@@ -151,9 +181,9 @@
                 <path d="m5 11 9 9"/>
               </svg>
             </button>
-            <!-- What the header did with four buttons until #676: filter (#350),
-                 new file and new folder (#349), hidden files (#436). Only
-                 there while a folder is open; TreeActionsMenu runs it. -->
+            <!-- What can be done with the files: filter (#350), new file and
+                 new folder (#349), hidden files (#436). Only there while a
+                 folder is open; TreeActionsMenu runs it. -->
             <div id="tree-actions-wrapper">
               <button id="btn-tree-actions" type="button" hidden aria-haspopup="menu" aria-expanded="false" aria-controls="tree-actions-menu" title="More actions" aria-label="More actions" data-i18n-attr="title:sidebar.actions;aria-label:sidebar.actions">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -161,16 +191,6 @@
                 </svg>
               </button>
               <div id="tree-actions-menu" class="hidden" role="menu" aria-labelledby="btn-tree-actions" aria-hidden="true">
-                <!-- The field that finds everything a workspace can have (#1682). -->
-                <button type="button" role="menuitem" tabindex="-1" class="tree-actions-item" data-action="fetch">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="12" y1="5" x2="12" y2="19"/>
-                    <line x1="5" y1="12" x2="19" y2="12"/>
-                  </svg>
-                  <span class="tree-actions-label" data-i18n="workspaceSearch.entry">Add to this workspace</span>
-                  <span class="tree-actions-shortcut" data-shortcut="fetch"></span>
-                </button>
-                <div class="tree-actions-separator" role="separator"></div>
                 <button type="button" role="menuitem" tabindex="-1" class="tree-actions-item" data-action="filter">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="11" cy="11" r="7"/>
@@ -209,10 +229,13 @@
               </div>
             </div>
           </div>
+          <!-- Only while the kit has the whole height: the line brings the files back. -->
+          <button id="btn-show-tree" type="button" title="Show the file tree" aria-label="Show the file tree" data-i18n-attr="title:kitPanel.showTree;aria-label:kitPanel.showTree" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 15 6-6 6 6"/>
+            </svg>
+          </button>
         </div>
-        <!-- After entering a new workspace, the way back to its selection for a
-             while (#1683), filled by WorkspaceWayBack.js. -->
-        <div id="way-back-sidebar"></div>
         <!-- A WAI-ARIA tree (#74): FileTree gives the rows their roles and the
              roving tabindex. -->
         <!-- The tree's filter (#350): a combobox over a flat list of matches,

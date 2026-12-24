@@ -329,8 +329,8 @@ summary:focus-visible,
 }
 
 #tree-header #btn-tree-sandbox,
-#tree-header #btn-tree-clear-marks,
-#tree-header #btn-tree-actions {
+#files-head #btn-tree-clear-marks,
+#files-head #btn-tree-actions {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -352,20 +352,20 @@ summary:focus-visible,
 }
 
 #tree-header #btn-tree-sandbox:hover,
-#tree-header #btn-tree-clear-marks:hover,
-#tree-header #btn-tree-actions:hover {
+#files-head #btn-tree-clear-marks:hover,
+#files-head #btn-tree-actions:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
 
-#tree-header #btn-tree-actions[aria-expanded="true"] {
+#files-head #btn-tree-actions[aria-expanded="true"] {
   background: var(--bg-active);
   color: var(--text-primary);
 }
 
 #tree-header #btn-tree-sandbox:active,
-#tree-header #btn-tree-clear-marks:active,
-#tree-header #btn-tree-actions:active {
+#files-head #btn-tree-clear-marks:active,
+#files-head #btn-tree-actions:active {
   background: var(--bg-active);
   color: var(--text-primary);
   transform: scale(0.97);
@@ -386,8 +386,8 @@ summary:focus-visible,
   visibility: hidden;
 }
 
-#tree-header #btn-tree-clear-marks[hidden],
-#tree-header #btn-tree-actions[hidden],
+#files-head #btn-tree-clear-marks[hidden],
+#files-head #btn-tree-actions[hidden],
 #tree-header .workspace-path[hidden] {
   display: none;
 }
@@ -891,9 +891,8 @@ body {
 }
 
 /* The tree header (#676): the shield, the workspace switcher with the
- * folder's name and its path underneath, and on the right the eraser (only
- * with marks) and the `⋯` menu. Two buttons instead of seven, so the name has
- * the room. The two text lines fit the 32 px of a button, which keeps the
+ * folder's name and its path underneath. What is done with the files stands on
+ * their own line since #1690, so the name has the room. The two text lines fit the 32 px of a button, which keeps the
  * header as high as the chat's and the history's next to it. */
 #sidebar {
   container: sidebar / inline-size;
@@ -902,19 +901,14 @@ body {
 #tree-header {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'shield name actions';
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'shield name';
   align-items: center;
   padding: 10px 8px 10px 16px;
   color: var(--text-primary);
   border-bottom: 1px solid var(--border);
   text-transform: none;
   letter-spacing: 0;
-}
-
-#tree-header > .icon-btn-row {
-  grid-area: actions;
-  margin-left: 8px;
 }
 
 /* Zwei Slashes enger (system-ui Monos haben oft breite Solidus-Bearing). */
@@ -1029,15 +1023,14 @@ body {
   display: none;
 }
 
-/* A narrow sidebar (#676): the name takes the whole first line, the path
- * shares the second with the buttons. Below the threshold always, not only
- * once the eraser shows, so the header does not jump when marks appear. */
+/* A narrow sidebar (#676): the path goes below shield and name, where it has
+ * the whole width. */
 @container sidebar (max-width: 239px) {
   #tree-header {
     grid-template-areas:
-      'shield name name'
-      'path path actions';
-    padding: 6px 8px 4px 16px;
+      'shield name'
+      'path path';
+    padding: 6px 8px 8px 16px;
   }
 
   #tree-header #project-path {
@@ -1054,6 +1047,543 @@ body {
     width: 24px;
     height: 24px;
   }
+}
+
+/* ── The kit above the file tree (#1690) ──
+ * `KitPanel.js`: closed a strip of symbols, open the kinds of the workspace
+ * page as a plain list on the page's own surface, the tree below it on the
+ * sidebar's ground. `data-kit` on the sidebar is the position. */
+#kit-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--ds-surface);
+}
+
+#kit-panel[hidden],
+#kit-panel [hidden],
+#kit-divider[hidden],
+#files-head[hidden],
+#files-head [hidden] {
+  display: none;
+}
+
+#sidebar[data-kit='full'] #kit-panel {
+  flex: 1 1 0;
+}
+
+/* Out of sight, but laid out: the tree keeps where it was scrolled to. */
+#sidebar[data-kit='full'] :is(#tree-container, #tree-filter, #tree-filter-results, #tree-filter-status) {
+  flex: none;
+  height: 0;
+  min-height: 0;
+  padding-block: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+#kit-head,
+#files-head {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 0 8px 0 16px;
+}
+
+#kit-title,
+#files-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-font-size-md);
+  font-weight: var(--ds-font-weight-bold);
+  letter-spacing: 0;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The symbols say what the strip is; its name is for who does not see them. */
+#sidebar[data-kit='closed'] #kit-panel:not(.kit-panel--same) #kit-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.kit-panel--same #kit-title {
+  flex: none;
+}
+
+#kit-same {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 6px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--ds-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#kit-strip {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  /* The first symbol, not its button, stands on the edge of the names. */
+  margin-left: -3px;
+  overflow: hidden;
+}
+
+.kit-strip__thing,
+.kit-strip__more,
+.kit-btn,
+#btn-show-tree {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: var(--ds-touch-min);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition: background var(--ds-motion-fast), color var(--ds-motion-fast);
+}
+
+/* As many as a strip can carry (`STRIP_THING_PX`), so a little under 32 wide. */
+.kit-strip__thing,
+.kit-strip__more {
+  width: 30px;
+  border-radius: var(--ds-radius-md);
+}
+
+.kit-btn {
+  width: var(--ds-touch-min);
+  border-radius: 50%;
+}
+
+.kit-strip__thing:hover,
+.kit-strip__more:hover,
+.kit-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.kit-btn:active {
+  box-shadow: var(--ds-icon-btn-active-shadow);
+}
+
+:is(.kit-strip__thing, .kit-strip__more, .kit-btn, #btn-show-tree):focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: -2px;
+}
+
+.kit-btn:focus-visible {
+  border-radius: 50%;
+}
+
+.kit-btn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+/* What stands in the kit as everywhere: there, and nothing to look at first. */
+.ws-thing[data-look='quiet'] .ws-symbol {
+  opacity: 0.45;
+}
+
+/* The grip between the two, always to be seen: it is what says that the tree
+ * can be pushed. */
+#kit-divider {
+  position: relative;
+  flex: none;
+  height: 11px;
+  border-bottom: 1px solid var(--border);
+  background: var(--ds-surface);
+  cursor: row-resize;
+  touch-action: none;
+}
+
+#kit-divider::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  transform: translateX(-50%);
+  transition: background var(--ds-motion-fast);
+}
+
+#kit-divider:hover::after {
+  background: var(--ds-grey-control-border);
+}
+
+#kit-divider.dragging::after,
+#kit-divider:focus-visible::after {
+  background: var(--accent);
+}
+
+#kit-divider:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: -2px;
+}
+
+#sidebar[data-kit='full'] #kit-divider {
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+}
+
+/* ── The files' own line (#1690) ── */
+#files-head > .icon-btn-row {
+  flex: none;
+}
+
+/* With the tree out of sight the line is the way back to it, all of it. */
+#sidebar[data-kit='full'] #files-head {
+  background: var(--ds-surface);
+}
+
+#sidebar[data-kit='full'] #files-head > .icon-btn-row {
+  display: none;
+}
+
+#btn-show-tree {
+  position: absolute;
+  inset: 0;
+  justify-content: flex-end;
+  height: auto;
+  padding-right: 16px;
+}
+
+#btn-show-tree:hover {
+  background: var(--ds-blue-soft);
+  color: var(--text-primary);
+}
+
+/* ── The workspace page in the sidebar (#1690) ── */
+#kit-panel-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#kit-panel .ws-page {
+  padding: 2px 8px 4px 16px;
+  overflow-x: hidden;
+  font-size: var(--ds-font-size-md);
+}
+
+.kit-kinds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-kind__open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 8px);
+  min-height: var(--ds-touch-min);
+  margin: 0 0 0 -8px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kit-kind__open:hover {
+  background: var(--ds-blue-soft);
+  color: var(--text-primary);
+}
+
+.kit-kind__open:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: -2px;
+}
+
+.kit-kind[data-own] > .kit-kind__open,
+.kit-kind__open[aria-expanded='true'] {
+  color: var(--text-primary);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.kit-kind__name {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-kind__alert {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-primary);
+}
+
+.kit-kind__state {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: -4px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--ds-font-size-sm);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-kind[data-own] .kit-kind__state {
+  color: var(--ds-blue-strong);
+}
+
+/* The rows of the open kind, under its name. */
+.kit-kind__rows {
+  margin: 0 0 8px 12px;
+  padding-left: 21px;
+  border-left: 1px solid var(--ds-grey-divider);
+}
+
+.kit-kind__rows .ws-group {
+  margin-top: 0;
+}
+
+.kit-kind__rows .ws-group + .ws-group {
+  margin-top: 8px;
+}
+
+.kit-kind__rows .ws-group__head {
+  min-height: 28px;
+  padding: 0;
+}
+
+.kit-kind__rows .ws-group__label,
+.kit-kind__rows .ws-group__part {
+  margin-top: 0;
+  padding: 4px 0 2px;
+  color: var(--text-muted);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.kit-kind__rows .ws-rows,
+.kit-kind__rows .ws-row + .ws-row,
+.kit-kind__rows .ws-group__empty {
+  border-top: none;
+}
+
+/* A row is its name, a word where it differs, and its menu; the rest is in
+ * the tooltip and for a screen reader. */
+.kit-kind__rows .ws-row {
+  grid-template: 'main meta open' auto 'reach reach reach' auto 'note note note' auto / minmax(0, 1fr) auto auto;
+  position: relative;
+  align-content: center;
+  row-gap: 0;
+  column-gap: 6px;
+  min-height: var(--ds-touch-min);
+  padding: 3px 0;
+}
+
+.kit-kind__rows .ws-row__main { grid-area: main; }
+
+.kit-kind__rows .ws-row__meta {
+  grid-area: meta;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.kit-kind__rows .ws-row__actions { grid-area: open; }
+.kit-kind__rows .ws-row__note { grid-area: note; }
+
+/* The whole name, on a second line if need be: skills often differ only at its end. */
+.kit-kind__rows .ws-row__name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.kit-kind__rows code.ws-row__name {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.kit-kind__rows :is(.ws-row__desc, .ws-state--on, .ws-state--off:has(+ .ws-scope[data-scope='offHere']), .ws-scope[data-scope='everywhere']) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.kit-kind__rows .ws-state {
+  white-space: nowrap;
+}
+
+/* A value, what is missing, or two words take a line of their own: beside them no name would be left. */
+.kit-kind__rows .ws-row:is([data-state='attention'], [data-state='warning'], [data-state='value'], [data-state='partly']),
+.kit-kind__rows .ws-row:has(.ws-scope:is([data-scope='here'], [data-scope='readOnly'])) {
+  grid-template-areas: 'main open open' 'meta open open' 'reach reach reach' 'note note note';
+  padding-block: 4px;
+}
+
+.kit-kind__rows .ws-scope[data-scope]:not([data-scope='everywhere']) {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: var(--ds-font-size-sm);
+}
+
+.kit-kind__rows .ws-scope .ws-icon,
+.kit-kind__rows :is(.ws-row__menu-gap, .ws-row__open-gap) {
+  display: none;
+}
+
+/* A row with a menu has the way to its setting in the dialog; one without keeps it here. */
+.kit-kind__rows .ws-row__menu-btn + .ws-row__open {
+  display: none;
+}
+
+.kit-kind__rows .ws-reach {
+  grid-area: reach;
+  padding: 0 0 8px;
+}
+
+.kit-kind__rows .ws-reach__stops .ds-segmented__option {
+  padding: 0 9px;
+}
+
+.kit-kind__rows .ws-group__adder {
+  margin: 0;
+}
+
+.kit-kind__rows .ws-group__add {
+  gap: 6px;
+  width: 100%;
+  min-height: var(--ds-touch-min);
+  justify-content: flex-start;
+  padding: 0;
+  border: none;
+  border-radius: var(--ds-radius-md);
+  color: var(--text-secondary);
+  font-size: inherit;
+  font-weight: var(--ds-font-weight-regular);
+  text-align: left;
+}
+
+.kit-kind__rows .ws-group__add svg {
+  flex: none;
+}
+
+/* A narrow sidebar: what a kind has goes below its name instead of being cut to a few letters. */
+@container sidebar (max-width: 239px) {
+  .kit-kind__open:has(.kit-kind__state) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 3px;
+  }
+
+  .kit-kind__rows .ws-row {
+    grid-template-areas: 'main open open' 'meta open open' 'reach reach reach' 'note note note';
+  }
+
+  #kit-panel .ws-find__key {
+    display: none;
+  }
+
+  .kit-kind__state {
+    flex: 1 0 100%;
+    padding-left: 34px;
+    margin: -4px 0 0;
+    text-align: left;
+    box-sizing: border-box;
+  }
+}
+
+.kit-kind__rows .ws-group__add:hover {
+  color: var(--text-primary);
+}
+
+/* The field: a control in the panel, not the head of a dialog. */
+#kit-panel .ws-find__bar {
+  gap: 8px;
+  min-height: 34px;
+  margin: 0 8px 6px 16px;
+  padding: 0 2px 0 10px;
+  border: 1px solid var(--ds-grey-divider);
+  border-radius: var(--ds-radius-md);
+}
+
+#kit-panel .ws-find__bar:has(.ws-find__input:focus) {
+  border-color: var(--ds-blue);
+  box-shadow: none;
+}
+
+#kit-panel .ws-find__input {
+  height: 32px;
+  font-size: var(--ds-font-size-md);
+  letter-spacing: 0;
+}
+
+#kit-panel .ws-find__key {
+  padding: 0 8px 0 0;
+  border: none;
+}
+
+#kit-panel .ws-hit {
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 10px;
+  min-height: 0;
+  padding: 8px 8px 8px 13px;
+  font-size: var(--ds-font-size-md);
+}
+
+#kit-panel .ws-hit__symbol .ws-symbol svg {
+  width: 24px;
+  height: 24px;
+}
+
+#kit-panel .ws-hit__symbol {
+  align-self: start;
+}
+
+#kit-panel .ws-hit__detail {
+  font-size: var(--ds-font-size-sm);
+}
+
+#kit-panel .ws-hit__actions {
+  margin-top: 6px;
+}
+
+#kit-panel :is(.ws-find__more, .ws-find__wait, .ws-find__none) {
+  padding: 12px 8px 12px 16px;
+}
+
+/* A row menu in the top layer, over a sidebar that would cut it off; WorkspacePage.js places it. */
+.ws-menu--floating {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  min-width: 200px;
+  max-width: 260px;
+  margin: 0;
 }
 
 /* The `⋯` menu (#676): an overlay like the folder history's, inside the
@@ -1077,6 +1607,12 @@ body {
 
 #tree-actions-menu.hidden {
   display: none;
+}
+
+/* The tree may have been pushed down (#1690): then there is only room above. */
+#tree-actions-menu.tree-actions-menu--up {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 
 .tree-actions-item {
@@ -7099,8 +7635,8 @@ select.modal-input {
   #btn-toggle-chat-panel:active,
   #btn-toggle-chat-history:active,
   #tree-header #btn-tree-sandbox:active,
-  #tree-header #btn-tree-clear-marks:active,
-  #tree-header #btn-tree-actions:active,
+  #files-head #btn-tree-clear-marks:active,
+  #files-head #btn-tree-actions:active,
   #btn-chat-new:active,
   #btn-chat-archive:active,
   .chat-header-action:active,

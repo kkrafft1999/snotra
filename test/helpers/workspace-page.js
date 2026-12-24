@@ -82,13 +82,15 @@ function sources(patch = {}) {
 
 async function setup(t, {
   data = sources(), locale = 'en', withPage = true, setScope = null, setSetting = null, setEnvironment = null,
-  extra = {}, allowanceDialog = null, openSetupList = null,
+  extra = {}, allowanceDialog = null, openSetupList = null, withPanel = false, persist = undefined,
 } = {}) {
   const dom = setupRendererDom();
   let dialog = null;
+  let kitPanel = null;
   t.after(() => {
     // A page left open would still listen when a later test changes the language.
     dialog?.close({ returnFocus: false });
+    kitPanel?.close();
     dom.cleanup();
   });
   // Released, not only closed (#1654): `window.close()` keeps every window of
@@ -99,6 +101,7 @@ async function setup(t, {
   const { initFileTree } = await importRenderer('components', 'FileTree.js');
   const { createWorkspacePage } = await importRenderer('components', 'WorkspacePage.js');
   const { initWorkspaceDialog } = await importRenderer('components', 'WorkspaceDialog.js');
+  const { initKitPanel } = await importRenderer('components', 'KitPanel.js');
   const { appStore } = await importRenderer('state', 'store.js');
   appStore.rootPath = null;
   appStore.activeTreeItem = null;
@@ -118,6 +121,7 @@ async function setup(t, {
       rooms: [ROOT, OTHER].map((root) => ({ root, name: root.split('/').at(-1), missing: false, open: root === appStore.rootPath, at: 1, state: null, chat: null })),
     }),
     getWorkspaceDetails: async () => ({ ok: false }),
+    getOpenWorkspaceKit: async () => ({ ok: true, root: appStore.rootPath, own: current.own || [], offEverywhere: current.offEverywhere || [] }),
     removeFolderFromHistory: async () => ({ paths: [] }),
     readDirectory: async () => ({ entries: [{ name: 'README.md', path: `${appStore.rootPath}/README.md`, isDirectory: false, size: 5 }], hidden: 0 }),
     readFile: async () => ({ content: '# Hi', size: 4, modified: 0 }),
@@ -175,11 +179,14 @@ async function setup(t, {
     })
     : null;
   dialog = page ? initWorkspaceDialog({ page, getRoot: () => appStore.rootPath }) : null;
+  // The same page above the file tree (#1690).
+  kitPanel = withPanel ? initKitPanel({ api, page, getRoot: () => appStore.rootPath, persist }) : null;
   let revealed = 0;
   const tree = initFileTree({
     api,
     appStore,
     workspaceDialog: dialog,
+    kitPanel,
     onInputChanged() {},
     onWorkspaceChanged() {},
     onProjectOpened() {},
@@ -197,6 +204,7 @@ async function setup(t, {
     document,
     tree,
     dialog,
+    kitPanel,
     appStore,
     calls,
     settings,

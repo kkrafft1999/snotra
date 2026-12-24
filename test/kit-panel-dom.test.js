@@ -1,0 +1,227 @@
+'use strict';
+
+// The kit above the file tree (#1690) on the real markup: the strip, opening
+// and closing, the kinds, and that a choice made here is the dialog's own
+// call. Heights are in `kit-panel-view.test.js`, what needs a layout in
+// `e2e/kit-panel.test.mjs`.
+//
+// Nodes are compared as booleans, as in workspace-page-dom.test.js.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { ROOT, OTHER, sources, setup, text } = require('./helpers/workspace-page.js');
+
+const OWN = [{ kind: 'memory', count: 2 }, { kind: 'agents' }, { kind: 'image', name: 'generate_image', off: true }, { kind: 'image', name: 'view_image', off: true }];
+
+/** The sources as main sends them: every skill with where it applies. */
+function data(patch) {
+  const out = sources({ own: OWN, offEverywhere: ['web'], ...patch });
+  out.config.skills = out.config.skills.map((skill) => ({ ...skill, scope: skill.state === 'on' ? 'everywhere' : 'off' }));
+  return out;
+}
+
+async function mount(t, { patch = {}, open = true, ...options } = {}) {
+  const saved = [];
+  const s = await setup(t, { data: data(patch), withPanel: true, persist: async (prefs) => { saved.push(prefs); }, ...options });
+  if (open) await s.openFolder();
+  const $ = (selector) => s.document.querySelector(selector);
+  const byId = (id) => s.document.getElementById(id);
+  return Object.assign(s, {
+    $, byId, saved,
+    things: () => [...s.document.querySelectorAll('#kit-strip button')].map((node) => node.getAttribute('aria-label')),
+    kinds: () => [...s.document.querySelectorAll('#kit-panel .kit-kind')],
+    kind: (id) => $(`#kit-panel .kit-kind[data-kind="${id}"]`),
+    position: () => byId('sidebar').dataset.kit,
+    active: (node) => s.document.activeElement === node,
+    async click(node) {
+      node.click();
+      await s.settle();
+    },
+    async press(node, key, init = {}) {
+      const event = new s.dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+      node.dispatchEvent(event);
+      await s.settle();
+      return event;
+    },
+  });
+}
+
+test('closed, the strip names what only this workspace has, and the files have a line of their own', async (t) => {
+  const s = await mount(t);
+  assert.equal(s.position(), 'closed');
+  assert.deepEqual(s.things(), ['Memory: 2 facts of its own', 'Instructions: Of its own', 'Images: Off here']);
+  assert.equal(s.$('#kit-strip [data-kind="image"] .ws-thing').dataset.look, 'offHere', 'told apart without the words');
+  assert.equal(s.byId('kit-panel-body').hidden, true);
+  assert.equal(s.$('#kit-panel .ws-page'), null, 'nothing is mounted, nothing listens');
+  assert.equal(s.byId('files-head').hidden, false);
+  assert.equal(text(s.byId('files-title')), 'File tree');
+  assert.equal(s.byId('files-head').contains(s.byId('btn-tree-actions')), true);
+  assert.equal(s.byId('tree-header').contains(s.byId('btn-tree-actions')), false);
+});
+
+test('without a folder there is neither; with nothing of its own the strip says so', async (t) => {
+  const s = await mount(t, { open: false, patch: { own: [] } });
+  for (const id of ['kit-panel', 'kit-divider', 'files-head']) assert.equal(s.byId(id).hidden, true, id);
+  assert.equal(s.kitPanel.find(), false);
+  assert.equal(s.kitPanel.open(), false);
+  await s.openFolder();
+  for (const id of ['kit-panel', 'kit-divider', 'files-head']) assert.equal(s.byId(id).hidden, false, id);
+  assert.equal(s.byId('kit-strip').hidden, true);
+  assert.equal(s.byId('kit-same').hidden, false);
+  assert.equal(text(s.byId('kit-same')), 'as everywhere');
+});
+
+test('one click opens and one closes; the kinds say only what differs', async (t) => {
+  const s = await mount(t);
+  const toggle = s.byId('btn-kit-toggle');
+  assert.deepEqual([toggle.getAttribute('aria-expanded'), toggle.getAttribute('aria-label')], ['false', 'Open the kit']);
+  await s.click(toggle);
+  assert.equal(s.position(), 'half');
+  assert.deepEqual([toggle.getAttribute('aria-expanded'), toggle.getAttribute('aria-label')], ['true', 'Close the kit']);
+  assert.equal(s.kinds().length, 11);
+  assert.equal(s.byId('kit-strip').hidden, true);
+  assert.equal(text(s.kind('memory').querySelector('.kit-kind__state')), '2 facts of its own');
+  assert.equal(s.kind('rules').querySelector('.kit-kind__state'), null);
+  assert.equal(text(s.kind('rules')), 'Rules As everywhere', 'heard, it is said');
+  assert.equal(text(s.kind('web').querySelector('.kit-kind__state')), 'Off, as everywhere');
+  assert.equal(s.byId('kit-panel-body').getAttribute('aria-label'), 'Kit of customer-portal');
+  await s.click(toggle);
+  assert.equal(s.position(), 'closed');
+  assert.equal(s.$('#kit-panel .ws-page'), null);
+});
+
+test('a symbol opens at its kind; a kind opens in place and closes again', async (t) => {
+  const s = await mount(t);
+  await s.click(s.$('#kit-strip [data-kind="memory"]'));
+  const memory = () => s.kind('memory').querySelector('.kit-kind__open');
+  assert.equal(memory().getAttribute('aria-expanded'), 'true');
+  assert.equal(s.active(memory()), true);
+  assert.ok(s.kind('memory').querySelectorAll('.ws-row').length > 0);
+  await s.click(s.kind('skill').querySelector('.kit-kind__open'));
+  assert.equal(memory().getAttribute('aria-expanded'), 'false', 'one at a time');
+  assert.equal(s.kinds().length, 11, 'the others keep their places');
+  await s.click(s.kind('skill').querySelector('.kit-kind__open'));
+  assert.equal(s.$('#kit-panel .ws-row'), null);
+  assert.equal(s.active(s.kind('skill').querySelector('.kit-kind__open')), true);
+  await s.press(s.document.activeElement, 'ArrowDown');
+  assert.equal(s.active(s.kind('agents').querySelector('.kit-kind__open')), true);
+});
+
+test('a choice here is the call of the dialog, and the words follow', async (t) => {
+  let next = null;
+  const s = await mount(t, { setScope: (request, { setData }) => { if (next) setData(next); return { ok: true, root: request.root }; } });
+  const choose = async (scope) => {
+    s.$(`${scope} .ws-row[data-row="skill:meeting-protocol"] .ws-row__menu-btn`).click();
+    await s.click(s.$(`${scope} .ws-row[data-row="skill:meeting-protocol"] .ws-menu [data-choice="here"]`));
+    return s.calls.filter(([name]) => name === 'setScope').at(-1)[1];
+  };
+  await s.click(s.byId('btn-kit-toggle'));
+  await s.click(s.kind('skill').querySelector('.kit-kind__open'));
+  next = data({ own: [...OWN, { kind: 'skill', name: 'meeting-protocol' }] });
+  const fromPanel = await choose('#kit-panel');
+  assert.equal(text(s.kind('skill').querySelector('.kit-kind__state')), '1 of its own');
+  assert.equal(s.kind('skill').contains(s.document.activeElement), true, 'the keyboard stays with the row');
+  s.kitPanel.close();
+  await s.openPage();
+  s.openKind('skill');
+  assert.deepEqual(await choose('#modal-workspace'), fromPanel);
+});
+
+test('panel and dialog stand in one document without sharing an id or a name', async (t) => {
+  const s = await mount(t);
+  await s.click(s.byId('btn-kit-toggle'));
+  await s.click(s.kind('mcp').querySelector('.kit-kind__open'));
+  await s.openPage();
+  s.document.querySelector('#modal-workspace .ws-cell__open[data-kind="mcp"]').click();
+  await s.settle();
+  const ids = [...s.document.querySelectorAll('[id]')].map((node) => node.id);
+  assert.deepEqual(ids.filter((id, at) => ids.indexOf(id) !== at), []);
+  const names = (scope) => new Set([...s.document.querySelectorAll(`${scope} input[type="radio"]`)].map((node) => node.name));
+  assert.deepEqual([...names('#kit-panel')].filter((name) => names('#modal-workspace').has(name)), []);
+});
+
+test('the field: ⌘J opens the panel on it, Escape leads back and closes what it opened', async (t) => {
+  const s = await mount(t);
+  const chat = s.byId('chat-input');
+  chat.focus();
+  assert.equal(s.kitPanel.find(), true);
+  await s.settle();
+  const input = s.$('#kit-panel .ws-find__input');
+  assert.equal(s.active(input), true);
+  assert.equal(input.placeholder, 'What do you need here?');
+  input.value = 'memory';
+  input.dispatchEvent(new s.dom.window.Event('input', { bubbles: true }));
+  assert.ok(s.document.querySelectorAll('#kit-panel .ws-hit').length > 0);
+  assert.equal(s.$('#kit-panel .ws-page').hidden, true, 'the hits take the place of the kinds');
+  await s.press(input, 'Escape');
+  assert.equal(s.position(), 'half', 'the first Escape empties the field');
+  assert.equal(input.value, '');
+  await s.press(input, 'Escape');
+  assert.equal(s.position(), 'closed');
+  assert.equal(s.active(chat), true);
+
+  // Open already, it stays open; a click inside is no visit.
+  await s.click(s.byId('btn-kit-toggle'));
+  chat.focus();
+  s.kitPanel.find();
+  await s.press(s.document.activeElement, 'Escape');
+  assert.equal(s.position(), 'half');
+  assert.equal(s.active(chat), true);
+  await s.press(s.kind('rules').querySelector('.kit-kind__open'), 'Escape');
+  assert.equal(s.position(), 'half');
+});
+
+test('the grip by keyboard: positions, what it says, and the height kept once it rests', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const s = await mount(t);
+  const grip = s.byId('kit-divider');
+  assert.deepEqual([grip.getAttribute('role'), grip.tabIndex, grip.getAttribute('aria-valuetext')], ['separator', 0, 'Closed']);
+  await s.press(grip, 'End');
+  assert.equal(s.position(), 'full');
+  assert.equal(grip.getAttribute('aria-valuetext'), 'Kit only');
+  assert.equal(s.byId('btn-show-tree').hidden, false);
+  assert.deepEqual(s.saved, []);
+  t.mock.timers.tick(400);
+  assert.deepEqual(s.saved, [{ kitPanelFull: true }]);
+  await s.press(grip, 'Enter');
+  assert.equal(s.position(), 'closed');
+  await s.press(grip, 'Enter');
+  assert.equal(s.position(), 'full', 'as it was left');
+  await s.click(s.byId('btn-show-tree'));
+  assert.equal(s.position(), 'half');
+  assert.equal(s.byId('btn-show-tree').hidden, true);
+  assert.equal(s.saved.at(-1).kitPanelFull, false);
+  assert.equal((await s.press(grip, 'a')).defaultPrevented, false);
+});
+
+test('the preferences give the height; the panel starts closed', async (t) => {
+  const s = await mount(t);
+  s.kitPanel.restore({ kitPanelHeight: 260, kitPanelFull: false });
+  assert.equal(s.position(), 'closed');
+  await s.click(s.byId('btn-kit-toggle'));
+  assert.equal(s.byId('kit-panel').style.height, '260px');
+  s.kitPanel.close();
+  assert.equal(s.byId('kit-panel').style.height, '');
+});
+
+test('another folder, a changed permission and another language are followed', async (t) => {
+  const s = await mount(t);
+  s.setData(sources({ own: [{ kind: 'agents' }] }));
+  for (const listener of s.listeners.permissions) listener({});
+  await s.settle();
+  assert.deepEqual(s.things(), ['Instructions: Of its own']);
+  await s.click(s.byId('btn-kit-toggle'));
+  s.setData(sources({ own: [{ kind: 'memory', count: 1 }] }));
+  await s.openFolder(OTHER);
+  assert.equal(s.appStore.rootPath, OTHER);
+  assert.equal(s.byId('kit-panel-body').getAttribute('aria-label'), `Kit of ${OTHER.split('/').at(-1)}`);
+  assert.equal(text(s.kind('memory').querySelector('.kit-kind__state')), '1 fact of its own');
+  const { setLocale } = await require('./helpers/dom.js').importRenderer('i18n.js');
+  setLocale('de', { force: true });
+  await s.settle();
+  assert.equal(text(s.byId('files-title')), 'Dateibaum');
+  assert.equal(s.byId('btn-kit-toggle').getAttribute('aria-label'), 'Ausstattung schließen');
+  assert.equal(text(s.kind('memory').querySelector('.kit-kind__state')), '1 eigener Fakt');
+  setLocale('en', { force: true });
+  assert.notEqual(ROOT, OTHER);
+});

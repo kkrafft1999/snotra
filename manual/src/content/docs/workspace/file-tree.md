@@ -7,6 +7,8 @@ sidebar:
 
 The file tree on the left shows the open folder as it is on disk. It follows changes as they happen — a file Snotra or another program writes appears right away.
 
+[since 1.43] The line *File tree* above it holds what you do with the files: its `⋯` menu filters them, creates a file or a folder and shows hidden files. Above that line stands the [kit of the workspace](../workspace-page/#use-the-kit-in-the-sidebar), which you can pull open over the tree.
+
 ## What you need
 
 An open folder — see [Open a folder](../../getting-started/open-a-folder/).
@@ -17,7 +19,7 @@ Click a file to show it in the middle column; click a folder to open or close it
 
 ## Show hidden files
 
-Files and folders whose name starts with a dot — `.github`, `.gitignore`, `.env` — are hidden at first. Show them with *Show hidden files* in the `⋯` menu at the top of the tree, with `Cmd+Shift+.` / `Ctrl+Shift+.`, or with *View › Show Hidden Files*. They appear dimmed in their usual place. The setting applies to every folder and stays set after a restart. `.git`, `.DS_Store`, `Thumbs.db` and `desktop.ini` stay out either way.
+Files and folders whose name starts with a dot — `.github`, `.gitignore`, `.env` — are hidden at first. Show them with *Show hidden files* in the `⋯` menu of the line *File tree*, with `Cmd+Shift+.` / `Ctrl+Shift+.`, or with *View › Show Hidden Files*. They appear dimmed in their usual place. The setting applies to every folder and stays set after a restart. `.git`, `.DS_Store`, `Thumbs.db` and `desktop.ini` stay out either way.
 
 ![The top left of the window with the ⋯ menu of the tree open: Filter files (⌘P), New file, New folder, and Show hidden files (⇧⌘.).](screenshots/tree-actions.webp)
 
@@ -60,9 +62,10 @@ The tree works without a mouse. Click into it, or move there with `Tab`, then:
 
 ## The marks Snotra leaves
 
-While Snotra works in a chat, the tree marks what it touched, at the right edge of the row: a filled **M** for a file it changed that you have not looked at yet, its outline once you have, and a grey **R** for a file it only read. A closed folder carries the mark of what lies inside. Hover over a mark to have it said in words. The marks belong to the chat; the eraser at the top of the tree clears them. What they lead to is on [See what Snotra changed](../../chatting/review-changes/).
+While Snotra works in a chat, the tree marks what it touched, at the right edge of the row: a filled **M** for a file it changed that you have not looked at yet, its outline once you have, and a grey **R** for a file it only read. A closed folder carries the mark of what lies inside. Hover over a mark to have it said in words. The marks belong to the chat; the eraser in the line *File tree* clears them. What they lead to is on [See what Snotra changed](../../chatting/review-changes/).
 
 ## If it doesn't work
 
+- **Only the line *File tree* is there, without files.** The kit has the whole sidebar. Click the arrow in that line. [since 1.43]
 - **A folder ends with a line saying how many entries are not shown.** The tree lists at most 2,000 entries per folder. Use the filter to reach the others.
 - **A file does not open in its app.** No app on your system is set up for this type; the message says so.

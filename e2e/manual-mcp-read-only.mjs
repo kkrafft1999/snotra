@@ -117,6 +117,8 @@ try {
   console.log('then Tab', await page.evaluate(() => document.activeElement?.dataset.focusKey));
   await shoot('focus-tools');
   await page.evaluate(() => document.getElementById('modal-workspace-close').click());
+  // Alone only where the sidebar is hidden (#1690).
+  await page.evaluate(() => document.getElementById('btn-toggle-sidebar').click());
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
   await poll(() => page.evaluate(() => document.activeElement?.classList.contains('ws-find__input')), { what: 'the field' });
   await page.keyboard.type(locale === 'de' ? 'desk nur lesen' : 'desk read only');

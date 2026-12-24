@@ -40,6 +40,7 @@ import { createWorkspacePage } from './components/WorkspacePage.js';
 import { createWorkspaceSigns } from './state/workspace-signs.js';
 import { initWorkspaceBar } from './components/WorkspaceBar.js';
 import { initWorkspaceDialog } from './components/WorkspaceDialog.js';
+import { initKitPanel } from './components/KitPanel.js';
 import { initSetupListPrompt } from './components/SetupListDialog.js';
 import { initWorkspaceMovePrompt } from './components/WorkspaceMoveDialog.js';
 import { initWorkspaceWelcome } from './components/WorkspaceWelcome.js';
@@ -642,6 +643,7 @@ const settingsModal = initSettingsModal({
     void chatConfig.refresh();
     // What was changed there shows on the workspace page at once (#1579).
     workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the settings:', err));
+    refreshKitPanel();
     workspaceWelcome.refresh().catch((err) => console.warn('[welcome] could not follow the settings:', err));
   },
 });
@@ -694,9 +696,20 @@ const workspaceDialog = initWorkspaceDialog({
   getRoot: () => appStore.rootPath || null,
   // Opened from the welcome of a new workspace, it may have changed what stands there (#1683).
   onClosed: () => {
+    refreshKitPanel();
     workspaceWelcome.refresh().catch((err) => console.warn('[welcome] could not follow the workspace page:', err));
   },
 });
+// The kit above the file tree (#1690): the same page, in the sidebar.
+const kitPanel = initKitPanel({
+  api,
+  page: workspacePage,
+  getRoot: () => appStore.rootPath || null,
+  persist: (prefs) => api.setUIPrefs(prefs),
+});
+function refreshKitPanel() {
+  kitPanel.refresh().catch((err) => console.warn('[kit panel] could not follow:', err?.message ?? err));
+}
 // The setup list of the open folder (#1584): put to the user when a folder
 // is opened whose `.agents/workspace.json` asks for something not answered
 // yet. What it granted shows on the page and in the mode pill at once.
@@ -710,6 +723,7 @@ const setupListPrompt = initSetupListPrompt({
     Promise.resolve(chatConfig.refresh())
       .catch((err) => console.warn('[setup list] the chat configuration could not follow:', err?.message ?? err));
     workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the setup list:', err));
+    refreshKitPanel();
   },
 });
 /** What the open workspace has changed at once: everything that shows it reads again. */
@@ -719,6 +733,7 @@ function refreshWorkspaceViews(source) {
     'the permission state': () => toolPermissions.refresh(),
     'the chat configuration': () => chatConfig.refresh(),
     'the workspace page': () => workspaceDialog.refresh(),
+    'the kit panel': () => kitPanel.refresh(),
     'the chat history': () => chatHistory.refreshIfOpen(),
     'the switcher': () => Promise.all([fileTree.refreshFolderHistory(), fileTree.refreshWelcomeRecent()]),
   };
@@ -786,6 +801,7 @@ const fileTree = initFileTree({
   api,
   appStore,
   workspaceDialog,
+  kitPanel,
   // "ready" or "1 missing" for each workspace in the switcher (#1579).
   workspaceReadiness: createWorkspaceReadiness({ api }),
   workspaceSigns,
@@ -899,22 +915,24 @@ api.onToggleMarkdownSource?.(() => {
 });
 
 // Menu "View > Show Hidden Files" or Cmd+Shift+. / Ctrl+Shift+. (#436) — the
-// same as the entry in the tree header's `⋯` menu (#676).
+// same as the entry in the `⋯` menu of the files' line (#676, #1690).
 api.onToggleHiddenFiles?.(() => {
   void fileTree.toggleHiddenFiles();
 });
 
 // Menu "View > Filter Files…" or Cmd/Ctrl+P (#350) — the same as the
-// entry in the tree header's `⋯` menu, from anywhere. A closed sidebar opens first:
-// the filter lives in it.
+// entry in the `⋯` menu of the files' line, from anywhere. A closed sidebar
+// opens first, and a kit over the whole height makes room: the filter lives there.
 api.onFilterFiles?.(() => {
   if (!appStore.rootPath) return;
   if (appRoot.classList.contains('app--no-sidebar')) void toggleSidebar();
+  kitPanel.showTree();
   fileTree.openFilter();
 });
 
 // Menu "View > Add to This Workspace…" or Cmd/Ctrl+J (#1682): the field that
-// finds everything the workspace can have. Behind another dialog it does
+// finds everything the workspace can have. It stands in the sidebar (#1690),
+// and in a small dialog while that is hidden. Behind another dialog it does
 // nothing — the field would open out of sight — and without a folder there is
 // no workspace to add to, so the list of workspaces comes first.
 api.onFindForWorkspace?.(() => {
@@ -922,6 +940,8 @@ api.onFindForWorkspace?.(() => {
   if (covering.some((node) => node.id !== 'modal-workspace')) return;
   // A new workspace has the field on its own screen (#1683).
   if (covering.length === 0 && workspaceWelcome.find()) return;
+  const inSidebar = covering.length === 0 && !appRoot.classList.contains('app--no-sidebar');
+  if (inSidebar && kitPanel.find()) return;
   if (!workspaceDialog.find()) fileTree.openWorkspaceList();
 });
 
@@ -992,6 +1012,7 @@ const startup = trackChatSwitch((async () => {
     // nicht erst ins Bild fahren.
     setSidebarVisible(uiPrefs.sidebarVisible !== false, { animate: false });
     workspaceBar.setVisible(uiPrefs.workspaceBarVisible !== false);
+    kitPanel.restore(uiPrefs);
     // Der gemerkte Zustand ist kein neuer Wunsch — deshalb nicht zurueck-
     // schreiben. Gefuellt wird die Liste hier noch nicht: Welcher Ordner aktiv
     // ist, entscheidet sich erst weiter unten, und vorher liefert der Verlauf

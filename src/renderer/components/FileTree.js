@@ -36,7 +36,6 @@ import { createWorkspacePathSource } from '../tree/workspacePaths.js';
 import { initTreeFilter } from './TreeFilter.js';
 import { initTreeActionsMenu } from './TreeActionsMenu.js';
 import { initWorkspaceList } from './WorkspaceList.js';
-import { fetchShortcut } from './WorkspaceFinder.js';
 import { initWorkspaceHeader } from './WorkspaceHeader.js';
 import { pickFolderReadme } from '../utils/startupLayout.js';
 import contracts from '../generated/contracts.js';
@@ -78,6 +77,8 @@ export function initFileTree(deps) {
     // The workspace page (#1579) in its dialog (#1640); app.js hands in the
     // one that knows the settings. Without one the menu has no entry.
     workspaceDialog = null,
+    // The kit above the tree (#1690); app.js hands it in.
+    kitPanel = null,
     // Whether each workspace in the switcher is ready (#1579); app.js hands
     // in the reader. Without one the entries carry no readiness line.
     workspaceReadiness = null,
@@ -374,6 +375,8 @@ export function initFileTree(deps) {
     contentPane.clear();
     // And so does the way back through its files (#822).
     contentPane.resetHistory();
+    // The strip and the open kit above the tree, too (#1690).
+    kitPanel?.refresh().catch((err) => console.warn('[tree] the kit could not follow the folder:', err?.message ?? err));
     // An open workspace page shows the new folder (#1579, #1640).
     workspaceDialog?.refresh().catch((err) => console.warn('[tree] the workspace page could not follow the folder:', err));
     // The folder left goes at once, not when the queue gets round to it: its
@@ -2259,18 +2262,16 @@ export function initFileTree(deps) {
     return setShowHiddenFiles(appStore.showHiddenFiles !== true);
   }
 
-  // What the header's buttons did until #676.
+  // The `⋯` of the files' own line (#676, #1690).
   const actionsMenu = initTreeActionsMenu({
     actions: {
       // Closing the field gives the keyboard back to the menu's button.
-      fetch: () => workspaceDialog?.find(),
       filter: () => filter.open(),
       'new-file': () => void beginCreate(createTargetDir(), 'file'),
       'new-folder': () => void beginCreate(createTargetDir(), 'directory'),
       'hidden-files': () => void toggleHiddenFiles(),
     },
     shortcuts: {
-      fetch: fetchShortcut,
       filter: () => filter.shortcut(),
       'hidden-files': hiddenFilesShortcut,
     },

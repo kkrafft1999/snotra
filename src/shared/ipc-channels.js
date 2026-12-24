@@ -125,6 +125,7 @@ const REQUEST_CHANNELS = Object.freeze({
    */
   WORKSPACES_LIST: 'workspaces:list',
   WORKSPACES_DETAILS: 'workspaces:details',
+  WORKSPACES_OPEN_KIT: 'workspaces:openKit',
   /** What a workspace's last chats had no use for, and what the user decided about it (#1686). */
   WORKSPACES_UNUSED: 'workspaces:unused',
   WORKSPACES_SETTLE_UNUSED: 'workspaces:settleUnused',

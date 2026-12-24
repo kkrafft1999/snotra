@@ -175,6 +175,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // The list of workspaces with where each one stopped, and its slower half (#1680).
   listWorkspaces: () => ipcRenderer.invoke(REQ.WORKSPACES_LIST),
   getWorkspaceDetails: () => ipcRenderer.invoke(REQ.WORKSPACES_DETAILS),
+  // What only the open workspace has, for the strip above its files (#1690).
+  getOpenWorkspaceKit: () => ipcRenderer.invoke(REQ.WORKSPACES_OPEN_KIT),
   // What its last chats had no use for (#1686), and `{ root, keys, on }`: the user decided about it.
   getUnusedInWorkspace: (root) => ipcRenderer.invoke(REQ.WORKSPACES_UNUSED, root),
   settleUnusedInWorkspace: (request) => ipcRenderer.invoke(REQ.WORKSPACES_SETTLE_UNUSED, request),

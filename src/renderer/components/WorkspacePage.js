@@ -38,6 +38,12 @@
 // permission, a skill or the phone's access changes, and when the language
 // switches.
 //
+// Since #1690 the same page also stands in the sidebar, above the file tree
+// (`KitPanel.js`): `panel` draws its kinds as a plain list, blue where this
+// workspace differs, and opens one in its place. Rows, menus, field and calls
+// are the dialog's; what belongs to a whole page — its head, what is missing,
+// tidying up — stays there.
+//
 // The page scrolls only itself (#1639). `focus()` and `scrollIntoView()`
 // scroll every scrollable ancestor, and the window is one of them: once the
 // page had scrolled as far as it could, the rest of the way came from the
@@ -61,7 +67,7 @@ import { openHostDialog } from './HostDialog.js';
 import { openWorkspaceRuleDialog } from './WorkspaceRuleDialog.js';
 import { describeSetupListStatus } from '../utils/setup-list-view.js';
 import { SIGN_LOOKS, furnishingSymbol, workspaceSign } from './WorkspaceSign.js';
-import { kindMarkNodes, kindPicture, renderKinds } from './WorkspaceKinds.js';
+import { kindMarkNodes, kindPicture, renderKinds, symbolAs } from './WorkspaceKinds.js';
 import { createSignPicker } from './WorkspaceSignPicker.js';
 import { createWorkspaceFinder } from './WorkspaceFinder.js';
 import { createWorkspaceTidy } from './WorkspaceTidy.js';
@@ -77,6 +83,12 @@ const FIELD_SIGN_PX = 34;
 
 /** The symbol in front of a row, where a list holds more than one sort of thing. */
 const ROW_SYMBOL_PX = 26;
+
+/** The symbol of a kind in the sidebar (#1690), in px. */
+const PANEL_SYMBOL_PX = 24;
+/** A row menu in the sidebar keeps this far from the window's edges and from its button, in px. */
+const PANEL_MENU_MARGIN_PX = 8;
+const PANEL_MENU_GAP_PX = 4;
 
 /** Room left above or below what the page scrolls to, in px. */
 const REVEAL_MARGIN_PX = 16;
@@ -203,6 +215,12 @@ export function workspaceStateBadge(kind, text) {
   return badge;
 }
 
+/** How a kind's symbol looks where only what differs is told (#1690): in the accent, struck through, or quiet. */
+export function kitLook(said) {
+  if (said?.off) return said.own ? 'offHere' : 'off';
+  return said?.own ? 'own' : 'quiet';
+}
+
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -233,9 +251,14 @@ export function createWorkspacePage({
    * With `alone` it starts as nothing but the field (#1682); `onGrow` hears
    * when the page comes out from behind it. `noteHost` takes the line that
    * says where a change applies.
+   *
+   * With `panel` it is the sidebar's (#1690): `panel.kit()` gives the words
+   * beside each kind (`roomKit`), `panel.onRead` hears that the page has read.
    */
-  function mount(hostEl, { headHost = null, labelHost = null, noteHost = null, alone: startsAlone = false, onGrow = () => {} } = {}) {
-    const page = el('div', 'ws-page');
+  function mount(hostEl, { headHost = null, labelHost = null, noteHost = null, alone: startsAlone = false, onGrow = () => {}, panel = null } = {}) {
+    const page = el('div', panel ? 'ws-page ws-page--panel' : 'ws-page');
+    // Panel and dialog can stand in the document together; their ids must not meet.
+    const idOf = (id) => (panel ? `kit-${id}` : id);
     const labelled = labelHost || page;
     if (!labelHost) page.setAttribute('role', 'region');
     /** The field stands alone, the page behind it. */
@@ -344,6 +367,7 @@ export function createWorkspacePage({
       finder.refresh();
       if (pendingReveal) revealTarget();
       else noticeAdded();
+      panel?.onRead?.();
     }
 
     // ── The field (#1682) ───────────────────────────────────────────────
@@ -451,7 +475,10 @@ export function createWorkspacePage({
       return Boolean(node) && (page.contains(node) || Boolean(headHost?.contains(node)));
     }
 
-    function byFocusKey(key) {
+    function byFocusKey(asked) {
+      // In the panel a kind's own line is its heading, and the first one the page's.
+      if (panel && asked === 'heading') return page.querySelector('.kit-kind__open');
+      const key = panel && asked === 'kind-heading' ? `kind:${openKind}` : asked;
       const selector = `[data-focus-key="${CSS.escape(key)}"]`;
       return page.querySelector(selector) || headHost?.querySelector(selector) || null;
     }
@@ -486,7 +513,8 @@ export function createWorkspacePage({
       }
       if (!node) return;
       node.focus({ preventScroll: true });
-      if (scroll) reveal(node);
+      // A menu of the panel lies above the page, not in it.
+      if (scroll && !(panel && node.closest('.ws-menu'))) reveal(node);
     }
 
     function render() {
@@ -508,7 +536,7 @@ export function createWorkspacePage({
       labelled.setAttribute('aria-label', t(alone ? 'workspaceSearch.region' : 'workspacePage.region', { name: head.dataset.name }));
       if (noteHost) noteHost.textContent = t('workspaceSearch.scope', { name: head.dataset.name });
       if (headHost) headHost.append(head);
-      else page.append(head);
+      else if (!panel) page.append(head);
       const status = el('p', 'ws-page__status');
       status.setAttribute('role', 'status');
       page.append(status);
@@ -526,6 +554,19 @@ export function createWorkspacePage({
         return;
       }
       page.removeAttribute('aria-busy');
+      if (panel) page.append(renderPanelKinds());
+      else renderWhole();
+      // A menu open before the redraw stays open, as long as its row is shown.
+      const menuEntry = menuRow ? rowEntry(menuRow) : null;
+      if (shownItems(menuEntry || {}).length > 0 && menuButton(menuRow)?.isConnected) showMenu(menuRow, menuEntry);
+      else menuRow = null;
+      page.scrollTop = scrollTop;
+      // The scroll position is back already; the focus must not move it.
+      if (focusKey) focusOn(byFocusKey(focusKey), { scroll: false });
+    }
+
+    /** Everything the dialog shows: what is missing, what differs, the kinds, the way to the welcome. */
+    function renderWhole() {
       const list = renderSetupList(setupList);
       if (list) page.append(list);
       page.append(renderGaps(model.gaps));
@@ -534,13 +575,6 @@ export function createWorkspacePage({
       if (tidying) page.append(tidying);
       page.append(renderBody());
       if (typeof openWelcome === 'function') page.append(renderWelcomeLine());
-      // A menu open before the redraw stays open, as long as its row is shown.
-      const menuEntry = menuRow ? rowEntry(menuRow) : null;
-      if (shownItems(menuEntry || {}).length > 0 && menuButton(menuRow)?.isConnected) showMenu(menuRow, menuEntry);
-      else menuRow = null;
-      page.scrollTop = scrollTop;
-      // The scroll position is back already; the focus must not move it.
-      if (focusKey) focusOn(byFocusKey(focusKey), { scroll: false });
     }
 
     // ── The row menu (#1581) ────────────────────────────────────────────
@@ -599,7 +633,7 @@ export function createWorkspacePage({
       if (!actions) return null;
       actions.querySelector('.ws-menu')?.remove();
       const menu = el('div', 'ws-menu');
-      menu.id = `ws-menu-${String(id).replace(/[^A-Za-z0-9_-]/g, '-')}`;
+      menu.id = idOf(`ws-menu-${String(id).replace(/[^A-Za-z0-9_-]/g, '-')}`);
       menu.setAttribute('role', 'menu');
       // An *Add …* menu is named by its button; a row's by what it changes.
       menu.setAttribute('aria-label', entry.add ? entry.name : menuLabel(entry));
@@ -650,11 +684,49 @@ export function createWorkspacePage({
 
     /** Upwards when the page has no room under the row but has it above. */
     function placeMenu(menu, button) {
+      if (panel) {
+        placePanelMenu(menu, button);
+        return;
+      }
       const room = page.getBoundingClientRect();
       const at = button.getBoundingClientRect();
       const height = menu.getBoundingClientRect().height;
       const up = at.bottom + height + 8 > room.bottom && at.top - height - 8 >= room.top;
       menu.classList.toggle('ws-menu--up', up);
+    }
+
+    /**
+     * The sidebar is too narrow and often too low for a menu: it opens in the
+     * top layer, right-aligned with its button, inside the window.
+     */
+    function placePanelMenu(menu, button) {
+      menu.classList.add('ws-menu--floating');
+      if (!menu.hasAttribute('popover')) {
+        menu.setAttribute('popover', 'manual');
+        menu.showPopover?.();
+      }
+      const at = button.getBoundingClientRect();
+      const size = menu.getBoundingClientRect();
+      const { innerWidth, innerHeight } = window;
+      const left = Math.min(at.right - size.width, innerWidth - size.width - PANEL_MENU_MARGIN_PX);
+      const below = at.bottom + PANEL_MENU_GAP_PX;
+      const above = at.top - PANEL_MENU_GAP_PX - size.height;
+      const top = below + size.height + PANEL_MENU_MARGIN_PX > innerHeight && above >= PANEL_MENU_MARGIN_PX ? above : below;
+      menu.style.left = `${Math.max(PANEL_MENU_MARGIN_PX, left)}px`;
+      menu.style.top = `${Math.max(PANEL_MENU_MARGIN_PX, Math.min(top, innerHeight - size.height - PANEL_MENU_MARGIN_PX))}px`;
+    }
+
+    // A menu in the top layer does not scroll along: it follows its button, and goes with it.
+    if (panel) {
+      page.addEventListener('scroll', () => {
+        const button = menuRow ? menuButton(menuRow) : null;
+        const menu = button?.parentElement?.querySelector('.ws-menu');
+        if (!menu) return;
+        const view = page.getBoundingClientRect();
+        const at = button.getBoundingClientRect();
+        if (at.bottom < view.top || at.top > view.bottom) closeMenu();
+        else placePanelMenu(menu, button);
+      });
     }
 
     /** Which *Add …* a menu id is: `mcp`, `skill` … */
@@ -743,7 +815,7 @@ export function createWorkspacePage({
         if (!key) continue;
         const node = menuButton(key)
           || rowNode(key)?.querySelector('.ws-row__open')
-          || page.querySelector(`[data-focus-key="${CSS.escape(key)}"]`);
+          || byFocusKey(key);
         if (node?.isConnected) return node;
       }
       return null;
@@ -1260,6 +1332,11 @@ export function createWorkspacePage({
       // From its beginning — but where that is in sight, nothing moves.
       const view = page.getBoundingClientRect();
       const at = heading?.getBoundingClientRect();
+      if (panel) {
+        // Its rows open below it: up with it as far as they need.
+        if (heading && heading.closest('.kit-kind').getBoundingClientRect().bottom > view.bottom) reveal(heading, { block: 'start', smooth: true });
+        return;
+      }
       if (at && (at.top < view.top || at.bottom > view.top + view.height / 2)) reveal(byFocusKey('kind-back'), { block: 'start' });
     }
 
@@ -1283,12 +1360,80 @@ export function createWorkspacePage({
       return body;
     }
 
-    /** One kind, opened: what it is for, then its lists. */
-    function renderKind(kind) {
+    // ── The kinds in the sidebar (#1690) ────────────────────────────────
+
+    /** Every kind on a line of its own; the open one with its rows below it. */
+    function renderPanelKinds() {
+      const words = new Map((panel.kit() || []).map((kind) => [kind.id, kind]));
+      if (!model.kinds.some((kind) => kind.id === openKind)) openKind = null;
+      const list = el('ul', 'kit-kinds');
+      list.setAttribute('aria-label', t('workspacePage.kinds.label'));
+      list.append(...model.kinds.map((kind) => renderPanelKind(kind, words.get(kind.id))));
+      list.addEventListener('keydown', (e) => {
+        const from = e.target.closest?.('.kit-kind__open');
+        const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        if (!from || !step || e.altKey || e.metaKey || e.ctrlKey) return;
+        e.preventDefault();
+        const all = [...list.querySelectorAll('.kit-kind__open')];
+        focusOn(all[all.indexOf(from) + step]);
+      });
+      return list;
+    }
+
+    function renderPanelKind(kind, said) {
+      const open = kind.id === openKind;
+      const item = el('li', 'kit-kind');
+      item.dataset.kind = kind.id;
+      if (said?.own) item.dataset.own = '';
+      const button = el('button', 'kit-kind__open');
+      button.type = 'button';
+      button.dataset.focusKey = `kind:${kind.id}`;
+      button.setAttribute('aria-expanded', String(open));
+      button.append(symbolAs(kind.symbol, kitLook(said), PANEL_SYMBOL_PX), el('span', 'kit-kind__name', said?.name || kind.name));
+      const { attention } = kind.cell;
+      if (attention?.broken) {
+        const sign = el('span', 'kit-kind__alert');
+        sign.title = attention.text;
+        sign.append(icon('alert', 13), el('span', 'sr-only', attention.text));
+        button.append(' ', sign);
+      }
+      if (said) {
+        // What is as everywhere needs no words to look at; heard, it does.
+        const state = el('span', said.own || said.off ? 'kit-kind__state' : 'sr-only', said.text);
+        state.title = said.names.join('\n') || said.text;
+        button.append(' ', state);
+      }
+      button.addEventListener('click', () => (open ? closeKind() : openFromCell(kind.id)));
+      item.append(button);
+      if (open) {
+        button.id = idOf('ws-kind-heading');
+        item.append(renderPanelRows(kind));
+      }
+      return item;
+    }
+
+    function renderPanelRows(kind) {
+      const box = el('div', 'kit-kind__rows');
+      if (kind.failed) box.append(el('p', 'ws-kind__failed', t('workspacePage.kind.failed')));
+      const arranged = arrangeKind(kind);
+      if (!kind.failed && holdsNothing(arranged)) box.append(el('p', 'ws-group__empty', t('workspacePage.kind.empty')));
+      for (const entry of arranged) box.append(renderSection(entry, { symbols: false, addInHead: false }));
+      return box;
+    }
+
+    /** The lists of a kind, their rows where they stood when it was opened. */
+    function arrangeKind(kind) {
       if (placesRoot !== model.fullPath) {
         places = createPlaces();
         placesRoot = model.fullPath;
       }
+      return kind.sections.map((section) => ({ section, ...arrangeSection(section, places) }));
+    }
+
+    const holdsNothing = (arranged) => arranged.every(({ section }) => section.rows.length === 0 && !section.empty && !section.add);
+
+    /** One kind, opened: what it is for, then its lists. */
+    function renderKind(kind) {
       const node = el('section', 'ws-kind');
       node.dataset.kind = kind.id;
       node.setAttribute('aria-labelledby', 'ws-kind-heading');
@@ -1314,11 +1459,10 @@ export function createWorkspacePage({
       if (kind.failed) node.append(el('p', 'ws-kind__failed', t('workspacePage.kind.failed')));
 
       const symbols = new Set(kind.sections.flatMap((section) => section.rows.map((entry) => entry.symbol || entry.icon)));
-      const arranged = kind.sections.map((section) => ({ section, ...arrangeSection(section, places) }));
+      const arranged = arrangeKind(kind);
       const jumps = renderPartJumps(kind, arranged);
       if (jumps) node.append(jumps);
-      const empty = arranged.every(({ section }) => section.rows.length === 0 && !section.empty && !section.add);
-      if (empty && !kind.failed) node.append(el('p', 'ws-group__empty', t('workspacePage.kind.empty')));
+      if (holdsNothing(arranged) && !kind.failed) node.append(el('p', 'ws-group__empty', t('workspacePage.kind.empty')));
       for (const entry of arranged) node.append(renderSection(entry, { symbols: symbols.size > 1, addInHead }));
       return node;
     }
@@ -1365,24 +1509,27 @@ export function createWorkspacePage({
     function renderSection({ section, divided, parts }, { symbols, addInHead }) {
       const node = el('div', 'ws-group');
       node.dataset.group = section.id;
-      const labelId = `ws-group-${section.id}`;
-      if (section.label || (section.add && !addInHead)) {
+      const labelId = idOf(`ws-group-${section.id}`);
+      // In the sidebar the *Add …* is the last line of its list.
+      const adds = section.add && !addInHead;
+      if (section.label || (adds && !panel)) {
         const head = el('div', 'ws-group__head');
         if (section.label) head.append(partHeading('h4', 'ws-group__label', labelId, section.label));
-        if (section.add && !addInHead) head.append(renderAdd(section.add));
+        if (adds && !panel) head.append(renderAdd(section.add));
         node.append(head);
       }
+      let addNote = null;
       if (section.add?.menu) {
-        const note = el('p', 'ws-group__note', notes.get(`${ADD_MENU}${section.add.action}`) || '');
-        note.setAttribute('role', 'status');
-        note.dataset.add = section.add.action;
-        node.append(note);
+        addNote = el('p', 'ws-group__note', notes.get(`${ADD_MENU}${section.add.action}`) || '');
+        addNote.setAttribute('role', 'status');
+        addNote.dataset.add = section.add.action;
+        if (!panel) node.append(addNote);
       }
       if (section.rows.length === 0 && section.empty) node.append(el('p', 'ws-group__empty', section.empty));
       for (const part of parts) {
-        let labelledBy = section.label ? labelId : 'ws-kind-heading';
+        let labelledBy = section.label ? labelId : idOf('ws-kind-heading');
         if (divided && part.id) {
-          labelledBy = `ws-part-${section.id}-${part.id}`;
+          labelledBy = idOf(`ws-part-${section.id}-${part.id}`);
           node.append(partHeading(section.label ? 'h5' : 'h4', 'ws-group__part', labelledBy, t(`workspaceKind.part.${part.id}`)));
         }
         const items = el('ul', 'ws-rows');
@@ -1390,6 +1537,7 @@ export function createWorkspacePage({
         for (const entry of part.rows) items.append(renderRow(entry, { symbol: symbols }));
         node.append(items);
       }
+      if (panel && adds) node.append(renderAdd(section.add), ...(addNote ? [addNote] : []));
       return node;
     }
 
@@ -1449,7 +1597,7 @@ export function createWorkspacePage({
       const control = el('div', 'ds-segmented ws-reach__stops');
       control.setAttribute('role', 'radiogroup');
       control.setAttribute('aria-label', t('mcpReach.legend', { name: entry.name }));
-      const sentenceId = `ws-reach-${entry.id.replace(/[^A-Za-z0-9_-]/g, '-')}`;
+      const sentenceId = idOf(`ws-reach-${entry.id.replace(/[^A-Za-z0-9_-]/g, '-')}`);
       if (reach.sentence) control.setAttribute('aria-describedby', sentenceId);
       for (const stop of reach.stops) {
         const option = el('label', 'ds-segmented__option');
@@ -1560,7 +1708,8 @@ export function createWorkspacePage({
       }
       const main = el('span', 'ws-row__main');
       const name = el(entry.code ? 'code' : 'span', 'ws-row__name', entry.name);
-      name.title = entry.name;
+      // The sidebar has no room for the second line; the tooltip has.
+      name.title = panel && entry.description ? `${entry.name}\n${entry.descriptionTitle || entry.description}` : entry.name;
       main.append(name);
       if (entry.description) {
         // A value — an environment variable's (#1560) — reads as code.
@@ -1656,6 +1805,7 @@ export function createWorkspacePage({
       badge: workspaceStateBadge,
       start: renderStart,
       onQuery: cover,
+      ...(panel ? { placeholderKey: 'kitPanel.find' } : {}),
     });
     const tidy = createWorkspaceTidy({
       api,
@@ -1686,6 +1836,8 @@ export function createWorkspacePage({
 
     return {
       refresh: () => load(),
+      /** The words beside the kinds changed (#1690); nothing is read again. */
+      redraw: () => { if (model && !unmounted) render(); },
       applyLabels() {
         // Its words are of the language before.
         closeSignPicker();

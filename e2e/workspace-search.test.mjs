@@ -66,6 +66,9 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
     return Object.fromEntries([...config.skills, ...config.tools].map((entry) => [entry.name, entry.scope]));
   });
 
+  // With the sidebar in sight the keys lead to the field above the file tree (kit-panel.test.mjs).
+  await page.click('#btn-toggle-sidebar');
+
   await t.test('the keys themselves do nothing in the fields of the window', async () => {
     await page.focus('#chat-input');
     await page.keyboard.type('half a sen');
@@ -138,6 +141,7 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
   });
 
   await t.test('with another dialog open nothing happens', async () => {
+    await page.click('#btn-toggle-sidebar');
     await page.click('#btn-workspace');
     await poll(() => modalOpen(page, 'modal-workspaces'), { what: 'the list of workspaces' });
     await pressShortcut(app);

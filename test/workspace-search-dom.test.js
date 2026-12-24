@@ -369,18 +369,6 @@ test('closing gives the keyboard back to where it was', async (t) => {
   assert.equal(s.document.activeElement === chat, true);
 });
 
-test('the menu of the folder has the field with its shortcut', async (t) => {
-  const s = withField(await setup(t, { data: scoped() }));
-  await s.openFolder();
-  const item = s.document.querySelector('#tree-actions-menu [data-action="fetch"]');
-  assert.match(text(item), /^Add to this workspace ?(Ctrl\+J|⌘J)$/);
-  s.document.getElementById('btn-tree-actions').click();
-  item.click();
-  await s.settle();
-  assert.equal(s.small(), true);
-  assert.equal(s.inField(), true);
-});
-
 test('taking a change back: for every sort of item the way it came from', async (t) => {
   await setup(t);
   const { itemThatUndoes } = await importRenderer('utils', 'workspace-changes.js');

@@ -137,6 +137,17 @@ function createWorkspaceListService({
   }
 
   /**
+   * The same for the open folder alone (#1690): what stands above its files.
+   * Main says which folder that is; without one there is nothing to name.
+   */
+  async function openKit() {
+    const root = getActiveWorkspaceRoot();
+    if (!root) return { ...createSettingsOk(), root: null, own: [], offEverywhere: [] };
+    const [ownThings, offEverywhere] = await Promise.all([own.describe([{ root, missing: false }]), own.offEverywhere()]);
+    return { ...createSettingsOk(), root, own: ownThings[root] || [], offEverywhere };
+  }
+
+  /**
    * What the workspace's last chats had no use for (#1686). Names alone, and
    * how many chats were counted: no chat, no time.
    *
@@ -152,7 +163,7 @@ function createWorkspaceListService({
     return chatHistory.settleUnused(request?.root, keys, request?.on === true);
   }
 
-  return { list, details, unused, settleUnused };
+  return { list, details, openKit, unused, settleUnused };
 }
 
 module.exports = { createWorkspaceListService };

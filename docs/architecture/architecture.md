@@ -2371,6 +2371,18 @@ everything that measures `#app` — the column widths first of all — measures 
 room without it. An HTML page in the preview is drawn over the window; it steps
 back while the bar's drawer is open, as it does for a dialog.
 
+**The kit above the file tree (#1690)** is the workspace page once more, not a second
+one: `renderer/components/KitPanel.js` mounts it with a `panel` option, in which the
+kinds are a list that unfolds in place. Rows, menus, the search and every request to
+main are the page's, so a choice made here takes the same way, with the same system
+questions. Closed, nothing is mounted; the strip then needs only what the open folder
+has of its own, which `workspaces:openKit` answers for the active folder — the request
+carries no path. The panel is `closed`, `half` or `full` (`#sidebar[data-kit]`); what a
+height becomes in a given room, by pointer and by key, is worked out without the DOM
+in `renderer/utils/kit-panel-view.js`. `kitPanelHeight` and `kitPanelFull` in the UI
+preferences bring back how it was left, but every start begins with it closed. The
+menu of a row is a popover there, because the sidebar clips what leaves it.
+
 **What the model gets back of earlier turns (#1496).** Earlier turns go out as
 plain messages, never as replayed tool calls: arguments and results are not
 stored, and providers differ in how they take old tool messages. An answer's

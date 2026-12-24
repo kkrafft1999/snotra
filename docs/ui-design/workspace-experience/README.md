@@ -5,8 +5,8 @@
 (#1682), the new workspace on one screen (#1683), the card in the chat (#1684), an
 MCP server in one control (#1685) and tidying up (#1686) are described under
 *Issues*, each with what became different from the mockup. The bar of signs
-(#1689), which was drawn and had been forgotten in the steps, followed on the same
-day. What was drawn and is not built stands under *Drawn, not built*.
+(#1689), which was drawn and had been forgotten in the steps, and the kit in the left
+panel (#1690) followed on the same day. What was drawn and is not built stands under *Drawn, not built*.
 
 This is the record to continue from. It keeps apart what the owner decided, what
 follows from those decisions, and what is only a recommendation.
@@ -263,13 +263,26 @@ In this order; each can be released by itself.
    no shortcut of its own (Escape, as drawn, refuses a card in the chat); the header of
    the sidebar leaves its sign out while the bar shows it, as drawn.
 
+10. [#1690](https://github.com/kkrafft1999/snotra/issues/1690) **The kit in the left
+   panel**, above the file tree (`head()` and `fold()` in `src/v1.js`, carried further).
+   **Built** after a picture the owner agreed to on 2026-12-24. Usually he wants to see
+   the files; now and then he pushes them down and has the whole panel for choosing.
+   `src/renderer/components/KitPanel.js` holds the strip and the three positions, the
+   kinds are the kit's own page in a narrow form. *Closed*: symbols of what differs here.
+   *Open*: the kinds unfold in place, with the dialog's menus and questions. *All the way
+   down*: only the line *File tree* is left, and one click brings the tree back. **Added
+   by the owner:** what is done with files (filter, new file, new folder, hidden files)
+   does not belong beside the name of the workspace; it moved to the line *File tree*,
+   and the header has no `⋯` any more. *Settled while building*: *Add to this workspace*
+   is no longer in that menu, + and ⌘J lead to the field in the panel, and with the
+   sidebar hidden the field keeps its small dialog. The height is remembered, but the app
+   starts with the files. Where the window is too low for both, there is one or the
+   other. A name comes before its state: what is missing or set stands on a second line.
+
 1 comes before 2, 3 before 4, 4 before 5 and 8. 6 and 7 depend on nothing.
 
 ## Drawn, not built
 
-- The symbols of what a room has, above the file tree (`head()` and `fold()` in
-  `src/v1.js`). [#1690](https://github.com/kkrafft1999/snotra/issues/1690) carries them
-  further: the kit in the left panel, with the tree pushed down.
 - *The door of the Flur, once*, when moving into a new workspace: recommended, never
   decided.
 - *Snotra fragen* under a search without a hit; it leads to the complete view.

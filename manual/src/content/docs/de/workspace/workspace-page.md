@@ -27,11 +27,24 @@ Einen offenen Ordner. Ohne ihn gibt es keinen Arbeitsraum, und der Menüeintrag 
 
 Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen den Fächern, und `Enter` öffnet eines.
 
+## Die Ausstattung in der Seitenleiste nutzen
+
+[seit 1.43] Die Ausstattung steht auch über dem Dateibaum, damit du nebenbei etwas ändern kannst. Zugeklappt ist sie ein schmaler Streifen: ein Symbol für jedes Fach, das in diesem Arbeitsraum anders ist, durchgestrichen, wo hier etwas aus ist. Ist nichts anders, steht dort *wie überall*. Halt den Mauszeiger auf ein Symbol, um zu lesen, wofür es steht.
+
+1. Klick auf den Pfeil am rechten Ende des Streifens. Die Ausstattung geht auf, und der Dateibaum rückt nach unten. Klick stattdessen auf ein Symbol, um sie an diesem Fach zu öffnen, oder auf +, um gleich in das Feld *Was brauchst du hier?* zu kommen.
+2. Klick auf ein Fach. Seine Zeilen klappen darunter auf, mit denselben Menüs und denselben Rückfragen wie im Dialog; was du wählst, gilt sofort. Ein weiterer Klick klappt es zu.
+3. Zieh am Griff unter der Ausstattung, um ihr mehr oder weniger Platz zu geben. Ganz nach unten geschoben, bleibt von den Dateien nur die Zeile *Dateibaum*, und die Ausstattung hat die ganze Seitenleiste.
+4. Klick auf den Pfeil oben rechts, um die Ausstattung zu schließen, oder auf den Pfeil in der Zeile *Dateibaum*, um den Baum zurückzuholen.
+
+Mit der Tastatur: Geh mit `Tab` zum Griff. `↓` und `↑` verschieben ihn, mit `Shift` in größeren Schritten, `Ende` gibt der Ausstattung die ganze Seitenleiste, `Pos1` schließt sie, und `Enter` öffnet und schließt sie.
+
+Snotra merkt sich die Höhe. Bei jedem Start ist die Ausstattung zu, und du siehst deine Dateien. In einem sehr niedrigen Fenster ist nur für eines von beiden Platz: die Ausstattung oder die Dateien.
+
 ## Finden, was du brauchst, und es einschalten
 
 [seit 1.43] Du musst nicht wissen, in welches Fach etwas gehört. Das Feld *Was brauchst du hier?* findet alles, was ein Arbeitsraum haben kann, mit den Worten, die du selbst benutzt: *Termine*, *Tabelle*, *Internet*.
 
-1. Drück `Cmd+J` / `Strg+J`, egal wo im Fenster — oder wähl *Ansicht › Dazuholen…* oder *Dazuholen* im `⋯`-Menü oben am Dateibaum. Das Feld öffnet sich allein. In der Ausstattung steht es ganz oben. In einem [neuen Arbeitsraum](../new-workspace/) führen die Tasten stattdessen in das Feld der Begrüßung.
+1. Drück `Cmd+J` / `Strg+J`, egal wo im Fenster — oder wähl *Ansicht › Dazuholen…* oder klick auf + über dem Dateibaum. Die [Ausstattung in der Seitenleiste](#die-ausstattung-in-der-seitenleiste-nutzen) geht am Feld auf; bei ausgeblendeter Seitenleiste öffnet sich das Feld allein in einem kleinen Dialog. In der Ausstattung steht es ganz oben. In einem [neuen Arbeitsraum](../new-workspace/) führen die Tasten stattdessen in das Feld der Begrüßung.
 2. Tipp, was du brauchst. Kleinschreibung, fehlende Umlaute und ein einzelner Vertipper machen nichts. Der beste Treffer steht oben und ist blau markiert; unter seinem Namen steht, in welches Fach er gehört und warum er gefunden wurde.
 3. Drück `Enter`. Der Treffer ist an, nur in diesem Arbeitsraum. Mit `↑` `↓` wählst du vorher einen anderen.
 4. Tipp das nächste Wort, oder drück `Esc`: Einmal leert das Feld, noch einmal schließt es.

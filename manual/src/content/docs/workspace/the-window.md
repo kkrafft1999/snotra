@@ -13,7 +13,7 @@ The Snotra window has up to four columns side by side: the file tree, the previe
 
 | Column | What it holds |
 | --- | --- |
-| **Sidebar** | The open folder's name and path, and its file tree. See [Work in the file tree](../file-tree/). At its foot, two buttons: [send feedback](../../troubleshooting/send-feedback/) and the [settings](../../customising/settings/). |
+| **Sidebar** | The open folder's name and path, [since 1.43] the workspace's [kit](../workspace-page/#use-the-kit-in-the-sidebar) as a narrow strip you can open, and the file tree. See [Work in the file tree](../file-tree/). At its foot, two buttons: [send feedback](../../troubleshooting/send-feedback/) and the [settings](../../customising/settings/). |
 | **Middle column** | The preview of the file you picked, or the welcome page. See [Look at a file](../preview/). |
 | **Chat** | The conversation, with the input field at the bottom. See [Write a message](../../chatting/write-a-message/). |
 | **History** | Your earlier chats. See [Continue an earlier chat](../../chatting/chat-history/). |
@@ -31,7 +31,7 @@ Each column has its own switch in the title bar, and [since 1.25] each one shows
 
 `Cmd+B` / `Ctrl+B` or *View › Toggle Sidebar* show and hide the sidebar as well. A column comes back by itself when you need it: clicking a file in the tree opens the middle column, clicking a chat in the history opens the chat.
 
-To change a column's width, drag the line between two columns. With the keyboard, focus the line and use `←` and `→`, with `Shift` for larger steps, and `Home` / `End` for its end positions.
+To change a column's width, drag the line between two columns. With the keyboard, focus the line and use `←` and `→`, with `Shift` for larger steps, and `Home` / `End` for its end positions. [since 1.43] The grip between the kit and the file tree works the same way, with `↑` and `↓`.
 
 ## What the middle column shows when you open a folder
 

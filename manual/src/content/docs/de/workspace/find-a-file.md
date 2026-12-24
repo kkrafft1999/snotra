@@ -13,7 +13,7 @@ Einen geöffneten Ordner.
 
 ## Schritte
 
-1. Drück `Cmd+P` / `Strg+P` — von überall im Fenster, auch aus dem Chat-Eingabefeld. Oder wähle *Dateien filtern* im `⋯`-Menü oben am Baum oder *Ansicht › Dateien filtern…*. Eine geschlossene Seitenleiste geht dabei auf.
+1. Drück `Cmd+P` / `Strg+P` — von überall im Fenster, auch aus dem Chat-Eingabefeld. Oder wähle *Dateien filtern* im `⋯`-Menü der Zeile *Dateibaum* oder *Ansicht › Dateien filtern…*. Eine geschlossene Seitenleiste geht dabei auf, und der Baum kommt zurück, wo die Ausstattung seinen Platz hatte.
 2. Tipp einen Teil des Namens. Die Suche ist unscharf: `rlse` findet `docs/release.md`, und `kal` findet `src/kalender.js`.
 3. Wähl einen Treffer mit `↑` und `↓` und öffne ihn mit `Enter`, oder klick ihn an.
 

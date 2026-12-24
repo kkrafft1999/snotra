@@ -276,7 +276,25 @@ test('the workspace and every settings section pass axe, light and dark; System 
   await page.keyboard.press('Escape');
   await poll(() => page.evaluate(() => document.getElementById('modal-workspace').classList.contains('hidden')),
     { what: 'the workspace page closed' });
-  // Alone in its small dialog, as Cmd/Ctrl+J opens it.
+  // The same kit above the file tree (#1690), closed and open, with a kind and its field.
+  const KIT = { context: '#kit-panel' };
+  await checkScreen(page, 'kit in the sidebar › closed', findings, KIT);
+  await checkScreen(page, 'kit in the sidebar › line of the files', findings, { context: '#files-head' });
+  await page.focus('#kit-divider');
+  await page.keyboard.press('End');
+  await poll(() => page.evaluate(() => document.querySelectorAll('#kit-panel .kit-kind').length > 0), { what: 'the kinds in the sidebar' });
+  await checkScreen(page, 'kit in the sidebar', findings, KIT);
+  await checkScreen(page, 'kit in the sidebar › files put away', findings, { context: '#files-head' });
+  for (const kind of ['web', 'settings']) {
+    await page.click(`#kit-panel .kit-kind[data-kind="${kind}"] .kit-kind__open`);
+    await checkScreen(page, `kit in the sidebar › ${kind}`, findings, KIT);
+  }
+  await page.fill('#kit-panel .ws-find__input', 'internet');
+  await checkScreen(page, 'kit in the sidebar › hits', findings, KIT);
+  await page.focus('#kit-divider');
+  await page.keyboard.press('Home');
+  // Alone in its small dialog, as Cmd/Ctrl+J opens it where the sidebar is hidden.
+  await page.click('#btn-toggle-sidebar');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
   await poll(() => page.evaluate(() => Boolean(document.querySelector('#modal-workspace .ws-find__start'))), { what: 'the field alone' });
   await checkScreen(page, 'the field alone', findings, { context: '#modal-workspace' });
@@ -286,6 +304,7 @@ test('the workspace and every settings section pass axe, light and dark; System 
   await page.keyboard.press('Escape');
   await poll(() => page.evaluate(() => document.getElementById('modal-workspace').classList.contains('hidden')),
     { what: 'the field closed' });
+  await page.click('#btn-toggle-sidebar');
 
   // Each section of the settings, the dialog only: the window behind it is
   // inert while it is open and was checked above.

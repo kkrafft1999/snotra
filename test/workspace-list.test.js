@@ -77,6 +77,7 @@ async function setup(t) {
     dir, userDataPath, state, storage, chatHistory, chatHistoryStore, folder, write, chat,
     list: async () => (await ipcMain.invoke(REQ.WORKSPACES_LIST)).rooms,
     details: () => ipcMain.invoke(REQ.WORKSPACES_DETAILS),
+    openKit: () => ipcMain.invoke(REQ.WORKSPACES_OPEN_KIT),
   };
 }
 
@@ -172,6 +173,21 @@ test('a folder that has gone stays with what is known about it, and the open fol
   assert.deepEqual(rooms.map(({ name, missing, open: here }) => [name, missing, here]), [['open', false, true], ['gone', true, false]]);
   assert.equal(roomOf(rooms, gone).chat.lastQuestion, 'Still here?');
   assert.deepEqual((await details()).own[gone], [{ kind: 'host', name: 'example.org' }]);
+});
+
+test('the strip above the files asks for the open folder alone, and main says which one that is (#1690)', async (t) => {
+  const { folder, storage, write, state, details, openKit } = await setup(t);
+  assert.deepEqual(await openKit(), { ok: true, root: null, own: [], offEverywhere: [] });
+  const open = await folder('open');
+  const other = await folder('other');
+  for (const root of [other, open]) await storage.persistLastFolder(root);
+  await write(open, 'AGENTS.md', 'Be brief.');
+  await write(other, '.agents/memory.md', '- Elsewhere.\n');
+  state.active = open;
+  const kit = await openKit();
+  assert.deepEqual(kit, { ok: true, root: open, own: [{ kind: 'agents' }], offEverywhere: kit.offEverywhere });
+  const all = await details();
+  assert.deepEqual([kit.own, kit.offEverywhere], [all.own[open], all.offEverywhere], 'the same as in the list');
 });
 
 test('what a workspace has of its own comes from its files, the settings and the permissions, without a value', async (t) => {

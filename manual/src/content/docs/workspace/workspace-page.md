@@ -27,11 +27,24 @@ An open folder. Without one there is no workspace, and the menu entry is not sho
 
 With the keyboard: `Tab` moves to a compartment, the arrow keys move between them, and `Enter` opens one.
 
+## Use the kit in the sidebar
+
+[since 1.43] The kit also stands above the file tree, so that you can change something while you work. Closed, it is one narrow strip: a symbol for every kind that is different in this workspace, struck through where something is off here. When nothing differs, it says *as everywhere*. Rest the pointer on a symbol to read what it stands for.
+
+1. Click the arrow at the right end of the strip. The kit opens and the file tree moves down. Click a symbol instead to open the kit at that kind, or + to go straight to the field *What do you need here?*.
+2. Click a kind. Its rows unfold below it, with the same menus and the same questions as in the dialog; what you choose applies at once. Click it again to fold it up.
+3. Drag the grip below the kit to give it more or less room. Pushed all the way down, only the line *File tree* is left of the files, and the kit has the whole sidebar.
+4. Click the arrow at the top right to close the kit, or the arrow in the line *File tree* to get the tree back.
+
+With the keyboard, `Tab` to the grip: `↓` and `↑` move it, with `Shift` in larger steps, `End` gives the kit the whole sidebar, `Home` closes it, and `Enter` opens and closes it.
+
+Snotra remembers the height. At each start the kit is closed and you see your files. In a very low window there is room for one of the two only: the kit or the files.
+
 ## Find what you need and switch it on
 
 [since 1.43] You don't have to know which kind a thing belongs to. The field *What do you need here?* finds everything a workspace can have, by the words you would use: *appointments*, *spreadsheet*, *internet*.
 
-1. Press `Cmd+J` / `Ctrl+J`, anywhere in the window — or choose *View › Add to This Workspace…*, or *Add to this workspace* in the `⋯` menu at the top of the file tree. The field opens alone. In the workspace's kit it stands at the top. In a [new workspace](../new-workspace/) the keys lead to the field of the welcome instead.
+1. Press `Cmd+J` / `Ctrl+J`, anywhere in the window — or choose *View › Add to This Workspace…*, or click + above the file tree. The [kit in the sidebar](#use-the-kit-in-the-sidebar) opens at the field; with the sidebar hidden, the field opens alone in a small dialog. In the workspace's kit it stands at the top. In a [new workspace](../new-workspace/) the keys lead to the field of the welcome instead.
 2. Type what you need. Small letters, missing accents and one slip of the finger don't matter. The best hit is on top, marked in blue; under its name it says which kind it belongs to and why it was found.
 3. Press `Enter`. The hit is on, in this workspace only. `↑` `↓` choose another one first.
 4. Type the next word, or press `Esc`: once empties the field, once more closes it.
