@@ -197,9 +197,8 @@ export function renderKinds({ kinds, open, icon, onOpen, onRow, focus }) {
   const columns = [WORKSPACE_KIND_COLUMNS.ALWAYS, WORKSPACE_KIND_COLUMNS.DEMAND].map((column) => {
     const section = el('section', 'ws-column');
     section.dataset.column = column;
-    const heading = el('h3', 'ws-column__title');
+    const heading = el('h3', 'ws-column__title', t(`workspaceKind.column.${column}`));
     heading.id = `ws-column-${column}`;
-    heading.append(el('span', '', t(`workspaceKind.column.${column}`)), ' ', el('small', '', t(`workspaceKind.column.${column}.sub`)));
     const cells = el('ul', 'ws-cells');
     cells.setAttribute('aria-labelledby', heading.id);
     cells.append(...kinds.filter((kind) => kind.column === column).map(compartment));

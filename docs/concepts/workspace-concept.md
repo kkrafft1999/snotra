@@ -89,11 +89,11 @@ down once, in `src/shared/contracts/workspace-kinds.js`.
 
 | | Kind | German | Holds |
 | - | ---- | ------ | ----- |
-| *Always there* | *Facts* | *Fakten* | The memory: the user's and the folder's |
+| *Knowledge* | *Facts* | *Fakten* | The memory: the user's and the folder's |
 | | *Rules* | *Regeln* | The rules files |
 | | *Procedures* | *Abläufe* | Skills |
 | | *AGENTS.md* | *AGENTS.md* | The project's instructions |
-| *On demand* | *Files* | *Dateien* | The folder and the tools that work on files; folders outside it that may be read or written |
+| *Tools & data* | *Files* | *Dateien* | The folder and the tools that work on files; folders outside it that may be read or written |
 | | *Commands* | *Befehle* | Commands and Python with its interpreter, programs with more leeway, hosts commands may reach, environment variables |
 | | *Web* | *Web* | Searching the web, reading pages |
 | | *MCP servers* | *MCP-Server* | The servers and their tools |
@@ -107,6 +107,10 @@ down once, in `src/shared/contracts/workspace-kinds.js`.
 > *Data*, *Tools*, *Knowledge*, *Connections*, *Working mode*. They showed the
 > same things in a second order next to the graphic's, and *Daten* meant two
 > things. The [mockups](../ui-design/workspace-mockups.html) from then still show them.
+>
+> **Changed on 2026-12-24:** the columns are called *Knowledge* (*Wissen*) and
+> *Tools & data* (*Werkzeuge & Daten*) instead of *Always there* and *On
+> demand*; what stands in them is unchanged.
 
 ## 2. Two layers: base kit and workspace
 

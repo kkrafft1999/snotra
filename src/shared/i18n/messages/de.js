@@ -3930,10 +3930,8 @@ module.exports = {
   // The kinds a workspace is sorted by (#1681), in the order of
   // docs/architecture/agent-text-sources.svg. Fakten, Regeln, Abläufe and
   // AGENTS.md take their names from Einstellungen › Wissen (settings.knowledge.*).
-  'workspaceKind.column.always': 'Immer dabei',
-  'workspaceKind.column.always.sub': 'liest Snotra bei jeder Nachricht mit',
-  'workspaceKind.column.demand': 'Bei Bedarf',
-  'workspaceKind.column.demand.sub': 'holt sich Snotra, wenn es passt',
+  'workspaceKind.column.always': 'Wissen',
+  'workspaceKind.column.demand': 'Werkzeuge & Daten',
   'workspaceKind.files.name': 'Dateien',
   'workspaceKind.files.sub': 'lesen, suchen, schreiben',
   'workspaceKind.files.other': 'Weitere Werkzeuge',

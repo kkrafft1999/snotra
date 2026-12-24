@@ -12,7 +12,11 @@
  * commands. Each thing keeps the symbol of its own (`FURNISHING_KINDS`).
  */
 
-/** When a kind reaches the model: with every message, when it is needed, or not as text at all. */
+/**
+ * When a kind reaches the model: with every message, when it is needed, or not
+ * as text at all. The user reads *Knowledge* and *Tools & data* over the first
+ * two: when something is loaded says nothing about whether it is on.
+ */
 const WORKSPACE_KIND_COLUMNS = Object.freeze({ ALWAYS: 'always', DEMAND: 'demand', SETTINGS: 'settings' });
 
 const { ALWAYS, DEMAND, SETTINGS } = WORKSPACE_KIND_COLUMNS;

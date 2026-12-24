@@ -29,7 +29,7 @@ German terms are the product's: *Arbeitsraum*, short *Raum*, is a workspace.
 
 ## Decided by the owner
 
-1 to 6 on 2026-12-22, in this order; 7 to 11 on 2026-12-23.
+1 to 6 on 2026-12-22, in this order; 7 to 11 on 2026-12-23, 12 on 2026-12-24.
 
 1. **The room list is the base (direction C, *Faden*):** a searchable list with a
    sentence about where you stopped. Reason: nobody knows how many rooms there
@@ -75,6 +75,12 @@ German terms are the product's: *Arbeitsraum*, short *Raum*, is a workspace.
     *Einstellungen › Allgemein › Wo du aufgehört hast*. Off, no extra request is
     sent and the last question is shown instead. The last question also stands in
     for older chats, for a request that failed and without a connection.
+12. **The columns are called *Wissen* and *Werkzeuge & Daten*** (*Knowledge*,
+    *Tools & data*; 2026-12-24), no longer *Immer dabei* and *Bei Bedarf*, and
+    the line of explanation beside them is gone. The owner, trying the build,
+    read the old names as on and off, while they meant when something is loaded
+    — which was only half true for rules and skills. *Wissen* is already the name
+    of the settings page with the same four kinds. The mockups keep the old names.
 
 ## Follows from decision 6
 
@@ -86,7 +92,8 @@ objected; not confirmed point by point.
   instructions), *Dateien*, *Befehle*, *Web*, *MCP-Server*, *Bilder* (data, from
   tools), *Frühere Chats* (conversation), *Einstellungen* (mode, model, sandbox).
 - **The complete view is the graphic, simplified:** the column *Immer dabei*
-  (facts, rules, skills, AGENTS.md), the column *Bei Bedarf* (files, commands,
+  (facts, rules, skills, AGENTS.md), the column *Bei Bedarf* (both renamed by
+  decision 12; files, commands,
   web, MCP servers, images, earlier chats), one row of settings. It replaced
   twelve compartments by purpose, a second order beside the kinds that someone
   would have had to maintain.
@@ -110,6 +117,7 @@ What still differs from the graphic, and why:
 | "wie überall" and "hier" instead of project and global | setting up asks what is different here, not where a file lies |
 | Only the difference is shown, everything on request | a well-used installation holds a great many things |
 | The effect first, the technical name second | people look for "Termine", not for the name of a skill |
+| The columns say what something is, not when it is loaded | "always there" and "on demand" read like on and off (decision 12) |
 | A room has a sign | the architecture has no word for recognising a room |
 | Allowed things hang under their source | the graphic shows sources of text, not permissions |
 | Skills and rules stand in one column only | the same thing twice would look like two switches |

@@ -1,15 +1,15 @@
 ---
 title: See what a workspace has
-description: The kit lists everything Snotra can use in the open folder — what is always there, what it fetches on demand and the settings — says what is different here and what is missing, adds and removes what applies in this workspace only, makes it available everywhere, and leads to the setting that changes the rest.
+description: The kit lists everything Snotra can use in the open folder — its knowledge, its tools and data, and the settings — says what is different here and what is missing, adds and removes what applies in this workspace only, makes it available everywhere, and leads to the setting that changes the rest.
 sidebar:
   order: 11
 ---
 
 [since 1.41] A workspace is the open folder together with everything Snotra may use in it. The kit shows all of that in one place. [since 1.42] It opens in a dialog over the window, and the file you were looking at stays where it was.
 
-[since 1.43] It has one view of everything, sorted by the question that matters while you work: what does Snotra always know, and what does it fetch when it needs it?
+[since 1.43] It has one view of everything, in two columns: what Snotra knows, and what it works with.
 
-![The kit of the demo project in its dialog: in the header the workspace's sign, the folder's name and path and the close button; on top the line that glab is not installed on this computer, with the button Show; below it two columns of compartments, each with a drawn object. Always there: Facts, Rules, Procedures and AGENTS.md. On demand: Files, Commands with the blue words Only here: 2 programs, 1 host, Web, MCP servers, Images with Off here: Create images in a dashed edge, and Earlier chats. Under both a row with the settings Mode, Model and Sandbox. At the bottom the button Close.](screenshots/workspace-page.webp)
+![The kit of the demo project in its dialog: in the header the workspace's sign, the folder's name and path and the close button; on top the line that glab is not installed on this computer, with the button Show; below it two columns of compartments, each with a drawn object. Knowledge: Facts, Rules, Procedures and AGENTS.md. Tools & data: Files, Commands with the blue words Only here: 2 programs, 1 host, Web, MCP servers, Images with Off here: Create images in a dashed edge, and Earlier chats. Under both a row with the settings Mode, Model and Sandbox. At the bottom the button Close.](screenshots/workspace-page.webp)
 
 ## What you need
 
@@ -247,12 +247,12 @@ With the keyboard: `Tab` to ⋯, `Enter` or `↓` opens the menu, the arrow keys
 
 | Kind | What it holds |
 | --- | --- |
-| ***Always there*** | *Snotra reads it with every message.* |
+| ***Knowledge*** | What Snotra knows and goes by. Facts and *AGENTS.md* go along with every message. |
 | **Facts** | The [memory](../../customising/memory/): yours and the one of this folder. |
 | **Rules** | The [rules](../../customising/rules/), yours and those of this folder. A rule that names files or an occasion is read when it applies. |
 | **Procedures** | The [skills](../../customising/skills/). Snotra always knows their names and descriptions and fetches the text of one when it fits. |
 | **AGENTS.md** | The [project's instructions](../../customising/project-instructions/). |
-| ***On demand*** | *Snotra fetches it when it fits.* |
+| ***Tools & data*** | What Snotra works with. It uses them when a task calls for it. |
 | **Files** | The folder itself, the tools that read and write in it, and folders outside it that Snotra may use without asking. |
 | **Commands** | Commands and Python with the interpreter, and everything they may do: the programs with more room in the [sandbox](../../safety/sandbox/), the hosts they reach without asking, the environment variables. |
 | **Web** | Searching the web and reading web pages. |

@@ -19255,13 +19255,6 @@ select.modal-input {
   font-weight: var(--ds-font-weight-bold);
 }
 
-.ws-column__title small {
-  margin-left: 4px;
-  font-size: var(--ds-font-size-sm);
-  font-weight: var(--ds-font-weight-regular);
-  color: var(--text-muted);
-}
-
 .ws-cells {
   display: flex;
   flex: 1;
@@ -19607,7 +19600,6 @@ select.modal-input {
   font-size: var(--ds-font-size-sm);
 }
 
-.ws-body--open .ws-column__title small,
 .ws-body--open .ws-cell__sub,
 .ws-body--open .ws-mark:not(.ws-kind .ws-mark),
 .ws-body--open .ws-cell__rest,

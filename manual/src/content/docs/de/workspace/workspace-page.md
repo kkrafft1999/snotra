@@ -1,15 +1,15 @@
 ---
 title: Sehen, was ein Arbeitsraum hat
-description: Die Ausstattung listet alles, was Snotra im offenen Ordner nutzen kann — was immer dabei ist, was es bei Bedarf holt und die Einstellungen —, sagt, was hier anders ist und was fehlt, fügt hinzu und entfernt, was nur in diesem Arbeitsraum gilt, macht es überall verfügbar und führt zu der Einstellung, die den Rest ändert.
+description: Die Ausstattung listet alles, was Snotra im offenen Ordner nutzen kann — sein Wissen, seine Werkzeuge und Daten und die Einstellungen —, sagt, was hier anders ist und was fehlt, fügt hinzu und entfernt, was nur in diesem Arbeitsraum gilt, macht es überall verfügbar und führt zu der Einstellung, die den Rest ändert.
 sidebar:
   order: 11
 ---
 
 [seit 1.41] Ein Arbeitsraum ist der offene Ordner mit allem, was Snotra darin nutzen darf. Die Ausstattung zeigt das alles an einer Stelle. [seit 1.42] Sie öffnet sich als Dialog über dem Fenster, und die Datei, die du gerade angesehen hast, bleibt, wo sie war.
 
-[seit 1.43] Sie zeigt alles in einer Ansicht, geordnet nach der Frage, die beim Arbeiten zählt: Was weiß Snotra immer, und was holt es sich, wenn es das braucht?
+[seit 1.43] Sie zeigt alles in einer Ansicht, in zwei Spalten: was Snotra weiß und womit es arbeitet.
 
-![Die Ausstattung des Demoprojekts in ihrem Dialog: in der Kopfzeile Zeichen, Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, mit dem Knopf Zeigen; darunter zwei Spalten mit Fächern, in jedem ein gezeichneter Gegenstand. Immer dabei: Fakten, Regeln, Abläufe und AGENTS.md. Bei Bedarf: Dateien, Befehle mit den blauen Worten Nur hier: 2 Programme, 1 Host, Web, MCP-Server, Bilder mit Hier aus: Bilder erzeugen in gestricheltem Rand und Frühere Chats. Unter beiden eine Zeile mit den Einstellungen Modus, Modell und Sandbox. Unten der Knopf Schließen.](screenshots/workspace-page.webp)
+![Die Ausstattung des Demoprojekts in ihrem Dialog: in der Kopfzeile Zeichen, Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, mit dem Knopf Zeigen; darunter zwei Spalten mit Fächern, in jedem ein gezeichneter Gegenstand. Wissen: Fakten, Regeln, Abläufe und AGENTS.md. Werkzeuge & Daten: Dateien, Befehle mit den blauen Worten Nur hier: 2 Programme, 1 Host, Web, MCP-Server, Bilder mit Hier aus: Bilder erzeugen in gestricheltem Rand und Frühere Chats. Unter beiden eine Zeile mit den Einstellungen Modus, Modell und Sandbox. Unten der Knopf Schließen.](screenshots/workspace-page.webp)
 
 ## Was du brauchst
 
@@ -247,12 +247,12 @@ Mit der Tastatur: `Tab` bis ⋯, `Enter` oder `↓` öffnet das Menü, die Pfeil
 
 | Fach | Was darin steht |
 | --- | --- |
-| ***Immer dabei*** | *Liest Snotra bei jeder Nachricht mit.* |
+| ***Wissen*** | Was Snotra weiß und woran es sich hält. Fakten und *AGENTS.md* gehen bei jeder Nachricht mit. |
 | **Fakten** | Das [Gedächtnis](../../customising/memory/): deins und das dieses Ordners. |
 | **Regeln** | Die [Regeln](../../customising/rules/), deine und die dieses Ordners. Eine Regel, die Dateien oder einen Anlass nennt, wird gelesen, wenn sie greift. |
 | **Abläufe** | Die [Skills](../../customising/skills/). Ihre Namen und Beschreibungen kennt Snotra immer, den Text holt es sich, wenn einer passt. |
 | **AGENTS.md** | Die [Anweisungen des Projekts](../../customising/project-instructions/). |
-| ***Bei Bedarf*** | *Holt sich Snotra, wenn es passt.* |
+| ***Werkzeuge & Daten*** | Womit Snotra arbeitet. Es nutzt sie, wenn eine Aufgabe sie braucht. |
 | **Dateien** | Der Ordner selbst, die Werkzeuge, die darin lesen und schreiben, und Ordner außerhalb, die Snotra ohne Rückfrage nutzen darf. |
 | **Befehle** | Befehle und Python mit dem Interpreter, und alles, was sie dürfen: die Programme mit mehr Spielraum in der [Sandbox](../../safety/sandbox/), die Hosts, die sie ohne Rückfrage erreichen, die Umgebungsvariablen. |
 | **Web** | Im Web suchen und Webseiten lesen. |

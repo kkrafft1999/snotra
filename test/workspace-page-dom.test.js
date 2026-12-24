@@ -98,8 +98,8 @@ test('the page is one view of kinds in two columns and a row of settings, and sa
   const nav = s.document.querySelector('nav.ws-kinds');
   assert.equal(nav.getAttribute('aria-label'), 'What Snotra can use here');
   const column = (id) => nav.querySelector(`.ws-column[data-column="${id}"]`);
-  assert.equal(text(column('always').querySelector('h3')), 'Always there Snotra reads it with every message');
-  assert.equal(text(column('demand').querySelector('h3')), 'On demand Snotra fetches it when it fits');
+  assert.equal(text(column('always').querySelector('h3')), 'Knowledge');
+  assert.equal(text(column('demand').querySelector('h3')), 'Tools & data');
   const names = (node) => [...node.querySelectorAll('.ws-cell__name')].map(text);
   assert.deepEqual(names(column('always')), ['Facts', 'Rules', 'Procedures', 'AGENTS.md']);
   assert.deepEqual(names(column('demand')), ['Files', 'Commands', 'Web', 'MCP servers', 'Images', 'Earlier chats']);
