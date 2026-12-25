@@ -18,6 +18,8 @@ function data(patch) {
   const out = sources({ own: OWN, offEverywhere: ['web'], ...patch });
   out.config.skills = out.config.skills.map((skill) => ({ ...skill, scope: skill.state === 'on' ? 'everywhere' : 'off' }));
   out.config.tools = out.config.tools.map((tool) => (tool.name === 'read_chats' ? { ...tool, scope: 'off' } : tool));
+  // The folder's memory can be set for this workspace (#1582): its row has a menu.
+  out.memory.scopes = out.memory.scopes.map((entry) => (entry.scope === 'workspace' ? { ...entry, workspace: null } : entry));
   return out;
 }
 
@@ -113,22 +115,22 @@ test('a symbol opens at its kind; a kind opens in place and closes again', async
 
 test('a choice here is the call of the dialog, and the words follow', async (t) => {
   let next = null;
-  const s = await mount(t, { setScope: (request, { setData }) => { if (next) setData(next); return { ok: true, root: request.root }; } });
-  // Skills are two lists in the sidebar (#1691); a tool keeps its row and menu.
+  const s = await mount(t, { setSetting: (request, { setData }) => { if (next) setData(next); return { ok: true, root: request.root, settings: null }; } });
+  // Most kinds are lines that open a list in the preview (#1691); a memory keeps its row and menu.
   const choose = async (scope) => {
-    s.$(`${scope} .ws-row[data-row="read-chats"] .ws-row__menu-btn`).click();
-    await s.click(s.$(`${scope} .ws-row[data-row="read-chats"] .ws-menu [data-choice="here"]`));
-    return s.calls.filter(([name]) => name === 'setScope').at(-1)[1];
+    s.$(`${scope} .ws-row[data-row="memory:workspace"] .ws-row__menu-btn`).click();
+    await s.click(s.$(`${scope} .ws-row[data-row="memory:workspace"] .ws-menu [data-choice="offHere"]`));
+    return s.calls.filter(([name]) => name === 'setSetting').at(-1)[1];
   };
   await s.click(s.byId('btn-kit-toggle'));
-  await s.click(s.kind('chats').querySelector('.kit-kind__open'));
+  await s.click(s.kind('memory').querySelector('.kit-kind__open'));
   next = data({ own: [...OWN, { kind: 'chats', name: 'read_chats' }] });
   const fromPanel = await choose('#kit-panel');
   assert.equal(s.kind('chats').querySelector('.kit-kind__state'), null, 'on: nothing to say');
-  assert.equal(s.kind('chats').contains(s.document.activeElement), true, 'the keyboard stays with the row');
+  assert.equal(s.kind('memory').contains(s.document.activeElement), true, 'the keyboard stays with the row');
   s.kitPanel.close();
   await s.openPage();
-  s.openKind('chats');
+  s.openKind('memory');
   assert.deepEqual(await choose('#modal-workspace'), fromPanel);
 });
 

@@ -9052,6 +9052,17 @@ select.modal-input {
   margin-bottom: 32px;
 }
 
+/* The two halves of the start screen (#1692): with a folder open and without. */
+#welcome-folder,
+#welcome-no-folder {
+  width: 100%;
+}
+
+/* A folder's name can be one long word. */
+#welcome-folder-text {
+  overflow-wrap: anywhere;
+}
+
 .welcome-cta {
   display: inline-flex;
   align-items: center;

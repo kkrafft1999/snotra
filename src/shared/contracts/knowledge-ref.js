@@ -26,6 +26,10 @@ const KNOWLEDGE_REF_KINDS = Object.freeze({
   // Not files either: what the workspace may reach, listed the same way.
   FOLDERS: 'folders',
   COMMANDS: 'commands',
+  WEB: 'web',
+  MCP: 'mcp',
+  IMAGES: 'images',
+  CHATS: 'chats',
   AGENTS: 'agents',
   SKILL: 'skill',
 });
@@ -51,9 +55,25 @@ const KNOWLEDGE_LISTS = Object.freeze({
   [KNOWLEDGE_REF_KINDS.INSTRUCTIONS]: ['workspace', 'user'],
   [KNOWLEDGE_REF_KINDS.FOLDERS]: ['write', 'read'],
   [KNOWLEDGE_REF_KINDS.COMMANDS]: ['tools', 'programs', 'hosts', 'environment'],
+  [KNOWLEDGE_REF_KINDS.WEB]: ['search', 'fetch'],
+  [KNOWLEDGE_REF_KINDS.MCP]: ['all', 'read', 'off'],
+  [KNOWLEDGE_REF_KINDS.IMAGES]: ['generate', 'view'],
+  [KNOWLEDGE_REF_KINDS.CHATS]: ['workspace', 'others'],
+});
+
+/**
+ * The one tool behind each list of the web, the images and the chats. The
+ * renderer names no tool itself (#1008).
+ *
+ * @type {Readonly<Record<string, Readonly<Record<string, string>>>>}
+ */
+const KNOWLEDGE_LIST_TOOLS = Object.freeze({
+  [KNOWLEDGE_REF_KINDS.WEB]: Object.freeze({ search: 'web_search', fetch: 'fetch_url' }),
+  [KNOWLEDGE_REF_KINDS.IMAGES]: Object.freeze({ generate: 'generate_image', view: 'view_image' }),
+  [KNOWLEDGE_REF_KINDS.CHATS]: Object.freeze({ workspace: 'search_chats', others: 'read_chats' }),
 });
 
 /** @param {unknown} kind */
 const isKnowledgeList = (kind) => typeof kind === 'string' && Object.prototype.hasOwnProperty.call(KNOWLEDGE_LISTS, kind);
 
-module.exports = { KNOWLEDGE_REF_KINDS, KNOWLEDGE_LISTS, isKnowledgeList, knowledgeRefKey };
+module.exports = { KNOWLEDGE_REF_KINDS, KNOWLEDGE_LISTS, KNOWLEDGE_LIST_TOOLS, isKnowledgeList, knowledgeRefKey };

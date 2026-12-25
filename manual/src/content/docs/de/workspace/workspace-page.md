@@ -32,7 +32,7 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
 [seit 1.43] Die Ausstattung steht auch über dem Dateibaum, damit du nebenbei etwas ändern kannst. Zugeklappt ist sie eine Zeile: das Wort *Ausstattung* und ein Symbol für jedes Fach, das in diesem Arbeitsraum anders ist, durchgestrichen, wo hier etwas aus ist. Ist nichts anders, steht dort *wie überall*. Halt den Mauszeiger auf ein Symbol, um zu lesen, wofür es steht.
 
 1. Klick auf die Zeile. Die Ausstattung geht auf und hat die ganze Seitenleiste; von den Dateien bleibt nur die Zeile *Dateibaum*. Klick stattdessen auf ein Symbol, um sie an diesem Fach zu öffnen.
-2. Klick auf ein Fach. Es klappt darunter auf; ein weiterer Klick klappt es zu. Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Neben einem Namen steht nur, was eine Ausnahme ist: *Aus*, *Hier aus* oder *Sandbox hier aus*, dazu ein Warndreieck, wo etwas deinen Blick braucht. Folg dem Dreieck: Es steht wieder an der betroffenen Zeile und in der Vorschau am Eintrag selbst, oben in seiner Liste und mit dem Grund. Die meisten Fächer sind wenige Zeilen, und jede Zeile öffnet ihre Liste in der Vorschau:
+2. Klick auf ein Fach. Es klappt darunter auf; ein weiterer Klick klappt es zu. Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Neben einem Namen steht nur, was eine Ausnahme ist: *Aus*, *Hier aus* oder *Sandbox hier aus*, dazu ein Warndreieck, wo etwas deinen Blick braucht. Folg dem Dreieck: Es steht wieder an der betroffenen Zeile und in der Vorschau am Eintrag selbst, oben in seiner Liste und mit dem Grund. Jedes Fach sind wenige Zeilen, und jede Zeile öffnet ihre Liste in der Vorschau:
 
    | Fach | Zeilen |
    | --- | --- |
@@ -40,8 +40,12 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
    | *Regeln*, *Skills*, *Anweisungen* | dieses Raums, global |
    | *Dateien* | *Lesen und schreiben*, *Nur lesen* |
    | *Befehle* | *Shell und Python*, *Programme*, *Netzwerk-Hosts*, *Umgebungsvariablen* |
+   | *Web* | *Suchen*, *Seiten lesen* |
+   | *MCP-Server* | *Alle Werkzeuge*, *Nur lesen*, *Aus* |
+   | *Bilder* | *Erzeugen*, *Ansehen* |
+   | *Frühere Chats* | *Aus diesem Raum*, *Aus anderen Räumen* |
 
-   In einer Liste schaltest, ergänzt, bearbeitest und entfernst du: siehe [Skills in der Vorschau](../../customising/skills/#skills-in-der-vorschau), [Anweisungen in der Vorschau](../../customising/project-instructions/#anweisungen-in-der-vorschau) und [Ordner und Befehle in der Vorschau](#ordner-und-befehle-in-der-vorschau). Ein Name, der eine Datei öffnet, ist ein Link; ein Gedächtnis öffnet sich als Liste seiner Einträge, siehe [Snotra etwas merken lassen](../../customising/memory/#sehen-und-ändern-was-es-behält). *Web*, *MCP-Server*, *Bilder* und *Frühere Chats* zeigen ihre Zeilen in der Seitenleiste, mit denselben Menüs und denselben Rückfragen wie im Dialog.
+   In einer Liste schaltest, ergänzt, bearbeitest und entfernst du: siehe [Skills in der Vorschau](../../customising/skills/#skills-in-der-vorschau), [Anweisungen in der Vorschau](../../customising/project-instructions/#anweisungen-in-der-vorschau), [Ordner und Befehle in der Vorschau](#ordner-und-befehle-in-der-vorschau) und [Web, MCP-Server, Bilder und Chats in der Vorschau](#web-mcp-server-bilder-und-chats-in-der-vorschau). Ein Name, der eine Datei öffnet, ist ein Link; ein Gedächtnis öffnet sich als Liste seiner Einträge, siehe [Snotra etwas merken lassen](../../customising/memory/#sehen-und-ändern-was-es-behält).
 3. Klick auf die Zeile *Dateibaum*, um die Dateien zurückzuholen, oder auf die Zeile *Ausstattung*, um sie zu schließen.
 
 Mit der Tastatur: Geh mit `Tab` zum Pfeil am Ende einer Zeile und drück `Enter`.
@@ -57,6 +61,15 @@ Bei jedem Start ist die Ausstattung zu, und du siehst deine Dateien.
 - **Programme, Netzwerk-Hosts, Umgebungsvariablen.** *… hinzufügen* am Ende der Liste gilt für diesen Arbeitsraum. Ein Klick auf den Namen eines Programms oder einer Variablen ändert sie.
 - **Für jeden Raum erlauben** erscheint, wenn du auf einen Eintrag dieses Arbeitsraums zeigst.
 - **Entfernen.** Der Papierkorb nimmt einen Eintrag weg. Bei Ordnern, Hosts und Variablen dieses Arbeitsraums gibt es *Rückgängig*; was in jedem Raum gilt, wird vorher erfragt.
+
+## Web, MCP-Server, Bilder und Chats in der Vorschau
+
+[seit 1.43] Ein Schalter in diesen Listen gilt für diesen Arbeitsraum. Was du einmal für alle Arbeitsräume einrichtest, etwa einen Schlüssel, ein Modell oder einen Server, ist so bezeichnet und führt in die Einstellungen.
+
+- **Web.** *Suchen* hat den Schalter für die Suche und nennt den Suchanbieter. *Seiten lesen* hat den Schalter für das Öffnen von Webseiten.
+- **MCP-Server.** Ein Server steht dort, was Snotra hier mit ihm darf. Der Regler daneben stellt ein, wie weit er reicht: aus, nur seine lesenden Werkzeuge oder wie überall. Hinter *Werkzeuge anzeigen* schaltest du einzelne Werkzeuge aus. Ein Server, den du gerade geändert hast, bleibt in der Liste und sagt, wo er jetzt steht. *Nur hier an* holt einen Server dazu, der überall aus ist. *Server einrichten* führt in die Einstellungen.
+- **Bilder.** *Erzeugen* hat den Schalter für das Erzeugen und nennt das Bildmodell. *Ansehen* hat den Schalter für das Ansehen von Bildern aus dem Ordner.
+- **Frühere Chats.** *Aus diesem Raum* hat den Schalter und zeigt die neuesten Chats; ein Klick öffnet einen. *Aus anderen Räumen* hat den Schalter für deren Chats. Snotra fragt vor jedem Lesen.
 
 ## Finden, was du brauchst, und es einschalten
 

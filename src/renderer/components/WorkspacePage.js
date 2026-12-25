@@ -50,7 +50,7 @@
 // document, and title bar and headers slid out of sight. So every focus here
 // passes `preventScroll`, and `reveal()` scrolls the page alone.
 
-import { APP_LOCALES, t, tMessage, tPlural } from '../i18n.js';
+import { t, tMessage, tPlural } from '../i18n.js';
 import contracts from '../generated/contracts.js';
 import {
   ADD_ACTIONS,
@@ -74,6 +74,7 @@ import { kindMarkNodes, kindPicture, renderKinds, symbolAs } from './WorkspaceKi
 import { createSignPicker } from './WorkspaceSignPicker.js';
 import { createWorkspaceFinder } from './WorkspaceFinder.js';
 import { createWorkspaceTidy } from './WorkspaceTidy.js';
+import { renderMcpReach } from './McpReach.js';
 
 const { WORKSPACE_KIND_COLUMNS, knowledgeRefKey } = contracts;
 
@@ -1489,14 +1490,16 @@ export function createWorkspacePage({
       head.append(kindPicture(kind, { size: 44 }), words);
       // The *Add …* of a kind's only list stands beside the kind's name.
       const [only] = kind.sections;
-      const addInHead = kind.sections.length === 1 && !only.label && Boolean(only.add);
+      // In the sidebar, where lines stand for a list, adding and jumping are the preview's.
+      const lined = panel && kind.sections.some((section) => section.panelRows);
+      const addInHead = kind.sections.length === 1 && !only.label && Boolean(only.add) && !lined;
       if (addInHead) head.append(renderAdd(only.add));
       node.append(back, head, el('p', 'ws-kind__about', kind.about));
       if (kind.failed) node.append(el('p', 'ws-kind__failed', t('workspacePage.kind.failed')));
 
       const symbols = new Set(kind.sections.flatMap((section) => section.rows.map((entry) => entry.symbol || entry.icon)));
       const arranged = arrangeKind(kind);
-      const jumps = renderPartJumps(kind, arranged);
+      const jumps = lined ? null : renderPartJumps(kind, arranged);
       if (jumps) node.append(jumps);
       if (holdsNothing(arranged) && !kind.failed) node.append(el('p', 'ws-group__empty', t('workspacePage.kind.empty')));
       for (const entry of arranged) node.append(renderSection(entry, { symbols: symbols.size > 1, addInHead }));
@@ -1567,7 +1570,7 @@ export function createWorkspacePage({
         addNote.dataset.add = section.add.action;
         if (!panel) node.append(addNote);
       }
-      if (section.rows.length === 0 && section.empty) node.append(el('p', 'ws-group__empty', section.empty));
+      if (section.rows.length === 0 && section.empty && !lines) node.append(el('p', 'ws-group__empty', section.empty));
       const shownParts = lines ? [{ id: '', rows: lines(section.rows) }] : parts;
       for (const part of shownParts) {
         let labelledBy = section.label && !lines ? labelId : idOf('ws-kind-heading');
@@ -1629,84 +1632,18 @@ export function createWorkspacePage({
       return holder;
     }
 
-    /**
-     * How far an MCP server reaches here (#1685): the control, what it leaves
-     * in a sentence, and the server's tools one by one behind a button.
-     */
+    /** The reach of an MCP server's row (#1685), as the preview's list draws it too. */
     function renderReach(entry) {
-      const { reach } = entry;
-      const box = el('div', 'ws-reach');
-      const line = el('div', 'ws-reach__line');
-      const control = el('div', 'ds-segmented ws-reach__stops');
-      control.setAttribute('role', 'radiogroup');
-      control.setAttribute('aria-label', t('mcpReach.legend', { name: entry.name }));
-      const sentenceId = idOf(`ws-reach-${entry.id.replace(/[^A-Za-z0-9_-]/g, '-')}`);
-      if (reach.sentence) control.setAttribute('aria-describedby', sentenceId);
-      for (const stop of reach.stops) {
-        const option = el('label', 'ds-segmented__option');
-        const input = el('input', 'ds-segmented__input');
-        input.type = 'radio';
-        input.name = sentenceId;
-        input.value = stop.id;
-        input.checked = stop.id === reach.value;
-        input.dataset.focusKey = `reach:${entry.id}:${stop.id}`;
-        input.addEventListener('change', () => pickReach(entry, stop.item, input.dataset.focusKey));
-        option.append(input, el('span', '', stop.label));
-        control.append(option);
-      }
-      line.append(control);
-      if (reach.sentence) {
-        const sentence = el('p', 'ws-reach__left', reach.sentence);
-        sentence.id = sentenceId;
-        line.append(sentence);
-      }
-      box.append(line);
-      if (reach.groups.length === 0) return box;
-      const open = openTools.has(entry.id);
-      const toggle = el('button', 'ws-reach__toggle');
-      toggle.type = 'button';
-      toggle.dataset.focusKey = `reach-tools:${entry.id}`;
-      toggle.setAttribute('aria-expanded', String(open));
-      const says = open ? t('mcpReach.tools.hide') : tPlural('mcpReach.tools.show', reach.count);
-      toggle.setAttribute('aria-label', t('mcpReach.tools.label', { what: says, name: entry.name }));
-      toggle.append(el('span', '', says));
-      toggle.addEventListener('click', () => {
-        if (open) openTools.delete(entry.id);
-        else openTools.add(entry.id);
-        render();
+      return renderMcpReach(entry, {
+        idFor: idOf,
+        open: openTools.has(entry.id),
+        onToggle() {
+          if (openTools.has(entry.id)) openTools.delete(entry.id);
+          else openTools.add(entry.id);
+          render();
+        },
+        onPick: (item, focusKey) => pickReach(entry, item, focusKey),
       });
-      line.append(toggle);
-      if (open) box.append(...reach.groups.map((group) => renderToolGroup(entry, group)));
-      return box;
-    }
-
-    /** One part of a server's tools: on here, off because it only reads, off here, off everywhere. */
-    function renderToolGroup(entry, group) {
-      const part = el('section', 'ws-reach__group');
-      const title = el('h5', 'ws-reach__title', group.title);
-      part.setAttribute('aria-label', group.title);
-      part.append(title);
-      if (group.note) part.append(el('p', 'ws-reach__note', group.note));
-      const tools = el('ul', 'ws-reach__tools');
-      for (const tool of group.tools) {
-        const item = el('li', 'ws-reach__tool');
-        const name = el('code', 'ws-reach__name', tool.title);
-        name.title = tool.title;
-        name.lang = APP_LOCALES.EN;
-        item.append(name);
-        if (tool.note) item.append(el('span', 'ws-reach__by', tool.note));
-        if (tool.action) {
-          const button = el('button', 'ws-reach__act', tool.action.label);
-          button.type = 'button';
-          button.dataset.focusKey = `reach-tool:${tool.name}`;
-          button.setAttribute('aria-label', tool.action.ariaLabel);
-          button.addEventListener('click', () => pickReach(entry, tool.action.item, button.dataset.focusKey));
-          item.append(button);
-        }
-        tools.append(item);
-      }
-      part.append(tools);
-      return part;
     }
 
     /**

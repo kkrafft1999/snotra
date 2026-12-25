@@ -10,6 +10,7 @@ import { attentionOf, describeCell, describeSettingsCell } from './workspace-kin
 import { kindMarks, kindName, kindSub, toolName } from './workspace-kind-words.js';
 
 const {
+  KNOWLEDGE_LIST_TOOLS,
   KNOWLEDGE_REF_KINDS,
   CONFIG_SKILL_STATES,
   CONFIG_TOOL_GROUPS,
@@ -409,7 +410,35 @@ function alertOf(rows) {
 function reachLine(kind, source, { symbol, name, count = null, members = [], alert = '' }) {
   const status = members.length ? groupStatus(members).status : ON();
   const line = listLine(row({ id: `${kind}:${source}`, symbol, name: '', status, place: PLACES.security }), kind, source, name, count, alert);
-  return { ...line, ...(members.length && groupChip(members) === 'offHere' ? { scope: 'offHere', differs: true } : {}), pinned: true };
+  const chip = members.length ? groupChip(members) : 'everywhere';
+  return { ...line, ...(chip === 'everywhere' ? {} : { scope: chip, differs: true }), pinned: true };
+}
+
+/**
+ * The lines of the web, the images or the chats: one for each tool of the
+ * kind, and none where the tool is not there.
+ */
+function toolLines(config, kind, ref) {
+  const tools = toolsOf(config, kind);
+  return Object.entries(KNOWLEDGE_LIST_TOOLS[ref]).flatMap(([source, name]) => {
+    const members = tools.filter((tool) => tool.name === name);
+    return members.length ? [reachLine(ref, source, { symbol: kind, name: t(`fileView.${ref}.line.${source}`), members })] : [];
+  });
+}
+
+/** The three lines of the MCP servers, by what Snotra may do with them here. */
+function mcpLines(servers) {
+  return ['all', 'read', 'off'].map((level) => {
+    const here = servers.filter((server) => server.level === level);
+    const line = listLine(row({ id: `mcp:${level}`, symbol: 'mcp', name: '', status: ON(), place: PLACES.mcp }),
+      KNOWLEDGE_REF_KINDS.MCP, level, t(`fileView.mcp.line.${level}`), here.length, alertOf(here));
+    const offHere = here.some((server) => server.scope === 'offHere');
+    const differs = offHere || here.some((server) => server.scope === 'here' || server.differs);
+    let scope = null;
+    if (offHere) scope = 'offHere';
+    else if (here.some((server) => server.scope === 'here')) scope = 'here';
+    return { ...line, scope, differs, pinned: true };
+  });
 }
 
 /** The two lines of the files: what Snotra may change, and what it may only read. */
@@ -559,12 +588,16 @@ function setUp(place, name) {
 }
 
 /** *Web* and *Images*: a few tools and where they are set up. */
-function describeToolKind(kind, place) {
+function describeToolKind(kind, place, ref) {
   return ({ config }) => ({
-    sections: [{ id: kind, fixed: true, rows: toolRows(config, kind), add: config ? setUp(place, kindName(kind)) : null }],
+    sections: [{
+      id: kind, fixed: true, rows: toolRows(config, kind), add: config ? setUp(place, kindName(kind)) : null,
+      panelRows: toolLines(config, kind, ref),
+    }],
     failed: !config,
   });
 }
+
 
 // ── MCP servers ─────────────────────────────────────────────────────────
 
@@ -603,7 +636,7 @@ function readOnlyItemOf(server) {
   return { choice: off ? HERE : READ_ONLY, names: [server.id], ...(off ? { reads: list(server.reads) } : {}) };
 }
 
-function mcpRows(catalog, config = null) {
+export function mcpRows(catalog, config = null) {
   const connections = list(catalog?.connections);
   const scopes = list(config?.mcpServers);
   return list(catalog?.servers).filter(Boolean).map((server) => {
@@ -657,6 +690,8 @@ function mcpRows(catalog, config = null) {
       // What the user chose stays while it is off here, and comes back with it.
       keptReadOnly: readsOnly && !available,
       reads: readsOnly ? list(reported.reads) : null,
+      /** Which of the three lists of the preview it stands in (#1691). */
+      level: !available ? 'off' : (readsOnly ? 'read' : 'all'),
       readOnlyItem: reported ? readOnlyItemOf(reported) : null,
       tools,
       failedConnection: available && status.kind === 'error',
@@ -672,6 +707,7 @@ function describeMcp({ catalog, config }) {
     sections: [{
       id: 'mcp',
       rows: servers,
+      panelRows: catalog ? mcpLines(servers) : null,
       empty: t('workspacePage.mcp.empty'),
       add: catalog ? {
         action: ADD_ACTIONS.MCP,
@@ -1571,10 +1607,13 @@ const DESCRIBE = Object.freeze({
   agents: ({ knowledge }) => ({ sections: [{ id: 'agents', rows: agentsRows(knowledge), panelRows: panelInstructionRows(knowledge) }], failed: !knowledge }),
   files: describeFiles,
   shell: describeCommands,
-  web: describeToolKind('web', PLACES.webSearch),
+  web: describeToolKind('web', PLACES.webSearch, KNOWLEDGE_REF_KINDS.WEB),
   mcp: describeMcp,
-  image: describeToolKind('image', PLACES.images),
-  chats: ({ config }) => ({ sections: [{ id: 'chats', fixed: true, rows: toolRows(config, 'chats') }], failed: !config }),
+  image: describeToolKind('image', PLACES.images, KNOWLEDGE_REF_KINDS.IMAGES),
+  chats: ({ config }) => ({
+    sections: [{ id: 'chats', fixed: true, rows: toolRows(config, 'chats'), panelRows: toolLines(config, 'chats', KNOWLEDGE_REF_KINDS.CHATS) }],
+    failed: !config,
+  }),
   settings: describeSettings,
 });
 

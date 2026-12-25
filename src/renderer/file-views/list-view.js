@@ -43,6 +43,8 @@ function button(className, run, text) {
  * @property {string} [removeLabel]  *Delete* by default
  * @property {string} [confirmLabel]  the answer that removes
  * @property {Array<{ label: string, run: () => Promise<any>, always?: boolean }>} [links]
+ * @property {(with_: { act: (change: () => Promise<any>) => Promise<void>, redraw: () => void }) => Node} [extra]
+ *   what stands below the words: a control of its own
  */
 
 /**
@@ -171,6 +173,7 @@ export function createListView(spec) {
           node.dataset.focusKey = `link:${item.key}:${index}`;
           (link.always ? words : head).append(node);
         }
+        if (item.extra) words.append(item.extra({ act: (change) => act(() => announced(change)), redraw: render }));
         row.append(lead, words);
         if (asking === item.key) {
           const ask = el('div', 'rule-entry__ask');
