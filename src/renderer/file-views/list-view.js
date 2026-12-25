@@ -33,7 +33,7 @@ function button(className, run, text) {
  * @property {string} [alert]  what is wrong with it: said with the sidebar's sign, and first in its section
  * @property {string[]} [lines]  what else there is to say, a line each
  * @property {boolean} [compact]  one line: the name, the `description` and the `note` beside it, no icon;
- *   what is too long for the line has one of its own
+ *   what is too long for the line has one of its own; with `lines` it is a row of two
  * @property {string} [note]  a word on where a compact item stands, never cut off
  * @property {boolean|null} [on]  null: nothing to switch, the item has its `icon`
  * @property {string} [icon]  markup, for an item without a switch
@@ -225,7 +225,11 @@ export function createListView(spec) {
           description.title = item.description;
           words.append(description);
         }
-        for (const line of item.lines ?? []) words.append(el('p', 'rule-entry__desc', line));
+        for (const line of item.lines ?? []) {
+          const said = el('p', 'rule-entry__desc', line);
+          said.title = line;
+          words.append(said);
+        }
         for (const [index, link] of (item.links ?? []).entries()) {
           const from = `link:${item.key}:${index}`;
           const node = button(`memory-view__link rule-entry__link${link.always || link.beside ? ' is-shown' : ''}`, () => runOrAsk(item, from, link), link.label);
