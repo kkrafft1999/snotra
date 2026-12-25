@@ -1492,7 +1492,7 @@ export function createWorkspacePage({
       // The *Add …* of a kind's only list stands beside the kind's name.
       const [only] = kind.sections;
       // In the sidebar, where lines stand for a list, adding and jumping are the preview's.
-      const lined = panel && kind.sections.some((section) => section.panelRows || section.panelParts);
+      const lined = panel && kind.sections.some((section) => section.panelRows);
       const addInHead = kind.sections.length === 1 && !only.label && Boolean(only.add) && !lined;
       if (addInHead) head.append(renderAdd(only.add));
       node.append(back, head, el('p', 'ws-kind__about', kind.about));
@@ -1554,12 +1554,10 @@ export function createWorkspacePage({
       // In the sidebar most kinds are a few lines, and the preview lists what is behind them (#1691).
       const byKind = { 'rules-files': panelRuleRows, skills: panelSkillRows };
       const lines = panel ? byKind[section.id] ?? (section.panelRows ? () => section.panelRows : null) : null;
-      // Lines that come twice, for this workspace and for every one, stand under a word that says which.
-      const lineParts = panel ? section.panelParts ?? null : null;
       const labelId = idOf(`ws-group-${section.id}`);
       // In the sidebar the *Add …* is the last line of its list.
       // Where the preview lists what there is, adding is done there as well.
-      const lined = Boolean(lines || lineParts);
+      const lined = Boolean(lines);
       const adds = section.add && !addInHead && !lined;
       if ((section.label && !lined) || (adds && !panel)) {
         const head = el('div', 'ws-group__head');
@@ -1575,13 +1573,10 @@ export function createWorkspacePage({
         if (!panel) node.append(addNote);
       }
       if (section.rows.length === 0 && section.empty && !lined) node.append(el('p', 'ws-group__empty', section.empty));
-      const shownParts = lineParts ?? (lines ? [{ id: '', rows: lines(section.rows) }] : parts);
+      const shownParts = lines ? [{ id: '', rows: lines(section.rows) }] : parts;
       for (const part of shownParts) {
         let labelledBy = section.label && !lined ? labelId : idOf('ws-kind-heading');
-        if (part.label) {
-          labelledBy = idOf(`ws-part-${section.id}-${part.id}`);
-          node.append(partHeading('h4', 'ws-group__part', labelledBy, part.label));
-        } else if (divided && part.id) {
+        if (divided && part.id) {
           labelledBy = idOf(`ws-part-${section.id}-${part.id}`);
           node.append(partHeading(section.label ? 'h5' : 'h4', 'ws-group__part', labelledBy, t(`workspaceKind.part.${part.id}`)));
         }
@@ -1718,7 +1713,12 @@ export function createWorkspacePage({
       name.title = panel && entry.description ? `${entry.name}\n${entry.descriptionTitle || entry.description}` : entry.name;
       // A line of the sidebar whose list holds what needs a look (#1691). Only
       // here, not at the kind above it: said twice, it said no more.
-      if (entry.alert) name.append(' ', alertSign(entry.alert));
+      if (entry.alert) {
+        // The sign keeps to the last word: alone on a line it would belong to nothing.
+        const last = el('span', 'ws-row__last', entry.name.split(' ').at(-1));
+        last.append(' ', alertSign(entry.alert));
+        name.replaceChildren(entry.name.slice(0, entry.name.lastIndexOf(' ') + 1), last);
+      }
       if (entry.file && openFile) main.append(fileButton(entry, name));
       else main.append(name);
       if (entry.description) {

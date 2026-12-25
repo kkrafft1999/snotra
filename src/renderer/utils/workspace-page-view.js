@@ -465,36 +465,33 @@ function folderLines({ workspace, overview, config }) {
 const onEverywhere = (tool) => tool.scope !== 'off' && tool.scope !== 'here';
 
 /**
- * The lines of the commands: Python and the shell, first for this workspace,
- * then for every one. A missing interpreter is said once, where it is set.
+ * The two lines of the commands: what runs them in this workspace, and in
+ * every one. Python and the shell share a line, as they share its list. A
+ * missing interpreter is said once, where it is set.
  */
 function commandLines({ config, workspace, overview, programs, python }) {
   const { COMMANDS } = KNOWLEDGE_REF_KINDS;
   const tools = toolsOf(config, 'shell');
-  const reach = (grants) => ['environment', 'programs', 'hosts'].reduce((sum, key) => sum + list(grants?.[key]).length, 0);
-  const pythonAlert = alertOf(python ? [python] : []);
-  return ['workspace', 'user'].map((level) => {
-    const here = level === 'workspace';
-    const line = (id, execution, more) => {
-      const tool = tools.find((entry) => entry.execution === execution);
-      const source = here ? id : `${id}-user`;
-      const name = t(`fileView.commands.line.${id}`);
-      const made = reachLine(COMMANDS, source, { symbol: id, name, members: here && tool ? [tool] : [], ...more });
-      if (!tool) return made;
-      // Switched on but not found is the alert's to say, not a second badge.
-      const on = here ? tool.on || groupStatus([tool]).status.kind === 'attention' : onEverywhere(tool);
-      return { ...made, state: on ? ON() : OFF() };
-    };
-    const own = python?.scope === 'here' || tools.some((tool) => tool.execution === TOOL_EXECUTION_KINDS.PYTHON && !onEverywhere(tool));
-    const rows = [
-      ...(python ? [line('python', TOOL_EXECUTION_KINDS.PYTHON, { alert: own === here ? pythonAlert : '' })] : []),
-      line('shell', TOOL_EXECUTION_KINDS.SHELL, {
-        count: overview ? reach(here ? workspace : overview.global) : null,
-        alert: alertOf(programs.filter((entry) => (entry.scope === 'here') === here)),
-      }),
-    ];
-    return { id: level, label: t(`fileView.commands.part.${level}`), rows };
-  });
+  const count = (grants) => (overview ? ['environment', 'programs', 'hosts'].reduce((sum, key) => sum + list(grants?.[key]).length, 0) : null);
+  const pythonHere = python?.scope === 'here' || tools.some((tool) => tool.execution === TOOL_EXECUTION_KINDS.PYTHON && !onEverywhere(tool));
+  const line = (source, grants, more = {}) => {
+    const here = source === 'workspace';
+    const alert = alertOf([...(python && pythonHere === here ? [python] : []), ...programs.filter((entry) => (entry.scope === 'here') === here)]);
+    return reachLine(COMMANDS, source, { symbol: 'shell', name: t(`fileView.commands.line.${source}`), count: count(grants), alert, ...more });
+  };
+  // Switched on but not found is the alert's to say, not a second badge.
+  const isOn = (tool) => tool.on || groupStatus([tool]).status.kind === 'attention';
+  const own = line('workspace', workspace, { members: tools });
+  const everywhere = line('user', overview?.global);
+  const offHere = tools.filter((tool) => chipOf(tool.scope) === 'offHere');
+  const partly = offHere.length > 0 && tools.some(isOn);
+  return [
+    // One of the two left out here is named; the line itself is off only when both are.
+    partly
+      ? { ...own, state: state('partly', t('fileView.commands.offHere', { names: offHere.map((tool) => t(`fileView.commands.tool.${tool.execution}`)).join(', ') })), scope: null, differs: true }
+      : { ...own, state: tools.length === 0 || tools.some(isOn) ? ON() : OFF() },
+    { ...everywhere, state: tools.length === 0 || tools.some(onEverywhere) ? ON() : OFF() },
+  ];
 }
 
 function describeFiles({ root, homeDir, workspace, overview, config }) {
@@ -1054,7 +1051,7 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
     fixed: true,
     rows: [...toolRows(config, 'shell'), ...(py ? [py] : [])],
     add: setUp(PLACES.python, t('workspacePage.python.name')),
-    panelParts: commandLines({ config, workspace, overview, programs, python: py }),
+    panelRows: commandLines({ config, workspace, overview, programs, python: py }),
   }];
   if (sandboxed || programs.length) {
     sections.push({

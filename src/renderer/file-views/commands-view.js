@@ -1,15 +1,15 @@
-// What runs commands and what they were let reach, in the preview (#1691):
-// Python with its interpreter, and the shell with its environment variables,
-// the programs with more room in the sandbox and the hosts. Each has a list
-// for this workspace and one for every workspace; adding goes through the
-// dialogs the app already has, and main confirms whatever widens something.
+// What runs commands and what they were let reach, in the preview (#1691): a
+// list for this workspace and one for every workspace. On top Python with its
+// interpreter and the shell, a row each; below them the environment variables,
+// the programs with more room in the sandbox and the hosts. Adding goes
+// through the dialogs the app already has, and main confirms whatever widens
+// something.
 
 import contracts from '../generated/contracts.js';
 import { t } from '../i18n.js';
 import { createListView } from './list-view.js';
 import { tildePath } from '../utils/program-allowance-view.js';
 import { GRANT_KINDS, installed, programDescription, programPathsOf, toolsOf } from '../utils/workspace-page-view.js';
-import { toolName } from '../utils/workspace-kind-words.js';
 import { openHostDialog } from '../components/HostDialog.js';
 import { openEnvironmentVariableDialog } from '../components/EnvironmentVariableDialog.js';
 import { openInterpreterDialog } from '../components/WorkspaceInterpreterDialog.js';
@@ -18,12 +18,6 @@ import {
 } from './reach-items.js';
 
 const { EXECUTION_TOOL_PREFS, KNOWLEDGE_REF_KINDS, TOOL_EXECUTION_KINDS, WORKSPACE_SETTING_KEYS, programName } = contracts;
-
-const PYTHON_SETTINGS = { panel: 'tools', target: 'heading-python' };
-const SHELL_SETTINGS = { panel: 'sandbox' };
-const SETTINGS = {
-  python: PYTHON_SETTINGS, 'python-user': PYTHON_SETTINGS, shell: SHELL_SETTINGS, 'shell-user': SHELL_SETTINGS,
-};
 
 const workspaceName = (root) => String(root || '').split(/[\\/]/).filter(Boolean).pop() || '';
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -67,22 +61,24 @@ async function everywhereSwitch(context, tool, words) {
   };
 }
 
-/** The switch that lets the tool run at all: here, or in every workspace. */
-async function switchItems(context, { config }, execution, global, description = '') {
+/** Python or the shell, with the switch that lets it run at all: here, or in every workspace. */
+async function runnerItem(context, { config }, execution, global, about = {}) {
   const tool = toolsOf(config, 'shell').find((entry) => entry.execution === execution);
-  if (!tool) return [];
-  const words = { name: toolName(tool.name) || tool.name, description };
-  return [global
+  if (!tool) return null;
+  const words = { name: t(`fileView.commands.tool.${execution}`), description: about.description ?? '' };
+  const item = global
     ? await everywhereSwitch(context, tool, words)
-    : toolSwitchItem(context, { key: tool.name, ...words, members: [tool] })];
+    : toolSwitchItem(context, { key: tool.name, ...words, members: [tool] });
+  return { ...item, ...about };
 }
 
 // ── Python ──
 
-async function interpreterItem(context, { config }, global) {
+/** What Python runs with, and the ways to another interpreter: they stand in Python's own row. */
+async function interpreterWords(context, { config }, global) {
   const { api, workspaceRoot } = context;
   const python = await api.getPythonState?.();
-  if (!python || python.available === false) return null;
+  if (!python || python.available === false) return {};
   const view = config?.workspaceSettings?.pythonInterpreter ?? null;
   const own = typeof view?.workspace === 'string' ? view.workspace : '';
   const base = typeof view?.base === 'string' ? view.base : '';
@@ -101,35 +97,22 @@ async function interpreterItem(context, { config }, global) {
   const needed = Boolean(own) || (tool ? tool.on === true || tool.scope === 'here' || tool.scope === 'everywhere' : python.enabled === true);
   const saidHere = Boolean(own) || tool?.scope === 'off' || tool?.scope === 'here';
   const alert = needed && saidHere === !global ? missing : '';
-  let description = '';
-  if (known && python.found) description = [command, python.version].filter(Boolean).join(' · ');
-  else if (!known) description = base || t('fileView.commands.interpreter.auto');
-  else if (!alert) description = missing;
-  const lines = [];
-  if (!global) lines.push(t(own ? 'fileView.commands.interpreter.own' : 'fileView.commands.interpreter.global'));
-  else if (own) lines.push(t('fileView.commands.interpreter.otherHere'));
+  const words = [];
+  if (known && python.found) words.push(command, python.version);
+  else if (!known) words.push(base || t('fileView.commands.interpreter.auto'));
+  else if (!alert) words.push(missing);
+  if (own) words.push(t(global ? 'fileView.commands.interpreter.otherHere' : 'fileView.commands.interpreter.own'));
+  else if (!global && python.found) words.push(t('fileView.commands.interpreter.global'));
   const links = view ? [{
     label: t('fileView.commands.interpreter.choose'),
-    always: true,
+    beside: true,
     async run() {
       openInterpreterDialog({ workspaceName: global ? null : workspaceName(workspaceRoot), current: chosen, save: set, onClose: after(context) });
       return { ok: true };
     },
   }] : [];
   if (chosen) links.push({ label: t(global ? 'fileView.commands.interpreter.search' : 'fileView.commands.interpreter.useGlobal'), always: true, run: () => set(null) });
-  return {
-    key: 'python-interpreter', name: t('workspacePage.python.name'), plainName: true, description, alert, lines, on: null, icon: PROGRAM_ICON, links,
-  };
-}
-
-async function pythonList(context, reach, global) {
-  const [switches, interpreter] = await Promise.all([
-    switchItems(context, reach, TOOL_EXECUTION_KINDS.PYTHON, global),
-    interpreterItem(context, reach, global),
-  ]);
-  // Two parts, so that the switch stays on top when the interpreter has an alert.
-  const parts = [switches, interpreter ? [interpreter] : []].filter((items) => items.length > 0);
-  return { sections: parts.map((items) => ({ items })), canCreate: false };
+  return { description: words.filter(Boolean).join(' · '), alert, links };
 }
 
 // ── Programs ──
@@ -268,16 +251,23 @@ function environmentSection(context, { overview, here }, global) {
 /** Whether commands run in a sandbox here at all: programs and hosts only mean something then. */
 const sandboxed = (overview) => overview.platformCapabilities?.executionSandbox !== false && overview.sandbox?.status !== 'unavailable';
 
-// ── The shell ──
+// ── The list ──
 
-/** What the shell is set up with, in the order one sets it up. */
+/** What Python and the shell are set up with, in the order one sets it up. */
 const GRANT_SECTIONS = { environment: environmentSection, programs: programSection, hosts: hostSection };
 
-async function shellList(context, reach, global) {
+async function shellWords({ api }) {
+  const shell = await api.getShellState?.();
+  return { description: shell?.found ? shell.label || shell.command || '' : '' };
+}
+
+async function commandList(context, reach, global) {
   const { overview } = reach;
   if (!overview) return null;
-  const shell = await context.api.getShellState?.();
-  const switches = await switchItems(context, reach, TOOL_EXECUTION_KINDS.SHELL, global, shell?.found ? shell.label || shell.command || '' : '');
+  const [python, shell] = await Promise.all([
+    interpreterWords(context, reach, global).then((about) => runnerItem(context, reach, TOOL_EXECUTION_KINDS.PYTHON, global, about)),
+    shellWords(context).then((about) => runnerItem(context, reach, TOOL_EXECUTION_KINDS.SHELL, global, about)),
+  ]);
   const grants = await Promise.all(Object.entries(GRANT_SECTIONS).map(async ([key, read]) => {
     const { items, add } = await read(context, reach, global);
     // Without a sandbox there is nothing to give more room to: only what is kept already is shown.
@@ -296,19 +286,17 @@ async function shellList(context, reach, global) {
       } : null,
     };
   }));
-  return { sections: [{ items: switches }, ...grants], canCreate: false };
+  return { sections: [{ items: [python, shell].filter(Boolean) }, ...grants], canCreate: false };
 }
 
 export const commandsView = createListView({
   id: 'commands',
   kind: KNOWLEDGE_REF_KINDS.COMMANDS,
   prefix: 'commands',
-  settings: (source) => SETTINGS[source],
+  settings: { panel: 'sandbox' },
   follow: followPermissions,
 
   async load(context) {
-    const reach = await readReach(context);
-    const [what, level] = context.knowledge.source.split('-');
-    return (what === 'python' ? pythonList : shellList)(context, reach, level === 'user');
+    return commandList(context, await readReach(context), context.knowledge.source === 'user');
   },
 });

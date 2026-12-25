@@ -39,7 +39,7 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
    | *Memory* | of this workspace, global |
    | *Rules*, *Skills*, *Instructions* | of this workspace, global |
    | *Files* | *Access of this workspace*, *Global access* |
-   | *Commands* | *Python* and *Shell*, once under *In this workspace* and once under *Global* |
+   | *Commands* | of this workspace, global |
    | *Web* | *Search*, *Read pages* |
    | *MCP servers* | *All tools*, *Read only*, *Off* |
    | *Images* | *Create*, *Look at* |
@@ -59,8 +59,8 @@ At each start the kit is closed and you see your files.
 - **Files.** *Access of this workspace* lists the folders and single files Snotra uses here, starting with the folder of the workspace itself, which always belongs to it. *Global access* lists those for every workspace. *Add folder* and *Add file* add to the list you are in, to read only at first.
 - **Read only or Read & write.** The switch beside a folder or file sets how far Snotra may go there. Before it may write, the system's dialog asks; back to *Read only* takes effect at once. In a protected place, such as a folder with skills, the switch is locked. If a folder further up is set to *Read & write*, that decides, and the entry says so.
 - **The file tools** are named below the list. *Switch off here* turns a group of them off in this workspace.
-- **Python.** *Python* under *In this workspace* has the switch for this workspace and the interpreter; *Choose another interpreter…* gives it one of its own. *Python* under *Global* sets both for every workspace that sets nothing else.
-- **Shell.** *Shell* has the switch for commands on top in both places, and below it the environment variables, the programs with an allowance of their own and the network hosts. Each part ends with its own *Add …*. What is global holds in this workspace as well; where both set the same variable, the workspace's wins. Click the name of a program or a variable to change it. Variables and hosts hold for Python too.
+- **Python and Shell** stand on top of *Commands of this workspace* and *Global commands*, each with the switch that lets Snotra run it. Beside Python stands *Choose another interpreter…*, which gives this workspace one of its own or, in the global list, sets the one for every workspace that has none.
+- **Environment variables, programs with an allowance of their own and network hosts** follow below, each part with its own *Add …*. Variables and hosts hold for the shell and for Python. What is global holds in this workspace as well; where both set the same variable, the workspace's wins. Click the name of a program or a variable to change it.
 - **Allow in every workspace** appears when you point at an entry of this workspace; for folders and files it is the globe beside the bin.
 - **Remove.** The bin takes an entry away. For folders, hosts and variables of this workspace you get *Undo*; what holds in every workspace is asked about first.
 

@@ -1,7 +1,7 @@
-// Looks at *Commands* in the kit (#1691) in the real app: Python and the shell,
-// each for this workspace and for every one, empty and set up; the dialogs
-// opened for every workspace; dark, narrow, one switch off here. No test — the
-// pictures are for eyes.
+// Looks at *Commands* in the kit (#1691) in the real app: the list of this
+// workspace and the global one, empty and set up; the dialogs opened for every
+// workspace; dark, narrow, one switch off here. No test — the pictures are for
+// eyes.
 //
 //   node e2e/manual-commands.mjs [out dir] [en|de]
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -49,18 +49,19 @@ try {
   await poll(() => page.evaluate(() => document.querySelectorAll('.kit-kind').length === 11), { what: 'the kinds' });
   await click('.kit-kind[data-kind="shell"] .kit-kind__open');
   console.log('off everywhere:', await lines());
-  await open('python');
-  await shoot('python-off');
-  await open('shell-user');
-  await both('shell-global-empty');
-  await click('.rule-entry input');
-  console.log('shell on everywhere:', await said());
-  await open('python-user');
-  await click('.rule-entry input');
-  await both('python-global');
+  await open('workspace');
+  await shoot('here-off');
+  await open('user');
+  await both('global-empty');
+  await click('.rule-entry input', 1);
+  await click('.rule-entry input', 0);
+  console.log('on everywhere:', await said());
+  await shoot('global-on');
   await click('.rule-entry__link');
-  await shoot('python-global-dialog');
+  await shoot('interpreter-dialog-global');
   await click('.ws-interpreter-dialog .btn-secondary');
+  await open('workspace');
+  await both('here-empty');
 
   const root = folders[0];
   for (const [name, value, scope] of [['CACHE_DIR', './.cache', 'workspace'], ['LANG', 'de_DE.UTF-8', 'global'], ['CACHE_DIR', '/tmp/cache', 'global']]) {
@@ -71,21 +72,19 @@ try {
   await call('setProgramAllowance', { program: 'git', domains: ['github.com'], writePaths: [], trustd: false, scope: 'workspace', root });
   await call('setProgramAllowance', { program: 'curl', domains: ['example.com'], writePaths: [], trustd: false, scope: 'global' });
   await call('setWorkspaceSetting', { root, key: 'pythonInterpreterPath', value: './.venv/bin/python' });
-  await open('shell');
-  await both('shell-here');
+  await open('workspace');
+  await both('here-own-missing');
+  console.log('own, missing:', await said());
   await click('.rule-section__add', 0);
   await shoot('variable-dialog');
   await click('.env-variable-dialog .btn-secondary');
-  await open('shell-user');
-  await both('shell-global');
+  await open('user');
+  await both('global');
   await click('.rule-section__add', -1);
   await shoot('host-dialog-global');
   await click('.host-dialog .btn-secondary');
-  await open('python');
-  await both('python-own-missing');
-  console.log('own, missing:', await said());
-  await open('shell');
-  await click('.rule-entry input');
+  await open('workspace');
+  await click('.rule-entry input', 1);
   await rest();
   await shoot('shell-off-here');
   console.log('off here:', await lines());

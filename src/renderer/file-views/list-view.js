@@ -45,7 +45,8 @@ function button(className, run, text) {
  * @property {string|null} [confirm]  asked before `remove`, where no undo follows
  * @property {string} [removeLabel]  *Delete* by default
  * @property {string} [confirmLabel]  the answer that removes
- * @property {Array<{ label: string, run: () => Promise<any>, always?: boolean }>} [links]
+ * @property {Array<{ label: string, run: () => Promise<any>, always?: boolean, beside?: boolean }>} [links]
+ *   `always`: shown without pointing at the item, below its words, or `beside` its name
  * @property {Array<{ icon: string, label: string, run: () => Promise<any> }>} [tools]  signs before the bin
  * @property {(with_: { act: (change: () => Promise<any>) => Promise<void>, redraw: () => void }) => Node} [extra]
  *   what stands below the words: a control of its own
@@ -200,7 +201,7 @@ export function createListView(spec) {
         }
         for (const line of item.lines ?? []) words.append(el('p', 'rule-entry__desc', line));
         for (const [index, link] of (item.links ?? []).entries()) {
-          const node = button(`memory-view__link rule-entry__link${link.always ? ' is-shown' : ''}`, () => act(() => announced(link.run)), link.label);
+          const node = button(`memory-view__link rule-entry__link${link.always || link.beside ? ' is-shown' : ''}`, () => act(() => announced(link.run)), link.label);
           node.dataset.focusKey = `link:${item.key}:${index}`;
           (link.always ? words : head).append(node);
         }

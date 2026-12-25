@@ -54,7 +54,7 @@ const KNOWLEDGE_LISTS = Object.freeze({
   [KNOWLEDGE_REF_KINDS.SKILLS]: ['workspace', 'user'],
   [KNOWLEDGE_REF_KINDS.INSTRUCTIONS]: ['workspace', 'user'],
   [KNOWLEDGE_REF_KINDS.FOLDERS]: ['workspace', 'user'],
-  [KNOWLEDGE_REF_KINDS.COMMANDS]: ['python', 'shell', 'python-user', 'shell-user'],
+  [KNOWLEDGE_REF_KINDS.COMMANDS]: ['workspace', 'user'],
   [KNOWLEDGE_REF_KINDS.WEB]: ['search', 'fetch'],
   [KNOWLEDGE_REF_KINDS.MCP]: ['all', 'read', 'off'],
   [KNOWLEDGE_REF_KINDS.IMAGES]: ['generate', 'view'],

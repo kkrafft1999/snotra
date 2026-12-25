@@ -1311,6 +1311,10 @@ body {
   white-space: normal;
 }
 
+.kit-kind__rows .ws-row__last {
+  white-space: nowrap;
+}
+
 .kit-kind__rows code.ws-row__name {
   font-family: inherit;
   font-size: inherit;
@@ -23178,6 +23182,7 @@ code.ws-hit__name {
   opacity: 0;
 }
 
+.rule-entry__head .rule-entry__link.is-shown,
 .rule-entry:hover .rule-entry__head .rule-entry__link,
 .rule-entry:focus-within .rule-entry__head .rule-entry__link {
   opacity: 1;

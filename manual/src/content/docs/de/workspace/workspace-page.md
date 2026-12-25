@@ -39,7 +39,7 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
    | *Gedächtnis* | des Raums, global |
    | *Regeln*, *Skills*, *Anweisungen* | dieses Raums, global |
    | *Dateien* | *Freigaben dieses Raums*, *Globale Freigaben* |
-   | *Befehle* | *Python* und *Shell*, einmal unter *In diesem Raum* und einmal unter *Global* |
+   | *Befehle* | dieses Raums, global |
    | *Web* | *Suchen*, *Seiten lesen* |
    | *MCP-Server* | *Alle Werkzeuge*, *Nur lesen*, *Aus* |
    | *Bilder* | *Erzeugen*, *Ansehen* |
@@ -59,8 +59,8 @@ Bei jedem Start ist die Ausstattung zu, und du siehst deine Dateien.
 - **Dateien.** *Freigaben dieses Raums* nennt die Ordner und einzelnen Dateien, die Snotra hier benutzt, zuerst den Ordner des Arbeitsraums selbst, der immer dazugehört. *Globale Freigaben* nennt die für alle Arbeitsräume. *Ordner hinzufügen* und *Datei hinzufügen* ergänzen die Liste, in der du gerade bist, zunächst nur zum Lesen.
 - **Nur lesen oder Lesen & schreiben.** Der Schalter neben einem Ordner oder einer Datei stellt ein, wie weit Snotra dort gehen darf. Bevor es schreiben darf, fragt der Dialog des Systems; zurück auf *Nur lesen* gilt sofort. An einem geschützten Ort, etwa einem Ordner mit Skills, ist der Schalter gesperrt. Steht ein Ordner weiter oben auf *Lesen & schreiben*, gilt das, und der Eintrag sagt es.
 - **Die Datei-Werkzeuge** stehen unter der Liste. *Hier ausschalten* schaltet eine Gruppe von ihnen in diesem Arbeitsraum aus.
-- **Python.** *Python* unter *In diesem Raum* hat den Schalter für diesen Arbeitsraum und den Interpreter; mit *Anderen Interpreter wählen …* bekommt er einen eigenen. *Python* unter *Global* stellt beides für jeden Arbeitsraum ein, der nichts anderes festlegt.
-- **Shell.** *Shell* hat an beiden Stellen oben den Schalter für Befehle, darunter die Umgebungsvariablen, die Programme mit eigener Freigabe und die Netzwerk-Hosts. Jeder Teil endet mit seinem eigenen *… hinzufügen*. Was global steht, gilt in diesem Arbeitsraum zusätzlich; setzen beide dieselbe Variable, gewinnt die des Arbeitsraums. Ein Klick auf den Namen eines Programms oder einer Variablen ändert sie. Variablen und Hosts gelten auch für Python.
+- **Python und Shell** stehen oben in *Befehle dieses Raums* und *Globale Befehle*, jeweils mit dem Schalter, der sie laufen lässt. Neben Python steht *Anderen Interpreter wählen …*: Damit bekommt dieser Arbeitsraum einen eigenen, oder du stellst in der globalen Liste den für alle Arbeitsräume ein, die keinen eigenen haben.
+- **Umgebungsvariablen, Programme mit eigener Freigabe und Netzwerk-Hosts** folgen darunter, jeder Teil mit seinem eigenen *… hinzufügen*. Variablen und Hosts gelten für die Shell und für Python. Was global steht, gilt in diesem Arbeitsraum zusätzlich; setzen beide dieselbe Variable, gewinnt die des Arbeitsraums. Ein Klick auf den Namen eines Programms oder einer Variablen ändert sie.
 - **Für jeden Raum erlauben** erscheint, wenn du auf einen Eintrag dieses Arbeitsraums zeigst; bei Ordnern und Dateien ist es die Weltkugel neben dem Papierkorb.
 - **Entfernen.** Der Papierkorb nimmt einen Eintrag weg. Bei Ordnern, Hosts und Variablen dieses Arbeitsraums gibt es *Rückgängig*; was in jedem Raum gilt, wird vorher erfragt.
 

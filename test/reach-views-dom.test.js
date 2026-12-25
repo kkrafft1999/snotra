@@ -186,16 +186,16 @@ const press = async (s, name, label) => {
   await s.settle();
 };
 
-test('the shell of this workspace: its switch, its variables, programs and hosts, each part with its own Add', async (t) => {
-  const s = await mount(t, 'commands', 'shell', { prepare: commandTools });
-  assert.equal(s.$('.memory-view__title').textContent, 'Shell in this workspace');
+test('the commands of this workspace: Python and the shell on top, then variables, programs and hosts, each part with its own Add', async (t) => {
+  const s = await mount(t, 'commands', 'workspace', { prepare: commandTools });
+  assert.equal(s.$('.memory-view__title').textContent, 'Commands of this workspace');
   assert.deepEqual(titles(s), ['Environment variables', 'Programs with an allowance of their own', 'Network hosts']);
-  assert.deepEqual(s.names(), ['Run commands', 'ZONE', 'seeds.example.org'], 'nothing global in it');
-  assert.match(s.row('Run commands').textContent, /zsh/);
+  assert.deepEqual(s.names(), ['Python', 'Shell', 'ZONE', 'seeds.example.org'], 'nothing global in it');
+  assert.match(s.row('Shell').textContent, /zsh/);
   assert.match(s.row('ZONE').textContent, /7b/);
   assert.match(s.$('.rule-section__empty').textContent, /^None yet\. Programs/);
   assert.deepEqual(adds(s), ['Add variable', 'Add host'], 'no dialog for programs in this stand-in');
-  s.row('Run commands').querySelector('input').click();
+  s.row('Shell').querySelector('input').click();
   await s.settle();
   assert.deepEqual(s.calls.at(-1), ['scope', { root: '/ws', kind: 'tools', names: [SHELL], scope: 'offHere' }]);
   s.row('seeds.example.org').querySelector('.rule-entry__link').click();
@@ -206,11 +206,11 @@ test('the shell of this workspace: its switch, its variables, programs and hosts
   assert.deepEqual(s.calls.at(-1), ['removeHost', 'seeds.example.org', '/ws']);
 });
 
-test('the global shell: the switch of the settings, and what is added holds everywhere', async (t) => {
-  const s = await mount(t, 'commands', 'shell-user', { prepare: (state) => commandTools(state, { shell: 'offHere' }) });
-  assert.equal(s.$('.memory-view__title').textContent, 'Global shell');
-  assert.deepEqual(s.names(), ['Run commands', 'ZONE', 'example.org']);
-  const run = s.row('Run commands');
+test('the global commands: the switches of the settings, and what is added holds everywhere', async (t) => {
+  const s = await mount(t, 'commands', 'user', { prepare: (state) => commandTools(state, { shell: 'offHere' }) });
+  assert.equal(s.$('.memory-view__title').textContent, 'Global commands');
+  assert.deepEqual(s.names(), ['Python', 'Shell', 'ZONE', 'example.org']);
+  const run = s.row('Shell');
   assert.equal(run.querySelector('input').checked, true, 'on for every workspace, though off here');
   assert.match(run.textContent, /Off in this workspace/);
   run.querySelector('input').click();
@@ -232,24 +232,26 @@ test('the global shell: the switch of the settings, and what is added holds ever
 });
 
 test('switching a tool on everywhere: an old tick-off goes too, and a question refused is no failure', async (t) => {
-  const s = await mount(t, 'commands', 'shell-user', { prepare: (state) => { commandTools(state, { shell: 'off' }); state.prefs = { disabledTools: [SHELL, 'fetch_url'] }; } });
-  const flip = async () => { s.row('Run commands').querySelector('input').click(); await s.settle(); };
+  const s = await mount(t, 'commands', 'user', { prepare: (state) => { commandTools(state, { shell: 'off' }); state.prefs = { disabledTools: [SHELL, 'fetch_url'] }; } });
+  const flip = async () => { s.row('Shell').querySelector('input').click(); await s.settle(); };
   s.refuse = true;
   await flip();
-  assert.equal(s.row('Run commands').querySelector('input').checked, false);
+  assert.equal(s.row('Shell').querySelector('input').checked, false);
   assert.equal(s.$('.memory-view__notice').textContent, '');
   s.refuse = false;
   await flip();
   assert.deepEqual(s.calls.at(-1), ['prefs', { shellExecutionEnabled: true, disabledTools: ['fetch_url'] }]);
-  assert.equal(s.row('Run commands').querySelector('input').checked, true);
+  assert.equal(s.row('Shell').querySelector('input').checked, true);
 });
 
-test('Python in this workspace: the switch and the interpreter, with a way to another one and back', async (t) => {
-  const s = await mount(t, 'commands', 'python', { prepare: commandTools });
-  assert.deepEqual(s.names(), ['Run Python', 'Python interpreter']);
-  assert.equal(s.$('.memory-view__add'), null);
-  assert.match(s.row('Python interpreter').textContent, /\/usr\/bin\/python3 · 3\.13.*The same as globally/);
-  await press(s, 'Python interpreter', 'Choose another interpreter…');
+test('Python in this workspace: one row with the switch and the interpreter, a way to another one and back', async (t) => {
+  const s = await mount(t, 'commands', 'workspace', { prepare: commandTools });
+  assert.equal(s.row('Python').querySelector('.rule-entry__desc').textContent, '/usr/bin/python3 · 3.13 · the same as globally');
+  assert.equal(s.row('Python').querySelectorAll('.rule-entry__desc').length, 1, 'no more room than one line');
+  s.row('Python').querySelector('input').click();
+  await s.settle();
+  assert.deepEqual(s.calls.at(-1), ['scope', { root: '/ws', kind: 'tools', names: [PYTHON], scope: 'offHere' }]);
+  await press(s, 'Python', 'Choose another interpreter…');
   const input = document.querySelector('.ws-interpreter-dialog input');
   input.value = './.venv/bin/python';
   document.querySelector('.ws-interpreter-dialog .btn-primary').click();
@@ -258,14 +260,14 @@ test('Python in this workspace: the switch and the interpreter, with a way to an
   s.interpreter.workspace = './.venv/bin/python';
   s.changed();
   await s.settle();
-  assert.match(s.row('Python interpreter').textContent, /An interpreter of its own/);
-  await press(s, 'Python interpreter', 'Use the global one again');
+  assert.match(s.row('Python').textContent, /an interpreter of its own/);
+  await press(s, 'Python', 'Use the global one again');
   assert.deepEqual(s.calls.at(-1), ['setting', { root: '/ws', key: 'pythonInterpreterPath', value: null }]);
 });
 
 test('global Python: its interpreter is no path inside one folder', async (t) => {
-  const s = await mount(t, 'commands', 'python-user', { prepare: commandTools });
-  await press(s, 'Python interpreter', 'Choose another interpreter…');
+  const s = await mount(t, 'commands', 'user', { prepare: commandTools });
+  await press(s, 'Python', 'Choose another interpreter…');
   const input = document.querySelector('.ws-interpreter-dialog input');
   const save = async (value) => { input.value = value; document.querySelector('.ws-interpreter-dialog .btn-primary').click(); await s.settle(); };
   assert.equal(document.querySelector('.ws-interpreter-dialog__title').textContent, 'Global Python interpreter');
@@ -277,7 +279,7 @@ test('global Python: its interpreter is no path inside one folder', async (t) =>
   s.interpreter.base = 'python3.12';
   s.changed();
   await s.settle();
-  await press(s, 'Python interpreter', 'Let Snotra look for it again');
+  await press(s, 'Python', 'Let Snotra look for it again');
   assert.deepEqual(s.calls.at(-1), ['prefs', { pythonInterpreterPath: '' }]);
 });
 
@@ -286,30 +288,30 @@ test('a missing Python is said once, in the list where it is set', async (t) => 
     const s = await mount(t, 'commands', source, { prepare: (state) => { commandTools(state, more); Object.assign(state, { python: { available: true, enabled: true, found: false } }, more.own ? { interpreter: { base: '', workspace: more.own } } : {}); } });
     return s.$$('.rule-entry__alert').map((node) => node.textContent);
   };
-  assert.deepEqual(await alerts('python', {}), []);
-  assert.deepEqual(await alerts('python-user', {}), ['No Python found on this computer']);
-  assert.deepEqual(await alerts('python', { own: './x' }), ['./x cannot be started']);
-  assert.deepEqual(await alerts('python-user', { own: './x' }), []);
-  assert.deepEqual(await alerts('python', { python: 'off' }), [], 'off, there is nothing to look after');
+  assert.deepEqual(await alerts('workspace', {}), []);
+  assert.deepEqual(await alerts('user', {}), ['No Python found on this computer']);
+  assert.deepEqual(await alerts('workspace', { own: './x' }), ['./x cannot be started']);
+  assert.deepEqual(await alerts('user', { own: './x' }), []);
+  assert.deepEqual(await alerts('workspace', { python: 'off' }), [], 'off, there is nothing to look after');
 });
 
 test('a change made elsewhere is followed; without a sandbox only variables can be added', async (t) => {
-  const s = await mount(t, 'commands', 'shell', { prepare: (state) => { commandTools(state); state.overview.platformCapabilities.executionSandbox = false; state.overview.workspaces[0].hosts = []; } });
+  const s = await mount(t, 'commands', 'workspace', { prepare: (state) => { commandTools(state); state.overview.platformCapabilities.executionSandbox = false; state.overview.workspaces[0].hosts = []; } });
   assert.deepEqual(titles(s), ['Environment variables']);
   assert.deepEqual(adds(s), ['Add variable']);
   s.overview.workspaces[0].environment = [];
   s.changed();
   await s.settle();
-  assert.deepEqual(s.names(), ['Run commands']);
+  assert.deepEqual(s.names(), ['Python', 'Shell']);
 });
 
-test('the sidebar\'s lines: Python and the shell, here and globally, each saying what is off and what needs a look', async (t) => {
+test('the sidebar\'s lines: the commands of this workspace and the global ones, saying what is off here and what needs a look', async (t) => {
   const dom = setupRendererDom();
   t.after(async () => { dom.cleanup(); await dom.window.happyDOM.close(); });
   const { setLocale } = await importRenderer('i18n.js');
   setLocale('en', { force: true });
   const { describeWorkspacePage } = await importRenderer('utils', 'workspace-page-view.js');
-  const parts = (scopes, { python = { available: true, enabled: true, found: true, command: 'python3' }, interpreter = null, files = null } = {}) => {
+  const lines = (scopes, { python = { available: true, enabled: true, found: true, command: 'python3' }, interpreter = null, files = null } = {}) => {
     const s = {};
     commandTools(s, scopes);
     const overview = {
@@ -319,21 +321,17 @@ test('the sidebar\'s lines: Python and the shell, here and globally, each saying
     };
     const model = describeWorkspacePage({ config: { tools: s.tools, workspaceSettings: { pythonInterpreter: { base: '', workspace: interpreter } } }, python, overview, files }, { root: '/ws', homeDir: '/home/me' });
     const kind = model.kinds.find((entry) => entry.id === 'shell');
-    return kind.sections[0].panelParts.map(({ label, rows }) => [label, ...rows.map((row) => [
-      row.name, row.file.source, row.count, row.state.kind, row.scope, row.alert ? 'look' : '',
-    ].filter((part) => part !== null && part !== '').join(' '))]);
+    return kind.sections[0].panelRows.map((row) => [
+      row.name, row.count, row.state.kind === 'partly' ? row.state.text : row.state.kind, row.scope, row.alert ? 'look' : '',
+    ].filter((part) => part !== null && part !== '').join(' '));
   };
-  assert.deepEqual(parts({}), [
-    ['In this workspace', 'Python python on', 'Shell shell 2 on'],
-    ['Global', 'Python python-user on', 'Shell shell-user 3 on'],
-  ]);
-  assert.deepEqual(parts({ shell: 'offHere', python: 'here' }), [
-    ['In this workspace', 'Python python on here', 'Shell shell 2 off offHere'],
-    ['Global', 'Python python-user off', 'Shell shell-user 3 on'],
-  ]);
+  assert.deepEqual(lines({}), ['Commands of this workspace 2 on', 'Global commands 3 on']);
+  assert.deepEqual(lines({ shell: 'offHere' }), ['Commands of this workspace 2 Off here: Shell', 'Global commands 3 on']);
+  assert.deepEqual(lines({ shell: 'offHere', python: 'offHere' }), ['Commands of this workspace 2 off offHere', 'Global commands 3 on']);
+  assert.deepEqual(lines({ shell: 'off', python: 'here' }), ['Commands of this workspace 2 on here', 'Global commands 3 off']);
   const missing = { available: true, enabled: true, found: false };
-  const looks = (more) => parts({}, more).flatMap((part) => part.slice(1)).filter((line) => line.endsWith('look')).map((line) => line.split(' ')[1]);
-  assert.deepEqual(looks({ python: missing }), ['python-user']);
-  assert.deepEqual(looks({ python: missing, interpreter: './x' }), ['python']);
-  assert.deepEqual(looks({ files: { '/bin/x': 'missing', '/bin/y': 'executable' } }), ['shell-user']);
+  const looks = (more) => lines({}, more).filter((line) => line.endsWith('look')).map((line) => line.split(' ')[0]);
+  assert.deepEqual(looks({ python: missing }), ['Global']);
+  assert.deepEqual(looks({ python: missing, interpreter: './x' }), ['Commands']);
+  assert.deepEqual(looks({ files: { '/bin/x': 'missing', '/bin/y': 'executable' } }), ['Global']);
 });
