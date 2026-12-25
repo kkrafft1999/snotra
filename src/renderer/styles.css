@@ -23230,6 +23230,17 @@ code.ws-hit__name {
   align-items: center;
 }
 
+/* A question about such an item stands below the whole row, under its name. */
+.rule-entry--access:has(> .rule-entry__ask) {
+  flex-wrap: wrap;
+}
+
+.rule-entry--access > .rule-entry__ask {
+  flex: 0 0 100%;
+  margin-top: 0;
+  padding-left: calc(var(--rule-lead-width, 40px) + 12px);
+}
+
 .rule-entry__access {
   flex: none;
   display: flex;
@@ -23276,8 +23287,13 @@ code.ws-hit__name {
   }
 
   .rule-entry--access .rule-entry__access {
+    /* Gives way to the signs beside it, so that they stay on its line. */
+    flex: 1 1 0;
     flex-direction: row-reverse;
-    margin-inline: calc(var(--rule-lead-width, 40px) + 12px) auto;
+    justify-content: flex-end;
+    min-width: 0;
+    margin-inline-start: calc(var(--rule-lead-width, 40px) + 12px);
+    white-space: normal;
   }
 }
 
@@ -23343,7 +23359,8 @@ code.ws-hit__name {
   margin-top: 28px;
 }
 
-.rule-section__title + .memory-view__list {
+.rule-section__title + .memory-view__list,
+.rule-section__about + .memory-view__list {
   margin-top: 4px;
 }
 

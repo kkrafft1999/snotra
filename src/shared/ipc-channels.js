@@ -248,6 +248,8 @@ const REQUEST_CHANNELS = Object.freeze({
   TOOL_PERMISSIONS_REMOVE_ENVIRONMENT_VARIABLE: 'toolPermissions:removeEnvironmentVariable',
   // *Make available everywhere* for a workspace's host, folder, program or variable (#1583).
   TOOL_PERMISSIONS_MAKE_GRANT_GLOBAL: 'toolPermissions:makeGrantGlobal',
+  // The way back (#1691): what every workspace has, from now on only in one.
+  TOOL_PERMISSIONS_MAKE_GRANT_LOCAL: 'toolPermissions:makeGrantLocal',
   // The open folder's setup list (#1584): what it asks for, and what the user ticked granted.
   TOOL_PERMISSIONS_REVIEW_SETUP_LIST: 'toolPermissions:reviewSetupList',
   TOOL_PERMISSIONS_ACCEPT_SETUP_LIST: 'toolPermissions:acceptSetupList',

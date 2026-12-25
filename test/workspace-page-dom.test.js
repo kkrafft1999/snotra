@@ -1372,8 +1372,10 @@ test('Add host…: the small dialog checks, sends for this workspace, and Escape
   let dialog = s.document.querySelector('.host-modal [role="dialog"]');
   assert.equal(Boolean(dialog), true);
   assert.equal(s.document.getElementById(dialog.getAttribute('aria-labelledby')).textContent, 'Add host');
-  assert.equal(text(s.document.getElementById(dialog.getAttribute('aria-describedby'))),
-    'Commands and Python in customer-portal reach this host without asking. Every other workspace keeps asking.');
+  assert.deepEqual(dialog.getAttribute('aria-describedby').split(' ').map((id) => text(s.document.getElementById(id))), [
+    'Commands and Python in customer-portal reach this host without asking. Every other workspace keeps asking.',
+    'Does only one program need this host? Then allow it in that program’s own allowance instead.',
+  ]);
   const input = dialog.querySelector('input');
   assert.equal(s.document.activeElement === input, true);
   dialog.querySelector('button[type="submit"]').click();

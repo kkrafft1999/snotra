@@ -638,6 +638,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   removeEnvironmentVariable: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REMOVE_ENVIRONMENT_VARIABLE, payload),
   // `{ kind: 'host'|'folder'|'program'|'environment', root, key }`: one workspace's grant into the base kit (#1583).
   makeGrantGlobal: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_MAKE_GRANT_GLOBAL, payload),
+  // The same, back again (#1691): what every workspace has, from now on only in `root`.
+  makeGrantLocal: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_MAKE_GRANT_LOCAL, payload),
   // The open folder's setup list (#1584): `reviewSetupList(root?)` reads it against this computer;
   // `acceptSetupList({ root, hash, grant })` grants the ticked rows, confirmed natively.
   reviewSetupList: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REVIEW_SETUP_LIST, root ?? null),

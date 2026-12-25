@@ -31,13 +31,18 @@ to one, follows it; a departure is a design decision the user takes (see
    *Add …* is the last line of the list, and it creates or picks at once. A list
    of several parts — the commands with their variables, programs and hosts — has
    one at the end of each part (`add` of a section), and an empty part says
-   what would stand there.
+   what would stand there. A part that reaches further than its title suggests
+   — the hosts, open to every command — says so in one sentence under the title
+   (`about` of a section).
    Where every entry has a switch of its own, the line in the sidebar has no
    *Off here* for all of them on top — two ways to the same end (the user on
    the rules, 2026-12-25). A choice stored before keeps its way back.
 4. **The workspace and every workspace are said in words**, as two sections or
    two lines. A switch in a list means this workspace wherever a choice per
    workspace exists. Where it holds everywhere, the list says so.
+   What moves from one level to the other moves back as well: *Allow in every
+   workspace* (the globe) in the one list, *Allow in this workspace only* (the
+   house) in the other, asked about in its row (`thisRoomLinks`).
 5. **What can't be changed is shown, locked** — the workspace's own folder —
    not left out.
 6. **The user sees where things lie:** full paths, in the header or the row.

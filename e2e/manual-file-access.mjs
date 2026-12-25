@@ -68,6 +68,19 @@ try {
   await add(inHome('Projects/shared-notes'), 1);
   await flip('shared-notes');
   await shoot('global');
+  // The way back: asked in the row, kept here, gone from the global list.
+  await click('.rule-entry [data-focus-key^="tool:"]');
+  await both('global-keep-here');
+  await resize(900, 640);
+  await shoot('global-keep-here-narrow');
+  await resize(1360, 860);
+  await click('.rule-entry__ask button');
+  await shoot('global-kept-here');
+  await click('[data-row="folders:workspace"] .ws-row__file');
+  console.log('kept here:', await states());
+  await click('.rule-entry [data-focus-key^="tool:"]');
+  await click('[data-row="folders:user"] .ws-row__file');
+  console.log('global again:', await states());
   await click('[data-row="folders:workspace"] .ws-row__file');
   await shoot('workspace-own-only');
   await add(inHome('Projects/orchard'), 1);

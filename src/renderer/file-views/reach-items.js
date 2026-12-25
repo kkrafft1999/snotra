@@ -1,6 +1,6 @@
 // What the lists of *Tools & data* have in common (#1691): what the workspace
 // and every workspace were let reach, the switch of a tool in this workspace,
-// and the way from one workspace to all of them.
+// and the way from one workspace to all of them and back.
 
 import { t } from '../i18n.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
@@ -11,6 +11,8 @@ const line = (paths) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="n
 export const FILE_ICON = line('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z"/><path d="M14 3v5h5"/>');
 export const PROGRAM_ICON = line('<path d="m5 7 5 5-5 5M12 19h7"/>');
 export const HOST_ICON = line('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.500-3.500 9c-2.500-2.500-3.500-5.500-3.500-9s1-6.500 3.500-9Z"/>');
+/** One workspace, where the globe is every one. */
+export const HOME_ICON = line('<path d="M4 11.5 12 4.5l8 7V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/>');
 export const VARIABLE_ICON = line('<path d="M8 4c-2 0-2 2-2 4s0 3-2 4c2 1 2 2 2 4s0 4 2 4M16 4c2 0 2 2 2 4s0 3 2 4c-2 1-2 2-2 4s0 4-2 4"/>');
 
 /** A dialog the user closed is no failure. */
@@ -38,6 +40,24 @@ export function everywhereLink({ api, workspaceRoot }, kind, key, name, label = 
       return answer?.ok ? { ...answer, said: () => t('fileView.grant.promoted', { name }) } : answer;
     },
   };
+}
+
+/**
+ * The way back: a grant for every workspace, from now on only in the open one.
+ * Asked about in its row, since the other workspaces lose it. An empty list
+ * where no workspace is open to keep it.
+ */
+export function thisRoomLinks({ api, workspaceRoot }, kind, key, name, label = 'fileView.grant.keepHere') {
+  if (!workspaceRoot) return [];
+  return [{
+    label: t(label),
+    confirm: t('fileView.grant.keepHere.ask'),
+    confirmLabel: t('fileView.grant.keepHere.yes'),
+    async run() {
+      const answer = await api.makeGrantLocal({ kind, key, root: workspaceRoot });
+      return answer?.ok ? { ...answer, said: () => t('fileView.grant.keptHere', { name }) } : answer;
+    },
+  }];
 }
 
 /** A removal that holds for every workspace is asked about first. */

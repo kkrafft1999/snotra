@@ -1729,6 +1729,7 @@ function createToolPermissionService({
     setEnvironmentVariable: environment.setEnvironmentVariable,
     removeEnvironmentVariable: environment.removeEnvironmentVariable,
     makeGrantGlobal: promotion.makeGrantGlobal,
+    makeGrantLocal: promotion.makeGrantLocal,
     addHosts,
     removeGlobalHost,
     addReadFolder,

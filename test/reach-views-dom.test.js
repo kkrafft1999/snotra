@@ -50,6 +50,7 @@ async function mount(t, kind, source, { prepare = null } = {}) {
     setReadFolderAccess: async (request) => { s.calls.push(['access', request]); return s.accessAnswer ?? { ok: true }; },
     restoreReadFolders: note('restore'),
     makeGrantGlobal: note('promote'),
+    makeGrantLocal: async (request) => { s.calls.push(['keepHere', request]); return s.localAnswer ?? { ok: true }; },
     setWorkspaceScope: note('scope'),
     removeWorkspaceToolHost: note('removeHost'),
     removeGlobalToolHost: note('removeGlobalHost'),
@@ -150,7 +151,7 @@ test('a folder of this workspace goes with a way back, or to every workspace; on
   await s.settle();
   assert.deepEqual(s.calls.at(-1), ['restore', { root: '/ws', paths: ['/home/me/beds'] }]);
   const all = await mount(t, 'folders', 'user');
-  all.row('~/log').querySelector('.memory-item__forget').click();
+  all.row('~/log').querySelector('[aria-label="Remove: ~/log"]').click();
   assert.equal(all.calls.length, 0, 'asked first');
   all.$('.rule-entry__ask button').click();
   await all.settle();
@@ -189,7 +190,10 @@ const press = async (s, name, label) => {
 test('the commands of this workspace: Python and the shell on top, then variables, programs and hosts, each part with its own Add', async (t) => {
   const s = await mount(t, 'commands', 'workspace', { prepare: commandTools });
   assert.equal(s.$('.memory-view__title').textContent, 'Commands of this workspace');
-  assert.deepEqual(titles(s), ['Environment variables', 'Programs with an allowance of their own', 'Network hosts']);
+  assert.deepEqual(titles(s), ['Environment variables', 'Programs with an allowance of their own', 'Network for all commands']);
+  assert.deepEqual(s.$$('.rule-section__about').map((node) => [node.previousElementSibling.textContent, node.textContent]), [
+    ['Network for all commands', 'Every command and every Python script in this workspace reaches these hosts without asking.'],
+  ], 'how far the hosts reach stands where they are listed');
   assert.deepEqual(s.names(), ['Python', 'Shell', 'ZONE', 'seeds.example.org'], 'nothing global in it');
   assert.match(s.row('Shell').textContent, /zsh/);
   assert.match(s.row('ZONE').textContent, /7b/);
@@ -210,6 +214,7 @@ test('the global commands: the switches of the settings, and what is added holds
   const s = await mount(t, 'commands', 'user', { prepare: (state) => commandTools(state, { shell: 'offHere' }) });
   assert.equal(s.$('.memory-view__title').textContent, 'Global commands');
   assert.deepEqual(s.names(), ['Python', 'Shell', 'ZONE', 'example.org']);
+  assert.equal(s.$('.rule-section__about').textContent, 'Every command and every Python script in every workspace reaches these hosts without asking.');
   const run = s.row('Shell');
   assert.equal(run.querySelector('input').checked, true, 'on for every workspace, though off here');
   assert.match(run.textContent, /Off in this workspace/);
@@ -221,6 +226,9 @@ test('the global commands: the switches of the settings, and what is added holds
   s.$$('.memory-view__add').at(-1).click();
   await s.settle();
   assert.equal(document.querySelector('.host-dialog__intro').textContent, 'Commands and Python reach this host in every workspace without asking.');
+  const programHint = document.querySelector('.host-dialog__program-hint');
+  assert.match(programHint.textContent, /only one program/);
+  assert.ok(document.querySelector('.host-dialog').getAttribute('aria-describedby').split(' ').includes(programHint.id), 'read out with the dialog');
   document.querySelector('.host-dialog input').value = 'api.example.com';
   document.querySelector('.host-dialog .btn-primary').click();
   await s.settle();
@@ -334,4 +342,50 @@ test('the sidebar\'s lines: the commands of this workspace and the global ones, 
   assert.deepEqual(looks({ python: missing }), ['Global']);
   assert.deepEqual(looks({ python: missing, interpreter: './x' }), ['Commands']);
   assert.deepEqual(looks({ files: { '/bin/x': 'missing', '/bin/y': 'executable' } }), ['Global']);
+});
+
+test('what holds everywhere is kept in this workspace only, after a question that Escape takes back', async (t) => {
+  const s = await mount(t, 'folders', 'user');
+  const house = () => s.row('~/log').querySelector('[aria-label="Allow in this workspace only: ~/log"]');
+  house().click();
+  assert.match(s.$('.rule-entry__ask').textContent, /no longer hold in any other/);
+  assert.equal(document.activeElement.textContent, 'Only in this workspace');
+  assert.deepEqual(s.calls, [], 'only asked so far');
+  document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(s.$('.rule-entry__ask'), null);
+  assert.equal(document.activeElement, house(), 'back on the house, not on the bin');
+
+  house().click();
+  document.activeElement.click();
+  await s.settle();
+  assert.deepEqual(s.calls, [['keepHere', { kind: 'folder', key: '/home/me/log', root: '/ws' }]]);
+  assert.equal(s.$('.memory-view__notice').textContent, '~/log now holds in this workspace only.');
+
+  // The bin still asks its own question and does its own thing.
+  s.row('~/log').querySelector('[aria-label="Remove: ~/log"]').click();
+  assert.match(s.$('.rule-entry__ask').textContent, /Remove for every workspace/);
+  document.activeElement.click();
+  await s.settle();
+  assert.equal(s.calls.at(-1)[0], 'remove');
+
+  s.localAnswer = { ok: false, error: { key: 'permissions.makeLocal.error.notFound', params: { name: '~/log' } } };
+  house().click();
+  document.activeElement.click();
+  await s.settle();
+  assert.ok(s.$('.memory-view__notice').classList.contains('is-error'));
+});
+
+test('the list of the global commands hands hosts, programs and variables to this workspace; a variable it sets itself has nothing to keep', async (t) => {
+  const s = await mount(t, 'commands', 'user', { prepare: (state) => {
+    state.overview.global.environment.push({ name: 'LANG', value: 'C' });
+    state.overview.global.programs = [{ path: '/opt/bin/glab', domains: ['example.org'], writePaths: [], credentials: [] }];
+  } });
+  const link = (name) => [...s.row(name).querySelectorAll('.rule-entry__link')].find((node) => /this workspace only/.test(node.textContent));
+  for (const [name, kind, key] of [['example.org', 'host', 'example.org'], ['LANG', 'environment', 'LANG'], ['glab', 'program', '/opt/bin/glab']]) {
+    link(name).click();
+    document.activeElement.click();
+    await s.settle();
+    assert.deepEqual(s.calls.at(-1), ['keepHere', { kind, key, root: '/ws' }]);
+  }
+  assert.equal(link('ZONE'), undefined);
 });
