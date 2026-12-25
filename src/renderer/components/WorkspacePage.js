@@ -1492,7 +1492,7 @@ export function createWorkspacePage({
       // The *Add …* of a kind's only list stands beside the kind's name.
       const [only] = kind.sections;
       // In the sidebar, where lines stand for a list, adding and jumping are the preview's.
-      const lined = panel && kind.sections.some((section) => section.panelRows);
+      const lined = panel && kind.sections.some((section) => section.panelRows || section.panelParts);
       const addInHead = kind.sections.length === 1 && !only.label && Boolean(only.add) && !lined;
       if (addInHead) head.append(renderAdd(only.add));
       node.append(back, head, el('p', 'ws-kind__about', kind.about));
@@ -1554,11 +1554,14 @@ export function createWorkspacePage({
       // In the sidebar most kinds are a few lines, and the preview lists what is behind them (#1691).
       const byKind = { 'rules-files': panelRuleRows, skills: panelSkillRows };
       const lines = panel ? byKind[section.id] ?? (section.panelRows ? () => section.panelRows : null) : null;
+      // Lines that come twice, for this workspace and for every one, stand under a word that says which.
+      const lineParts = panel ? section.panelParts ?? null : null;
       const labelId = idOf(`ws-group-${section.id}`);
       // In the sidebar the *Add …* is the last line of its list.
       // Where the preview lists what there is, adding is done there as well.
-      const adds = section.add && !addInHead && !lines;
-      if ((section.label && !lines) || (adds && !panel)) {
+      const lined = Boolean(lines || lineParts);
+      const adds = section.add && !addInHead && !lined;
+      if ((section.label && !lined) || (adds && !panel)) {
         const head = el('div', 'ws-group__head');
         if (section.label) head.append(partHeading('h4', 'ws-group__label', labelId, section.label));
         if (adds && !panel) head.append(renderAdd(section.add));
@@ -1571,11 +1574,14 @@ export function createWorkspacePage({
         addNote.dataset.add = section.add.action;
         if (!panel) node.append(addNote);
       }
-      if (section.rows.length === 0 && section.empty && !lines) node.append(el('p', 'ws-group__empty', section.empty));
-      const shownParts = lines ? [{ id: '', rows: lines(section.rows) }] : parts;
+      if (section.rows.length === 0 && section.empty && !lined) node.append(el('p', 'ws-group__empty', section.empty));
+      const shownParts = lineParts ?? (lines ? [{ id: '', rows: lines(section.rows) }] : parts);
       for (const part of shownParts) {
-        let labelledBy = section.label && !lines ? labelId : idOf('ws-kind-heading');
-        if (divided && part.id) {
+        let labelledBy = section.label && !lined ? labelId : idOf('ws-kind-heading');
+        if (part.label) {
+          labelledBy = idOf(`ws-part-${section.id}-${part.id}`);
+          node.append(partHeading('h4', 'ws-group__part', labelledBy, part.label));
+        } else if (divided && part.id) {
           labelledBy = idOf(`ws-part-${section.id}-${part.id}`);
           node.append(partHeading(section.label ? 'h5' : 'h4', 'ws-group__part', labelledBy, t(`workspaceKind.part.${part.id}`)));
         }

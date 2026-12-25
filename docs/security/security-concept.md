@@ -2339,6 +2339,18 @@ that workspace must not.
   `e2e/workspace-welcome.test.mjs` that nothing changes before entering, that a
   no leaves the folder out, and that the way back removes the grant again.
 
+### Revision: a switch between reading and writing (#1691)
+
+Built on 2026-12-25. A folder or file kept outside the workspace has a switch in
+the preview's list: *Read only* or *Read & write*. Its channel
+(`TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS`) carries a path from the renderer, but
+the path opens nothing: main changes only an entry already kept in that very
+scope (`src/main/services/kept-folder-access.js`). To writing it is a loosening
+like picking a writable folder — the narrower write lines, the native dialog, a
+receipt for exactly this path, access and scope. Back to reading asks nothing and
+voids open cards and session approvals, like every tightening. The list shows
+beforehand where writing would be refused.
+
 ### Revision: a sentence about where a chat stopped (#1680)
 
 After an answer Snotra asks the model for one sentence that the list of

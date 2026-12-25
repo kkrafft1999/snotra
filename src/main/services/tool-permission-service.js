@@ -67,6 +67,7 @@ const { createReadOnlyAnswer } = require('./workspace-read-only-answer');
 const { createWorkspaceLift } = require('./workspace-lift');
 const { createWorkspaceArrival } = require('./workspace-arrival');
 const { createRemovedReadFolders } = require('./removed-read-folders');
+const { createKeptFolderAccess } = require('./kept-folder-access');
 const { createWorkspaceSetUpLike } = require('./workspace-set-up-like');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
@@ -140,6 +141,7 @@ const {
  * @param {import('../../shared/contracts/platform-capabilities').PlatformCapabilities} [deps.platformCapabilities]
  * @param {string} [deps.homeDir]
  * @param {Pick<ReturnType<typeof import('./outside-access').createOutsideAccess>, 'isKeepable'>|null} [deps.outsideAccess]
+ * @param {(path: string) => Promise<boolean>} [deps.isFile]
  * @param {{ files: { read: (root: string) => Promise<any> }, describeConfiguration: (root: string) => Promise<any>,
  *   setWorkspaceScope: (request: unknown, options?: { confirmBackOn?: boolean, stillWanted?: () => boolean }) => Promise<any>,
  *   knownToolNames: () => string[],
@@ -198,6 +200,8 @@ function createToolPermissionService({
   // What may be opened outside the open folder (#792, step 4): read folders
   // kept from a card or the settings are held to the same lines (#1461).
   outsideAccess = null,
+  // Whether a kept path is a single file (#1691), for the lists that name it.
+  isFile = async () => false,
   // The setup list of a workspace (#1584): its file, and what it is held against.
   setupList = null,
   // A workspace found again under a new path (#1585): the rest of what it carries.
@@ -423,7 +427,7 @@ function createToolPermissionService({
       sandboxOff: state.unsandboxedWorkspaces.includes(root),
       programs: state.workspaceProgramAllowances?.[root] || [],
       hosts: state.workspaceHosts?.[root] || [],
-      readFolders: state.workspaceReadFolders?.[root] || [],
+      readFolders: await keptFolderAccess.describe(state.workspaceReadFolders?.[root]),
       // Its own environment variables (#1560), shown read-only there.
       environment: state.workspaceEnvironment?.[root] || [],
     })));
@@ -441,7 +445,7 @@ function createToolPermissionService({
       global: {
         programs: Array.isArray(state.programAllowances) ? state.programAllowances : [],
         hosts: Array.isArray(state.globalHosts) ? state.globalHosts : [],
-        readFolders: Array.isArray(state.globalReadFolders) ? state.globalReadFolders : [],
+        readFolders: await keptFolderAccess.describe(state.globalReadFolders),
         environment: Array.isArray(state.environment) ? state.environment : [],
       },
       workspaces,
@@ -1322,14 +1326,14 @@ function createToolPermissionService({
    * a narrower set of places than reading.
    *
    * @param {Notify} notify
-   * @param {{ scope?: unknown, root?: unknown, folderPath: string, write?: unknown }} raw
+   * @param {{ scope?: unknown, root?: unknown, folderPath: string, write?: unknown, file?: unknown }} raw
    */
-  async function addReadFolder(notify, { scope, root: rawRoot, folderPath, write }) {
+  async function addReadFolder(notify, { scope, root: rawRoot, folderPath, write, file }) {
     const target = await allowanceScopeFor(scope, rawRoot);
     if (!target) return createSettingsError(createMessage('permissions.error.noWorkspace'));
     const writable = write === true;
-    /** @type {{ path: string, write?: true }} */
-    const folder = writable ? { path: folderPath, write: true } : { path: folderPath };
+    /** @type {{ path: string, file?: true, write?: true }} */
+    const folder = { path: folderPath, ...(file === true ? { file: true } : {}), ...(writable ? { write: true } : {}) };
     if (!(await readFolderAllowed(folder))) {
       return createSettingsError(createMessage(
         writable ? 'permissions.writeFolders.error.notAllowed' : 'permissions.readFolders.error.notAllowed',
@@ -1349,6 +1353,17 @@ function createToolPermissionService({
     notify();
     return { ...createSettingsOk(), path: folderPath };
   }
+
+  const keptFolderAccess = createKeptFolderAccess({
+    toolPolicyStore,
+    scopeFor: allowanceScopeFor,
+    folderAllowed: readFolderAllowed,
+    confirmLoosening,
+    canStoreLoosening,
+    afterPolicyChange,
+    getLocale,
+    isFile,
+  });
 
   const removedReadFolders = createRemovedReadFolders({
     toolPolicyStore,
@@ -1719,6 +1734,7 @@ function createToolPermissionService({
     addReadFolder,
     removeReadFolder,
     restoreReadFolders: removedReadFolders.restore,
+    setReadFolderAccess: keptFolderAccess.setAccess,
     canChooseReadFolders: () => !!outsideAccess,
     setNewWorkspaceSandbox,
     resetWorkspaceSandbox,

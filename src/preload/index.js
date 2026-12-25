@@ -659,6 +659,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   removeReadFolder: (folderPath, scope) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, folderPath, scope),
   // `{ root, paths }`: folders main took away in this run of the app (#1686); confirmed natively.
   restoreReadFolders: (request) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESTORE_READ_FOLDERS, request),
+  // `{ scope, root, path, write }` for one already kept (#1691); writing is confirmed natively.
+  setReadFolderAccess: (request) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS, request),
   setNewWorkspaceSandbox: (enabled) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, enabled),
   resetWorkspaceSandbox: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX, root ?? null),
   resetSandboxEverywhere: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE),

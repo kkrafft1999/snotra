@@ -444,22 +444,20 @@ function mcpLines(servers) {
   });
 }
 
-/** The two lines of the files: what Snotra may change, and what it may only read. */
+/** The two lines of the files: what this workspace may use, and what every one may. */
 function folderLines({ workspace, overview, config }) {
-  const grants = [...list(workspace?.readFolders), ...list(overview?.global?.readFolders)]
-    .filter((folder) => folder && typeof folder.path === 'string');
-  const tools = toolsOf(config, 'files');
+  const count = (folders) => list(folders).filter((folder) => typeof folder?.path === 'string').length;
   const { FOLDERS } = KNOWLEDGE_REF_KINDS;
+  const tools = toolsOf(config, 'files');
+  const offHere = FILE_TOOL_GROUPS.filter((group) => tools.some((tool) => fileGroupOf(tool) === group && chipOf(tool.scope) === 'offHere'));
+  // The folder itself is one of them, always.
+  const own = reachLine(FOLDERS, 'workspace', { symbol: 'folder', name: t('fileView.folders.line.workspace'), count: 1 + count(workspace?.readFolders) });
   return [
-    // The folder itself is one of them, always.
-    reachLine(FOLDERS, 'write', {
-      symbol: 'folder', name: t('fileView.folders.title.write'), count: 1 + grants.filter((folder) => folder.write).length,
-      members: tools.filter((tool) => fileGroupOf(tool) === CONFIG_TOOL_GROUPS.WRITE),
-    }),
-    reachLine(FOLDERS, 'read', {
-      symbol: 'files', name: t('fileView.folders.title.read'), count: grants.filter((folder) => !folder.write).length,
-      members: tools.filter((tool) => fileGroupOf(tool) === CONFIG_TOOL_GROUPS.READ),
-    }),
+    // The line counts folders; tools left out here are named, not counted into it.
+    offHere.length
+      ? { ...own, state: state('partly', t('fileView.folders.tools.offHere', { names: offHere.map(fileGroupName).join(', ') })), differs: true }
+      : own,
+    reachLine(FOLDERS, 'user', { symbol: 'files', name: t('fileView.folders.line.user'), count: count(overview?.global?.readFolders) }),
   ];
 }
 
@@ -467,20 +465,20 @@ function folderLines({ workspace, overview, config }) {
 const onEverywhere = (tool) => tool.scope !== 'off' && tool.scope !== 'here';
 
 /**
- * The lines of the commands: Python and the shell, for this workspace and for
- * every one. A missing interpreter is said once, where it is set.
+ * The lines of the commands: Python and the shell, first for this workspace,
+ * then for every one. A missing interpreter is said once, where it is set.
  */
 function commandLines({ config, workspace, overview, programs, python }) {
   const { COMMANDS } = KNOWLEDGE_REF_KINDS;
   const tools = toolsOf(config, 'shell');
   const reach = (grants) => ['environment', 'programs', 'hosts'].reduce((sum, key) => sum + list(grants?.[key]).length, 0);
   const pythonAlert = alertOf(python ? [python] : []);
-  return ['workspace', 'user'].flatMap((level) => {
+  return ['workspace', 'user'].map((level) => {
     const here = level === 'workspace';
     const line = (id, execution, more) => {
       const tool = tools.find((entry) => entry.execution === execution);
       const source = here ? id : `${id}-user`;
-      const name = t(`fileView.commands.title.${source}`);
+      const name = t(`fileView.commands.line.${id}`);
       const made = reachLine(COMMANDS, source, { symbol: id, name, members: here && tool ? [tool] : [], ...more });
       if (!tool) return made;
       // Switched on but not found is the alert's to say, not a second badge.
@@ -488,13 +486,14 @@ function commandLines({ config, workspace, overview, programs, python }) {
       return { ...made, state: on ? ON() : OFF() };
     };
     const own = python?.scope === 'here' || tools.some((tool) => tool.execution === TOOL_EXECUTION_KINDS.PYTHON && !onEverywhere(tool));
-    return [
+    const rows = [
       ...(python ? [line('python', TOOL_EXECUTION_KINDS.PYTHON, { alert: own === here ? pythonAlert : '' })] : []),
       line('shell', TOOL_EXECUTION_KINDS.SHELL, {
         count: overview ? reach(here ? workspace : overview.global) : null,
         alert: alertOf(programs.filter((entry) => (entry.scope === 'here') === here)),
       }),
     ];
+    return { id: level, label: t(`fileView.commands.part.${level}`), rows };
   });
 }
 
@@ -1055,7 +1054,7 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
     fixed: true,
     rows: [...toolRows(config, 'shell'), ...(py ? [py] : [])],
     add: setUp(PLACES.python, t('workspacePage.python.name')),
-    panelRows: commandLines({ config, workspace, overview, programs, python: py }),
+    panelParts: commandLines({ config, workspace, overview, programs, python: py }),
   }];
   if (sandboxed || programs.length) {
     sections.push({

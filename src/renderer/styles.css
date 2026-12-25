@@ -1271,6 +1271,10 @@ body {
   font-weight: var(--ds-font-weight-medium);
 }
 
+.kit-kind__rows .ws-rows + .ws-group__part {
+  margin-top: 8px;
+}
+
 .kit-kind__rows .ws-rows,
 .kit-kind__rows .ws-row + .ws-row,
 .kit-kind__rows .ws-group__empty {
@@ -9383,6 +9387,7 @@ select.modal-input {
 }
 
 .memory-view__list {
+  container-type: inline-size;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
@@ -9486,6 +9491,17 @@ select.modal-input {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.memory-view__adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+
+.memory-view__adds .memory-view__add {
+  width: auto;
+  border-top: none;
 }
 
 .memory-view__add:hover:not([aria-disabled='true']) span {
@@ -23168,7 +23184,12 @@ code.ws-hit__name {
 }
 
 .rule-entry__words > .rule-entry__link {
-  margin-top: 4px;
+  margin: 4px 16px 0 0;
+}
+
+/* The switch and what it runs with read as one list, though only one of them is sorted. */
+.memory-view__list + .memory-view__list {
+  margin-top: 0;
 }
 
 @media (hover: none) {
@@ -23196,6 +23217,88 @@ code.ws-hit__name {
 /* The question has its own line, the two answers stand together below it. */
 .rule-entry__ask > span {
   flex-basis: 100%;
+}
+
+/* How far an item goes (#1691): its switch at the end of the row, with the
+ * words for where it stands before it, so that the switches are in line. */
+.rule-entry--access {
+  align-items: center;
+}
+
+.rule-entry__access {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--ds-touch-min);
+  color: var(--text-secondary);
+  font-size: var(--ds-font-size-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rule-entry__access:has(:checked) {
+  color: var(--text-primary);
+}
+
+.rule-entry__access:has(:disabled) {
+  cursor: default;
+}
+
+/* An item that can't be taken away keeps the room of the two signs. */
+.rule-entry__access:last-child {
+  margin-right: 72px;
+}
+
+.rule-entry--access .memory-item__forget svg {
+  width: 15px;
+  height: 15px;
+}
+
+.rule-entry--access .memory-item__forget + .memory-item__forget {
+  margin-left: -8px;
+}
+
+/* A narrow column: the switch and the signs stand below the words. */
+@container (max-width: 480px) {
+  .rule-entry--access {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .rule-entry--access .rule-entry__words {
+    flex-basis: calc(100% - var(--rule-lead-width, 40px) - 12px);
+  }
+
+  .rule-entry--access .rule-entry__access {
+    flex-direction: row-reverse;
+    margin-inline: calc(var(--rule-lead-width, 40px) + 12px) auto;
+  }
+}
+
+/* What the tools do is told, not listed: below the list, and quieter than it. */
+.list-notes {
+  margin-top: 28px;
+  color: var(--text-secondary);
+  font-size: var(--ds-font-size-sm);
+}
+
+.list-notes__title {
+  margin: 0;
+  font-size: var(--ds-font-size-sm);
+}
+
+.list-notes__item {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.list-notes__item strong {
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.list-notes__state {
+  color: var(--text-primary);
 }
 
 /* What holds for the whole list stands below it, on a line of its own. */

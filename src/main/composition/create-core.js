@@ -826,7 +826,7 @@ function createCore({
     listRecentWorkspaces: () => workspaceFolderStore.getValidatedFolderHistory(),
     platform: process.platform, platformCapabilities,
     homeDir: os.homedir(),
-    outsideAccess,
+    outsideAccess, isFile: (target) => fs.stat(target).then((stat) => stat.isFile(), () => false),
     setupList: createSetupListSources({ fs, path, crypto, chatConfiguration, workspaceScopes, toolRegistry, knowledgeFiles: knowledge.knowledgeFiles }), // a workspace's setup list (#1584)
     workspaceMove: createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore, workspaceActivation, fsService, fs, path }), // arriving in a workspace (#1585)
   });

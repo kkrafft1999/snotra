@@ -127,7 +127,9 @@ async function pythonList(context, reach, global) {
     switchItems(context, reach, TOOL_EXECUTION_KINDS.PYTHON, global),
     interpreterItem(context, reach, global),
   ]);
-  return { sections: [{ items: [...switches, ...(interpreter ? [interpreter] : [])] }], canCreate: false };
+  // Two parts, so that the switch stays on top when the interpreter has an alert.
+  const parts = [switches, interpreter ? [interpreter] : []].filter((items) => items.length > 0);
+  return { sections: parts.map((items) => ({ items })), canCreate: false };
 }
 
 // ── Programs ──

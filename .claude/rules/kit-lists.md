@@ -11,10 +11,11 @@ to one, follows it; a departure is a design decision the user takes (see
 
 1. **Few lines per kind.** The sidebar never lists the things themselves. A
    kind unfolds into a handful of lines, divided the way the user thinks of it:
-   this workspace / global (rules, skills, instructions, memory, and
-   Python and the shell under the commands), this
-   workspace / others (chats), by access (*Read and write* / *Read only*, the
-   MCP servers) or by type (search / read pages).
+   this workspace / global (rules, skills, instructions, memory, files), this
+   workspace / others (chats), by access (the MCP servers) or by type (search /
+   read pages). Where there are two things on both levels — Python and the
+   shell under the commands — the levels come first, as two small headings
+   (`panelParts`).
    A line has its name, a count, and a mark where something is different here.
    Beside the kind itself stand only exceptions — *Off*, *Off here*, *Sandbox
    off here* — and no counts of what is its own: they hid what holds as well.
@@ -22,7 +23,10 @@ to one, follows it; a departure is a design decision the user takes (see
 2. **A line opens a list in the preview:** title, one sentence that says what
    holds, *Settings*.
 3. **Every entry** has its name, one short sentence, and only the controls
-   that make sense for it: a switch, a click on the name to edit, a bin.
+   that make sense for it: a switch, a click on the name to edit, a bin. How
+   far an entry goes (*Read only* / *Read & write*) is a switch at the end of its
+   row, with the state in words, never a list of its own. The tools behind a
+   list are told in words below it (`notes`).
    *Add …* is the last line of the list, and it creates or picks at once. A list
    of several parts — the shell with its variables, programs and hosts — has
    one at the end of each part (`add` of a section), and an empty part says

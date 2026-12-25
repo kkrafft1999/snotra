@@ -35,7 +35,7 @@ const resize = async (width, height) => {
   await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [width, height]);
   await rest();
 };
-const call = (name, ...args) => page.evaluate(([n, a]) => window.api[n](...a), [name, args]);
+const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
 const open = async (source) => { await click(`[data-row="commands:${source}"] .ws-row__file`); await rest(500); };
 const lines = () => page.evaluate(() => [...document.querySelectorAll('[data-row^="commands:"]')].map((row) => row.textContent.replace(/\s+/g, ' ')));
 const said = () => page.evaluate(() => [...document.querySelectorAll('.rule-entry')].map((row) => row.textContent));

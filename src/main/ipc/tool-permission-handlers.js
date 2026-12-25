@@ -164,14 +164,17 @@ function registerToolPermissionHandlers({
     }
     const scope = rawScope && typeof rawScope === 'object' ? rawScope : {};
     const write = scope.write === true;
+    // A single file is picked in a dialog of its own (#1691): only macOS has one for both.
+    const file = scope.file === true;
     const t = createTranslator(getLocale());
-    const pick = write ? 'permissionDialog.writeFolders.pickTitle' : 'permissionDialog.readFolders.pickTitle';
+    const what = write ? 'writeFolders' : 'readFolders';
+    const pick = `permissionDialog.${what}.${file ? 'pickFileTitle' : 'pickTitle'}`;
     /** @type {import('electron').OpenDialogOptions} */
     const options = {
       title: t(pick),
       message: t(pick),
-      buttonLabel: t(write ? 'permissionDialog.writeFolders.pickButton' : 'permissionDialog.readFolders.pickButton'),
-      properties: ['openDirectory'],
+      buttonLabel: t(`permissionDialog.${what}.pickButton`),
+      properties: [file ? 'openFile' : 'openDirectory'],
       ...(homeDir ? { defaultPath: homeDir } : {}),
     };
     const win = getMainWindow();
@@ -182,7 +185,7 @@ function registerToolPermissionHandlers({
       return createSettingsError(createMessage('permissions.readFolders.error.noFolder'), 'cancelled');
     }
     return permissions.addReadFolder(notifier(event.sender), {
-      scope: scope.scope, root: scope.root, folderPath: result.filePaths[0], write,
+      scope: scope.scope, root: scope.root, folderPath: result.filePaths[0], write, file,
     });
   });
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, async (event, rawPath, rawScope) =>
@@ -190,6 +193,9 @@ function registerToolPermissionHandlers({
   // *Undo* of the above (#1686): only what main took away itself, confirmed again.
   ipcMain.handle(REQ.TOOL_PERMISSIONS_RESTORE_READ_FOLDERS, async (event, raw) =>
     permissions.restoreReadFolders(notifier(event.sender), raw));
+  // Read only, or read and write, for one already kept (#1691): the latter is confirmed natively.
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS, async (event, raw) =>
+    permissions.setReadFolderAccess(notifier(event.sender), raw));
 
   // Approval cards: subscribing, answering, the open requests.
   ipcMain.handle(REQ.TOOL_APPROVAL_SUBSCRIBE, async (event) => {

@@ -34,6 +34,9 @@ function button(className, run, text) {
  * @property {string[]} [lines]  what else there is to say, a line each
  * @property {boolean|null} on  null: nothing to switch, the item has its `icon`
  * @property {string} [icon]  markup, for an item without a switch
+ * @property {string} [iconLabel]  what the icon says, where the words don't
+ * @property {{ on: boolean, text: string, label: string, disabled?: boolean, set?: (on: boolean) => Promise<any> }} [access]
+ *   a switch at the end of the row for how far the item goes; `text` says in words where it stands
  * @property {string} [switchLabel]
  * @property {boolean} [disabled]  nothing to switch
  * @property {(() => void)|null} [open]  shows the item's file
@@ -43,6 +46,7 @@ function button(className, run, text) {
  * @property {string} [removeLabel]  *Delete* by default
  * @property {string} [confirmLabel]  the answer that removes
  * @property {Array<{ label: string, run: () => Promise<any>, always?: boolean }>} [links]
+ * @property {Array<{ icon: string, label: string, run: () => Promise<any> }>} [tools]  signs before the bin
  * @property {(with_: { act: (change: () => Promise<any>) => Promise<void>, redraw: () => void }) => Node} [extra]
  *   what stands below the words: a control of its own
  */
@@ -59,7 +63,11 @@ function button(className, run, text) {
  * @param {(context: any) => Promise<{ sections: Array<{ key?: string, title?: string, items: ListItem[], empty?: string,
  *   add?: { label: string, run: () => Promise<any> }|null }>, note?: string|null,
  *   canCreate?: boolean, addLabel?: string, emptyLabel?: string,
- *   actions?: Array<{ label: string, run: () => Promise<any> }> }>} spec.load
+ *   actions?: Array<{ label: string, run: () => Promise<any> }>,
+ *   moreAdds?: Array<{ label: string, run: () => Promise<any> }>,
+ *   notes?: { title: string, items: Array<{ key: string, name: string, text: string, state?: string,
+ *     link?: { label: string, ariaLabel: string, run: () => Promise<any> }|null }> }|null }>} spec.load
+ *   `moreAdds` stand beside *Add …*; `notes` explain below the list
  *   a section with an `empty` sentence is shown without items too; one with an
  *   `add` has its own *Add …* as its last line
  * @param {{ direct?: boolean, placeholder?: string, descriptionLabel?: string, descriptionPlaceholder?: string,
@@ -128,8 +136,12 @@ export function createListView(spec) {
       function leadOf(item) {
         if (typeof item.on !== 'boolean') {
           const sign = el('span', 'rule-entry__icon');
-          sign.setAttribute('aria-hidden', 'true');
           sign.innerHTML = item.icon ?? '';
+          if (item.iconLabel) {
+            sign.setAttribute('role', 'img');
+            sign.setAttribute('aria-label', item.iconLabel);
+            sign.title = item.iconLabel;
+          } else sign.setAttribute('aria-hidden', 'true');
           return sign;
         }
         const input = el('input', 'ds-switch');
@@ -143,8 +155,24 @@ export function createListView(spec) {
         return input;
       }
 
+      function accessOf(item) {
+        const { access } = item;
+        const box = el('label', 'rule-entry__access');
+        const input = el('input', 'ds-switch');
+        input.type = 'checkbox';
+        input.setAttribute('role', 'switch');
+        input.checked = access.on;
+        input.disabled = access.disabled === true;
+        input.dataset.focusKey = `access:${item.key}`;
+        input.setAttribute('aria-label', access.label);
+        // A question refused leaves it where it was: the list is read anew either way.
+        input.addEventListener('change', () => act(() => announced(() => access.set(input.checked))));
+        box.append(el('span', '', access.text), input);
+        return box;
+      }
+
       function renderItem(item) {
-        const row = el('li', 'rule-entry');
+        const row = el('li', `rule-entry${item.access ? ' rule-entry--access' : ''}`);
         const lead = leadOf(item);
         const words = el('div', 'rule-entry__words');
         let name;
@@ -178,6 +206,15 @@ export function createListView(spec) {
         }
         if (item.extra) words.append(item.extra({ act: (change) => act(() => announced(change)), redraw: render }));
         row.append(lead, words);
+        if (item.access) row.append(accessOf(item));
+        for (const [index, tool] of (item.tools ?? []).entries()) {
+          const node = button('memory-item__forget', () => act(() => announced(tool.run)));
+          node.innerHTML = tool.icon;
+          node.dataset.focusKey = `tool:${item.key}:${index}`;
+          node.setAttribute('aria-label', `${tool.label}: ${item.name}`);
+          node.title = tool.label;
+          row.append(node);
+        }
         if (asking === item.key) {
           const ask = el('div', 'rule-entry__ask');
           const yes = button('btn-secondary btn-compact', () => { asking = null; act(() => announced(item.remove)); }, t(key('delete.yes')));
@@ -267,6 +304,40 @@ export function createListView(spec) {
         return form;
       }
 
+      /** *Add …*, and what else can be added, side by side. */
+      function renderAdds() {
+        const first = renderAdd();
+        if (draft || !data?.moreAdds?.length) return first;
+        const line = el('div', 'memory-view__adds');
+        line.append(first);
+        for (const [index, more] of data.moreAdds.entries()) {
+          const add = button('memory-view__add', () => act(more.run));
+          add.innerHTML = PLUS_ICON;
+          add.dataset.focusKey = `add:${index}`;
+          add.append(el('span', '', more.label));
+          line.append(add);
+        }
+        return line;
+      }
+
+      function renderNotes({ title, items }) {
+        const box = el('section', 'list-notes');
+        box.append(el('h3', 'list-notes__title', title));
+        for (const item of items) {
+          const line = el('p', 'list-notes__item');
+          line.append(el('strong', '', `${item.name}:`), ' ', el('span', '', item.text));
+          if (item.state) line.append(' · ', el('strong', 'list-notes__state', item.state));
+          if (item.link) {
+            const link = button('memory-view__link', () => act(() => announced(item.link.run)), item.link.label);
+            link.setAttribute('aria-label', item.link.ariaLabel);
+            link.dataset.focusKey = `note:${item.key}`;
+            line.append(' · ', link);
+          }
+          box.append(line);
+        }
+        return box;
+      }
+
       function render() {
         if (disposed) return;
         const focused = body.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
@@ -296,7 +367,7 @@ export function createListView(spec) {
         // The first section is the level's own; the line says when it has nothing.
         if (data && !data.sections[0]?.items.length) parts.splice(2, 0, el('p', 'memory-view__empty', data.emptyLabel ?? t(key('empty'))));
         drawNotice();
-        if (data?.canCreate !== false) parts.push(renderAdd());
+        if (data?.canCreate !== false) parts.push(renderAdds());
         // What holds for the whole list, not for one item of it.
         for (const [index, action] of (data?.actions ?? []).entries()) {
           const node = button('memory-view__link rule-action', () => act(action.run), action.label);
@@ -304,6 +375,7 @@ export function createListView(spec) {
           parts.push(node);
         }
         parts.push(noticeEl);
+        if (data?.notes) parts.push(renderNotes(data.notes));
         body.replaceChildren(...parts);
         listEl.scrollTop = top;
         if (focused) (focusKey(focused) || body.querySelector('.memory-view__add'))?.focus({ preventScroll: true });
