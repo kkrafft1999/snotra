@@ -11,9 +11,10 @@ to one, follows it; a departure is a design decision the user takes (see
 
 1. **Few lines per kind.** The sidebar never lists the things themselves. A
    kind unfolds into a handful of lines, divided the way the user thinks of it:
-   this workspace / global (rules, skills, instructions, memory), this
+   this workspace / global (rules, skills, instructions, memory, and
+   Python and the shell under the commands), this
    workspace / others (chats), by access (*Read and write* / *Read only*, the
-   MCP servers) or by type (programs, hosts, variables, search / read pages).
+   MCP servers) or by type (search / read pages).
    A line has its name, a count, and a mark where something is different here.
    Beside the kind itself stand only exceptions — *Off*, *Off here*, *Sandbox
    off here* — and no counts of what is its own: they hid what holds as well.
@@ -22,7 +23,10 @@ to one, follows it; a departure is a design decision the user takes (see
    holds, *Settings*.
 3. **Every entry** has its name, one short sentence, and only the controls
    that make sense for it: a switch, a click on the name to edit, a bin.
-   *Add …* is the last line of the list, and it creates or picks at once.
+   *Add …* is the last line of the list, and it creates or picks at once. A list
+   of several parts — the shell with its variables, programs and hosts — has
+   one at the end of each part (`add` of a section), and an empty part says
+   what would stand there.
    Where every entry has a switch of its own, the line in the sidebar has no
    *Off here* for all of them on top — two ways to the same end (the user on
    the rules, 2026-12-25). A choice stored before keeps its way back.

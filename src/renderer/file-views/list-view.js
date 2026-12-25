@@ -56,9 +56,12 @@ function button(className, run, text) {
  * @param {string} spec.prefix  the catalogue keys' `fileView.<prefix>.…`
  * @param {object|((source: string) => object)} spec.settings  where *Settings* leads
  * @param {(context: any, reload: () => void) => (() => void)|void} [spec.follow]  hears of changes made elsewhere
- * @param {(context: any) => Promise<{ sections: Array<{ title?: string, items: ListItem[] }>, note?: string|null,
+ * @param {(context: any) => Promise<{ sections: Array<{ key?: string, title?: string, items: ListItem[], empty?: string,
+ *   add?: { label: string, run: () => Promise<any> }|null }>, note?: string|null,
  *   canCreate?: boolean, addLabel?: string, emptyLabel?: string,
  *   actions?: Array<{ label: string, run: () => Promise<any> }> }>} spec.load
+ *   a section with an `empty` sentence is shown without items too; one with an
+ *   `add` has its own *Add …* as its last line
  * @param {{ direct?: boolean, placeholder?: string, descriptionLabel?: string, descriptionPlaceholder?: string,
  *   run: (context: any, draft?: { name: string, description: string }) => Promise<any> }} spec.create
  *   `direct`: there is nothing to ask, the *Add …* makes it at once
@@ -206,18 +209,22 @@ export function createListView(spec) {
         return row;
       }
 
+      function addButton(label, name, run) {
+        const add = button('memory-view__add', run);
+        add.innerHTML = PLUS_ICON;
+        add.dataset.focusKey = name;
+        add.append(el('span', '', label));
+        return add;
+      }
+
       function renderAdd() {
         if (!draft) {
-          const add = button('memory-view__add', () => {
+          return addButton(data?.addLabel ?? t(key('add')), 'add', () => {
             if (spec.create.direct) { act(() => spec.create.run(context)); return; }
             draft = { name: '', description: '' };
             render();
             body.querySelector('.rule-new input')?.focus();
           });
-          add.innerHTML = PLUS_ICON;
-          add.dataset.focusKey = 'add';
-          add.append(el('span', '', data?.addLabel ?? t(key('add'))));
-          return add;
         }
         const form = el('form', 'rule-new');
         const field = (id, labelKey, attributes) => {
@@ -272,14 +279,19 @@ export function createListView(spec) {
         const parts = [el('h2', 'memory-view__title', t(key(`title.${knowledge.source}`))), about];
         if (data?.note) parts.push(el('p', 'memory-view__blocked', data.note));
         if (failed) parts.push(el('p', 'memory-view__blocked', t('workspacePage.kind.failed')));
-        const sections = (data?.sections ?? []).filter((section) => section.items.length > 0);
-        for (const section of sections) {
+        const sections = (data?.sections ?? []).filter((section) => section.items.length > 0 || section.empty);
+        for (const [index, section] of sections.entries()) {
           if (section.title) parts.push(el('h3', 'rule-section__title', section.title));
           const list = el('ul', 'memory-view__list');
           // The sidebar's sign led here: what it means is on top, not somewhere below.
           const items = [...section.items].sort((a, b) => Number(Boolean(b.alert)) - Number(Boolean(a.alert)));
           for (const item of items) list.append(renderItem(item));
-          parts.push(list);
+          parts.push(section.items.length > 0 ? list : el('p', 'memory-view__empty rule-section__empty', section.empty));
+          if (section.add) {
+            const add = addButton(section.add.label, `add:${section.key ?? index}`, () => act(section.add.run));
+            add.classList.add('rule-section__add');
+            parts.push(add);
+          }
         }
         // The first section is the level's own; the line says when it has nothing.
         if (data && !data.sections[0]?.items.length) parts.splice(2, 0, el('p', 'memory-view__empty', data.emptyLabel ?? t(key('empty'))));

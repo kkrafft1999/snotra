@@ -1,6 +1,7 @@
 // The small dialog behind *Use another interpreter here…* on the workspace
 // page (#1582): one path for this workspace's Python, `./…` for one inside
-// the folder. Main checks the path again and has the last word; what it
+// the folder. The preview opens it for every workspace too (#1691); there `./…`
+// would mean another file in each. Main checks the path again and has the last word; what it
 // refuses is said under the field, and the dialog stays open.
 
 import contracts from '../generated/contracts.js';
@@ -31,7 +32,7 @@ let opened = 0;
  * Opens the dialog over the window.
  *
  * @param {object} options
- * @param {string} options.workspaceName  for the title
+ * @param {string|null} options.workspaceName  for the title; null: every workspace
  * @param {string} [options.current]  this workspace's path, '' for none
  * @param {(value: string) => Promise<{ ok: boolean, error?: unknown }>} options.save
  *   stores the path; an `error` is a message object or a sentence
@@ -40,6 +41,7 @@ let opened = 0;
  */
 export function openInterpreterDialog({ workspaceName, current = '', save, onClose = () => {} }) {
   const id = `ws-interpreter-${++opened}`;
+  const scope = workspaceName ? '' : '.global';
   const root = el('div', 'modal ws-interpreter-modal');
   const backdrop = el('div', 'modal-backdrop');
   const dialog = el('form', 'modal-dialog ws-interpreter-dialog');
@@ -50,7 +52,9 @@ export function openInterpreterDialog({ workspaceName, current = '', save, onClo
   dialog.setAttribute('aria-describedby', `${id}-intro`);
 
   const header = el('header', 'modal-dialog__header');
-  const title = el('h2', 'modal-dialog__title ws-interpreter-dialog__title', t('workspacePage.python.dialog.title', { name: workspaceName }));
+  const title = el('h2', 'modal-dialog__title ws-interpreter-dialog__title', workspaceName
+    ? t('workspacePage.python.dialog.title', { name: workspaceName })
+    : t('workspacePage.python.dialog.title.global'));
   title.id = `${id}-title`;
   title.title = title.textContent;
   const closeBtn = el('button', 'modal-dialog__close');
@@ -60,7 +64,7 @@ export function openInterpreterDialog({ workspaceName, current = '', save, onClo
   header.append(title, closeBtn);
 
   const body = el('div', 'modal-dialog__body ws-interpreter-dialog__body');
-  const intro = el('p', 'ws-interpreter-dialog__intro', t('workspacePage.python.dialog.intro'));
+  const intro = el('p', 'ws-interpreter-dialog__intro', t(`workspacePage.python.dialog.intro${scope}`));
   intro.id = `${id}-intro`;
   const group = el('div', 'modal-field-group');
   const label = el('label', 'modal-field-label eyebrow-row', t('workspacePage.python.dialog.label'));
@@ -71,8 +75,8 @@ export function openInterpreterDialog({ workspaceName, current = '', save, onClo
   input.value = current || '';
   input.autocomplete = 'off';
   input.spellcheck = false;
-  input.placeholder = './.venv/bin/python';
-  const hint = el('p', 'modal-hint', t('workspacePage.python.dialog.hint'));
+  input.placeholder = workspaceName ? './.venv/bin/python' : 'python3.12';
+  const hint = el('p', 'modal-hint', t(`workspacePage.python.dialog.hint${scope}`));
   hint.id = `${id}-hint`;
   const error = el('p', 'modal-hint error ws-interpreter-dialog__error');
   error.id = `${id}-error`;
@@ -119,11 +123,16 @@ export function openInterpreterDialog({ workspaceName, current = '', save, onClo
     if (busy) return;
     const value = input.value.trim();
     if (!value) {
-      showError(t('workspacePage.python.dialog.empty'));
+      showError(t(`workspacePage.python.dialog.empty${scope}`));
       input.focus();
       return;
     }
     const problem = typeof interpreterPathProblem === 'function' ? interpreterPathProblem(value) : null;
+    if (!workspaceName && (problem || value.startsWith('.'))) {
+      showError(t('workspacePage.python.dialog.problem.global'));
+      input.focus();
+      return;
+    }
     if (problem) {
       showError(t(PROBLEM_KEYS[problem] || 'settings.error.workspaceSetting.interpreterRelative'));
       input.focus();

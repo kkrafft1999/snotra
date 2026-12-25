@@ -24,7 +24,7 @@ let opened = 0;
  * Opens the dialog over the window.
  *
  * @param {object} options
- * @param {string} options.workspaceName  the workspace the host is kept open for
+ * @param {string|null} options.workspaceName  the workspace the host is kept open for; null: every workspace
  * @param {string} [options.initial]  a host to start with, as it was typed elsewhere
  * @param {(host: string) => Promise<{ ok: boolean, error?: unknown, reason?: string, code?: string }>} options.save
  * @param {(result: { saved: boolean, host?: string }) => void} [options.onClose]  after it is gone
@@ -51,7 +51,7 @@ export function openHostDialog({ workspaceName, initial = '', save, onClose = ()
   header.append(title, closeBtn);
 
   const body = el('div', 'modal-dialog__body host-dialog__body');
-  const intro = el('p', 'host-dialog__intro', t('hostDialog.intro', { name: workspaceName }));
+  const intro = el('p', 'host-dialog__intro', workspaceName ? t('hostDialog.intro', { name: workspaceName }) : t('hostDialog.intro.global'));
   intro.id = `${id}-intro`;
   const group = el('div', 'modal-field-group');
   const label = el('label', 'modal-field-label eyebrow-row', t('toolSecurity.hosts.field'));

@@ -1,8 +1,8 @@
-// What runs commands and what they were let reach, in the preview (#1691): the
-// tools, the programs with more room in the sandbox, the hosts and the
-// environment variables. Each list says what holds for this workspace and what
-// for every one; adding goes through the dialogs the app already has, and main
-// confirms whatever widens something.
+// What runs commands and what they were let reach, in the preview (#1691):
+// Python with its interpreter, and the shell with its environment variables,
+// the programs with more room in the sandbox and the hosts. Each has a list
+// for this workspace and one for every workspace; adding goes through the
+// dialogs the app already has, and main confirms whatever widens something.
 
 import contracts from '../generated/contracts.js';
 import { t } from '../i18n.js';
@@ -17,13 +17,12 @@ import {
   HOST_ICON, PROGRAM_ICON, VARIABLE_ICON, cancellable, everywhereLink, everywhereRemoval, followPermissions, readReach, toolSwitchItem,
 } from './reach-items.js';
 
-const { KNOWLEDGE_REF_KINDS, TOOL_EXECUTION_KINDS, WORKSPACE_SETTING_KEYS, programName } = contracts;
+const { EXECUTION_TOOL_PREFS, KNOWLEDGE_REF_KINDS, TOOL_EXECUTION_KINDS, WORKSPACE_SETTING_KEYS, programName } = contracts;
 
+const PYTHON_SETTINGS = { panel: 'tools', target: 'heading-python' };
+const SHELL_SETTINGS = { panel: 'sandbox' };
 const SETTINGS = {
-  tools: { panel: 'security' },
-  programs: { panel: 'sandbox', focus: 'programs' },
-  hosts: { panel: 'security' },
-  environment: { panel: 'sandbox', focus: 'environment' },
+  python: PYTHON_SETTINGS, 'python-user': PYTHON_SETTINGS, shell: SHELL_SETTINGS, 'shell-user': SHELL_SETTINGS,
 };
 
 const workspaceName = (root) => String(root || '').split(/[\\/]/).filter(Boolean).pop() || '';
@@ -35,52 +34,105 @@ const after = (context) => () => {
   context.changed?.();
 };
 
-// ── The tools and the interpreter ──
+// ── The switches ──
 
-async function pythonItem(context, config) {
+/** Written through the settings' own way; main asks before it lets anything run. */
+async function setPrefs(context, patch) {
+  const prefs = await context.api.setUIPrefs(patch);
+  if (!prefs || prefs.error) return { ok: false, error: prefs?.error };
+  if (prefs.notConfirmed?.some((key) => key in patch)) return { ok: false, cancelled: true };
+  return { ok: true };
+}
+
+/** The switch for every workspace, and what this one does differently. */
+async function everywhereSwitch(context, tool, words) {
+  const prefs = await context.api.getUIPrefs();
+  const pref = EXECUTION_TOOL_PREFS[tool.name];
+  const ticked = list(prefs?.disabledTools);
+  const lines = [];
+  if (tool.scope === 'offHere') lines.push(t('fileView.grant.offHere'));
+  else if (tool.scope === 'here') lines.push(t('fileView.grant.onHere'));
+  return {
+    key: `everywhere:${tool.name}`,
+    plainName: true,
+    ...words,
+    lines,
+    on: prefs?.[pref] === true && !ticked.includes(tool.name),
+    switchLabel: t('fileView.commands.switchEverywhere', { name: words.name }),
+    // On, it also clears an old tick-off, as in the settings (#449).
+    toggle: (on) => setPrefs(context, {
+      [pref]: on,
+      ...(on && ticked.includes(tool.name) ? { disabledTools: ticked.filter((name) => name !== tool.name) } : {}),
+    }),
+  };
+}
+
+/** The switch that lets the tool run at all: here, or in every workspace. */
+async function switchItems(context, { config }, execution, global, description = '') {
+  const tool = toolsOf(config, 'shell').find((entry) => entry.execution === execution);
+  if (!tool) return [];
+  const words = { name: toolName(tool.name) || tool.name, description };
+  return [global
+    ? await everywhereSwitch(context, tool, words)
+    : toolSwitchItem(context, { key: tool.name, ...words, members: [tool] })];
+}
+
+// ── Python ──
+
+async function interpreterItem(context, { config }, global) {
   const { api, workspaceRoot } = context;
   const python = await api.getPythonState?.();
   if (!python || python.available === false) return null;
   const view = config?.workspaceSettings?.pythonInterpreter ?? null;
-  const own = typeof view?.workspace === 'string' && view.workspace ? view.workspace : null;
-  const command = own || python.command || '';
-  // Off, a missing Python is nothing to look after; the same line the kit draws.
+  const own = typeof view?.workspace === 'string' ? view.workspace : '';
+  const base = typeof view?.base === 'string' ? view.base : '';
+  const set = global
+    ? (value) => setPrefs(context, { pythonInterpreterPath: value ?? '' })
+    : (value) => api.setWorkspaceSetting({ root: workspaceRoot, key: WORKSPACE_SETTING_KEYS.PYTHON_INTERPRETER, value });
+  const chosen = global ? base : own;
+  // What was looked for is this workspace's; with one of its own, main says nothing about the other.
+  const known = !global || !own;
+  const command = chosen || python.command || '';
+  const missing = known && !python.found
+    ? (chosen ? t('workspacePage.python.startFailed', { path: chosen }) : t('workspacePage.python.notFound'))
+    : '';
+  // Off, a missing Python is nothing to look after; and it is said where it is set.
   const tool = toolsOf(config, 'shell').find((entry) => entry.execution === TOOL_EXECUTION_KINDS.PYTHON);
-  const needed = Boolean(own) || (tool ? tool.on === true : python.enabled === true);
-  const missing = own ? t('workspacePage.python.startFailed', { path: own }) : t('workspacePage.python.notFound');
-  const set = (value) => api.setWorkspaceSetting({ root: workspaceRoot, key: WORKSPACE_SETTING_KEYS.PYTHON_INTERPRETER, value });
+  const needed = Boolean(own) || (tool ? tool.on === true || tool.scope === 'here' || tool.scope === 'everywhere' : python.enabled === true);
+  const saidHere = Boolean(own) || tool?.scope === 'off' || tool?.scope === 'here';
+  const alert = needed && saidHere === !global ? missing : '';
+  let description = '';
+  if (known && python.found) description = [command, python.version].filter(Boolean).join(' · ');
+  else if (!known) description = base || t('fileView.commands.interpreter.auto');
+  else if (!alert) description = missing;
+  const lines = [];
+  if (!global) lines.push(t(own ? 'fileView.commands.interpreter.own' : 'fileView.commands.interpreter.global'));
+  else if (own) lines.push(t('fileView.commands.interpreter.otherHere'));
   const links = view ? [{
-    label: t('workspacePage.python.menu.other'),
+    label: t('fileView.commands.interpreter.choose'),
+    always: true,
     async run() {
-      openInterpreterDialog({ workspaceName: workspaceName(workspaceRoot), current: own || '', save: set, onClose: after(context) });
+      openInterpreterDialog({ workspaceName: global ? null : workspaceName(workspaceRoot), current: chosen, save: set, onClose: after(context) });
       return { ok: true };
     },
   }] : [];
-  if (own) links.push({ label: t('workspacePage.menu.inherit'), always: true, run: () => set(null) });
+  if (chosen) links.push({ label: t(global ? 'fileView.commands.interpreter.search' : 'fileView.commands.interpreter.useGlobal'), always: true, run: () => set(null) });
   return {
-    key: 'python-interpreter',
-    name: t('workspacePage.python.name'),
-    plainName: true,
-    description: python.found ? [command, python.version].filter(Boolean).join(' · ') : needed ? '' : missing,
-    alert: !python.found && needed ? missing : '',
-    lines: own ? [t('fileView.commands.ownInterpreter')] : [],
-    on: null,
-    icon: PROGRAM_ICON,
-    links,
+    key: 'python-interpreter', name: t('workspacePage.python.name'), plainName: true, description, alert, lines, on: null, icon: PROGRAM_ICON, links,
   };
 }
 
-async function toolSection(context, { config }) {
-  const switches = toolsOf(config, 'shell').map((tool) => toolSwitchItem(context, {
-    key: tool.name, name: toolName(tool.name) || tool.name, description: tool.name, members: [tool],
-  }));
-  const python = await pythonItem(context, config);
-  return { sections: [{ items: [...switches, ...(python ? [python] : [])] }], canCreate: false };
+async function pythonList(context, reach, global) {
+  const [switches, interpreter] = await Promise.all([
+    switchItems(context, reach, TOOL_EXECUTION_KINDS.PYTHON, global),
+    interpreterItem(context, reach, global),
+  ]);
+  return { sections: [{ items: [...switches, ...(interpreter ? [interpreter] : [])] }], canCreate: false };
 }
 
 // ── Programs ──
 
-async function programSection(context, { overview, here, homeDir }) {
+async function programSection(context, { overview, here, homeDir }, global) {
   const { api, workspaceRoot, dialogs } = context;
   const paths = programPathsOf(here, overview);
   const checked = paths.length ? await api.checkProgramFiles?.(paths) : null;
@@ -106,7 +158,8 @@ async function programSection(context, { overview, here, homeDir }) {
       open: dialog ? () => openDialog(allowance, scope) : null,
     };
   };
-  const mine = list(here?.programs).filter((entry) => typeof entry?.path === 'string').map((allowance) => ({
+  const add = dialog ? () => openDialog(null, global ? 'global' : 'workspace') : null;
+  const mine = () => list(here?.programs).filter((entry) => typeof entry?.path === 'string').map((allowance) => ({
     ...item(allowance, 'workspace'),
     links: [everywhereLink(context, GRANT_KINDS.PROGRAM, allowance.path, programName(allowance.path))],
     removeLabel: t('fileView.grant.remove'),
@@ -117,22 +170,22 @@ async function programSection(context, { overview, here, homeDir }) {
       return answer?.ok ? { ok: true, said: () => t('fileView.grant.removed', { name: programName(allowance.path) }) } : answer;
     },
   }));
-  const every = list(overview.global?.programs).filter((entry) => typeof entry?.path === 'string').map((allowance) => ({
+  const every = () => list(overview.global?.programs).filter((entry) => typeof entry?.path === 'string').map((allowance) => ({
     ...item(allowance, 'global'),
     ...everywhereRemoval(programName(allowance.path), () => api.removeProgramAllowance(allowance.path, { scope: 'global' })),
   }));
-  return {
-    mine, every, canCreate: Boolean(dialog),
-    add: () => openDialog(null, 'workspace'),
-  };
+  return { items: global ? every() : mine(), add };
 }
+
+/** Where a new grant is kept: in this workspace, or for every one. */
+const scopeOf = ({ workspaceRoot }, global) => (global ? { scope: 'global' } : { scope: 'workspace', root: workspaceRoot });
 
 // ── Hosts ──
 
-function hostSection(context, { overview, here }) {
+function hostSection(context, { overview, here }, global) {
   const { api, workspaceRoot } = context;
   const base = (host) => ({ name: host, on: null, icon: HOST_ICON });
-  const mine = list(here?.hosts).map((host) => ({
+  const mine = () => list(here?.hosts).map((host) => ({
     key: `workspace:${host}`,
     ...base(host),
     links: [everywhereLink(context, GRANT_KINDS.HOST, host, host)],
@@ -147,16 +200,16 @@ function hostSection(context, { overview, here }) {
       };
     },
   }));
-  const every = list(overview.global?.hosts).map((host) => ({
+  const every = () => list(overview.global?.hosts).map((host) => ({
     key: `global:${host}`,
     ...base(host),
     ...everywhereRemoval(host, async () => (await api.removeGlobalToolHost(host)) ?? { ok: true }),
   }));
   return {
-    mine, every,
+    items: global ? every() : mine(),
     add: () => openHostDialog({
-      workspaceName: workspaceName(workspaceRoot),
-      save: (host) => api.addSandboxHosts({ hosts: [host], scope: 'workspace', root: workspaceRoot }),
+      workspaceName: global ? null : workspaceName(workspaceRoot),
+      save: (host) => api.addSandboxHosts({ hosts: [host], ...scopeOf(context, global) }),
       onClose: after(context),
     }),
   };
@@ -164,20 +217,20 @@ function hostSection(context, { overview, here }) {
 
 // ── Environment variables ──
 
-function environmentSection(context, { overview, here }) {
+function environmentSection(context, { overview, here }, global) {
   const { api, workspaceRoot } = context;
   const valid = (entry) => typeof entry?.name === 'string' && entry.name && typeof entry.value === 'string';
   const own = list(here?.environment).filter(valid);
   const base = list(overview.global?.environment).filter(valid);
   const openDialog = (current) => openEnvironmentVariableDialog({
-    workspaceName: workspaceName(workspaceRoot),
+    workspaceName: global ? null : workspaceName(workspaceRoot),
     current,
-    taken: own.map((variable) => variable.name).filter((name) => name !== current?.name),
-    inherited: (name) => base.find((variable) => variable.name === name)?.value ?? '',
-    save: ({ name, value, previousName }) => api.setEnvironmentVariable({ scope: 'workspace', root: workspaceRoot, name, value, previousName }),
+    taken: (global ? base : own).map((variable) => variable.name).filter((name) => name !== current?.name),
+    inherited: (name) => (global ? '' : base.find((variable) => variable.name === name)?.value ?? ''),
+    save: ({ name, value, previousName }) => api.setEnvironmentVariable({ ...scopeOf(context, global), name, value, previousName }),
     onClose: after(context),
   });
-  const mine = own.map((entry) => ({
+  const mine = () => own.map((entry) => ({
     key: `workspace:${entry.name}`,
     name: entry.name,
     description: entry.value,
@@ -197,25 +250,52 @@ function environmentSection(context, { overview, here }) {
       };
     },
   }));
-  const every = base.map((entry) => ({
+  const every = () => base.map((entry) => ({
     key: `global:${entry.name}`,
     name: entry.name,
     description: entry.value,
     lines: own.some((other) => other.name === entry.name) ? [t('workspacePage.env.state.overridden')] : [],
     on: null,
     icon: VARIABLE_ICON,
+    open: () => openDialog({ name: entry.name, value: entry.value }),
     ...everywhereRemoval(entry.name, async () => (await api.removeEnvironmentVariable({ scope: 'global', name: entry.name })) ?? { ok: true }),
   }));
-  return { mine, every, add: () => openDialog(null) };
+  return { items: global ? every() : mine(), add: () => openDialog(null) };
 }
-
-const GRANT_SECTIONS = { programs: programSection, hosts: hostSection, environment: environmentSection };
 
 /** Whether commands run in a sandbox here at all: programs and hosts only mean something then. */
 const sandboxed = (overview) => overview.platformCapabilities?.executionSandbox !== false && overview.sandbox?.status !== 'unavailable';
 
-/** What the *Add …* of the list on show does, as the last load left it. */
-const adders = new WeakMap();
+// ── The shell ──
+
+/** What the shell is set up with, in the order one sets it up. */
+const GRANT_SECTIONS = { environment: environmentSection, programs: programSection, hosts: hostSection };
+
+async function shellList(context, reach, global) {
+  const { overview } = reach;
+  if (!overview) return null;
+  const shell = await context.api.getShellState?.();
+  const switches = await switchItems(context, reach, TOOL_EXECUTION_KINDS.SHELL, global, shell?.found ? shell.label || shell.command || '' : '');
+  const grants = await Promise.all(Object.entries(GRANT_SECTIONS).map(async ([key, read]) => {
+    const { items, add } = await read(context, reach, global);
+    // Without a sandbox there is nothing to give more room to: only what is kept already is shown.
+    const open = key === 'environment' || sandboxed(overview);
+    return {
+      key,
+      title: t(`fileView.commands.section.${key}`),
+      items,
+      empty: open ? t(`fileView.commands.empty.${key}`) : '',
+      add: open && add ? {
+        label: t(`fileView.commands.add.${key}`),
+        async run() {
+          add();
+          return { ok: true };
+        },
+      } : null,
+    };
+  }));
+  return { sections: [{ items: switches }, ...grants], canCreate: false };
+}
 
 export const commandsView = createListView({
   id: 'commands',
@@ -226,27 +306,7 @@ export const commandsView = createListView({
 
   async load(context) {
     const reach = await readReach(context);
-    const { source } = context.knowledge;
-    if (source === 'tools') return toolSection(context, reach);
-    if (!reach.overview) return null;
-    const { mine, every, add, canCreate = true } = await GRANT_SECTIONS[source](context, reach);
-    adders.set(context, add);
-    return {
-      sections: [
-        { title: t('fileView.grant.thisRoom'), items: mine },
-        { title: t('fileView.grant.everyRoom'), items: every },
-      ],
-      emptyLabel: t(`fileView.commands.empty.${source}`),
-      addLabel: t(`fileView.commands.add.${source}`),
-      canCreate: canCreate && (source === 'environment' || sandboxed(reach.overview)),
-    };
-  },
-
-  create: {
-    direct: true,
-    async run(context) {
-      adders.get(context)?.();
-      return { ok: true };
-    },
+    const [what, level] = context.knowledge.source.split('-');
+    return (what === 'python' ? pythonList : shellList)(context, reach, level === 'user');
   },
 });

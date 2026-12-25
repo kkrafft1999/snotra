@@ -39,7 +39,7 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
    | *Memory* | of this workspace, global |
    | *Rules*, *Skills*, *Instructions* | of this workspace, global |
    | *Files* | *Read and write*, *Read only* |
-   | *Commands* | *Shell and Python*, *Programs*, *Network hosts*, *Environment variables* |
+   | *Commands* | *Python* and *Shell*, each for this workspace and global |
    | *Web* | *Search*, *Read pages* |
    | *MCP servers* | *All tools*, *Read only*, *Off* |
    | *Images* | *Create*, *Look at* |
@@ -57,8 +57,8 @@ At each start the kit is closed and you see your files.
 [since 1.43] Under *Files* and *Commands* each list says what holds in this workspace and what in every workspace. Adding uses the same dialogs as elsewhere, and Snotra asks before anything gets more room.
 
 - **Folders.** *Read and write* starts with the folder of this workspace, which is fixed. *Add folder* allows a further one here, *Add a folder for every workspace* everywhere. Below the folders, switches set which file tools work in this workspace.
-- **Shell and Python.** The two switches set what may run in this workspace; *Python interpreter* lets you pick another one for it.
-- **Programs, network hosts, environment variables.** *Add …* at the end of the list is for this workspace. Click the name of a program or a variable to change it.
+- **Python.** *Python in this workspace* has the switch for this workspace and the interpreter; *Choose another interpreter…* gives it one of its own. *Global Python* sets both for every workspace that sets nothing else.
+- **Shell.** *Shell in this workspace* and *Global shell* have the switch for commands on top, and below it the environment variables, the programs with an allowance of their own and the network hosts. Each part ends with its own *Add …*. What is global holds in this workspace as well; where both set the same variable, the workspace's wins. Click the name of a program or a variable to change it. Variables and hosts hold for Python too.
 - **Allow in every workspace** appears when you point at an entry of this workspace.
 - **Remove.** The bin takes an entry away. For folders, hosts and variables of this workspace you get *Undo*; what holds in every workspace is asked about first.
 

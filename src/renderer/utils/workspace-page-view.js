@@ -463,18 +463,39 @@ function folderLines({ workspace, overview, config }) {
   ];
 }
 
-/** The lines of the commands: what runs them, and what they were let reach. */
+/** Whether a tool is on in the base kit, whatever this workspace does with it. */
+const onEverywhere = (tool) => tool.scope !== 'off' && tool.scope !== 'here';
+
+/**
+ * The lines of the commands: Python and the shell, for this workspace and for
+ * every one. A missing interpreter is said once, where it is set.
+ */
 function commandLines({ config, workspace, overview, programs, python }) {
   const { COMMANDS } = KNOWLEDGE_REF_KINDS;
-  const both = (key) => [...list(workspace?.[key]), ...list(overview?.global?.[key])].length;
-  const sandboxed = overview && hasSandbox(overview);
-  const line = (source, symbol, more) => reachLine(COMMANDS, source, { symbol, name: t(`fileView.commands.title.${source}`), ...more });
-  return [
-    line('tools', 'shell', { members: toolsOf(config, 'shell'), alert: alertOf(python ? [python] : []) }),
-    ...(sandboxed || both('programs') ? [line('programs', 'program', { count: both('programs'), alert: alertOf(programs) })] : []),
-    ...(sandboxed || both('hosts') ? [line('hosts', 'host', { count: both('hosts') })] : []),
-    ...(overview ? [line('environment', 'env', { count: both('environment') })] : []),
-  ];
+  const tools = toolsOf(config, 'shell');
+  const reach = (grants) => ['environment', 'programs', 'hosts'].reduce((sum, key) => sum + list(grants?.[key]).length, 0);
+  const pythonAlert = alertOf(python ? [python] : []);
+  return ['workspace', 'user'].flatMap((level) => {
+    const here = level === 'workspace';
+    const line = (id, execution, more) => {
+      const tool = tools.find((entry) => entry.execution === execution);
+      const source = here ? id : `${id}-user`;
+      const name = t(`fileView.commands.title.${source}`);
+      const made = reachLine(COMMANDS, source, { symbol: id, name, members: here && tool ? [tool] : [], ...more });
+      if (!tool) return made;
+      // Switched on but not found is the alert's to say, not a second badge.
+      const on = here ? tool.on || groupStatus([tool]).status.kind === 'attention' : onEverywhere(tool);
+      return { ...made, state: on ? ON() : OFF() };
+    };
+    const own = python?.scope === 'here' || tools.some((tool) => tool.execution === TOOL_EXECUTION_KINDS.PYTHON && !onEverywhere(tool));
+    return [
+      ...(python ? [line('python', TOOL_EXECUTION_KINDS.PYTHON, { alert: own === here ? pythonAlert : '' })] : []),
+      line('shell', TOOL_EXECUTION_KINDS.SHELL, {
+        count: overview ? reach(here ? workspace : overview.global) : null,
+        alert: alertOf(programs.filter((entry) => (entry.scope === 'here') === here)),
+      }),
+    ];
+  });
 }
 
 function describeFiles({ root, homeDir, workspace, overview, config }) {
