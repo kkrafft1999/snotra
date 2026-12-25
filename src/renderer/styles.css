@@ -18534,6 +18534,20 @@ select.modal-input {
   font-weight: 600;
 }
 
+/* Project rules switched off before their switch went (#1691): the way back. */
+.knowledge-level__off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.knowledge-level__off .knowledge-note {
+  margin: 0;
+}
+
 .knowledge-level__path {
   margin-left: auto;
   font-size: var(--ds-font-size-sm);

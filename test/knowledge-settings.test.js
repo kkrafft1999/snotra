@@ -105,7 +105,7 @@ async function setup({ withSkills = false } = {}) {
 }
 
 test('main hands the page the rules with their states, AGENTS.md with its covert signal, and switches them', async () => {
-  const { root, call, opened, prefs } = await setup();
+  const { root, call, opened, prefs, setPrefs } = await setup();
   const state = await call(REQ.KNOWLEDGE_GET_STATE);
   const project = state.rules.find((level) => level.level === 'workspace');
   assert.deepEqual(project.files.map((file) => [file.name, file.always, file.descriptionDerived, file.on]), [
@@ -118,8 +118,13 @@ test('main hands the page the rules with their states, AGENTS.md with its covert
 
   const off = await call(REQ.KNOWLEDGE_SET_RULE_SWITCH, { key: project.files[1].key, enabled: false });
   assert.equal(off.state.rules[0].files[1].on, false);
-  await call(REQ.KNOWLEDGE_SET_RULE_SWITCH, { level: 'workspace', enabled: false });
-  assert.equal(prefs().rulesWorkspaceEnabled, false);
+  assert.equal((await call(REQ.KNOWLEDGE_SET_RULE_SWITCH, { level: 'workspace', enabled: false })).ok, false, 'no switch for all project rules (#1691)');
+  assert.notEqual(prefs().rulesWorkspaceEnabled, false);
+  await call(REQ.KNOWLEDGE_SET_RULE_SWITCH, { level: 'user', enabled: false });
+  assert.equal(prefs().rulesUserEnabled, false);
+  setPrefs({ ...prefs(), rulesWorkspaceEnabled: false });
+  const back = await call(REQ.KNOWLEDGE_SET_RULE_SWITCH, { level: 'workspace', enabled: true });
+  assert.equal(back.state.rules[0].enabled, true, 'switched off before: the way back stays');
 
   await call(REQ.KNOWLEDGE_OPEN_FILE, { kind: 'rule', source: 'workspace', name: 'deploy' });
   assert.deepEqual(opened, [path.join(root, '.agents', 'rules', 'deploy.md')]);
@@ -227,6 +232,38 @@ test('Settings › All workspaces › Knowledge says where the open workspace se
   const agents = doc.getElementById('settings-knowledge-agents');
   assert.equal(agents.querySelector('.settings-scope-hint')?.textContent, 'Off here in customer-portal');
   assert.equal(agents.querySelector('.settings-empty-hint'), null, 'not "No AGENTS.md found": nothing was looked for');
+});
+
+test('project rules have no switch for all of them; switched off before, a button brings them back (#1691)', async (t) => {
+  const dom = setupRendererDom();
+  t.after(dom.cleanup);
+  const { initKnowledgePanel } = await importRenderer('components', 'KnowledgePanel.js');
+  const stateWith = (enabled) => ({
+    workspaceRoot: '/w',
+    rules: [
+      { level: 'workspace', enabled, available: true, dir: '.agents/rules', inSubfolders: 0, overLimit: 0, invalid: [], files: [] },
+      { level: 'user', enabled: true, available: true, dir: '~/.snotra/rules', inSubfolders: 0, overLimit: 0, invalid: [], files: [] },
+    ],
+    agents: { enabled: true, files: [] },
+    memoryCovert: [],
+    journal: [],
+  });
+  const calls = [];
+  const panel = initKnowledgePanel({ api: {
+    getKnowledgeState: async () => stateWith(false),
+    setRuleSwitch: async (request) => { calls.push(request); return { ok: true, state: stateWith(true) }; },
+  } });
+  await panel.refresh();
+  const rules = dom.document.getElementById('settings-knowledge-rules');
+  const switches = () => [...rules.querySelectorAll('.knowledge-level__head .ds-switch')].map((node) => node.getAttribute('aria-label'));
+  assert.deepEqual(switches(), ['Send the rules: Global · every folder']);
+  assert.match(rules.textContent, /The rules of all projects are switched off\./);
+  rules.querySelector('.knowledge-level__off button').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(calls, [{ level: 'workspace', enabled: true }]);
+  assert.equal(rules.querySelector('.knowledge-level__off'), null, 'the line goes with the state');
+  assert.equal(dom.document.activeElement === rules.querySelector('.knowledge-level__title'), true, 'the keyboard is not lost');
+  assert.deepEqual(switches(), ['Send the rules: Global · every folder']);
 });
 
 test('the preview reads and writes knowledge files by what they are (#1691)', async (t) => {

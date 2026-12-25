@@ -333,6 +333,8 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     const key = typeof payload?.key === 'string' ? payload.key.slice(0, 1024) : '';
     const enabled = payload?.enabled === true;
     if (!isRuleLevel(level) && !key) return createSettingsError(createMessage('settings.knowledge.error.invalid'));
+    // The rules of every project can only be switched back on as a whole (#1691).
+    if (level === RULE_LEVELS.WORKSPACE && !key && !enabled) return createSettingsError(createMessage('settings.knowledge.error.invalid'));
     await uiPrefsStore.updateUIPrefs((/** @type {any} */ prefs) => {
       if (isRuleLevel(level) && !key) {
         return { ...prefs, [level === RULE_LEVELS.WORKSPACE ? 'rulesWorkspaceEnabled' : 'rulesUserEnabled']: enabled };

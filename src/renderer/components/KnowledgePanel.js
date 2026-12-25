@@ -202,6 +202,27 @@ export function initKnowledgePanel({ api, hints = null } = {}) {
     name.focus();
   }
 
+  /**
+   * The rules of every project were switched off while there was a switch for
+   * it (until 1.42). They stay off until the user says otherwise; this is the
+   * way back, and it goes with the state.
+   */
+  function projectRulesOff(level) {
+    const line = el('div', 'knowledge-level__off');
+    line.appendChild(el('p', 'knowledge-note', t('settings.knowledge.level.projectOff')));
+    const on = el('button', 'btn-secondary', t('settings.knowledge.level.projectOn'));
+    on.type = 'button';
+    on.addEventListener('click', async () => {
+      if (!take(await api.setRuleSwitch({ level: level.level, enabled: true }))) return;
+      say(t('settings.knowledge.level.projectIsOn'));
+      const title = rulesRoot.querySelector('.knowledge-level__title');
+      title?.setAttribute('tabindex', '-1');
+      title?.focus();
+    });
+    line.appendChild(on);
+    return line;
+  }
+
   function renderRules() {
     rulesRoot.replaceChildren();
     if (hints) rulesRoot.appendChild(hints.status('rules'));
@@ -210,11 +231,16 @@ export function initKnowledgePanel({ api, hints = null } = {}) {
       const head = el('div', 'knowledge-level__head');
       head.appendChild(el('h4', 'knowledge-level__title', t(`settings.knowledge.level.${level.level}`)));
       head.appendChild(el('code', 'knowledge-level__path', level.dir));
-      head.appendChild(switchInput(t('settings.knowledge.level.switch', { level: t(`settings.knowledge.level.${level.level}`) }), level.enabled, async (enabled) => {
-        take(await api.setRuleSwitch({ level: level.level, enabled }));
-      }));
+      const ofFolder = level.level === 'workspace';
+      // A project's rules have a switch per file and none for all of them (#1691).
+      if (!ofFolder) {
+        head.appendChild(switchInput(t('settings.knowledge.level.switch', { level: t(`settings.knowledge.level.${level.level}`) }), level.enabled, async (enabled) => {
+          take(await api.setRuleSwitch({ level: level.level, enabled }));
+        }));
+      }
       card.appendChild(head);
-      // The switch is the base kit; the open workspace can set its folder's level (#1582).
+      if (ofFolder && level.enabled === false) card.appendChild(projectRulesOff(level));
+      // The open workspace can differ for its folder's level (#1582).
       const scopeHint = scopeHintElement(switchHintScope(level), workspaceName());
       if (scopeHint) {
         scopeHint.classList.add('knowledge-level__scope-hint');
