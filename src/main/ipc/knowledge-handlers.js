@@ -28,6 +28,8 @@ const {
 const {
   PROJECT_INSTRUCTION_SOURCES,
   PROJECT_INSTRUCTION_SOURCE_PATHS,
+  PROJECT_INSTRUCTIONS_FILE,
+  projectInstructionSwitchKey,
 } = require('../../shared/contracts/project-instructions');
 const { MEMORY_SCOPES, MEMORY_SCOPE_SHORT_PATHS, isMemoryScope } = require('../../shared/contracts/memory');
 const { SKILL_SOURCES } = require('../../shared/contracts/skills');
@@ -58,6 +60,13 @@ function placeOf(at) {
 
 /** @param {Array<{ kind: string }>|null} signals */
 const kindsOf = (signals) => (signals ? [...new Set(signals.map((signal) => signal.kind))] : []);
+
+/** The first line of an AGENTS.md that says something, for the list (#1691): no heading, no mark. */
+function firstLineOf(/** @type {string} */ text) {
+  const line = text.split(/\r?\n/).map((entry) => entry.trim())
+    .find((entry) => entry && !entry.startsWith('#') && !entry.startsWith('<!--') && !/^[-*+=`~|>\s]*$/.test(entry)) ?? '';
+  return line.replace(/^([-*+]|\d+\.)\s+/, '').slice(0, RULE_LIMITS.DESCRIPTION_CHARS);
+}
 
 /**
  * @param {Object} deps
@@ -96,6 +105,9 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     const usable = listing.files.filter((/** @type {any} */ file) => !file.shadowed && levelOn(file.level) && !switchedOff.has(ruleSwitchKey(file, workspaceRoot)));
 
     const agentsFiles = prefs.projectInstructionsEnabled === false ? [] : await projectInstructions.load({ workspaceRoot });
+    const agentsOff = new Set(Array.isArray(prefs.disabledInstructions) ? prefs.disabledInstructions : []);
+    const agentsOn = (/** @type {string} */ source) => !agentsOff.has(projectInstructionSwitchKey(source, workspaceRoot));
+    const agentsFound = (await projectInstructions.list?.({ workspaceRoot })) ?? [];
     const memoryFiles = await memory.load({ workspaceRoot });
     const memoryChars = memoryFiles.reduce((/** @type {number} */ sum, /** @type {any} */ file) => sum + file.text.length, 0);
     // The budgets as a chat with the default context would meet them — the
@@ -106,7 +118,7 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
       files: usable,
       budgetChars: Math.floor(resolveHistoryCharLimit(prefs, false) / 4),
       memoryChars,
-      agentsMdChars: agentsFiles.reduce((/** @type {number} */ sum, /** @type {any} */ file) => sum + file.text.length, 0),
+      agentsMdChars: agentsFiles.filter((/** @type {any} */ file) => agentsOn(file.source)).reduce((/** @type {number} */ sum, /** @type {any} */ file) => sum + file.text.length, 0),
     });
 
     const levels = [RULE_LEVELS.WORKSPACE, RULE_LEVELS.USER].map((level) => {
@@ -181,9 +193,19 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
           source: file.source,
           path: PROJECT_INSTRUCTION_SOURCE_PATHS[file.source],
           inFolder: file.source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS,
+          on: agentsOn(file.source),
           chars: file.text.length,
           truncated: file.truncated === true,
-          givenWay: budgeted.agentsMdRoom !== null,
+          givenWay: agentsOn(file.source) && budgeted.agentsMdRoom !== null,
+          covert: file.source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS ? kindsOf(findCovertSignals(file.text)) : [],
+        })),
+        // Every file that is there, also while none is sent: the preview's lists (#1691).
+        found: agentsFound.map((/** @type {any} */ file) => ({
+          source: file.source,
+          path: PROJECT_INSTRUCTION_SOURCE_PATHS[file.source],
+          key: projectInstructionSwitchKey(file.source, workspaceRoot),
+          on: agentsOn(file.source),
+          description: firstLineOf(file.text),
           covert: file.source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS ? kindsOf(findCovertSignals(file.text)) : [],
         })),
       },
@@ -199,6 +221,11 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
       workspace: workspaceRoot ? path.join(path.resolve(workspaceRoot), '.agents', 'skills') : null,
       user: [path.join(homeDir, '.snotra', 'skills'), path.join(homeDir, '.agents', 'skills')],
     };
+  }
+
+  /** The global AGENTS.md a new one becomes. */
+  function userInstructionsFile() {
+    return path.join(homeDir, '.snotra', PROJECT_INSTRUCTIONS_FILE);
   }
 
   /** Where a file lies, in full, the home folder written as `~` (#1691). */
@@ -249,8 +276,28 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
         location: (used.length ? used : [own.user[0]]).map(locationOf).join(', '),
       };
     }
+    if (kind === KNOWLEDGE_REF_KINDS.INSTRUCTIONS) {
+      if (!isRuleLevel(source)) return null;
+      // A list is named by a folder, never by one of its files: the preview
+      // tells what it shows apart by the path.
+      if (source === RULE_LEVELS.WORKSPACE) {
+        return workspaceRoot ? {
+          file: path.join(workspaceRoot, '.agents'), root: null, shown: PROJECT_INSTRUCTIONS_FILE,
+          location: locationOf(path.join(workspaceRoot, PROJECT_INSTRUCTIONS_FILE)),
+        } : null;
+      }
+      // The headline names the global files that are really there.
+      const own = userInstructionsFile();
+      const there = ((await projectInstructions.list?.({ workspaceRoot })) ?? [])
+        .filter((/** @type {any} */ file) => file.source !== PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS);
+      return {
+        file: path.dirname(own), root: null, shown: PROJECT_INSTRUCTION_SOURCE_PATHS[PROJECT_INSTRUCTION_SOURCES.USER_SNOTRA],
+        location: there.map((/** @type {any} */ file) => locationOf(file.file)).join(', ') || locationOf(own),
+      };
+    }
     if (kind === KNOWLEDGE_REF_KINDS.AGENTS) {
-      const found = await projectInstructions.load({ workspaceRoot });
+      // An empty file is one too: it was just made, or emptied, and is to be written.
+      const found = (await projectInstructions.list?.({ workspaceRoot })) ?? [];
       if (!found.some((/** @type {any} */ file) => file.source === source)) return null;
       const shown = PROJECT_INSTRUCTION_SOURCE_PATHS[/** @type {string} */ (source)];
       if (source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS) {
@@ -306,7 +353,7 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     const target = await targetOf(payload || {});
     if (!target) return { error: 'No such knowledge file.', reason: 'missing' };
     // A level's rules are a list the view asks for itself, not a text.
-    const list = payload.kind === KNOWLEDGE_REF_KINDS.RULES || payload.kind === KNOWLEDGE_REF_KINDS.SKILLS;
+    const list = [KNOWLEDGE_REF_KINDS.RULES, KNOWLEDGE_REF_KINDS.SKILLS, KNOWLEDGE_REF_KINDS.INSTRUCTIONS].includes(payload.kind);
     const read = list ? { content: '', size: 0 } : await fileAccess.read(target);
     return { ...read, path: target.file, shown: target.shown, location: target.location ?? locationOf(target.file) };
   });
@@ -417,6 +464,52 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
       return failed(error?.code === 'EEXIST' ? 'settings.knowledge.error.exists' : 'settings.knowledge.error.create');
     }
     skills.reload();
+    return { ok: true };
+  });
+
+  // The preview's lists of AGENTS.md (#1691): one switched, made or thrown away.
+  ipcMain.handle(REQ.KNOWLEDGE_SET_INSTRUCTIONS_SWITCH, async (_event, payload) => {
+    const key = typeof payload?.key === 'string' ? payload.key.slice(0, 1024) : '';
+    if (!key) return createSettingsError(createMessage('settings.knowledge.error.invalid'));
+    await uiPrefsStore.updateUIPrefs((/** @type {any} */ prefs) => {
+      const off = new Set(Array.isArray(prefs.disabledInstructions) ? prefs.disabledInstructions : []);
+      if (payload.enabled === true) off.delete(key);
+      else off.add(key);
+      return { ...prefs, disabledInstructions: [...off] };
+    });
+    return { ok: true };
+  });
+
+  ipcMain.handle(REQ.KNOWLEDGE_NEW_INSTRUCTIONS, async (_event, payload) => {
+    const level = payload?.level;
+    if (!isRuleLevel(level)) return createSettingsError(createMessage('settings.knowledge.error.invalid'));
+    const workspaceRoot = getActiveWorkspaceRoot();
+    const folderFile = workspaceRoot ? path.join(workspaceRoot, PROJECT_INSTRUCTIONS_FILE) : null;
+    const file = level === RULE_LEVELS.WORKSPACE ? folderFile : userInstructionsFile();
+    if (!file) return createSettingsError(createMessage('settings.knowledge.error.noFolder'));
+    try {
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      // `wx`: an existing file, or a link of that name, is never written over.
+      await fs.writeFile(file, `# ${PROJECT_INSTRUCTIONS_FILE}\n\n- \n`, { encoding: 'utf8', flag: 'wx' });
+    } catch (error) {
+      console.warn('[knowledge] AGENTS.md could not be created:', error?.message ?? error);
+      return createSettingsError(createMessage('settings.knowledge.error.createInstructions'));
+    }
+    return { ok: true };
+  });
+
+  ipcMain.handle(REQ.KNOWLEDGE_DELETE_INSTRUCTIONS, async (_event, payload) => {
+    const failed = () => createSettingsError(createMessage('settings.knowledge.error.deleteInstructions'));
+    const workspaceRoot = getActiveWorkspaceRoot();
+    const found = ((await projectInstructions.list?.({ workspaceRoot })) ?? [])
+      .find((/** @type {any} */ file) => file.source === payload?.source);
+    if (!found || !moveToTrash) return failed();
+    try {
+      await moveToTrash(found.file);
+    } catch (error) {
+      console.warn('[knowledge] AGENTS.md could not be deleted:', error?.message ?? error);
+      return failed();
+    }
     return { ok: true };
   });
 

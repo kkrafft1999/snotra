@@ -274,6 +274,7 @@ export function initKnowledgePanel({ api, hints = null } = {}) {
       head.appendChild(el('code', 'knowledge-row__name', file.inFolder ? `<${t('settings.knowledge.folder')}>/${file.path}` : file.path));
       if (file.truncated) head.appendChild(badge(t('settings.knowledge.badge.truncated'), true));
       if (file.givenWay) head.appendChild(badge(t('settings.knowledge.badge.shortened'), true));
+      if (file.on === false) head.appendChild(badge(t('settings.knowledge.badge.switchedOff'), true));
       body.appendChild(head);
       body.appendChild(el('p', 'knowledge-row__meta', charCount(file.chars)));
       if (file.covert?.length) body.appendChild(covertNote(file.covert));

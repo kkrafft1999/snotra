@@ -1536,8 +1536,9 @@ export function createWorkspacePage({
     function renderSection({ section, divided, parts }, { symbols, addInHead }) {
       const node = el('div', 'ws-group');
       node.dataset.group = section.id;
-      // In the sidebar rules and skills are two lines each; the preview lists them (#1691).
-      const lines = panel ? { 'rules-files': panelRuleRows, skills: panelSkillRows }[section.id] : null;
+      // In the sidebar rules, skills and instructions are two lines each; the preview lists them (#1691).
+      const byKind = { 'rules-files': panelRuleRows, skills: panelSkillRows, agents: () => section.panelRows };
+      const lines = panel ? byKind[section.id] : null;
       const labelId = idOf(`ws-group-${section.id}`);
       // In the sidebar the *Add …* is the last line of its list.
       // Where the preview lists what there is, adding is done there as well.

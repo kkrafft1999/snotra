@@ -195,6 +195,10 @@ const REQUEST_CHANNELS = Object.freeze({
   KNOWLEDGE_RESTORE_RULE_FILE: 'knowledge:restoreRuleFile',
   KNOWLEDGE_DELETE_SKILL: 'knowledge:deleteSkill',
   KNOWLEDGE_NEW_SKILL: 'knowledge:newSkill',
+  // One AGENTS.md switched, created or moved to the trash (#1691).
+  KNOWLEDGE_SET_INSTRUCTIONS_SWITCH: 'knowledge:setInstructionsSwitch',
+  KNOWLEDGE_NEW_INSTRUCTIONS: 'knowledge:newInstructions',
+  KNOWLEDGE_DELETE_INSTRUCTIONS: 'knowledge:deleteInstructions',
   /** Undo one of the agent's changes to a knowledge file (#1278). */
   KNOWLEDGE_UNDO: 'knowledge:undo',
   /** Dismiss one hint of the review for its entry (#1279). */

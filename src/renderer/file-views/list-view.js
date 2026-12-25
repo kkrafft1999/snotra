@@ -47,9 +47,11 @@ function button(className, run, text) {
  * @param {string} spec.kind  the knowledge reference's kind
  * @param {string} spec.prefix  the catalogue keys' `fileView.<prefix>.…`
  * @param {{ panel: string, target?: string }} spec.settings  where *Settings* leads
- * @param {(context: any) => Promise<{ sections: Array<{ title?: string, items: ListItem[] }>, note?: string|null }>} spec.load
- * @param {{ placeholder: string, descriptionLabel: string, descriptionPlaceholder: string,
- *   run: (context: any, draft: { name: string, description: string }) => Promise<any> }} spec.create
+ * @param {(context: any) => Promise<{ sections: Array<{ title?: string, items: ListItem[] }>, note?: string|null,
+ *   canCreate?: boolean, actions?: Array<{ label: string, run: () => Promise<any> }> }>} spec.load
+ * @param {{ direct?: boolean, placeholder?: string, descriptionLabel?: string, descriptionPlaceholder?: string,
+ *   run: (context: any, draft?: { name: string, description: string }) => Promise<any> }} spec.create
+ *   `direct`: there is nothing to ask, the *Add …* makes it at once
  */
 export function createListView(spec) {
   const key = (suffix) => `fileView.${spec.prefix}.${suffix}`;
@@ -174,6 +176,7 @@ export function createListView(spec) {
       function renderAdd() {
         if (!draft) {
           const add = button('memory-view__add', () => {
+            if (spec.create.direct) { act(() => spec.create.run(context)); return; }
             draft = { name: '', description: '' };
             render();
             body.querySelector('.rule-new input')?.focus();
@@ -246,7 +249,14 @@ export function createListView(spec) {
         // The first section is the level's own; the line says when it has nothing.
         if (data && !data.sections[0]?.items.length) parts.splice(2, 0, el('p', 'memory-view__empty', t(key('empty'))));
         drawNotice();
-        parts.push(renderAdd(), noticeEl);
+        // What holds for the whole list, not for one item of it.
+        for (const [index, action] of (data?.actions ?? []).entries()) {
+          const node = button('memory-view__link rule-action', () => act(action.run), action.label);
+          node.dataset.focusKey = `action:${index}`;
+          parts.push(node);
+        }
+        if (data?.canCreate !== false) parts.push(renderAdd());
+        parts.push(noticeEl);
         body.replaceChildren(...parts);
         listEl.scrollTop = top;
         if (focused) (focusKey(focused) || body.querySelector('.memory-view__add'))?.focus({ preventScroll: true });

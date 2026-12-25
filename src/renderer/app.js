@@ -699,12 +699,13 @@ const workspacePage = createWorkspacePage({
   // A rule or skill open from a level's list keeps that list's row marked (#1691).
   shownFile: () => contracts.knowledgeRefKey(listOf(shownKnowledge)),
 });
-/** The list a rules file or a skill stands in; everything else is itself. */
+/** The list a rules file, a skill or an AGENTS.md stands in; everything else is itself. */
 function listOf(ref) {
-  const { RULE, RULES, SKILL, SKILLS } = contracts.KNOWLEDGE_REF_KINDS;
+  const { RULE, RULES, SKILL, SKILLS, AGENTS, INSTRUCTIONS } = contracts.KNOWLEDGE_REF_KINDS;
   const folder = ref?.source === 'workspace' || ref?.source === 'workspace-agents';
   if (ref?.kind === RULE) return { kind: RULES, source: folder ? 'workspace' : 'user' };
   if (ref?.kind === SKILL) return { kind: SKILLS, source: folder ? 'workspace' : 'user' };
+  if (ref?.kind === AGENTS) return { kind: INSTRUCTIONS, source: ref.source === 'workspace-agents' ? 'workspace' : 'user' };
   return ref;
 }
 /** The knowledge file the preview shows, by its reference, or null (#1691). */

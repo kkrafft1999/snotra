@@ -352,6 +352,25 @@ test('der Schalter „AGENTS.md mitschicken" schaltet die ganze Kette ab', async
   assert.match(system(), /currently open in the app/);
 });
 
+test('one AGENTS.md switched off leaves the others in; the folder\'s is switched per folder (#1691)', async () => {
+  const { port } = instructionsPort([
+    { source: PI.WORKSPACE_AGENTS, text: 'Nutze npm.' },
+    { source: PI.USER_SNOTRA, text: 'Duze mich.' },
+  ]);
+  const root = path.resolve('/tmp/snotra-project');
+  const run = async (disabledInstructions) => {
+    const { engine, system } = environmentHarness({ uiPrefs: { disabledInstructions }, projectInstructions: port });
+    await engine.send({ sessionId: 'agents-4', payload: { messages: [{ role: 'user', content: 'hi' }], workspaceRoot: root } });
+    return system();
+  };
+  const without = await run([`${PI.WORKSPACE_AGENTS}:${root}#AGENTS.md`]);
+  assert.doesNotMatch(without, /Nutze npm\./);
+  assert.match(without, /Duze mich\./);
+  const elsewhere = await run([`${PI.WORKSPACE_AGENTS}:/elsewhere#AGENTS.md`, PI.USER_SNOTRA]);
+  assert.match(elsewhere, /Nutze npm\./);
+  assert.doesNotMatch(elsewhere, /Duze mich\./);
+});
+
 test('ohne Port, ohne Dateien und bei einer werfenden Quelle läuft der Chat weiter', async () => {
   const kaputt = { load: async () => { throw new Error('kaputt'); } };
   const leer = { load: async () => [] };

@@ -957,6 +957,8 @@ function normalizeUiPrefs(raw) {
   const rulesWorkspaceEnabled = data.rulesWorkspaceEnabled !== false;
   const rulesUserEnabled = data.rulesUserEnabled !== false;
   const disabledRules = normalizeDisabledRules(data.disabledRules);
+  // And the AGENTS.md files switched off one by one (#1691).
+  const disabledInstructions = normalizeDisabledRules(data.disabledInstructions);
   const dismissedKnowledgeHints = normalizeDismissedKnowledgeHints(data.dismissedKnowledgeHints);
   const welcomedWorkspaces = normalizeWelcomedWorkspaces(data.welcomedWorkspaces);
   const workspaceSigns = normalizeWorkspaceSigns(data.workspaceSigns);
@@ -1038,6 +1040,7 @@ function normalizeUiPrefs(raw) {
     rulesWorkspaceEnabled,
     rulesUserEnabled,
     disabledRules,
+    disabledInstructions,
     dismissedKnowledgeHints,
     // Folders whose welcome was shown (#1585). Written by main only.
     ...(welcomedWorkspaces.length > 0 ? { welcomedWorkspaces } : {}),
@@ -1172,6 +1175,9 @@ function normalizeUiPrefsPatch(raw) {
   }
   if (Array.isArray(patch.disabledRules)) {
     out.disabledRules = normalizeDisabledRules(patch.disabledRules);
+  }
+  if (Array.isArray(patch.disabledInstructions)) {
+    out.disabledInstructions = normalizeDisabledRules(patch.disabledInstructions);
   }
   return out;
 }

@@ -116,6 +116,18 @@ const PROJECT_INSTRUCTION_SOURCE_PATHS = Object.freeze({
 const MAX_PROJECT_INSTRUCTION_CHARS = 20000;
 
 /**
+ * The key a file is switched off by (#1691). The folder's file carries the
+ * folder, so that switching it off in one project leaves the others.
+ *
+ * @param {string} source
+ * @param {string|null|undefined} workspaceRoot
+ */
+function projectInstructionSwitchKey(source, workspaceRoot) {
+  return source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS
+    ? `${source}:${workspaceRoot || ''}#${PROJECT_INSTRUCTIONS_FILE}` : source;
+}
+
+/**
  * @param {unknown} value
  * @returns {value is ProjectInstructionSource}
  */
@@ -182,6 +194,7 @@ module.exports = {
   PROJECT_INSTRUCTION_SOURCE_PATHS,
   MAX_PROJECT_INSTRUCTION_CHARS,
   isProjectInstructionSource,
+  projectInstructionSwitchKey,
   normalizeProjectInstructionFile,
   normalizeProjectInstructionFiles,
 };

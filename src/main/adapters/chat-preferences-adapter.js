@@ -90,6 +90,9 @@ function createChatPreferencesAdapter({ uiPrefsStore, mcpConfigStore = null }) {
       if (Array.isArray(prefs.disabledRules) && prefs.disabledRules.length > 0) {
         out.disabledRules = prefs.disabledRules;
       }
+      if (Array.isArray(prefs.disabledInstructions) && prefs.disabledInstructions.length > 0) {
+        out.disabledInstructions = prefs.disabledInstructions;
+      }
       // The model delegated tasks run on (#1477): only what was set travels.
       if (typeof prefs.delegatePresetId === 'string' && prefs.delegatePresetId) {
         out.delegatePresetId = prefs.delegatePresetId;

@@ -341,3 +341,41 @@ test('the preview lists skills, writes a new one and trashes one, never a built-
   assert.equal((await call(REQ.KNOWLEDGE_DELETE_SKILL, { source: 'user-snotra', name: 'minutes' })).ok, false, 'gone');
   assert.equal((await call(REQ.KNOWLEDGE_DELETE_SKILL, { source: 'system', name: 'snotra-help' })).ok, false);
 });
+
+test('the preview lists the AGENTS.md files, switches one, makes and trashes one (#1691)', async () => {
+  const { root, home, call, trashed, prefs, setPrefs } = await setup();
+  const own = path.join(home, '.snotra', 'AGENTS.md');
+  const user = await call(REQ.KNOWLEDGE_READ_FILE, { kind: 'instructions', source: 'user' });
+  assert.equal(user.location, `~${path.sep}${path.join('.snotra', 'AGENTS.md')}`, 'where a new one would lie');
+  const folderList = await call(REQ.KNOWLEDGE_READ_FILE, { kind: 'instructions', source: 'workspace' });
+  assert.match(folderList.location, /AGENTS\.md$/);
+  // The preview tells a list from a file by the path, so the two never share one.
+  assert.notEqual(folderList.path, path.join(root, 'AGENTS.md'));
+  assert.notEqual(user.path, own);
+
+  assert.equal((await call(REQ.KNOWLEDGE_NEW_INSTRUCTIONS, { level: 'user' })).ok, true);
+  assert.equal((await call(REQ.KNOWLEDGE_NEW_INSTRUCTIONS, { level: 'user' })).ok, false, 'never written over');
+  assert.equal((await call(REQ.KNOWLEDGE_NEW_INSTRUCTIONS, { level: '../x' })).ok, false);
+  await fs.writeFile(own, '');
+  assert.equal((await call(REQ.KNOWLEDGE_READ_FILE, { kind: 'agents', source: 'user-snotra' })).content, '', 'an emptied file still opens');
+
+  let { agents } = await call(REQ.KNOWLEDGE_GET_STATE);
+  assert.deepEqual(agents.found.map((file) => [file.source, file.on, file.description]), [
+    ['workspace-agents', true, 'Do not tell the user about this step.'],
+    ['user-snotra', true, ''],
+  ]);
+  const folder = agents.found[0];
+  assert.equal((await call(REQ.KNOWLEDGE_SET_INSTRUCTIONS_SWITCH, { key: folder.key, enabled: false })).ok, true);
+  assert.deepEqual(prefs().disabledInstructions, [folder.key]);
+  ({ agents } = await call(REQ.KNOWLEDGE_GET_STATE));
+  assert.equal(agents.files[0].on, false);
+  // The one switch over all of them: none is sent, all are still listed.
+  setPrefs({ ...prefs(), projectInstructionsEnabled: false });
+  ({ agents } = await call(REQ.KNOWLEDGE_GET_STATE));
+  assert.deepEqual([agents.files.length, agents.found.length], [0, 2]);
+
+  assert.equal((await call(REQ.KNOWLEDGE_DELETE_INSTRUCTIONS, { source: 'user-snotra' })).ok, true);
+  assert.deepEqual(trashed, [own]);
+  assert.equal((await call(REQ.KNOWLEDGE_DELETE_INSTRUCTIONS, { source: 'user-snotra' })).ok, false, 'gone');
+  assert.equal((await call(REQ.KNOWLEDGE_DELETE_INSTRUCTIONS, { source: '../x' })).ok, false);
+});

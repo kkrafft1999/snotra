@@ -106,7 +106,7 @@ const { sanitizeChatRecap } = require('../../shared/contracts/chat-recap');
 const { planRules, applyKnowledgeBudget, buildRulesSystemPrompt } = require('./rules-prompt');
 const { RULE_SOURCES, RULE_LEVELS, RULE_LIMITS, LOAD_RULE_TOOL, ruleSwitchKey } = require('../../shared/contracts/rules');
 const { MEMORY_SCOPES } = require('../../shared/contracts/memory');
-const { PROJECT_INSTRUCTION_SOURCES } = require('../../shared/contracts/project-instructions');
+const { PROJECT_INSTRUCTION_SOURCES, projectInstructionSwitchKey } = require('../../shared/contracts/project-instructions');
 const { MAX_TOOL_ROUNDS_MIN, clampMaxToolRounds } = require('../../shared/contracts/settings');
 const {
   resolveHistoryCharLimit,
@@ -2279,7 +2279,9 @@ function createChatEngine({
       let instructionFiles = [];
       if (projectInstructions && uiPrefs.projectInstructionsEnabled !== false) {
         try {
-          const files = await projectInstructions.load({ workspaceRoot });
+          const switchedOff = new Set(Array.isArray(uiPrefs.disabledInstructions) ? uiPrefs.disabledInstructions : []);
+          const files = (await projectInstructions.load({ workspaceRoot }))
+            .filter((file) => !switchedOff.has(projectInstructionSwitchKey(file.source, workspaceRoot)));
           instructionFiles = markCovertSignals(
             guardEmbeddedFiles(files, await readOwnSecretList()),
             (file) => file.source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS
@@ -2696,7 +2698,11 @@ function createChatEngine({
         const facts = {};
         const user = card.scope === 'user';
         let off = false;
-        if (card.scope === 'team') off = uiPrefs.projectInstructionsEnabled === false;
+        if (card.scope === 'team') {
+          off = uiPrefs.projectInstructionsEnabled === false
+            || (Array.isArray(uiPrefs.disabledInstructions)
+              && uiPrefs.disabledInstructions.includes(projectInstructionSwitchKey(PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS, workspaceRoot)));
+        }
         else if (card.kind === 'rule') {
           off = (user ? uiPrefs.rulesUserEnabled : uiPrefs.rulesWorkspaceEnabled) === false
             || (Array.isArray(uiPrefs.disabledRules) && typeof card.topic === 'string'

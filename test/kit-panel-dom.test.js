@@ -261,8 +261,9 @@ test('a source opens its file in the preview, and the one on show is marked (#16
   await s.click(s.kind('rules').querySelector('.kit-kind__open'));
   assert.deepEqual(files().map((node) => node.dataset.file), ['rules:workspace:', 'rules:user:'], 'two lists, their files are in the preview (#1691)');
   await s.click(s.kind('agents').querySelector('.kit-kind__open'));
+  assert.deepEqual(files().map((node) => node.dataset.file), ['instructions:workspace:', 'instructions:user:']);
   files()[0].click();
-  assert.deepEqual(opened.pop(), { kind: 'agents', source: 'workspace-agents', name: '' });
+  assert.deepEqual(opened.pop(), { kind: 'instructions', source: 'workspace', name: '' });
   await s.click(s.kind('skill').querySelector('.kit-kind__open'));
   assert.deepEqual(files().map((node) => node.dataset.file), ['skills:workspace:', 'skills:user:']);
   assert.deepEqual(files().map(text), ['Skills of this workspace 1', 'Global skills 1']);

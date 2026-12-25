@@ -104,6 +104,16 @@ function createProjectInstructionsAdapter({ fs, path, os, maxChars = MAX_PROJECT
   }
 
   return {
+    // What can be opened, switched and deleted (#1691): a file that is there
+    // counts, also an empty one, which the prompt leaves out.
+    async list({ workspaceRoot = null } = {}) {
+      const results = await Promise.all(chain(workspaceRoot).map(async ({ source, file, root = null }) => {
+        const read = await textFiles.readForPrompt({ file, root, maxChars });
+        return read ? { source, file, text: read.text, truncated: read.truncated } : null;
+      }));
+      return results.filter((entry) => entry !== null);
+    },
+
     async load({ workspaceRoot = null } = {}) {
       const targets = chain(workspaceRoot);
       const results = await Promise.all(targets.map(readInstructionFile));

@@ -142,6 +142,7 @@ export function createFileViewHost({
     if (item.knowledge?.kind === KNOWLEDGE_REF_KINDS.MEMORY) return t(`fileView.memory.title.${item.knowledge.source}`);
     if (item.knowledge?.kind === KNOWLEDGE_REF_KINDS.RULES) return t(`fileView.rules.title.${item.knowledge.source}`);
     if (item.knowledge?.kind === KNOWLEDGE_REF_KINDS.SKILLS) return t(`fileView.skills.title.${item.knowledge.source}`);
+    if (item.knowledge?.kind === KNOWLEDGE_REF_KINDS.INSTRUCTIONS) return t(`fileView.instructions.title.${item.knowledge.source}`);
     return item.location || item.shown || item.name;
   }
   // Every menu shown draws a number; an answer for an older one is dropped.
@@ -438,8 +439,8 @@ export function createFileViewHost({
     previewFilename.title = current.item.location || current.item.shown || name;
     // Memories and lists are called by what they are, so their place stands beside
     // the name; every other knowledge file has it as its name (#1691).
-    const { MEMORY, RULES, SKILLS } = KNOWLEDGE_REF_KINDS;
-    const named = [MEMORY, RULES, SKILLS].includes(current.item.knowledge?.kind);
+    const { MEMORY, RULES, SKILLS, INSTRUCTIONS } = KNOWLEDGE_REF_KINDS;
+    const named = [MEMORY, RULES, SKILLS, INSTRUCTIONS].includes(current.item.knowledge?.kind);
     const location = named ? current.item.location || '' : '';
     previewLocation.hidden = !location;
     previewLocation.firstElementChild.textContent = location;

@@ -335,10 +335,12 @@ function createWorkspaceMove({
     let execution = [];
     const ruleFrom = `workspace:${from}#`;
     const hintFrom = `memory:workspace:${from}`;
+    const instructionsFrom = `workspace-agents:${from}#`;
     /** @param {string} key */
     const rekey = (key) => {
       if (key.startsWith(ruleFrom)) return `workspace:${to}#${key.slice(ruleFrom.length)}`;
       if (key === hintFrom) return `memory:workspace:${to}`;
+      if (key.startsWith(instructionsFrom)) return `workspace-agents:${to}#${key.slice(instructionsFrom.length)}`;
       return key;
     };
     await uiPrefsStore.updateUIPrefs((prefs) => {
@@ -379,6 +381,7 @@ function createWorkspaceMove({
       const signs = moveWorkspaceSign(prefs.workspaceSigns, from, to);
       if (signs) next.workspaceSigns = signs;
       if (Array.isArray(prefs.disabledRules)) next.disabledRules = [...new Set(prefs.disabledRules.map(rekey))];
+      if (Array.isArray(prefs.disabledInstructions)) next.disabledInstructions = [...new Set(prefs.disabledInstructions.map(rekey))];
       if (Array.isArray(prefs.dismissedKnowledgeHints)) next.dismissedKnowledgeHints = [...new Set(prefs.dismissedKnowledgeHints.map(rekey))];
       return next;
     });

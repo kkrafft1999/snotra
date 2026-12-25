@@ -23344,6 +23344,13 @@ code.ws-hit__name {
   flex-basis: 100%;
 }
 
+/* What holds for the whole list stands below it, on a line of its own. */
+.rule-action {
+  display: block;
+  margin: 12px 0 0;
+  text-align: left;
+}
+
 .rule-section__title {
   margin: 20px 0 0;
   font-size: var(--ds-font-size-md);

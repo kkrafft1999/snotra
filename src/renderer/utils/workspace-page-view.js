@@ -1110,6 +1110,27 @@ export function panelSkillRows(rows) {
   ];
 }
 
+/** The same two lines for the instructions; a file is not a row of its own here. */
+export function panelInstructionRows(knowledge) {
+  const agents = knowledge?.agents;
+  if (!agents) return [];
+  const view = switchViewOf(agents);
+  const on = onHere(agents);
+  const found = list(agents.found);
+  const folder = found.filter((file) => file.source === 'workspace-agents').length;
+  const line = (level, name, count) => ({
+    ...listLine(row({ id: `instructions:${level}`, symbol: 'agents', name: '', status: on ? ON() : OFF(), place: PLACES.agents }),
+      KNOWLEDGE_REF_KINDS.INSTRUCTIONS, level, name, count),
+    // One switch over all of them, left out in this workspace.
+    ...(view?.workspace === false ? { scope: 'offHere', differs: true } : {}),
+    pinned: true,
+  });
+  return [
+    line('workspace', t('workspacePage.agents.folder'), folder),
+    line('user', t('workspacePage.agents.global'), found.length - folder),
+  ];
+}
+
 function agentsRows(knowledge) {
   const agents = knowledge?.agents;
   if (!agents) return [];
@@ -1151,7 +1172,7 @@ function agentsRows(knowledge) {
     code: true,
     description: t(file.inFolder ? 'workspacePage.agents.inFolder' : 'workspacePage.agents.everywhere'),
     scope: switchChip(view, file.inFolder ? 'here' : 'everywhere'),
-    status: ON(),
+    status: file.on === false ? OFF() : ON(),
     place: PLACES.agents,
     menu,
   }));
@@ -1490,7 +1511,7 @@ const DESCRIBE = Object.freeze({
   memory: ({ memory }) => ({ sections: [{ id: 'memory', rows: memoryRows(memory), empty: t('workspacePage.memory.empty') }], failed: !memory }),
   rules: ({ knowledge }) => ({ sections: [{ id: 'rules-files', rows: ruleRows(knowledge), empty: t('workspacePage.rules.folderNone') }], failed: !knowledge }),
   skill: describeSkills,
-  agents: ({ knowledge }) => ({ sections: [{ id: 'agents', rows: agentsRows(knowledge) }], failed: !knowledge }),
+  agents: ({ knowledge }) => ({ sections: [{ id: 'agents', rows: agentsRows(knowledge), panelRows: panelInstructionRows(knowledge) }], failed: !knowledge }),
   files: describeFiles,
   shell: describeCommands,
   web: describeToolKind('web', PLACES.webSearch),

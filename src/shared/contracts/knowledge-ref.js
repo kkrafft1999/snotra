@@ -22,6 +22,7 @@ const KNOWLEDGE_REF_KINDS = Object.freeze({
   RULES: 'rules',
   /** All skills of one level, as a list; `source` is the level. */
   SKILLS: 'skills',
+  INSTRUCTIONS: 'instructions',
   AGENTS: 'agents',
   SKILL: 'skill',
 });
