@@ -11,7 +11,8 @@ import { createListView } from './list-view.js';
 import { tildePath } from '../utils/program-allowance-view.js';
 import { FILE_TOOL_GROUPS, GRANT_KINDS, fileGroupName, fileGroupOf, toolsOf } from '../utils/workspace-page-view.js';
 import {
-  FILE_ICON, FOLDER_ICON, HOST_ICON, LOCK_ICON, cancellable, everywhereLink, everywhereRemoval, followPermissions, readReach, toolSwitchItem,
+  FILE_ICON, FOLDER_ICON, HOME_ICON, HOST_ICON, LOCK_ICON, cancellable, everywhereLink, everywhereRemoval, followPermissions, readReach,
+  thisRoomLinks, toolSwitchItem,
 } from './reach-items.js';
 
 const { KNOWLEDGE_REF_KINDS } = contracts;
@@ -56,7 +57,11 @@ function folderItem(context, folder, homeDir, everything) {
     access: accessOf(context, folder, name),
   };
   if (context.knowledge.source !== 'workspace') {
-    return { ...item, ...everywhereRemoval(name, () => api.removeReadFolder(folder.path, { scope: 'global', root: null })) };
+    return {
+      ...item,
+      tools: thisRoomLinks(context, GRANT_KINDS.FOLDER, folder.path, name).map((link) => ({ ...link, icon: HOME_ICON })),
+      ...everywhereRemoval(name, () => api.removeReadFolder(folder.path, { scope: 'global', root: null })),
+    };
   }
   return {
     ...item,

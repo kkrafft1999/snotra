@@ -50,6 +50,7 @@ async function mount(t, kind, source, { prepare = null } = {}) {
     setReadFolderAccess: async (request) => { s.calls.push(['access', request]); return s.accessAnswer ?? { ok: true }; },
     restoreReadFolders: note('restore'),
     makeGrantGlobal: note('promote'),
+    makeGrantLocal: async (request) => { s.calls.push(['keepHere', request]); return s.localAnswer ?? { ok: true }; },
     setWorkspaceScope: note('scope'),
     removeWorkspaceToolHost: note('removeHost'),
     removeGlobalToolHost: note('removeGlobalHost'),
@@ -150,7 +151,7 @@ test('a folder of this workspace goes with a way back, or to every workspace; on
   await s.settle();
   assert.deepEqual(s.calls.at(-1), ['restore', { root: '/ws', paths: ['/home/me/beds'] }]);
   const all = await mount(t, 'folders', 'user');
-  all.row('~/log').querySelector('.memory-item__forget').click();
+  all.row('~/log').querySelector('[aria-label="Remove: ~/log"]').click();
   assert.equal(all.calls.length, 0, 'asked first');
   all.$('.rule-entry__ask button').click();
   await all.settle();
@@ -336,4 +337,50 @@ test('the sidebar\'s lines: Python and the shell, here and globally, each saying
   assert.deepEqual(looks({ python: missing }), ['python-user']);
   assert.deepEqual(looks({ python: missing, interpreter: './x' }), ['python']);
   assert.deepEqual(looks({ files: { '/bin/x': 'missing', '/bin/y': 'executable' } }), ['shell-user']);
+});
+
+test('what holds everywhere is kept in this workspace only, after a question that Escape takes back', async (t) => {
+  const s = await mount(t, 'folders', 'user');
+  const house = () => s.row('~/log').querySelector('[aria-label="Allow in this workspace only: ~/log"]');
+  house().click();
+  assert.match(s.$('.rule-entry__ask').textContent, /no longer hold in any other/);
+  assert.equal(document.activeElement.textContent, 'Only in this workspace');
+  assert.deepEqual(s.calls, [], 'only asked so far');
+  document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(s.$('.rule-entry__ask'), null);
+  assert.equal(document.activeElement, house(), 'back on the house, not on the bin');
+
+  house().click();
+  document.activeElement.click();
+  await s.settle();
+  assert.deepEqual(s.calls, [['keepHere', { kind: 'folder', key: '/home/me/log', root: '/ws' }]]);
+  assert.equal(s.$('.memory-view__notice').textContent, '~/log now holds in this workspace only.');
+
+  // The bin still asks its own question and does its own thing.
+  s.row('~/log').querySelector('[aria-label="Remove: ~/log"]').click();
+  assert.match(s.$('.rule-entry__ask').textContent, /Remove for every workspace/);
+  document.activeElement.click();
+  await s.settle();
+  assert.equal(s.calls.at(-1)[0], 'remove');
+
+  s.localAnswer = { ok: false, error: { key: 'permissions.makeLocal.error.notFound', params: { name: '~/log' } } };
+  house().click();
+  document.activeElement.click();
+  await s.settle();
+  assert.ok(s.$('.memory-view__notice').classList.contains('is-error'));
+});
+
+test('the global shell list hands hosts, programs and variables to this workspace; a variable it sets itself has nothing to keep', async (t) => {
+  const s = await mount(t, 'commands', 'shell-user', { prepare: (state) => {
+    state.overview.global.environment.push({ name: 'LANG', value: 'C' });
+    state.overview.global.programs = [{ path: '/opt/bin/glab', domains: ['example.org'], writePaths: [], credentials: [] }];
+  } });
+  const link = (name) => [...s.row(name).querySelectorAll('.rule-entry__link')].find((node) => /this workspace only/.test(node.textContent));
+  for (const [name, kind, key] of [['example.org', 'host', 'example.org'], ['LANG', 'environment', 'LANG'], ['glab', 'program', '/opt/bin/glab']]) {
+    link(name).click();
+    document.activeElement.click();
+    await s.settle();
+    assert.deepEqual(s.calls.at(-1), ['keepHere', { kind, key, root: '/ws' }]);
+  }
+  assert.equal(link('ZONE'), undefined);
 });

@@ -61,7 +61,8 @@ Bei jedem Start ist die Ausstattung zu, und du siehst deine Dateien.
 - **Die Datei-Werkzeuge** stehen unter der Liste. *Hier ausschalten* schaltet eine Gruppe von ihnen in diesem Arbeitsraum aus.
 - **Python.** *Python* unter *In diesem Raum* hat den Schalter für diesen Arbeitsraum und den Interpreter; mit *Anderen Interpreter wählen …* bekommt er einen eigenen. *Python* unter *Global* stellt beides für jeden Arbeitsraum ein, der nichts anderes festlegt.
 - **Shell.** *Shell* hat an beiden Stellen oben den Schalter für Befehle, darunter die Umgebungsvariablen, die Programme mit eigener Freigabe und die Netzwerk-Hosts. Jeder Teil endet mit seinem eigenen *… hinzufügen*. Was global steht, gilt in diesem Arbeitsraum zusätzlich; setzen beide dieselbe Variable, gewinnt die des Arbeitsraums. Ein Klick auf den Namen eines Programms oder einer Variablen ändert sie. Variablen und Hosts gelten auch für Python.
-- **Für jeden Raum erlauben** erscheint, wenn du auf einen Eintrag dieses Arbeitsraums zeigst; bei Ordnern und Dateien ist es die Weltkugel neben dem Papierkorb.
+- **Für jeden Raum erlauben** erscheint, wenn du auf einen Eintrag dieses Arbeitsraums zeigst; bei Ordnern und Dateien ist es die Weltkugel neben dem Papierkorb. Der Eintrag steht danach in der globalen Liste.
+- **Nur in diesem Raum erlauben** ist der Rückweg, an einem Eintrag einer globalen Liste; bei Ordnern und Dateien ist es das Haus neben dem Papierkorb. Snotra fragt vorher, weil der Eintrag dann in keinem anderen Arbeitsraum mehr gilt. Dieser Arbeitsraum behält ihn so, wie er war, auch *Nur lesen* oder *Lesen & schreiben*.
 - **Entfernen.** Der Papierkorb nimmt einen Eintrag weg. Bei Ordnern, Hosts und Variablen dieses Arbeitsraums gibt es *Rückgängig*; was in jedem Raum gilt, wird vorher erfragt.
 
 ## Web, MCP-Server, Bilder und Chats in der Vorschau

@@ -14,7 +14,8 @@ import { openHostDialog } from '../components/HostDialog.js';
 import { openEnvironmentVariableDialog } from '../components/EnvironmentVariableDialog.js';
 import { openInterpreterDialog } from '../components/WorkspaceInterpreterDialog.js';
 import {
-  HOST_ICON, PROGRAM_ICON, VARIABLE_ICON, cancellable, everywhereLink, everywhereRemoval, followPermissions, readReach, toolSwitchItem,
+  HOST_ICON, PROGRAM_ICON, VARIABLE_ICON, cancellable, everywhereLink, everywhereRemoval, followPermissions, readReach, thisRoomLinks,
+  toolSwitchItem,
 } from './reach-items.js';
 
 const { EXECUTION_TOOL_PREFS, KNOWLEDGE_REF_KINDS, TOOL_EXECUTION_KINDS, WORKSPACE_SETTING_KEYS, programName } = contracts;
@@ -174,6 +175,7 @@ async function programSection(context, { overview, here, homeDir }, global) {
   }));
   const every = () => list(overview.global?.programs).filter((entry) => typeof entry?.path === 'string').map((allowance) => ({
     ...item(allowance, 'global'),
+    links: thisRoomLinks(context, GRANT_KINDS.PROGRAM, allowance.path, programName(allowance.path)),
     ...everywhereRemoval(programName(allowance.path), () => api.removeProgramAllowance(allowance.path, { scope: 'global' })),
   }));
   return { items: global ? every() : mine(), add };
@@ -205,6 +207,7 @@ function hostSection(context, { overview, here }, global) {
   const every = () => list(overview.global?.hosts).map((host) => ({
     key: `global:${host}`,
     ...base(host),
+    links: thisRoomLinks(context, GRANT_KINDS.HOST, host, host),
     ...everywhereRemoval(host, async () => (await api.removeGlobalToolHost(host)) ?? { ok: true }),
   }));
   return {
@@ -260,6 +263,10 @@ function environmentSection(context, { overview, here }, global) {
     on: null,
     icon: VARIABLE_ICON,
     open: () => openDialog({ name: entry.name, value: entry.value }),
+    // A value of this workspace's own holds here anyway: there is nothing to keep.
+    links: own.some((other) => other.name === entry.name)
+      ? []
+      : thisRoomLinks(context, GRANT_KINDS.ENVIRONMENT, entry.name, entry.name, 'fileView.grant.keepValueHere'),
     ...everywhereRemoval(entry.name, async () => (await api.removeEnvironmentVariable({ scope: 'global', name: entry.name })) ?? { ok: true }),
   }));
   return { items: global ? every() : mine(), add: () => openDialog(null) };

@@ -86,6 +86,7 @@ const {
 const { createPolicyEnvironment } = require('./tool-policy-environment');
 const { createPolicySetupLists } = require('./tool-policy-setup-lists');
 const { createPolicyWorkspaceMove } = require('./tool-policy-workspace-move');
+const { createPolicyGrantMove } = require('./tool-policy-grant-move');
 const { readFileWithRetry } = require('./rename-with-retry');
 const { writeFileAtomic } = require('./atomic-write');
 const { grantedHosts } = require('../../shared/runtime/granted-hosts');
@@ -1426,6 +1427,8 @@ function createToolPolicyStore({
   const setupLists = createPolicySetupLists({ update, confirmedBy, now });
   // A workspace's grants carried to the folder it was moved to (#1585), under the store's rules.
   const workspaceMove = createPolicyWorkspaceMove({ update, confirmedBy, path });
+  // A grant for every workspace handed to one of them (#1691): only tightens.
+  const grantMove = createPolicyGrantMove({ update });
 
   return {
     INTEGRITY,
@@ -1461,6 +1464,7 @@ function createToolPolicyStore({
     grantLike: setupLists.grantLike,
     setupListRecordOf: setupLists.recordOf,
     moveWorkspace: workspaceMove.moveWorkspace,
+    moveGrantToWorkspace: grantMove.moveGrantToWorkspace,
     setNewWorkspaceSandbox,
     noteWorkspaceOpened,
     resetWorkspaceSandbox,

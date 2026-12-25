@@ -19,6 +19,10 @@
  * #1119); for the other kinds a failure after the first write leaves the
  * grant in both places, which grants nothing more than the base kit already
  * does.
+ *
+ * `makeGrantLocal` is the way back (#1691): out of the base kit, into the one
+ * workspace named. That one keeps what it had and the others lose it, so it
+ * only tightens and needs no dialog of main's; the renderer asks in its list.
  */
 
 const { createSettingsOk, createSettingsError } = require('../../shared/contracts/settings');
@@ -69,7 +73,8 @@ function normalizeGrantRequest(raw) {
  * @param {object} deps
  * @param {{ read: () => Promise<any>, addGlobalHosts: Function, removeWorkspaceHost: Function,
  *   addReadFolders: Function, removeReadFolder: Function, setProgramAllowance: Function,
- *   setEnvironmentVariable: Function, removeEnvironmentVariable: Function }} deps.toolPolicyStore
+ *   setEnvironmentVariable: Function, removeEnvironmentVariable: Function,
+ *   moveGrantToWorkspace: Function }} deps.toolPolicyStore
  * @param {(raw: unknown) => Promise<string|null>} deps.rootFor  a workspace main knows, or null
  * @param {(action: string, subject: string, prompt: any) => Promise<object|null>} deps.confirmLoosening
  * @param {() => Promise<boolean>} deps.canStoreLoosening
@@ -211,7 +216,24 @@ function createWorkspaceGrantPromotion({
     return { ...createSettingsOk(), kind: request.kind, key: request.key };
   }
 
-  return { makeGrantGlobal };
+  /**
+   * `{ kind, root, key }` as above: the grant every workspace has, from now on only in `root`.
+   *
+   * @param {() => void} notify
+   * @param {unknown} raw  straight from the renderer
+   */
+  async function makeGrantLocal(notify, raw) {
+    const request = normalizeGrantRequest(raw);
+    if (!request) return createSettingsError(createMessage('permissions.makeLocal.error.invalid'));
+    const root = await rootFor(request.root);
+    if (!root) return createSettingsError(createMessage('permissions.error.noWorkspace'));
+    const moved = await toolPolicyStore.moveGrantToWorkspace(request.kind, request.key, root);
+    if (!moved.ok) return createSettingsError(moved.error);
+    afterPolicyChange(notify);
+    return { ...createSettingsOk(), kind: request.kind, key: request.key };
+  }
+
+  return { makeGrantGlobal, makeGrantLocal };
 }
 
 module.exports = { createWorkspaceGrantPromotion, GRANT_KINDS, normalizeGrantRequest };

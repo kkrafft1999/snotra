@@ -37,6 +37,9 @@ to one, follows it; a departure is a design decision the user takes (see
 4. **The workspace and every workspace are said in words**, as two sections or
    two lines. A switch in a list means this workspace wherever a choice per
    workspace exists. Where it holds everywhere, the list says so.
+   What moves from one level to the other moves back as well: *Allow in every
+   workspace* (the globe) in the one list, *Allow in this workspace only* (the
+   house) in the other, asked about in its row (`thisRoomLinks`).
 5. **What can't be changed is shown, locked** — the workspace's own folder —
    not left out.
 6. **The user sees where things lie:** full paths, in the header or the row.

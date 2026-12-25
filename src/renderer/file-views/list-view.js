@@ -45,8 +45,10 @@ function button(className, run, text) {
  * @property {string|null} [confirm]  asked before `remove`, where no undo follows
  * @property {string} [removeLabel]  *Delete* by default
  * @property {string} [confirmLabel]  the answer that removes
- * @property {Array<{ label: string, run: () => Promise<any>, always?: boolean }>} [links]
- * @property {Array<{ icon: string, label: string, run: () => Promise<any> }>} [tools]  signs before the bin
+ * @property {Array<{ label: string, run: () => Promise<any>, always?: boolean, confirm?: string, confirmLabel?: string }>} [links]
+ *   one with a `confirm` is asked about first, like a removal
+ * @property {Array<{ icon: string, label: string, run: () => Promise<any>, confirm?: string, confirmLabel?: string }>} [tools]
+ *   signs before the bin
  * @property {(with_: { act: (change: () => Promise<any>) => Promise<void>, redraw: () => void }) => Node} [extra]
  *   what stands below the words: a control of its own
  */
@@ -95,7 +97,7 @@ export function createListView(spec) {
       let notice = null;
       /** The new item being typed, or null. */
       let draft = null;
-      /** The item whose removal is being asked about, or null. */
+      /** What is being asked about, or null: `{ item, from, confirm, confirmLabel, run }`, `from` being the control that asked. */
       let asking = null;
 
       const listEl = el('div', 'memory-view');
@@ -131,6 +133,14 @@ export function createListView(spec) {
           };
         }
         return answer;
+      }
+
+      /** What a control of an item does: at once, or after a question in the item's row. */
+      function runOrAsk(item, from, { confirm, confirmLabel, run }) {
+        if (!confirm) { act(() => announced(run)); return; }
+        asking = { item: item.key, from, confirm, confirmLabel, run };
+        render();
+        focusKey(`yes:${item.key}`)?.focus();
       }
 
       function leadOf(item) {
@@ -200,49 +210,51 @@ export function createListView(spec) {
         }
         for (const line of item.lines ?? []) words.append(el('p', 'rule-entry__desc', line));
         for (const [index, link] of (item.links ?? []).entries()) {
-          const node = button(`memory-view__link rule-entry__link${link.always ? ' is-shown' : ''}`, () => act(() => announced(link.run)), link.label);
-          node.dataset.focusKey = `link:${item.key}:${index}`;
+          const from = `link:${item.key}:${index}`;
+          const node = button(`memory-view__link rule-entry__link${link.always ? ' is-shown' : ''}`, () => runOrAsk(item, from, link), link.label);
+          node.dataset.focusKey = from;
           (link.always ? words : head).append(node);
         }
         if (item.extra) words.append(item.extra({ act: (change) => act(() => announced(change)), redraw: render }));
         row.append(lead, words);
         if (item.access) row.append(accessOf(item));
         for (const [index, tool] of (item.tools ?? []).entries()) {
-          const node = button('memory-item__forget', () => act(() => announced(tool.run)));
+          const from = `tool:${item.key}:${index}`;
+          const node = button('memory-item__forget', () => runOrAsk(item, from, tool));
           node.innerHTML = tool.icon;
-          node.dataset.focusKey = `tool:${item.key}:${index}`;
+          node.dataset.focusKey = from;
           node.setAttribute('aria-label', `${tool.label}: ${item.name}`);
           node.title = tool.label;
           row.append(node);
         }
-        if (asking === item.key) {
-          const ask = el('div', 'rule-entry__ask');
-          const yes = button('btn-secondary btn-compact', () => { asking = null; act(() => announced(item.remove)); }, t(key('delete.yes')));
+        let ask = null;
+        if (asking?.item === item.key) {
+          const { from, confirm, confirmLabel, run } = asking;
+          ask = el('div', 'rule-entry__ask');
+          const yes = button('btn-secondary btn-compact', () => { asking = null; act(() => announced(run)); }, confirmLabel ?? t(key('delete.yes')));
           yes.dataset.focusKey = `yes:${item.key}`;
-          if (item.confirmLabel) yes.textContent = item.confirmLabel;
-          const back = () => { asking = null; render(); focusKey(`delete:${item.key}`)?.focus(); };
-          ask.append(el('span', '', item.confirm), yes, button('btn-secondary btn-compact', back, t('settings.knowledge.new.cancel')));
+          const back = () => { asking = null; render(); focusKey(from)?.focus(); };
+          ask.append(el('span', '', confirm), yes, button('btn-secondary btn-compact', back, t('settings.knowledge.new.cancel')));
           ask.addEventListener('keydown', (event) => {
             if (event.key !== 'Escape') return;
             event.stopPropagation();
             back();
           });
-          words.append(ask);
+          // Beside a switch and its signs the words have little room: there the question has the row's whole width.
+          if (!item.access) words.append(ask);
         }
         if (item.remove) {
-          const remove = button('memory-item__forget', () => {
-            if (!item.confirm) { act(() => announced(item.remove)); return; }
-            asking = item.key;
-            render();
-            focusKey(`yes:${item.key}`)?.focus();
-          });
+          const from = `delete:${item.key}`;
+          const { confirm, confirmLabel } = item;
+          const remove = button('memory-item__forget', () => runOrAsk(item, from, { confirm, confirmLabel, run: item.remove }));
           remove.innerHTML = TRASH_ICON;
-          remove.dataset.focusKey = `delete:${item.key}`;
+          remove.dataset.focusKey = from;
           const label = item.removeLabel ?? t(key('delete'));
           remove.setAttribute('aria-label', item.removeLabel ? `${item.removeLabel}: ${item.name}` : t(key('delete.label'), { name: item.name }));
           remove.title = label;
           row.append(remove);
         }
+        if (ask && item.access) row.append(ask);
         return row;
       }
 

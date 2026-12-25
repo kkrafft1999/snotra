@@ -78,6 +78,13 @@ try {
   await click('.env-variable-dialog .btn-secondary');
   await open('shell-user');
   await both('shell-global');
+  // The way back stands beside the name of the entry pointed at, and asks below it.
+  await page.hover('.rule-entry:has([data-focus-key="link:global:api.example.com:0"])');
+  await rest(200);
+  await shoot('shell-global-hover');
+  await click('[data-focus-key="link:global:api.example.com:0"]');
+  await shoot('shell-global-keep-here');
+  await click('.rule-entry__ask button:last-child');
   await click('.rule-section__add', -1);
   await shoot('host-dialog-global');
   await click('.host-dialog .btn-secondary');
