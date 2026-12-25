@@ -292,63 +292,79 @@
             <span class="eyebrow-prefix" aria-hidden="true">//</span><span class="eyebrow-label">Snotra Agent</span>
           </p>
           <h1 class="welcome-headline" data-i18n="welcome.headline">Where shall we start?</h1>
-          <p class="welcome-sub" data-i18n="welcome.sub">Open a folder and start a chat about what is in it.</p>
-          <button type="button" id="welcome-cta" class="welcome-cta">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-            </svg>
-            <span data-i18n="welcome.cta">Open folder</span>
-            <span class="welcome-cta-arrow" aria-hidden="true">&rarr;</span>
-          </button>
+          <!-- With a folder open (#1692): one sentence and one button, both
+               written by FolderStart.js. -->
+          <div id="welcome-folder" class="hidden">
+            <p id="welcome-folder-text" class="welcome-sub"></p>
+            <button type="button" id="welcome-readme" class="welcome-cta" aria-describedby="welcome-folder-text">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <path d="M14 2v6h6M8 13h8M8 17h5"/>
+              </svg>
+              <span id="welcome-readme-label"></span>
+              <span class="welcome-cta-arrow" aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
+          <!-- Without one: the ways into a folder. -->
+          <div id="welcome-no-folder">
+            <p class="welcome-sub" data-i18n="welcome.sub">Open a folder and start a chat about what is in it.</p>
+            <button type="button" id="welcome-cta" class="welcome-cta">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span data-i18n="welcome.cta">Open folder</span>
+              <span class="welcome-cta-arrow" aria-hidden="true">&rarr;</span>
+            </button>
 
-          <section
-            id="welcome-recent"
-            class="welcome-section hidden"
-            aria-labelledby="welcome-recent-label"
-          >
-            <h2 id="welcome-recent-label" class="welcome-section-label">
-              <span class="eyebrow-prefix" aria-hidden="true">//</span><span class="eyebrow-label" data-i18n="welcome.recent.label">recently opened</span>
-            </h2>
-            <div id="welcome-recent-list" class="chip-list" role="list"></div>
-          </section>
-
-          <section
-            id="welcome-quick-actions"
-            class="welcome-section"
-            aria-labelledby="welcome-actions-label"
-          >
-            <h2 id="welcome-actions-label" class="welcome-section-label">
-              <span class="eyebrow-prefix" aria-hidden="true">//</span><span class="eyebrow-label" data-i18n="welcome.quickstart.label">quick start</span>
-            </h2>
-            <div
-              id="welcome-actions-list"
-              class="chip-list"
-              role="group"
-              aria-label="Quick start actions"
-              data-i18n-attr="aria-label:welcome.quickstart.group"
+            <section
+              id="welcome-recent"
+              class="welcome-section hidden"
+              aria-labelledby="welcome-recent-label"
             >
-              <button type="button" class="chip" data-action="analyse">
-                <span class="chip-cmd" lang="en">analyse</span>
-                <span class="chip-desc" data-i18n="welcome.action.analyse">Explain the repo structure</span>
-                <span class="chip-arrow" aria-hidden="true">&rarr;</span>
-              </button>
-              <button type="button" class="chip" data-action="review">
-                <span class="chip-cmd" lang="en">review</span>
-                <span class="chip-desc" data-i18n="welcome.action.review">Start a code review</span>
-                <span class="chip-arrow" aria-hidden="true">&rarr;</span>
-              </button>
-              <button type="button" class="chip" data-action="test">
-                <span class="chip-cmd" lang="en">test</span>
-                <span class="chip-desc" data-i18n="welcome.action.test">Suggest tests</span>
-                <span class="chip-arrow" aria-hidden="true">&rarr;</span>
-              </button>
-              <button type="button" class="chip" data-action="doc">
-                <span class="chip-cmd" lang="en">doc</span>
-                <span class="chip-desc" data-i18n="welcome.action.doc">Summarise the docs</span>
-                <span class="chip-arrow" aria-hidden="true">&rarr;</span>
-              </button>
-            </div>
-          </section>
+              <h2 id="welcome-recent-label" class="welcome-section-label">
+                <span class="eyebrow-prefix" aria-hidden="true">//</span><span class="eyebrow-label" data-i18n="welcome.recent.label">recently opened</span>
+              </h2>
+              <div id="welcome-recent-list" class="chip-list" role="list"></div>
+            </section>
+
+            <section
+              id="welcome-quick-actions"
+              class="welcome-section"
+              aria-labelledby="welcome-actions-label"
+            >
+              <h2 id="welcome-actions-label" class="welcome-section-label">
+                <span class="eyebrow-prefix" aria-hidden="true">//</span><span class="eyebrow-label" data-i18n="welcome.quickstart.label">quick start</span>
+              </h2>
+              <div
+                id="welcome-actions-list"
+                class="chip-list"
+                role="group"
+                aria-label="Quick start actions"
+                data-i18n-attr="aria-label:welcome.quickstart.group"
+              >
+                <button type="button" class="chip" data-action="analyse">
+                  <span class="chip-cmd" lang="en">analyse</span>
+                  <span class="chip-desc" data-i18n="welcome.action.analyse">Explain the repo structure</span>
+                  <span class="chip-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+                <button type="button" class="chip" data-action="review">
+                  <span class="chip-cmd" lang="en">review</span>
+                  <span class="chip-desc" data-i18n="welcome.action.review">Start a code review</span>
+                  <span class="chip-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+                <button type="button" class="chip" data-action="test">
+                  <span class="chip-cmd" lang="en">test</span>
+                  <span class="chip-desc" data-i18n="welcome.action.test">Suggest tests</span>
+                  <span class="chip-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+                <button type="button" class="chip" data-action="doc">
+                  <span class="chip-cmd" lang="en">doc</span>
+                  <span class="chip-desc" data-i18n="welcome.action.doc">Summarise the docs</span>
+                  <span class="chip-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+              </div>
+            </section>
+          </div>
         </div>
         <!-- The welcome of a new workspace (#1585), filled by WorkspaceWelcome.js. -->
         <div id="workspace-welcome" class="hidden" role="region" aria-labelledby="workspace-welcome-title"></div>

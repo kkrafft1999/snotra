@@ -37,6 +37,7 @@ import { initTreeFilter } from './TreeFilter.js';
 import { initTreeActionsMenu } from './TreeActionsMenu.js';
 import { initWorkspaceList } from './WorkspaceList.js';
 import { initWorkspaceHeader } from './WorkspaceHeader.js';
+import { FOLDER_START, initFolderStart } from './FolderStart.js';
 import { pickFolderReadme } from '../utils/startupLayout.js';
 import contracts from '../generated/contracts.js';
 
@@ -62,6 +63,8 @@ export function initFileTree(deps) {
     revealContentPane,
     revealSidebar,
     revealChatPanel,
+    // Opens a chat that begins with a request of the app's own (#1692).
+    startChatWith,
     // Both only for tests; the app runs with the defaults of the host.
     fileViews,
     confirmLeave,
@@ -128,6 +131,10 @@ export function initFileTree(deps) {
   const welcomeRecentList = document.getElementById('welcome-recent-list');
   const welcomeActionsList = document.getElementById('welcome-actions-list');
   const chatInput = document.getElementById('chat-input');
+  const folderStart = initFolderStart({
+    startChat: startChatWith,
+    openReadme: (path) => openWorkspaceFile(path),
+  });
 
 
   // Meldungen des Dateisystem-Watchers laufen nacheinander ab (Issue #158).
@@ -146,6 +153,9 @@ export function initFileTree(deps) {
   // queue, and with it the new folder — and what it brings is not drawn
   // (`listFolder`, `loadTreeLevel`, `folderListingChanged`, `restoreTreeView`).
   let treeGeneration = 0;
+  // The generation whose top level has been drawn: before that, an empty tree
+  // says nothing about the folder (#1692).
+  let drawnGeneration = -1;
   let leaveGeneration = () => {};
   let generationLeft = new Promise((resolve) => { leaveGeneration = resolve; });
 
@@ -163,7 +173,11 @@ export function initFileTree(deps) {
   function enqueueTreeWork(work, failure) {
     treeSyncChain = treeSyncChain
       .then(work)
-      .catch((err) => console.warn(`${failure}:`, err?.message ?? err));
+      .catch((err) => console.warn(`${failure}:`, err?.message ?? err))
+      .then((result) => {
+        syncFolderStart();
+        return result;
+      });
     return treeSyncChain;
   }
 
@@ -384,6 +398,7 @@ export function initFileTree(deps) {
     // left (#633).
     clearSelection();
     contentPane.clear();
+    syncFolderStart();
     // And so does the way back through its files (#822).
     contentPane.resetHistory();
     // The strip and the open kit above the tree, too (#1690).
@@ -404,6 +419,7 @@ export function initFileTree(deps) {
       drawnShowHidden = appStore.showHiddenFiles === true;
       expandedHiddenFolders = [];
       await withTreeLoadingState(loadTreeLevel(treeContainer, folderPath, 0), ticket);
+      if (!overtaken()) drawnGeneration = ticket;
     }, 'Folder could not be drawn');
     if (overtaken()) return true;
     // Announced in switch order: a newer activation still running is waited
@@ -1317,6 +1333,48 @@ export function initFileTree(deps) {
     return { ok: true };
   }
 
+  const topLevelRows = () => [...treeContainer.querySelectorAll(':scope > .tree-item')];
+
+  function folderReadmePath() {
+    return pickFolderReadme(topLevelRows()
+      .filter((row) => row.dataset.isDirectory !== 'true')
+      .map((row) => row.dataset.path));
+  }
+
+  // The folder the start screen last found without a README, by generation.
+  let withoutReadme = null;
+
+  /**
+   * The start screen follows the tree (#1692): after every rebuild it says
+   * whether the open folder has a README, none, or nothing at all. Hidden
+   * entries do not count — a folder with only a `.git` in it is empty to the
+   * user. A README that turns up while the start screen is on show, written by
+   * the chat its button started, takes the pane.
+   */
+  function syncFolderStart() {
+    const root = appStore.rootPath || null;
+    // Not drawn yet, or not readable: nothing can be said about it.
+    if (!root || drawnGeneration !== treeGeneration || treeContainer.querySelector(':scope > .tree-unreadable')) {
+      folderStart.show({ root, state: null });
+      return;
+    }
+    const readmePath = folderReadmePath();
+    if (readmePath) {
+      folderStart.show({ root, state: FOLDER_START.HAS_README, readmePath });
+      const turnedUp = withoutReadme === treeGeneration;
+      withoutReadme = null;
+      if (turnedUp && contentPane.showsWelcome()) {
+        readableFolderReadme()
+          .then((readme) => (contentPane.showsWelcome() ? showFolderReadme(readme) : false))
+          .catch((err) => console.warn('[tree] the new README could not be shown:', err?.message ?? err));
+      }
+      return;
+    }
+    withoutReadme = treeGeneration;
+    const visible = topLevelRows().some((row) => !isHiddenTreePath(row.dataset.path, root));
+    folderStart.show({ root, state: visible ? FOLDER_START.NO_README : FOLDER_START.EMPTY });
+  }
+
   /**
    * The open folder's README.md, when it can be shown (#351): a file of the
    * top level as the tree drew it, read once to make sure. Null when there is
@@ -1326,10 +1384,7 @@ export function initFileTree(deps) {
   async function readableFolderReadme() {
     if (!appStore.rootPath) return null;
     const generation = treeGeneration;
-    const files = [...treeContainer.querySelectorAll(':scope > .tree-item')]
-      .filter((row) => row.dataset.isDirectory !== 'true')
-      .map((row) => row.dataset.path);
-    const readmePath = pickFolderReadme(files);
+    const readmePath = folderReadmePath();
     if (!readmePath) return null;
     const probe = await api.readFile(readmePath);
     if (generation !== treeGeneration || !probe || probe.error) return null;

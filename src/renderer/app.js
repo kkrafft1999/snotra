@@ -870,6 +870,23 @@ const fileTree = initFileTree({
       .catch((err) => console.warn('[arriving] could not be put to you:', err?.message ?? err));
   },
   sendChatMessage: () => chatStream.sendChatMessage(),
+  // *Create README* on the start screen (#1692): a chat of its own, unless the
+  // one on screen has not begun. Without a provider the request waits in the
+  // input, like a quick start.
+  startChatWith: async (prompt) => {
+    revealChatPanel();
+    if (appStore.chatMessages.some((message) => message.role === 'user')) {
+      await chatHistory.startNewChatWithHistory();
+    }
+    if (modelPicker.activeProviderConfigured()) {
+      chatStream.sendChatMessage({ text: prompt })
+        .catch((err) => console.warn('[start screen] the request could not be sent:', err?.message ?? err));
+    } else {
+      chatInput.value = prompt;
+      syncChatInputHeight();
+    }
+    chatInput.focus();
+  },
   holdChatSwitch: () => chatStream.runs.holdSwitch(),
   activeProviderConfigured: () => modelPicker.activeProviderConfigured(),
   // @-Referenz aus dem Baum in die Chat-Eingabe (Issue #56); die Einfüge-Logik

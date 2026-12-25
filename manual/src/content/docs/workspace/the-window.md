@@ -36,11 +36,20 @@ To change a column's width, drag the line between two columns. With the keyboard
 ## What the middle column shows when you open a folder
 
 - **The folder has a `README.md`:** the middle column opens and shows it, rendered — what the project is, before you ask. That happens every time you open or switch to a folder.
-- **It has none:** the middle column stays closed, and the chat gets the room.
+- **It has none:** the middle column stays closed, and the chat gets the room. [since 1.43] If you have switched the column on, it offers to [create a README](#create-a-readme).
 - **You land in a chat you left:** after a restart Snotra brings back the folder's most recent chat, and the middle column stays closed so that the conversation has the room.
 - **You used the switch:** once you have shown or hidden the middle column with its switch, that choice wins, also at the next start.
 
 The README is shown, not selected; the tree stays as it was. Without any folder open, the middle column holds the welcome page.
+
+## Create a README
+
+[since 1.43] A README says what a folder is about — for you, for others and for Snotra. When the open folder has none, the middle column has the button *Create README*. It opens a chat:
+
+- **There are files in the folder:** Snotra looks through the folder structure and the most important files, and writes down what the workspace is about. If that does not become clear, it asks you.
+- **The folder is empty:** Snotra first asks you what it is going to be about, and writes the README from your answer.
+
+Whether Snotra asks before it writes the file depends on the [mode](../../safety/choose-a-mode/). Once the README is there, the middle column shows it. If you have closed a README, *Open README* brings it back.
 
 ## What happens
 

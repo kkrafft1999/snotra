@@ -36,11 +36,20 @@ Die Breite einer Spalte änderst du, indem du die Linie zwischen zwei Spalten zi
 ## Was die mittlere Spalte zeigt, wenn du einen Ordner öffnest
 
 - **Der Ordner hat eine `README.md`:** Die mittlere Spalte geht auf und zeigt sie, formatiert — worum es im Projekt geht, bevor du fragst. Das passiert jedes Mal, wenn du einen Ordner öffnest oder zu ihm wechselst.
-- **Er hat keine:** Die mittlere Spalte bleibt zu, und der Chat bekommt den Platz.
+- **Er hat keine:** Die mittlere Spalte bleibt zu, und der Chat bekommt den Platz. [seit 1.43] Hast du die Spalte eingeschaltet, bietet sie dir an, [eine README zu erstellen](#eine-readme-erstellen).
 - **Du landest in einem Chat, den du verlassen hast:** Nach einem Neustart holt Snotra den jüngsten Chat des Ordners zurück, und die mittlere Spalte bleibt zu, damit das Gespräch den Platz hat.
 - **Du hast den Schalter benutzt:** Sobald du die mittlere Spalte mit ihrem Schalter ein- oder ausgeblendet hast, gilt diese Wahl, auch beim nächsten Start.
 
 Die README wird angezeigt, nicht ausgewählt; der Baum bleibt, wie er war. Ist gar kein Ordner geöffnet, steht in der mittleren Spalte die Willkommensseite.
+
+## Eine README erstellen
+
+[seit 1.43] Eine README sagt, worum es in einem Ordner geht — für dich, für andere und für Snotra. Hat der geöffnete Ordner keine, steht in der mittleren Spalte der Knopf *README erstellen*. Er öffnet einen Chat:
+
+- **Im Ordner liegen Dateien:** Snotra sieht sich die Ordnerstruktur und die wichtigsten Dateien an und hält fest, worum es in dem Arbeitsraum geht. Wird das nicht klar, fragt es dich.
+- **Der Ordner ist leer:** Snotra fragt dich zuerst, worum es hier gehen soll, und schreibt die README aus deiner Antwort.
+
+Ob Snotra vor dem Schreiben der Datei fragt, hängt vom [Modus](../../safety/choose-a-mode/) ab. Sobald die README da ist, zeigt die mittlere Spalte sie. Hast du eine README geschlossen, holt *README öffnen* sie zurück.
 
 ## Was dann passiert
 

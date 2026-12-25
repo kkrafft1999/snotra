@@ -878,6 +878,7 @@ export function createFileViewHost({
     /** Back to the welcome screen without asking — for a caller that already settled. */
     clear: showWelcome,
     showArrival,
+    showsWelcome: () => !welcomeEl.classList.contains('hidden'),
     showsArrival: () => arrivalEl?.classList.contains('hidden') === false,
     /** Changes with everything the pane is asked to show. */
     ticket: () => generation,
