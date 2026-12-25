@@ -295,9 +295,10 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
         location: there.map((/** @type {any} */ file) => locationOf(file.file)).join(', ') || locationOf(own),
       };
     }
-    if (kind === KNOWLEDGE_REF_KINDS.FOLDERS || kind === KNOWLEDGE_REF_KINDS.COMMANDS) {
+    // Every list that is left is one of *Tools & data*.
+    if (isKnowledgeList(kind)) {
       // Nothing on disk: the path only tells one list from another.
-      if (!workspaceRoot || !KNOWLEDGE_LISTS[kind].includes(String(source))) return null;
+      if (!workspaceRoot || !KNOWLEDGE_LISTS[String(kind)].includes(String(source))) return null;
       return { file: path.join(workspaceRoot, '.agents', `.list-${kind}-${source}`), root: null, shown: '', location: '' };
     }
     if (kind === KNOWLEDGE_REF_KINDS.AGENTS) {

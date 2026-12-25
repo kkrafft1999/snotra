@@ -111,6 +111,7 @@ export function initFileTree(deps) {
     getWorkspaceRoot: () => appStore.rootPath,
     openSettings,
     dialogs,
+    openChat: openChat ? (chatId) => openChat(chatId) : null,
     onShown: onPreviewShown,
     onKnowledgeSaved,
     // The entries behind ‹ and › (#822), as a native menu.

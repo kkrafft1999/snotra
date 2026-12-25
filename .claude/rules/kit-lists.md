@@ -11,8 +11,9 @@ to one, follows it; a departure is a design decision the user takes (see
 
 1. **Few lines per kind.** The sidebar never lists the things themselves. A
    kind unfolds into a handful of lines, divided the way the user thinks of it:
-   this workspace / global (rules, skills, instructions, memory), by access
-   (*Read and write* / *Read only*) or by type (programs, hosts, variables).
+   this workspace / global (rules, skills, instructions, memory), this
+   workspace / others (chats), by access (*Read and write* / *Read only*, the
+   MCP servers) or by type (programs, hosts, variables, search / read pages).
    A line has its name, a count, and a mark where something is different here.
 2. **A line opens a list in the preview:** title, one sentence that says what
    holds, *Settings*.
@@ -49,6 +50,6 @@ to one, follows it; a departure is a design decision the user takes (see
 
 ## Where it stands
 
-Built: memory, rules, skills, instructions, files, commands. Still rows in the
-sidebar: web, MCP servers, images, earlier chats — bring one of these over when
-it is worked on. The complete view (the *Kit* dialog) still lists every item.
+Every kind of the sidebar follows it. Memory keeps a row with a menu for each
+of its two lines, and the settings at the bottom stay rows. The complete view
+(the *Kit* dialog) still lists every item.

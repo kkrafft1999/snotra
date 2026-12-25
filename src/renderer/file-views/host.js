@@ -86,6 +86,7 @@ export function createFileViewHost({
   openSettings = () => {},
   // Dialogs of the app a list adds things with (#1691), by name.
   dialogs = {},
+  openChat = null,
   // Hears which file the pane shows — the item, or null (#1691) — and that the
   // user's text for a knowledge file is on disk.
   onShown = () => {},
@@ -535,6 +536,7 @@ export function createFileViewHost({
         : Promise.resolve({ ok: false, reason: 'stale' })),
       openSettings,
       dialogs,
+      openChat,
       // A list's way to one of its files, and word that knowledge changed (#1691).
       openKnowledge: (ref) => (current === shown ? openKnowledge(ref) : Promise.resolve({ ok: false, reason: 'stale' })),
       changed: () => onKnowledgeSaved(item),
