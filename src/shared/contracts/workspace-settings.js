@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * Four settings per workspace (#1582, concept decision 6): the knowledge
- * switches, the Python interpreter and the default model, each a value of
- * its own on top of the base kit. The fourth, reading other workspaces'
- * chats, is a tool and goes through the tool scopes of #1581.
+ * The settings per workspace (#1582, concept decision 6): the knowledge
+ * switches, the Python interpreter, the default model and the search provider
+ * (#1691), each a value of its own on top of the base kit. Reading other
+ * workspaces' chats is a tool and goes through the tool scopes of #1581.
  *
  * Stored inside the workspace's entry of `workspaceScopes` as `settings`,
  * next to its tool, MCP server and skill lists — one entry per root, one cap,
@@ -18,6 +18,7 @@
  */
 
 const { isRecord } = require('../runtime/is-record');
+const { isWebSearchProvider } = require('./web-search');
 
 /** The knowledge switches a workspace can set for itself: the folder's level only. */
 const WORKSPACE_KNOWLEDGE_KEYS = Object.freeze({
@@ -31,6 +32,7 @@ const WORKSPACE_SETTING_KEYS = Object.freeze({
   ...WORKSPACE_KNOWLEDGE_KEYS,
   PYTHON_INTERPRETER: 'pythonInterpreterPath',
   DEFAULT_MODEL: 'defaultPresetId',
+  WEB_SEARCH_PROVIDER: 'webSearchProvider',
 });
 
 const KNOWLEDGE_KEY_LIST = Object.values(WORKSPACE_KNOWLEDGE_KEYS);
@@ -56,6 +58,7 @@ const INTERPRETER_PATH_PROBLEMS = Object.freeze({
  *   projectInstructionsEnabled?: boolean,
  *   pythonInterpreterPath?: string,
  *   defaultPresetId?: string,
+ *   webSearchProvider?: string,
  * }} WorkspaceSettings
  */
 
@@ -147,6 +150,7 @@ function normalizeWorkspaceSettings(raw) {
   if (interpreter && interpreterPathProblem(interpreter) === null) out.pythonInterpreterPath = interpreter;
   const presetId = cleanPresetId(raw.defaultPresetId);
   if (presetId) out.defaultPresetId = presetId;
+  if (isWebSearchProvider(raw.webSearchProvider)) out.webSearchProvider = raw.webSearchProvider;
   return Object.keys(out).length > 0 ? out : null;
 }
 
@@ -240,6 +244,9 @@ function normalizeWorkspaceSettingRequest(raw) {
     return problem ? { root, key, value, problem } : { root, key, value };
   }
   if (!raw.value.trim()) return { root, key, value: null };
+  if (key === WORKSPACE_SETTING_KEYS.WEB_SEARCH_PROVIDER) {
+    return isWebSearchProvider(raw.value) ? { root, key, value: raw.value } : null;
+  }
   const presetId = cleanPresetId(raw.value);
   return presetId ? { root, key, value: presetId } : null;
 }

@@ -47,14 +47,16 @@ Snotra installiert nie selbst Pakete; der Interpreter, den du wählst, entscheid
 | Extra | eine Kurzantwort neben den Treffern | — |
 | Deine Suchanfragen | verarbeitet Tavily | Perplexity darf sie aufbewahren und zur Verbesserung seiner Produkte nutzen |
 
-1. Wähl unter *Einstellungen › Einrichtung › Websuche* bei *Suchdienst* den Dienst aus.
+1. Wähl unter *Einstellungen › Einrichtung › Websuche* bei *Standard-Suchanbieter* den Dienst aus.
 2. Trag seinen Schlüssel ins Feld darunter ein — es trägt den Namen des Dienstes, *Tavily-API-Schlüssel* oder *Perplexity-API-Schlüssel* — und klick auf *Schlüssel speichern*.
 
 ![Die Websuche-Karte mit Perplexity gewählt und noch ohne eigenen Schlüssel; die Zeile darunter sagt, dass ein Tavily-Schlüssel hinterlegt ist](screenshots/web-search.webp)
 
 Jeder Dienst behält seinen eigenen Schlüssel: Beim Hin- und Herwechseln geht keiner verloren, und die Zeile unter den Knöpfen sagt, wenn der andere Dienst noch einen hat. `web_search` fragt immer den gewählten Dienst; ohne Schlüssel für ihn wird das Tool nicht angeboten.
 
-Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* vor jeder Suche. Mit Perplexity lass persönliche Daten aus dem heraus, wonach das Modell suchen soll. *Einstellungen › Alle Arbeitsräume › Autonomie* nennt den Dienst unter *Was verlässt deinen Computer?* Um eine ganze Seite zu lesen, nimmt das Modell `fetch_url`, das keinen Schlüssel braucht.
+[seit 1.43] Was du hier wählst, ist der Standard für alle Arbeitsräume. Ein Arbeitsraum kann den anderen Dienst fragen: Öffne seine Ausstattung, klick auf *Web* und wähl ihn unter *Suchanbieter*. Siehe [Web, MCP-Server, Bilder und Chats in der Vorschau](../../workspace/workspace-page/#web-mcp-server-bilder-und-chats-in-der-vorschau).
+
+Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* vor jeder Suche. Mit Perplexity lass persönliche Daten aus dem heraus, wonach das Modell suchen soll. *Einstellungen › Alle Arbeitsräume › Autonomie* nennt den Dienst unter *Was verlässt deinen Computer?*, dazu die, die einzelne Arbeitsräume gewählt haben. Um eine ganze Seite zu lesen, nimmt das Modell `fetch_url`, das keinen Schlüssel braucht.
 
 ## Bilderzeugung
 
@@ -64,7 +66,7 @@ Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* 
 
 - ***Kein Python 3 gefunden.*** Installier Python 3 oder trag den Pfad deines Interpreters ein. Die Zeile unter dem Feld sagt, wo Snotra gesucht hat.
 - ***Snotra konnte nicht nach Python suchen.*** Die Suche selbst ist fehlgeschlagen — ob Python installiert ist, sagt das nicht. Schließ die Einstellungen und öffne sie erneut; Snotra sucht dann neu.
-- **Das Modell sucht nicht im Web.** Ohne Schlüssel für den gewählten Dienst wird `web_search` dem Modell gar nicht angeboten. Ein Schlüssel für den anderen Dienst zählt nicht — wähl diesen Dienst oder trag einen Schlüssel für den gewählten ein.
+- **Das Modell sucht nicht im Web.** Ohne Schlüssel für den gewählten Dienst wird `web_search` dem Modell gar nicht angeboten. Ein Schlüssel für den anderen Dienst zählt nicht — wähl diesen Dienst oder trag einen Schlüssel für den gewählten ein. In einem Arbeitsraum mit eigener Wahl zählt diese: Sieh unter *Web* in seiner Ausstattung nach.
 - **Das Modell meldet, der Perplexity-Schlüssel sei abgelehnt worden.** Prüf den Schlüssel unter *Einstellungen › Einrichtung › Websuche*. Ein neues Perplexity-Konto braucht außerdem Guthaben, bevor sein Schlüssel funktioniert.
 - **Das Modell meldet, Perplexity bremse die Suchen.** Zu viele Suchen in kurzer Zeit oder kein Guthaben mehr auf dem Konto; versuch es etwas später noch einmal oder lade das Konto auf.
 - **Ein Tool wird nie benutzt.** Klick auf die Skills-Pille in der Chat-Leiste: Ein fehlendes Tool steht dort oben, mit dem Grund und einem Knopf zur Einstellung. Unter *Einstellungen › Alle Arbeitsräume › Autonomie* steht seine Zeile auf *Aus* oder nennt das Tool als ausgeschaltet.

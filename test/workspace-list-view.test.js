@@ -85,6 +85,7 @@ test('what a workspace has of its own, in words', async (t) => {
   assert.deepEqual(words({ kind: 'agents' }), ['AGENTS.md', 'Instructions']);
   assert.deepEqual(words({ kind: 'memory', count: 2 }), ['2 workspaceList.own.facts', 'Memory']);
   assert.deepEqual(words({ kind: 'python', value: './.venv/bin/python' }), ['./.venv/bin/python', 'Python interpreter']);
+  assert.deepEqual(words({ kind: 'web', value: 'perplexity' }), ['Perplexity', 'Search provider']);
   assert.deepEqual(words({ kind: 'search', name: 'web_search' }), ['web_search', 'Tool'], 'a kind without a word of its own is a tool');
 });
 
@@ -103,6 +104,7 @@ test('the kit counts what a workspace has of its own, kind by kind', async (t) =
   assert.equal(says([{ kind: 'host', name: 'h' }, { kind: 'program', name: 'git' }, { kind: 'python', value: './.venv' }], 'shell'), `${n('program', 1)}, ${n('host', 1)}, its own Python interpreter`);
   assert.equal(says([{ kind: 'web', name: 'web_search', off: true }], 'web'), 'Search the web off here');
   assert.equal(says([{ kind: 'web', name: 'web_search', off: true }, { kind: 'web', name: 'fetch_url', off: true }], 'web'), 'Off here');
+  assert.equal(says([{ kind: 'web', value: 'perplexity' }], 'web'), 'Search with Perplexity');
   assert.equal(says([{ kind: 'chats', name: 'read_chats' }], 'chats'), 'Read chats of other workspaces');
   assert.equal(says([{ kind: 'mode', value: 'auto' }, { kind: 'sandbox', off: true }], 'settings'), 'Mode: Auto, Sandbox off here');
 });

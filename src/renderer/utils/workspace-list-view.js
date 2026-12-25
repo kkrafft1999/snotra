@@ -6,7 +6,7 @@ import { getLocale, t, tMessage } from '../i18n.js';
 import { kindName, toolName } from './workspace-kind-words.js';
 import contracts from '../generated/contracts.js';
 
-const { TOOL_PERMISSION_MODE_LABEL_KEYS, WORKSPACE_KINDS, WORKSPACE_ROOM_STATES, isNamedTool, namedToolsOf, workspaceKindOf } = contracts;
+const { TOOL_PERMISSION_MODE_LABEL_KEYS, WEB_SEARCH_PROVIDER_NAMES, WORKSPACE_KINDS, WORKSPACE_ROOM_STATES, isNamedTool, namedToolsOf, workspaceKindOf } = contracts;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Months with a heading of their own; what is older stands together. */
@@ -157,6 +157,9 @@ export function ownItemWords(item, plural) {
   else if (item.kind === 'python' && item.value) {
     name = item.value;
     what = t('workspaceList.own.interpreter');
+  } else if (item.kind === 'web' && item.value) {
+    name = WEB_SEARCH_PROVIDER_NAMES[item.value];
+    what = t('fileView.web.provider');
   }
   // A switch without a name of its own — rules, memory, the sandbox — is named by its kind.
   if (!name) return { kind: item.kind, name: kindLabel, what: t('workspaceList.own.offHere'), off };
@@ -204,6 +207,9 @@ function kitWords(id, items, plural) {
   }
   for (const kind of ALLOWED) count(kind, on.filter((item) => item.kind === kind).length);
   if (on.some((item) => item.kind === 'python' && item.value)) words.push(t('workspaceList.kit.interpreter'));
+  for (const item of on.filter((entry) => entry.kind === 'web' && entry.value)) {
+    words.push(t('workspacePage.webSearch.phrase', { provider: WEB_SEARCH_PROVIDER_NAMES[item.value] }));
+  }
   for (const item of on.filter((entry) => isTool(entry) && isNamedTool(entry.name))) words.push(toolName(item.name));
   count('tools', on.filter((item) => isTool(item) && !isNamedTool(item.name)).length);
   for (const item of offTools.filter((entry) => isNamedTool(entry.name))) words.push(t('workspaceList.kit.toolOff', { name: toolName(item.name) }));

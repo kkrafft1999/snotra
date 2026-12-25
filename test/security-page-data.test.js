@@ -144,3 +144,16 @@ test('without a tokenizer the estimate falls back to the default profile, and a 
   const [tool] = await data.describeTools();
   assert.equal(tool.contextTokens, estimateToolDefinitionTokens(schema));
 });
+
+test('where a search can go names the providers single workspaces chose as well (#1691)', async () => {
+  const scopes = { '/a': { settings: { webSearchProvider: 'perplexity' } }, '/b': { settings: { webSearchProvider: 'tavily' } } };
+  const named = async (workspaceScopes) => {
+    const { data } = makeData({
+      uiPrefsStore: { readUIPrefs: async () => ({ appLocale: 'en', workspaceScopes }) },
+      toolRegistry: { listRiskCatalog: () => [{ name: 'web_search', riskClasses: ['external'], externalService: 'web-search', serviceName: 'Tavily' }] },
+    });
+    return (await data.describeTools()).find((tool) => tool.name === 'web_search').serviceName;
+  };
+  assert.equal(await named(undefined), 'Tavily');
+  assert.equal(await named(scopes), 'Tavily / Perplexity');
+});

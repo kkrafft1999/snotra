@@ -203,7 +203,7 @@ function createCore({
   const { getAppLocale, getShowHiddenFiles } = rememberedUiPrefs;
 
   // Websuche (#63, #1470): the chosen provider's adapter behind one port.
-  const webSearchSettings = createWebSearchSettings({ webSearchStore, fetchImpl });
+  const webSearchSettings = createWebSearchSettings({ webSearchStore, fetchImpl, onChanged: () => notifyToolPermissionsChanged() });
   const { webSearch } = webSearchSettings;
 
   // Tool-Berechtigungen (Issue #66): signierter Policy-Speicher, Karten-Adapter
@@ -764,7 +764,7 @@ function createCore({
     confirmations,
   });
   // Only here / Off here per workspace (#1581), and the MCP servers on a switch.
-  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, workspaceFolderStore, shellSettings, pythonSettings, pythonInterpreter: pythonRunnerService, mcpService, chatEngine, toolRegistry, llmPresets, llmConfigStore, onChanged: notifyToolPermissionsChanged }));
+  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, workspaceFolderStore, shellSettings, pythonSettings, pythonInterpreter: pythonRunnerService, mcpService, chatEngine, toolRegistry, llmPresets, llmConfigStore, webSearchSettings, onChanged: notifyToolPermissionsChanged }));
   const chatHistory = createChatHistoryService({
     chatHistoryStore,
     chatAttachments,

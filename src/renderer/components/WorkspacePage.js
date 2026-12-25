@@ -231,9 +231,9 @@ export function kitLook(said) {
 }
 
 /** What a kind says beside its name in the sidebar: that it is off, or runs unprotected; else nothing. */
-function exceptionOf(said) {
+function exceptionOf(said, kind) {
   if (said?.off) return t(said.own ? 'kitPanel.offHere' : 'kitPanel.off');
-  return said?.sandboxOff ? t('workspaceList.kit.sandboxOff') : '';
+  return said?.sandboxOff ? t('workspaceList.kit.sandboxOff') : kind.exception;
 }
 
 /** The sign that something needs a look, with what it is for the pointer and the ear. */
@@ -1317,6 +1317,11 @@ export function createWorkspacePage({
       grow();
       finder.empty();
       cover();
+      const listed = listedKind(target.kind);
+      if (listed) {
+        openList(listed);
+        return;
+      }
       openKindView(target.kind);
       const node = target.id ? (rowNode(target.id) || menuButton(target.id)) : null;
       if (!node) {
@@ -1333,6 +1338,11 @@ export function createWorkspacePage({
 
     /** Opens the row's kind, scrolls the page to it and gives the keyboard to its menu (#1583). */
     function showRow({ id, kind }) {
+      const listed = listedKind(kind);
+      if (listed) {
+        openList(listed);
+        return;
+      }
       if (openKind !== kind) openKindView(kind);
       const node = rowNode(id);
       // In the sidebar it may stand behind a line (#1691): then the kind it is in.
@@ -1346,6 +1356,16 @@ export function createWorkspacePage({
 
     // ── The kinds (#1681) ───────────────────────────────────────────────
 
+    const listedKind = (id) => (panel && openFile && model.kinds.find((kind) => kind.id === id && kind.opens)) || null;
+
+    /** The sidebar's kind with one list (#1691): shown in the preview, nothing unfolds. */
+    function openList(kind) {
+      openKind = null;
+      render();
+      focusOn(byFocusKey(`kind:${kind.id}`));
+      openFile(kind.opens);
+    }
+
     /** Opens a kind next to the complete view, its rows sorted afresh. */
     function openKindView(id) {
       openKind = id;
@@ -1356,6 +1376,11 @@ export function createWorkspacePage({
     /** From a compartment: the kind opens and the keyboard goes to its heading. */
     function openFromCell(id) {
       closeMenu();
+      const listed = listedKind(id);
+      if (listed) {
+        openList(listed);
+        return;
+      }
       openKindView(id);
       const heading = byFocusKey('kind-heading');
       focusOn(heading, { scroll: false });
@@ -1439,8 +1464,14 @@ export function createWorkspacePage({
       button.dataset.focusKey = `kind:${kind.id}`;
       button.setAttribute('aria-expanded', String(open));
       button.append(symbolAs(kind.symbol, kitLook(said), PANEL_SYMBOL_PX), el('span', 'kit-kind__name', said?.name || kind.name));
-      const exception = exceptionOf(said);
+      const exception = exceptionOf(said, kind);
       if (exception) button.append(' ', el('span', 'kit-kind__state', exception));
+      if (kind.opens) {
+        // One list only: the line opens it itself, with nothing to unfold.
+        button.removeAttribute('aria-expanded');
+        button.dataset.file = knowledgeRefKey(kind.opens);
+        if (button.dataset.file === shownFile()) button.setAttribute('aria-current', 'true');
+      }
       button.addEventListener('click', () => (open ? closeKind() : openFromCell(kind.id)));
       item.append(button);
       if (open) {
@@ -1851,7 +1882,7 @@ export function createWorkspacePage({
       /** The preview shows another file (#1691): only the mark moves. */
       markShown() {
         const shown = shownFile();
-        for (const button of page.querySelectorAll('.ws-row__file')) {
+        for (const button of page.querySelectorAll('[data-file]')) {
           if (button.dataset.file === shown) button.setAttribute('aria-current', 'true');
           else button.removeAttribute('aria-current');
         }

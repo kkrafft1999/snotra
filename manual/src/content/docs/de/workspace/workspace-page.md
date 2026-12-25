@@ -32,7 +32,7 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
 [seit 1.43] Die Ausstattung steht auch über dem Dateibaum, damit du nebenbei etwas ändern kannst. Zugeklappt ist sie eine Zeile: das Wort *Ausstattung* und ein Symbol für jedes Fach, das in diesem Arbeitsraum anders ist, durchgestrichen, wo hier etwas aus ist. Ist nichts anders, steht dort *wie überall*. Halt den Mauszeiger auf ein Symbol, um zu lesen, wofür es steht.
 
 1. Klick auf die Zeile. Die Ausstattung geht auf und hat die ganze Seitenleiste; von den Dateien bleibt nur die Zeile *Dateibaum*. Klick stattdessen auf ein Symbol, um sie an diesem Fach zu öffnen.
-2. Klick auf ein Fach. Es klappt darunter auf; ein weiterer Klick klappt es zu. Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Neben einem Namen steht nur, was eine Ausnahme ist: *Aus*, *Hier aus* oder *Sandbox hier aus*. Jedes Fach sind wenige Zeilen, und jede Zeile öffnet ihre Liste in der Vorschau. Wo etwas deinen Blick braucht, steht ein Warndreieck an der betroffenen Zeile und in der Vorschau am Eintrag selbst, oben in seiner Liste und mit dem Grund. Die Zeilen sind:
+2. Klick auf ein Fach. Es klappt darunter auf; ein weiterer Klick klappt es zu. Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Neben einem Namen steht nur, was eine Ausnahme ist: *Aus*, *Hier aus* oder *Sandbox hier aus*. Jedes Fach sind wenige Zeilen, und jede Zeile öffnet ihre Liste in der Vorschau. *Web* hat nur eine Liste und öffnet sie sofort. Wo etwas deinen Blick braucht, steht ein Warndreieck an der betroffenen Zeile und in der Vorschau am Eintrag selbst, oben in seiner Liste und mit dem Grund. Die Zeilen sind:
 
    | Fach | Zeilen |
    | --- | --- |
@@ -40,7 +40,6 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
    | *Regeln*, *Skills*, *Anweisungen* | dieses Raums, global |
    | *Dateien* | *Freigaben dieses Raums*, *Globale Freigaben* |
    | *Befehle* | dieses Raums, global |
-   | *Web* | *Suchen*, *Seiten lesen* |
    | *MCP-Server* | *Alle Werkzeuge*, *Nur lesen*, *Aus* |
    | *Bilder* | *Erzeugen*, *Ansehen* |
    | *Frühere Chats* | *Aus diesem Raum*, *Aus anderen Räumen* |
@@ -69,7 +68,7 @@ Bei jedem Start ist die Ausstattung zu, und du siehst deine Dateien.
 
 [seit 1.43] Ein Schalter in diesen Listen gilt für diesen Arbeitsraum. Was du einmal für alle Arbeitsräume einrichtest, etwa einen Schlüssel, ein Modell oder einen Server, ist so bezeichnet und führt in die Einstellungen.
 
-- **Web.** *Suchen* hat den Schalter für die Suche und nennt den Suchanbieter. *Seiten lesen* hat den Schalter für das Öffnen von Webseiten.
+- **Web.** Alles steht in einer Liste: der Schalter für die Suche im Web, darunter der *Suchanbieter*, und der Schalter für das Lesen von Webseiten. Wähl *Tavily* oder *Perplexity* für diesen Arbeitsraum; ohne eigene Wahl fragt er den Standard für alle Räume, und wählst du den Standard wieder, folgt er ihm von da an. Die Schlüssel gelten für alle Arbeitsräume und liegen in den Einstellungen, die *Schlüssel verwalten …* öffnet. Ein Anbieter ohne Schlüssel lässt sich nicht wählen.
 - **MCP-Server.** Ein Server steht dort, was Snotra hier mit ihm darf. Der Regler daneben stellt ein, wie weit er reicht: aus, nur seine lesenden Werkzeuge oder wie überall. Hinter *Werkzeuge anzeigen* schaltest du einzelne Werkzeuge aus. Ein Server, den du gerade geändert hast, bleibt in der Liste und sagt, wo er jetzt steht. *Nur hier an* holt einen Server dazu, der überall aus ist. *Server einrichten* führt in die Einstellungen.
 - **Bilder.** *Erzeugen* hat den Schalter für das Erzeugen und nennt das Bildmodell. *Ansehen* hat den Schalter für das Ansehen von Bildern aus dem Ordner.
 - **Frühere Chats.** *Aus diesem Raum* hat den Schalter und zeigt die neuesten Chats; ein Klick öffnet einen. *Aus anderen Räumen* hat den Schalter für deren Chats. Snotra fragt vor jedem Lesen.

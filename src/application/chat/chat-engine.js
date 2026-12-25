@@ -36,7 +36,7 @@ const {
   readOnlyServerIn,
   scopeFor,
 } = require('../../shared/contracts/workspace-scopes');
-const { withWorkspaceKnowledge } = require('../../shared/contracts/workspace-settings');
+const { withWorkspaceKnowledge, workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
 const {
   parseQualifiedMcpToolName,
   LOAD_MCP_TOOLS_TOOL,
@@ -2117,6 +2117,12 @@ function createChatEngine({
         return { off: false, here: false };
       }
 
+      /** The search provider this workspace chose for itself (#1691); none leaves it to the one for every workspace. */
+      const searchProviderHere = () => {
+        const { webSearchProvider } = workspaceSettingsFor(scopedPrefs?.workspaceScopes, workspaceRoot);
+        return webSearchProvider ? { webSearchProvider } : {};
+      };
+
       /**
        * The run's skills and tools, and the prompt parts that name them.
        * Worked out when the run starts and again when a card in it switched
@@ -2177,6 +2183,7 @@ function createChatEngine({
           ...(revealedToolNames.size > 0 ? { revealedNames: [...revealedToolNames] } : {}),
           // `view_image` only for a model that takes images (#1478).
           imagesAccepted: modelTakesImages,
+          ...searchProviderHere(),
           // The models a task may name (#1477) — only where the user allowed it.
           ...(delegateModels.length > 0 ? { delegateModels: delegateModels.map((entry) => entry.model) } : {}),
         };
@@ -4411,6 +4418,7 @@ function createChatEngine({
             runsLocally,
             // The formats `view_image` may hand this model (#1478).
             imageMediaTypes: modelImageTypes,
+            ...searchProviderHere(),
           });
           // A command may change a knowledge file of the folder (#1319): what
           // they held before it, to compare once it has run.

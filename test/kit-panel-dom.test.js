@@ -285,3 +285,30 @@ test('a warning stands only at the line whose list holds the reason, not at its 
   assert.match(sign(s.$('#kit-panel [data-row="skills:user"]')), /zebra/);
   assert.equal(s.document.querySelectorAll('#kit-panel .kit-kind__alert').length, 1, 'neither at the kind nor at the line that is fine');
 });
+
+test('the web is one line that opens its one list, with nothing to unfold', async (t) => {
+  const opened = [];
+  const base = sources();
+  const tool = (name, scope) => ({ name, group: 'web', on: scope === 'everywhere', reason: scope === 'everywhere' ? null : 'switchedOff', setup: null, scope });
+  const s = await mount(t, {
+    patch: { offEverywhere: [], config: { ...base.config, tools: [tool('web_search', 'offHere'), tool('fetch_url', 'everywhere')] } },
+    openFile: (file) => opened.push(file),
+    shownFile: () => (opened.length ? 'web:workspace:' : ''),
+  });
+  await s.click(s.byId('btn-kit-toggle'));
+  const web = () => s.kind('web').querySelector('.kit-kind__open');
+  await s.click(s.kind('chats').querySelector('.kit-kind__open'));
+  assert.equal(web().hasAttribute('aria-expanded'), false);
+  assert.equal(text(s.kind('web').querySelector('.kit-kind__state')), 'Search off here', 'one of the two is named');
+  await s.click(web());
+  assert.deepEqual(opened, [{ kind: 'web', source: 'workspace', name: '' }]);
+  assert.equal(s.kind('web').querySelector('.kit-kind__rows'), null);
+  assert.equal(s.kind('chats').querySelector('.kit-kind__rows'), null, 'one at a time');
+  assert.equal(s.active(web()), true);
+  s.kitPanel.markShown();
+  assert.equal(web().getAttribute('aria-current'), 'true');
+  // From the field and from the strip it is the same list.
+  s.kitPanel.open({ kind: 'web' });
+  await s.settle();
+  assert.equal(opened.length, 2);
+});

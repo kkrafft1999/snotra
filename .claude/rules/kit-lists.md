@@ -13,7 +13,9 @@ to one, follows it; a departure is a design decision the user takes (see
    kind unfolds into a handful of lines, divided the way the user thinks of it:
    this workspace / global (rules, skills, instructions, memory, files, commands),
    this workspace / others (chats), by access (the MCP servers) or by type
-   (search / read pages). The two levels are named alike in every kind:
+   (create / look at images). A kind with one list only has no lines: the kind
+   itself opens it. *Web* is one — searching, its provider and reading pages
+   belong together (the user, 2026-12-25). The two levels are named alike in every kind:
    *Commands of this workspace*, *Global commands*. Two things on both levels —
    Python and the shell — are no lines of their own; they share the level's
    list, on top and a row each (the user, 2026-12-25).

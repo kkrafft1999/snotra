@@ -27,6 +27,7 @@ const {
   WORKSPACE_KIND_COLUMNS,
   WORKSPACE_SCOPE_CHOICES,
   WORKSPACE_SCOPE_KINDS,
+  WEB_SEARCH_PROVIDER_NAMES,
   WORKSPACE_SETTING_KEYS,
   furnishingKindOfTool,
   programName,
@@ -418,7 +419,7 @@ function reachLine(kind, source, { symbol, name, count = null, members = [], ale
 }
 
 /**
- * The lines of the web, the images or the chats: one for each tool of the
+ * The lines of the images or the chats: one for each tool of the
  * kind, and none where the tool is not there.
  */
 function toolLines(config, kind, ref) {
@@ -607,15 +608,82 @@ function setUp(place, name) {
   return { action: ADD_ACTIONS.SET_UP, label: t('workspacePage.tools.setUp'), link: linkTo(place, name) };
 }
 
-/** *Web* and *Images*: a few tools and where they are set up. */
-function describeToolKind(kind, place, ref) {
-  return ({ config }) => ({
+/** *Images*: a few tools and where they are set up. */
+function describeImages({ config }) {
+  return {
     sections: [{
-      id: kind, fixed: true, rows: toolRows(config, kind), add: config ? setUp(place, kindName(kind)) : null,
-      panelRows: toolLines(config, kind, ref),
+      id: 'image', fixed: true, rows: toolRows(config, 'image'), add: config ? setUp(PLACES.images, kindName('image')) : null,
+      panelRows: toolLines(config, 'image', KNOWLEDGE_REF_KINDS.IMAGES),
     }],
     failed: !config,
-  });
+  };
+}
+
+/**
+ * Which provider the web search asks in this workspace (#1691): the providers
+ * that have a key, and *As everywhere* once it has one of its own.
+ */
+export function searchProviderMenuOf(view) {
+  if (!view) return null;
+  const key = WORKSPACE_SETTING_KEYS.WEB_SEARCH_PROVIDER;
+  const items = Object.entries(WEB_SEARCH_PROVIDER_NAMES)
+    .filter(([id]) => view.keys?.[id] === true || id === view.workspace)
+    .map(([id, name]) => ({
+      choice: `provider:${id}`, key, value: id, label: name, labelLang: APP_LOCALES.EN, description: '', checked: id === view.workspace,
+    }));
+  if (view.workspace) {
+    items.push({
+      choice: WORKSPACE_SCOPE_CHOICES.INHERIT,
+      key,
+      value: null,
+      label: t('workspacePage.menu.inherit'),
+      description: t('workspacePage.webSearch.inherit', { provider: WEB_SEARCH_PROVIDER_NAMES[view.base] }),
+    });
+  }
+  return items.length ? { kind: SETTING_MENU_KIND, items } : null;
+}
+
+function searchProviderRow(view) {
+  if (!view) return null;
+  const provider = WEB_SEARCH_PROVIDER_NAMES[view.effective];
+  return {
+    ...row({
+      id: 'web-provider',
+      symbol: 'web',
+      name: t('fileView.web.provider'),
+      description: t(view.workspace ? 'workspacePage.webSearch.here' : 'workspacePage.webSearch.everywhere'),
+      scope: ownScope(Boolean(view.workspace)),
+      status: state('value', provider),
+      place: PLACES.webSearch,
+      menu: searchProviderMenuOf(view),
+    }),
+    // Says how the tool above it works, not that there is something: it counts for nothing by itself.
+    choiceOnly: true,
+    phrase: t('workspacePage.webSearch.phrase', { provider }),
+  };
+}
+
+/**
+ * *Web*: searching, with the provider asked here, and reading pages. In the
+ * sidebar it is one line that opens its one list; what is left out of it is
+ * named there.
+ */
+function describeWeb({ config }) {
+  const provider = searchProviderRow(settingsOf(config)?.webSearch);
+  const tools = toolsOf(config, 'web');
+  // With both off the kind itself says so; one of the two is named.
+  const offHere = tools.filter((tool) => chipOf(tool.scope) === 'offHere');
+  const [part] = offHere.length < tools.length
+    ? Object.entries(KNOWLEDGE_LIST_TOOLS[KNOWLEDGE_REF_KINDS.WEB]).filter(([, name]) => offHere.some((tool) => tool.name === name)) : [];
+  return {
+    sections: [{
+      id: 'web', fixed: true, add: config ? setUp(PLACES.webSearch, kindName('web')) : null,
+      rows: toolRows(config, 'web').flatMap((entry) => (provider && entry.id === `tool:${KNOWLEDGE_LIST_TOOLS[KNOWLEDGE_REF_KINDS.WEB].search}` ? [entry, provider] : [entry])),
+    }],
+    opens: { kind: KNOWLEDGE_REF_KINDS.WEB, source: 'workspace', name: '' },
+    exception: part ? t(`fileView.web.offHere.${part[0]}`) : '',
+    failed: !config,
+  };
 }
 
 
@@ -1633,9 +1701,9 @@ const DESCRIBE = Object.freeze({
   agents: ({ knowledge }) => ({ sections: [{ id: 'agents', rows: agentsRows(knowledge), panelRows: panelInstructionRows(knowledge) }], failed: !knowledge }),
   files: describeFiles,
   shell: describeCommands,
-  web: describeToolKind('web', PLACES.webSearch, KNOWLEDGE_REF_KINDS.WEB),
+  web: describeWeb,
   mcp: describeMcp,
-  image: describeToolKind('image', PLACES.images, KNOWLEDGE_REF_KINDS.IMAGES),
+  image: describeImages,
   chats: ({ config }) => ({
     sections: [{ id: 'chats', fixed: true, rows: toolRows(config, 'chats'), panelRows: toolLines(config, 'chats', KNOWLEDGE_REF_KINDS.CHATS) }],
     failed: !config,
@@ -1676,7 +1744,7 @@ export function describeWorkspacePage(sources, { root, homeDir = '' }) {
     developer: sources.developer === true,
   };
   const kinds = WORKSPACE_KINDS.map(({ id, column, symbols }) => {
-    const { sections, failed } = DESCRIBE[id](context);
+    const { sections, failed, opens = null, exception = '' } = DESCRIBE[id](context);
     const kind = {
       id,
       column,
@@ -1687,6 +1755,9 @@ export function describeWorkspacePage(sources, { root, homeDir = '' }) {
       about: kindAbout(id, context),
       sections: sections.map((section) => ({ ...section, rows: section.rows.map((entry) => ({ ...entry, kind: id })) })),
       failed,
+      // In the sidebar: the one list the kind itself opens, and what it says beside its name.
+      opens,
+      exception,
     };
     return { ...kind, cell: column === WORKSPACE_KIND_COLUMNS.SETTINGS ? describeSettingsCell(kind) : describeCell(kind) };
   });

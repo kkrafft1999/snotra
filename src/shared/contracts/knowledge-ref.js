@@ -55,15 +55,16 @@ const KNOWLEDGE_LISTS = Object.freeze({
   [KNOWLEDGE_REF_KINDS.INSTRUCTIONS]: ['workspace', 'user'],
   [KNOWLEDGE_REF_KINDS.FOLDERS]: ['workspace', 'user'],
   [KNOWLEDGE_REF_KINDS.COMMANDS]: ['workspace', 'user'],
-  [KNOWLEDGE_REF_KINDS.WEB]: ['search', 'fetch'],
+  // Searching and reading pages are set up in one place (the user, 2026-12-25).
+  [KNOWLEDGE_REF_KINDS.WEB]: ['workspace'],
   [KNOWLEDGE_REF_KINDS.MCP]: ['all', 'read', 'off'],
   [KNOWLEDGE_REF_KINDS.IMAGES]: ['generate', 'view'],
   [KNOWLEDGE_REF_KINDS.CHATS]: ['workspace', 'others'],
 });
 
 /**
- * The one tool behind each list of the web, the images and the chats. The
- * renderer names no tool itself (#1008).
+ * The one tool behind each list of the images and the chats, and the two the
+ * web's only list holds. The renderer names no tool itself (#1008).
  *
  * @type {Readonly<Record<string, Readonly<Record<string, string>>>>}
  */

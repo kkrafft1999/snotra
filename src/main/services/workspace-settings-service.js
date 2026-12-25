@@ -3,7 +3,8 @@
 /**
  * A workspace's own values on top of the base kit (#1582, concept decision
  * 6): the knowledge switches for the folder's memory, rules and `AGENTS.md`,
- * the Python interpreter and the default model for a new chat. Reached
+ * the Python interpreter, the default model for a new chat and the search
+ * provider (#1691). Reached
  * through `settings:setWorkspaceSetting`, desktop only; the workspace page
  * reads the result through `chat:getConfiguration` (`workspaceSettings`).
  *
@@ -20,7 +21,10 @@
  *     renderer could not have set as the global path.
  *  3. **A default model has to exist** and be set up when it is chosen; one
  *     that goes away later is skipped, and a new chat gets today's default.
- *  4. **What changes outside the file follows at once:** the interpreter is
+ *  4. **A search provider needs its key**, which is stored once for every
+ *     workspace. One whose key is removed later stays chosen and says so:
+ *     the queries never go to a provider this workspace did not choose.
+ *  5. **What changes outside the file follows at once:** the interpreter is
  *     detected again for the open folder, and open views refresh.
  */
 
@@ -43,6 +47,7 @@ const {
   resolveWorkspaceInterpreter,
   workspaceSettingsFor,
 } = require('../../shared/contracts/workspace-settings');
+const { WEB_SEARCH_PROVIDER_NAMES } = require('../../shared/contracts/web-search');
 
 const READ_CHATS_TOOL = 'read_chats';
 
@@ -53,6 +58,7 @@ const READ_CHATS_TOOL = 'read_chats';
  *   knowledge: Record<string, KnowledgeSettingView>,
  *   pythonInterpreter: { base: string, workspace: string|null, effective: string, source: 'workspace'|'base' },
  *   defaultModel: { base: string|null, workspace: string|null, workspaceUsable: boolean|null, effective: string|null },
+ *   webSearch: { base: string, workspace: string|null, effective: string, keys: Record<string, boolean> }|null,
  *   readChats: { base: boolean, workspace: 'here'|'offHere'|null, effective: boolean },
  * }} WorkspaceSettingsView
  */
@@ -66,6 +72,8 @@ const READ_CHATS_TOOL = 'read_chats';
  * @param {(presetId: string) => Promise<boolean>} [deps.isPresetUsable]  a model entry that exists and is set up
  * @param {() => Promise<string|null>} [deps.readDefaultPresetId]  the base kit's model for a new chat
  * @param {{ refresh: () => Promise<unknown> }|null} [deps.pythonSettings]  detects the interpreter again
+ * @param {() => Promise<{ provider: string, keys: Record<string, boolean> }|null>} [deps.readWebSearchState]  the base kit's
+ *   search provider and which providers have a key
  * @param {() => void} [deps.onChanged]  open views refresh
  */
 function createWorkspaceSettingsService({
@@ -76,6 +84,7 @@ function createWorkspaceSettingsService({
   isPresetUsable = async () => false,
   readDefaultPresetId = async () => null,
   pythonSettings = null,
+  readWebSearchState = async () => null,
   onChanged = () => {},
 }) {
   /** @returns {string|null} */
@@ -114,8 +123,24 @@ function createWorkspaceSettingsService({
     }
   }
 
+  async function webSearchState() {
+    try {
+      return (await readWebSearchState()) || null;
+    } catch {
+      // Unreadable: the page offers no choice rather than a wrong one.
+      return null;
+    }
+  }
+
+  /** @param {string|undefined} own */
+  async function describeWebSearch(own) {
+    const state = await webSearchState();
+    if (!state) return null;
+    return { base: state.provider, workspace: own || null, effective: own || state.provider, keys: { ...state.keys } };
+  }
+
   /**
-   * The four settings in `root`: the base kit's value, the workspace's own
+   * The settings in `root`: the base kit's value, the workspace's own
    * (null for none, "as everywhere") and what applies.
    *
    * @param {string|null|undefined} rawRoot
@@ -160,6 +185,7 @@ function createWorkspaceSettingsService({
         workspaceUsable: ownUsable,
         effective: ownPreset && ownUsable ? ownPreset : basePreset,
       },
+      webSearch: await describeWebSearch(typeof own.webSearchProvider === 'string' ? own.webSearchProvider : undefined),
       readChats: {
         base: isToolOnInBaseKit(prefs, READ_CHATS_TOOL),
         workspace: readChatsHere,
@@ -185,6 +211,11 @@ function createWorkspaceSettingsService({
     if (request.key === WORKSPACE_SETTING_KEYS.DEFAULT_MODEL && typeof request.value === 'string'
       && !(await usable(request.value))) {
       return createSettingsError(createMessage('settings.error.workspaceSetting.modelUnknown'));
+    }
+    if (request.key === WORKSPACE_SETTING_KEYS.WEB_SEARCH_PROVIDER && typeof request.value === 'string'
+      && (await webSearchState())?.keys[request.value] !== true) {
+      const names = /** @type {Record<string, string>} */ (WEB_SEARCH_PROVIDER_NAMES);
+      return createSettingsError(createMessage('settings.error.workspaceSetting.searchKeyMissing', { provider: names[request.value] }));
     }
     // Set when the new workspace found no room among those kept already.
     let full = false;

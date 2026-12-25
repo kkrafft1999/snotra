@@ -11,7 +11,7 @@ const { resolveWorkspaceInterpreter, workspaceSettingsFor } = require('../../sha
  * behind `settings:setWorkspaceScope`, and what a workspace switch does to
  * the MCP connections. Next to it the workspace's own values (#1582) behind
  * `settings:setWorkspaceSetting`: knowledge switches, interpreter, default
- * model; and the sign it is recognised by (#1679). Kept out of
+ * model, search provider; and the sign it is recognised by (#1679). Kept out of
  * `create-core.js`, which wires and decides nothing (#1005).
  *
  * @param {object} deps
@@ -29,11 +29,13 @@ const { resolveWorkspaceInterpreter, workspaceSettingsFor } = require('../../sha
  * @param {() => void} deps.onChanged
  * @param {{ getDefinition: (name: string) => { essential?: boolean } | null }} deps.toolRegistry
  * @param {{ isPresetUsable: (presetId: string) => Promise<boolean> }} deps.llmPresets
+ * @param {{ getState: () => Promise<{ provider: string, keys: Record<string, boolean> }> }|null} [deps.webSearchSettings]
  * @param {{ readLLMConfig: () => Promise<{ defaultPresetId?: string|null, activePresetId?: string|null }> }} deps.llmConfigStore
  */
 function createWorkspaceScopes({
   uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, workspaceFolderStore,
   shellSettings, pythonSettings, pythonInterpreter, mcpService, chatEngine, onChanged, toolRegistry, llmPresets, llmConfigStore,
+  webSearchSettings = null,
 }) {
   const mcpLifecycle = createMcpWorkspaceLifecycle({
     mcpService,
@@ -62,6 +64,7 @@ function createWorkspaceScopes({
       return config.defaultPresetId || config.activePresetId || null;
     },
     pythonSettings,
+    readWebSearchState: async () => (webSearchSettings ? webSearchSettings.getState() : null),
     onChanged,
   });
   const signs = createWorkspaceSignsService({

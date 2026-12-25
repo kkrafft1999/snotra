@@ -1200,6 +1200,10 @@ body {
   color: var(--text-primary);
 }
 
+.kit-kind__open[aria-current='true'] {
+  background: var(--ds-blue-soft);
+}
+
 .kit-kind__open:focus-visible {
   outline: var(--ds-focus-ring);
   outline-offset: -2px;
@@ -7433,6 +7437,16 @@ button.chat-msg-attachment:hover {
   border-color: var(--ds-blue);
   background: var(--ds-surface);
   color: var(--ds-blue);
+}
+
+.ds-segmented__option:has(:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ds-segmented__option:has(:disabled):hover {
+  background: transparent;
+  color: var(--text-secondary);
 }
 
 .ds-segmented__option:has(:focus-visible) {
@@ -23151,6 +23165,25 @@ code.ws-hit__name {
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+
+/* The search provider of this workspace, in the row of the web search. */
+.web-provider {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.web-provider__label {
+  color: var(--text-primary);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.web-provider__about {
+  display: block;
+  margin: 0;
 }
 
 /* What is wrong with an item, with the sign that led here from the sidebar. */

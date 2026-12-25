@@ -398,6 +398,23 @@ test('the page scrolls itself and nothing around it (#1639)', async (t) => {
   assert.equal(['smooth', 'auto'].includes(scrolled[0].behavior), true);
 });
 
+test('the search provider of a workspace stands below the search, with its menu (#1691)', async (t) => {
+  const base = sources();
+  const tools = [{ name: 'web_search', group: 'web', on: true, reason: null, setup: null, scope: 'everywhere' }];
+  const webSearch = { base: 'tavily', workspace: 'perplexity', effective: 'perplexity', keys: { tavily: true, perplexity: true } };
+  const s = await setup(t, { data: sources({ config: { ...base.config, tools, workspaceSettings: { webSearch } } }) });
+  await s.openFolder();
+  await s.openPage();
+  assert.match(text(s.document.querySelector('#modal-workspace [data-kind="web"]')), /Search with Perplexity/);
+  s.openKind('web');
+  const row = s.row('web-provider');
+  assert.match(text(row), /Search provider.*Perplexity.*Only here/);
+  row.querySelector('.ws-row__menu-btn').click();
+  row.querySelector('.ws-menu [data-choice="inherit"]').click();
+  await s.settle();
+  assert.deepEqual(s.calls.filter(([name]) => name === 'setSetting').at(-1)[1], { root: ROOT, key: 'webSearchProvider', value: null });
+});
+
 test('rows follow the scopes main reports: Only here, Off here, and an MCP server left out of this workspace (#1581)', async (t) => {
   const base = sources();
   const data = sources({

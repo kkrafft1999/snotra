@@ -210,7 +210,7 @@ test('what a workspace has of its own comes from its files, the settings and the
         mcpServers: { on: ['lab-db'], off: ['chat'] },
         mcpReadOnly: { 'lab-db': [], chat: [], desk: ['run_report'] },
         skills: { on: [], off: ['letters'] },
-        settings: { defaultPresetId: 'p1', memoryWorkspaceEnabled: true, rulesWorkspaceEnabled: false, pythonInterpreterPath: './.venv/bin/python' },
+        settings: { defaultPresetId: 'p1', memoryWorkspaceEnabled: true, rulesWorkspaceEnabled: false, pythonInterpreterPath: './.venv/bin/python', webSearchProvider: 'perplexity' },
       },
     },
   };
@@ -239,6 +239,7 @@ test('what a workspace has of its own comes from its files, the settings and the
     { kind: 'web', name: 'web_search', off: true },
     { kind: 'rules', off: true },
     { kind: 'python', value: './.venv/bin/python' },
+    { kind: 'web', value: 'perplexity' },
     { kind: 'model', name: 'model-a' },
     { kind: 'program', name: 'git' },
     { kind: 'folder', name: 'samples' },

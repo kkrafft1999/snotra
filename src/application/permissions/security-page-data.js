@@ -3,6 +3,21 @@
 const { describeRememberedMcpTools } = require('../tools/mcp-remembered-tools');
 const { estimateToolDefinitionTokens } = require('../../shared/contracts/context-breakdown');
 const { effectiveDisabledToolNames } = require('../../shared/contracts/workspace-scopes');
+const { workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
+const { WEB_SEARCH_PROVIDER_NAMES } = require('../../shared/contracts/web-search');
+const { TOOL_EXTERNAL_SERVICES } = require('../../shared/contracts/tool-presentation');
+
+/**
+ * The search providers single workspaces chose for themselves, by product name.
+ *
+ * @param {unknown} scopes  `workspaceScopes` of the preferences
+ */
+function searchProvidersOfWorkspaces(scopes) {
+  const names = /** @type {Record<string, string>} */ (WEB_SEARCH_PROVIDER_NAMES);
+  return Object.keys(scopes && typeof scopes === 'object' ? scopes : {})
+    .map((root) => workspaceSettingsFor(scopes, root).webSearchProvider)
+    .flatMap((provider) => (provider ? [names[provider]] : []));
+}
 
 /**
  * @typedef {NonNullable<NonNullable<Parameters<typeof describeRememberedMcpTools>[0]>['servers']>} McpServers
@@ -98,9 +113,13 @@ function createSecurityPageData({
       servers = [];
     }
     const costs = await describeContextCosts();
+    const searchProviders = searchProvidersOfWorkspaces(prefs.workspaceScopes);
     return [...catalog, ...describeRememberedMcpTools({ servers, present: catalog, locale: prefs.appLocale })]
       .map((tool) => ({
         ...tool,
+        // A workspace may ask another search provider (#1691): where a query can go names them all.
+        ...('externalService' in tool && tool.externalService === TOOL_EXTERNAL_SERVICES.WEB_SEARCH && tool.serviceName
+          ? { serviceName: [...new Set([tool.serviceName, ...searchProviders])].join(' / ') } : {}),
         disabled: disabled.has(tool.name),
         // A remembered MCP tool has no schema yet: its cost is not known (#1219).
         contextTokens: costs.has(tool.name) ? costs.get(tool.name) : null,

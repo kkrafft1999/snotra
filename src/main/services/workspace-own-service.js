@@ -130,6 +130,7 @@ function createWorkspaceOwnService({
       if (settings[key] === false && prefs?.[key] !== false) out.push({ kind, off: true });
     }
     if (settings.pythonInterpreterPath) out.push({ kind: 'python', value: settings.pythonInterpreterPath });
+    if (settings.webSearchProvider) out.push({ kind: 'web', value: settings.webSearchProvider });
     if (settings.defaultPresetId) {
       const preset = listOf(config?.presets).find((entry) => entry?.id === settings.defaultPresetId);
       const name = preset?.model || preset?.label;

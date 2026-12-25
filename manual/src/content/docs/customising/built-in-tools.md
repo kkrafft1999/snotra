@@ -47,14 +47,16 @@ Snotra never installs packages by itself; the interpreter you choose decides whi
 | Extra | a short answer next to the hits | — |
 | Your queries | handled by Tavily | Perplexity may keep them and use them to improve its products |
 
-1. Under *Settings › Setup › Web search*, pick the provider under *Search provider*.
+1. Under *Settings › Setup › Web search*, pick the provider under *Default search provider*.
 2. Enter its key in the field below — it is labelled with the provider, *Tavily API key* or *Perplexity API key* — and click *Save key*.
 
 ![The web search card with Perplexity chosen and no key of its own; the line below says that a Tavily key is still stored](screenshots/web-search.webp)
 
 Each provider keeps its own key: switching back and forth loses neither, and the line under the buttons says when the other provider still has one. `web_search` always asks the provider that is chosen; with no key for it, the tool is not offered.
 
-The search query leaves your computer, so in *Smart* Snotra asks before every search. With Perplexity, leave personal data out of what you ask the model to search for. *Settings › All workspaces › Autonomy* names the provider under *What leaves your computer?* To read a whole page, the model uses `fetch_url`, which needs no key.
+[since 1.43] What you choose here is the default for every workspace. A workspace can ask the other provider: open its kit, click *Web* and choose it under *Search provider*. See [Web, MCP servers, images and chats in the preview](../../workspace/workspace-page/#web-mcp-servers-images-and-chats-in-the-preview).
+
+The search query leaves your computer, so in *Smart* Snotra asks before every search. With Perplexity, leave personal data out of what you ask the model to search for. *Settings › All workspaces › Autonomy* names the provider under *What leaves your computer?*, and the ones single workspaces chose as well. To read a whole page, the model uses `fetch_url`, which needs no key.
 
 ## Image generation
 
@@ -64,7 +66,7 @@ The search query leaves your computer, so in *Smart* Snotra asks before every se
 
 - ***No Python 3 found.*** Install Python 3, or enter the path of your interpreter. The line under the field says where Snotra looked.
 - ***Snotra could not check for Python.*** The search itself failed — it says nothing about whether Python is installed. Close the settings and open them again; Snotra then searches anew.
-- **The model does not search the web.** Without a key for the chosen provider, `web_search` is not offered to the model at all. A key stored for the other provider does not count — choose that provider, or enter a key for this one.
+- **The model does not search the web.** Without a key for the chosen provider, `web_search` is not offered to the model at all. A key stored for the other provider does not count — choose that provider, or enter a key for this one. In a workspace with a choice of its own, that one counts: look under *Web* in its kit.
 - **The model says the Perplexity key was rejected.** Check the key under *Settings › Setup › Web search*. A new Perplexity account also needs credit before its key works.
 - **The model says Perplexity is limiting the searches.** Too many searches in a short time, or no credit left on the account; try again a little later, or top up the account.
 - **A tool is never used.** Click the skills pill in the chat bar: a missing tool is listed first, with the reason and a button to the setting. Under *Settings › All workspaces › Autonomy* its row says *Off* or names the tool as switched off.

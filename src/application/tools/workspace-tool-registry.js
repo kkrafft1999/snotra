@@ -108,7 +108,10 @@ function toDisabledNameSet(disabledNames) {
  * @typedef {{ allowedNames?: string[] | null, disabledNames?: string[] | null, workspaceOpen?: boolean,
  *   skillNames?: string[] | null, ruleNames?: Array<{ name: string, level: string }> | null,
  *   revealedNames?: string[] | null, imagesAccepted?: boolean | null,
- *   delegateModels?: string[] | null }} OfferOptions
+ *   delegateModels?: string[] | null, webSearchProvider?: string | null }} OfferOptions
+ *
+ * `webSearchProvider`: the search provider the workspace chose for itself
+ * (#1691); without one web_search goes by the choice for every workspace.
  *
  * `delegateModels`: the models `delegate_task` may name for one task (#1477),
  * only where the user allowed the chat's model to pick one.
@@ -331,10 +334,11 @@ function createToolRegistry(initialDefinitions = []) {
 
   /**
    * @param {{ [field: string]: any }} definition
+   * @param {Pick<OfferOptions, 'webSearchProvider'>} [where]
    */
-  function isConfigured(definition) {
+  function isConfigured(definition, where = {}) {
     try {
-      return definition.isAvailable() === true;
+      return definition.isAvailable(where) === true;
     } catch {
       return false;
     }
@@ -356,6 +360,7 @@ function createToolRegistry(initialDefinitions = []) {
     skillNames = null,
     ruleNames = null,
     imagesAccepted = null,
+    webSearchProvider = null,
   } = {}) {
     // Kein `skillNames` heisst „nicht gesagt" und nicht „keine" — sonst waeren
     // alle Aufrufer ohne Skill-Kontext (Tests, Katalog) ploetzlich skilllos.
@@ -371,7 +376,7 @@ function createToolRegistry(initialDefinitions = []) {
     // Tools, die eine Konfiguration brauchen (Issue #63: Schluessel fuer
     // die Websuche), werden dem Modell ohne sie gar nicht erst gezeigt —
     // besser als ein Aufruf, der zur Laufzeit scheitert.
-    if (!isConfigured(definition)) return TOOL_OFFER_REASONS.NOT_CONFIGURED;
+    if (!isConfigured(definition, { webSearchProvider })) return TOOL_OFFER_REASONS.NOT_CONFIGURED;
     // Ohne Ordner bleiben nur die Tools ohne Ordnerbezug uebrig (Issue #96),
     // and the read tools while there are skill folders to reach (#429).
     if (workspaceOpen === false
@@ -522,11 +527,14 @@ function createToolRegistry(initialDefinitions = []) {
       });
   }
 
-  /** @param {{ serviceName?: () => string }} definition */
-  function serviceNameOf(definition) {
+  /**
+   * @param {{ serviceName?: (where: Pick<OfferOptions, 'webSearchProvider'>) => string }} definition
+   * @param {Pick<OfferOptions, 'webSearchProvider'>} where
+   */
+  function serviceNameOf(definition, where) {
     if (typeof definition.serviceName !== 'function') return null;
     try {
-      const name = definition.serviceName();
+      const name = definition.serviceName(where);
       return typeof name === 'string' && name.trim() ? name.trim() : null;
     } catch {
       // A name it cannot tell is left out; the page says the generic sentence.
@@ -539,8 +547,8 @@ function createToolRegistry(initialDefinitions = []) {
    * carry, whether it is offered at all (a key, a switch) and, for an MCP
    * tool, its server. Texts in the interface language, like `listCatalog`.
    */
-  /** @param {{ locale?: string }} [options] */
-  function listRiskCatalog({ locale } = {}) {
+  /** @param {{ locale?: string, webSearchProvider?: string | null }} [options]  the provider: of the workspace asked about */
+  function listRiskCatalog({ locale, webSearchProvider = null } = {}) {
     const byName = new Map(allDefinitions().map((definition) => [definition.name, definition]));
     return listCatalog({ locale }).map((entry) => {
       const definition = byName.get(entry.name);
@@ -560,7 +568,7 @@ function createToolRegistry(initialDefinitions = []) {
         // What it reaches outside, for "where it goes" on the page (#1008).
         externalService: definition.externalService || null,
         // The product name behind that service, where the user chose one (#1470).
-        serviceName: serviceNameOf(definition),
+        serviceName: serviceNameOf(definition, { webSearchProvider }),
         // The process it starts: the page finds the tool behind its
         // execution switch by it (#1219).
         execution: entry.execution || null,
@@ -802,6 +810,7 @@ function createToolRegistry(initialDefinitions = []) {
       allowedNames: context.allowedNames,
       disabledNames: context.disabledNames,
       revealedNames: context.revealedNames,
+      webSearchProvider: context.webSearchProvider,
     }).includes(name)) {
       return JSON.stringify({ error: mcpToolNotLoadedError(name) });
     }
@@ -811,7 +820,7 @@ function createToolRegistry(initialDefinitions = []) {
         error: fillUiQuotes(normalizeLocale(context.locale), `Tool is switched off: ${name}. The user can enable it under "{menu:settings.security}".`),
       });
     }
-    if (definition.isAvailable() !== true) {
+    if (definition.isAvailable({ webSearchProvider: context.webSearchProvider }) !== true) {
       return JSON.stringify({
         // The search key and the image model are set up under Tools; the
         // execution tools are switched on under Security (#449).
@@ -2158,7 +2167,8 @@ function createWorkspaceToolRegistry({
       display: { key: 'tools.line.webSearch', target: TOOL_LINE_TARGETS.QUERY },
       externalService: TOOL_EXTERNAL_SERVICES.WEB_SEARCH,
       // Which search provider that is right now (#1470).
-      serviceName: () => (typeof webSearch?.providerName === 'function' ? webSearch.providerName() : ''),
+      /** @param {{ webSearchProvider?: string | null }} [where] */
+      serviceName: ({ webSearchProvider } = {}) => (typeof webSearch?.providerName === 'function' ? webSearch.providerName(webSearchProvider) : ''),
       setupPage: 'tools',
       // Erstes Tool, das den Rechner verlaesst: Klasse 'external'. Damit fragt
       // die Policy im Modus „Intelligent" vor jeder Suche nach (Issue #66) —
@@ -2167,7 +2177,8 @@ function createWorkspaceToolRegistry({
       // Eine Internetsuche hat keinen Bezugspunkt im Dateisystem (Issue #96).
       requiresWorkspace: false,
       targets: () => [],
-      isAvailable: () => webSearch?.isConfigured() === true,
+      /** @param {{ webSearchProvider?: string | null }} [where] */
+      isAvailable: ({ webSearchProvider } = {}) => webSearch?.isConfigured(webSearchProvider) === true,
       setup: TOOL_SETUPS.WEB_SEARCH,
       descriptionKey: 'tools.desc.web_search',
       modelDescription:
@@ -2198,7 +2209,7 @@ function createWorkspaceToolRegistry({
         },
         required: ['query'],
       },
-      handler: async (args, { abortSignal, locale } = {}) => {
+      handler: async (args, { abortSignal, locale, webSearchProvider } = {}) => {
         if (!webSearch) {
           return JSON.stringify({ error: 'Web search is not available in this installation.' });
         }
@@ -2206,6 +2217,7 @@ function createWorkspaceToolRegistry({
           query: args?.query,
           maxResults: args?.max_results,
           language: args?.language,
+          ...(webSearchProvider ? { provider: webSearchProvider } : {}),
           abortSignal,
         });
         if (!result?.ok) {

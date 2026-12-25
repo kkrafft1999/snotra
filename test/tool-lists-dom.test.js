@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { importRenderer, setupRendererDom } = require('./helpers/dom.js');
 
-async function mount(t, kind, source, connections = []) {
+async function mount(t, kind, source, { connections = [], webSearch = null } = {}) {
   const dom = setupRendererDom();
   const { setLocale } = await importRenderer('i18n.js');
   setLocale('en', { force: true });
@@ -17,6 +17,7 @@ async function mount(t, kind, source, connections = []) {
     calls: [],
     opened: [],
     settings: [],
+    webSearch: webSearch ?? { base: 'tavily', workspace: null, effective: 'tavily', keys: { tavily: true, perplexity: true } },
     tools: [
       tool('web_search', { group: 'web', on: false, reason: 'notConfigured', setup: 'webSearch' }),
       tool('fetch_url', { group: 'web' }),
@@ -31,8 +32,12 @@ async function mount(t, kind, source, connections = []) {
   const note = (name) => async (...args) => { s.calls.push([name, ...args]); return { ok: true }; };
   const api = {
     getSandboxOverview: async () => ({ workspaces: [], global: {} }),
-    getChatConfiguration: async () => ({ tools: s.tools, mcpServers: s.servers }),
-    getWebSearchState: async () => ({ available: true, hasApiKey: false, provider: 'tavily' }),
+    getChatConfiguration: async () => ({ tools: s.tools, mcpServers: s.servers, workspaceSettings: { webSearch: s.webSearch } }),
+    setWorkspaceSetting: async (request) => {
+      s.calls.push(['setting', request]);
+      s.webSearch = { ...s.webSearch, workspace: request.value, effective: request.value ?? s.webSearch.base };
+      return { ok: true };
+    },
     getChatHistory: async () => ({
       activeChatId: 'now',
       sessions: [{ id: 'now', title: 'The open one', updatedAt: 3 }, { id: 'old', title: 'Seeds', updatedAt: 1 }, { id: 'new', title: 'Beds', updatedAt: 2 }],
@@ -74,19 +79,50 @@ async function mount(t, kind, source, connections = []) {
   return s;
 }
 
-test('the web search: its switch, why it has no effect, and what it is set up with', async (t) => {
-  const s = await mount(t, 'web', 'search');
-  assert.equal(s.$('.memory-view__title').textContent, 'Search the web');
-  assert.deepEqual(s.names(), ['Search the web', 'Search provider']);
-  assert.match(s.row('Search the web').textContent, /Not set up yet/);
-  assert.match(s.row('Search provider').textContent, /Tavily · Key missing.*Holds for every workspace/);
-  s.row('Search provider').querySelector('.rule-entry__link').click();
-  await s.settle();
-  assert.deepEqual(s.settings, [{ panel: 'tools', target: 'heading-web-search' }]);
+const providers = (s) => s.$$('.web-provider input').map((node) => [node.value, node.checked, node.disabled]);
+const aboutProvider = (s) => s.$('.web-provider__about').textContent;
+
+test('the web is one list: searching with its provider, and reading pages', async (t) => {
+  const s = await mount(t, 'web', 'workspace');
+  assert.equal(s.$('.memory-view__title').textContent, 'Web');
+  assert.deepEqual(s.names(), ['Search the web', 'Read web pages']);
+  assert.ok(s.row('Search the web').contains(s.$('.web-provider')), 'the provider belongs to the search');
   assert.equal(s.$('.memory-view__add'), null, 'there is nothing to add');
-  s.row('Search the web').querySelector('input').click();
+  s.row('Search the web').querySelector('.ds-switch').click();
   await s.settle();
-  assert.deepEqual(s.calls, [['scope', { root: '/ws', kind: 'tools', names: ['web_search'], scope: 'offHere' }]]);
+  s.row('Read web pages').querySelector('.ds-switch').click();
+  await s.settle();
+  assert.deepEqual(s.calls.map(([, request]) => [request.names, request.scope]), [[['web_search'], 'offHere'], [['fetch_url'], 'offHere']]);
+});
+
+test('the search provider is chosen for this workspace, and the default is no choice of its own', async (t) => {
+  const s = await mount(t, 'web', 'workspace');
+  assert.deepEqual(providers(s), [['tavily', true, false], ['perplexity', false, false]]);
+  assert.equal(aboutProvider(s), 'The default for every workspace.');
+  s.$('.web-provider input[value="perplexity"]').focus();
+  s.$('.web-provider input[value="perplexity"]').click();
+  await s.settle();
+  assert.deepEqual(s.calls, [['setting', { root: '/ws', key: 'webSearchProvider', value: 'perplexity' }]]);
+  assert.deepEqual(providers(s), [['tavily', false, false], ['perplexity', true, false]]);
+  assert.equal(aboutProvider(s), 'In this workspace only. The default for every workspace is Tavily.');
+  assert.equal(document.activeElement === s.$('.web-provider input[value="perplexity"]'), true, 'the keyboard stays');
+  s.$('.web-provider input[value="tavily"]').click();
+  await s.settle();
+  assert.deepEqual(s.calls.at(-1), ['setting', { root: '/ws', key: 'webSearchProvider', value: null }]);
+});
+
+test('a provider without a key cannot be chosen, and says so', async (t) => {
+  const s = await mount(t, 'web', 'workspace', { webSearch: { base: 'tavily', workspace: null, effective: 'tavily', keys: { tavily: true, perplexity: false } } });
+  assert.deepEqual(providers(s), [['tavily', true, false], ['perplexity', false, true]]);
+  assert.equal(aboutProvider(s), 'The default for every workspace. There is no key for Perplexity.');
+  s.$('.web-provider__keys').click();
+  assert.deepEqual(s.settings, [{ panel: 'tools', target: 'heading-web-search' }]);
+});
+
+test('a provider whose key went stays chosen and says that the search does not work', async (t) => {
+  const s = await mount(t, 'web', 'workspace', { webSearch: { base: 'tavily', workspace: 'perplexity', effective: 'perplexity', keys: { tavily: true, perplexity: false } } });
+  assert.deepEqual(providers(s), [['tavily', false, false], ['perplexity', true, false]]);
+  assert.equal(aboutProvider(s), 'There is no key for Perplexity, so Snotra cannot search here.');
 });
 
 test('the chats of the workspace are listed below the switch, without the open one', async (t) => {
@@ -126,7 +162,7 @@ test('a server that is off everywhere offers its way in, in sight', async (t) =>
 });
 
 test('a server that failed says why, with the sign that led to it', async (t) => {
-  const s = await mount(t, 'mcp', 'all', [{ serverId: 'git', state: 'failed', error: 'spawn glab ENOENT' }]);
+  const s = await mount(t, 'mcp', 'all', { connections: [{ serverId: 'git', state: 'failed', error: 'spawn glab ENOENT' }] });
   const alert = s.row('GitLab').querySelector('.rule-entry__alert');
   assert.ok(alert.querySelector('svg'));
   assert.ok(alert.textContent.length > 0);

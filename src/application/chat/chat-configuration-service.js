@@ -34,6 +34,7 @@ const {
   toolScope,
   workspaceBlockedToolNames,
 } = require('../../shared/contracts/workspace-scopes');
+const { workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
 
 /**
  * One skill as the indicator and the model's `get_configuration` list it.
@@ -84,6 +85,7 @@ const {
  * @property {ConfigToolRow[]} tools
  * @property {ConfigMcpServerRow[]} mcpServers  the saved MCP servers and where each applies (#1581)
  * @property {string} [locale]  the interface language, which the settings pages are quoted in
+ * @property {string} [webSearchProvider]  the search provider this workspace chose for itself (#1691)
  */
 
 /**
@@ -253,6 +255,8 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
 
     const catalog = await readCatalog(prefs, root);
     const scopes = prefs.workspaceScopes || null;
+    // The search provider this workspace chose for itself (#1691).
+    const webSearchProvider = workspaceSettingsFor(scopes, root).webSearchProvider || null;
     const servers = await readServers();
     // A shadowed skill is the same name as one listed already; showing it
     // twice would make one of the two lines a lie.
@@ -295,6 +299,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
     const offers = toolRegistry.describeOffers({
       disabledNames,
       workspaceOpen: Boolean(root),
+      webSearchProvider,
       skillNames: skillsOut.filter((skill) => skill.state === CONFIG_SKILL_STATES.ON).map((skill) => skill.name),
     });
     const isAvailable = (/** @type {{ id: string, enabled?: boolean }} */ server) => isMcpServerAvailable(server, scopes, root);
@@ -368,7 +373,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       ...readOnlyOf(server.id),
     }));
 
-    return { workspaceOpen: Boolean(root), skills: skillsOut, tools, mcpServers, locale };
+    return { workspaceOpen: Boolean(root), skills: skillsOut, tools, mcpServers, locale, ...(webSearchProvider ? { webSearchProvider } : {}) };
   }
 
   /**
@@ -388,7 +393,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
     // and Tavily or Perplexity (#1470).
     /** @type {Record<string, string>} */
     const services = {};
-    for (const entry of toolRegistry.listRiskCatalog?.({ locale: config.locale }) || []) {
+    for (const entry of toolRegistry.listRiskCatalog?.({ locale: config.locale, webSearchProvider: config.webSearchProvider }) || []) {
       if (entry && typeof entry.serviceName === 'string' && entry.serviceName) services[entry.name] = entry.serviceName;
     }
     const serversOffHere = config.mcpServers.filter((server) => server.scope === ITEM_SCOPES.OFF_HERE)
@@ -542,7 +547,7 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       const parsed = parseQualifiedMcpToolName(name);
       const server = parsed ? config.mcpServers.find((entry) => entry.id === parsed.serverId) : undefined;
       if (server?.scope === ITEM_SCOPES.OFF_HERE) return askHere(offHereCard({ kind: CONFIG_PROPOSAL_KINDS.MCP_SERVER, server }));
-      const missing = toolRegistry.describeOffers({ workspaceOpen: true }).find((entry) => entry.name === name);
+      const missing = toolRegistry.describeOffers({ workspaceOpen: true, webSearchProvider: config.webSearchProvider }).find((entry) => entry.name === name);
       if (missing?.reason === TOOL_OFFER_REASONS.NOT_CONFIGURED) {
         const where = toolSettingsPlace(missing);
         return {

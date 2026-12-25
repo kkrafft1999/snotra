@@ -32,7 +32,7 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
 [since 1.43] The kit also stands above the file tree, so that you can change something while you work. Closed, it is one line: the word *Kit* and a symbol for every kind that is different in this workspace, struck through where something is off here. When nothing differs, it says *as everywhere*. Rest the pointer on a symbol to read what it stands for.
 
 1. Click the line. The kit opens and has the whole sidebar; of the files only the line *File tree* is left. Click a symbol instead to open the kit at that kind.
-2. Click a kind. It unfolds below; click it again to fold it up. The kinds stand in two groups, *Knowledge* and *Tools & data*, with the settings below. Beside a name stands only what is an exception: *Off*, *Off here* or *Sandbox off here*. Each kind is a few lines, and each line opens its list in the preview. Where something needs a look, a warning triangle stands at the line concerned and, in the preview, at the entry itself, on top of its list and with the reason. The lines are:
+2. Click a kind. It unfolds below; click it again to fold it up. The kinds stand in two groups, *Knowledge* and *Tools & data*, with the settings below. Beside a name stands only what is an exception: *Off*, *Off here* or *Sandbox off here*. Each kind is a few lines, and each line opens its list in the preview. *Web* has only one list and opens it at once. Where something needs a look, a warning triangle stands at the line concerned and, in the preview, at the entry itself, on top of its list and with the reason. The lines are:
 
    | Kind | Lines |
    | --- | --- |
@@ -40,7 +40,6 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
    | *Rules*, *Skills*, *Instructions* | of this workspace, global |
    | *Files* | *Access of this workspace*, *Global access* |
    | *Commands* | of this workspace, global |
-   | *Web* | *Search*, *Read pages* |
    | *MCP servers* | *All tools*, *Read only*, *Off* |
    | *Images* | *Create*, *Look at* |
    | *Earlier chats* | *From this workspace*, *From other workspaces* |
@@ -69,7 +68,7 @@ At each start the kit is closed and you see your files.
 
 [since 1.43] A switch in these lists holds for this workspace. What you set up once for every workspace, such as a key, a model or a server, is named as such and leads to the settings.
 
-- **Web.** *Search* holds the switch for searching and names the search provider. *Read pages* holds the switch for opening web pages.
+- **Web.** Everything stands in one list: the switch for searching the web, the *Search provider* below it, and the switch for reading web pages. Choose *Tavily* or *Perplexity* for this workspace; without a choice it asks the default for every workspace, and choosing the default again follows it from then on. The keys hold for every workspace and are stored in the settings, which *Manage keys…* opens. A provider without a key cannot be chosen.
 - **MCP servers.** A server stands under what Snotra may do with it here. The control beside it sets how far it reaches: off, only its reading tools, or as everywhere. Behind *Show tools* you can switch single tools off. A server you just changed stays in the list and says where it stands now. *On here only* brings in a server that is off everywhere. *Set up a server* leads to the settings.
 - **Images.** *Create* holds the switch for creating images and names the image model. *Look at* holds the switch for viewing images from the folder.
 - **Earlier chats.** *From this workspace* holds the switch and lists the newest chats; click one to open it. *From other workspaces* holds the switch for reading their chats. Snotra asks before every read.

@@ -109,6 +109,7 @@
  *   what this chat switched on a card, for `get_configuration` (#774)
  * @property {string|null} [chatId]  the chat the call runs in; `search_chats` leaves it out (#1315)
  * @property {boolean} [runsLocally]  whether this turn's model runs on this computer (#1315)
+ * @property {string|null} [webSearchProvider]  the search provider the workspace chose for itself (#1691)
  * @property {string[]} [imageMediaTypes]  the image formats this turn's model takes; empty or
  *   absent when it takes none (#1478)
  */
@@ -156,6 +157,7 @@
  *   lists them, and without any it is not offered (#1275)
  * @property {boolean} [imagesAccepted]  whether this turn's model takes images: `view_image` is
  *   offered only then (#1478)
+ * @property {string|null} [webSearchProvider]  the search provider the workspace chose for itself (#1691)
  * @property {string|null} [workspaceRoot]  read by `prepare` only: the run's folder, whose MCP
  *   servers are connected (#1581)
  */

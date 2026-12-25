@@ -34,14 +34,17 @@
 
 /**
  * @typedef {Object} WebSearchPort
- * @property {() => boolean} isConfigured
+ * `provider` names the service a workspace chose for itself (#1691); without
+ * it the one chosen for every workspace is asked.
+ *
+ * @property {(provider?: string|null) => boolean} isConfigured
  *   Ob ein Schluessel hinterlegt ist. Synchron, weil die Tool-Sichtbarkeit
  *   beim Bauen der Tool-Liste feststehen muss.
- * @property {() => string} [providerName]
+ * @property {(provider?: string|null) => string} [providerName]
  *   The product name of the service the next search goes to (#1470), for
  *   the Security page and get_configuration. Optional: a single-provider
  *   adapter need not say.
- * @property {(request: { query: string, maxResults?: number, language?: string, abortSignal?: AbortSignal })
+ * @property {(request: { query: string, maxResults?: number, language?: string, provider?: string|null, abortSignal?: AbortSignal })
  *   => Promise<WebSearchOk|WebSearchError>} search
  */
 

@@ -158,3 +158,26 @@ test('the risk catalogue names the provider web_search asks, when the port says 
   const silent = makeRegistry().registry;
   assert.equal(silent.listRiskCatalog().find((entry) => entry.name === 'web_search').serviceName, null);
 });
+
+test('web_search goes to the provider the workspace chose, and is offered only with its key (#1691)', async () => {
+  const calls = [];
+  const keys = { tavily: true, perplexity: false };
+  const registry = createWorkspaceToolRegistry({
+    fsService: {},
+    webSearch: {
+      isConfigured: (provider) => keys[provider || 'tavily'],
+      providerName: (provider) => provider || 'tavily',
+      search: async (request) => { calls.push(request.provider); return { ok: true, query: request.query, results: [] }; },
+    },
+  });
+  const offered = (options) => registry.getTools(options).some((tool) => tool.function.name === 'web_search');
+  assert.equal(offered({}), true);
+  assert.equal(offered({ webSearchProvider: 'perplexity' }), false);
+  assert.match(await run(registry, { query: 'x' }, { webSearchProvider: 'perplexity' }), /not configured/);
+  keys.perplexity = true;
+  await run(registry, { query: 'x' }, { webSearchProvider: 'perplexity' });
+  await run(registry, { query: 'x' });
+  assert.deepEqual(calls, ['perplexity', undefined]);
+  const named = (options) => registry.listRiskCatalog(options).find((entry) => entry.name === 'web_search').serviceName;
+  assert.deepEqual([named({ webSearchProvider: 'perplexity' }), named({})], ['perplexity', 'tavily']);
+});

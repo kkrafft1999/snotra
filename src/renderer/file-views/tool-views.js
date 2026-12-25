@@ -1,6 +1,7 @@
 // The web, the images and the earlier chats, as lists in the preview (#1691):
 // the switch of a tool in this workspace, what it is set up with, and — for the
-// chats of this workspace — the chats it can look into.
+// chats of this workspace — the chats it can look into. Searching the web and
+// reading its pages share one list, with the search provider asked here.
 
 import contracts from '../generated/contracts.js';
 import { t, tMessage } from '../i18n.js';
@@ -8,7 +9,9 @@ import { createListView } from './list-view.js';
 import { toolName } from '../utils/workspace-kind-words.js';
 import { followPermissions, readReach, toolSwitchItem } from './reach-items.js';
 
-const { KNOWLEDGE_LIST_TOOLS, KNOWLEDGE_REF_KINDS, TOOL_OFFER_REASONS, WEB_SEARCH_PROVIDER_NAMES } = contracts;
+const {
+  APP_LOCALES, KNOWLEDGE_LIST_TOOLS, KNOWLEDGE_REF_KINDS, TOOL_OFFER_REASONS, WEB_SEARCH_PROVIDER_NAMES, WORKSPACE_SETTING_KEYS,
+} = contracts;
 const { WEB, IMAGES, CHATS } = KNOWLEDGE_REF_KINDS;
 
 const WEB_SEARCH_PLACE = { panel: 'tools', target: 'heading-web-search' };
@@ -60,14 +63,71 @@ function setupItem(context, { key, name, description, place }) {
   };
 }
 
-async function webSetup(context) {
-  const state = await context.api.getWebSearchState?.();
-  if (!state || state.available === false) return null;
-  const provider = WEB_SEARCH_PROVIDER_NAMES[state.provider] ?? '';
-  const key = t(state.hasApiKey ? 'fileView.grant.keySet' : 'fileView.grant.keyMissing');
-  return setupItem(context, {
-    key: 'web-provider', name: t('fileView.web.provider'), description: [provider, key].filter(Boolean).join(' · '), place: WEB_SEARCH_PLACE,
-  });
+/** What the choice of the provider means here, and which key is missing. */
+function providerWords({ base, workspace, effective, keys }) {
+  const name = (id) => WEB_SEARCH_PROVIDER_NAMES[id];
+  const words = [];
+  if (keys[effective] !== true) words.push(t('fileView.web.provider.missing', { provider: name(effective) }));
+  else if (workspace) words.push(t('fileView.web.provider.here', { provider: name(base) }));
+  else words.push(t('fileView.web.provider.everywhere'));
+  for (const id of Object.keys(WEB_SEARCH_PROVIDER_NAMES)) {
+    if (id !== effective && keys[id] !== true) words.push(t('fileView.web.provider.noKey', { provider: name(id) }));
+  }
+  return words.join(' ');
+}
+
+/**
+ * The provider the search asks in this workspace, in the search's own row. The
+ * keys are the settings' and hold for every workspace, so one without a key
+ * cannot be chosen here. The one of every workspace is no choice of its own:
+ * picking it follows the settings again.
+ */
+function providerChoice({ api, workspaceRoot, openSettings }, view, act) {
+  const box = document.createElement('div');
+  box.className = 'web-provider';
+  const label = document.createElement('div');
+  label.className = 'web-provider__label';
+  label.id = 'web-provider-label';
+  label.textContent = t('fileView.web.provider');
+  const about = document.createElement('p');
+  about.className = 'rule-entry__desc web-provider__about';
+  about.id = 'web-provider-about';
+  about.textContent = providerWords(view);
+
+  const group = document.createElement('div');
+  group.className = 'ds-segmented';
+  group.setAttribute('role', 'radiogroup');
+  group.setAttribute('aria-labelledby', label.id);
+  group.setAttribute('aria-describedby', about.id);
+  for (const [id, name] of Object.entries(WEB_SEARCH_PROVIDER_NAMES)) {
+    const option = document.createElement('label');
+    option.className = 'ds-segmented__option';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.className = 'ds-segmented__input';
+    input.name = 'web-provider-here';
+    input.value = id;
+    input.checked = id === view.effective;
+    input.disabled = view.keys[id] !== true && !input.checked;
+    input.dataset.focusKey = `provider:${id}`;
+    input.addEventListener('change', () => act(() => api.setWorkspaceSetting({
+      root: workspaceRoot, key: WORKSPACE_SETTING_KEYS.WEB_SEARCH_PROVIDER, value: id === view.base ? null : id,
+    })));
+    const words = document.createElement('span');
+    words.lang = APP_LOCALES.EN;
+    words.textContent = name;
+    option.append(input, words);
+    group.append(option);
+  }
+
+  const keys = document.createElement('button');
+  keys.type = 'button';
+  keys.className = 'memory-view__link web-provider__keys';
+  keys.dataset.focusKey = 'provider-keys';
+  keys.textContent = t('fileView.web.provider.keys');
+  keys.addEventListener('click', () => openSettings?.({ ...WEB_SEARCH_PLACE }));
+  box.append(label, group, about, keys);
+  return box;
 }
 
 async function imageSetup(context) {
@@ -103,7 +163,6 @@ async function chatItems(context) {
 
 /** What stands below the switch of each list. */
 const MORE = {
-  [WEB]: { search: async (context) => ({ item: await webSetup(context) }) },
   [IMAGES]: { generate: async (context) => ({ item: await imageSetup(context) }) },
   [CHATS]: {
     workspace: async (context) => {
@@ -146,6 +205,29 @@ function toolListView({ kind, settings }) {
   });
 }
 
-export const webView = toolListView({ kind: WEB, settings: (source) => (source === 'search' ? WEB_SEARCH_PLACE : SWITCH_PLACE) });
+/** Everything about the web in one list (the user, 2026-12-25). */
+export const webView = createListView({
+  id: WEB,
+  kind: WEB,
+  prefix: WEB,
+  settings: WEB_SEARCH_PLACE,
+  follow: followPermissions,
+
+  async load(context) {
+    const { config } = await readReach(context);
+    const toolOf = (name) => (config?.tools ?? []).find((entry) => entry?.name === name && !entry.mcpServer);
+    const { search, fetch } = KNOWLEDGE_LIST_TOOLS[WEB];
+    const provider = config?.workspaceSettings?.webSearch ?? null;
+    const items = [search, fetch].map(toolOf).filter(Boolean).map((tool) => {
+      const item = switchItem(context, tool);
+      if (tool.name !== search || !provider) return item;
+      // The provider's own words say which key is missing.
+      return { ...item, lines: item.lines.filter((words) => words !== reasonLine(tool)), extra: ({ act }) => providerChoice(context, provider, act) };
+    });
+    return items.length ? { sections: [{ items }], canCreate: false } : null;
+  },
+
+  create: { run: async () => ({ ok: true }) },
+});
 export const imagesView = toolListView({ kind: IMAGES, settings: (source) => (source === 'generate' ? IMAGE_PLACE : SWITCH_PLACE) });
 export const chatsView = toolListView({ kind: CHATS, settings: SWITCH_PLACE });

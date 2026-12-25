@@ -271,7 +271,7 @@ function wordKeysOf(row) {
   if (row.tool) return row.id === 'read-chats' ? ['chats.others'] : [`${first}.${second}`];
   if (row.id === 'rules:workspace') return ['rules'];
   if (first === 'memory' || first === 'agents') return [first];
-  if (['folder', 'python', 'mode', 'model', 'sandbox'].includes(row.id)) return [`row.${row.id}`];
+  if (['folder', 'python', 'mode', 'model', 'sandbox', 'web-provider'].includes(row.id)) return [`row.${row.id}`];
   return [];
 }
 

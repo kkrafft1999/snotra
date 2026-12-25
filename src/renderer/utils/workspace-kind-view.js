@@ -51,7 +51,7 @@ const symbolsIn = (rows) => [...new Set(rows.map((row) => row.symbol).filter(Boo
 function wordsOf(rows) {
   const words = [];
   for (const symbol of [...symbolsIn(rows), null]) {
-    const mine = rows.filter((row) => (row.symbol || null) === symbol);
+    const mine = rows.filter((row) => (row.symbol || null) === symbol && !row.phrase);
     if (mine.length === 0) continue;
     if (symbol === 'memory') words.push(tPlural('workspaceList.own.facts', mine.reduce((sum, row) => sum + (row.count || 0), 0)));
     else if (symbol === 'agents') words.push(t('workspaceKind.agents.fromFolder'));
@@ -64,6 +64,8 @@ function wordsOf(rows) {
       words.push(symbol === 'python' ? t('workspaceKind.python.own') : tPlural(`workspaceKind.count.${symbol}`, things));
     }
   }
+  // A choice made here says itself what it is: *Search with Perplexity*.
+  words.push(...rows.filter((row) => row.phrase).map((row) => row.phrase));
   return words.join(', ');
 }
 
@@ -90,7 +92,7 @@ function restOf(kind, rows, { differs }) {
   if (kind.id === 'agents' && base.length === 0) {
     return rows.some((row) => row.state.kind === 'off') ? t('workspaceKind.rest.off') : t('workspacePage.agents.none');
   }
-  return rows.length === 0 || rows.some((row) => isOn(row) && partOf(row) !== 'attention') ? t('workspaceKind.rest.same') : t('workspaceKind.rest.off');
+  return rows.length === 0 || rows.some((row) => isOn(row) && !row.choiceOnly && partOf(row) !== 'attention') ? t('workspaceKind.rest.same') : t('workspaceKind.rest.off');
 }
 
 /** What needs a look: the first one by name, and how many more. */
@@ -133,7 +135,7 @@ export function describeCell(kind) {
   const readOnly = here.filter((row) => row.readsOnly && row.scope === 'everywhere');
   const added = here.filter((row) => !readOnly.includes(row));
   const differs = here.length + offHere.length > 0;
-  const anyOn = rows.some((row) => isOn(row) && !row.unset && row.scope !== null && !(row.symbol === 'memory' && !row.count));
+  const anyOn = rows.some((row) => isOn(row) && !row.unset && !row.choiceOnly && row.scope !== null && !(row.symbol === 'memory' && !row.count));
   // Struck through only once nothing of it is left: one server of five that
   // is off here says so in its chip.
   let look = 'base';

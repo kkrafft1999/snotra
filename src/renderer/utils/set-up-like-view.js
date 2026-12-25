@@ -9,7 +9,7 @@ import { t, tPlural } from '../i18n.js';
 import { tildePath } from './program-allowance-view.js';
 import { segmentsOf } from './setup-list-view.js';
 
-const { furnishingKindOfTool } = contracts;
+const { WEB_SEARCH_PROVIDER_NAMES, furnishingKindOfTool } = contracts;
 
 /** What a row is about; the rules that block or allow are no single thing. */
 const SYMBOLS = Object.freeze({
@@ -20,6 +20,7 @@ const SYMBOLS = Object.freeze({
 const SETTING_SYMBOLS = Object.freeze({
   pythonInterpreterPath: 'python',
   defaultPresetId: 'model',
+  webSearchProvider: 'web',
   memoryWorkspaceEnabled: 'memory',
   rulesWorkspaceEnabled: 'rules',
   projectInstructionsEnabled: 'agents',
@@ -45,6 +46,9 @@ function settingRow(row, homeDir) {
     };
   }
   if (row.name === 'defaultPresetId') return { label: [{ text: t('workspaceLike.setting.model') }], detail: '' };
+  if (row.name === 'webSearchProvider') {
+    return { label: [{ text: t('workspacePage.webSearch.phrase', { provider: WEB_SEARCH_PROVIDER_NAMES[row.value] }) }], detail: '' };
+  }
   return { label: [{ text: t(`${SETTING_KEYS[row.name]}.${row.value === false ? 'off' : 'on'}`) }], detail: '' };
 }
 
