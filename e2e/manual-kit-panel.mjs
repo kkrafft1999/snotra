@@ -24,6 +24,8 @@ const put = async (root, file, text) => {
 for (const file of ['beds/bed-1.md', 'photos/may.txt', 'plans/summer.md', 'compost.md', 'crop-rotation.md', 'notes.md', 'seeds.csv', 'sowing.csv', 'tools.md', 'watering.md']) await put(folders[0], file, 'x\n');
 // Very much of its own: more kinds than the strip has room for, and a long list.
 for (let i = 1; i <= 24; i += 1) await put(folders[1], `.agents/skills/portal-check-number-${i}/SKILL.md`, `---\nname: portal-check-number-${i}\ndescription: Checks part ${i} of the portal.\n---\nCheck it.\n`);
+// One that can't be read: its sign leads from the kind to the line to the entry.
+await put(folders[0], '.agents/skills/zebra-check/notes.md', 'No SKILL.md here.\n');
 await put(folders[1], '.agents/rules/links.md', 'Check links.\n');
 await put(folders[1], '.agents/memory.md', '- The portal is blue.\n');
 await put(folders[1], 'AGENTS.md', 'Metric units.\n');
@@ -72,10 +74,15 @@ try {
   await both('open');
   await click('.kit-kind[data-kind="skill"] .kit-kind__open');
   await both('open-kind');
-  await click('.kit-kind[data-kind="skill"] .ws-row__menu-btn');
+  await click('#kit-panel [data-row="skills:workspace"] .ws-row__file');
+  await rest(600);
+  await both('warning-followed', 1360);
+  // Skills are two lines without a menu (#1691); a memory has one.
+  await click('.kit-kind[data-kind="memory"] .kit-kind__open');
+  await click('.kit-kind[data-kind="memory"] .ws-row__menu-btn');
   await both('open-menu');
   await page.keyboard.press('Escape');
-  for (const kind of ['memory', 'rules', 'agents', 'files', 'shell', 'web', 'mcp', 'image', 'chats', 'settings']) {
+  for (const kind of ['rules', 'agents', 'files', 'shell', 'web', 'mcp', 'image', 'chats', 'settings']) {
     await click(`.kit-kind[data-kind="${kind}"] .kit-kind__open`);
     await shoot(`kind-${kind}`, 360);
   }

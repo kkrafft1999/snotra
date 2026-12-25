@@ -94,7 +94,7 @@ function restOf(kind, rows, { differs }) {
 }
 
 /** What needs a look: the first one by name, and how many more. */
-function attentionOf(rows) {
+export function attentionOf(rows) {
   const open = rows.filter((row) => row.state.kind === 'attention');
   if (open.length === 0) return null;
   const text = t('workspaceKind.attention', { name: open[0].name, state: open[0].state.text });

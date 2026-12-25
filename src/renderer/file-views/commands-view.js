@@ -17,7 +17,7 @@ import {
   HOST_ICON, PROGRAM_ICON, VARIABLE_ICON, cancellable, everywhereLink, everywhereRemoval, followPermissions, readReach, toolSwitchItem,
 } from './reach-items.js';
 
-const { KNOWLEDGE_REF_KINDS, WORKSPACE_SETTING_KEYS, programName } = contracts;
+const { KNOWLEDGE_REF_KINDS, TOOL_EXECUTION_KINDS, WORKSPACE_SETTING_KEYS, programName } = contracts;
 
 const SETTINGS = {
   tools: { panel: 'security' },
@@ -44,6 +44,10 @@ async function pythonItem(context, config) {
   const view = config?.workspaceSettings?.pythonInterpreter ?? null;
   const own = typeof view?.workspace === 'string' && view.workspace ? view.workspace : null;
   const command = own || python.command || '';
+  // Off, a missing Python is nothing to look after; the same line the kit draws.
+  const tool = toolsOf(config, 'shell').find((entry) => entry.execution === TOOL_EXECUTION_KINDS.PYTHON);
+  const needed = Boolean(own) || (tool ? tool.on === true : python.enabled === true);
+  const missing = own ? t('workspacePage.python.startFailed', { path: own }) : t('workspacePage.python.notFound');
   const set = (value) => api.setWorkspaceSetting({ root: workspaceRoot, key: WORKSPACE_SETTING_KEYS.PYTHON_INTERPRETER, value });
   const links = view ? [{
     label: t('workspacePage.python.menu.other'),
@@ -57,7 +61,8 @@ async function pythonItem(context, config) {
     key: 'python-interpreter',
     name: t('workspacePage.python.name'),
     plainName: true,
-    description: python.found ? [command, python.version].filter(Boolean).join(' · ') : t('workspacePage.python.notFound'),
+    description: python.found ? [command, python.version].filter(Boolean).join(' · ') : needed ? '' : missing,
+    alert: !python.found && needed ? missing : '',
     lines: own ? [t('fileView.commands.ownInterpreter')] : [],
     on: null,
     icon: PROGRAM_ICON,
@@ -94,7 +99,8 @@ async function programSection(context, { overview, here, homeDir }) {
       key: `${scope}:${allowance.path}`,
       name,
       description: programDescription(allowance),
-      lines: [tildePath(allowance.path, homeDir), ...(installed(allowance, files) === false ? [t('workspacePage.state.notInstalled')] : [])],
+      alert: installed(allowance, files) === false ? t('fileView.commands.notInstalled') : '',
+      lines: [tildePath(allowance.path, homeDir)],
       on: null,
       icon: PROGRAM_ICON,
       open: dialog ? () => openDialog(allowance, scope) : null,

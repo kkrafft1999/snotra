@@ -6,6 +6,7 @@
 
 import { onLocaleChange, t, tMessage } from '../i18n.js';
 
+const ALERT_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 1.9 14.6 13.6H1.4z"/><path d="M8 6.4v3.4M8 11.7v.01"/></svg>';
 const TRASH_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
 const PLUS_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10"/></svg>';
 
@@ -29,6 +30,7 @@ function button(className, run, text) {
  * @property {string} name
  * @property {boolean} [plainName]  words, not the name of a file or a setting
  * @property {string} [description]
+ * @property {string} [alert]  what is wrong with it: said with the sidebar's sign, and first in its section
  * @property {string[]} [lines]  what else there is to say, a line each
  * @property {boolean|null} on  null: nothing to switch, the item has its `icon`
  * @property {string} [icon]  markup, for an item without a switch
@@ -152,6 +154,12 @@ export function createListView(spec) {
         const head = el('div', 'rule-entry__head');
         head.append(name);
         words.append(head);
+        if (item.alert) {
+          const alert = el('p', 'rule-entry__alert');
+          alert.innerHTML = ALERT_ICON;
+          alert.append(el('span', '', item.alert));
+          words.append(alert);
+        }
         if (item.description) {
           const description = el('p', 'rule-entry__desc', item.description);
           description.title = item.description;
@@ -265,7 +273,9 @@ export function createListView(spec) {
         for (const section of sections) {
           if (section.title) parts.push(el('h3', 'rule-section__title', section.title));
           const list = el('ul', 'memory-view__list');
-          for (const item of section.items) list.append(renderItem(item));
+          // The sidebar's sign led here: what it means is on top, not somewhere below.
+          const items = [...section.items].sort((a, b) => Number(Boolean(b.alert)) - Number(Boolean(a.alert)));
+          for (const item of items) list.append(renderItem(item));
           parts.push(list);
         }
         // The first section is the level's own; the line says when it has nothing.

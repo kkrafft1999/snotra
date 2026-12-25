@@ -14,6 +14,9 @@ to one, follows it; a departure is a design decision the user takes (see
    this workspace / global (rules, skills, instructions, memory), by access
    (*Read and write* / *Read only*) or by type (programs, hosts, variables).
    A line has its name, a count, and a mark where something is different here.
+   Beside the kind itself stand only exceptions — *Off*, *Off here*, *Sandbox
+   off here* — and no counts of what is its own: they hid what holds as well.
+   Pale means off, nothing else.
 2. **A line opens a list in the preview:** title, one sentence that says what
    holds, *Settings*.
 3. **Every entry** has its name, one short sentence, and only the controls
@@ -33,6 +36,10 @@ to one, follows it; a departure is a design decision the user takes (see
 9. **Every state speaks:** empty, off, off here, failed — each says why and
    offers the way back. Keyboard: labelled switches, focus kept across a
    redraw, `Escape` cancels a question or a form.
+
+10. **A warning can be followed.** The triangle beside a kind stands again at
+   the line whose list holds the reason (`alert` of a line), and in that list
+   at the entry (`alert` of an item), on top and saying what is wrong.
 
 ## How to build one
 

@@ -71,7 +71,7 @@ test('without a folder there is neither; with nothing of its own the strip says 
   assert.equal(text(s.byId('kit-same')), 'as everywhere');
 });
 
-test('one click opens and one closes; the kinds say only what differs', async (t) => {
+test('one click opens and one closes; the kinds say only that they are off', async (t) => {
   const s = await mount(t);
   const toggle = s.byId('btn-kit-toggle');
   assert.deepEqual([toggle.getAttribute('aria-expanded'), toggle.getAttribute('aria-label')], ['false', 'Open the kit']);
@@ -83,10 +83,11 @@ test('one click opens and one closes; the kinds say only what differs', async (t
   assert.deepEqual([toggle.getAttribute('aria-expanded'), toggle.getAttribute('aria-label')], ['true', 'Close the kit']);
   assert.equal(s.kinds().length, 11);
   assert.equal(s.byId('kit-strip').hidden, true);
-  assert.equal(text(s.kind('memory').querySelector('.kit-kind__state')), '2 facts of its own');
-  assert.equal(s.kind('rules').querySelector('.kit-kind__state'), null);
-  assert.equal(text(s.kind('rules')), 'Rules As everywhere', 'heard, it is said');
-  assert.equal(text(s.kind('web').querySelector('.kit-kind__state')), 'Off, as everywhere');
+  const said = (id) => [text(s.kind(id)), s.kind(id).querySelector('.ws-thing').dataset.look];
+  assert.deepEqual(said('memory'), ['Memory', 'own'], 'what it has of its own is counted in its lines');
+  assert.deepEqual(said('rules'), ['Rules', 'own'], 'as everywhere is not pale: it is on');
+  assert.deepEqual(said('web'), ['Web Off', 'off']);
+  assert.deepEqual(said('image'), ['Images Off here', 'offHere']);
   assert.equal(s.byId('kit-panel-body').getAttribute('aria-label'), 'Kit of customer-portal');
   await s.click(toggle);
   assert.equal(s.position(), 'closed');
@@ -123,7 +124,7 @@ test('a choice here is the call of the dialog, and the words follow', async (t) 
   await s.click(s.kind('chats').querySelector('.kit-kind__open'));
   next = data({ own: [...OWN, { kind: 'chats', name: 'read_chats' }] });
   const fromPanel = await choose('#kit-panel');
-  assert.match(text(s.kind('chats').querySelector('.kit-kind__state')), /./);
+  assert.equal(s.kind('chats').querySelector('.kit-kind__state'), null, 'on: nothing to say');
   assert.equal(s.kind('chats').contains(s.document.activeElement), true, 'the keyboard stays with the row');
   s.kitPanel.close();
   await s.openPage();
@@ -212,17 +213,17 @@ test('another folder, a changed permission and another language are followed', a
   await s.settle();
   assert.deepEqual(s.things(), ['Instructions: Of its own']);
   await s.click(s.byId('btn-kit-toggle'));
-  s.setData(sources({ own: [{ kind: 'memory', count: 1 }] }));
+  s.setData(sources({ own: [{ kind: 'memory', count: 1 }], offEverywhere: ['web'] }));
   await s.openFolder(OTHER);
   assert.equal(s.appStore.rootPath, OTHER);
   assert.equal(s.byId('kit-panel-body').getAttribute('aria-label'), `Kit of ${OTHER.split('/').at(-1)}`);
-  assert.equal(text(s.kind('memory').querySelector('.kit-kind__state')), '1 fact of its own');
+  assert.equal(text(s.kind('image')), 'Images', 'off in the other folder only');
   const { setLocale } = await require('./helpers/dom.js').importRenderer('i18n.js');
   setLocale('de', { force: true });
   await s.settle();
   assert.equal(text(s.byId('files-title')), 'Dateibaum');
   assert.equal(s.byId('btn-kit-toggle').getAttribute('aria-label'), 'Ausstattung schließen');
-  assert.equal(text(s.kind('memory').querySelector('.kit-kind__state')), '1 eigener Fakt');
+  assert.equal(text(s.kind('web').querySelector('.kit-kind__state')), 'Aus');
   setLocale('en', { force: true });
   assert.notEqual(ROOT, OTHER);
 });
@@ -268,4 +269,18 @@ test('a source opens its file in the preview, and the one on show is marked (#16
   assert.deepEqual(files().map((node) => node.dataset.file), ['skills:workspace:', 'skills:user:']);
   assert.deepEqual(files().map(text), ['Skills of this workspace 1', 'Global skills 1']);
   assert.equal(s.kind('skill').querySelector('.ws-group__add'), null, 'adding is done in the list');
+});
+
+test('a warning beside a kind stands again at the line whose list holds the reason (#1691)', async (t) => {
+  const patch = data();
+  const s = await mount(t, { patch: { config: { ...patch.config, skills: [
+    { name: 'minutes', source: 'user-agents', state: 'on', scope: 'everywhere' },
+    { name: 'zebra', source: 'user-agents', state: 'invalid' },
+  ] } } });
+  await s.click(s.byId('btn-kit-toggle'));
+  const sign = (node) => node.querySelector('.kit-kind__alert')?.title ?? null;
+  assert.match(sign(s.kind('skill').querySelector('.kit-kind__open')), /zebra/);
+  await s.click(s.kind('skill').querySelector('.kit-kind__open'));
+  assert.match(sign(s.$('#kit-panel [data-row="skills:user"]')), /zebra/);
+  assert.equal(sign(s.$('#kit-panel [data-row="skills:workspace"]')), null, 'not at the line that is fine');
 });

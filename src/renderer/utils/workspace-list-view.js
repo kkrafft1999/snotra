@@ -223,7 +223,7 @@ function kitWords(id, items, plural) {
  * @param {object[]} items  as main sent them
  * @param {(key: string, count: number) => string} plural  `tPlural`
  * @param {string[]} [offEverywhere]  the kinds that are off in the base kit
- * @returns {Array<{ id: string, column: string, symbol: string, name: string, text: string, own: boolean, off: boolean, names: string[] }>}
+ * @returns {Array<{ id: string, column: string, symbol: string, name: string, text: string, own: boolean, off: boolean, sandboxOff: boolean, names: string[] }>}
  */
 export function roomKit(items, plural, offEverywhere = []) {
   return WORKSPACE_KINDS.map(({ id, column, symbols }) => {
@@ -236,6 +236,7 @@ export function roomKit(items, plural, offEverywhere = []) {
       name: KIT_NAMES[id] ? t(KIT_NAMES[id]) : kindName(id),
       text: own ? capitalised(words.join(', ')) : t(base),
       off: own ? allOff : offEverywhere.includes(id),
+      sandboxOff: mine.some((item) => item.kind === 'sandbox'),
       names: mine.map((item) => ownItemWords(item, plural)).map(({ name, what }) => `${name} · ${what}`),
     };
   });

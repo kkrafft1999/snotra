@@ -291,7 +291,10 @@ In this order; each can be released by itself.
    entries, with a switch to Markdown. Rules, instructions and own skills open there as
    Markdown. *Settled while building*: the arrow to the settings is gone from these rows
    in the panel, the memory carries the way there itself; deleting asks nothing and can be
-   taken back; the dialog closes when a name in it is clicked.
+   taken back; the dialog closes when a name in it is clicked. **Changed after trying
+   it** (owner, 2026-12-25): the blue words beside the kinds are gone, since they counted
+   only what the workspace has of its own; beside a kind stands only that it is off, and a
+   warning triangle leads on to its line and to the entry in the preview.
 
 1 comes before 2, 3 before 4, 4 before 5 and 8. 6 and 7 depend on nothing.
 

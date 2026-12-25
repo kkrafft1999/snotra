@@ -77,12 +77,12 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   await sound();
   await page.keyboard.press('Escape');
 
-  // A choice arrives in main, and the words beside the kind follow.
+  // A choice arrives in main, and the row says so.
   await page.click('.kit-kind[data-kind="image"] .kit-kind__open');
   await page.click('.ws-row[data-row="tool:view_image"] .ws-row__menu-btn');
   await page.click('.ws-menu--floating [data-choice="offHere"]');
   await poll(async () => (await kept()).workspaceScopes?.[root]?.tools?.off?.includes('view_image'), { what: 'the choice in the preferences', explain: async () => JSON.stringify((await kept()).workspaceScopes) });
-  await poll(() => page.evaluate(() => Boolean(document.querySelector('.kit-kind[data-kind="image"][data-own]'))), { what: 'the kind in blue' });
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="tool:view_image"] .ws-scope[data-scope="offHere"]'))), { what: 'the row that says so' });
 
   // The line of the files brings them back, where they were.
   await page.click('#btn-show-tree');

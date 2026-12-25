@@ -7,14 +7,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { importRenderer, setupRendererDom } = require('./helpers/dom.js');
 
-async function mount(t, source) {
+async function mount(t, source, more = []) {
   const dom = setupRendererDom();
   const { setLocale } = await importRenderer('i18n.js');
   setLocale('en', { force: true });
   const { createFileViewHost } = await importRenderer('file-views', 'host.js');
   const skill = (name, from, status = 'active') => ({ name, source: from, status, description: `About ${name}.`, path: `/x/${name}` });
   const s = {
-    skills: [skill('review', 'workspace-agents', 'available'), skill('minutes', 'user-agents'), skill('mails', 'user-agents', 'available'), skill('snotra-help', 'system')],
+    skills: [skill('review', 'workspace-agents', 'available'), skill('minutes', 'user-agents'), skill('mails', 'user-agents', 'available'), skill('snotra-help', 'system'), ...more],
     scopes: { minutes: 'offHere' },
     calls: [],
   };
@@ -100,4 +100,15 @@ test('a switch in the workspace\'s list is for this workspace, with the way back
   s.$('.memory-view__notice button').click();
   await s.settle();
   assert.deepEqual(s.calls.at(-1), ['scope', { root: '/ws', kind: 'skills', names: ['minutes'], scope: 'offHere' }]);
+});
+
+test('a skill that can\'t be read is on top, with the sign and the reason', async (t) => {
+  const broken = { name: 'zebra', source: 'user-agents', status: 'invalid', description: '', path: '/x/zebra', detail: { key: 'skills.invalid.missingFile', params: { file: 'SKILL.md' } } };
+  const s = await mount(t, 'user', [broken]);
+  assert.equal(s.names()[0], 'zebra');
+  const alert = s.row('zebra').querySelector('.rule-entry__alert');
+  assert.equal(alert.textContent, 'Not readable: SKILL.md is missing');
+  assert.ok(alert.querySelector('svg'));
+  assert.equal(s.row('zebra').querySelector('input').disabled, true);
+  assert.equal(s.row('mails').querySelector('.rule-entry__alert'), null);
 });

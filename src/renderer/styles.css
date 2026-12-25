@@ -1280,11 +1280,6 @@ body {
   font-weight: var(--ds-font-weight-bold);
 }
 
-/* What stands in the kit as everywhere: there, and nothing to look at first. */
-.ws-thing[data-look='quiet'] .ws-symbol {
-  opacity: 0.45;
-}
-
 /* The grip between the two, always to be seen: it is what says that the tree
  * can be pushed. */
 #kit-divider {
@@ -1408,7 +1403,7 @@ body {
   outline-offset: -2px;
 }
 
-.kit-kind[data-own] > .kit-kind__open,
+.kit-kind:not([data-off]) > .kit-kind__open,
 .kit-kind__open[aria-expanded='true'] {
   color: var(--text-primary);
   font-weight: var(--ds-font-weight-medium);
@@ -1428,6 +1423,11 @@ body {
   color: var(--text-primary);
 }
 
+.ws-row__name .kit-kind__alert {
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+
 .kit-kind__state {
   flex: 1 1 auto;
   min-width: 0;
@@ -1438,10 +1438,6 @@ body {
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.kit-kind[data-own] .kit-kind__state {
-  color: var(--ds-blue-strong);
 }
 
 /* The rows of the open kind, under its name. */
@@ -23292,6 +23288,21 @@ code.ws-hit__name {
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+
+/* What is wrong with an item, with the sign that led here from the sidebar. */
+.rule-entry__alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.rule-entry__alert svg {
+  flex: none;
+  margin-top: 3px;
 }
 
 /* What this workspace can do differently: there for the pointer and the

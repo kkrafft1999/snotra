@@ -7,7 +7,7 @@
 // global skills as well, so that it says all that is different here.
 
 import contracts from '../generated/contracts.js';
-import { t } from '../i18n.js';
+import { t, tMessage } from '../i18n.js';
 import { createListView } from './list-view.js';
 
 const { KNOWLEDGE_REF_KINDS } = contracts;
@@ -74,6 +74,12 @@ function differingItem(context, skill, scope) {
   };
 }
 
+/** That Snotra can't read a skill, and why. */
+function unreadable(skill) {
+  const reason = typeof skill.detail === 'string' ? skill.detail : skill.detail && tMessage(skill.detail);
+  return reason ? t('fileView.skills.unreadable', { reason }) : t('workspacePage.state.invalid');
+}
+
 function itemOf(context, skill, scopes, dirs) {
   const { api } = context;
   const own = skill.source !== SYSTEM;
@@ -91,7 +97,7 @@ function itemOf(context, skill, scopes, dirs) {
   }
   const lines = [];
   if (!own) lines.push(t('fileView.skills.system'));
-  if (!usable(skill)) lines.push(t(skill.status === 'shadowed' ? 'settings.rules.state.shadowed' : 'settings.rules.state.invalid'));
+  if (skill.status === 'shadowed') lines.push(t('settings.rules.state.shadowed'));
   // Where the headline does not say it: a skill from a second folder.
   if (own && skill.source !== FOLDER && dirs > 1) lines.push(skill.path);
   if (here.line) lines.push(here.line);
@@ -99,6 +105,7 @@ function itemOf(context, skill, scopes, dirs) {
     key: `${skill.source}:${skill.name}`,
     name: skill.name,
     description: skill.description,
+    alert: skill.status === 'invalid' ? unreadable(skill) : '',
     lines,
     links,
     on: skill.status === 'active',

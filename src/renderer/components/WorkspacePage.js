@@ -220,10 +220,24 @@ export function workspaceStateBadge(kind, text) {
   return badge;
 }
 
-/** How a kind's symbol looks where only what differs is told (#1690): in the accent, struck through, or quiet. */
+/** How a kind's symbol looks in the sidebar (#1690, #1691): pale or struck through only where it is off. */
 export function kitLook(said) {
   if (said?.off) return said.own ? 'offHere' : 'off';
-  return said?.own ? 'own' : 'quiet';
+  return 'own';
+}
+
+/** What a kind says beside its name in the sidebar: that it is off, or runs unprotected; else nothing. */
+function exceptionOf(said) {
+  if (said?.off) return t(said.own ? 'kitPanel.offHere' : 'kitPanel.off');
+  return said?.sandboxOff ? t('workspaceList.kit.sandboxOff') : '';
+}
+
+/** The sign that something needs a look, with what it is for the pointer and the ear. */
+function alertSign(text) {
+  const sign = el('span', 'kit-kind__alert');
+  sign.title = text;
+  sign.append(icon('alert', 13), el('span', 'sr-only', text));
+  return sign;
 }
 
 function el(tag, className, text) {
@@ -1415,25 +1429,16 @@ export function createWorkspacePage({
       const open = kind.id === openKind;
       const item = el('li', 'kit-kind');
       item.dataset.kind = kind.id;
-      if (said?.own) item.dataset.own = '';
+      if (said?.off) item.dataset.off = '';
       const button = el('button', 'kit-kind__open');
       button.type = 'button';
       button.dataset.focusKey = `kind:${kind.id}`;
       button.setAttribute('aria-expanded', String(open));
       button.append(symbolAs(kind.symbol, kitLook(said), PANEL_SYMBOL_PX), el('span', 'kit-kind__name', said?.name || kind.name));
       const { attention } = kind.cell;
-      if (attention?.broken) {
-        const sign = el('span', 'kit-kind__alert');
-        sign.title = attention.text;
-        sign.append(icon('alert', 13), el('span', 'sr-only', attention.text));
-        button.append(' ', sign);
-      }
-      if (said) {
-        // What is as everywhere needs no words to look at; heard, it does.
-        const state = el('span', said.own || said.off ? 'kit-kind__state' : 'sr-only', said.text);
-        state.title = said.names.join('\n') || said.text;
-        button.append(' ', state);
-      }
+      if (attention?.broken) button.append(' ', alertSign(attention.text));
+      const exception = exceptionOf(said);
+      if (exception) button.append(' ', el('span', 'kit-kind__state', exception));
       button.addEventListener('click', () => (open ? closeKind() : openFromCell(kind.id)));
       item.append(button);
       if (open) {
@@ -1767,6 +1772,8 @@ export function createWorkspacePage({
       const name = el(entry.code ? 'code' : 'span', 'ws-row__name', entry.name);
       // The sidebar has no room for the second line; the tooltip has.
       name.title = panel && entry.description ? `${entry.name}\n${entry.descriptionTitle || entry.description}` : entry.name;
+      // A line of the sidebar whose list holds what needs a look (#1691).
+      if (entry.alert) name.append(' ', alertSign(entry.alert));
       if (entry.file && openFile) main.append(fileButton(entry, name));
       else main.append(name);
       if (entry.description) {

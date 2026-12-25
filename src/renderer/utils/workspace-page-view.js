@@ -6,7 +6,7 @@ import { describeConnection } from './mcp-connection-view.js';
 import { REACH_STOPS, reachOf, reachSentence, reachToolGroups, toolsOfServer } from './mcp-reach-view.js';
 import { programLabel, tildePath } from './program-allowance-view.js';
 import { describeRule, toolModeOptions } from './tool-approval-view.js';
-import { describeCell, describeSettingsCell } from './workspace-kind-view.js';
+import { attentionOf, describeCell, describeSettingsCell } from './workspace-kind-view.js';
 import { kindMarks, kindName, kindSub, toolName } from './workspace-kind-words.js';
 
 const {
@@ -396,13 +396,19 @@ function folderAddMenu() {
   ];
 }
 
+/** What of a line's list needs a look, in words; empty where nothing does. */
+function alertOf(rows) {
+  const attention = attentionOf(rows);
+  return attention?.broken ? attention.text : '';
+}
+
 /**
  * A line of the sidebar that opens a list of what the workspace may reach
  * (#1691); it says so where the list's tools are different here.
  */
-function reachLine(kind, source, { symbol, name, count = null, members = [] }) {
+function reachLine(kind, source, { symbol, name, count = null, members = [], alert = '' }) {
   const status = members.length ? groupStatus(members).status : ON();
-  const line = listLine(row({ id: `${kind}:${source}`, symbol, name: '', status, place: PLACES.security }), kind, source, name, count);
+  const line = listLine(row({ id: `${kind}:${source}`, symbol, name: '', status, place: PLACES.security }), kind, source, name, count, alert);
   return { ...line, ...(members.length && groupChip(members) === 'offHere' ? { scope: 'offHere', differs: true } : {}), pinned: true };
 }
 
@@ -426,14 +432,14 @@ function folderLines({ workspace, overview, config }) {
 }
 
 /** The lines of the commands: what runs them, and what they were let reach. */
-function commandLines({ config, workspace, overview }) {
+function commandLines({ config, workspace, overview, programs, python }) {
   const { COMMANDS } = KNOWLEDGE_REF_KINDS;
   const both = (key) => [...list(workspace?.[key]), ...list(overview?.global?.[key])].length;
   const sandboxed = overview && hasSandbox(overview);
   const line = (source, symbol, more) => reachLine(COMMANDS, source, { symbol, name: t(`fileView.commands.title.${source}`), ...more });
   return [
-    line('tools', 'shell', { members: toolsOf(config, 'shell') }),
-    ...(sandboxed || both('programs') ? [line('programs', 'program', { count: both('programs') })] : []),
+    line('tools', 'shell', { members: toolsOf(config, 'shell'), alert: alertOf(python ? [python] : []) }),
+    ...(sandboxed || both('programs') ? [line('programs', 'program', { count: both('programs'), alert: alertOf(programs) })] : []),
     ...(sandboxed || both('hosts') ? [line('hosts', 'host', { count: both('hosts') })] : []),
     ...(overview ? [line('environment', 'env', { count: both('environment') })] : []),
   ];
@@ -989,7 +995,7 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
     fixed: true,
     rows: [...toolRows(config, 'shell'), ...(py ? [py] : [])],
     add: setUp(PLACES.python, t('workspacePage.python.name')),
-    panelRows: commandLines({ config, workspace, overview }),
+    panelRows: commandLines({ config, workspace, overview, programs, python: py }),
   }];
   if (sandboxed || programs.length) {
     sections.push({
@@ -1128,8 +1134,8 @@ function ruleRows(knowledge) {
 }
 
 /** A line of the sidebar that opens the list of one level in the preview. */
-function listLine(entry, kind, level, name, count) {
-  return { ...entry, name, description: '', menu: null, scope: null, differs: false, file: { kind, source: level, name: '' }, count };
+function listLine(entry, kind, level, name, count, alert = '') {
+  return { ...entry, name, description: '', menu: null, scope: null, differs: false, file: { kind, source: level, name: '' }, count, alert };
 }
 
 /**
@@ -1150,14 +1156,14 @@ export function panelRuleRows(rows) {
 
 /** The same two lines for the skills. */
 export function panelSkillRows(rows) {
-  const folder = rows.filter((entry) => entry.source === SKILL_SOURCES.WORKSPACE_AGENTS).length;
-  const line = (level, name, count) => ({
-    ...listLine(row({ id: `skills:${level}`, symbol: 'skill', name: '', scope: null, status: ON(), place: PLACES.skills }), KNOWLEDGE_REF_KINDS.SKILLS, level, name, count),
+  const inFolder = (entry) => entry.source === SKILL_SOURCES.WORKSPACE_AGENTS;
+  const line = (level, name, skills) => ({
+    ...listLine(row({ id: `skills:${level}`, symbol: 'skill', name: '', scope: null, status: ON(), place: PLACES.skills }), KNOWLEDGE_REF_KINDS.SKILLS, level, name, skills.length, alertOf(skills)),
     pinned: true,
   });
   return [
-    line('workspace', t('workspacePage.skills.folder'), folder),
-    line('user', t('workspacePage.skills.global'), rows.length - folder),
+    line('workspace', t('workspacePage.skills.folder'), rows.filter(inFolder)),
+    line('user', t('workspacePage.skills.global'), rows.filter((entry) => !inFolder(entry))),
   ];
 }
 
