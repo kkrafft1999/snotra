@@ -32,7 +32,7 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
 [since 1.43] The kit also stands above the file tree, so that you can change something while you work. Closed, it is one line: the word *Kit* and a symbol for every kind that is different in this workspace, struck through where something is off here. When nothing differs, it says *as everywhere*. Rest the pointer on a symbol to read what it stands for.
 
 1. Click the line. The kit opens and has the whole sidebar; of the files only the line *File tree* is left. Click a symbol instead to open the kit at that kind.
-2. Click a kind. It unfolds below; click it again to fold it up. The kinds stand in two groups, *Knowledge* and *Tools & data*, with the settings below. Beside a name stands only what is an exception: *Off*, *Off here* or *Sandbox off here*, and a warning triangle where something needs a look. Follow the triangle: it stands again at the line concerned and, in the preview, at the entry itself, on top of its list and with the reason. Each kind is a few lines, and each line opens its list in the preview:
+2. Click a kind. It unfolds below; click it again to fold it up. The kinds stand in two groups, *Knowledge* and *Tools & data*, with the settings below. Beside a name stands only what is an exception: *Off*, *Off here* or *Sandbox off here*. Each kind is a few lines, and each line opens its list in the preview. Where something needs a look, a warning triangle stands at the line concerned and, in the preview, at the entry itself, on top of its list and with the reason. The lines are:
 
    | Kind | Lines |
    | --- | --- |

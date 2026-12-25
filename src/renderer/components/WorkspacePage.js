@@ -1436,8 +1436,6 @@ export function createWorkspacePage({
       button.dataset.focusKey = `kind:${kind.id}`;
       button.setAttribute('aria-expanded', String(open));
       button.append(symbolAs(kind.symbol, kitLook(said), PANEL_SYMBOL_PX), el('span', 'kit-kind__name', said?.name || kind.name));
-      const { attention } = kind.cell;
-      if (attention?.broken) button.append(' ', alertSign(attention.text));
       const exception = exceptionOf(said);
       if (exception) button.append(' ', el('span', 'kit-kind__state', exception));
       button.addEventListener('click', () => (open ? closeKind() : openFromCell(kind.id)));
@@ -1709,7 +1707,8 @@ export function createWorkspacePage({
       const name = el(entry.code ? 'code' : 'span', 'ws-row__name', entry.name);
       // The sidebar has no room for the second line; the tooltip has.
       name.title = panel && entry.description ? `${entry.name}\n${entry.descriptionTitle || entry.description}` : entry.name;
-      // A line of the sidebar whose list holds what needs a look (#1691).
+      // A line of the sidebar whose list holds what needs a look (#1691). Only
+      // here, not at the kind above it: said twice, it said no more.
       if (entry.alert) name.append(' ', alertSign(entry.alert));
       if (entry.file && openFile) main.append(fileButton(entry, name));
       else main.append(name);

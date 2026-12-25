@@ -32,7 +32,7 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
 [seit 1.43] Die Ausstattung steht auch über dem Dateibaum, damit du nebenbei etwas ändern kannst. Zugeklappt ist sie eine Zeile: das Wort *Ausstattung* und ein Symbol für jedes Fach, das in diesem Arbeitsraum anders ist, durchgestrichen, wo hier etwas aus ist. Ist nichts anders, steht dort *wie überall*. Halt den Mauszeiger auf ein Symbol, um zu lesen, wofür es steht.
 
 1. Klick auf die Zeile. Die Ausstattung geht auf und hat die ganze Seitenleiste; von den Dateien bleibt nur die Zeile *Dateibaum*. Klick stattdessen auf ein Symbol, um sie an diesem Fach zu öffnen.
-2. Klick auf ein Fach. Es klappt darunter auf; ein weiterer Klick klappt es zu. Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Neben einem Namen steht nur, was eine Ausnahme ist: *Aus*, *Hier aus* oder *Sandbox hier aus*, dazu ein Warndreieck, wo etwas deinen Blick braucht. Folg dem Dreieck: Es steht wieder an der betroffenen Zeile und in der Vorschau am Eintrag selbst, oben in seiner Liste und mit dem Grund. Jedes Fach sind wenige Zeilen, und jede Zeile öffnet ihre Liste in der Vorschau:
+2. Klick auf ein Fach. Es klappt darunter auf; ein weiterer Klick klappt es zu. Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Neben einem Namen steht nur, was eine Ausnahme ist: *Aus*, *Hier aus* oder *Sandbox hier aus*. Jedes Fach sind wenige Zeilen, und jede Zeile öffnet ihre Liste in der Vorschau. Wo etwas deinen Blick braucht, steht ein Warndreieck an der betroffenen Zeile und in der Vorschau am Eintrag selbst, oben in seiner Liste und mit dem Grund. Die Zeilen sind:
 
    | Fach | Zeilen |
    | --- | --- |

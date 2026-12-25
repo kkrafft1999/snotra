@@ -38,9 +38,10 @@ to one, follows it; a departure is a design decision the user takes (see
    offers the way back. Keyboard: labelled switches, focus kept across a
    redraw, `Escape` cancels a question or a form.
 
-10. **A warning can be followed.** The triangle beside a kind stands again at
-   the line whose list holds the reason (`alert` of a line), and in that list
-   at the entry (`alert` of an item), on top and saying what is wrong.
+10. **A warning stands where it is relevant.** In the sidebar the triangle
+   stands once, at the line whose list holds the reason (`alert` of a line),
+   never at the kind above it, folded or open. In that list it stands at the
+   entry (`alert` of an item), on top and saying what is wrong.
 
 ## How to build one
 

@@ -273,7 +273,7 @@ test('a source opens its file in the preview, and the one on show is marked (#16
   assert.equal(s.kind('skill').querySelector('.ws-group__add'), null, 'adding is done in the list');
 });
 
-test('a warning beside a kind stands again at the line whose list holds the reason (#1691)', async (t) => {
+test('a warning stands only at the line whose list holds the reason, not at its kind (#1691)', async (t) => {
   const patch = data();
   const s = await mount(t, { patch: { config: { ...patch.config, skills: [
     { name: 'minutes', source: 'user-agents', state: 'on', scope: 'everywhere' },
@@ -281,8 +281,8 @@ test('a warning beside a kind stands again at the line whose list holds the reas
   ] } } });
   await s.click(s.byId('btn-kit-toggle'));
   const sign = (node) => node.querySelector('.kit-kind__alert')?.title ?? null;
-  assert.match(sign(s.kind('skill').querySelector('.kit-kind__open')), /zebra/);
+  assert.equal(s.$('#kit-panel .kit-kind__alert'), null, 'folded, nothing is said');
   await s.click(s.kind('skill').querySelector('.kit-kind__open'));
   assert.match(sign(s.$('#kit-panel [data-row="skills:user"]')), /zebra/);
-  assert.equal(sign(s.$('#kit-panel [data-row="skills:workspace"]')), null, 'not at the line that is fine');
+  assert.equal(s.document.querySelectorAll('#kit-panel .kit-kind__alert').length, 1, 'neither at the kind nor at the line that is fine');
 });

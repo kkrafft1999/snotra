@@ -24,7 +24,7 @@ const put = async (root, file, text) => {
 for (const file of ['beds/bed-1.md', 'photos/may.txt', 'plans/summer.md', 'compost.md', 'crop-rotation.md', 'notes.md', 'seeds.csv', 'sowing.csv', 'tools.md', 'watering.md']) await put(folders[0], file, 'x\n');
 // Very much of its own: more kinds than the strip has room for, and a long list.
 for (let i = 1; i <= 24; i += 1) await put(folders[1], `.agents/skills/portal-check-number-${i}/SKILL.md`, `---\nname: portal-check-number-${i}\ndescription: Checks part ${i} of the portal.\n---\nCheck it.\n`);
-// One that can't be read: its sign leads from the kind to the line to the entry.
+// One that can't be read: its sign stands at the line and at the entry, not at the kind.
 await put(folders[0], '.agents/skills/zebra-check/notes.md', 'No SKILL.md here.\n');
 await put(folders[1], '.agents/rules/links.md', 'Check links.\n');
 await put(folders[1], '.agents/memory.md', '- The portal is blue.\n');
