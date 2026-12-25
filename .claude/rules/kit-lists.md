@@ -30,7 +30,9 @@ to one, follows it; a departure is a design decision the user takes (see
    list are told in words below it (`notes`).
    An entry that is a name and a value — a variable, a program, a host — is one
    line (`compact`), without an icon where the part's title says what it is; the
-   user found two and three lines each too much (2026-12-25).
+   user found two and three lines each too much (2026-12-25). A program is the
+   exception: its path stands beside the name and what it may do on a line below
+   (`lines`), since cut off in one line it said too little (the user, 2026-12-25).
    *Add …* is the last line of the list, and it creates or picks at once. A list
    of several parts — the commands with their variables, programs and hosts — has
    one at the end of each part (`add` of a section), and an empty part says

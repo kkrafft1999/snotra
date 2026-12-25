@@ -137,7 +137,9 @@ async function programSection(context, { overview, here, homeDir }, global) {
       key: `${scope}:${allowance.path}`,
       name,
       compact: true,
-      description: [programDescription(allowance), tildePath(allowance.path, homeDir)].join(' · '),
+      description: tildePath(allowance.path, homeDir),
+      // What it may do is what one looks for here: a line of its own, not cut off beside the path.
+      lines: [programDescription(allowance)],
       alert: installed(allowance, files) === false ? t('fileView.commands.notInstalled') : '',
       open: dialog ? () => openDialog(allowance, scope) : null,
     };

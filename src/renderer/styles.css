@@ -23343,6 +23343,22 @@ code.ws-hit__name {
   margin-top: 0;
 }
 
+/* A program says what it may do below its name (#1691): two lines each, and as
+ * much air as an entry with a switch. The path stays beside the name. */
+.rule-entry--compact:has(.rule-entry__desc) {
+  padding: 10px 0;
+}
+
+@container (min-width: 381px) {
+  .rule-entry--compact .rule-entry__words:has(.rule-entry__desc) .rule-entry__head {
+    flex-wrap: nowrap;
+  }
+
+  .rule-entry__words:has(.rule-entry__desc) .rule-entry__detail {
+    flex: 1 1 0;
+  }
+}
+
 .rule-entry--compact > .rule-entry__ask {
   flex: 0 0 100%;
   margin: 0 0 6px;
@@ -23399,15 +23415,17 @@ code.ws-hit__name {
 }
 
 .rule-section__title {
-  margin: 20px 0 0;
-  font-size: var(--ds-font-size-md);
-  color: var(--text-secondary);
+  margin: 28px 0 0;
+  font-size: var(--ds-font-size-lg);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: 1.4;
+  color: var(--text-primary);
 }
 
 /* A list with several parts: each has its own *Add …*, which belongs to what
- * stands above it. The last row draws the line between them already. */
+ * stands above it. The room above the title is what parts them. */
 .rule-section__title:has(~ .rule-section__add) {
-  margin-top: 16px;
+  margin-top: 32px;
 }
 
 .rule-section__title + .memory-view__list,

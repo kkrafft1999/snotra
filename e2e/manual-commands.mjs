@@ -72,6 +72,7 @@ try {
   await call('addSandboxHosts', { hosts: ['api.example.com', 'registry.example.com'], scope: 'global' });
   await call('setProgramAllowance', { program: 'git', domains: ['github.com'], writePaths: [], trustd: false, scope: 'workspace', root });
   await call('setProgramAllowance', { program: 'curl', domains: ['example.com'], writePaths: [], trustd: false, scope: 'global' });
+  await call('setProgramAllowance', { program: 'python3', domains: ['graph.example.com', 'login.example.com', 'login.example.org'], writePaths: [base], trustd: false, scope: 'global' });
   await call('setWorkspaceSetting', { root, key: 'pythonInterpreterPath', value: './.venv/bin/python' });
   await open('workspace');
   await both('here-own-missing');
@@ -101,6 +102,10 @@ try {
   console.log('off here:', await lines());
   await resize(900, 640);
   await shoot('narrow');
+  await open('user');
+  await page.evaluate(() => document.querySelector('[data-focus-key^="name:global:/"]').scrollIntoView({ block: 'start' }));
+  await rest(200);
+  await shoot('narrow-programs');
 } finally {
   console.log(problems.length ? problems : 'no errors');
   await snotra.stop().catch(() => {});

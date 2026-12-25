@@ -210,6 +210,18 @@ test('the commands of this workspace: Python and the shell on top, then variable
   assert.deepEqual(s.calls.at(-1), ['removeHost', 'seeds.example.org', '/ws']);
 });
 
+test('a program: its path beside the name, what it may do on a line of its own', async (t) => {
+  const s = await mount(t, 'commands', 'user', { prepare: (state) => {
+    commandTools(state);
+    state.overview.global.programs = [{ path: '/home/me/bin/mail-cli', domains: ['graph.example.com', 'login.example.com'], writePaths: ['/home/me/.mail'], credentials: [] }];
+  } });
+  const row = s.row('mail-cli');
+  assert.equal(row.querySelector('.rule-entry__head .rule-entry__detail').textContent, '~/bin/mail-cli');
+  const line = row.querySelector('.rule-entry__desc');
+  assert.match(line.textContent, /graph\.example\.com, login\.example\.com · /);
+  assert.equal(line.title, line.textContent, 'the whole of it is in the tooltip');
+});
+
 test('the global commands: the switches of the settings, and what is added holds everywhere', async (t) => {
   const s = await mount(t, 'commands', 'user', { prepare: (state) => commandTools(state, { shell: 'offHere' }) });
   assert.equal(s.$('.memory-view__title').textContent, 'Global commands');
@@ -381,7 +393,7 @@ test('the list of the global commands hands hosts, programs and variables to thi
     state.overview.global.programs = [{ path: '/opt/bin/glab', domains: ['example.org'], writePaths: [], credentials: [] }];
   } });
   const link = (name) => [...s.row(name).querySelectorAll('button')].find((node) => /this workspace only/.test(node.getAttribute('aria-label'))) ?? undefined;
-  assert.equal(s.row('glab').querySelector('.rule-entry__detail').textContent, 'Network: example.org · /opt/bin/glab', 'one line beside the name');
+  assert.equal(s.row('glab').querySelector('.rule-entry__detail').textContent, '/opt/bin/glab', 'the path beside the name');
   assert.equal(s.row('ZONE').querySelector('.rule-entry__detail').textContent, '6a · replaced here');
   assert.equal(s.row('ZONE').querySelector('.rule-entry__icon'), null);
   for (const [name, kind, key] of [['example.org', 'host', 'example.org'], ['LANG', 'environment', 'LANG'], ['glab', 'program', '/opt/bin/glab']]) {
