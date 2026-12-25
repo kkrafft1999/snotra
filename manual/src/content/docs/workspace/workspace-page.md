@@ -32,13 +32,31 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
 [since 1.43] The kit also stands above the file tree, so that you can change something while you work. Closed, it is one line: the word *Kit* and a symbol for every kind that is different in this workspace, struck through where something is off here. When nothing differs, it says *as everywhere*. Rest the pointer on a symbol to read what it stands for.
 
 1. Click the line. The kit opens and has the whole sidebar; of the files only the line *File tree* is left. Click a symbol instead to open the kit at that kind.
-2. Click a kind. Its rows unfold below it, with the same menus and the same questions as in the dialog; what you choose applies at once. Click it again to fold it up.
-   The kinds stand in two groups, *Knowledge* and *Tools & data*, with the settings below. *Rules*, *Skills* and *Instructions* hold two lines each: what belongs to this workspace, and what is global. Each opens its list in the preview, with a switch per entry, a bin and *Add …*; see [Skills in the preview](../../customising/skills/#skills-in-the-preview) and [Instructions in the preview](../../customising/project-instructions/#instructions-in-the-preview). Under *Memory*, *Rules*, *Skills* and *Instructions* the names are links: a click opens the file in the preview, where you can read and change it — a memory as a list of its entries, see [Let Snotra remember](../../customising/memory/#see-and-change-what-it-keeps). A skill that comes with Snotra can't be opened.
+2. Click a kind. It unfolds below; click it again to fold it up. The kinds stand in two groups, *Knowledge* and *Tools & data*, with the settings below. Most kinds are a few lines, and each line opens its list in the preview:
+
+   | Kind | Lines |
+   | --- | --- |
+   | *Memory* | of this workspace, global |
+   | *Rules*, *Skills*, *Instructions* | of this workspace, global |
+   | *Files* | *Read and write*, *Read only* |
+   | *Commands* | *Shell and Python*, *Programs*, *Network hosts*, *Environment variables* |
+
+   In a list you switch, add, edit and remove: see [Skills in the preview](../../customising/skills/#skills-in-the-preview), [Instructions in the preview](../../customising/project-instructions/#instructions-in-the-preview) and [Folders and commands in the preview](#folders-and-commands-in-the-preview). A name that opens a file is a link; a memory opens as a list of its entries, see [Let Snotra remember](../../customising/memory/#see-and-change-what-it-keeps). *Web*, *MCP servers*, *Images* and *Earlier chats* show their rows in the sidebar, with the same menus and the same questions as in the dialog.
 3. Click the line *File tree* to get the files back, or the line *Kit* to close the kit.
 
 With the keyboard, `Tab` to the arrow at the end of a line and press `Enter`.
 
 At each start the kit is closed and you see your files.
+
+## Folders and commands in the preview
+
+[since 1.43] Under *Files* and *Commands* each list says what holds in this workspace and what in every workspace. Adding uses the same dialogs as elsewhere, and Snotra asks before anything gets more room.
+
+- **Folders.** *Read and write* starts with the folder of this workspace, which is fixed. *Add folder* allows a further one here, *Add a folder for every workspace* everywhere. Below the folders, switches set which file tools work in this workspace.
+- **Shell and Python.** The two switches set what may run in this workspace; *Python interpreter* lets you pick another one for it.
+- **Programs, network hosts, environment variables.** *Add …* at the end of the list is for this workspace. Click the name of a program or a variable to change it.
+- **Allow in every workspace** appears when you point at an entry of this workspace.
+- **Remove.** The bin takes an entry away. For folders, hosts and variables of this workspace you get *Undo*; what holds in every workspace is asked about first.
 
 ## Find what you need and switch it on
 

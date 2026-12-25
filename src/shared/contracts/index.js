@@ -169,7 +169,7 @@ const {
   effectiveKnowledgeSwitch,
 } = require('./workspace-settings');
 const { SIGN_OBJECTS, SIGN_SHAPES, FURNISHING_KINDS, workspaceSignOf, workspaceWithSign } = require('./workspace-signs');
-const { KNOWLEDGE_REF_KINDS, knowledgeRefKey } = require('./knowledge-ref');
+const { KNOWLEDGE_REF_KINDS, KNOWLEDGE_LISTS, isKnowledgeList, knowledgeRefKey } = require('./knowledge-ref');
 const { WORKSPACE_KIND_COLUMNS, WORKSPACE_KINDS, furnishingKindOfTool, isNamedTool, namedToolsOf, workspaceKindOf } = require('./workspace-kinds');
 const { WORKSPACE_ROOM_STATES } = require('./workspace-list');
 const { CHAT_USE_KINDS, chatUseKey, parseChatUseKey } = require('./chat-use');
@@ -486,6 +486,8 @@ module.exports = {
   parseChatUseKey,
   WORKSPACE_KINDS,
   KNOWLEDGE_REF_KINDS,
+  KNOWLEDGE_LISTS,
+  isKnowledgeList,
   knowledgeRefKey,
   furnishingKindOfTool,
   isNamedTool,

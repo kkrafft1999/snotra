@@ -32,13 +32,31 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
 [seit 1.43] Die Ausstattung steht auch über dem Dateibaum, damit du nebenbei etwas ändern kannst. Zugeklappt ist sie eine Zeile: das Wort *Ausstattung* und ein Symbol für jedes Fach, das in diesem Arbeitsraum anders ist, durchgestrichen, wo hier etwas aus ist. Ist nichts anders, steht dort *wie überall*. Halt den Mauszeiger auf ein Symbol, um zu lesen, wofür es steht.
 
 1. Klick auf die Zeile. Die Ausstattung geht auf und hat die ganze Seitenleiste; von den Dateien bleibt nur die Zeile *Dateibaum*. Klick stattdessen auf ein Symbol, um sie an diesem Fach zu öffnen.
-2. Klick auf ein Fach. Seine Zeilen klappen darunter auf, mit denselben Menüs und denselben Rückfragen wie im Dialog; was du wählst, gilt sofort. Ein weiterer Klick klappt es zu.
-   Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Unter *Regeln*, *Skills* und *Anweisungen* stehen je zwei Zeilen: was zu diesem Arbeitsraum gehört und was global ist. Jede öffnet ihre Liste in der Vorschau, mit einem Schalter je Eintrag, Papierkorb und *… hinzufügen*; siehe [Skills in der Vorschau](../../customising/skills/#skills-in-der-vorschau) und [Anweisungen in der Vorschau](../../customising/project-instructions/#anweisungen-in-der-vorschau). Unter *Gedächtnis*, *Regeln*, *Skills* und *Anweisungen* sind die Namen Links: Ein Klick öffnet die Datei in der Vorschau, wo du sie lesen und ändern kannst — ein Gedächtnis als Liste seiner Einträge, siehe [Snotra etwas merken lassen](../../customising/memory/#sehen-und-ändern-was-es-behält). Ein Skill, der zu Snotra gehört, lässt sich nicht öffnen.
+2. Klick auf ein Fach. Es klappt darunter auf; ein weiterer Klick klappt es zu. Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Die meisten Fächer sind wenige Zeilen, und jede Zeile öffnet ihre Liste in der Vorschau:
+
+   | Fach | Zeilen |
+   | --- | --- |
+   | *Gedächtnis* | des Raums, global |
+   | *Regeln*, *Skills*, *Anweisungen* | dieses Raums, global |
+   | *Dateien* | *Lesen und schreiben*, *Nur lesen* |
+   | *Befehle* | *Shell und Python*, *Programme*, *Netzwerk-Hosts*, *Umgebungsvariablen* |
+
+   In einer Liste schaltest, ergänzt, bearbeitest und entfernst du: siehe [Skills in der Vorschau](../../customising/skills/#skills-in-der-vorschau), [Anweisungen in der Vorschau](../../customising/project-instructions/#anweisungen-in-der-vorschau) und [Ordner und Befehle in der Vorschau](#ordner-und-befehle-in-der-vorschau). Ein Name, der eine Datei öffnet, ist ein Link; ein Gedächtnis öffnet sich als Liste seiner Einträge, siehe [Snotra etwas merken lassen](../../customising/memory/#sehen-und-ändern-was-es-behält). *Web*, *MCP-Server*, *Bilder* und *Frühere Chats* zeigen ihre Zeilen in der Seitenleiste, mit denselben Menüs und denselben Rückfragen wie im Dialog.
 3. Klick auf die Zeile *Dateibaum*, um die Dateien zurückzuholen, oder auf die Zeile *Ausstattung*, um sie zu schließen.
 
 Mit der Tastatur: Geh mit `Tab` zum Pfeil am Ende einer Zeile und drück `Enter`.
 
 Bei jedem Start ist die Ausstattung zu, und du siehst deine Dateien.
+
+## Ordner und Befehle in der Vorschau
+
+[seit 1.43] Unter *Dateien* und *Befehle* sagt jede Liste, was in diesem Arbeitsraum gilt und was in jedem. Zum Hinzufügen dienen dieselben Dialoge wie sonst auch, und Snotra fragt, bevor irgendetwas mehr darf.
+
+- **Ordner.** *Lesen und schreiben* beginnt mit dem Ordner dieses Arbeitsraums, der fest ist. *Ordner hinzufügen* gibt hier einen weiteren frei, *Ordner für jeden Raum hinzufügen* überall. Unter den Ordnern stellen Schalter ein, welche Datei-Werkzeuge in diesem Arbeitsraum arbeiten.
+- **Shell und Python.** Die beiden Schalter bestimmen, was in diesem Arbeitsraum laufen darf; bei *Python-Interpreter* wählst du für ihn einen anderen.
+- **Programme, Netzwerk-Hosts, Umgebungsvariablen.** *… hinzufügen* am Ende der Liste gilt für diesen Arbeitsraum. Ein Klick auf den Namen eines Programms oder einer Variablen ändert sie.
+- **Für jeden Raum erlauben** erscheint, wenn du auf einen Eintrag dieses Arbeitsraums zeigst.
+- **Entfernen.** Der Papierkorb nimmt einen Eintrag weg. Bei Ordnern, Hosts und Variablen dieses Arbeitsraums gibt es *Rückgängig*; was in jedem Raum gilt, wird vorher erfragt.
 
 ## Finden, was du brauchst, und es einschalten
 

@@ -379,3 +379,14 @@ test('the preview lists the AGENTS.md files, switches one, makes and trashes one
   assert.equal((await call(REQ.KNOWLEDGE_DELETE_INSTRUCTIONS, { source: 'user-snotra' })).ok, false, 'gone');
   assert.equal((await call(REQ.KNOWLEDGE_DELETE_INSTRUCTIONS, { source: '../x' })).ok, false);
 });
+
+test('a list of what the workspace may reach is named, never read or written (#1691)', async () => {
+  const { root, call } = await setup();
+  for (const [kind, source] of [['folders', 'write'], ['folders', 'read'], ['commands', 'hosts']]) {
+    const found = await call(REQ.KNOWLEDGE_READ_FILE, { kind, source });
+    assert.deepEqual([found.content, found.location], ['', ''], `${kind} ${source}`);
+    assert.equal((await call(REQ.KNOWLEDGE_WRITE_FILE, { file: { kind, source }, content: 'x' })).reason, 'missing');
+  }
+  assert.ok((await call(REQ.KNOWLEDGE_READ_FILE, { kind: 'folders', source: '../x' })).error);
+  await assert.rejects(fs.stat(path.join(root, '.agents', '.list-folders-write')));
+});

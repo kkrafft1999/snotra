@@ -833,6 +833,8 @@ const fileTree = initFileTree({
     kitPanel.markShown();
   },
   // How many facts and which rules there are stands in the kit.
+  // *Add program…* in the preview's list opens the dialog of the settings (#1691).
+  dialogs: { programAllowance: () => settingsModal.programAllowanceDialog || null },
   onKnowledgeSaved: () => {
     refreshKitPanel();
     // A skill switched or written in the preview reaches the composer too (#1691).

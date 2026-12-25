@@ -396,6 +396,49 @@ function folderAddMenu() {
   ];
 }
 
+/**
+ * A line of the sidebar that opens a list of what the workspace may reach
+ * (#1691); it says so where the list's tools are different here.
+ */
+function reachLine(kind, source, { symbol, name, count = null, members = [] }) {
+  const status = members.length ? groupStatus(members).status : ON();
+  const line = listLine(row({ id: `${kind}:${source}`, symbol, name: '', status, place: PLACES.security }), kind, source, name, count);
+  return { ...line, ...(members.length && groupChip(members) === 'offHere' ? { scope: 'offHere', differs: true } : {}), pinned: true };
+}
+
+/** The two lines of the files: what Snotra may change, and what it may only read. */
+function folderLines({ workspace, overview, config }) {
+  const grants = [...list(workspace?.readFolders), ...list(overview?.global?.readFolders)]
+    .filter((folder) => folder && typeof folder.path === 'string');
+  const tools = toolsOf(config, 'files');
+  const { FOLDERS } = KNOWLEDGE_REF_KINDS;
+  return [
+    // The folder itself is one of them, always.
+    reachLine(FOLDERS, 'write', {
+      symbol: 'folder', name: t('fileView.folders.title.write'), count: 1 + grants.filter((folder) => folder.write).length,
+      members: tools.filter((tool) => fileGroupOf(tool) === CONFIG_TOOL_GROUPS.WRITE),
+    }),
+    reachLine(FOLDERS, 'read', {
+      symbol: 'files', name: t('fileView.folders.title.read'), count: grants.filter((folder) => !folder.write).length,
+      members: tools.filter((tool) => fileGroupOf(tool) === CONFIG_TOOL_GROUPS.READ),
+    }),
+  ];
+}
+
+/** The lines of the commands: what runs them, and what they were let reach. */
+function commandLines({ config, workspace, overview }) {
+  const { COMMANDS } = KNOWLEDGE_REF_KINDS;
+  const both = (key) => [...list(workspace?.[key]), ...list(overview?.global?.[key])].length;
+  const sandboxed = overview && hasSandbox(overview);
+  const line = (source, symbol, more) => reachLine(COMMANDS, source, { symbol, name: t(`fileView.commands.title.${source}`), ...more });
+  return [
+    line('tools', 'shell', { members: toolsOf(config, 'shell') }),
+    ...(sandboxed || both('programs') ? [line('programs', 'program', { count: both('programs') })] : []),
+    ...(sandboxed || both('hosts') ? [line('hosts', 'host', { count: both('hosts') })] : []),
+    ...(overview ? [line('environment', 'env', { count: both('environment') })] : []),
+  ];
+}
+
 function describeFiles({ root, homeDir, workspace, overview, config }) {
   const folder = {
     ...row({
@@ -412,11 +455,15 @@ function describeFiles({ root, homeDir, workspace, overview, config }) {
     ...folderRows(workspace?.readFolders, 'here', 'read-here', homeDir),
     ...folderRows(overview?.global?.readFolders, 'everywhere', 'read-all', homeDir),
   ];
-  const sections = [{ id: 'this-folder', fixed: true, label: t('workspacePage.group.thisFolder'), rows: [folder, ...fileToolRows(config)] }];
+  const sections = [{
+    id: 'this-folder', fixed: true, label: t('workspacePage.group.thisFolder'), rows: [folder, ...fileToolRows(config)],
+    panelRows: folderLines({ workspace, overview, config }),
+  }];
   // Shown empty as well, once the grants could be read: it is where a folder is added (#1583).
   if (overview) {
     sections.push({
       id: 'outside',
+      panelHidden: true,
       label: t('workspacePage.group.outside'),
       rows: outside,
       empty: t('workspacePage.data.outside.empty'),
@@ -439,7 +486,7 @@ function groupStatus(tools) {
 }
 
 /** The built-in tools of one kind, as main reports them. */
-function toolsOf(config, kind) {
+export function toolsOf(config, kind) {
   return list(config?.tools).filter((tool) => tool && typeof tool.name === 'string'
     && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer && kindOfTool(tool) === kind);
 }
@@ -653,7 +700,7 @@ export function programPathsOf(workspace, overview) {
   return [...paths];
 }
 
-function installed(allowance, files) {
+export function installed(allowance, files) {
   if (!files) return null;
   return programChecks(allowance).every(({ path, needs }) => {
     const found = files[path];
@@ -662,7 +709,7 @@ function installed(allowance, files) {
   });
 }
 
-function programDescription(allowance) {
+export function programDescription(allowance) {
   const parts = [];
   // A helper script (#1418) says so, with its interpreter and fingerprint:
   // since #1583 this row is the only place a workspace's own one is shown.
@@ -942,10 +989,12 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
     fixed: true,
     rows: [...toolRows(config, 'shell'), ...(py ? [py] : [])],
     add: setUp(PLACES.python, t('workspacePage.python.name')),
+    panelRows: commandLines({ config, workspace, overview }),
   }];
   if (sandboxed || programs.length) {
     sections.push({
       id: 'programs',
+      panelHidden: true,
       label: t('toolSecurity.programs'),
       rows: programs,
       empty: t('workspacePage.program.empty'),
@@ -955,6 +1004,7 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
   if (sandboxed || hosts.length) {
     sections.push({
       id: 'hosts',
+      panelHidden: true,
       label: t('workspacePage.group.hosts'),
       rows: hosts,
       empty: t('workspacePage.hosts.empty'),
@@ -966,6 +1016,7 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
   if (overview) {
     sections.push({
       id: 'environment',
+      panelHidden: true,
       label: t('workspacePage.group.environment'),
       rows: environmentRows(workspace, overview),
       empty: t('workspacePage.env.empty'),

@@ -1317,7 +1317,11 @@ export function createWorkspacePage({
     function showRow({ id, kind }) {
       if (openKind !== kind) openKindView(kind);
       const node = rowNode(id);
-      if (!node) return;
+      // In the sidebar it may stand behind a line (#1691): then the kind it is in.
+      if (!node) {
+        focusOn(byFocusKey('kind-heading'));
+        return;
+      }
       reveal(node, { block: 'start', smooth: true });
       focusOn(menuButton(id) || node.querySelector('.ws-row__open'), { scroll: false });
     }
@@ -1534,16 +1538,18 @@ export function createWorkspacePage({
      * not push it out of sight.
      */
     function renderSection({ section, divided, parts }, { symbols, addInHead }) {
+      // In the sidebar a list may stand behind another section's lines (#1691).
+      if (panel && section.panelHidden) return document.createDocumentFragment();
       const node = el('div', 'ws-group');
       node.dataset.group = section.id;
-      // In the sidebar rules, skills and instructions are two lines each; the preview lists them (#1691).
-      const byKind = { 'rules-files': panelRuleRows, skills: panelSkillRows, agents: () => section.panelRows };
-      const lines = panel ? byKind[section.id] : null;
+      // In the sidebar most kinds are a few lines, and the preview lists what is behind them (#1691).
+      const byKind = { 'rules-files': panelRuleRows, skills: panelSkillRows };
+      const lines = panel ? byKind[section.id] ?? (section.panelRows ? () => section.panelRows : null) : null;
       const labelId = idOf(`ws-group-${section.id}`);
       // In the sidebar the *Add …* is the last line of its list.
       // Where the preview lists what there is, adding is done there as well.
       const adds = section.add && !addInHead && !lines;
-      if (section.label || (adds && !panel)) {
+      if ((section.label && !lines) || (adds && !panel)) {
         const head = el('div', 'ws-group__head');
         if (section.label) head.append(partHeading('h4', 'ws-group__label', labelId, section.label));
         if (adds && !panel) head.append(renderAdd(section.add));
@@ -1559,7 +1565,7 @@ export function createWorkspacePage({
       if (section.rows.length === 0 && section.empty) node.append(el('p', 'ws-group__empty', section.empty));
       const shownParts = lines ? [{ id: '', rows: lines(section.rows) }] : parts;
       for (const part of shownParts) {
-        let labelledBy = section.label ? labelId : idOf('ws-kind-heading');
+        let labelledBy = section.label && !lines ? labelId : idOf('ws-kind-heading');
         if (divided && part.id) {
           labelledBy = idOf(`ws-part-${section.id}-${part.id}`);
           node.append(partHeading(section.label ? 'h5' : 'h4', 'ws-group__part', labelledBy, t(`workspaceKind.part.${part.id}`)));

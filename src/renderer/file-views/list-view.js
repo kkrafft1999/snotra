@@ -27,15 +27,19 @@ function button(className, run, text) {
  * @typedef {Object} ListItem
  * @property {string} key
  * @property {string} name
+ * @property {boolean} [plainName]  words, not the name of a file or a setting
  * @property {string} [description]
  * @property {string[]} [lines]  what else there is to say, a line each
- * @property {boolean} on
- * @property {string} switchLabel
+ * @property {boolean|null} on  null: nothing to switch, the item has its `icon`
+ * @property {string} [icon]  markup, for an item without a switch
+ * @property {string} [switchLabel]
  * @property {boolean} [disabled]  nothing to switch
  * @property {(() => void)|null} [open]  shows the item's file
  * @property {((on: boolean) => Promise<any>)} toggle  may answer with `said` and `undo`
  * @property {(() => Promise<any>)|null} [remove]  `{ ok, text, undo? }`
  * @property {string|null} [confirm]  asked before `remove`, where no undo follows
+ * @property {string} [removeLabel]  *Delete* by default
+ * @property {string} [confirmLabel]  the answer that removes
  * @property {Array<{ label: string, run: () => Promise<any>, always?: boolean }>} [links]
  */
 
@@ -46,9 +50,11 @@ function button(className, run, text) {
  * @param {string} spec.id
  * @param {string} spec.kind  the knowledge reference's kind
  * @param {string} spec.prefix  the catalogue keys' `fileView.<prefix>.…`
- * @param {{ panel: string, target?: string }} spec.settings  where *Settings* leads
+ * @param {object|((source: string) => object)} spec.settings  where *Settings* leads
+ * @param {(context: any, reload: () => void) => (() => void)|void} [spec.follow]  hears of changes made elsewhere
  * @param {(context: any) => Promise<{ sections: Array<{ title?: string, items: ListItem[] }>, note?: string|null,
- *   canCreate?: boolean, actions?: Array<{ label: string, run: () => Promise<any> }> }>} spec.load
+ *   canCreate?: boolean, addLabel?: string, emptyLabel?: string,
+ *   actions?: Array<{ label: string, run: () => Promise<any> }> }>} spec.load
  * @param {{ direct?: boolean, placeholder?: string, descriptionLabel?: string, descriptionPlaceholder?: string,
  *   run: (context: any, draft?: { name: string, description: string }) => Promise<any> }} spec.create
  *   `direct`: there is nothing to ask, the *Add …* makes it at once
@@ -63,8 +69,10 @@ export function createListView(spec) {
       return knowledge === spec.kind;
     },
 
-    mount(hostEl, context) {
-      const { knowledge, viewState = null } = context;
+    mount(hostEl, shown) {
+      const { knowledge, viewState = null } = shown;
+      // What the spec gets: the host's context, and a way to read the list anew.
+      const context = { ...shown, reload: () => load() };
       let data = null;
       let failed = false;
       let disposed = false;
@@ -110,8 +118,13 @@ export function createListView(spec) {
         return answer;
       }
 
-      function renderItem(item) {
-        const row = el('li', 'rule-entry');
+      function leadOf(item) {
+        if (typeof item.on !== 'boolean') {
+          const sign = el('span', 'rule-entry__icon');
+          sign.setAttribute('aria-hidden', 'true');
+          sign.innerHTML = item.icon ?? '';
+          return sign;
+        }
         const input = el('input', 'ds-switch');
         input.type = 'checkbox';
         input.setAttribute('role', 'switch');
@@ -120,6 +133,12 @@ export function createListView(spec) {
         input.dataset.focusKey = `switch:${item.key}`;
         input.setAttribute('aria-label', item.switchLabel);
         input.addEventListener('change', () => act(() => announced(() => item.toggle(input.checked))));
+        return input;
+      }
+
+      function renderItem(item) {
+        const row = el('li', 'rule-entry');
+        const lead = leadOf(item);
         const words = el('div', 'rule-entry__words');
         let name;
         if (item.open) {
@@ -129,6 +148,7 @@ export function createListView(spec) {
         } else {
           name = el('span', 'rule-entry__name rule-entry__name--plain', item.name);
         }
+        if (item.plainName) name.classList.add('rule-entry__name--words');
         const head = el('div', 'rule-entry__head');
         head.append(name);
         words.append(head);
@@ -138,16 +158,17 @@ export function createListView(spec) {
           words.append(description);
         }
         for (const line of item.lines ?? []) words.append(el('p', 'rule-entry__desc', line));
-        for (const link of item.links ?? []) {
-          const node = button(`memory-view__link rule-entry__link${link.always ? ' is-shown' : ''}`, () => act(link.run), link.label);
-          node.dataset.focusKey = `link:${item.key}`;
+        for (const [index, link] of (item.links ?? []).entries()) {
+          const node = button(`memory-view__link rule-entry__link${link.always ? ' is-shown' : ''}`, () => act(() => announced(link.run)), link.label);
+          node.dataset.focusKey = `link:${item.key}:${index}`;
           (link.always ? words : head).append(node);
         }
-        row.append(input, words);
+        row.append(lead, words);
         if (asking === item.key) {
           const ask = el('div', 'rule-entry__ask');
           const yes = button('btn-secondary btn-compact', () => { asking = null; act(() => announced(item.remove)); }, t(key('delete.yes')));
           yes.dataset.focusKey = `yes:${item.key}`;
+          if (item.confirmLabel) yes.textContent = item.confirmLabel;
           const back = () => { asking = null; render(); focusKey(`delete:${item.key}`)?.focus(); };
           ask.append(el('span', '', item.confirm), yes, button('btn-secondary btn-compact', back, t('settings.knowledge.new.cancel')));
           ask.addEventListener('keydown', (event) => {
@@ -166,8 +187,9 @@ export function createListView(spec) {
           });
           remove.innerHTML = TRASH_ICON;
           remove.dataset.focusKey = `delete:${item.key}`;
-          remove.setAttribute('aria-label', t(key('delete.label'), { name: item.name }));
-          remove.title = t(key('delete'));
+          const label = item.removeLabel ?? t(key('delete'));
+          remove.setAttribute('aria-label', item.removeLabel ? `${item.removeLabel}: ${item.name}` : t(key('delete.label'), { name: item.name }));
+          remove.title = label;
           row.append(remove);
         }
         return row;
@@ -183,7 +205,7 @@ export function createListView(spec) {
           });
           add.innerHTML = PLUS_ICON;
           add.dataset.focusKey = 'add';
-          add.append(el('span', '', t(key('add'))));
+          add.append(el('span', '', data?.addLabel ?? t(key('add'))));
           return add;
         }
         const form = el('form', 'rule-new');
@@ -234,7 +256,7 @@ export function createListView(spec) {
         const about = el('p', 'memory-view__about');
         about.append(
           el('span', '', t(key(`about.${knowledge.source}`))), ' ',
-          button('memory-view__link', () => context.openSettings?.({ ...spec.settings }), t('fileView.memory.settings')),
+          button('memory-view__link', () => context.openSettings?.({ ...(typeof spec.settings === 'function' ? spec.settings(knowledge.source) : spec.settings) }), t('fileView.memory.settings')),
         );
         const parts = [el('h2', 'memory-view__title', t(key(`title.${knowledge.source}`))), about];
         if (data?.note) parts.push(el('p', 'memory-view__blocked', data.note));
@@ -247,15 +269,15 @@ export function createListView(spec) {
           parts.push(list);
         }
         // The first section is the level's own; the line says when it has nothing.
-        if (data && !data.sections[0]?.items.length) parts.splice(2, 0, el('p', 'memory-view__empty', t(key('empty'))));
+        if (data && !data.sections[0]?.items.length) parts.splice(2, 0, el('p', 'memory-view__empty', data.emptyLabel ?? t(key('empty'))));
         drawNotice();
+        if (data?.canCreate !== false) parts.push(renderAdd());
         // What holds for the whole list, not for one item of it.
         for (const [index, action] of (data?.actions ?? []).entries()) {
           const node = button('memory-view__link rule-action', () => act(action.run), action.label);
           node.dataset.focusKey = `action:${index}`;
           parts.push(node);
         }
-        if (data?.canCreate !== false) parts.push(renderAdd());
         parts.push(noticeEl);
         body.replaceChildren(...parts);
         listEl.scrollTop = top;
@@ -295,6 +317,7 @@ export function createListView(spec) {
       context.setMeta({ hidden: true });
       load().then(() => { if (viewState) listEl.scrollTop = Number(viewState.top) || 0; });
       const stopFollowingLocale = onLocaleChange(() => load());
+      const stopFollowing = spec.follow?.(context, () => load());
 
       return {
         update() { load(); },
@@ -303,6 +326,7 @@ export function createListView(spec) {
         unmount() {
           disposed = true;
           stopFollowingLocale();
+          stopFollowing?.();
         },
       };
     },

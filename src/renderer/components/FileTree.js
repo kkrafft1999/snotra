@@ -97,6 +97,7 @@ export function initFileTree(deps) {
     openSettings,
     onPreviewShown,
     onKnowledgeSaved,
+    dialogs,
   } = deps;
 
   const treeContainer = document.getElementById('tree-container');
@@ -109,6 +110,7 @@ export function initFileTree(deps) {
     openFile: (path) => openFromPreview(path),
     getWorkspaceRoot: () => appStore.rootPath,
     openSettings,
+    dialogs,
     onShown: onPreviewShown,
     onKnowledgeSaved,
     // The entries behind ‹ and › (#822), as a native menu.

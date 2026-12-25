@@ -23351,6 +23351,24 @@ code.ws-hit__name {
   text-align: left;
 }
 
+/* What has no switch keeps the switch's room, so that the names stay in line. */
+.rule-entry__icon {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: var(--rule-lead-width, 40px);
+  color: var(--text-secondary);
+}
+
+.rule-entry__name {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.rule-entry__name.rule-entry__name--words {
+  font-family: inherit;
+}
+
 .rule-section__title {
   margin: 20px 0 0;
   font-size: var(--ds-font-size-md);

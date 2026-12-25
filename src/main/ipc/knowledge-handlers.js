@@ -33,7 +33,7 @@ const {
 } = require('../../shared/contracts/project-instructions');
 const { MEMORY_SCOPES, MEMORY_SCOPE_SHORT_PATHS, isMemoryScope } = require('../../shared/contracts/memory');
 const { SKILL_SOURCES } = require('../../shared/contracts/skills');
-const { KNOWLEDGE_REF_KINDS } = require('../../shared/contracts/knowledge-ref');
+const { KNOWLEDGE_REF_KINDS, KNOWLEDGE_LISTS, isKnowledgeList } = require('../../shared/contracts/knowledge-ref');
 const { isValidSkillName } = require('../../shared/contracts/skills');
 const { SYSTEM_SKILL_PREFIX } = require('../../shared/contracts/knowledge-write');
 const { newRuleFileText } = require('../../shared/contracts/knowledge-write');
@@ -295,6 +295,11 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
         location: there.map((/** @type {any} */ file) => locationOf(file.file)).join(', ') || locationOf(own),
       };
     }
+    if (kind === KNOWLEDGE_REF_KINDS.FOLDERS || kind === KNOWLEDGE_REF_KINDS.COMMANDS) {
+      // Nothing on disk: the path only tells one list from another.
+      if (!workspaceRoot || !KNOWLEDGE_LISTS[kind].includes(String(source))) return null;
+      return { file: path.join(workspaceRoot, '.agents', `.list-${kind}-${source}`), root: null, shown: '', location: '' };
+    }
     if (kind === KNOWLEDGE_REF_KINDS.AGENTS) {
       // An empty file is one too: it was just made, or emptied, and is to be written.
       const found = (await projectInstructions.list?.({ workspaceRoot })) ?? [];
@@ -352,15 +357,14 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
   ipcMain.handle(REQ.KNOWLEDGE_READ_FILE, async (_event, payload) => {
     const target = await targetOf(payload || {});
     if (!target) return { error: 'No such knowledge file.', reason: 'missing' };
-    // A level's rules are a list the view asks for itself, not a text.
-    const list = [KNOWLEDGE_REF_KINDS.RULES, KNOWLEDGE_REF_KINDS.SKILLS, KNOWLEDGE_REF_KINDS.INSTRUCTIONS].includes(payload.kind);
-    const read = list ? { content: '', size: 0 } : await fileAccess.read(target);
+    // A list is what its view asks for itself, not a text.
+    const read = isKnowledgeList(payload.kind) ? { content: '', size: 0 } : await fileAccess.read(target);
     return { ...read, path: target.file, shown: target.shown, location: target.location ?? locationOf(target.file) };
   });
 
   ipcMain.handle(REQ.KNOWLEDGE_WRITE_FILE, async (_event, payload) => {
     const target = await targetOf(payload?.file || {});
-    if (!target) return { error: 'No such knowledge file.', reason: 'missing' };
+    if (!target || isKnowledgeList(payload.file.kind)) return { error: 'No such knowledge file.', reason: 'missing' };
     const written = await fileAccess.write(target, payload?.content, payload?.options || {});
     // The next message shall have it, whether or not the folder watch was quicker.
     if ('ok' in written && payload.file.kind === KNOWLEDGE_REF_KINDS.SKILL) skills.reload();
