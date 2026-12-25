@@ -11,8 +11,8 @@ import { createListView } from './list-view.js';
 import { tildePath } from '../utils/program-allowance-view.js';
 import { FILE_TOOL_GROUPS, GRANT_KINDS, fileGroupName, fileGroupOf, toolsOf } from '../utils/workspace-page-view.js';
 import {
-  FILE_ICON, FOLDER_ICON, HOME_ICON, HOST_ICON, LOCK_ICON, cancellable, everywhereLink, everywhereRemoval, followPermissions, readReach,
-  thisRoomLinks, toolSwitchItem,
+  FILE_ICON, FOLDER_ICON, LOCK_ICON, cancellable, everywhereRemoval, everywhereSign, followPermissions, readReach,
+  thisRoomSigns, toolSwitchItem,
 } from './reach-items.js';
 
 const { KNOWLEDGE_REF_KINDS } = contracts;
@@ -59,14 +59,14 @@ function folderItem(context, folder, homeDir, everything) {
   if (context.knowledge.source !== 'workspace') {
     return {
       ...item,
-      tools: thisRoomLinks(context, GRANT_KINDS.FOLDER, folder.path, name).map((link) => ({ ...link, icon: HOME_ICON })),
+      tools: thisRoomSigns(context, GRANT_KINDS.FOLDER, folder.path, name),
       ...everywhereRemoval(name, () => api.removeReadFolder(folder.path, { scope: 'global', root: null })),
     };
   }
   return {
     ...item,
     // A sign like the bin's: the row has its words and its switch already.
-    tools: [{ ...everywhereLink(context, GRANT_KINDS.FOLDER, folder.path, name), icon: HOST_ICON }],
+    tools: everywhereSign(context, GRANT_KINDS.FOLDER, folder.path, name),
     removeLabel: t('fileView.grant.remove'),
     async remove() {
       const answer = await api.removeReadFolder(folder.path, { scope: 'workspace', root: workspaceRoot });

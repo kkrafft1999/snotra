@@ -28,6 +28,9 @@ to one, follows it; a departure is a design decision the user takes (see
    far an entry goes (*Read only* / *Read & write*) is a switch at the end of its
    row, with the state in words, never a list of its own. The tools behind a
    list are told in words below it (`notes`).
+   An entry that is a name and a value — a variable, a program, a host — is one
+   line (`compact`), without an icon where the part's title says what it is; the
+   user found two and three lines each too much (2026-12-25).
    *Add …* is the last line of the list, and it creates or picks at once. A list
    of several parts — the commands with their variables, programs and hosts — has
    one at the end of each part (`add` of a section), and an empty part says
@@ -42,7 +45,7 @@ to one, follows it; a departure is a design decision the user takes (see
    workspace exists. Where it holds everywhere, the list says so.
    What moves from one level to the other moves back as well: *Allow in every
    workspace* (the globe) in the one list, *Allow in this workspace only* (the
-   house) in the other, asked about in its row (`thisRoomLinks`).
+   house) in the other, asked about in its row (`everywhereSign`, `thisRoomSigns`).
 5. **What can't be changed is shown, locked** — the workspace's own folder —
    not left out.
 6. **The user sees where things lie:** full paths, in the header or the row.

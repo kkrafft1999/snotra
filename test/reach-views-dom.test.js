@@ -202,10 +202,10 @@ test('the commands of this workspace: Python and the shell on top, then variable
   s.row('Shell').querySelector('input').click();
   await s.settle();
   assert.deepEqual(s.calls.at(-1), ['scope', { root: '/ws', kind: 'tools', names: [SHELL], scope: 'offHere' }]);
-  s.row('seeds.example.org').querySelector('.rule-entry__link').click();
+  s.row('seeds.example.org').querySelector('[aria-label="Allow in every workspace: seeds.example.org"]').click();
   await s.settle();
   assert.deepEqual(s.calls.at(-1), ['promote', { kind: 'host', key: 'seeds.example.org', root: '/ws' }]);
-  s.row('seeds.example.org').querySelector('.memory-item__forget').click();
+  s.row('seeds.example.org').querySelector('[aria-label="Remove: seeds.example.org"]').click();
   await s.settle();
   assert.deepEqual(s.calls.at(-1), ['removeHost', 'seeds.example.org', '/ws']);
 });
@@ -380,7 +380,10 @@ test('the list of the global commands hands hosts, programs and variables to thi
     state.overview.global.environment.push({ name: 'LANG', value: 'C' });
     state.overview.global.programs = [{ path: '/opt/bin/glab', domains: ['example.org'], writePaths: [], credentials: [] }];
   } });
-  const link = (name) => [...s.row(name).querySelectorAll('.rule-entry__link')].find((node) => /this workspace only/.test(node.textContent));
+  const link = (name) => [...s.row(name).querySelectorAll('button')].find((node) => /this workspace only/.test(node.getAttribute('aria-label'))) ?? undefined;
+  assert.equal(s.row('glab').querySelector('.rule-entry__detail').textContent, 'Network: example.org · /opt/bin/glab', 'one line beside the name');
+  assert.equal(s.row('ZONE').querySelector('.rule-entry__detail').textContent, '6a · replaced here');
+  assert.equal(s.row('ZONE').querySelector('.rule-entry__icon'), null);
   for (const [name, kind, key] of [['example.org', 'host', 'example.org'], ['LANG', 'environment', 'LANG'], ['glab', 'program', '/opt/bin/glab']]) {
     link(name).click();
     document.activeElement.click();

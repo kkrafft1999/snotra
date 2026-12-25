@@ -9,11 +9,10 @@ export const LOCK_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="
 export const FOLDER_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 20a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/></svg>';
 const line = (paths) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">${paths}</svg>`;
 export const FILE_ICON = line('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z"/><path d="M14 3v5h5"/>');
-export const PROGRAM_ICON = line('<path d="m5 7 5 5-5 5M12 19h7"/>');
-export const HOST_ICON = line('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.500-3.500 9c-2.500-2.500-3.500-5.500-3.500-9s1-6.500 3.500-9Z"/>');
+/** Every workspace. */
+export const GLOBE_ICON = line('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.500-3.500 9c-2.500-2.500-3.500-5.500-3.500-9s1-6.500 3.500-9Z"/>');
 /** One workspace, where the globe is every one. */
 export const HOME_ICON = line('<path d="M4 11.5 12 4.5l8 7V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/>');
-export const VARIABLE_ICON = line('<path d="M8 4c-2 0-2 2-2 4s0 3-2 4c2 1 2 2 2 4s0 4 2 4M16 4c2 0 2 2 2 4s0 3 2 4c-2 1-2 2-2 4s0 4-2 4"/>');
 
 /** A dialog the user closed is no failure. */
 export const cancellable = (answer) => (isCancelledResult(answer) ? { ...answer, cancelled: true } : answer);
@@ -31,15 +30,16 @@ export async function readReach({ api, workspaceRoot }) {
   return { overview, config, here, homeDir: overview?.homeDir ?? '' };
 }
 
-/** *Allow in every workspace* for one of this workspace's grants; main asks natively. */
-export function everywhereLink({ api, workspaceRoot }, kind, key, name, label = 'fileView.grant.promote') {
-  return {
+/** *Allow in every workspace* for one of this workspace's grants, a sign beside the bin; main asks natively. */
+export function everywhereSign({ api, workspaceRoot }, kind, key, name, label = 'fileView.grant.promote') {
+  return [{
+    icon: GLOBE_ICON,
     label: t(label),
     async run() {
       const answer = cancellable(await api.makeGrantGlobal({ kind, key, root: workspaceRoot }));
       return answer?.ok ? { ...answer, said: () => t('fileView.grant.promoted', { name }) } : answer;
     },
-  };
+  }];
 }
 
 /**
@@ -47,9 +47,10 @@ export function everywhereLink({ api, workspaceRoot }, kind, key, name, label = 
  * Asked about in its row, since the other workspaces lose it. An empty list
  * where no workspace is open to keep it.
  */
-export function thisRoomLinks({ api, workspaceRoot }, kind, key, name, label = 'fileView.grant.keepHere') {
+export function thisRoomSigns({ api, workspaceRoot }, kind, key, name, label = 'fileView.grant.keepHere') {
   if (!workspaceRoot) return [];
   return [{
+    icon: HOME_ICON,
     label: t(label),
     confirm: t('fileView.grant.keepHere.ask'),
     confirmLabel: t('fileView.grant.keepHere.yes'),

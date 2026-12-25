@@ -14,7 +14,7 @@ import { openHostDialog } from '../components/HostDialog.js';
 import { openEnvironmentVariableDialog } from '../components/EnvironmentVariableDialog.js';
 import { openInterpreterDialog } from '../components/WorkspaceInterpreterDialog.js';
 import {
-  HOST_ICON, PROGRAM_ICON, VARIABLE_ICON, cancellable, everywhereLink, everywhereRemoval, followPermissions, readReach, thisRoomLinks,
+  cancellable, everywhereRemoval, everywhereSign, followPermissions, readReach, thisRoomSigns,
   toolSwitchItem,
 } from './reach-items.js';
 
@@ -136,18 +136,16 @@ async function programSection(context, { overview, here, homeDir }, global) {
     return {
       key: `${scope}:${allowance.path}`,
       name,
-      description: programDescription(allowance),
+      compact: true,
+      description: [programDescription(allowance), tildePath(allowance.path, homeDir)].join(' · '),
       alert: installed(allowance, files) === false ? t('fileView.commands.notInstalled') : '',
-      lines: [tildePath(allowance.path, homeDir)],
-      on: null,
-      icon: PROGRAM_ICON,
       open: dialog ? () => openDialog(allowance, scope) : null,
     };
   };
   const add = dialog ? () => openDialog(null, global ? 'global' : 'workspace') : null;
   const mine = () => list(here?.programs).filter((entry) => typeof entry?.path === 'string').map((allowance) => ({
     ...item(allowance, 'workspace'),
-    links: [everywhereLink(context, GRANT_KINDS.PROGRAM, allowance.path, programName(allowance.path))],
+    tools: everywhereSign(context, GRANT_KINDS.PROGRAM, allowance.path, programName(allowance.path)),
     removeLabel: t('fileView.grant.remove'),
     confirm: t('fileView.commands.removeProgram'),
     confirmLabel: t('fileView.grant.remove'),
@@ -158,7 +156,7 @@ async function programSection(context, { overview, here, homeDir }, global) {
   }));
   const every = () => list(overview.global?.programs).filter((entry) => typeof entry?.path === 'string').map((allowance) => ({
     ...item(allowance, 'global'),
-    links: thisRoomLinks(context, GRANT_KINDS.PROGRAM, allowance.path, programName(allowance.path)),
+    tools: thisRoomSigns(context, GRANT_KINDS.PROGRAM, allowance.path, programName(allowance.path)),
     ...everywhereRemoval(programName(allowance.path), () => api.removeProgramAllowance(allowance.path, { scope: 'global' })),
   }));
   return { items: global ? every() : mine(), add };
@@ -171,11 +169,11 @@ const scopeOf = ({ workspaceRoot }, global) => (global ? { scope: 'global' } : {
 
 function hostSection(context, { overview, here }, global) {
   const { api, workspaceRoot } = context;
-  const base = (host) => ({ name: host, on: null, icon: HOST_ICON });
+  const base = (host) => ({ name: host, compact: true });
   const mine = () => list(here?.hosts).map((host) => ({
     key: `workspace:${host}`,
     ...base(host),
-    links: [everywhereLink(context, GRANT_KINDS.HOST, host, host)],
+    tools: everywhereSign(context, GRANT_KINDS.HOST, host, host),
     removeLabel: t('fileView.grant.remove'),
     async remove() {
       const answer = await api.removeWorkspaceToolHost(host, workspaceRoot);
@@ -190,7 +188,7 @@ function hostSection(context, { overview, here }, global) {
   const every = () => list(overview.global?.hosts).map((host) => ({
     key: `global:${host}`,
     ...base(host),
-    links: thisRoomLinks(context, GRANT_KINDS.HOST, host, host),
+    tools: thisRoomSigns(context, GRANT_KINDS.HOST, host, host),
     ...everywhereRemoval(host, async () => (await api.removeGlobalToolHost(host)) ?? { ok: true }),
   }));
   return {
@@ -221,12 +219,11 @@ function environmentSection(context, { overview, here }, global) {
   const mine = () => own.map((entry) => ({
     key: `workspace:${entry.name}`,
     name: entry.name,
+    compact: true,
     description: entry.value,
-    lines: base.some((other) => other.name === entry.name) ? [t('workspacePage.env.state.overrides')] : [],
-    on: null,
-    icon: VARIABLE_ICON,
+    note: base.some((other) => other.name === entry.name) ? t('workspacePage.env.state.overrides') : '',
     open: () => openDialog({ name: entry.name, value: entry.value }),
-    links: [everywhereLink(context, GRANT_KINDS.ENVIRONMENT, entry.name, entry.name, 'fileView.grant.promoteValue')],
+    tools: everywhereSign(context, GRANT_KINDS.ENVIRONMENT, entry.name, entry.name, 'fileView.grant.promoteValue'),
     removeLabel: t('fileView.grant.remove'),
     async remove() {
       const answer = await api.removeEnvironmentVariable({ scope: 'workspace', root: workspaceRoot, name: entry.name });
@@ -241,15 +238,14 @@ function environmentSection(context, { overview, here }, global) {
   const every = () => base.map((entry) => ({
     key: `global:${entry.name}`,
     name: entry.name,
+    compact: true,
     description: entry.value,
-    lines: own.some((other) => other.name === entry.name) ? [t('workspacePage.env.state.overridden')] : [],
-    on: null,
-    icon: VARIABLE_ICON,
+    note: own.some((other) => other.name === entry.name) ? t('workspacePage.env.state.overridden') : '',
     open: () => openDialog({ name: entry.name, value: entry.value }),
     // A value of this workspace's own holds here anyway: there is nothing to keep.
-    links: own.some((other) => other.name === entry.name)
+    tools: own.some((other) => other.name === entry.name)
       ? []
-      : thisRoomLinks(context, GRANT_KINDS.ENVIRONMENT, entry.name, entry.name, 'fileView.grant.keepValueHere'),
+      : thisRoomSigns(context, GRANT_KINDS.ENVIRONMENT, entry.name, entry.name, 'fileView.grant.keepValueHere'),
     ...everywhereRemoval(entry.name, async () => (await api.removeEnvironmentVariable({ scope: 'global', name: entry.name })) ?? { ok: true }),
   }));
   return { items: global ? every() : mine(), add: () => openDialog(null) };

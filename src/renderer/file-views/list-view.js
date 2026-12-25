@@ -32,7 +32,10 @@ function button(className, run, text) {
  * @property {string} [description]
  * @property {string} [alert]  what is wrong with it: said with the sidebar's sign, and first in its section
  * @property {string[]} [lines]  what else there is to say, a line each
- * @property {boolean|null} on  null: nothing to switch, the item has its `icon`
+ * @property {boolean} [compact]  one line: the name, the `description` and the `note` beside it, no icon;
+ *   what is too long for the line has one of its own
+ * @property {string} [note]  a word on where a compact item stands, never cut off
+ * @property {boolean|null} [on]  null: nothing to switch, the item has its `icon`
  * @property {string} [icon]  markup, for an item without a switch
  * @property {string} [iconLabel]  what the icon says, where the words don't
  * @property {{ on: boolean, text: string, label: string, disabled?: boolean, set?: (on: boolean) => Promise<any> }} [access]
@@ -183,9 +186,20 @@ export function createListView(spec) {
         return box;
       }
 
+      /** What a compact item says beside its name; the whole of it is in the tooltip. */
+      function detailOf({ description = '', note = '' }) {
+        const detail = el('span', 'rule-entry__detail');
+        if (description) {
+          const value = el('span', 'rule-entry__value', description);
+          value.title = description;
+          detail.append(value);
+        }
+        if (note) detail.append(el('span', 'rule-entry__note', description ? ` · ${note}` : note));
+        return detail;
+      }
+
       function renderItem(item) {
-        const row = el('li', `rule-entry${item.access ? ' rule-entry--access' : ''}`);
-        const lead = leadOf(item);
+        const row = el('li', `rule-entry${item.access ? ' rule-entry--access' : ''}${item.compact ? ' rule-entry--compact' : ''}`);
         const words = el('div', 'rule-entry__words');
         let name;
         if (item.open) {
@@ -198,6 +212,7 @@ export function createListView(spec) {
         if (item.plainName) name.classList.add('rule-entry__name--words');
         const head = el('div', 'rule-entry__head');
         head.append(name);
+        if (item.compact) head.append(detailOf(item));
         words.append(head);
         if (item.alert) {
           const alert = el('p', 'rule-entry__alert');
@@ -205,7 +220,7 @@ export function createListView(spec) {
           alert.append(el('span', '', item.alert));
           words.append(alert);
         }
-        if (item.description) {
+        if (item.description && !item.compact) {
           const description = el('p', 'rule-entry__desc', item.description);
           description.title = item.description;
           words.append(description);
@@ -218,7 +233,8 @@ export function createListView(spec) {
           (link.always ? words : head).append(node);
         }
         if (item.extra) words.append(item.extra({ act: (change) => act(() => announced(change)), redraw: render }));
-        row.append(lead, words);
+        if (!item.compact) row.append(leadOf(item));
+        row.append(words);
         if (item.access) row.append(accessOf(item));
         for (const [index, tool] of (item.tools ?? []).entries()) {
           const from = `tool:${item.key}:${index}`;
@@ -230,6 +246,7 @@ export function createListView(spec) {
           row.append(node);
         }
         let ask = null;
+        const askBelow = Boolean(item.access || item.compact);
         if (asking?.item === item.key) {
           const { from, confirm, confirmLabel, run } = asking;
           ask = el('div', 'rule-entry__ask');
@@ -243,7 +260,7 @@ export function createListView(spec) {
             back();
           });
           // Beside a switch and its signs the words have little room: there the question has the row's whole width.
-          if (!item.access) words.append(ask);
+          if (!askBelow) words.append(ask);
         }
         if (item.remove) {
           const from = `delete:${item.key}`;
@@ -256,7 +273,7 @@ export function createListView(spec) {
           remove.title = label;
           row.append(remove);
         }
-        if (ask && item.access) row.append(ask);
+        if (ask && askBelow) row.append(ask);
         return row;
       }
 

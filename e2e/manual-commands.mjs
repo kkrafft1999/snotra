@@ -67,6 +67,7 @@ try {
   for (const [name, value, scope] of [['CACHE_DIR', './.cache', 'workspace'], ['LANG', 'de_DE.UTF-8', 'global'], ['CACHE_DIR', '/tmp/cache', 'global']]) {
     await call('setEnvironmentVariable', { scope, root: scope === 'global' ? undefined : root, name, value });
   }
+  await call('setEnvironmentVariable', { scope: 'global', name: 'BUILD_FLAGS', value: '--max-old-space-size=8192 --experimental-strip-types --enable-source-maps --trace-warnings --unhandled-rejections=strict' });
   await call('addSandboxHosts', { hosts: ['seeds.example.org'], scope: 'workspace', root });
   await call('addSandboxHosts', { hosts: ['api.example.com', 'registry.example.com'], scope: 'global' });
   await call('setProgramAllowance', { program: 'git', domains: ['github.com'], writePaths: [], trustd: false, scope: 'workspace', root });
@@ -83,11 +84,11 @@ try {
   await click('.env-variable-dialog .btn-secondary');
   await open('user');
   await both('global');
-  // The way back stands beside the name of the entry pointed at, and asks below it.
-  await page.hover('.rule-entry:has([data-focus-key="link:global:api.example.com:0"])');
+  // The way back is the house beside the bin, and asks below the row.
+  await page.hover('.rule-entry:has([data-focus-key="tool:global:api.example.com:0"])');
   await rest(200);
   await shoot('global-hover');
-  await click('[data-focus-key="link:global:api.example.com:0"]');
+  await click('[data-focus-key="tool:global:api.example.com:0"]');
   await shoot('global-keep-here');
   await click('.rule-entry__ask button:last-child');
   await click('.rule-section__add', -1);
