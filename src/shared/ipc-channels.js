@@ -191,6 +191,8 @@ const REQUEST_CHANNELS = Object.freeze({
   KNOWLEDGE_WRITE_FILE: 'knowledge:writeFile',
   /** Create a rules file with its front matter filled in, and open it (#1278). */
   KNOWLEDGE_NEW_RULE_FILE: 'knowledge:newRuleFile',
+  KNOWLEDGE_DELETE_RULE_FILE: 'knowledge:deleteRuleFile',
+  KNOWLEDGE_RESTORE_RULE_FILE: 'knowledge:restoreRuleFile',
   /** Undo one of the agent's changes to a knowledge file (#1278). */
   KNOWLEDGE_UNDO: 'knowledge:undo',
   /** Dismiss one hint of the review for its entry (#1279). */

@@ -190,6 +190,12 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     };
   }
 
+  /** Where a file lies, in full, the home folder written as `~` (#1691). */
+  function locationOf(/** @type {string} */ file) {
+    const inHome = path.relative(homeDir, file);
+    return !inHome || inHome.startsWith('..') || path.isAbsolute(inHome) ? file : `~${path.sep}${inHome}`;
+  }
+
   /**
    * The file a request names, as the listing found it — never a path the
    * renderer made up. One of the open folder must not lead out of it (`root`);
@@ -213,6 +219,12 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
       if (!dir) return null;
       const shownDir = RULE_SOURCE_PATHS[/** @type {import('../../shared/contracts/rules').RuleSource} */ (source)];
       return { file: path.join(dir, `${name}.md`), root: source === RULE_SOURCES.WORKSPACE ? workspaceRoot : null, shown: `${shownDir}/${name}.md` };
+    }
+    if (kind === KNOWLEDGE_REF_KINDS.RULES) {
+      if (!isRuleLevel(source)) return null;
+      const own = source === RULE_LEVELS.WORKSPACE ? RULE_SOURCES.WORKSPACE : RULE_SOURCES.USER_SNOTRA;
+      const dir = rules.dirOf?.({ workspaceRoot, source: own });
+      return dir ? { file: dir, root: null, shown: RULE_SOURCE_PATHS[own] } : null;
     }
     if (kind === KNOWLEDGE_REF_KINDS.AGENTS) {
       const found = await projectInstructions.load({ workspaceRoot });
@@ -270,7 +282,9 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
   ipcMain.handle(REQ.KNOWLEDGE_READ_FILE, async (_event, payload) => {
     const target = await targetOf(payload || {});
     if (!target) return { error: 'No such knowledge file.', reason: 'missing' };
-    return { ...(await fileAccess.read(target)), path: target.file, shown: target.shown };
+    // A level's rules are a list the view asks for itself, not a text.
+    const read = payload.kind === KNOWLEDGE_REF_KINDS.RULES ? { content: '', size: 0 } : await fileAccess.read(target);
+    return { ...read, path: target.file, shown: target.shown, location: locationOf(target.file) };
   });
 
   ipcMain.handle(REQ.KNOWLEDGE_WRITE_FILE, async (_event, payload) => {
@@ -299,8 +313,39 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     } catch (error) {
       return createSettingsError(error?.code === 'EEXIST' ? createMessage('settings.knowledge.error.exists') : (error?.message || createMessage('settings.knowledge.error.create')));
     }
-    if (shell) await shell.openPath(file);
+    // The preview opens the new file itself.
+    if (shell && payload?.open !== false) await shell.openPath(file);
     return { ok: true, state: await buildState() };
+  });
+
+  // Deleted from the preview's list (#1691); the text goes back to the view,
+  // which can restore it.
+  ipcMain.handle(REQ.KNOWLEDGE_DELETE_RULE_FILE, async (_event, payload) => {
+    const failed = () => createSettingsError(createMessage('settings.knowledge.error.delete'));
+    const target = await targetOf({ kind: KNOWLEDGE_REF_KINDS.RULE, source: payload?.source, name: payload?.name });
+    if (!target) return failed();
+    const read = await fileAccess.read(target);
+    if (typeof read?.content !== 'string') return failed();
+    try {
+      await fs.unlink(target.file);
+    } catch (error) {
+      console.warn('[knowledge] the rules file could not be deleted:', error?.message ?? error);
+      return failed();
+    }
+    return { ok: true, text: read.content };
+  });
+
+  ipcMain.handle(REQ.KNOWLEDGE_RESTORE_RULE_FILE, async (_event, payload) => {
+    const target = await targetOf({ kind: KNOWLEDGE_REF_KINDS.RULE, source: payload?.source, name: payload?.name });
+    const text = typeof payload?.text === 'string' && payload.text.length <= 1024 * 1024 ? payload.text : null;
+    if (!target || text === null) return createSettingsError(createMessage('settings.knowledge.error.create'));
+    try {
+      // `wx`: a file made meanwhile is never written over.
+      await fs.writeFile(target.file, text, { encoding: 'utf8', flag: 'wx' });
+    } catch (error) {
+      return createSettingsError(createMessage(error?.code === 'EEXIST' ? 'settings.knowledge.error.exists' : 'settings.knowledge.error.create'));
+    }
+    return { ok: true };
   });
 
   ipcMain.handle(REQ.KNOWLEDGE_UNDO, async (_event, payload) => {

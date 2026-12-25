@@ -78,7 +78,7 @@ async function mount(t, { content = FILE, ref = HERE, failWith = null, scope = {
 
 test('the entries stand with their date and origin, under what the memory is', async (t) => {
   const s = await mount(t);
-  assert.equal(s.$('#preview-filename').textContent, 'Memory of this folder');
+  assert.equal(s.$('#preview-filename').textContent, 'Memory of this workspace');
   assert.equal(s.$('#preview-meta').hidden, true);
   assert.deepEqual(s.texts(), ['Bed 3 is in the shade.', 'No chard next to spinach.', 'Water in the evening.']);
   assert.deepEqual([...document.querySelectorAll('.memory-entry__date')].map((node) => node.textContent), ['2026-11-28', '2026-12-15', '']);
@@ -231,7 +231,7 @@ test('a memory switched off says so; a nearly full one says how full', async (t)
 test('the history leads back to a memory by its own name, and the same file from the tree is a file', async (t) => {
   const s = await mount(t, { ref: MINE });
   await s.host.open({ path: '/ws/a.txt', name: 'a.txt' });
-  assert.equal(s.$('.preview-history__button[data-direction="back"]').getAttribute('aria-label'), 'Back to Your memory');
+  assert.equal(s.$('.preview-history__button[data-direction="back"]').getAttribute('aria-label'), 'Back to Global memory');
   assert.equal(await s.host.goBack(), true);
   assert.deepEqual(s.opened, [], 'the tree is not asked for a file it has no row for');
   assert.deepEqual(s.host.shownKnowledge(), MINE);

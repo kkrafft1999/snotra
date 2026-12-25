@@ -95,6 +95,7 @@ export function createFileViewHost({
   const filePreview = document.getElementById('file-preview');
   const previewLead = document.getElementById('preview-lead');
   const previewFilename = document.getElementById('preview-filename');
+  const previewLocation = document.getElementById('preview-location');
   const previewTools = document.getElementById('preview-tools');
   const previewStatus = document.getElementById('preview-status');
   const previewMeta = document.getElementById('preview-meta');
@@ -139,7 +140,8 @@ export function createFileViewHost({
   /** What the header calls a file: the two memories share one file name, a skill's says nothing. */
   function shownName(item) {
     if (item.knowledge?.kind === KNOWLEDGE_REF_KINDS.MEMORY) return t(`fileView.memory.title.${item.knowledge.source}`);
-    return item.shown || item.name;
+    if (item.knowledge?.kind === KNOWLEDGE_REF_KINDS.RULES) return t(`fileView.rules.title.${item.knowledge.source}`);
+    return item.location || item.shown || item.name;
   }
   // Every menu shown draws a number; an answer for an older one is dropped.
   let historyMenuToken = 0;
@@ -432,7 +434,22 @@ export function createFileViewHost({
     const name = shownName(current.item);
     previewFilename.textContent = name;
     // A long name gives way to the tool area and ends in an ellipsis (#344).
-    previewFilename.title = current.item.shown || name;
+    previewFilename.title = current.item.location || current.item.shown || name;
+    // Memories and rule lists are called by what they are, so their place stands beside
+    // the name; every other knowledge file has it as its name (#1691).
+    const { MEMORY, RULES } = KNOWLEDGE_REF_KINDS;
+    const named = [MEMORY, RULES].includes(current.item.knowledge?.kind);
+    const location = named ? current.item.location || '' : '';
+    previewLocation.hidden = !location;
+    previewLocation.firstElementChild.textContent = location;
+    previewLocation.title = location;
+    if (location) previewFilename.title = name;
+    previewFilename.classList.toggle('is-path', !named && Boolean(current.item.location));
+    if (!named && current.item.location) {
+      const bdi = previewFilename.ownerDocument.createElement('bdi');
+      bdi.textContent = name;
+      previewFilename.replaceChildren(bdi);
+    }
     previewMeta.hidden = current.metaHidden === true;
     if (current.metaText) {
       previewMeta.textContent = current.metaText;
@@ -514,6 +531,9 @@ export function createFileViewHost({
         ? openFromView(path, options)
         : Promise.resolve({ ok: false, reason: 'stale' })),
       openSettings,
+      // A list's way to one of its files, and word that knowledge changed (#1691).
+      openKnowledge: (ref) => (current === shown ? openKnowledge(ref) : Promise.resolve({ ok: false, reason: 'stale' })),
+      changed: () => onKnowledgeSaved(item),
       setTools: (nodes) => {
         if (current === shown) setTools(nodes);
       },
@@ -720,7 +740,7 @@ export function createFileViewHost({
     // Something else was opened while main looked.
     if (ticket !== generation) return { ok: false, reason: 'stale' };
     const item = {
-      path: found.path, name: baseName(found.path), shown: found.shown, size: found.size, modified: found.modified, knowledge: ref,
+      path: found.path, name: baseName(found.path), shown: found.shown, location: found.location, size: found.size, modified: found.modified, knowledge: ref,
     };
     return (await open(item)) ? { ok: true } : { ok: false, reason: 'stale' };
   }

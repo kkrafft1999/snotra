@@ -33,7 +33,7 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
 
 1. Klick auf die Zeile. Die Ausstattung geht auf und hat die ganze Seitenleiste; von den Dateien bleibt nur die Zeile *Dateibaum*. Klick stattdessen auf ein Symbol, um sie an diesem Fach zu öffnen.
 2. Klick auf ein Fach. Seine Zeilen klappen darunter auf, mit denselben Menüs und denselben Rückfragen wie im Dialog; was du wählst, gilt sofort. Ein weiterer Klick klappt es zu.
-   Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Unter *Gedächtnis*, *Regeln*, *Skills* und *Anweisungen* sind die Namen Links: Ein Klick öffnet die Datei in der Vorschau, wo du sie lesen und ändern kannst — ein Gedächtnis als Liste seiner Einträge, siehe [Snotra etwas merken lassen](../../customising/memory/#sehen-und-ändern-was-es-behält). Ein Skill, der zu Snotra gehört, lässt sich nicht öffnen.
+   Die Fächer stehen in zwei Gruppen, *Wissen* und *Werkzeuge & Daten*, die Einstellungen darunter. Unter *Regeln* stehen zwei Zeilen, *Regeln dieses Raums* und *Globale Regeln*; jede öffnet ihre Liste in der Vorschau. Unter *Gedächtnis*, *Regeln*, *Skills* und *Anweisungen* sind die Namen Links: Ein Klick öffnet die Datei in der Vorschau, wo du sie lesen und ändern kannst — ein Gedächtnis als Liste seiner Einträge, siehe [Snotra etwas merken lassen](../../customising/memory/#sehen-und-ändern-was-es-behält). Ein Skill, der zu Snotra gehört, lässt sich nicht öffnen.
 3. Klick auf die Zeile *Dateibaum*, um die Dateien zurückzuholen, oder auf die Zeile *Ausstattung*, um sie zu schließen.
 
 Mit der Tastatur: Geh mit `Tab` zum Pfeil am Ende einer Zeile und drück `Enter`.
@@ -82,7 +82,7 @@ Die Werkzeuge, die mit Dateien arbeiten, stehen in drei Zeilen, *Lesen & Suchen*
 
 *Shell-Befehle erlauben* oder *Python-Ausführung erlauben* für einen Arbeitsraum einzuschalten, fragt vorher nach, im selben Dialog wie der Schalter in den Einstellungen. Lehnst du ab, ändert sich nichts, und die Zeile sagt das.
 
-*Regeln dieses Ordners* schaltet alle Regeldateien in `.agents/rules/` des Ordners auf einmal; eine einzelne Regeldatei schaltest du weiter unter *Einstellungen › Alle Arbeitsräume › Wissen › Regeln*. Der Schalter für `AGENTS.md` gilt für jede `AGENTS.md`, die Snotra in diesem Arbeitsraum mitschicken würde, auch für deine im Home-Ordner.
+*Regeln dieses Raums* schaltet alle Regeldateien in `.agents/rules/` des Ordners auf einmal; eine einzelne Regeldatei schaltest du in ihrer Liste in der Vorschau oder unter *Einstellungen › Alle Arbeitsräume › Wissen › Regeln*. Der Schalter für `AGENTS.md` gilt für jede `AGENTS.md`, die Snotra in diesem Arbeitsraum mitschicken würde, auch für deine im Home-Ordner.
 
 Das Lesen der Chats anderer Arbeitsräume ist in der Grundausstattung aus [seit 1.41]. Soll das Modell sie von diesem Arbeitsraum aus lesen, wähl in der Zeile *Chats anderer Arbeitsräume lesen* den Punkt *Nur hier an*; jeder andere Arbeitsraum bleibt zu.
 

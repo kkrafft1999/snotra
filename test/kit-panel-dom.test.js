@@ -247,7 +247,7 @@ test('a source opens its file in the preview, and the one on show is marked (#16
   await s.click(s.byId('btn-kit-toggle'));
   await s.click(s.kind('memory').querySelector('.kit-kind__open'));
   const files = () => [...s.document.querySelectorAll('#kit-panel .ws-row__file')];
-  assert.deepEqual(files().map(text), ['This folder 2', 'Everywhere 0']);
+  assert.deepEqual(files().map(text), ['Memory of this workspace 2', 'Global memory 0']);
   files()[1].click();
   assert.deepEqual(opened.pop(), { kind: 'memory', source: 'user', name: '' });
   shown = 'memory:user:';
@@ -257,7 +257,7 @@ test('a source opens its file in the preview, and the one on show is marked (#16
   assert.deepEqual(files().map((node) => node.getAttribute('aria-current')), [null, 'true'], 'drawn anew, it keeps the mark');
 
   await s.click(s.kind('rules').querySelector('.kit-kind__open'));
-  assert.deepEqual(files().map((node) => node.dataset.file), ['rule:workspace:frontend', 'rule:user-snotra:writing'], 'the switch of the folder is no file');
+  assert.deepEqual(files().map((node) => node.dataset.file), ['rules:workspace:', 'rules:user:'], 'two lists, their files are in the preview (#1691)');
   await s.click(s.kind('agents').querySelector('.kit-kind__open'));
   files()[0].click();
   assert.deepEqual(opened.pop(), { kind: 'agents', source: 'workspace-agents', name: '' });

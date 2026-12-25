@@ -696,7 +696,10 @@ const workspacePage = createWorkspacePage({
     fileTree.openKnowledgeFile(file)
       .catch((err) => console.warn('[preview] the knowledge file could not be shown:', err?.message ?? err));
   },
-  shownFile: () => contracts.knowledgeRefKey(shownKnowledge),
+  // A rule open from a level's list keeps that list's row marked (#1691).
+  shownFile: () => contracts.knowledgeRefKey(shownKnowledge?.kind === contracts.KNOWLEDGE_REF_KINDS.RULE
+    ? { kind: contracts.KNOWLEDGE_REF_KINDS.RULES, source: shownKnowledge.source === 'workspace' ? 'workspace' : 'user' }
+    : shownKnowledge),
 });
 /** The knowledge file the preview shows, by its reference, or null (#1691). */
 let shownKnowledge = null;

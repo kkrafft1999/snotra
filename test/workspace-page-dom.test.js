@@ -755,7 +755,7 @@ test('the folder\'s rules, AGENTS.md and memory get the row menu: Off here, On h
   const s = await openSettingsPage(t, { data });
   const chip = (id) => text(s.row(id).querySelector('.ws-scope'));
 
-  assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__name')), 'Rules of this folder');
+  assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__name')), 'Rules of this workspace');
   assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__desc')), '1 rule in .agents/rules/');
   assert.equal(chip('rules:workspace'), '', 'as in every workspace: the rules are what is only here');
   assert.deepEqual(choicesOf(s, 'rules:workspace'), ['offHere'], 'on in the base kit');
@@ -960,10 +960,10 @@ test('reading other workspaces\' chats is off until set here, and its menu switc
   assert.deepEqual(choicesOf(s, 'read-chats'), ['inherit', 'promote']);
 });
 
-test('the German page: Standardmodell, Regeln dieses Ordners, a different interpreter (#1582)', async (t) => {
+test('the German page: Standardmodell, Regeln dieses Raums, a different interpreter (#1582)', async (t) => {
   const s = await openSettingsPage(t, { locale: 'de' });
   assert.equal(text(s.row('model').querySelector('.ws-row__name')), 'Standardmodell');
-  assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__name')), 'Regeln dieses Ordners');
+  assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__name')), 'Regeln dieses Raums');
   menuButtonOf(s, 'python').click();
   assert.equal(menuItemsOf(s, 'python')[0].querySelector('.ws-menu__label').textContent, 'Hier einen anderen Interpreter nutzen …');
   menuButtonOf(s, 'rules:workspace').click();

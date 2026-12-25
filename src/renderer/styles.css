@@ -9284,6 +9284,32 @@ select.modal-input {
   min-width: 0;
 }
 
+/* A path keeps its end, the file name: the ellipsis takes the start (#1691).
+ * The <bdi> inside keeps the path itself left to right. */
+#preview-filename.is-path,
+#preview-location {
+  direction: rtl;
+  text-align: left;
+}
+
+#preview-location {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-font-size-sm);
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* A line of its own under the name, starting where the name starts. */
+  flex: 0 0 100%;
+  min-width: 0;
+  padding-left: calc(2 * var(--ds-touch-min) - var(--ds-icon-btn-cluster-pull) + 8px);
+  padding-bottom: 4px;
+}
+
+#preview-location[hidden] {
+  display: none;
+}
+
 #preview-status {
   display: inline-flex;
   align-items: center;
@@ -23215,4 +23241,58 @@ code.ws-hit__name {
 
 .chat-approval-card__share--waiting {
   color: var(--text-secondary);
+}
+
+/* A level's rules in the preview (#1691): switch, name and sentence, delete. */
+.rule-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ds-grey-divider);
+}
+
+.rule-entry__words {
+  flex: 1;
+  min-width: 0;
+}
+
+.rule-entry__name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-font-size-md);
+  font-weight: var(--ds-font-weight-bold);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.rule-entry__name:hover {
+  text-decoration: underline;
+}
+
+.rule-entry__desc {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+}
+
+.rule-new {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.rule-new__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rule-new__actions {
+  display: flex;
+  gap: 8px;
 }

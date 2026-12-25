@@ -1074,6 +1074,27 @@ function ruleRows(knowledge) {
   return rows;
 }
 
+/**
+ * The sidebar's two lines for the rules (#1691): the folder's and the global
+ * ones. Each opens its list in the preview.
+ */
+export function panelRuleRows(rows) {
+  const ofLevel = (level) => rows.filter((entry) => entry.id.startsWith(`rule:${level}:`));
+  const line = (entry, level, name) => ({
+    ...entry,
+    name,
+    description: '',
+    file: { kind: KNOWLEDGE_REF_KINDS.RULES, source: level, name: '' },
+    count: ofLevel(level).length,
+  });
+  const folder = rows.find((entry) => entry.id === 'rules:workspace');
+  const global = row({ id: 'rules:user', symbol: 'rules', name: '', scope: null, status: ON(), place: PLACES.rules });
+  return [
+    ...(folder ? [line(folder, 'workspace', t('workspacePage.rules.folder'))] : []),
+    { ...line(global, 'user', t('workspacePage.rules.global')), pinned: true },
+  ];
+}
+
 function agentsRows(knowledge) {
   const agents = knowledge?.agents;
   if (!agents) return [];
@@ -1142,7 +1163,6 @@ function memoryRows(memory) {
         menu: here ? switchMenuOf(WORKSPACE_SETTING_KEYS.MEMORY, view) : null,
         ...(here && on && entries === 0 ? { differs: false } : {}),
       }),
-      shortName: t(here ? 'workspacePage.memory.here.short' : 'workspacePage.memory.everywhere.short'),
       file: { kind: KNOWLEDGE_REF_KINDS.MEMORY, source: scope.scope, name: '' },
       count: entries,
     };

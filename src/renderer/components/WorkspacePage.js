@@ -58,6 +58,7 @@ import {
   SETTING_MENU_KIND,
   describeWorkspacePage,
   rowsOfKinds,
+  panelRuleRows,
 } from '../utils/workspace-page-view.js';
 import { arrangeSection, createPlaces } from '../utils/workspace-kind-view.js';
 import { applyMenuItem, readWorkspace } from '../utils/workspace-changes.js';
@@ -1551,7 +1552,11 @@ export function createWorkspacePage({
         if (!panel) node.append(addNote);
       }
       if (section.rows.length === 0 && section.empty) node.append(el('p', 'ws-group__empty', section.empty));
-      for (const part of parts) {
+      // In the sidebar the rules are two lines, their files are in the preview (#1691).
+      const shownParts = panel && section.id === 'rules-files'
+        ? [{ id: '', rows: panelRuleRows(section.rows) }]
+        : parts;
+      for (const part of shownParts) {
         let labelledBy = section.label ? labelId : idOf('ws-kind-heading');
         if (divided && part.id) {
           labelledBy = idOf(`ws-part-${section.id}-${part.id}`);
@@ -1751,7 +1756,7 @@ export function createWorkspacePage({
       }
       const main = el('span', 'ws-row__main');
       // Under its kind's name in the sidebar, a source needs only what tells it from the others.
-      const name = el(entry.code ? 'code' : 'span', 'ws-row__name', (panel && entry.shortName) || entry.name);
+      const name = el(entry.code ? 'code' : 'span', 'ws-row__name', entry.name);
       // The sidebar has no room for the second line; the tooltip has.
       name.title = panel && entry.description ? `${entry.name}\n${entry.descriptionTitle || entry.description}` : entry.name;
       if (entry.file && openFile) main.append(fileButton(entry, name));

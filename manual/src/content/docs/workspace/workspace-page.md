@@ -33,7 +33,7 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
 
 1. Click the line. The kit opens and has the whole sidebar; of the files only the line *File tree* is left. Click a symbol instead to open the kit at that kind.
 2. Click a kind. Its rows unfold below it, with the same menus and the same questions as in the dialog; what you choose applies at once. Click it again to fold it up.
-   The kinds stand in two groups, *Knowledge* and *Tools & data*, with the settings below. Under *Memory*, *Rules*, *Skills* and *Instructions* the names are links: a click opens the file in the preview, where you can read and change it — a memory as a list of its entries, see [Let Snotra remember](../../customising/memory/#see-and-change-what-it-keeps). A skill that comes with Snotra can't be opened.
+   The kinds stand in two groups, *Knowledge* and *Tools & data*, with the settings below. *Rules* holds two lines, *Rules of this workspace* and *Global rules*; each opens its list in the preview. Under *Memory*, *Rules*, *Skills* and *Instructions* the names are links: a click opens the file in the preview, where you can read and change it — a memory as a list of its entries, see [Let Snotra remember](../../customising/memory/#see-and-change-what-it-keeps). A skill that comes with Snotra can't be opened.
 3. Click the line *File tree* to get the files back, or the line *Kit* to close the kit.
 
 With the keyboard, `Tab` to the arrow at the end of a line and press `Enter`.
@@ -82,7 +82,7 @@ The tools that work on files stand in three rows, *Read & search*, *Write* and *
 
 Switching *Allow shell commands* or *Allow Python execution* on for a workspace asks first, in the same dialog as the switch in the settings. If you decline, nothing changes and the row says so.
 
-*Rules of this folder* switches all rules files in the folder's `.agents/rules/` at once; a single rules file is still switched under *Settings › All workspaces › Knowledge › Rules*. The `AGENTS.md` switch covers every `AGENTS.md` Snotra would send in this workspace, also yours in the home folder.
+*Rules of this workspace* switches all rules files in the folder's `.agents/rules/` at once; a single rules file you switch in its list in the preview, or under *Settings › All workspaces › Knowledge › Rules*. The `AGENTS.md` switch covers every `AGENTS.md` Snotra would send in this workspace, also yours in the home folder.
 
 Reading the chats of other workspaces is off in the base kit [since 1.41]. To let the model read them from this workspace, choose *On here only* on the row *Read chats of other workspaces*; every other workspace stays closed.
 

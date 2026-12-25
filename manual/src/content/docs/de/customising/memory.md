@@ -52,7 +52,7 @@ Beide sind gewöhnliche Markdown-Dateien: Du kannst sie in jedem Editor lesen un
 
 ## Sehen und ändern, was es behält
 
-[seit 1.43] Am schnellsten geht es über die [Ausstattung in der Seitenleiste](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen). Klick auf *Gedächtnis* und dann auf *Dieser Ordner* oder *Überall*: Die Vorschau zeigt die Einträge.
+[seit 1.43] Am schnellsten geht es über die [Ausstattung in der Seitenleiste](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen). Klick auf *Gedächtnis* und dann auf *Gedächtnis dieses Raums* oder *Globales Gedächtnis*: Die Vorschau zeigt die Einträge, darüber den vollständigen Pfad der Datei.
 
 - **Einen Eintrag ändern:** Klick auf seinen Text. `Enter` speichert, `Esc` verwirft; auch ein Klick daneben speichert. Das Datum bleibt.
 - **Einen hinzufügen:** Klick unter der Liste auf *Eintrag hinzufügen*.
@@ -66,7 +66,7 @@ Während Snotra an einer Antwort arbeitet, lassen sich die Einträge nur lesen. 
 ![Einstellungen › Alle Arbeitsräume › Wissen › Fakten: der Schalter „Snotra darf sich von selbst etwas merken“, das Projektgedächtnis des Ordners gartenplaner in .agents/memory.md mit drei Einträgen — einer als „selbst gemerkt“ markiert —, jeder mit Papierkorb, und die Zahl der genutzten Zeichen.](screenshots/memory-settings.webp)
 
 - Der Papierkorb neben einem Eintrag löscht ihn.
-- *Mitschicken* schaltet eine Ebene ab, ohne sie zu löschen. Der Schalter der Projekt-Ebene gilt für jeden Ordner; [seit 1.41] ein Arbeitsraum kann in seiner [Ausstattung](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) einen eigenen Wert festlegen — ⋯ bei *Gedächtnis dieses Ordners* unter *Fakten*, dann *Hier aus* oder *Nur hier an*. Solange dieser Arbeitsraum offen ist, sagt die Karte es unter dem Schalter, etwa *Hier aus in garden-planner*.
+- *Mitschicken* schaltet eine Ebene ab, ohne sie zu löschen. Der Schalter der Projekt-Ebene gilt für jeden Ordner; [seit 1.41] ein Arbeitsraum kann in seiner [Ausstattung](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) einen eigenen Wert festlegen — ⋯ bei *Gedächtnis dieses Raums* unter *Fakten*, dann *Hier aus* oder *Nur hier an*. Solange dieser Arbeitsraum offen ist, sagt die Karte es unter dem Schalter, etwa *Hier aus in garden-planner*.
 - ***Snotra darf sich von selbst etwas merken*** — Snotra behält auch von sich aus, was für später wichtig aussieht, immer mit Freigabe und sichtbar im Tool-Protokoll. Schalte es aus, und Snotra merkt sich nur, worum du bittest.
 
 Änderungen in diesem Bereich wirken sofort.

@@ -213,6 +213,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     content,
     options: { baseHash: String(options?.baseHash || ''), force: options?.force === true },
   }),
+  deleteRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_DELETE_RULE_FILE, file),
+  restoreRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_RESTORE_RULE_FILE, file),
   newRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_NEW_RULE_FILE, {
     level: String(file?.level || ''), name: String(file?.name || ''), description: String(file?.description || ''), always: file?.always === true,
   }),

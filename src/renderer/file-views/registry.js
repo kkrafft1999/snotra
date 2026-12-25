@@ -125,6 +125,7 @@ import { htmlView } from './html-view.js';
 import { imageView } from './image-view.js';
 import { markdownView } from './markdown-view.js';
 import { memoryView } from './memory-view.js';
+import { rulesView } from './rules-view.js';
 import { pdfView } from './pdf-view.js';
 import { plainTextView } from './plain-text-view.js';
 
@@ -203,4 +204,4 @@ export function readsText(view) {
  * `plain-text`, which takes every text file nobody else claims — SVG included,
  * which is why the image view stands in front of it.
  */
-export const fileViews = createFileViewRegistry([memoryView, imageView, pdfView, markdownView, htmlView, plainTextView]);
+export const fileViews = createFileViewRegistry([memoryView, rulesView, imageView, pdfView, markdownView, htmlView, plainTextView]);

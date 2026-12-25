@@ -295,3 +295,26 @@ test('the preview reads and writes knowledge files by what they are (#1691)', as
     assert.equal((await write(mine, '- x\n', { force: true })).reason, 'encoding');
   });
 });
+
+test('the preview lists a level\'s rules, deletes one and brings it back, by name alone (#1691)', async () => {
+  const { root, call, opened } = await setup();
+  const file = path.join(root, '.agents', 'rules', 'deploy.md');
+  const before = await fs.readFile(file, 'utf8');
+
+  const list = await call(REQ.KNOWLEDGE_READ_FILE, { kind: 'rules', source: 'workspace' });
+  assert.deepEqual([list.content, list.path, list.shown], ['', path.dirname(file), '.agents/rules']);
+  const own = await call(REQ.KNOWLEDGE_READ_FILE, { kind: 'rules', source: 'user' });
+  assert.equal(own.location, `~${path.sep}${path.join('.snotra', 'rules')}`, 'the home folder is written as ~');
+
+  const gone = await call(REQ.KNOWLEDGE_DELETE_RULE_FILE, { source: 'workspace', name: 'deploy' });
+  assert.deepEqual([gone.ok, gone.text], [true, before]);
+  await assert.rejects(fs.stat(file));
+  assert.equal((await call(REQ.KNOWLEDGE_RESTORE_RULE_FILE, { source: 'workspace', name: 'deploy', text: gone.text })).ok, true);
+  assert.equal(await fs.readFile(file, 'utf8'), before);
+  assert.equal((await call(REQ.KNOWLEDGE_RESTORE_RULE_FILE, { source: 'workspace', name: 'deploy', text: 'other' })).ok, false, 'never written over');
+  assert.equal((await call(REQ.KNOWLEDGE_DELETE_RULE_FILE, { source: 'workspace', name: '../../AGENTS' })).ok, false, 'no path from the renderer');
+  assert.ok(await fs.stat(path.join(root, 'AGENTS.md')));
+
+  await call(REQ.KNOWLEDGE_NEW_RULE_FILE, { level: 'workspace', name: 'tone', description: 'Always', open: false });
+  assert.deepEqual(opened, [], 'the preview opens it itself');
+});
