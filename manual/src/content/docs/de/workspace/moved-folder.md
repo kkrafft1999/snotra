@@ -22,7 +22,7 @@ Den Ordner an seinem neuen Ort, und am alten Ort nichts mehr. Die Einrichtung ei
 
 **Der Ordner hat keine Einrichtungsliste**, oder du willst vom alten Eintrag ausgehen:
 
-1. Klick auf den Namen des Ordners über dem Dateibaum. Der alte Eintrag zeigt *Ordner fehlt*.
+1. Klick auf die vier Quadrate oben in der Leiste am linken Rand. Der alte Eintrag zeigt *Ordner fehlt*.
 2. Klick auf den Eintrag — *Suchen …* — und wähl den Ordner dort aus, wo er jetzt liegt. Snotra öffnet ihn und bietet die Einrichtung des alten im selben Dialog an.
 
 ## Was passiert

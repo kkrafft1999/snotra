@@ -18,7 +18,7 @@ import { launchApp, prepareUserData, poll, makeTempDir, switchWorkspace, waitFor
 const start = (page) => page.evaluate(() => {
   const shown = (id) => Boolean(document.getElementById(id)?.getClientRects().length);
   return {
-    root: document.getElementById('project-name')?.textContent ?? null,
+    root: document.getElementById('titlebar-workspace-name')?.textContent ?? null,
     open: !document.getElementById('app').classList.contains('app--no-preview'),
     noFolder: shown('welcome-no-folder'),
     folder: shown('welcome-folder'),

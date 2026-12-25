@@ -1,11 +1,11 @@
 /**
- * The way back to the selection of a new workspace (#1683): a line under the
- * folder's name that stays for a while after the workspace was entered, says
+ * The way back to the selection of a new workspace (#1683): a line at the
+ * top of the sidebar that stays for a while after the workspace was entered, says
  * what did not come along and why, and leads back. Nothing takes it away
  * after a time: it goes with the first message, with another folder, by its
  * cross, or once it was used.
  *
- * It stands in the sidebar. While that is hidden it stands above the columns,
+ * While the sidebar is hidden it stands above the columns,
  * so that it is there in every layout.
  */
 

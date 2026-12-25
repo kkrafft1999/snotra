@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import { removeDir } from '../test/helpers/temp-dir.js';
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspaceList, waitForFolderChat, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openWorkspaceList, waitForFolderChat, sendChat, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
 import { seedWorkspaces } from './helpers/workspaces.mjs';
 
 const out = path.resolve(process.argv[2] || 'out/workspace-list');
@@ -45,8 +45,8 @@ const settle = (page) => poll(() => page.evaluate(() => Boolean(document.querySe
 
 try {
   await session(0, async ({ page, shoot }) => {
-    await poll(() => page.evaluate(() => Boolean(document.getElementById('btn-workspace'))), { what: 'the switcher' });
-    await openWorkspaceList(page);
+    // Without a workspace there is no bar to open it from; Cmd/Ctrl+J does.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
     await poll(() => page.evaluate(() => !document.getElementById('rooms-empty').hidden && document.querySelector('.rooms-empty__title')), { what: 'the empty list' });
     await shoot('none');
   });
@@ -60,13 +60,13 @@ try {
   });
   await session(40, async ({ page, folders, shoot, theme, size }) => {
     await waitForFolderChat(page);
-    const took = await page.evaluate(async () => {
+    const took = await page.evaluate(async (button) => {
       const from = performance.now();
-      document.getElementById('btn-workspace').click();
+      document.querySelector(button).click();
       while (document.querySelectorAll('#rooms-list [role="option"]').length < 40) await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);
       return performance.now() - from;
-    });
+    }, WORKSPACE_LIST_BUTTON);
     console.log(`40 workspaces on screen after ${took.toFixed(0)} ms`);
     const from = Date.now();
     await settle(page);
@@ -105,7 +105,7 @@ try {
     await openWorkspaceList(page);
     await shoot('waiting');
     await page.click(`#rooms-list [data-root="${folders[1]}"]`);
-    await poll(() => page.evaluate((name) => document.getElementById('btn-workspace').getAttribute('aria-label').includes(name), path.basename(folders[1])), { what: 'the other workspace' });
+    await poll(() => page.evaluate((name) => document.getElementById('titlebar-workspace-name').textContent === name, path.basename(folders[1])), { what: 'the other workspace' });
     await waitForFolderChat(page);
     let release;
     model.queueAnswer({ match: 'Take your time', text: 'One two three', holdUntil: new Promise((resolve) => { release = resolve; }) });

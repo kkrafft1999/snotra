@@ -19,7 +19,7 @@ import { mkdir, realpath, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, openSandboxSetting } from './helpers/app.mjs';
 
 const locale = process.argv[2] === 'de' ? 'de' : 'en';
 const SHOTS = path.resolve('out/mockup');
@@ -92,8 +92,7 @@ try {
     { what: 'drawn tree' });
 
   // 1. The dialog.
-  await poll(() => page.evaluate(() => !document.getElementById('btn-tree-sandbox').hidden), { what: 'the folder shield', timeoutMs: 30_000 });
-  await page.evaluate(() => document.getElementById('btn-tree-sandbox').click());
+  await openSandboxSetting(page);
   await poll(() => page.evaluate(() => !!document.querySelector('#settings-sandbox-detail [data-action="add-program"]')), { what: 'add program' });
   await click('#settings-sandbox-detail [data-action="add-program"]');
   await poll(() => page.evaluate(() => !document.getElementById('program-allowance-overlay').classList.contains('hidden')), { what: 'allowance dialog' });

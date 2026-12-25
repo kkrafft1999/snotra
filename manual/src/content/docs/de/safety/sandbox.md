@@ -30,7 +30,7 @@ Befehle laufen unter macOS und Linux in deiner Login-Shell (zsh, bash …), mit 
 - **In der [Ausstattung](../../workspace/workspace-page/)**, für einen Ordner: ob Läufe dort isoliert sind, in der Zeile *Einstellungen*, und was der Ordner für sich hat — Programme mit mehr Spielraum, Hosts und Umgebungsvariablen unter *Befehle*, Ordner außerhalb des Projekts unter *Dateien*. [seit 1.36] Programme, die eine Sandbox-Karte mit *Immer für diesen Arbeitsraum* gespeichert hat, stehen dort ebenfalls.
 - **Unter *Einstellungen › Alle Arbeitsräume › Sicherheit***, für jeden Ordner: ob neue Arbeitsräume mit Sandbox starten, die Programme, Hosts, Ordner und Umgebungsvariablen für alle Arbeitsräume, was die Sandbox auf diesem Computer immer tut, und *Sandbox überall zurücksetzen*.
 
-Das Schild neben dem Ordnernamen, der Link *Nicht isoliert* auf einer Karte und der Kasten *Die Sandbox hat … blockiert* unter einer Antwort öffnen die Ausstattung des geöffneten Ordners, bei seiner Sandbox. Ist kein Ordner offen, führen sie zu *Einstellungen › Alle Arbeitsräume › Sicherheit*.
+Der Link *Nicht isoliert* auf einer Karte und der Kasten *Die Sandbox hat … blockiert* unter einer Antwort öffnen die Ausstattung des geöffneten Ordners, bei seiner Sandbox. Ist kein Ordner offen, führen sie zu *Einstellungen › Alle Arbeitsräume › Sicherheit*.
 
 ![Einstellungen › Alle Arbeitsräume › Sicherheit, die Grundausstattung: unter Neue Arbeitsräume der Schalter „Sandbox in neuen Arbeitsräumen an“, darunter „Programme mit mehr Spielraum“ mit curl und „Überall offene Hosts“ mit gitlab.example.com:22.](screenshots/tool-security.webp)
 
@@ -52,9 +52,9 @@ Was sie nicht tut: Sie hält einen Lauf nicht davon ab, deine anderen Dateien zu
 
 ![Eine Freigabekarte mit dem Titel „Ausführung bestätigen“ und dem Abzeichen „Isoliert“: Snotra möchte einen Befehl in zsh ausführen. Darunter Shell, Arbeitsordner, Netzwerk „Kein Zugriff“, Grund und Modus, der Hinweis, dass der Lauf nur im Projektordner und einem temporären Ordner schreibt, der Befehl node src/kalender.js und die Knöpfe „Einmal erlauben“, „Diesen Befehl immer erlauben“ und „Ablehnen“.](screenshots/shell-approval.webp)
 
-**Neben dem Ordnernamen.** Solange Befehle oder Python eingeschaltet sind, steht oben in der Seitenleiste ein Schild neben dem Namen des Ordners: ein schlichtes Schild, solange Läufe in diesem Ordner isoliert sind, ein durchgestrichenes in Bernstein, solange sie es nicht sind. [seit 1.42] Ein Klick darauf führt zum Sandbox-Schalter dieses Ordners in seiner [Ausstattung](../../workspace/workspace-page/).
+**In der Ausstattung.** [seit 1.43] Öffne die [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) in der Seitenleiste und klick auf *Einstellungen*. Die Zeile *Sandbox* hat ein Schild: ein schlichtes blaues, solange die Sandbox an ist, ein durchgestrichenes in Bernstein mit *aus, nicht isoliert*, solange sie aus ist. Mit ⋯ schaltest du sie für diesen Ordner aus oder ein. Solange sie aus ist, steht *Sandbox hier aus* auch neben *Einstellungen*.
 
-![Die linke obere Ecke des Fensters: das Schild neben dem Ordnernamen gartenplaner, über dem Dateibaum.](screenshots/sandbox-shield.webp)
+![Die Ausstattung in der Seitenleiste mit dem geöffneten Fach Einstellungen: die Zeilen Standardmodus, Standardmodell und Sandbox, die ein blaues Schild und die Worte „an, isoliert“ trägt.](screenshots/sandbox-setting.webp)
 
 ## Wenn die Sandbox etwas blockiert
 
@@ -131,7 +131,7 @@ Wenn die Sandbox in einem Projekt etwas Berechtigtes verhindert — in ein Nachb
 2. Klick in der Zeile *Sandbox* auf ⋯ und wähle *Hier ausschalten …*.
 3. Das Betriebssystem fragt: *In diesem Arbeitsraum ohne Sandbox ausführen?* und nennt den Ordner. Bestätige mit *Ohne Sandbox ausführen*.
 
-Das gilt nur für diesen einen Ordner, nie für alle, und es liegt bei deinen Berechtigungen, nicht im Ordner. Ab dann sagt jede Karte in diesem Ordner *Nicht isoliert*, auch das Modell erfährt es, und in *Auto* zeigt die Modus-Pille *Auto · nicht isoliert*. Die Zeile *Sandbox* sagt *Sandbox aus*, und das Schild neben dem Ordnernamen ist durchgestrichen, in Bernstein. Wieder einschalten — *Hier einschalten* im selben Menü — fragt nichts.
+Das gilt nur für diesen einen Ordner, nie für alle, und es liegt bei deinen Berechtigungen, nicht im Ordner. Ab dann sagt jede Karte in diesem Ordner *Nicht isoliert*, auch das Modell erfährt es, und in *Auto* zeigt die Modus-Pille *Auto · nicht isoliert*. Die Zeile *Sandbox* sagt *aus, nicht isoliert*, und ihr Schild ist durchgestrichen, in Bernstein. Wieder einschalten — *Hier einschalten* im selben Menü — fragt nichts.
 
 ## Neue Ordner ohne Sandbox starten
 
@@ -141,7 +141,7 @@ Das gilt nur für diesen einen Ordner, nie für alle, und es liegt bei deinen Be
 2. Schalte unter *Neue Arbeitsräume* *Sandbox in neuen Arbeitsräumen an* aus.
 3. Das Betriebssystem fragt: *Neue Arbeitsräume ohne Sandbox starten?* Bestätige mit *Ohne Sandbox starten*.
 
-Jeder Ordner, den du ab dann zum ersten Mal öffnest, läuft ohne Sandbox, und das Schild neben seinem Namen sagt es. Ordner, die Snotra schon kennt, behalten ihre Einstellung — die, die du vorher geöffnet hast, und die mit einer Sandbox-Einstellung. Wieder eingeschaltet, gilt der Standard wieder für neue Ordner; Ordner, die in der Zwischenzeit ohne Sandbox gestartet sind, bleiben so, bis du sie in ihrer Ausstattung einschaltest.
+Jeder Ordner, den du ab dann zum ersten Mal öffnest, läuft ohne Sandbox, und die Zeile *Sandbox* in seiner Ausstattung sagt es. Ordner, die Snotra schon kennt, behalten ihre Einstellung — die, die du vorher geöffnet hast, und die mit einer Sandbox-Einstellung. Wieder eingeschaltet, gilt der Standard wieder für neue Ordner; Ordner, die in der Zwischenzeit ohne Sandbox gestartet sind, bleiben so, bis du sie in ihrer Ausstattung einschaltest.
 
 ## Einem Programm mehr Spielraum geben
 

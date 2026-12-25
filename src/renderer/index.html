@@ -39,7 +39,8 @@
     </div>
     <div class="titlebar-brand">
       <!-- The open workspace, first (#676): it answers "where am I" whether
-           the sidebar is open or not. WorkspaceHeader fills it; the brand
+           the sidebar is open or not, and it is the only place that names it:
+           the sidebar begins with the kit. WorkspaceHeader fills it; the brand
            steps back while it shows. -->
       <span id="titlebar-workspace" hidden>
         <span id="titlebar-workspace-sign" aria-hidden="true" hidden></span>
@@ -106,44 +107,11 @@
   <main id="app" class="app--no-preview app--no-history">
     <div id="workspace">
       <aside id="sidebar">
-        <div id="tree-header">
-          <!-- Whether shell_execute and run_python run isolated in this folder
-               (#398). Title and label come from FolderSandboxShield. -->
-          <button id="btn-tree-sandbox" type="button" hidden>
-            <svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M8 1.6 3.2 3.4v3.9c0 3 2 5.5 4.8 6.7 2.8-1.2 4.8-3.7 4.8-6.7V3.4z"/>
-              <path class="tree-sandbox-slash" d="M1.8 1.8 14.2 14.2"/>
-            </svg>
-          </button>
-          <!-- The workspace switcher (#676): the folder's name, its path on a
-               second line, and the list of workspaces behind it (#1680). No
-               `data-i18n` on the name: with a folder open it carries the
-               folder's name, and `applyTranslations` would replace it with
-               "No folder open" on a language switch (#292). WorkspaceHeader
-               sets name, path and labels; WorkspaceList is what it opens. -->
-          <div id="folder-history-wrapper">
-            <button id="btn-workspace" type="button" aria-haspopup="dialog" aria-expanded="false">
-              <!-- The workspace's sign (#1679), decoration: the name is the label. -->
-              <span id="project-sign" aria-hidden="true" hidden></span>
-              <span class="workspace-label">
-                <span class="workspace-name-line">
-                  <span id="project-name">No folder open</span>
-                  <svg class="workspace-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="6 9 12 15 18 9"/>
-                  </svg>
-                </span>
-                <span id="project-path" class="workspace-path" aria-hidden="true" hidden></span>
-              </span>
-            </button>
-          </div>
-          <!-- The path again, for a narrow sidebar (#676): there the name takes
-               the whole first line and the path shares the second with the
-               buttons. The stylesheet shows one of the two. -->
-          <span id="project-path-narrow" class="workspace-path" aria-hidden="true" hidden></span>
-        </div>
         <!-- After entering a new workspace, the way back to its selection for a
              while (#1683), filled by WorkspaceWayBack.js. -->
         <div id="way-back-sidebar"></div>
+        <!-- Only without a folder: then there is neither kit nor tree. -->
+        <p id="sidebar-empty" data-i18n="sidebar.noFolder">No folder open</p>
         <!-- The kit above the file tree (#1690): closed one line with what only
              this workspace has, open the workspace page in its plain form and
              of the tree one line. KitPanel.js fills it. -->

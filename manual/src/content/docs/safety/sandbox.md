@@ -30,7 +30,7 @@ Commands run in your login shell on macOS and Linux (zsh, bash …), with the `P
 - **In the [workspace's kit](../../workspace/workspace-page/)**, for one folder: whether runs there are isolated, in the row *Settings*, and what the folder has of its own — programs with more room, hosts and environment variables under *Commands*, folders outside the project under *Files*. [since 1.36] Programs a sandbox card kept with *Always for this workspace* are listed there as well.
 - **Under *Settings › All workspaces › Security***, for every folder: whether new workspaces start with the sandbox, the programs, hosts, folders and environment variables for every workspace, what the sandbox always does on this computer, and *Reset the sandbox everywhere*.
 
-The shield next to the folder name, the *Not isolated* link on a card and the box *The sandbox blocked …* under an answer open the kit of the open folder, at its sandbox. With no folder open, they lead to *Settings › All workspaces › Security*.
+The *Not isolated* link on a card and the box *The sandbox blocked …* under an answer open the kit of the open folder, at its sandbox. With no folder open, they lead to *Settings › All workspaces › Security*.
 
 ![Settings › All workspaces › Security, the base kit: under New workspaces the switch "Sandbox on in new workspaces", below it "Programs with more room" with curl and "Hosts open everywhere" with gitlab.example.com:22.](screenshots/tool-security.webp)
 
@@ -52,9 +52,9 @@ What it does not do: it does not stop a run from *reading* your other files, and
 
 ![An approval card titled "Confirm execution" with the badge "Isolated": Snotra wants to run a command in zsh. Below it the shell, the working folder, network "No access", the reason and the mode, the note that the run writes only in the project folder and a temporary folder, the command node src/calendar.js, and the buttons "Allow once", "Always allow this command" and "Deny".](screenshots/shell-approval.webp)
 
-**Next to the folder name.** While commands or Python are switched on, a shield stands next to the name of the folder at the top of the sidebar: a plain shield while runs in this folder are isolated, a struck-through amber one while they are not. [since 1.42] Click it to get to the sandbox switch of this folder in its [kit](../../workspace/workspace-page/).
+**In the kit.** [since 1.43] Open the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar) in the sidebar and click *Settings*. The row *Sandbox* has a shield: a plain blue one while the sandbox is on, a struck-through amber one with *off, not isolated* while it is off. Its ⋯ switches it off or on for this folder. While it is off, *Sandbox off here* stands beside *Settings* as well.
 
-![The top left of the window: the shield next to the folder name garden-planner, above the file tree.](screenshots/sandbox-shield.webp)
+![The kit in the sidebar with the kind Settings open: the rows Default mode, Default model and Sandbox, which has a blue shield and the words "on, isolated".](screenshots/sandbox-setting.webp)
 
 ## When the sandbox blocks something
 
@@ -131,7 +131,7 @@ When the sandbox gets in the way of something legitimate in one project — writ
 2. Click ⋯ on the row *Sandbox* and choose *Switch off here…*.
 3. The operating system asks: *Run without sandbox in this workspace?*, naming the folder. Confirm with *Run without sandbox*.
 
-It applies to that one folder only, never to all of them, and it is stored with your permissions, not in the folder. From then on every card in the folder says *Not isolated*, the model is told so as well, and in *Auto* the mode pill reads *Auto · not isolated*. The row *Sandbox* says *Sandbox off*, and the shield next to the folder name is struck through, in amber. Switching it back on — *Switch on here* in the same menu — asks nothing.
+It applies to that one folder only, never to all of them, and it is stored with your permissions, not in the folder. From then on every card in the folder says *Not isolated*, the model is told so as well, and in *Auto* the mode pill reads *Auto · not isolated*. The row *Sandbox* says *off, not isolated*, and its shield is struck through, in amber. Switching it back on — *Switch on here* in the same menu — asks nothing.
 
 ## Start new folders without the sandbox
 
@@ -141,7 +141,7 @@ It applies to that one folder only, never to all of them, and it is stored with 
 2. Under *New workspaces*, switch off *Sandbox on in new workspaces*.
 3. The operating system asks: *Start new workspaces without sandbox?* Confirm with *Start without sandbox*.
 
-Every folder you open for the first time from then on runs without the sandbox, and the shield next to its name says so. Folders Snotra already knows keep their setting — those you opened before, and those that have a sandbox setting. Switched back on, the default applies to new folders again; folders that started without the sandbox in the meantime keep that until you switch it on in their kit.
+Every folder you open for the first time from then on runs without the sandbox, and the row *Sandbox* in its kit says so. Folders Snotra already knows keep their setting — those you opened before, and those that have a sandbox setting. Switched back on, the default applies to new folders again; folders that started without the sandbox in the meantime keep that until you switch it on in their kit.
 
 ## Give one program more room
 

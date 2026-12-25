@@ -135,7 +135,7 @@ test('workspace page: opens in a dialog, scrolls itself, never the window', { ti
   await page.keyboard.press('Escape');
   await poll(() => page.evaluate(() => document.getElementById('modal-workspace').classList.contains('hidden')),
     { what: 'the dialog closed' });
-  assert.equal(await page.evaluate(() => document.activeElement?.id), 'btn-workspace', 'the keyboard is back on the folder button');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), 'all', 'the keyboard is back on the button of the list');
 
   // And whatever else scrolls the document is put back (the guard).
   await page.evaluate(() => { document.scrollingElement.scrollTop = 96; });

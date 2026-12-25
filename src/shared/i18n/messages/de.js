@@ -37,9 +37,6 @@ module.exports = {
 
   // ── Sidebar ────────────────────────────────────────────────────────────────
   'sidebar.noFolder': 'Kein Ordner geöffnet',
-  'sidebar.workspace.label': '{name}, {path}. Arbeitsraum wechseln',
-  'sidebar.workspace.labelEmpty': 'Kein Ordner geöffnet. Arbeitsräume zeigen',
-  'sidebar.workspace.title': 'Arbeitsraum wechseln · {path}',
   'sidebar.actions': 'Weitere Aktionen',
   'sidebar.files': 'Dateibaum',
   // The kit above the file tree (#1690).
@@ -55,12 +52,6 @@ module.exports = {
   'kitPanel.showTree': 'Dateibaum zeigen',
   'sidebar.hiddenFiles.show': 'Versteckte Dateien anzeigen',
   'sidebar.hiddenFiles.shortcut': 'Strg+Shift+.',
-  'sidebar.sandbox.on': 'Isoliert: Läufe von {tools} bleiben in diesem Arbeitsraum in der Sandbox.',
-  'sidebar.sandbox.pending': 'Die Sandbox für {tools} wird geprüft.',
-  'sidebar.sandbox.off.workspace': 'Nicht isoliert: Du hast die Sandbox für diesen Arbeitsraum abgeschaltet. Jeder Lauf von {tools} hat deine vollen Rechte.',
-  'sidebar.sandbox.off.system': 'Nicht isoliert: Keine Sandbox für {tools} auf diesem System. Jeder Lauf hat deine vollen Rechte.',
-  'sidebar.sandbox.title': '{state} Klicken für die Sandbox-Einstellung.',
-  'sidebar.sandbox.label': '{state} Sandbox-Einstellung öffnen',
   'folderDialog.title': 'Ordner auswählen',
   'folderDialog.button': 'Ordner öffnen',
   'folderDialog.message': 'Wähle den Ordner, in dem du arbeiten willst',
@@ -4271,6 +4262,7 @@ module.exports = {
   'workspacePage.state.readWrite': 'lesen und schreiben',
   'workspacePage.state.open': 'offen',
   'workspacePage.state.none': 'keine',
+  'workspacePage.state.isolated': 'an, isoliert',
   'workspacePage.state.notIsolated': 'aus, nicht isoliert',
   'workspacePage.state.unavailable': 'nicht verfügbar',
   'workspacePage.state.unchecked': 'nicht geprüft',

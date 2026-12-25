@@ -22,7 +22,7 @@ The folder at its new place, and nothing left at the old one. Snotra never takes
 
 **The folder has no setup list**, or you want to start from the old entry:
 
-1. Click the folder's name above the file tree. In the list of workspaces, the old entry says *Folder missing*.
+1. Click the four squares on top of the bar at the left edge. In the list of workspaces, the old entry says *Folder missing*.
 2. Click the entry — *Find…* — and choose the folder where it is now. Snotra opens it and offers the setup of the old one in the same dialog.
 
 ## What happens

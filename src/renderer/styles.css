@@ -328,7 +328,6 @@ summary:focus-visible,
   display: none;
 }
 
-#tree-header #btn-tree-sandbox,
 #files-head #btn-tree-clear-marks,
 #files-head #btn-tree-actions {
   display: inline-flex;
@@ -351,7 +350,6 @@ summary:focus-visible,
   flex-shrink: 0;
 }
 
-#tree-header #btn-tree-sandbox:hover,
 #files-head #btn-tree-clear-marks:hover,
 #files-head #btn-tree-actions:hover {
   background: var(--bg-hover);
@@ -363,7 +361,6 @@ summary:focus-visible,
   color: var(--text-primary);
 }
 
-#tree-header #btn-tree-sandbox:active,
 #files-head #btn-tree-clear-marks:active,
 #files-head #btn-tree-actions:active {
   background: var(--bg-active);
@@ -372,67 +369,9 @@ summary:focus-visible,
   box-shadow: var(--ds-icon-btn-active-shadow);
 }
 
-/* The shield next to the folder name (#398). The icon sits at the header's
-   left edge, and the 32 px target reaches into the header padding instead of
-   pushing the name further in. While hidden it keeps its column, so the name
-   does not jump to the right once the sandbox state arrives after start-up;
-   `visibility` also takes it out of the tab order and the accessibility tree. */
-#tree-header #btn-tree-sandbox {
-  grid-area: shield;
-  margin: 0 0 0 -9px;
-}
-
-#tree-header #btn-tree-sandbox[hidden] {
-  visibility: hidden;
-}
-
 #files-head #btn-tree-clear-marks[hidden],
-#files-head #btn-tree-actions[hidden],
-#tree-header .workspace-path[hidden] {
+#files-head #btn-tree-actions[hidden] {
   display: none;
-}
-
-#tree-header #btn-tree-sandbox svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-#tree-header #btn-tree-sandbox .tree-sandbox-slash {
-  display: none;
-}
-
-/* Isolated: blue, like the status tile in Settings (#543). Hover and press
-   keep the colour, only the background answers. */
-#tree-header #btn-tree-sandbox,
-#tree-header #btn-tree-sandbox:hover,
-#tree-header #btn-tree-sandbox:active {
-  color: var(--ds-blue);
-}
-
-/* Not isolated: amber and struck through, like the pill and the card (#396). */
-#tree-header #btn-tree-sandbox[data-unisolated='true'],
-#tree-header #btn-tree-sandbox[data-unisolated='true']:hover,
-#tree-header #btn-tree-sandbox[data-unisolated='true']:active {
-  color: var(--ds-warning);
-}
-
-#tree-header #btn-tree-sandbox[data-unisolated='true'] .tree-sandbox-slash {
-  display: inline;
-}
-
-#tree-header #btn-tree-sandbox:focus-visible {
-  outline: var(--ds-focus-ring);
-  outline-offset: var(--ds-focus-offset);
-}
-
-#folder-history-wrapper {
-  grid-area: name;
-  display: flex;
-  align-items: center;
-  min-width: 0;
 }
 
 /* ── Icon-Buttons der Titelleiste ── */
@@ -605,12 +544,6 @@ body {
 }
 
 #workspace-bar[hidden] {
-  display: none;
-}
-
-/* The open workspace's sign stands filled in the bar; the header right beside
-   it leaves its own out, which gives the name the room. */
-#workspace-bar:not([hidden]) ~ #app #project-sign {
   display: none;
 }
 
@@ -930,25 +863,8 @@ body {
   overflow: hidden;
 }
 
-/* The tree header (#676): the shield, the workspace switcher with the
- * folder's name and its path underneath. What is done with the files stands on
- * their own line since #1690, so the name has the room. The two text lines fit the 32 px of a button, which keeps the
- * header as high as the chat's and the history's next to it. */
 #sidebar {
   container: sidebar / inline-size;
-}
-
-#tree-header {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: 'shield name';
-  align-items: center;
-  padding: 10px 8px 10px 16px;
-  color: var(--text-primary);
-  border-bottom: 1px solid var(--border);
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 /* Zwei Slashes enger (system-ui Monos haben oft breite Solidus-Bearing). */
@@ -956,137 +872,17 @@ body {
   letter-spacing: -0.14em;
 }
 
-/* The switcher: a container-like trigger, so 6 px like a select. The text
- * sits where it would without the button; the hover ground reaches into the
- * padding. */
-#btn-workspace {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  max-width: calc(100% + 8px);
-  min-height: var(--ds-touch-min);
-  margin-left: -8px;
-  /* The 32 px of the sign are the height: the header ends level with its neighbours. */
-  padding: 0 8px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--ds-font-ui);
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--ds-motion-fast);
-}
-
-#btn-workspace:hover {
-  background: var(--bg-hover);
-}
-
-#btn-workspace[aria-expanded='true'] {
-  background: var(--bg-active);
-}
-
-#btn-workspace:focus-visible {
-  outline: var(--ds-focus-ring);
-  outline-offset: var(--ds-focus-offset);
-}
-
-/* Sign, then name over path (#1679). */
-.workspace-label {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  max-width: 100%;
-}
-
-#project-sign {
-  display: flex;
-  flex: none;
-  width: 32px;
-  height: 32px;
-}
-
-#project-sign[hidden] {
-  display: none;
-}
-
-.workspace-name-line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* Cut in the middle by WorkspaceHeader; the ellipsis at the end is only
- * there until it has measured. */
-#tree-header #project-name {
-  min-width: 0;
-  font-family: var(--ds-font-ui);
-  font-size: var(--ds-font-size-md);
-  font-weight: var(--ds-font-weight-bold);
-  line-height: 1.15;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.workspace-chevron {
-  flex-shrink: 0;
-  color: var(--text-secondary);
-}
-
-/* The path: small secondary text, the stronger step on a hover or active
- * ground (ui-design-tokens.md, #610). */
-.workspace-path {
-  display: block;
-  max-width: 100%;
-  font-family: var(--ds-font-ui);
-  font-size: 11px;
-  line-height: 1.3;
+/* Without a folder the sidebar says so, where the kit's line would be. */
+#sidebar-empty {
+  margin: 0;
+  padding: 17px 16px;
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: var(--ds-font-size-md);
+  line-height: 18px;
 }
 
-#btn-workspace:hover .workspace-path,
-#btn-workspace[aria-expanded='true'] .workspace-path {
-  color: var(--text-muted-strong);
-}
-
-#project-path-narrow {
-  grid-area: path;
+#sidebar-empty[hidden] {
   display: none;
-}
-
-/* A narrow sidebar (#676): the path goes below shield and name, where it has
- * the whole width. */
-@container sidebar (max-width: 239px) {
-  #tree-header {
-    grid-template-areas:
-      'shield name'
-      'path path';
-    padding: 6px 8px 8px 16px;
-  }
-
-  #tree-header #project-path {
-    display: none;
-  }
-
-  #tree-header #project-path-narrow:not([hidden]) {
-    display: block;
-  }
-
-  /* One line of name beside it: the sign steps down with it. */
-  #project-sign,
-  #project-sign svg {
-    width: 24px;
-    height: 24px;
-  }
 }
 
 /* ── The kit above the file tree (#1690) ──
@@ -1095,7 +891,9 @@ body {
  * line. `data-kit` on the sidebar says which of the two has the height. */
 #kit-panel {
   display: flex;
-  flex: 0 0 41px;
+  /* The first line of the sidebar: as high as the chat's header and the
+     history's, so that the three end on one line. */
+  flex: 0 0 calc(var(--ds-touch-min) + 21px);
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
@@ -1143,6 +941,10 @@ body {
   gap: 2px;
   min-height: 40px;
   padding: 0 8px 0 16px;
+}
+
+#kit-head {
+  min-height: calc(var(--ds-touch-min) + 20px);
 }
 
 #kit-title,
@@ -1510,7 +1312,7 @@ body {
   font-size: inherit;
 }
 
-.kit-kind__rows :is(.ws-row__desc, .ws-state--on, .ws-state--off:has(+ .ws-scope[data-scope='offHere']), .ws-scope[data-scope='everywhere']) {
+.kit-kind__rows :is(.ws-row__desc, .ws-state--on:not([data-sign]), .ws-state--off:has(+ .ws-scope[data-scope='offHere']), .ws-scope[data-scope='everywhere']) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1606,7 +1408,7 @@ body {
 
 /* A value, what is missing, or two words take a line of their own: beside them no name would be left. */
 .kit-kind__rows .ws-row:is([data-state='attention'], [data-state='warning'], [data-state='value'], [data-state='partly']),
-.kit-kind__rows .ws-row:has(.ws-scope:is([data-scope='here'], [data-scope='readOnly'])) {
+.kit-kind__rows .ws-row:has(.ws-state[data-sign], .ws-scope:is([data-scope='here'], [data-scope='readOnly'])) {
   grid-template-areas: 'main open open' 'meta open open' 'reach reach reach' 'note note note';
   padding-block: 4px;
 }
@@ -1657,6 +1459,23 @@ body {
 
 .kit-kind__rows .ws-group__add svg {
   flex: none;
+}
+
+/* The longest exception, *Sandbox off here*, is never cut to a few letters. */
+@container sidebar (min-width: 240px) and (max-width: 299px) {
+  .kit-kind[data-kind='settings'] .kit-kind__open:has(.kit-kind__state) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 3px;
+  }
+
+  .kit-kind[data-kind='settings'] .kit-kind__state {
+    flex: 1 0 100%;
+    box-sizing: border-box;
+    margin: -4px 0 0;
+    padding-left: 34px;
+    text-align: left;
+  }
 }
 
 /* A narrow sidebar: what a kind has goes below its name instead of being cut to a few letters. */
@@ -2750,7 +2569,7 @@ body {
  * Chat-Titel hoeher als "Verlauf" und der Projektname nebenan. Die drei
  * Spaltenkoepfe stehen aber nebeneinander und muessen eine Linie bilden —
  * deshalb dieselbe Rechnung wie dort, nur ausgeschrieben: 10 px Abstand,
- * 32 px Knopfhoehe, 10 px Abstand. #tree-header und #chat-history-header
+ * 32 px Knopfhoehe, 10 px Abstand. #kit-head und #chat-history-header
  * kommen auf denselben Wert, ihre Trennlinie kommt oben drauf. */
 #chat-header {
   display: flex;
@@ -7801,7 +7620,6 @@ select.modal-input {
   #btn-toggle-content-pane:active,
   #btn-toggle-chat-panel:active,
   #btn-toggle-chat-history:active,
-  #tree-header #btn-tree-sandbox:active,
   #files-head #btn-tree-clear-marks:active,
   #files-head #btn-tree-actions:active,
   #btn-chat-new:active,

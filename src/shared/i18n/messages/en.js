@@ -32,9 +32,6 @@ module.exports = {
 
   // ── Sidebar ──────────────────────────────────────────────────────────────
   'sidebar.noFolder': 'No folder open',
-  'sidebar.workspace.label': '{name}, {path}. Switch workspace',
-  'sidebar.workspace.labelEmpty': 'No folder open. Show workspaces',
-  'sidebar.workspace.title': 'Switch workspace · {path}',
   'sidebar.actions': 'More actions',
   'sidebar.files': 'File tree',
   // The kit above the file tree (#1690).
@@ -50,12 +47,6 @@ module.exports = {
   'kitPanel.showTree': 'Show the file tree',
   'sidebar.hiddenFiles.show': 'Show hidden files',
   'sidebar.hiddenFiles.shortcut': 'Ctrl+Shift+.',
-  'sidebar.sandbox.on': 'Isolated: runs of {tools} stay in the sandbox in this workspace.',
-  'sidebar.sandbox.pending': 'The sandbox for {tools} is being checked.',
-  'sidebar.sandbox.off.workspace': 'Not isolated: you switched the sandbox off for this workspace. Every run of {tools} has your full rights.',
-  'sidebar.sandbox.off.system': 'Not isolated: no sandbox for {tools} on this system. Every run has your full rights.',
-  'sidebar.sandbox.title': '{state} Click for the sandbox setting.',
-  'sidebar.sandbox.label': '{state} Open the sandbox setting',
   'folderDialog.title': 'Choose a folder',
   'folderDialog.button': 'Open folder',
   'folderDialog.message': 'Choose the folder you want to work in',
@@ -4267,6 +4258,7 @@ module.exports = {
   'workspacePage.state.readWrite': 'read and write',
   'workspacePage.state.open': 'open',
   'workspacePage.state.none': 'none',
+  'workspacePage.state.isolated': 'on, isolated',
   'workspacePage.state.notIsolated': 'off, not isolated',
   'workspacePage.state.unavailable': 'not available',
   'workspacePage.state.unchecked': 'not checked',

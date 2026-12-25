@@ -10,7 +10,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, waitForFolderChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, waitForFolderChat, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
 
 const FIELD = '#modal-workspace .ws-find__input';
 const label = /^Add to This Workspace…$/;
@@ -142,7 +142,7 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
 
   await t.test('with another dialog open nothing happens', async () => {
     await page.click('#btn-toggle-sidebar');
-    await page.click('#btn-workspace');
+    await page.click(WORKSPACE_LIST_BUTTON);
     await poll(() => modalOpen(page, 'modal-workspaces'), { what: 'the list of workspaces' });
     await pressShortcut(app);
     await new Promise((resolve) => { setTimeout(resolve, 300); });

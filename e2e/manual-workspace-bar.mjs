@@ -42,7 +42,7 @@ async function session(count, work) {
     };
     const theme = (name) => page.evaluate((value) => { document.documentElement.dataset.theme = value; }, name);
     const open = async (root) => {
-      await poll(() => page.evaluate((name) => document.getElementById('btn-workspace').getAttribute('aria-label').includes(name), path.basename(root)), { what: 'the other workspace' });
+      await poll(() => page.evaluate((name) => document.getElementById('titlebar-workspace-name').textContent === name, path.basename(root)), { what: 'the other workspace' });
       await waitForFolderChat(page);
     };
     await work({ page, app, folders, shoot, theme, size, model, open });

@@ -213,9 +213,12 @@ export function workspaceIcon(name, size = 14) {
  * A state as the page shows it: icon and words in one badge. The switcher
  * borrows it for its readiness line (#1579), so both say it the same way.
  */
-export function workspaceStateBadge(kind, text) {
+export function workspaceStateBadge(kind, text, sign = null) {
   const badge = el('span', `ws-state ws-state--${kind}`);
-  const stateIcon = STATE_ICONS[kind];
+  // A state with a sign of its own — the sandbox's shield — shows it in the
+  // sidebar too, where "on" is not said otherwise.
+  if (sign) badge.dataset.sign = sign;
+  const stateIcon = sign || STATE_ICONS[kind];
   if (stateIcon) badge.append(icon(stateIcon, 12));
   badge.append(el('span', '', text));
   return badge;
@@ -1733,7 +1736,7 @@ export function createWorkspacePage({
       }
       const meta = el('span', 'ws-row__meta');
 
-      const badge = workspaceStateBadge(entry.state.kind, entry.state.text);
+      const badge = workspaceStateBadge(entry.state.kind, entry.state.text, entry.state.sign);
       // A value — a mode, a model — can be longer than its column.
       if (entry.state.kind === 'value') badge.title = entry.state.text;
       // What it does here first, then whether that is different from everywhere.

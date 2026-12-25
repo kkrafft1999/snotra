@@ -924,8 +924,8 @@ predates the certifi fallback.
 - **Visible on every run.** The card shows the amber pill "Not isolated" with
   the reason "switched off for this workspace" and a link back to the setting;
   the settings show it under both tools and on the switch itself, and the
-  folder panel as a struck-through shield next to the folder name (#398); the
-  tool result
+  row *Sandbox* of the workspace's kit as a struck-through shield (#1691, before
+  that next to the folder name, #398); the tool result
   tells the model `sandbox: { isolated: false }` with the reason, so that it
   neither reports limits that are not there nor asks for the sandbox to be
   switched off.

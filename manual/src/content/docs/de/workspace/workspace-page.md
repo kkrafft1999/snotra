@@ -17,7 +17,7 @@ Einen offenen Ordner. Ohne ihn gibt es keinen Arbeitsraum, und der Menüeintrag 
 
 ## Schritte
 
-1. Klick oben im Dateibaum auf den Namen des Ordners, wähl den Arbeitsraum in der Liste und klick auf *Ausstattung ändern*.
+1. Klick auf die vier Quadrate oben in der Leiste am linken Rand, wähl den Arbeitsraum in der Liste und klick auf *Ausstattung ändern*.
 2. Lies zuerst oben. Dort steht eine Zeile für alles, was eingerichtet ist, aber nicht funktioniert — ein Programm mit mehr Spielraum, das auf diesem Computer nicht mehr installiert ist, ein MCP-Server, der nicht erreichbar war. *Einstellung öffnen* führt dorthin, wo du es behebst; [seit 1.42] bei etwas, das dieser Arbeitsraum selbst hält, öffnet *Zeigen* sein Fach und springt zu seiner Zeile. Fehlt nichts, sagt die Seite das.
    [seit 1.42] Bringt der Ordner eine Einrichtungsliste mit, sagt eine Zeile darüber, wann der Arbeitsraum aus ihr eingerichtet wurde oder wie viele ihrer Anfragen neu sind — mit *Liste zeigen …* oder *Ansehen …*, um sie zu öffnen. Siehe [Einen Arbeitsraum aus seiner Einrichtungsliste einrichten](../setup-list/).
 3. [seit 1.43] Lies die Ansicht. Jede Art von Ding hat ihr Fach, immer an derselben Stelle. Was in diesem Arbeitsraum anders ist, ist markiert: *Nur hier: …* in Blau, *Hier aus: …* mit gestricheltem Rand. *12 wie überall* zählt den Rest. Siehe [Was die Ansicht zeigt](#was-die-ansicht-zeigt).
@@ -281,7 +281,7 @@ Mit der Tastatur: `Tab` bis ⋯, `Enter` oder `↓` öffnet das Menü, die Pfeil
 [seit 1.42] *Einstellungen*, die Zeile am Ende der Seite, hält, womit neue Chats hier beginnen und was für jeden Lauf gilt. Klick darauf, um sie zu öffnen. Jede Zeile hat ein ⋯-Menü:
 
 - ***Standardmodus*** — der [Modus](../../safety/choose-a-mode/), in dem neue Chats hier beginnen. Wähl einen; das Menü hakt den gesetzten ab. *Auto* fragt vorher im Dialog des Systems.
-- ***Sandbox*** — *Hier ausschalten …* lässt Befehle und Python in diesem Arbeitsraum nach dem Dialog des Systems mit deinen vollen Rechten laufen; *Hier einschalten* schottet sie wieder ab.
+- ***Sandbox*** — [seit 1.43] ein Schild sagt, ob sie an ist: schlicht in Blau oder durchgestrichen in Bernstein, solange Läufe nicht isoliert sind. *Hier ausschalten …* lässt Befehle und Python in diesem Arbeitsraum nach dem Dialog des Systems mit deinen vollen Rechten laufen; *Hier einschalten* schottet sie wieder ab.
 
 [seit 1.42] Darunter stehen in der Liste ***Freigaben und Sperren*** die Regeln, die nur in diesem Arbeitsraum gelten: was Snotra hier ohne Nachfrage darf und was es hier nie darf. *Regel hinzufügen …* öffnet einen Dialog mit der *Wirkung* (*Erlauben* oder *Sperren*), worum es geht (eine Risikoklasse wie *Ändern* oder ein einzelnes Tool) und einem *Pfadmuster* — `*` bleibt in einem Ordner, `**` geht auch in Unterordner, leer heißt: alle Pfade. Eine Freigabe bestätigst du zuerst im Dialog des Systems. Das ⋯-Menü jeder Regel bietet *Entfernen*. Ein gemerkter Befehl — *Immer erlauben* auf der Karte eines Befehls — steht hier auch. Regeln für alle Arbeitsräume stellst du unter *Einstellungen › Alle Arbeitsräume › Autonomie* ein; siehe [Sehen und ändern, was Snotra darf](../../safety/tools-and-security/).
 

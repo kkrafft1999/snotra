@@ -25,7 +25,6 @@ import { initUsageReportDialog } from './components/UsageReportDialog.js';
 import { initToolPermissionState } from './state/tool-permissions.js';
 import { initToolModePicker } from './components/ToolModePicker.js';
 import { initChatConfigIndicator } from './components/ChatConfigIndicator.js';
-import { initFolderSandboxShield } from './components/FolderSandboxShield.js';
 import { initComposerBarLayout } from './components/ComposerBarLayout.js';
 import { initToolApprovalCards } from './components/ToolApprovalCard.js';
 import { initToolPermissionsPanel } from './components/ToolPermissionsPanel.js';
@@ -398,7 +397,6 @@ modelReady = () => modelPicker.activeProviderConfigured();
 toolPermissions.subscribe(() => void chatConfig.refresh());
 // A narrow chat puts the pills on a row of their own (#400).
 initComposerBarLayout();
-initFolderSandboxShield({ toolPermissions, onOpenSandboxSettings: openSandboxSettings });
 // Runs per chat (#320): cards and runs report changes, the history column
 // marks its rows. It is built further down, hence the indirection.
 let syncRunMarkers = () => {};
@@ -809,12 +807,7 @@ async function arriveIn(root) {
   if (root && root === appStore.rootPath) await setupListPrompt.check(root);
 }
 
-// `~` for the home folder in the header's path (#676).
-const workspaceHeader = initWorkspaceHeader({
-  getHomeDir: () => toolPermissions.get()?.homeDir || '',
-  subscribeHomeDir: (listener) => toolPermissions.subscribe(listener),
-  signs: workspaceSigns,
-});
+const workspaceHeader = initWorkspaceHeader({ signs: workspaceSigns });
 const fileTree = initFileTree({
   api,
   appStore,
@@ -912,8 +905,6 @@ const workspaceBar = initWorkspaceBar({
   signs: workspaceSigns,
   getOpenRoot: () => appStore.rootPath || null,
   persist: (visible) => api.setUIPrefs({ workspaceBarVisible: visible }),
-  // The sign in the header beside it steps back, and the name has its room.
-  onShown: () => workspaceHeader.refit(),
 });
 api.onToggleWorkspaceBar?.(() => workspaceBar.toggle());
 syncPreviewEditingLock = () => fileTree.setPreviewEditingBlocked(chatStream.runs.anyRunning());

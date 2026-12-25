@@ -1,8 +1,8 @@
 // Look instead of trust (#676): starts the real app on a folder called
-// `snotra-workbench` and photographs where the workspace is named — title bar,
-// switcher with its path, the `⋯` menu, the eraser next to it, a narrow
-// sidebar and a hidden one — light and dark. Prints what was measured. Not a
-// test — a look.
+// `snotra-workbench` and photographs where the workspace is named — the title
+// bar — and the top of the sidebar below it: the kit's line, the `⋯` menu, the
+// eraser next to it, a narrow sidebar and a hidden one — light and dark. Prints
+// what was measured. Not a test — a look.
 //
 //   node e2e/manual-workspace-header.mjs [en|de]
 //
@@ -48,19 +48,12 @@ async function shoot(state, { width = 720, height = 260 } = {}) {
 const measure = () => page.evaluate(() => {
   const box = (id) => document.getElementById(id)?.getBoundingClientRect();
   const text = (id) => document.getElementById(id)?.textContent;
-  const shown = (id) => {
-    const el = document.getElementById(id);
-    return Boolean(el) && el.getClientRects().length > 0;
-  };
   return {
     title: document.title,
     titlebar: text('titlebar-workspace-name'),
-    name: text('project-name'),
-    path: shown('project-path') ? text('project-path') : `(narrow) ${text('project-path-narrow')}`,
-    label: document.getElementById('btn-workspace').getAttribute('aria-label'),
-    treeHeader: Math.round(box('tree-header').height),
-    chatHeader: Math.round(box('chat-header')?.height ?? 0),
-    switcher: `${Math.round(box('btn-workspace').width)}x${Math.round(box('btn-workspace').height)}`,
+    // The three first lines of the columns end level.
+    kitBottom: Math.round(box('kit-head').bottom),
+    chatBottom: Math.round(box('chat-header')?.bottom ?? 0),
     actions: `${Math.round(box('btn-tree-actions').width)}x${Math.round(box('btn-tree-actions').height)}`,
   };
 });
@@ -74,26 +67,10 @@ try {
   await log('default');
   await shoot('default');
 
-  await page.click('#btn-workspace');
-  await pause();
-  await shoot('switcher-open', { height: 360 });
-  await page.keyboard.press('Escape');
-
   await page.click('#btn-tree-actions');
   await pause();
   await shoot('actions-open', { height: 320 });
   await page.keyboard.press('Escape');
-
-  // The shield (#398) stands once the sandbox state is known, which the fake
-  // setup does not report; shown by hand, in its amber "not isolated" state.
-  await page.evaluate(() => {
-    const shield = document.getElementById('btn-tree-sandbox');
-    shield.hidden = false;
-    shield.dataset.unisolated = 'true';
-  });
-  await pause();
-  await log('with shield');
-  await shoot('shield');
 
   // The eraser stands only with marks of a run; shown by hand for the look.
   await page.evaluate(() => { document.getElementById('btn-tree-clear-marks').hidden = false; });
@@ -110,11 +87,6 @@ try {
   await log('narrow');
   await shoot('narrow');
 
-  await page.focus('#btn-workspace');
-  await page.keyboard.press('Enter');
-  await pause();
-  await shoot('narrow-switcher-open', { height: 360 });
-  await page.keyboard.press('Escape');
   await page.evaluate(() => { document.getElementById('sidebar').style.width = ''; });
 
   await page.click('#btn-toggle-sidebar');

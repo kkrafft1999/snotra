@@ -11,7 +11,7 @@ import path from 'node:path';
 import { removeDir } from '../test/helpers/temp-dir.js';
 import { RECAP_PROMPT_MARKER, startFakeModel } from './helpers/fake-model.mjs';
 import {
-  launchApp, prepareUserData, poll, makeTempDir, openWorkspaceList, sendChat, waitForEncryptionKey, waitForFolderChat,
+  launchApp, prepareUserData, poll, makeTempDir, openWorkspaceList, sendChat, waitForEncryptionKey, waitForFolderChat, WORKSPACE_LIST_BUTTON,
 } from './helpers/app.mjs';
 import { seedWorkspaces } from './helpers/workspaces.mjs';
 
@@ -107,16 +107,16 @@ test('after an answer the model writes one sentence; a failure, a stop and the s
 
 test('forty workspaces open at once and are used with the keyboard alone', { timeout: 120000 }, async (t) => {
   const { page, folders } = await start(t, 40, { gone: 4 });
-  await page.focus('#btn-workspace');
-  const took = await page.evaluate(async () => {
+  await page.focus(WORKSPACE_LIST_BUTTON);
+  const took = await page.evaluate(async (button) => {
     const from = performance.now();
-    document.getElementById('btn-workspace').click();
+    document.querySelector(button).click();
     while (document.querySelectorAll('#rooms-list [role="option"]').length < 40) {
       if (performance.now() - from > 20000) return Infinity;
       await new Promise((resolve) => { setTimeout(resolve, 5); });
     }
     return performance.now() - from;
-  });
+  }, WORKSPACE_LIST_BUTTON);
   // Far above what it takes (about 30 ms on a laptop); a busy runner is no failure.
   assert.ok(took < 1500, `the list took ${Math.round(took)} ms`);
   await poll(() => page.evaluate(() => Boolean(document.querySelector('.room-kit'))), { what: 'what the workspaces have of their own' });
@@ -162,9 +162,9 @@ test('forty workspaces open at once and are used with the keyboard alone', { tim
   await page.keyboard.type('ticket-desk');
   assert.deepEqual((await rows(page)).map(({ name, line }) => [name, line]), [['customer-portal', 'ticket-desk · MCP server']]);
   await page.keyboard.press('Enter');
-  await poll(() => page.evaluate((name) => document.getElementById('btn-workspace').getAttribute('aria-label').includes(name), path.basename(folders[1])),
+  await poll(() => page.evaluate((name) => document.getElementById('titlebar-workspace-name').textContent === name, path.basename(folders[1])),
     { what: 'the other workspace' });
-  assert.equal(await page.evaluate(() => document.activeElement?.id), 'btn-workspace');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), 'all');
   await poll(() => page.evaluate(() => document.getElementById('chat-messages').textContent.includes('Check every link in the docs')), { what: 'its chat' });
 
   // Taken off the list with Delete; the folder stays.

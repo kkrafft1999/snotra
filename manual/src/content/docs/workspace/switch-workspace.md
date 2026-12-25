@@ -15,7 +15,7 @@ At least one folder you opened before. See [Open a folder](../../getting-started
 
 ## Steps
 
-1. Click the name of the folder at the top of the sidebar.
+1. [since 1.43] Click the four squares on top of the bar at the left edge of the window.
 2. Type a word, or point at a workspace. The preview on the right shows it.
 3. Click the workspace, or press `Enter` for the chosen one. Its folder opens, with the chat the list was showing.
 
@@ -39,7 +39,7 @@ The signs start in the order of the list and then keep their place as long as Sn
 
 With the keyboard, press `Tab` until the bar has the focus, then `↑` and `↓`, and `Enter`.
 
-The bar stays when you hide the sidebar. To do without it, choose *View › Toggle Workspace Bar*.
+The bar stays when you hide the sidebar. To do without it, choose *View › Toggle Workspace Bar*. The list opens from the bar, so bring it back the same way when you want to switch.
 
 ## What happens
 

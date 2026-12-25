@@ -295,7 +295,10 @@ In this order; each can be released by itself.
    it** (owner, 2026-12-25): the blue words beside the kinds are gone, since they counted
    only what the workspace has of its own; beside a kind stands only that it is off. A
    warning triangle stands once, at the line concerned and not at the kind above it, and
-   in the preview at the entry.
+   in the preview at the entry. The head of the sidebar with the folder's name, path and
+   sandbox shield is gone: the title bar names the workspace, the button on top of the
+   bar opens the list, and the shield stands in the kit's settings, at *Sandbox*. The
+   path is left out until somebody misses it.
 
 1 comes before 2, 3 before 4, 4 before 5 and 8. 6 and 7 depend on nothing.
 

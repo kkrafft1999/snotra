@@ -28,15 +28,7 @@ const THEMES = ['light', 'dark'];
  * a selector its target contains, or a piece of its markup — nothing broader;
  * and the issue that carries it, or why it is not a defect.
  */
-const KNOWN = [
-  {
-    // A long folder name is cut in the middle to fit the sidebar
-    // ("snotra-a…-LkeQPU"); the button's name carries it in full. axe reads
-    // the cut text as a label of its own.
-    rule: 'label-content-name-mismatch', target: '#btn-workspace',
-    why: 'middle ellipsis of the folder name',
-  },
-];
+const KNOWN = [];
 
 const known = (violation) => KNOWN.some((k) => k.rule === violation.rule
   && (k.target ? violation.target.includes(k.target) : violation.html.startsWith(k.html)));

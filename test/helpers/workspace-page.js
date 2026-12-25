@@ -239,7 +239,8 @@ async function setup(t, {
     },
     /** Opens the list of workspaces; the button for the page, or null. */
     async openList() {
-      document.getElementById('btn-workspace').click();
+      document.getElementById('btn-toggle-sidebar').focus();
+      tree.openWorkspaceList();
       await settle();
       return document.querySelector('#rooms-preview [data-action="change"]');
     },

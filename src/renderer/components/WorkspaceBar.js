@@ -75,9 +75,8 @@ function moveFocus(event, stops) {
  * @param {ReturnType<typeof import('../state/workspace-signs.js').createWorkspaceSigns>|null} [deps.signs]
  * @param {() => string|null} deps.getOpenRoot
  * @param {(visible: boolean) => Promise<unknown>} [deps.persist]  keeps whether the bar is shown
- * @param {() => void} [deps.onShown]  the bar came or went
  */
-export function initWorkspaceBar({ workspaces, signs = null, getOpenRoot, persist = async () => {}, onShown = () => {} }) {
+export function initWorkspaceBar({ workspaces, signs = null, getOpenRoot, persist = async () => {} }) {
   const bar = document.getElementById('workspace-bar');
   const buttons = document.getElementById('workspace-bar-buttons');
   const drawer = document.getElementById('workspace-bar-drawer');
@@ -241,10 +240,7 @@ export function initWorkspaceBar({ workspaces, signs = null, getOpenRoot, persis
     openRoot = getOpenRoot();
     places = barPlaces(places, rooms, { openRoot, leftRoot: left });
     const hidden = !visible || rooms.length === 0;
-    if (bar.hidden !== hidden) {
-      bar.hidden = hidden;
-      onShown();
-    }
+    bar.hidden = hidden;
     // Before the signs are fitted: the foot takes its height from them.
     placeFoot();
     if (bar.hidden) {
@@ -333,7 +329,8 @@ export function initWorkspaceBar({ workspaces, signs = null, getOpenRoot, persis
 
   function openList() {
     closeDrawer();
-    workspaces.open({ from: drawn.get('all')?.node });
+    // Asked for on closing: a workspace taken off the list draws the button anew.
+    workspaces.open({ returnTo: () => drawn.get('all')?.node });
   }
 
   function enter(root) {

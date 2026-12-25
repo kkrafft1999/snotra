@@ -19,7 +19,7 @@ const column = (page) => page.evaluate(() => ({
     ? null
     : document.getElementById('preview-filename').textContent,
   doc: document.querySelector('.md-doc')?.textContent ?? null,
-  root: document.getElementById('project-name')?.textContent ?? null,
+  root: document.getElementById('titlebar-workspace-name')?.textContent ?? null,
   selected: document.querySelector('#tree-container .tree-item.active')?.dataset.path ?? null,
 }));
 

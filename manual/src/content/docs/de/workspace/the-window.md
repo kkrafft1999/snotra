@@ -13,7 +13,7 @@ Das Snotra-Fenster hat bis zu vier Spalten nebeneinander: den Dateibaum, die Vor
 
 | Spalte | Was darin steht |
 | --- | --- |
-| **Seitenleiste** | Name und Pfad des geöffneten Ordners, [seit 1.43] die [Ausstattung](../workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) des Arbeitsraums als schmaler Streifen, den du öffnen kannst, und der Dateibaum. Siehe [Im Dateibaum arbeiten](../file-tree/). [seit 1.43] Unten in der Arbeitsraum-Leiste am linken Rand stehen [Feedback senden](../../troubleshooting/send-feedback/), Verbrauch und Kosten und die [Einstellungen](../../customising/settings/); ohne die Leiste stehen sie unten in der Seitenleiste. |
+| **Seitenleiste** | [seit 1.43] Die [Ausstattung](../workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) des Arbeitsraums als schmaler Streifen, den du öffnen kannst, und der Dateibaum. Siehe [Im Dateibaum arbeiten](../file-tree/). [seit 1.43] Unten in der Arbeitsraum-Leiste am linken Rand stehen [Feedback senden](../../troubleshooting/send-feedback/), Verbrauch und Kosten und die [Einstellungen](../../customising/settings/); ohne die Leiste stehen sie unten in der Seitenleiste. |
 | **Mittlere Spalte** | Die Vorschau der Datei, die du gewählt hast, oder die Willkommensseite. Siehe [Eine Datei ansehen](../preview/). |
 | **Chat** | Das Gespräch, unten mit dem Eingabefeld. Siehe [Eine Nachricht schreiben](../../chatting/write-a-message/). |
 | **Verlauf** | Deine früheren Chats. Siehe [Einen früheren Chat fortsetzen](../../chatting/chat-history/). |

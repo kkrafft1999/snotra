@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import { removeDir } from '../test/helpers/temp-dir.js';
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
 
 const out = path.resolve(process.argv[2] || 'out/workspace-signs');
 const NAMES = [
@@ -39,11 +39,11 @@ try {
   if (process.platform === 'darwin') await app.evaluate(({ app: electron }) => electron.hide());
   const shoot = (name) => page.screenshot({ path: path.join(out, `${name}.png`) });
   const theme = (name) => page.evaluate((value) => { document.documentElement.dataset.theme = value; }, name);
-  await poll(() => page.evaluate(() => Boolean(document.querySelector('#project-sign .ws-sign'))), { what: 'the sign in the header' });
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('#titlebar-workspace-sign .ws-sign'))), { what: 'the sign in the header' });
 
   for (const name of ['light', 'dark']) {
     await theme(name);
-    await page.click('#btn-workspace');
+    await page.click(WORKSPACE_LIST_BUTTON);
     await poll(() => page.evaluate(() => document.querySelectorAll('#rooms-list .ws-sign').length === 10), { what: 'ten signs' });
     await shoot(`switcher-${name}`);
     await page.keyboard.press('Escape');
@@ -58,14 +58,14 @@ try {
   }
   await theme('light');
   await page.evaluate(() => { document.getElementById('sidebar').style.width = '200px'; });
-  await page.click('#btn-workspace');
+  await page.click(WORKSPACE_LIST_BUTTON);
   await shoot('narrow');
   await page.keyboard.press('Escape');
   await page.evaluate(() => { document.getElementById('sidebar').style.width = ''; });
   const answer = await page.evaluate((root) => window.electronAPI.activateFolder(root), folders[4]);
   if (!answer?.ok) throw new Error('the workspace with the long name did not open');
   await page.reload();
-  await poll(() => page.evaluate(() => Boolean(document.querySelector('#project-sign .ws-sign'))), { what: 'the sign after a reload' });
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('#titlebar-workspace-sign .ws-sign'))), { what: 'the sign after a reload' });
   await shoot('long-name');
   console.log(out);
 } finally {

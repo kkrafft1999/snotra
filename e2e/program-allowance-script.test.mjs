@@ -10,7 +10,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspaceKind } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openWorkspaceKind, openSandboxSetting } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 function useTheme(page, theme) {
@@ -75,10 +75,9 @@ test('Program allowances: a skill\'s helper script is allowed with its interpret
   assert.equal(path.basename(resolved.script.interpreter), 'python3');
   assert.match(resolved.script.sha256, /^[0-9a-f]{64}$/);
 
-  await poll(() => page.evaluate(() => !document.getElementById('btn-tree-sandbox').hidden), { what: 'the folder shield', timeoutMs: 30000 });
-  await page.click('#btn-tree-sandbox');
-  // Since #1583 the shield opens the workspace page; Add program… is there,
-  // with the commands (#1681).
+  // Since #1583 the sandbox setting is on the workspace page; Add program… is
+  // there too, with the commands (#1681).
+  await openSandboxSetting(page);
   await openWorkspaceKind(page, 'shell');
   await poll(() => page.evaluate(() => !!document.querySelector('#modal-workspace .ws-group__add[data-add="program"]')), { what: 'the workspace page' });
   await page.evaluate(() => document.querySelector('#modal-workspace .ws-group__add[data-add="program"]').click());

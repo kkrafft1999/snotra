@@ -233,12 +233,21 @@ export async function waitForFolderChat(page, { explain = null } = {}) {
   });
 }
 
+/** The button that opens the list of workspaces. */
+export const WORKSPACE_LIST_BUTTON = '#workspace-bar-buttons [data-key="all"]';
+
 /**
- * Opens the list of workspaces (#1680) from the folder's name above the tree.
+ * Opens the sandbox setting of the open workspace, as the link in a card or
+ * under an answer does.
+ */
+export const openSandboxSetting = (page) => page.evaluate(() => { document.dispatchEvent(new CustomEvent('snotra:open-sandbox-settings')); });
+
+/**
+ * Opens the list of workspaces (#1680) from the button on top of the bar at the left edge.
  * Its rows are for the caller to wait for: a profile without folders has none.
  */
 export async function openWorkspaceList(page) {
-  await page.click('#btn-workspace');
+  await page.click(WORKSPACE_LIST_BUTTON);
   await poll(() => page.evaluate(() => !document.getElementById('modal-workspaces').classList.contains('hidden')),
     { what: 'the list of workspaces' });
 }
@@ -252,8 +261,8 @@ export async function switchWorkspace(page, folder) {
 }
 
 /**
- * Opens the workspace page the way a user does: the folder's name above the
- * tree, then "Workspace page" in the preview of the open workspace (#1680),
+ * Opens the workspace page the way a user does: the list of
+ * workspaces, then "Workspace page" in the preview of the open workspace (#1680),
  * which is the one chosen when the list opens. What the page shows is for the
  * caller to wait for.
  */

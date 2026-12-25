@@ -1,6 +1,6 @@
 /**
- * The list of workspaces (#1680), opened from the folder's name at the top of
- * the sidebar; it took the place of the folder menu there. Left the search
+ * The list of workspaces (#1680), opened from the bar at the
+ * left edge; it took the place of the sidebar's folder menu. Left the search
  * and the rooms — what runs or waits for the user first, then by time —,
  * right a preview of the chosen one: where it stopped and what it is
  * furnished with. After the look *Zeichen* in docs/ui-design/workspace-experience/.
@@ -71,7 +71,6 @@ function el(tag, className, text) {
 /**
  * @param {object} deps
  * @param {object} deps.api
- * @param {HTMLElement|null} deps.opener  the button at the top of the sidebar
  * @param {() => string|null} deps.getOpenRoot
  * @param {() => string|null} deps.getCurrentChatId
  * @param {(root: string) => Promise<boolean>} deps.openFolder  switches to a folder of the list
@@ -85,7 +84,7 @@ function el(tag, className, text) {
  * @param {() => string} [deps.getHomeDir]
  */
 export function initWorkspaceList({
-  api, opener, getOpenRoot, getCurrentChatId, openFolder, openChat, pickFolder, findFolder = null, onRemoved = () => {},
+  api, getOpenRoot, getCurrentChatId, openFolder, openChat, pickFolder, findFolder = null, onRemoved = () => {},
   workspaceDialog = null, readiness = null, signs = null, getHomeDir = () => '',
 }) {
   const modal = document.getElementById('modal-workspaces');
@@ -122,8 +121,8 @@ export function initWorkspaceList({
   let loaded = false;
   /** Who shows the rooms beside the list: the bar. */
   const watchers = new Set();
-  /** Where the focus goes when the list closes. */
-  let returnTo = opener;
+  /** Says where the focus goes when the list closes. */
+  let focusTarget = () => null;
 
   const isOpen = () => !modal.classList.contains('hidden');
   const options = () => [...list.querySelectorAll('[role="option"]')];
@@ -405,7 +404,7 @@ export function initWorkspaceList({
   async function openPage(room) {
     close({ returnFocus: false });
     if (room.root !== getOpenRoot() && !(await openFolder(room.root))) return;
-    if (room.root === getOpenRoot()) workspaceDialog.open({ returnTo: opener });
+    if (room.root === getOpenRoot()) workspaceDialog.open({ returnTo: focusTarget() });
   }
 
   const changeKit = (room) => {
@@ -553,16 +552,19 @@ export function initWorkspaceList({
 
   // ── Opening and closing ───────────────────────────────────────────────────
 
-  /** @param {{ from?: HTMLElement|null }} [options]  the button that opened it, when it is another one */
-  function open({ from = null } = {}) {
+  /**
+   * @param {{ returnTo?: (() => HTMLElement|null|undefined)|null }} [options]  the button that
+   *   opened it, asked for on closing; without one the focus goes back to where it was
+   */
+  function open({ returnTo = null } = {}) {
     if (isOpen()) return;
-    returnTo = from || opener;
+    const before = document.activeElement;
+    focusTarget = () => returnTo?.() || (before?.isConnected ? before : null);
     search.value = '';
     announcer.textContent = '';
     activeRoot = getOpenRoot();
     modal.classList.remove('hidden');
     modal.setAttribute('aria-hidden', 'false');
-    opener?.setAttribute('aria-expanded', 'true');
     list.scrollTop = 0;
     draw();
     optionOf(activeRoot)?.scrollIntoView?.({ block: 'nearest' });
@@ -575,11 +577,9 @@ export function initWorkspaceList({
     clearTimeout(hoverTimer);
     modal.classList.add('hidden');
     modal.setAttribute('aria-hidden', 'true');
-    opener?.setAttribute('aria-expanded', 'false');
-    if (returnFocus) returnTo?.focus({ preventScroll: true });
+    if (returnFocus) focusTarget()?.focus({ preventScroll: true });
   }
 
-  opener?.addEventListener('click', () => open());
   document.getElementById('modal-workspaces-backdrop')?.addEventListener('click', () => close());
   document.getElementById('rooms-close')?.addEventListener('click', () => close());
   /** *New workspace…*, here and in the bar. */

@@ -17,7 +17,7 @@ An open folder. Without one there is no workspace, and the menu entry is not sho
 
 ## Steps
 
-1. Click the folder's name at the top of the file tree, choose the workspace in the list and click *Change kit*.
+1. Click the four squares on top of the bar at the left edge, choose the workspace in the list and click *Change kit*.
 2. Read the top first. One line per thing that is set up but does not work — a program with more room that is no longer installed on this computer, an MCP server that could not be reached. *Open setting* goes to where it is fixed; [since 1.42] for something this workspace holds itself, *Show* opens its kind and goes to its row. When nothing is missing, the page says so.
    [since 1.42] When the folder brings a setup list, a line above them says when the workspace was set up from it, or how many of its requests are new — with *Show list…* or *Review…* to open it. See [Set up a workspace from its setup list](../setup-list/).
 3. [since 1.43] Read the view. Every kind of thing has its compartment, always at the same place. What is different in this workspace is marked: *Only here: …* in blue, *Off here: …* with a dashed edge. *12 as everywhere* counts the rest. See [What the view shows](#what-the-view-shows).
@@ -281,7 +281,7 @@ With the keyboard: `Tab` to ⋯, `Enter` or `↓` opens the menu, the arrow keys
 [since 1.42] *Settings*, the row at the end of the page, holds what new chats here start with and what limits every run. Click it to open it. Each row has a ⋯ menu:
 
 - ***Default mode*** — the [mode](../../safety/choose-a-mode/) new chats here start in. Pick one; the menu checks the one set. *Auto* asks first in the system dialog.
-- ***Sandbox*** — *Switch off here…* lets commands and Python in this workspace run with your full rights, after the system dialog; *Switch on here* isolates them again.
+- ***Sandbox*** — [since 1.43] a shield says whether it is on: plain in blue, or struck through in amber while runs are not isolated. *Switch off here…* lets commands and Python in this workspace run with your full rights, after the system dialog; *Switch on here* isolates them again.
 
 [since 1.42] Below them, the list ***Allowances and blocks*** lists the rules that apply only in this workspace: what Snotra may do here without asking, and what it may never do here. *Add rule…* opens a dialog with the *Effect* (*Allow* or *Block*), what the rule is about (a risk class such as *Change*, or a single tool) and a *Path pattern* — `*` stays inside one folder, `**` also crosses subfolders, empty means all paths. An allowance is confirmed in the system dialog first. Each rule's ⋯ menu offers *Remove*. A remembered command — *Always allow* on a command's card — is listed here too. Rules for every workspace are set under *Settings › All workspaces › Autonomy*; see [See and change what Snotra may do](../../safety/tools-and-security/).
 

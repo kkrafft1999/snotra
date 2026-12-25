@@ -15,7 +15,7 @@ Mindestens einen Ordner, den du schon einmal geöffnet hast. Siehe [Einen Ordner
 
 ## Schritte
 
-1. Klick oben in der Seitenleiste auf den Namen des Ordners.
+1. [seit 1.43] Klick auf die vier Quadrate oben in der Leiste am linken Rand des Fensters.
 2. Tipp ein Wort oder zeig auf einen Arbeitsraum. Rechts siehst du ihn in der Vorschau.
 3. Klick auf den Arbeitsraum oder drück `Enter` für den gewählten. Sein Ordner öffnet sich, mit dem Chat, den die Liste gezeigt hat.
 
@@ -39,7 +39,7 @@ Die Zeichen beginnen in der Reihenfolge der Liste und behalten dann ihren Platz,
 
 Mit der Tastatur drückst du `Tab`, bis die Leiste den Fokus hat, dann `↑` und `↓` und `Enter`.
 
-Die Leiste bleibt, wenn du die Seitenleiste ausblendest. Willst du auf sie verzichten, wähl *Ansicht › Arbeitsraum-Leiste ein-/ausblenden*.
+Die Leiste bleibt, wenn du die Seitenleiste ausblendest. Willst du auf sie verzichten, wähl *Ansicht › Arbeitsraum-Leiste ein-/ausblenden*. Die Liste geht von der Leiste aus auf; hol sie auf demselben Weg zurück, wenn du wechseln willst.
 
 ## Was dann passiert
 

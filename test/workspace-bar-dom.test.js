@@ -20,9 +20,9 @@ async function setup(t, { count = 12, patches = {}, visible = true, persist = un
   const { initWorkspaceBar } = await importRenderer('components', 'WorkspaceBar.js');
   const calls = [];
   const listeners = [];
-  const state = { open, chat: 'chat-1', reads: 0, patches };
+  const state = { open, chat: 'chat-1', reads: 0, patches, count };
   const now = Date.now();
-  const rooms = () => Array.from({ length: count }, (_, i) => {
+  const rooms = () => Array.from({ length: state.count }, (_, i) => {
     const root = `/w/r${i + 1}`;
     return {
       root, name: `r${i + 1}`, at: now - i * HOUR, state: null, missing: false, open: root === state.open,
@@ -35,7 +35,6 @@ async function setup(t, { count = 12, patches = {}, visible = true, persist = un
       getWorkspaceDetails: async () => ({ ok: true, rooms: rooms(), own: {}, offEverywhere: [] }),
       onChatProgress: (listener) => { listeners.push(listener); },
     },
-    opener: document.getElementById('btn-workspace'),
     getOpenRoot: () => state.open,
     getCurrentChatId: () => state.chat,
     openFolder: async (root) => {
@@ -189,12 +188,19 @@ test('the drawer by key: focus in, arrows, Escape back to the number', async (t)
 });
 
 test('the list opens from the bar and gives the focus back to it; a new one goes through the same dialog', async (t) => {
-  const { click, byKey, press, document, focused, calls, workspaces } = await setup(t);
+  const { click, byKey, press, document, focused, calls, workspaces, state } = await setup(t);
   await click(byKey('all'));
   assert.equal(workspaces.isOpen(), true);
   await press(document.getElementById('rooms-search'), 'Escape');
   assert.equal(workspaces.isOpen(), false);
   assert.equal(focused(), 'all');
+  // Drawn anew meanwhile, it is still the one in the bar that has the focus.
+  await click(byKey('all'));
+  state.count = 11;
+  await workspaces.refresh();
+  await press(document.getElementById('rooms-search'), 'Escape');
+  assert.equal(focused(), 'all');
+  assert.equal(byKey('all').getAttribute('aria-label'), 'All 11 workspaces');
   await click(byKey('new'));
   assert.deepEqual(calls, ['pick']);
 });

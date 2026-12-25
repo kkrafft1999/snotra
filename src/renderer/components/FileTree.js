@@ -124,8 +124,6 @@ export function initFileTree(deps) {
     // What the conversation on screen changed in a file (#348).
     changesFor: (path) => fileChanges.changesFor(appStore.currentChatId, path).map((change) => change.id),
   });
-  // The switcher (#676): the folder's name, and the list of workspaces behind it.
-  const btnWorkspace = document.getElementById('btn-workspace');
   const btnClearMarks = document.getElementById('btn-tree-clear-marks');
   const welcomeRecentSection = document.getElementById('welcome-recent');
   const welcomeRecentList = document.getElementById('welcome-recent-list');
@@ -452,10 +450,9 @@ export function initFileTree(deps) {
     if (!(await openProject(folderPath))) onFolderFound(null, null);
   }
 
-  // The list of workspaces behind the folder's name (#1680).
+  // The list of workspaces (#1680), opened from the bar at the left edge.
   const workspaceList = initWorkspaceList({
     api,
-    opener: btnWorkspace,
     getOpenRoot: () => appStore.rootPath || null,
     getCurrentChatId: () => appStore.currentChatId || null,
     openFolder: (root) => openProject(root),
@@ -1850,7 +1847,7 @@ export function initFileTree(deps) {
   }
 
   /**
-   * Where the header's buttons create (#349): in the selected folder, next to
+   * Where the menu's entries create (#349): in the selected folder, next to
    * the selected file, else in the open folder.
    */
   function createTargetDir() {

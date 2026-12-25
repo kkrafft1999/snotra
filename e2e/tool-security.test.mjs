@@ -15,7 +15,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openSandboxSetting } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 /** Sets the theme as ThemeManager.js does and ends its colour transitions (#1118). */
@@ -89,10 +89,9 @@ test('the sandbox: the shield opens the workspace page, the overview changes a w
     assert.equal((await api('setProgramAllowance', { program: 'git', domains: ['github.com'], writePaths: [], trustd: false, scope: 'workspace', root })).ok, true);
   }
 
-  // The shield next to the folder name: the workspace page at its sandbox
+  // The link in a card or under an answer: the workspace page at its sandbox
   // row — on Windows, where there is none, at the kind it would be in.
-  await poll(() => page.evaluate(() => !document.getElementById('btn-tree-sandbox').hidden), { what: 'the folder shield', timeoutMs: 30000 });
-  await page.click('#btn-tree-sandbox');
+  await openSandboxSetting(page);
   await poll(() => page.evaluate((win) => !document.getElementById('modal-workspace').classList.contains('hidden')
     && (win
       ? Boolean(document.activeElement?.closest?.('#modal-workspace'))

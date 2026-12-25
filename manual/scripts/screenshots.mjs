@@ -1023,15 +1023,31 @@ const MOTIFS = {
     },
   },
 
-  /** The shield next to the folder name while shell commands are on. */
-  'sandbox-shield': {
+  /** The row Sandbox with its shield, in the kit in the sidebar, while shell commands are on. */
+  'sandbox-setting': {
     prefs: { shellExecutionEnabled: true },
     async setUp({ page }) {
-      await poll(() => page.evaluate(() => {
-        const shield = document.getElementById('btn-tree-sandbox');
-        return Boolean(shield) && !shield.hidden && !shield.classList.contains('hidden');
-      }), { what: 'sandbox shield', timeoutMs: 30000 });
-      return { x: 0, y: 0, width: 480, height: 200 };
+      // Off and on again, the kit reads its state anew: the check of the
+      // sandbox may answer after the kit was opened.
+      const state = () => page.evaluate(() => document.querySelector('#kit-panel [data-row="sandbox"] .ws-state')?.textContent ?? '');
+      const toggle = () => page.evaluate(() => document.getElementById('btn-kit-toggle').click());
+      await poll(async () => {
+        if (await page.evaluate(() => document.getElementById('btn-kit-toggle').getAttribute('aria-expanded') === 'true')) await toggle();
+        await pause(400);
+        await toggle();
+        await pause(600);
+        await page.evaluate(() => {
+          const kind = document.querySelector('.kit-kind[data-kind="settings"] .kit-kind__open');
+          if (kind?.getAttribute('aria-expanded') !== 'true') kind?.click();
+        });
+        await pause(400);
+        return /isol/.test(await state());
+      }, { what: 'the isolated sandbox', timeoutMs: 60000 });
+      await page.evaluate(() => {
+        document.activeElement?.blur();
+        document.querySelector('#kit-panel [data-row="sandbox"]').scrollIntoView({ block: 'end' });
+      });
+      return clipAround(page, '.kit-kind[data-kind="settings"]', 16);
     },
   },
 

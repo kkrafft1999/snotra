@@ -11,7 +11,7 @@ sidebar:
 
 ## Steps
 
-1. Click the folder's name above the file tree, then *New workspace…*, and choose the folder.
+1. Click the plus in the bar at the left edge and choose the folder.
 2. Look at the rows, at most three. Each says what it is good for and what Snotra saw. Untick what you don't want.
 3. If something is missing, type what you need into the field ***Anything missing?*** — *calendar*, for example — and press `Return`. It becomes one more row with a tick. `Cmd+J` / `Ctrl+J` puts you into the field.
 4. Click ***Enter with 3 things***; the button counts your ticks. When a folder outside this one is among them, the system asks you to confirm it.
@@ -22,7 +22,7 @@ The sign in front of the title is the workspace's own. Click it to pick another 
 
 ## Changed your mind?
 
-After you entered, a line under the folder's name leads *Back to the selection*. [since 1.43] The same rows are there with the same ticks. Tick or untick, and enter again: Snotra adds what is new and takes back what lost its tick. *Leave it as it is* changes nothing.
+After you entered, a line at the top of the sidebar leads *Back to the selection*. [since 1.43] The same rows are there with the same ticks. Tick or untick, and enter again: Snotra adds what is new and takes back what lost its tick. *Leave it as it is* changes nothing.
 
 The line stays until your first message. It also goes when you open another folder or close it with its cross. After that, change things in the [workspace's kit](../workspace-page/).
 

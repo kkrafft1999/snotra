@@ -75,7 +75,7 @@ async function shoot(page, state) {
 
 const state = (page) => page.evaluate(() => ({
   open: !document.getElementById('app').classList.contains('app--no-preview'),
-  root: document.getElementById('project-name')?.textContent,
+  root: document.getElementById('titlebar-workspace-name')?.textContent,
   doc: Boolean(document.querySelector('.md-doc')),
 }));
 

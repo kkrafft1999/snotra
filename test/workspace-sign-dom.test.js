@@ -85,7 +85,7 @@ async function setup(t, { signs: initial = null, refuse = false } = {}) {
   await flush();
   const { document } = dom;
   return {
-    dom, document, dialog, main, signs,
+    dom, document, dialog, main, signs, tree,
     byId: (id) => document.getElementById(id),
     head: () => document.getElementById('modal-workspace-head'),
     picker: () => document.querySelector('.ws-sign-picker'),
@@ -156,17 +156,15 @@ test('a sign is decoration; one that names nothing known is an empty outline', a
 
 // ── Where it shows ──────────────────────────────────────────────────────────
 
-test('title bar, header and list show it; the name stays the label', async (t) => {
+test('title bar and list show it; the name stays the label', async (t) => {
   const app = await setup(t);
-  assert.equal(app.byId('project-sign').hidden, true, 'without a folder there is none');
+  assert.equal(app.byId('titlebar-workspace-sign').hidden, true, 'without a folder there is none');
   await app.openFolder();
-  assert.equal(drawn(app.byId('project-sign')), 'plant/arch here');
   assert.equal(drawn(app.byId('titlebar-workspace-sign')), 'plant/arch here');
-  assert.equal(app.byId('project-sign').getAttribute('aria-hidden'), 'true');
   assert.equal(app.byId('titlebar-workspace-sign').getAttribute('aria-hidden'), 'true');
-  assert.match(app.byId('btn-workspace').getAttribute('aria-label'), /garden-planner/);
+  assert.equal(app.byId('titlebar-workspace-name').textContent, 'garden-planner');
 
-  app.byId('btn-workspace').click();
+  app.tree.openWorkspaceList();
   await settle();
   const rows = [...app.document.querySelectorAll('#rooms-list [role="option"]')];
   assert.deepEqual(rows.map(drawn), ['plant/arch here', 'globe/arch soft', 'plant/tag outline']);
@@ -175,12 +173,11 @@ test('title bar, header and list show it; the name stays the label', async (t) =
   }
 });
 
-test('without the signs — an older bridge — header and switcher are as before', async (t) => {
+test('without the signs — an older bridge — the title bar has the name alone', async (t) => {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const { initWorkspaceHeader } = await importRenderer('components', 'WorkspaceHeader.js');
   initWorkspaceHeader().setWorkspace(ROOT);
-  assert.equal(dom.document.getElementById('project-sign').hidden, true);
   assert.equal(dom.document.getElementById('titlebar-workspace-sign').hidden, true);
   assert.match(dom.document.getElementById('titlebar-workspace-name').textContent, /garden-planner/);
 });
@@ -202,7 +199,6 @@ test('chosen on the workspace page, a sign changes everywhere at once', async (t
   await app.pick(app.option('shape', 'shield'));
   assert.deepEqual(app.main.changes, ['rocket/arch', 'rocket/shield']);
   assert.equal(drawn(app.head()), 'rocket/shield here');
-  assert.equal(drawn(app.byId('project-sign')), 'rocket/shield here');
   assert.equal(drawn(app.byId('titlebar-workspace-sign')), 'rocket/shield here');
   assert.equal(app.option('object', 'rocket').checked, true);
 });

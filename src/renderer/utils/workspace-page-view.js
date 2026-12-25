@@ -1352,7 +1352,10 @@ function sandboxStatus(workspace, overview) {
     return state('warning', t('workspacePage.state.unavailable'));
   }
   if (workspace?.sandboxOff) return state('warning', t('workspacePage.state.notIsolated'));
-  return ON();
+  // The shield that stood beside the folder's name until #1691. What is still
+  // being checked is on, but not yet said to be isolated.
+  const isolated = overview?.sandbox?.isolated === true;
+  return { ...state('on', t(isolated ? 'workspacePage.state.isolated' : 'workspacePage.state.on')), sign: 'shield' };
 }
 
 /** The model an entry runs; an entry from an older state only has its label. */

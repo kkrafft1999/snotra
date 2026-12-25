@@ -826,10 +826,10 @@ so a switch flipped between card and run voids the call. The handler passes
 does not ask the service at all and reports the reason `workspace`. The
 tool-permission state tells the renderer whether an offered execution tool
 would run unisolated (`executionIsolation`, with `pending` while the detection
-has not answered yet). The mode pill warns on it in "Auto" (#396), and the
-shield next to the folder name (`FolderSandboxShield`, #398) shows it in any
-mode; both take their words from `describeModePill` and
-`describeFolderSandbox`.
+has not answered yet). The mode pill warns on it in "Auto" (#396), in the words
+of `describeModePill`. In any mode the row *Sandbox* of the kit's settings shows
+it with a shield (`sandboxStatus` in `workspace-page-view.js`); until #1691 that
+shield stood next to the folder's name at the top of the sidebar (#398).
 
 **Program allowances** ([#408](https://github.com/kkrafft1999/snotra/issues/408))
 widen the sandbox for one program — in one workspace or, since
@@ -3059,7 +3059,7 @@ applies to chat and history as to tree and content pane:
   is open is a no-op: `openSettingsModal()` remembers the focus from **before**
   opening, and would otherwise overwrite it with an element from the dialog
   itself.
-- The three column headers (`#tree-header`, `#chat-header`,
+- The three column headers (`#kit-head`, `#chat-header`,
   `#chat-history-header`) form one line. Their height used to come from the icon
   buttons inside them; since the gear disappeared, the chat header has none and
   therefore carries the same calculation as a `min-height`.

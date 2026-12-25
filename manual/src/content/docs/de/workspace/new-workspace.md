@@ -11,7 +11,7 @@ sidebar:
 
 ## Schritte
 
-1. Klick auf den Namen des Ordners über dem Dateibaum, dann auf *Neuer Arbeitsraum …*, und wähl den Ordner.
+1. Klick auf das Plus in der Leiste am linken Rand und wähl den Ordner.
 2. Sieh dir die Zeilen an, höchstens drei. Jede sagt, wofür sie gut ist und was Snotra gesehen hat. Nimm den Haken weg, wo du etwas nicht willst.
 3. Fehlt etwas, tipp in das Feld ***Fehlt noch etwas?***, was du brauchst — zum Beispiel *Termine* —, und drück `Return`. Es wird eine weitere Zeile mit Haken. `Cmd+J` / `Strg+J` bringt dich in das Feld.
 4. Klick auf ***Mit 3 Dingen eintreten***; der Knopf zählt deine Haken. Ist ein Ordner außerhalb dieses Ordners dabei, lässt dich das System ihn bestätigen.
@@ -22,7 +22,7 @@ Das Zeichen vor dem Titel gehört zum Arbeitsraum. Klick darauf, um ein anderes 
 
 ## Anders überlegt?
 
-Nach dem Eintreten führt eine Zeile unter dem Namen des Ordners *Zurück zur Auswahl*. [seit 1.43] Dort stehen dieselben Zeilen mit denselben Haken. Setz oder entfern Haken und tritt noch einmal ein: Snotra ergänzt, was neu ist, und nimmt zurück, was keinen Haken mehr hat. *So lassen* ändert nichts.
+Nach dem Eintreten führt eine Zeile oben in der Seitenleiste *Zurück zur Auswahl*. [seit 1.43] Dort stehen dieselben Zeilen mit denselben Haken. Setz oder entfern Haken und tritt noch einmal ein: Snotra ergänzt, was neu ist, und nimmt zurück, was keinen Haken mehr hat. *So lassen* ändert nichts.
 
 Die Zeile bleibt bis zu deiner ersten Nachricht. Sie geht auch, wenn du einen anderen Ordner öffnest oder sie mit ihrem Kreuz schließt. Danach änderst du alles in der [Ausstattung](../workspace-page/).
 

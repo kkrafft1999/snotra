@@ -188,7 +188,7 @@ test('new workspace: set up like another, passed by with a file, and brought bac
         void document.body.offsetHeight;
         for (const animation of document.getAnimations()) if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish();
       }, theme);
-      const found = (await axeViolations(page)).filter((violation) => !violation.target.includes('#btn-workspace'));
+      const found = await axeViolations(page);
       findings.push(...found.map((violation) => ({ screen: `${screen} (${theme})`, ...violation })));
     }
   };

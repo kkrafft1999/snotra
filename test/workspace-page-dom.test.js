@@ -38,7 +38,7 @@ test('the list of workspaces offers the page of the open one (#1680)', async (t)
   await s.settle();
   assert.equal(s.shown(), false);
   assert.equal(Boolean(s.pageEl()), false, 'closed, the page is taken down');
-  assert.equal(s.document.activeElement === s.document.getElementById('btn-workspace'), true, 'the keyboard is back on the folder button, the list is gone');
+  assert.equal(s.document.activeElement === s.document.getElementById('btn-toggle-sidebar'), true, 'the keyboard is back where it was before the list');
 });
 
 test('without a page the list has no button for it, as in a build that has none', async (t) => {
@@ -48,7 +48,7 @@ test('without a page the list has no button for it, as in a build that has none'
   assert.equal(s.dialog, null);
 });
 
-test('the head names the folder and its path, and Escape hands the keyboard back to the folder button', async (t) => {
+test('the head names the folder and its path, and Escape hands the keyboard back', async (t) => {
   const s = await setup(t);
   await s.openFolder();
   (await s.openList()).click();
@@ -58,7 +58,7 @@ test('the head names the folder and its path, and Escape hands the keyboard back
   s.document.activeElement.dispatchEvent(new s.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   await s.settle();
   assert.equal(s.shown(), false);
-  assert.equal(s.document.activeElement === s.document.getElementById('btn-workspace'), true);
+  assert.equal(s.document.activeElement === s.document.getElementById('btn-toggle-sidebar'), true);
 });
 
 test('the composer does not carry the workspace (#1670)', async (t) => {
@@ -118,7 +118,7 @@ test('the page is one view of kinds in two columns and a row of settings, and sa
   assert.equal(says('image'), 'Off, as everywhere');
   assert.deepEqual([...s.document.querySelectorAll('.ws-cell[data-differs]')].map((cell) => cell.dataset.kind),
     ['memory', 'rules', 'skill', 'agents', 'files', 'shell'], 'marked is what differs, nothing else');
-  assert.deepEqual([...s.cell('settings').querySelectorAll('.ws-setting')].map(text), ['Mode Smart', 'Sandbox on']);
+  assert.deepEqual([...s.cell('settings').querySelectorAll('.ws-setting')].map(text), ['Mode Smart', 'Sandbox on, isolated']);
   const marks = (id) => [...s.cell(id).querySelectorAll('.ws-mark')].map(text);
   assert.deepEqual([marks('files'), marks('shell'), marks('web')], [[], ['asks first'], ['asks first', 'goes online']]);
 
@@ -174,7 +174,8 @@ test('a kind opens beside the view: its rows carry state, scope and the way to t
   assert.equal(text(s.row('folder').querySelector('.ws-row__name')), '~/customer-portal');
   assert.equal(text(s.row('read-here:/Users/u/Exports/customer-portal').querySelector('.ws-state')), 'read and write');
   assert.equal(text(s.row('mode').querySelector('.ws-state')), 'Smart');
-  assert.equal(text(s.row('sandbox').querySelector('.ws-state')), 'on');
+  assert.equal(text(s.row('sandbox').querySelector('.ws-state')), 'on, isolated');
+  assert.equal(s.row('sandbox').querySelector('.ws-state').dataset.sign, 'shield', 'the sidebar shows it, unlike any other "on"');
   assert.equal(Boolean(s.row('phone')), false, 'phone access stays hidden while no phone is paired (#1216)');
 
   // What is open survives a redraw, and the way back lands on its compartment.

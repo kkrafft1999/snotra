@@ -103,7 +103,8 @@ async function setup(t, {
   const options = () => [...byId('rooms-list').querySelectorAll('[role="option"]')];
   return {
     dom, document, tree, appStore, removed, activated, dialogs, opened, revealed, reads, patches, options, byId, settle,
-    button: byId('btn-workspace'),
+    /** Where the keyboard was before the list opened. */
+    button: byId('btn-toggle-sidebar'),
     search: byId('rooms-search'),
     list: byId('rooms-list'),
     preview: byId('rooms-preview'),
@@ -122,7 +123,8 @@ async function setup(t, {
     action: (name) => byId('rooms-preview').querySelector(`[data-action="${name}"]`),
     progress(payload) { for (const listener of listeners) listener(payload); },
     async open() {
-      byId('btn-workspace').click();
+      byId('btn-toggle-sidebar').focus();
+      tree.openWorkspaceList();
       await settle();
     },
     async type(text) {
@@ -152,11 +154,8 @@ function labelledName(document, el) {
 
 test('the list opens as a dialog with the keyboard in the search and the first room chosen', async (t) => {
   const s = await setup(t);
-  assert.equal(s.button.getAttribute('aria-haspopup'), 'dialog');
-  assert.equal(s.button.getAttribute('aria-expanded'), 'false');
   await s.open();
   assert.equal(s.isOpen(), true);
-  assert.equal(s.button.getAttribute('aria-expanded'), 'true');
   assert.equal(s.focused(s.search), true);
   assert.deepEqual(s.names(), ['snotra', 'repo', 'plans']);
   assert.equal(s.chosen(), POSIX);
@@ -196,7 +195,6 @@ test('Escape empties a search first, then closes and gives the focus back to the
   const event = s.key(s.search, 'Escape');
   assert.equal(event.defaultPrevented, true);
   assert.equal(s.isOpen(), false);
-  assert.equal(s.button.getAttribute('aria-expanded'), 'false');
   assert.equal(s.focused(s.button), true);
 });
 

@@ -58,7 +58,6 @@ test('closed, the strip names what only this workspace has, and the files have a
   assert.equal(s.byId('files-head').hidden, false);
   assert.equal(text(s.byId('files-title')), 'File tree');
   assert.equal(s.byId('files-head').contains(s.byId('btn-tree-actions')), true);
-  assert.equal(s.byId('tree-header').contains(s.byId('btn-tree-actions')), false);
 });
 
 test('without a folder there is neither; with nothing of its own the strip says so', async (t) => {

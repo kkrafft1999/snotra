@@ -88,7 +88,7 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   // The line of the files brings them back, where they were.
   await page.click('#btn-show-tree');
   await reaches('closed');
-  await poll(async () => (await height('#kit-panel')) === 41, { what: 'the kit as one line' });
+  await poll(async () => (await height('#kit-panel')) === 53, { what: 'the kit as one line' });
   assert.equal(await scrolled(), 120);
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'treeitem');
   await page.click('#btn-tree-actions');
