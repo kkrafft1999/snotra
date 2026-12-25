@@ -34,7 +34,17 @@ For instructions that apply in **every** folder, put an `AGENTS.md` into `~/.sno
 - Changes take effect with the next message, without a restart.
 - Each file contributes up to 20,000 characters; a longer one is cut visibly, not dropped. The breakdown behind the token count in the input field lists what each file costs — see [Write a message](../../chatting/write-a-message/#see-what-a-request-costs).
 - Before a file goes to the provider, Snotra leaves it out if it contains one of your own keys, and masks credentials such as tokens or `password = …`.
-- *Settings › All workspaces › Knowledge › AGENTS.md* lists the files Snotra found, with their size and *Open*, which opens a file in your editor. [since 1.43] In the [kit in the sidebar](../../workspace/workspace-page/#use-the-kit-in-the-sidebar), a click on a file under *Instructions* opens it in the preview, where you can edit it.
+- *Settings › All workspaces › Knowledge › AGENTS.md* lists the files Snotra found, with their size and *Open*, which opens a file in your editor.
+
+## Instructions in the preview
+
+[since 1.43] Click *Instructions* in the [kit in the sidebar](../../workspace/workspace-page/#use-the-kit-in-the-sidebar), then *Instructions of this workspace* or *Global instructions*. The preview lists the files, each with its first line.
+
+- **Switch.** Each file has its own switch. A global file you switch off is off in every workspace.
+- **Edit.** Click a name to open the file.
+- **Add.** Where there is no file yet, *Create AGENTS.md* makes one and opens it — in the folder, or in `~/.snotra/`.
+- **Delete.** The bin moves the file to the trash, after asking.
+- **Leave all out here.** *Turn off all instructions in this workspace*, below the list, does that for the folder's file and yours.
 
 ## When Snotra adds to it
 

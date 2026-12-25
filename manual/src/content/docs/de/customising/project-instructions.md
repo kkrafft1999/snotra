@@ -34,7 +34,17 @@ Für Anweisungen, die in **jedem** Ordner gelten, leg eine `AGENTS.md` in `~/.sn
 - Änderungen wirken mit der nächsten Nachricht, ohne Neustart.
 - Jede Datei trägt bis zu 20.000 Zeichen bei; eine längere wird sichtbar gekürzt, nicht verworfen. Die Aufschlüsselung hinter der Token-Anzeige im Eingabefeld nennt, was jede Datei kostet — siehe [Eine Nachricht schreiben](../../chatting/write-a-message/#sehen-was-eine-anfrage-kostet).
 - Bevor eine Datei an den Anbieter geht, lässt Snotra sie weg, wenn sie einen deiner eigenen Schlüssel enthält, und maskiert Zugangsdaten wie Tokens oder `password = …`.
-- *Einstellungen › Alle Arbeitsräume › Wissen › AGENTS.md* listet die Dateien, die Snotra gefunden hat, mit ihrer Größe und *Öffnen*, das eine Datei in deinem Editor öffnet. [seit 1.43] In der [Ausstattung in der Seitenleiste](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) öffnet ein Klick auf eine Datei unter *Anweisungen* sie in der Vorschau, wo du sie bearbeiten kannst.
+- *Einstellungen › Alle Arbeitsräume › Wissen › AGENTS.md* listet die Dateien, die Snotra gefunden hat, mit ihrer Größe und *Öffnen*, das eine Datei in deinem Editor öffnet.
+
+## Anweisungen in der Vorschau
+
+[seit 1.43] Klick in der [Ausstattung in der Seitenleiste](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *Anweisungen* und dann auf *Anweisungen dieses Raums* oder *Globale Anweisungen*. Die Vorschau listet die Dateien auf, jede mit ihrer ersten Zeile.
+
+- **Schalter.** Jede Datei hat ihren eigenen. Eine globale Datei, die du ausschaltest, ist in jedem Arbeitsraum aus.
+- **Bearbeiten.** Ein Klick auf den Namen öffnet die Datei.
+- **Hinzufügen.** Wo es noch keine gibt, legt *AGENTS.md anlegen* eine an und öffnet sie — im Ordner oder in `~/.snotra/`.
+- **Löschen.** Der Papierkorb legt die Datei nach einer Rückfrage in den Papierkorb.
+- **Hier alle weglassen.** *In diesem Raum alle Anweisungen ausschalten* unter der Liste tut das für die Datei des Ordners und für deine.
 
 ## Wenn Snotra etwas ergänzt
 
