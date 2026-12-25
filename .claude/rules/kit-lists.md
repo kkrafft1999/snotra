@@ -23,6 +23,9 @@ to one, follows it; a departure is a design decision the user takes (see
 3. **Every entry** has its name, one short sentence, and only the controls
    that make sense for it: a switch, a click on the name to edit, a bin.
    *Add …* is the last line of the list, and it creates or picks at once.
+   Where every entry has a switch of its own, the line in the sidebar has no
+   *Off here* for all of them on top — two ways to the same end (the user on
+   the rules, 2026-12-25). A choice stored before keeps its way back.
 4. **The workspace and every workspace are said in words**, as two sections or
    two lines. A switch in a list means this workspace wherever a choice per
    workspace exists. Where it holds everywhere, the list says so.

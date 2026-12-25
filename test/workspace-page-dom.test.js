@@ -758,7 +758,7 @@ test('the folder\'s rules, AGENTS.md and memory get the row menu: Off here, On h
   assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__name')), 'Rules of this workspace');
   assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__desc')), '1 rule in .agents/rules/');
   assert.equal(chip('rules:workspace'), '', 'as in every workspace: the rules are what is only here');
-  assert.deepEqual(choicesOf(s, 'rules:workspace'), ['offHere'], 'on in the base kit');
+  assert.equal(Boolean(menuButtonOf(s, 'rules:workspace')), false, 'each rule has its switch: no Off here for all of them (#1691)');
   assert.equal(Boolean(menuButtonOf(s, 'rule:workspace:frontend')), false, 'a single rule keeps its switch in the settings');
 
   assert.equal(chip('agents'), 'Off here');
@@ -777,13 +777,21 @@ test('the folder\'s rules, AGENTS.md and memory get the row menu: Off here, On h
   assert.equal(text(s.cell('rules').querySelector('.ws-cell__says')), 'Only here: frontend 1 as everywhere');
 });
 
+test('the rules of every folder off in the settings: this workspace can use its own, and go back (#1691)', async (t) => {
+  const off = await openSettingsPage(t, { data: settingSources({ knowledge: { rules: { enabled: false, enabledHere: false, workspace: null } } }) });
+  assert.deepEqual(choicesOf(off, 'rules:workspace'), ['here']);
+  const own = await openSettingsPage(t, { data: settingSources({ knowledge: { rules: { enabled: false, enabledHere: true, workspace: true } } }) });
+  assert.deepEqual(choicesOf(own, 'rules:workspace'), ['inherit']);
+});
+
 test('a knowledge choice calls setWorkspaceSetting with the key and the value; the page reads again (#1582)', async (t) => {
-  let data = settingSources();
+  // Left out as a whole before #1691: that stays, with its way back.
+  let data = settingSources({ knowledge: { rules: { enabledHere: false, workspace: false } } });
   const s = await openSettingsPage(t, {
     data,
     setSetting: (request, { setData }) => {
       if (request.key === 'rulesWorkspaceEnabled') {
-        data = settingSources({ knowledge: { rules: { enabledHere: false, workspace: false } } });
+        data = settingSources();
         setData(data);
       }
       return { ok: true, root: request.root };
@@ -796,12 +804,13 @@ test('a knowledge choice calls setWorkspaceSetting with the key and the value; t
     await s.settle();
     return lastSetting(s);
   };
-  assert.deepEqual(await pick('rules:workspace', 'offHere'), { root: ROOT, key: 'rulesWorkspaceEnabled', value: false });
   assert.equal(text(s.row('rules:workspace').querySelector('.ws-scope')), 'Off here');
   assert.equal(text(s.row('rule:workspace:frontend').querySelector('.ws-state')), 'off', 'its files are off here too');
-  assert.equal(s.document.activeElement === menuButtonOf(s, 'rules:workspace'), true, 'the keyboard is back on the button');
+  assert.deepEqual(choicesOf(s, 'rules:workspace'), ['inherit'], 'only the way back');
   assert.deepEqual(await pick('rules:workspace', 'inherit'), { root: ROOT, key: 'rulesWorkspaceEnabled', value: null });
+  assert.equal(Boolean(menuButtonOf(s, 'rules:workspace')), false, 'nothing left to choose');
   assert.deepEqual(await pick('agents:workspace-agents', 'offHere'), { root: ROOT, key: 'projectInstructionsEnabled', value: false });
+  assert.equal(s.document.activeElement === menuButtonOf(s, 'agents:workspace-agents'), true, 'the keyboard is back on the button');
   assert.deepEqual(await pick('memory:workspace', 'offHere'), { root: ROOT, key: 'memoryWorkspaceEnabled', value: false });
 });
 
@@ -966,8 +975,8 @@ test('the German page: Standardmodell, Regeln dieses Raums, a different interpre
   assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__name')), 'Regeln dieses Raums');
   menuButtonOf(s, 'python').click();
   assert.equal(menuItemsOf(s, 'python')[0].querySelector('.ws-menu__label').textContent, 'Hier einen anderen Interpreter nutzen …');
-  menuButtonOf(s, 'rules:workspace').click();
-  assert.equal(menuItemsOf(s, 'rules:workspace')[0].querySelector('.ws-menu__label').textContent, 'Hier aus');
+  menuButtonOf(s, 'memory:workspace').click();
+  assert.equal(menuItemsOf(s, 'memory:workspace')[0].querySelector('.ws-menu__label').textContent, 'Hier aus');
 });
 
 // ── Environment variables (#1560) ─────────────────────────────────────────

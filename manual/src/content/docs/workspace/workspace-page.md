@@ -113,7 +113,7 @@ The tools that work on files stand in three rows, *Read & search*, *Write* and *
 
 Switching *Allow shell commands* or *Allow Python execution* on for a workspace asks first, in the same dialog as the switch in the settings. If you decline, nothing changes and the row says so.
 
-*Rules of this workspace* switches all rules files in the folder's `.agents/rules/` at once; a single rules file you switch in its list in the preview, or under *Settings › All workspaces › Knowledge › Rules*. The `AGENTS.md` switch covers every `AGENTS.md` Snotra would send in this workspace, also yours in the home folder.
+The folder's rules have no *Off here* for all of them together: click *Rules of this workspace* and switch each rules file in the list in the preview. *Rules of this workspace* has a ⋯ only when the rules of every folder are switched off in the settings — *On here only* lets this workspace use its own all the same — or when you chose something for this workspace earlier; *As everywhere* takes that back. The `AGENTS.md` switch covers every `AGENTS.md` Snotra would send in this workspace, also yours in the home folder.
 
 Reading the chats of other workspaces is off in the base kit [since 1.41]. To let the model read them from this workspace, choose *On here only* on the row *Read chats of other workspaces*; every other workspace stays closed.
 

@@ -113,7 +113,7 @@ Die Werkzeuge, die mit Dateien arbeiten, stehen in drei Zeilen, *Lesen & Suchen*
 
 *Shell-Befehle erlauben* oder *Python-Ausführung erlauben* für einen Arbeitsraum einzuschalten, fragt vorher nach, im selben Dialog wie der Schalter in den Einstellungen. Lehnst du ab, ändert sich nichts, und die Zeile sagt das.
 
-*Regeln dieses Raums* schaltet alle Regeldateien in `.agents/rules/` des Ordners auf einmal; eine einzelne Regeldatei schaltest du in ihrer Liste in der Vorschau oder unter *Einstellungen › Alle Arbeitsräume › Wissen › Regeln*. Der Schalter für `AGENTS.md` gilt für jede `AGENTS.md`, die Snotra in diesem Arbeitsraum mitschicken würde, auch für deine im Home-Ordner.
+Für die Regeln des Ordners gibt es kein *Hier aus* für alle zusammen: Klick auf *Regeln dieses Raums* und schalte jede Regeldatei in der Liste in der Vorschau. Ein ⋯ hat *Regeln dieses Raums* nur, wenn die Regeln aller Ordner in den Einstellungen ausgeschaltet sind – mit *Nur hier an* nutzt dieser Arbeitsraum seine trotzdem – oder wenn du für diesen Arbeitsraum früher etwas gewählt hast; *Wie überall* nimmt das zurück. Der Schalter für `AGENTS.md` gilt für jede `AGENTS.md`, die Snotra in diesem Arbeitsraum mitschicken würde, auch für deine im Home-Ordner.
 
 Das Lesen der Chats anderer Arbeitsräume ist in der Grundausstattung aus [seit 1.41]. Soll das Modell sie von diesem Arbeitsraum aus lesen, wähl in der Zeile *Chats anderer Arbeitsräume lesen* den Punkt *Nur hier an*; jeder andere Arbeitsraum bleibt zu.
 

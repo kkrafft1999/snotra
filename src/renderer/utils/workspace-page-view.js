@@ -302,15 +302,18 @@ function switchChip(view, fallback) {
  *
  * @param {string} key  a WORKSPACE_KNOWLEDGE_KEYS value
  * @param {{ base: boolean, workspace: boolean|null }|null} view
+ * @param {{ canLeaveOut?: boolean }} [options]  `false` where the things have
+ *   switches of their own and *Off here* for all of them would only repeat
+ *   those; a value stored earlier keeps its way back
  */
-export function switchMenuOf(key, view) {
+export function switchMenuOf(key, view, { canLeaveOut = true } = {}) {
   if (!view) return null;
   const scope = switchScopeOf(view);
   const items = [];
   if (scope === ITEM_SCOPES.OFF || (scope === ITEM_SCOPES.OFF_HERE && !view.base)) {
     items.push({ choice: WORKSPACE_SCOPE_CHOICES.HERE, key, value: true, label: t('workspacePage.menu.here'), description: t('workspacePage.menu.here.desc') });
   }
-  if (scope === ITEM_SCOPES.EVERYWHERE || (scope === ITEM_SCOPES.HERE && view.base)) {
+  if (canLeaveOut && (scope === ITEM_SCOPES.EVERYWHERE || (scope === ITEM_SCOPES.HERE && view.base))) {
     items.push({ choice: WORKSPACE_SCOPE_CHOICES.OFF_HERE, key, value: false, label: t('workspacePage.menu.offHere'), description: t('workspacePage.menu.offHere.desc') });
   }
   if (view.workspace !== null) {
@@ -318,7 +321,7 @@ export function switchMenuOf(key, view) {
     if (view.workspace !== view.base) description = view.base ? 'workspacePage.menu.inherit.backOn' : 'workspacePage.menu.inherit.backOff';
     items.push({ choice: WORKSPACE_SCOPE_CHOICES.INHERIT, key, value: null, label: t('workspacePage.menu.inherit'), description: t(description) });
   }
-  return { kind: SETTING_MENU_KIND, items };
+  return items.length > 0 ? { kind: SETTING_MENU_KIND, items } : null;
 }
 
 /** The settings of this workspace as main reports them (#1582), or null. */
@@ -1131,7 +1134,10 @@ function ruleRows(knowledge) {
     const levelOn = onHere(level);
     const files = list(level.files).filter((file) => file && !file.shadowed);
     if (here) {
-      // The folder's rules as a whole, switched for this workspace (#1582).
+      // The folder's rules as a whole. Each file has its own switch in the
+      // list, so they are not left out together here (#1691); the menu is the
+      // way back from a choice made earlier, and the way in when the settings
+      // leave the rules of every folder out.
       const view = switchViewOf(level);
       const scope = switchChip(view, null);
       rows.push({
@@ -1145,7 +1151,7 @@ function ruleRows(knowledge) {
           scope,
           status: levelOn ? ON() : OFF(),
           place: PLACES.rules,
-          menu: switchMenuOf(WORKSPACE_SETTING_KEYS.RULES, view),
+          menu: switchMenuOf(WORKSPACE_SETTING_KEYS.RULES, view, { canLeaveOut: false }),
           // Switched on only here it is what brings the files in; those are counted.
           differs: scope === 'offHere',
         }),
@@ -1184,7 +1190,7 @@ export function panelRuleRows(rows) {
   const global = row({ id: 'rules:user', symbol: 'rules', name: '', scope: null, status: ON(), place: PLACES.rules });
   const kind = KNOWLEDGE_REF_KINDS.RULES;
   return [
-    // The folder's rules as a whole keep their switch for this workspace (#1582).
+    // The folder's line has a menu only where the rules as a whole are off, or were set for this workspace.
     ...(folder ? [{ ...listLine(folder, kind, 'workspace', t('workspacePage.rules.folder'), count('workspace')), menu: folder.menu, scope: folder.scope, differs: folder.differs }] : []),
     { ...listLine(global, kind, 'user', t('workspacePage.rules.global'), count('user')), pinned: true },
   ];
