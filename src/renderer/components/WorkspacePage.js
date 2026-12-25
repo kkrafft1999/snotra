@@ -59,6 +59,7 @@ import {
   describeWorkspacePage,
   rowsOfKinds,
   panelRuleRows,
+  panelSkillRows,
 } from '../utils/workspace-page-view.js';
 import { arrangeSection, createPlaces } from '../utils/workspace-kind-view.js';
 import { applyMenuItem, readWorkspace } from '../utils/workspace-changes.js';
@@ -1535,9 +1536,12 @@ export function createWorkspacePage({
     function renderSection({ section, divided, parts }, { symbols, addInHead }) {
       const node = el('div', 'ws-group');
       node.dataset.group = section.id;
+      // In the sidebar rules and skills are two lines each; the preview lists them (#1691).
+      const lines = panel ? { 'rules-files': panelRuleRows, skills: panelSkillRows }[section.id] : null;
       const labelId = idOf(`ws-group-${section.id}`);
       // In the sidebar the *Add …* is the last line of its list.
-      const adds = section.add && !addInHead;
+      // Where the preview lists what there is, adding is done there as well.
+      const adds = section.add && !addInHead && !lines;
       if (section.label || (adds && !panel)) {
         const head = el('div', 'ws-group__head');
         if (section.label) head.append(partHeading('h4', 'ws-group__label', labelId, section.label));
@@ -1552,10 +1556,7 @@ export function createWorkspacePage({
         if (!panel) node.append(addNote);
       }
       if (section.rows.length === 0 && section.empty) node.append(el('p', 'ws-group__empty', section.empty));
-      // In the sidebar the rules are two lines, their files are in the preview (#1691).
-      const shownParts = panel && section.id === 'rules-files'
-        ? [{ id: '', rows: panelRuleRows(section.rows) }]
-        : parts;
+      const shownParts = lines ? [{ id: '', rows: lines(section.rows) }] : parts;
       for (const part of shownParts) {
         let labelledBy = section.label ? labelId : idOf('ws-kind-heading');
         if (divided && part.id) {

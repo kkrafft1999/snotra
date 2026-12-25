@@ -15,6 +15,7 @@ const { createProjectInstructionsAdapter } = require('../src/main/adapters/proje
 const { createMemoryAdapter } = require('../src/main/adapters/memory-adapter');
 const { REQUEST_CHANNELS: REQ } = require('../src/shared/ipc-channels');
 const { importRenderer, setupRendererDom } = require('./helpers/dom.js');
+const { removeDir } = require('./helpers/temp-dir');
 
 async function tmp() {
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-knowledge-settings-'));
@@ -78,6 +79,7 @@ async function setup({ withSkills = false } = {}) {
     updateUIPrefs: async (update) => { prefs = await update({ ...prefs }); return prefs; },
   };
   const opened = [];
+  const trashed = [];
   if (withSkills) {
     await fs.mkdir(path.join(home, '.snotra', 'skills', 'minutes'), { recursive: true });
     await fs.writeFile(path.join(home, '.snotra', 'skills', 'minutes', 'SKILL.md'), '---\nname: minutes\ndescription: Writes minutes.\n---\n\nWrite.\n');
@@ -94,11 +96,12 @@ async function setup({ withSkills = false } = {}) {
     uiPrefsStore,
     getActiveWorkspaceRoot: () => root,
     shell: { openPath: async (file) => { opened.push(file); return ''; } },
+    moveToTrash: async (target) => { trashed.push(target); await removeDir(target); },
     fs,
     path,
     homeDir: home,
   });
-  return { root, home, call, opened, prefs: () => prefs, setPrefs: (next) => { prefs = next; } };
+  return { root, home, call, opened, trashed, prefs: () => prefs, setPrefs: (next) => { prefs = next; } };
 }
 
 test('main hands the page the rules with their states, AGENTS.md with its covert signal, and switches them', async () => {
@@ -317,4 +320,24 @@ test('the preview lists a level\'s rules, deletes one and brings it back, by nam
 
   await call(REQ.KNOWLEDGE_NEW_RULE_FILE, { level: 'workspace', name: 'tone', description: 'Always', open: false });
   assert.deepEqual(opened, [], 'the preview opens it itself');
+});
+
+test('the preview lists skills, writes a new one and trashes one, never a built-in or a path (#1691)', async () => {
+  const { root, home, call, trashed } = await setup({ withSkills: true });
+  const global = await call(REQ.KNOWLEDGE_READ_FILE, { kind: 'skills', source: 'user' });
+  assert.equal(global.location, `~${path.sep}${path.join('.snotra', 'skills')}`);
+  const folder = await call(REQ.KNOWLEDGE_READ_FILE, { kind: 'skills', source: 'workspace' });
+  assert.equal(folder.path, path.join(root, '.agents', 'skills'));
+
+  assert.equal((await call(REQ.KNOWLEDGE_NEW_SKILL, { level: 'workspace', name: 'mr-review', description: 'When: a review "asks"' })).ok, true);
+  const file = path.join(root, '.agents', 'skills', 'mr-review', 'SKILL.md');
+  assert.match(await fs.readFile(file, 'utf8'), /^---\nname: mr-review\ndescription: "When: a review \\"asks\\""\n---/);
+  for (const request of [{ name: 'minutes' }, { name: 'mr-review' }, { name: '../x' }, { name: 'snotra-mine' }]) {
+    assert.equal((await call(REQ.KNOWLEDGE_NEW_SKILL, { level: 'user', description: 'd', ...request })).ok, false, request.name);
+  }
+
+  assert.equal((await call(REQ.KNOWLEDGE_DELETE_SKILL, { source: 'user-snotra', name: 'minutes' })).ok, true);
+  assert.deepEqual(trashed, [path.join(home, '.snotra', 'skills', 'minutes')]);
+  assert.equal((await call(REQ.KNOWLEDGE_DELETE_SKILL, { source: 'user-snotra', name: 'minutes' })).ok, false, 'gone');
+  assert.equal((await call(REQ.KNOWLEDGE_DELETE_SKILL, { source: 'system', name: 'snotra-help' })).ok, false);
 });

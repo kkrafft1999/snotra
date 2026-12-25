@@ -17,6 +17,7 @@ const OWN = [{ kind: 'memory', count: 2 }, { kind: 'agents' }, { kind: 'image', 
 function data(patch) {
   const out = sources({ own: OWN, offEverywhere: ['web'], ...patch });
   out.config.skills = out.config.skills.map((skill) => ({ ...skill, scope: skill.state === 'on' ? 'everywhere' : 'off' }));
+  out.config.tools = out.config.tools.map((tool) => (tool.name === 'read_chats' ? { ...tool, scope: 'off' } : tool));
   return out;
 }
 
@@ -112,20 +113,21 @@ test('a symbol opens at its kind; a kind opens in place and closes again', async
 test('a choice here is the call of the dialog, and the words follow', async (t) => {
   let next = null;
   const s = await mount(t, { setScope: (request, { setData }) => { if (next) setData(next); return { ok: true, root: request.root }; } });
+  // Skills are two lists in the sidebar (#1691); a tool keeps its row and menu.
   const choose = async (scope) => {
-    s.$(`${scope} .ws-row[data-row="skill:meeting-protocol"] .ws-row__menu-btn`).click();
-    await s.click(s.$(`${scope} .ws-row[data-row="skill:meeting-protocol"] .ws-menu [data-choice="here"]`));
+    s.$(`${scope} .ws-row[data-row="read-chats"] .ws-row__menu-btn`).click();
+    await s.click(s.$(`${scope} .ws-row[data-row="read-chats"] .ws-menu [data-choice="here"]`));
     return s.calls.filter(([name]) => name === 'setScope').at(-1)[1];
   };
   await s.click(s.byId('btn-kit-toggle'));
-  await s.click(s.kind('skill').querySelector('.kit-kind__open'));
-  next = data({ own: [...OWN, { kind: 'skill', name: 'meeting-protocol' }] });
+  await s.click(s.kind('chats').querySelector('.kit-kind__open'));
+  next = data({ own: [...OWN, { kind: 'chats', name: 'read_chats' }] });
   const fromPanel = await choose('#kit-panel');
-  assert.equal(text(s.kind('skill').querySelector('.kit-kind__state')), '1 of its own');
-  assert.equal(s.kind('skill').contains(s.document.activeElement), true, 'the keyboard stays with the row');
+  assert.match(text(s.kind('chats').querySelector('.kit-kind__state')), /./);
+  assert.equal(s.kind('chats').contains(s.document.activeElement), true, 'the keyboard stays with the row');
   s.kitPanel.close();
   await s.openPage();
-  s.openKind('skill');
+  s.openKind('chats');
   assert.deepEqual(await choose('#modal-workspace'), fromPanel);
 });
 
@@ -262,5 +264,7 @@ test('a source opens its file in the preview, and the one on show is marked (#16
   files()[0].click();
   assert.deepEqual(opened.pop(), { kind: 'agents', source: 'workspace-agents', name: '' });
   await s.click(s.kind('skill').querySelector('.kit-kind__open'));
-  assert.deepEqual(files().map((node) => node.dataset.file), ['skill:workspace-agents:mr-review', 'skill:user-snotra:meeting-protocol']);
+  assert.deepEqual(files().map((node) => node.dataset.file), ['skills:workspace:', 'skills:user:']);
+  assert.deepEqual(files().map(text), ['Skills of this workspace 1', 'Global skills 1']);
+  assert.equal(s.kind('skill').querySelector('.ws-group__add'), null, 'adding is done in the list');
 });

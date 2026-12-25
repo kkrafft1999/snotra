@@ -1,0 +1,300 @@
+// What one level of the workspace's knowledge holds, as a list in the preview
+// (#1691): each item with its sentence, its switch and a way to delete it, and
+// a form for a new one. An item's name opens its file in the editor; ‹ leads
+// back. `rules-view.js` and `skills-view.js` say what is in such a list; how it
+// is drawn, changed and announced is here.
+
+import { onLocaleChange, t, tMessage } from '../i18n.js';
+
+const TRASH_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+const PLUS_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10"/></svg>';
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function button(className, run, text) {
+  const node = el('button', className, text);
+  node.type = 'button';
+  node.addEventListener('click', () => run(node));
+  return node;
+}
+
+/**
+ * @typedef {Object} ListItem
+ * @property {string} key
+ * @property {string} name
+ * @property {string} [description]
+ * @property {string[]} [lines]  what else there is to say, a line each
+ * @property {boolean} on
+ * @property {string} switchLabel
+ * @property {boolean} [disabled]  nothing to switch
+ * @property {(() => void)|null} [open]  shows the item's file
+ * @property {((on: boolean) => Promise<any>)} toggle  may answer with `said` and `undo`
+ * @property {(() => Promise<any>)|null} [remove]  `{ ok, text, undo? }`
+ * @property {string|null} [confirm]  asked before `remove`, where no undo follows
+ * @property {Array<{ label: string, run: () => Promise<any>, always?: boolean }>} [links]
+ */
+
+/**
+ * The view of one kind of list.
+ *
+ * @param {Object} spec
+ * @param {string} spec.id
+ * @param {string} spec.kind  the knowledge reference's kind
+ * @param {string} spec.prefix  the catalogue keys' `fileView.<prefix>.…`
+ * @param {{ panel: string, target?: string }} spec.settings  where *Settings* leads
+ * @param {(context: any) => Promise<{ sections: Array<{ title?: string, items: ListItem[] }>, note?: string|null }>} spec.load
+ * @param {{ placeholder: string, descriptionLabel: string, descriptionPlaceholder: string,
+ *   run: (context: any, draft: { name: string, description: string }) => Promise<any> }} spec.create
+ */
+export function createListView(spec) {
+  const key = (suffix) => `fileView.${spec.prefix}.${suffix}`;
+  return {
+    id: spec.id,
+    kind: 'viewer',
+
+    canHandle({ knowledge }) {
+      return knowledge === spec.kind;
+    },
+
+    mount(hostEl, context) {
+      const { knowledge, viewState = null } = context;
+      let data = null;
+      let failed = false;
+      let disposed = false;
+      /** What the last change has to say: `{ text, error, undo }`, or null. */
+      let notice = null;
+      /** The new item being typed, or null. */
+      let draft = null;
+      /** The item whose removal is being asked about, or null. */
+      let asking = null;
+
+      const listEl = el('div', 'memory-view');
+      const body = el('div', 'memory-view__page');
+      const noticeEl = el('p', 'memory-view__notice');
+      noticeEl.setAttribute('role', 'status');
+      listEl.append(body);
+      hostEl.append(listEl);
+
+      const focusKey = (name) => [...body.querySelectorAll('[data-focus-key]')].find((node) => node.dataset.focusKey === name);
+
+      function drawNotice() {
+        noticeEl.replaceChildren();
+        noticeEl.classList.toggle('is-error', notice?.error === true);
+        if (!notice) return;
+        noticeEl.append(el('span', '', notice.text()));
+        if (!notice.undo) return;
+        noticeEl.append(' ', button('memory-view__link', () => act(notice.undo), t('fileView.memory.undo')));
+      }
+
+      /** A change that has something to say: its line, with the way back where it offers one. */
+      async function announced(change) {
+        const answer = await change();
+        if (answer?.ok && answer.said) {
+          const { undo } = answer;
+          notice = {
+            text: () => answer.said(),
+            undo: undo ? async () => {
+              const back = await undo();
+              if (back?.ok) notice = null;
+              return back;
+            } : null,
+          };
+        }
+        return answer;
+      }
+
+      function renderItem(item) {
+        const row = el('li', 'rule-entry');
+        const input = el('input', 'ds-switch');
+        input.type = 'checkbox';
+        input.setAttribute('role', 'switch');
+        input.checked = item.on;
+        input.disabled = item.disabled === true;
+        input.dataset.focusKey = `switch:${item.key}`;
+        input.setAttribute('aria-label', item.switchLabel);
+        input.addEventListener('change', () => act(() => announced(() => item.toggle(input.checked))));
+        const words = el('div', 'rule-entry__words');
+        let name;
+        if (item.open) {
+          name = button('rule-entry__name', item.open, item.name);
+          name.title = t(key('open'), { name: item.name });
+          name.dataset.focusKey = `name:${item.key}`;
+        } else {
+          name = el('span', 'rule-entry__name rule-entry__name--plain', item.name);
+        }
+        const head = el('div', 'rule-entry__head');
+        head.append(name);
+        words.append(head);
+        if (item.description) {
+          const description = el('p', 'rule-entry__desc', item.description);
+          description.title = item.description;
+          words.append(description);
+        }
+        for (const line of item.lines ?? []) words.append(el('p', 'rule-entry__desc', line));
+        for (const link of item.links ?? []) {
+          const node = button(`memory-view__link rule-entry__link${link.always ? ' is-shown' : ''}`, () => act(link.run), link.label);
+          node.dataset.focusKey = `link:${item.key}`;
+          (link.always ? words : head).append(node);
+        }
+        row.append(input, words);
+        if (asking === item.key) {
+          const ask = el('div', 'rule-entry__ask');
+          const yes = button('btn-secondary btn-compact', () => { asking = null; act(() => announced(item.remove)); }, t(key('delete.yes')));
+          yes.dataset.focusKey = `yes:${item.key}`;
+          const back = () => { asking = null; render(); focusKey(`delete:${item.key}`)?.focus(); };
+          ask.append(el('span', '', item.confirm), yes, button('btn-secondary btn-compact', back, t('settings.knowledge.new.cancel')));
+          ask.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            event.stopPropagation();
+            back();
+          });
+          words.append(ask);
+        }
+        if (item.remove) {
+          const remove = button('memory-item__forget', () => {
+            if (!item.confirm) { act(() => announced(item.remove)); return; }
+            asking = item.key;
+            render();
+            focusKey(`yes:${item.key}`)?.focus();
+          });
+          remove.innerHTML = TRASH_ICON;
+          remove.dataset.focusKey = `delete:${item.key}`;
+          remove.setAttribute('aria-label', t(key('delete.label'), { name: item.name }));
+          remove.title = t(key('delete'));
+          row.append(remove);
+        }
+        return row;
+      }
+
+      function renderAdd() {
+        if (!draft) {
+          const add = button('memory-view__add', () => {
+            draft = { name: '', description: '' };
+            render();
+            body.querySelector('.rule-new input')?.focus();
+          });
+          add.innerHTML = PLUS_ICON;
+          add.dataset.focusKey = 'add';
+          add.append(el('span', '', t(key('add'))));
+          return add;
+        }
+        const form = el('form', 'rule-new');
+        const field = (id, labelKey, attributes) => {
+          const label = el('label', 'rule-new__field');
+          const input = el('input', 'modal-input');
+          Object.assign(input, attributes, { required: true, value: draft[id] });
+          input.dataset.focusKey = `new:${id}`;
+          input.addEventListener('input', () => { draft[id] = input.value; });
+          label.append(el('span', 'modal-field-label', t(labelKey)), input);
+          return label;
+        };
+        const close = () => {
+          draft = null;
+          render();
+          body.querySelector('.memory-view__add')?.focus();
+        };
+        const actions = el('div', 'rule-new__actions');
+        const create = el('button', 'btn-primary btn-compact', t('settings.knowledge.new.create'));
+        create.type = 'submit';
+        actions.append(create, button('btn-secondary btn-compact', close, t('settings.knowledge.new.cancel')));
+        form.append(
+          field('name', 'settings.knowledge.new.name', { pattern: '[a-z0-9\\-]{1,64}', placeholder: spec.create.placeholder }),
+          field('description', spec.create.descriptionLabel, { maxLength: 200, placeholder: t(spec.create.descriptionPlaceholder) }),
+          actions,
+        );
+        form.addEventListener('keydown', (event) => {
+          if (event.key !== 'Escape') return;
+          event.stopPropagation();
+          close();
+        });
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          const typed = { name: draft.name.trim(), description: draft.description.trim() };
+          act(async () => {
+            const answer = await spec.create.run(context, typed);
+            if (answer?.ok) draft = null;
+            return answer;
+          });
+        });
+        return form;
+      }
+
+      function render() {
+        if (disposed) return;
+        const focused = body.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
+        const top = listEl.scrollTop;
+        const about = el('p', 'memory-view__about');
+        about.append(
+          el('span', '', t(key(`about.${knowledge.source}`))), ' ',
+          button('memory-view__link', () => context.openSettings?.({ ...spec.settings }), t('fileView.memory.settings')),
+        );
+        const parts = [el('h2', 'memory-view__title', t(key(`title.${knowledge.source}`))), about];
+        if (data?.note) parts.push(el('p', 'memory-view__blocked', data.note));
+        if (failed) parts.push(el('p', 'memory-view__blocked', t('workspacePage.kind.failed')));
+        const sections = (data?.sections ?? []).filter((section) => section.items.length > 0);
+        for (const section of sections) {
+          if (section.title) parts.push(el('h3', 'rule-section__title', section.title));
+          const list = el('ul', 'memory-view__list');
+          for (const item of section.items) list.append(renderItem(item));
+          parts.push(list);
+        }
+        // The first section is the level's own; the line says when it has nothing.
+        if (data && !data.sections[0]?.items.length) parts.splice(2, 0, el('p', 'memory-view__empty', t(key('empty'))));
+        drawNotice();
+        parts.push(renderAdd(), noticeEl);
+        body.replaceChildren(...parts);
+        listEl.scrollTop = top;
+        if (focused) (focusKey(focused) || body.querySelector('.memory-view__add'))?.focus({ preventScroll: true });
+      }
+
+      async function load() {
+        try {
+          data = await spec.load(context);
+          failed = !data;
+        } catch (err) {
+          console.warn(`The ${spec.id} list could not be read:`, err?.message ?? err);
+          failed = true;
+        }
+        render();
+      }
+
+      /** One change: made, said if it failed, and the list read anew. */
+      async function act(change) {
+        let answer = null;
+        try {
+          answer = await change();
+        } catch (err) {
+          console.warn(`The ${spec.id} list could not be changed:`, err?.message ?? err);
+        }
+        if (!answer?.ok) {
+          const error = answer?.error;
+          // A dialog the user closed is no failure.
+          if (!answer?.cancelled) notice = { error: true, text: () => (error && tMessage(error)) || (typeof error === 'string' && error) || t('workspacePage.menu.failed') };
+        } else {
+          context.changed?.();
+        }
+        await load();
+      }
+
+      context.setTools([]);
+      context.setMeta({ hidden: true });
+      load().then(() => { if (viewState) listEl.scrollTop = Number(viewState.top) || 0; });
+      const stopFollowingLocale = onLocaleChange(() => load());
+
+      return {
+        update() { load(); },
+        revalidate: load,
+        viewState: () => ({ top: listEl.scrollTop }),
+        unmount() {
+          disposed = true;
+          stopFollowingLocale();
+        },
+      };
+    },
+  };
+}

@@ -1005,7 +1005,7 @@ function skillRows(config) {
       else if (skill.state === CONFIG_SKILL_STATES.INVALID) status = state('attention', t('workspacePage.state.invalid'));
       // One that comes with the app is not the user's to change.
       const own = OWN_SKILL_SOURCES.has(skill.source);
-      return withFile(own ? { kind: KNOWLEDGE_REF_KINDS.SKILL, source: skill.source, name: skill.name } : null, {
+      const entry = withFile(own ? { kind: KNOWLEDGE_REF_KINDS.SKILL, source: skill.source, name: skill.name } : null, {
         id: `skill:${skill.name}`,
         symbol: 'skill',
         name: skill.name,
@@ -1018,6 +1018,8 @@ function skillRows(config) {
         // workspace (#764, #1583). A broken one has nothing to switch.
         menu: skillMenuOf(skill),
       });
+      // The sidebar sorts its two lines by it (#1691).
+      return { ...entry, source: skill.source };
     });
 }
 
@@ -1074,24 +1076,37 @@ function ruleRows(knowledge) {
   return rows;
 }
 
+/** A line of the sidebar that opens the list of one level in the preview. */
+function listLine(entry, kind, level, name, count) {
+  return { ...entry, name, description: '', menu: null, scope: null, differs: false, file: { kind, source: level, name: '' }, count };
+}
+
 /**
  * The sidebar's two lines for the rules (#1691): the folder's and the global
  * ones. Each opens its list in the preview.
  */
 export function panelRuleRows(rows) {
-  const ofLevel = (level) => rows.filter((entry) => entry.id.startsWith(`rule:${level}:`));
-  const line = (entry, level, name) => ({
-    ...entry,
-    name,
-    description: '',
-    file: { kind: KNOWLEDGE_REF_KINDS.RULES, source: level, name: '' },
-    count: ofLevel(level).length,
-  });
+  const count = (level) => rows.filter((entry) => entry.id.startsWith(`rule:${level}:`)).length;
   const folder = rows.find((entry) => entry.id === 'rules:workspace');
   const global = row({ id: 'rules:user', symbol: 'rules', name: '', scope: null, status: ON(), place: PLACES.rules });
+  const kind = KNOWLEDGE_REF_KINDS.RULES;
   return [
-    ...(folder ? [line(folder, 'workspace', t('workspacePage.rules.folder'))] : []),
-    { ...line(global, 'user', t('workspacePage.rules.global')), pinned: true },
+    // The folder's rules as a whole keep their switch for this workspace (#1582).
+    ...(folder ? [{ ...listLine(folder, kind, 'workspace', t('workspacePage.rules.folder'), count('workspace')), menu: folder.menu, scope: folder.scope, differs: folder.differs }] : []),
+    { ...listLine(global, kind, 'user', t('workspacePage.rules.global'), count('user')), pinned: true },
+  ];
+}
+
+/** The same two lines for the skills. */
+export function panelSkillRows(rows) {
+  const folder = rows.filter((entry) => entry.source === SKILL_SOURCES.WORKSPACE_AGENTS).length;
+  const line = (level, name, count) => ({
+    ...listLine(row({ id: `skills:${level}`, symbol: 'skill', name: '', scope: null, status: ON(), place: PLACES.skills }), KNOWLEDGE_REF_KINDS.SKILLS, level, name, count),
+    pinned: true,
+  });
+  return [
+    line('workspace', t('workspacePage.skills.folder'), folder),
+    line('user', t('workspacePage.skills.global'), rows.length - folder),
   ];
 }
 

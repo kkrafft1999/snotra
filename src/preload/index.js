@@ -215,6 +215,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   }),
   deleteRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_DELETE_RULE_FILE, file),
   restoreRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_RESTORE_RULE_FILE, file),
+  deleteSkill: (skill) => ipcRenderer.invoke(REQ.KNOWLEDGE_DELETE_SKILL, skill),
+  newSkill: (skill) => ipcRenderer.invoke(REQ.KNOWLEDGE_NEW_SKILL, skill),
   newRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_NEW_RULE_FILE, {
     level: String(file?.level || ''), name: String(file?.name || ''), description: String(file?.description || ''), always: file?.always === true,
   }),

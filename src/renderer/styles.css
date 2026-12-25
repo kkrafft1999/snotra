@@ -23243,7 +23243,7 @@ code.ws-hit__name {
   color: var(--text-secondary);
 }
 
-/* A level's rules in the preview (#1691): switch, name and sentence, delete. */
+/* A level's rules or skills in the preview (#1691): switch, name and sentence, delete. */
 .rule-entry {
   display: flex;
   align-items: flex-start;
@@ -23255,6 +23255,7 @@ code.ws-hit__name {
 .rule-entry__words {
   flex: 1;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .rule-entry__name {
@@ -23274,8 +23275,78 @@ code.ws-hit__name {
   text-decoration: underline;
 }
 
+.rule-entry__name--plain {
+  cursor: default;
+}
+
+.rule-entry__name--plain:hover {
+  text-decoration: none;
+}
+
+/* A skill's description can be a paragraph; the whole of it is in the tooltip. */
 .rule-entry__desc {
   margin: 2px 0 0;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* What this workspace can do differently: there for the pointer and the
+ * keyboard, and always where something already differs. */
+.rule-entry__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.rule-entry__head .rule-entry__link {
+  opacity: 0;
+}
+
+.rule-entry:hover .rule-entry__head .rule-entry__link,
+.rule-entry:focus-within .rule-entry__head .rule-entry__link {
+  opacity: 1;
+}
+
+.rule-entry__words > .rule-entry__link {
+  margin-top: 4px;
+}
+
+@media (hover: none) {
+  .rule-entry__head .rule-entry__link {
+    opacity: 1;
+  }
+}
+
+/* A narrow column has no room beside the name: there the link has its own line,
+ * and a line that is kept is not left blank. */
+@container (max-width: 380px) {
+  .rule-entry__head .rule-entry__link {
+    opacity: 1;
+  }
+}
+
+.rule-entry__ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* The question has its own line, the two answers stand together below it. */
+.rule-entry__ask > span {
+  flex-basis: 100%;
+}
+
+.rule-section__title {
+  margin: 20px 0 0;
+  font-size: var(--ds-font-size-md);
   color: var(--text-secondary);
 }
 

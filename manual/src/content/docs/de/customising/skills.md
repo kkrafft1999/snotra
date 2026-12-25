@@ -42,6 +42,18 @@ Ein Skill aus einem Ordner ist nie von selbst an: Er ist fremder Inhalt, ihn ein
 
 Weicht der offene Arbeitsraum ab, sagt der Skill das in dieser Liste unter seinem Namen — etwa *Hier aus in gartenplaner*. Die Skills eines Ordners gelten ohnehin nur dort und haben diese Wahl nicht.
 
+## Skills in der Vorschau
+
+[seit 1.43] Klick in der [Ausstattung in der Seitenleiste](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *Skills* und dann auf *Skills dieses Raums* oder *Globale Skills*. Die Vorschau listet sie auf, jeden mit dem Anfang seiner Beschreibung, und nennt den Ordner, in dem sie liegen.
+
+- **Schalter.** Unter *Globale Skills* gilt er in jedem Arbeitsraum, wie in den Einstellungen.
+- **Nur hier oder hier aus.** Zeig auf einen globalen Skill: Neben dem Namen erscheint *Hier ausschalten* oder *Nur hier einschalten*. Was schon anders ist, steht unter dem Skill, mit *Wie überall* zum Zurücknehmen. *Skills dieses Raums* führt diese Skills noch einmal unter *Von den globalen hier anders* auf; ein Schalter dort gilt für diesen Arbeitsraum.
+- **Bearbeiten.** Ein Klick auf den Namen öffnet seine `SKILL.md`.
+- **Hinzufügen.** *Skill hinzufügen* fragt nach einem Namen und danach, wann Snotra ihn benutzen soll, und öffnet dann die neue Datei.
+- **Löschen.** Der Papierkorb legt den Ordner des Skills nach einer Rückfrage in den Papierkorb.
+
+Ein Skill, der mit Snotra kommt, lässt sich schalten, aber nicht öffnen oder löschen.
+
 ## Einen Skill des Ordners global machen
 
 [seit 1.22] Einen Skill, den du in einem Projekt geschrieben hast und nun in jedem Ordner haben willst, musst du nicht von Hand verschieben.

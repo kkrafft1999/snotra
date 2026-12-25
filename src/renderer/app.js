@@ -696,11 +696,17 @@ const workspacePage = createWorkspacePage({
     fileTree.openKnowledgeFile(file)
       .catch((err) => console.warn('[preview] the knowledge file could not be shown:', err?.message ?? err));
   },
-  // A rule open from a level's list keeps that list's row marked (#1691).
-  shownFile: () => contracts.knowledgeRefKey(shownKnowledge?.kind === contracts.KNOWLEDGE_REF_KINDS.RULE
-    ? { kind: contracts.KNOWLEDGE_REF_KINDS.RULES, source: shownKnowledge.source === 'workspace' ? 'workspace' : 'user' }
-    : shownKnowledge),
+  // A rule or skill open from a level's list keeps that list's row marked (#1691).
+  shownFile: () => contracts.knowledgeRefKey(listOf(shownKnowledge)),
 });
+/** The list a rules file or a skill stands in; everything else is itself. */
+function listOf(ref) {
+  const { RULE, RULES, SKILL, SKILLS } = contracts.KNOWLEDGE_REF_KINDS;
+  const folder = ref?.source === 'workspace' || ref?.source === 'workspace-agents';
+  if (ref?.kind === RULE) return { kind: RULES, source: folder ? 'workspace' : 'user' };
+  if (ref?.kind === SKILL) return { kind: SKILLS, source: folder ? 'workspace' : 'user' };
+  return ref;
+}
 /** The knowledge file the preview shows, by its reference, or null (#1691). */
 let shownKnowledge = null;
 const workspaceDialog = initWorkspaceDialog({
@@ -826,7 +832,11 @@ const fileTree = initFileTree({
     kitPanel.markShown();
   },
   // How many facts and which rules there are stands in the kit.
-  onKnowledgeSaved: refreshKitPanel,
+  onKnowledgeSaved: () => {
+    refreshKitPanel();
+    // A skill switched or written in the preview reaches the composer too (#1691).
+    skillCatalog.invalidate();
+  },
   onInputChanged: syncChatInputHeight,
   // *Find …* on a missing folder (#1585): the found one opens as any other,
   // then the setup of the missing one is offered to it.

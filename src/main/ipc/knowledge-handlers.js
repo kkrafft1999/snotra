@@ -32,6 +32,8 @@ const {
 const { MEMORY_SCOPES, MEMORY_SCOPE_SHORT_PATHS, isMemoryScope } = require('../../shared/contracts/memory');
 const { SKILL_SOURCES } = require('../../shared/contracts/skills');
 const { KNOWLEDGE_REF_KINDS } = require('../../shared/contracts/knowledge-ref');
+const { isValidSkillName } = require('../../shared/contracts/skills');
+const { SYSTEM_SKILL_PREFIX } = require('../../shared/contracts/knowledge-write');
 const { newRuleFileText } = require('../../shared/contracts/knowledge-write');
 const { findCovertSignals } = require('../../application/chat/injection-detector');
 const { planRules, applyKnowledgeBudget, ON_DEMAND_REASONS } = require('../../application/chat/rules-prompt');
@@ -67,12 +69,13 @@ const kindsOf = (signals) => (signals ? [...new Set(signals.map((signal) => sign
  * @param {any} deps.uiPrefsStore
  * @param {() => string|null} deps.getActiveWorkspaceRoot
  * @param {Pick<import('electron').Shell, 'openPath'>|null} [deps.shell]
+ * @param {((target: string) => Promise<void>)|null} [deps.moveToTrash]
  * @param {typeof import('fs/promises')} deps.fs
  * @param {typeof import('path')} deps.path
  * @param {string} deps.homeDir
  * @param {() => Date} [deps.now]  the review's clock, for "noted a while ago"
  */
-function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsStore, getActiveWorkspaceRoot, skills = null, shell = null, fs, path, homeDir, now = () => new Date() }) {
+function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsStore, getActiveWorkspaceRoot, skills = null, shell = null, moveToTrash = null, fs, path, homeDir, now = () => new Date() }) {
   const { rules, projectInstructions, journal } = knowledge;
   const fileAccess = createKnowledgeFileAccess({ fs, path });
   const hintActions = createKnowledgeHintActions({ fs, path, homeDir, rules, memory, knowledgeWriter: knowledge.knowledgeWriter, journal });
@@ -190,6 +193,14 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     };
   }
 
+  /** The folders skills lie in: the open folder's, and the user's two. */
+  function skillDirs(/** @type {string|null} */ workspaceRoot) {
+    return {
+      workspace: workspaceRoot ? path.join(path.resolve(workspaceRoot), '.agents', 'skills') : null,
+      user: [path.join(homeDir, '.snotra', 'skills'), path.join(homeDir, '.agents', 'skills')],
+    };
+  }
+
   /** Where a file lies, in full, the home folder written as `~` (#1691). */
   function locationOf(/** @type {string} */ file) {
     const inHome = path.relative(homeDir, file);
@@ -202,7 +213,7 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
    * `shown` is how the page writes its place.
    *
    * @param {{ kind?: unknown, source?: unknown, name?: unknown }} request
-   * @returns {Promise<{ file: string, root: string|null, shown: string, creatable?: boolean }|null>}
+   * @returns {Promise<{ file: string, root: string|null, shown: string, creatable?: boolean, location?: string }|null>}
    */
   async function targetOf({ kind, source, name }) {
     const workspaceRoot = getActiveWorkspaceRoot();
@@ -225,6 +236,18 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
       const own = source === RULE_LEVELS.WORKSPACE ? RULE_SOURCES.WORKSPACE : RULE_SOURCES.USER_SNOTRA;
       const dir = rules.dirOf?.({ workspaceRoot, source: own });
       return dir ? { file: dir, root: null, shown: RULE_SOURCE_PATHS[own] } : null;
+    }
+    if (kind === KNOWLEDGE_REF_KINDS.SKILLS) {
+      if (!isRuleLevel(source) || !skills) return null;
+      const own = skillDirs(workspaceRoot);
+      if (source === RULE_LEVELS.WORKSPACE) return own.workspace ? { file: own.workspace, root: null, shown: '.agents/skills' } : null;
+      // The headline names the folders the user's skills really lie in.
+      const { skills: known } = await skills.listCatalog({ workspaceRoot });
+      const used = own.user.filter((dir) => known.some((/** @type {any} */ skill) => path.dirname(skill.path) === dir));
+      return {
+        file: own.user[0], root: null, shown: '~/.snotra/skills',
+        location: (used.length ? used : [own.user[0]]).map(locationOf).join(', '),
+      };
     }
     if (kind === KNOWLEDGE_REF_KINDS.AGENTS) {
       const found = await projectInstructions.load({ workspaceRoot });
@@ -283,8 +306,9 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     const target = await targetOf(payload || {});
     if (!target) return { error: 'No such knowledge file.', reason: 'missing' };
     // A level's rules are a list the view asks for itself, not a text.
-    const read = payload.kind === KNOWLEDGE_REF_KINDS.RULES ? { content: '', size: 0 } : await fileAccess.read(target);
-    return { ...read, path: target.file, shown: target.shown, location: locationOf(target.file) };
+    const list = payload.kind === KNOWLEDGE_REF_KINDS.RULES || payload.kind === KNOWLEDGE_REF_KINDS.SKILLS;
+    const read = list ? { content: '', size: 0 } : await fileAccess.read(target);
+    return { ...read, path: target.file, shown: target.shown, location: target.location ?? locationOf(target.file) };
   });
 
   ipcMain.handle(REQ.KNOWLEDGE_WRITE_FILE, async (_event, payload) => {
@@ -326,8 +350,10 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     if (!target) return failed();
     const read = await fileAccess.read(target);
     if (typeof read?.content !== 'string') return failed();
+    // To the trash: what the view's *Undo* no longer brings back is still there.
     try {
-      await fs.unlink(target.file);
+      if (!moveToTrash) throw new Error('no trash');
+      await moveToTrash(target.file);
     } catch (error) {
       console.warn('[knowledge] the rules file could not be deleted:', error?.message ?? error);
       return failed();
@@ -345,6 +371,52 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     } catch (error) {
       return createSettingsError(createMessage(error?.code === 'EEXIST' ? 'settings.knowledge.error.exists' : 'settings.knowledge.error.create'));
     }
+    return { ok: true };
+  });
+
+  // A skill of the preview's list (#1691): its whole folder goes to the trash.
+  ipcMain.handle(REQ.KNOWLEDGE_DELETE_SKILL, async (_event, payload) => {
+    const failed = () => createSettingsError(createMessage('settings.knowledge.error.deleteSkill'));
+    const workspaceRoot = getActiveWorkspaceRoot();
+    if (!skills || !moveToTrash) return failed();
+    const { skills: known } = await skills.listCatalog({ workspaceRoot });
+    const skill = known.find((/** @type {any} */ entry) => entry.source === payload?.source && entry.name === payload?.name);
+    const dirs = skillDirs(workspaceRoot);
+    // Only a folder directly in one of the skill folders; never a built-in one.
+    if (!skill || skill.source === SKILL_SOURCES.SYSTEM || ![dirs.workspace, ...dirs.user].includes(path.dirname(skill.path))) return failed();
+    try {
+      await moveToTrash(skill.path);
+    } catch (error) {
+      console.warn('[knowledge] the skill could not be deleted:', error?.message ?? error);
+      return failed();
+    }
+    skills.reload();
+    return { ok: true };
+  });
+
+  ipcMain.handle(REQ.KNOWLEDGE_NEW_SKILL, async (_event, payload) => {
+    const level = payload?.level;
+    const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
+    const description = typeof payload?.description === 'string' ? payload.description.replace(/\s+/g, ' ').trim().slice(0, RULE_LIMITS.DESCRIPTION_CHARS) : '';
+    const failed = (/** @type {string} */ key) => createSettingsError(createMessage(key));
+    if (!isRuleLevel(level) || !isValidSkillName(name) || name.startsWith(SYSTEM_SKILL_PREFIX)) return failed('settings.knowledge.hint.error.skillName');
+    if (!description) return failed('settings.knowledge.error.description');
+    const workspaceRoot = getActiveWorkspaceRoot();
+    const dirs = skillDirs(workspaceRoot);
+    const dir = level === RULE_LEVELS.WORKSPACE ? dirs.workspace : dirs.user[0];
+    if (!dir || !skills) return failed('settings.knowledge.error.noFolder');
+    // A second skill of one name would hide the first.
+    const { skills: known } = await skills.listCatalog({ workspaceRoot });
+    if (known.some((/** @type {any} */ skill) => skill.name === name)) return createSettingsError(createMessage('settings.knowledge.hint.error.skillExists', { name }));
+    const file = path.join(dir, name, 'SKILL.md');
+    try {
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(file, `---\nname: ${name}\ndescription: ${JSON.stringify(description)}\n---\n\n- \n`, { encoding: 'utf8', flag: 'wx' });
+    } catch (error) {
+      console.warn('[knowledge] the skill could not be created:', error?.message ?? error);
+      return failed(error?.code === 'EEXIST' ? 'settings.knowledge.error.exists' : 'settings.knowledge.error.create');
+    }
+    skills.reload();
     return { ok: true };
   });
 

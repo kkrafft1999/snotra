@@ -42,6 +42,18 @@ A skill from a folder is never on by itself: it is someone else's content, so sw
 
 Where the open workspace differs, the skill says so under its name in this list — *Off here in garden-planner*, say. The skills of a folder are only here anyway and have no such choice.
 
+## Skills in the preview
+
+[since 1.43] Click *Skills* in the [kit in the sidebar](../../workspace/workspace-page/#use-the-kit-in-the-sidebar), then *Skills of this workspace* or *Global skills*. The preview lists them, each with the start of its description, and names the folder they lie in.
+
+- **Switch.** In *Global skills* it holds in every workspace, as in the settings.
+- **Only here or off here.** Point at a global skill: *Turn off here* or *Turn on only here* appears beside its name. What already differs says so under the skill, with *As everywhere* to take it back. *Skills of this workspace* lists these skills again under *Global ones that differ here*; a switch there is for this workspace.
+- **Edit.** Click a name to open its `SKILL.md`.
+- **Add.** *Add skill* asks for a name and for when Snotra should use it, then opens the new file.
+- **Delete.** The bin moves the skill's folder to the trash, after asking.
+
+A skill that comes with Snotra can be switched, but not opened or deleted.
+
 ## Make a skill of the folder global
 
 [since 1.22] A skill you wrote in one project, and now want in every folder, does not have to be moved by hand.

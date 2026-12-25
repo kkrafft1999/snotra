@@ -62,8 +62,9 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   await poll(() => page.evaluate(() => document.querySelectorAll('.kit-kind').length === 11), { what: 'the kinds' });
 
   // A kind in place; its menu lies over the edge of the sidebar's scroll area, in the window.
-  await page.click('.kit-kind[data-kind="skill"] .kit-kind__open');
-  await page.click('.ws-row[data-row="skill:planting-plan"] .ws-row__menu-btn');
+  // Skills and rules are two lines without a menu here (#1691); a memory has one.
+  await page.click('.kit-kind[data-kind="memory"] .kit-kind__open');
+  await page.click('.ws-row[data-row="memory:workspace"] .ws-row__menu-btn');
   const menu = await box('.ws-menu--floating');
   assert.ok(menu.x >= 0 && menu.y >= 0 && menu.right <= 1200 && menu.bottom <= 860, JSON.stringify(menu));
   assert.equal(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x + 20, y + 14)?.closest('.ws-menu')), menu), true, 'on top of everything');
