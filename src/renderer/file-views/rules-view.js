@@ -82,6 +82,8 @@ export const rulesView = {
       name.dataset.focusKey = `name:${rule.key}`;
       words.append(name);
       if (rule.description) words.append(el('p', 'rule-entry__desc', rule.description));
+      // The global list draws on a second folder; the headline names only the first.
+      if (rule.source === 'user-agents') words.append(el('p', 'rule-entry__desc', rule.path));
       if (rule.shadowed) words.append(el('p', 'rule-entry__desc', t('settings.knowledge.badge.shadowed')));
       const remove = button('memory-item__forget', () => act(() => deleteRule(rule)));
       remove.innerHTML = TRASH_ICON;

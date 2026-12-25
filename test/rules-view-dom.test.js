@@ -15,7 +15,8 @@ async function mount(t) {
   setLocale('en', { force: true });
   const { createFileViewHost } = await importRenderer('file-views', 'host.js');
   const rule = (name) => ({ source: 'user-snotra', name, key: `user:${name}`, description: `About ${name}.`, on: true });
-  const s = { files: [rule('tone'), rule('mails')], calls: [], saved: 0 };
+  const elsewhere = { ...rule('shared'), source: 'user-agents', path: '~/.agents/rules/shared.md' };
+  const s = { files: [rule('tone'), rule('mails'), ...(t.name.includes('second folder') ? [elsewhere] : [])], calls: [], saved: 0 };
   const api = {
     setUIPrefs: async () => ({}),
     readFile: async () => ({ content: '' }),
@@ -79,4 +80,11 @@ test('a name opens the file, with its full path as the headline', async (t) => {
   s.$('.rule-entry__name').click();
   await s.settle();
   assert.equal(s.$('#preview-filename').textContent, '~/.snotra/rules/tone.md');
+});
+
+test('a rule from the second folder says where it lies', async (t) => {
+  const s = await mount(t);
+  const lines = [...document.querySelectorAll('.rule-entry')].map((item) => [...item.querySelectorAll('.rule-entry__desc')].map((node) => node.textContent));
+  assert.deepEqual(s.names(), ['tone', 'mails', 'shared']);
+  assert.deepEqual(lines.map((of) => of.includes('~/.agents/rules/shared.md')), [false, false, true]);
 });
