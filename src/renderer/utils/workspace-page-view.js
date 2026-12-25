@@ -444,22 +444,20 @@ function mcpLines(servers) {
   });
 }
 
-/** The two lines of the files: what Snotra may change, and what it may only read. */
+/** The two lines of the files: what this workspace may use, and what every one may. */
 function folderLines({ workspace, overview, config }) {
-  const grants = [...list(workspace?.readFolders), ...list(overview?.global?.readFolders)]
-    .filter((folder) => folder && typeof folder.path === 'string');
-  const tools = toolsOf(config, 'files');
+  const count = (folders) => list(folders).filter((folder) => typeof folder?.path === 'string').length;
   const { FOLDERS } = KNOWLEDGE_REF_KINDS;
+  const tools = toolsOf(config, 'files');
+  const offHere = FILE_TOOL_GROUPS.filter((group) => tools.some((tool) => fileGroupOf(tool) === group && chipOf(tool.scope) === 'offHere'));
+  // The folder itself is one of them, always.
+  const own = reachLine(FOLDERS, 'workspace', { symbol: 'folder', name: t('fileView.folders.line.workspace'), count: 1 + count(workspace?.readFolders) });
   return [
-    // The folder itself is one of them, always.
-    reachLine(FOLDERS, 'write', {
-      symbol: 'folder', name: t('fileView.folders.title.write'), count: 1 + grants.filter((folder) => folder.write).length,
-      members: tools.filter((tool) => fileGroupOf(tool) === CONFIG_TOOL_GROUPS.WRITE),
-    }),
-    reachLine(FOLDERS, 'read', {
-      symbol: 'files', name: t('fileView.folders.title.read'), count: grants.filter((folder) => !folder.write).length,
-      members: tools.filter((tool) => fileGroupOf(tool) === CONFIG_TOOL_GROUPS.READ),
-    }),
+    // The line counts folders; tools left out here are named, not counted into it.
+    offHere.length
+      ? { ...own, state: state('partly', t('fileView.folders.tools.offHere', { names: offHere.map(fileGroupName).join(', ') })), differs: true }
+      : own,
+    reachLine(FOLDERS, 'user', { symbol: 'files', name: t('fileView.folders.line.user'), count: count(overview?.global?.readFolders) }),
   ];
 }
 

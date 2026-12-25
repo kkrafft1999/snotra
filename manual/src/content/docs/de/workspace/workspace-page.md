@@ -38,7 +38,7 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
    | --- | --- |
    | *Gedächtnis* | des Raums, global |
    | *Regeln*, *Skills*, *Anweisungen* | dieses Raums, global |
-   | *Dateien* | *Lesen und schreiben*, *Nur lesen* |
+   | *Dateien* | *Freigaben dieses Raums*, *Globale Freigaben* |
    | *Befehle* | *Shell und Python*, *Programme*, *Netzwerk-Hosts*, *Umgebungsvariablen* |
    | *Web* | *Suchen*, *Seiten lesen* |
    | *MCP-Server* | *Alle Werkzeuge*, *Nur lesen*, *Aus* |
@@ -56,10 +56,12 @@ Bei jedem Start ist die Ausstattung zu, und du siehst deine Dateien.
 
 [seit 1.43] Unter *Dateien* und *Befehle* sagt jede Liste, was in diesem Arbeitsraum gilt und was in jedem. Zum Hinzufügen dienen dieselben Dialoge wie sonst auch, und Snotra fragt, bevor irgendetwas mehr darf.
 
-- **Ordner.** *Lesen und schreiben* beginnt mit dem Ordner dieses Arbeitsraums, der fest ist. *Ordner hinzufügen* gibt hier einen weiteren frei, *Ordner für jeden Raum hinzufügen* überall. Unter den Ordnern stellen Schalter ein, welche Datei-Werkzeuge in diesem Arbeitsraum arbeiten.
+- **Dateien.** *Freigaben dieses Raums* nennt die Ordner und einzelnen Dateien, die Snotra hier benutzt, zuerst den Ordner des Arbeitsraums selbst, der immer dazugehört. *Globale Freigaben* nennt die für alle Arbeitsräume. *Ordner hinzufügen* und *Datei hinzufügen* ergänzen die Liste, in der du gerade bist, zunächst nur zum Lesen.
+- **Nur lesen oder Lesen & schreiben.** Der Schalter neben einem Ordner oder einer Datei stellt ein, wie weit Snotra dort gehen darf. Bevor es schreiben darf, fragt der Dialog des Systems; zurück auf *Nur lesen* gilt sofort. An einem geschützten Ort, etwa einem Ordner mit Skills, ist der Schalter gesperrt. Steht ein Ordner weiter oben auf *Lesen & schreiben*, gilt das, und der Eintrag sagt es.
+- **Die Datei-Werkzeuge** stehen unter der Liste. *Hier ausschalten* schaltet eine Gruppe von ihnen in diesem Arbeitsraum aus.
 - **Shell und Python.** Die beiden Schalter bestimmen, was in diesem Arbeitsraum laufen darf; bei *Python-Interpreter* wählst du für ihn einen anderen.
 - **Programme, Netzwerk-Hosts, Umgebungsvariablen.** *… hinzufügen* am Ende der Liste gilt für diesen Arbeitsraum. Ein Klick auf den Namen eines Programms oder einer Variablen ändert sie.
-- **Für jeden Raum erlauben** erscheint, wenn du auf einen Eintrag dieses Arbeitsraums zeigst.
+- **Für jeden Raum erlauben** erscheint, wenn du auf einen Eintrag dieses Arbeitsraums zeigst; bei Ordnern und Dateien ist es die Weltkugel neben dem Papierkorb.
 - **Entfernen.** Der Papierkorb nimmt einen Eintrag weg. Bei Ordnern, Hosts und Variablen dieses Arbeitsraums gibt es *Rückgängig*; was in jedem Raum gilt, wird vorher erfragt.
 
 ## Web, MCP-Server, Bilder und Chats in der Vorschau

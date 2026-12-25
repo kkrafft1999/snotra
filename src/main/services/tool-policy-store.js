@@ -1203,6 +1203,21 @@ function createToolPolicyStore({
   }
 
   /**
+   * A kept folder from writing back to reading (#1691) — a tightening, never refused.
+   *
+   * @param {string} folderPath
+   * @param {{ root?: string|null }} [options]
+   */
+  async function lowerReadFolder(folderPath, { root = null } = {}) {
+    return update((draft) => {
+      if (root !== null && (typeof root !== 'string' || !root)) return { error: createMessage('permissions.error.noWorkspace') };
+      const kept = root ? draft.workspaceReadFolders[root] || [] : draft.globalReadFolders;
+      for (const entry of kept) if (entry.path === folderPath) delete entry.write;
+      return null;
+    });
+  }
+
+  /**
    * Every root the policy holds anything for.
    *
    * @param {PolicyPayload} draft
@@ -1441,6 +1456,7 @@ function createToolPolicyStore({
     removeGlobalHost,
     addReadFolders,
     removeReadFolder,
+    lowerReadFolder,
     acceptSetupList: setupLists.acceptSetupList,
     grantLike: setupLists.grantLike,
     setupListRecordOf: setupLists.recordOf,

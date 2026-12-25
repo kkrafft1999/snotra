@@ -1,40 +1,67 @@
-// The folders Snotra reaches, in the preview (#1691): one list of those it may
-// read and change, one of those it may only read. The workspace's own folder is
-// the first of the former and cannot be taken away; further ones are added and
-// removed here, for this workspace or for every one. Main picks a folder with
-// the system's dialog and confirms whatever it widens.
+// The folders and files outside the workspace that Snotra may use, in the
+// preview (#1691): one list for this workspace, one for every one. Each entry
+// has a switch for how far it goes, *Read only* or *Read & write*. The
+// workspace's own folder is the first of its list and stays as it is. Main
+// picks with the system's dialog and confirms whatever widens. The tools behind
+// it are named in words below the list.
 
 import contracts from '../generated/contracts.js';
 import { t } from '../i18n.js';
 import { createListView } from './list-view.js';
 import { tildePath } from '../utils/program-allowance-view.js';
-import { GRANT_KINDS, fileGroupName, fileGroupOf, toolsOf } from '../utils/workspace-page-view.js';
+import { FILE_TOOL_GROUPS, GRANT_KINDS, fileGroupName, fileGroupOf, toolsOf } from '../utils/workspace-page-view.js';
 import {
-  FOLDER_ICON, LOCK_ICON, cancellable, everywhereLink, everywhereRemoval, followPermissions, readReach, toolSwitchItem,
+  FILE_ICON, FOLDER_ICON, HOST_ICON, LOCK_ICON, cancellable, everywhereLink, everywhereRemoval, followPermissions, readReach, toolSwitchItem,
 } from './reach-items.js';
 
 const { KNOWLEDGE_REF_KINDS } = contracts;
 
-/** The groups of file tools that go with each list. */
-const GROUPS = { write: ['write', 'other'], read: ['read'] };
-
-async function add(context, scope) {
-  const { api, workspaceRoot, knowledge } = context;
-  return cancellable(await api.addReadFolder({
-    scope, root: scope === 'workspace' ? workspaceRoot : null, write: knowledge.source === 'write',
-  }));
+/** Which grants a list is about, in main's words. */
+function scopeOf({ knowledge, workspaceRoot }) {
+  return knowledge.source === 'workspace' ? { scope: 'workspace', root: workspaceRoot } : { scope: 'global', root: null };
 }
 
-function hereItem(context, folder, homeDir) {
+/** Read only to begin with; the switch says more. */
+const add = async (context, file) => cancellable(await context.api.addReadFolder({ ...scopeOf(context), write: false, file }));
+
+const isInside = (parent, path) => path !== parent && path.startsWith(/[\\/]$/.test(parent) ? parent : `${parent}${parent.includes('\\') ? '\\' : '/'}`);
+
+function accessOf(context, folder, name) {
+  return {
+    on: folder.write === true,
+    text: t(folder.write ? 'fileView.folders.access.write' : 'fileView.folders.access.read'),
+    label: t('fileView.folders.access.switch', { name }),
+    // What may not be written to anyway can still be taken back to reading.
+    disabled: folder.writeLocked === true && !folder.write,
+    set: async (write) => cancellable(await context.api.setReadFolderAccess({ ...scopeOf(context), path: folder.path, write })),
+  };
+}
+
+/** @param {object[]} everything  every grant that holds here, to say where a wider one decides */
+function folderItem(context, folder, homeDir, everything) {
   const { api, workspaceRoot } = context;
   const name = tildePath(folder.path, homeDir);
-  return {
-    key: `here:${folder.path}`,
+  const locked = folder.writeLocked === true && !folder.write;
+  const wider = !folder.write && !locked ? everything.find((other) => other.write && !other.file && isInside(other.path, folder.path)) : null;
+  const lines = [];
+  if (locked) lines.push(t('fileView.folders.locked'));
+  if (wider) lines.push(t('fileView.folders.wider', { name: tildePath(wider.path, homeDir) }));
+  const item = {
+    key: `${context.knowledge.source}:${folder.path}`,
     name,
-    lines: folder.file ? [t('workspacePage.data.file')] : [],
+    iconLabel: t(folder.file ? 'workspacePage.data.file' : 'workspacePage.data.folder'),
+    lines,
     on: null,
-    icon: FOLDER_ICON,
-    links: [everywhereLink(context, GRANT_KINDS.FOLDER, folder.path, name)],
+    icon: folder.file ? FILE_ICON : FOLDER_ICON,
+    access: accessOf(context, folder, name),
+  };
+  if (context.knowledge.source !== 'workspace') {
+    return { ...item, ...everywhereRemoval(name, () => api.removeReadFolder(folder.path, { scope: 'global', root: null })) };
+  }
+  return {
+    ...item,
+    // A sign like the bin's: the row has its words and its switch already.
+    tools: [{ ...everywhereLink(context, GRANT_KINDS.FOLDER, folder.path, name), icon: HOST_ICON }],
     removeLabel: t('fileView.grant.remove'),
     async remove() {
       const answer = await api.removeReadFolder(folder.path, { scope: 'workspace', root: workspaceRoot });
@@ -48,49 +75,64 @@ function hereItem(context, folder, homeDir) {
   };
 }
 
-function everyItem(context, folder, homeDir) {
-  const name = tildePath(folder.path, homeDir);
+/** The workspace's own folder: always there, always both. */
+function ownFolder({ workspaceRoot }, homeDir) {
+  const name = tildePath(workspaceRoot, homeDir);
   return {
-    key: `all:${folder.path}`,
+    key: 'workspace',
     name,
-    lines: folder.file ? [t('workspacePage.data.file')] : [],
+    lines: [t('fileView.folders.fixed')],
     on: null,
-    icon: FOLDER_ICON,
-    ...everywhereRemoval(name, () => context.api.removeReadFolder(folder.path, { scope: 'global', root: null })),
+    icon: LOCK_ICON,
+    access: { on: true, text: t('fileView.folders.access.write'), label: t('fileView.folders.access.switch', { name }), disabled: true },
   };
+}
+
+/** The tools in words, a group each; in a workspace's list with the way to switch one off or on here. */
+function toolNotes(context, config) {
+  const tools = toolsOf(config, 'files');
+  const here = context.knowledge.source === 'workspace';
+  const items = FILE_TOOL_GROUPS
+    .map((group) => [group, tools.filter((tool) => fileGroupOf(tool) === group)])
+    .filter(([, members]) => members.length > 0)
+    .map(([group, members]) => {
+      const name = fileGroupName(group);
+      const item = toolSwitchItem(context, { key: group, name, description: members.map((tool) => tool.name).join(', '), members });
+      const action = item.on ? 'off' : 'on';
+      return {
+        key: group,
+        name,
+        text: item.description,
+        state: here ? item.lines[0] ?? '' : '',
+        link: here && !item.disabled
+          ? { label: t(`fileView.folders.tools.${action}`), ariaLabel: t(`fileView.folders.tools.${action}.label`, { name }), run: () => item.toggle(!item.on) }
+          : null,
+      };
+    });
+  return items.length ? { title: t('fileView.folders.tools'), items } : null;
 }
 
 export const foldersView = createListView({
   id: 'folders',
   kind: KNOWLEDGE_REF_KINDS.FOLDERS,
   prefix: 'folders',
-  settings: { panel: 'security' },
+  settings: { panel: 'sandbox' },
   follow: followPermissions,
 
   async load(context) {
     const { overview, config, here, homeDir } = await readReach(context);
     if (!overview) return null;
-    const write = context.knowledge.source === 'write';
-    const mine = (folders) => (folders ?? []).filter((folder) => typeof folder?.path === 'string' && Boolean(folder.write) === write);
-    const workspace = write
-      ? [{ key: 'workspace', name: tildePath(context.workspaceRoot, homeDir), lines: [t('fileView.folders.fixed')], on: null, icon: LOCK_ICON }]
-      : [];
-    const tools = toolsOf(config, 'files');
-    const switches = GROUPS[context.knowledge.source]
-      .map((group) => [group, tools.filter((tool) => fileGroupOf(tool) === group)])
-      .filter(([, members]) => members.length > 0)
-      .map(([group, members]) => toolSwitchItem(context, {
-        key: group, name: fileGroupName(group), description: members.map((tool) => tool.name).join(', '), members,
-      }));
+    const known = (folders) => (folders ?? []).filter((folder) => typeof folder?.path === 'string');
+    const mine = known(here?.readFolders);
+    const every = known(overview.global?.readFolders);
+    const inRoom = context.knowledge.source === 'workspace';
+    const item = (folder) => folderItem(context, folder, homeDir, inRoom ? [...mine, ...every] : every);
     return {
-      sections: [
-        { title: t('fileView.grant.thisRoom'), items: [...workspace, ...mine(here?.readFolders).map((folder) => hereItem(context, folder, homeDir))] },
-        { title: t('fileView.grant.everyRoom'), items: mine(overview.global?.readFolders).map((folder) => everyItem(context, folder, homeDir)) },
-        { title: t('fileView.folders.tools'), items: switches },
-      ],
-      actions: [{ label: t('fileView.folders.addEverywhere'), run: () => add(context, 'global') }],
+      sections: [{ items: inRoom ? [ownFolder(context, homeDir), ...mine.map(item)] : every.map(item) }],
+      moreAdds: [{ label: t('fileView.folders.addFile'), run: () => add(context, true) }],
+      notes: toolNotes(context, config),
     };
   },
 
-  create: { direct: true, run: (context) => add(context, 'workspace') },
+  create: { direct: true, run: (context) => add(context, false) },
 });
