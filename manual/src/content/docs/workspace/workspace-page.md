@@ -38,7 +38,7 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
    | --- | --- |
    | *Memory* | of this workspace, global |
    | *Rules*, *Skills*, *Instructions* | of this workspace, global |
-   | *Files* | *Read and write*, *Read only* |
+   | *Files* | *Access of this workspace*, *Global access* |
    | *Commands* | *Shell and Python*, *Programs*, *Network hosts*, *Environment variables* |
    | *Web* | *Search*, *Read pages* |
    | *MCP servers* | *All tools*, *Read only*, *Off* |
@@ -56,10 +56,12 @@ At each start the kit is closed and you see your files.
 
 [since 1.43] Under *Files* and *Commands* each list says what holds in this workspace and what in every workspace. Adding uses the same dialogs as elsewhere, and Snotra asks before anything gets more room.
 
-- **Folders.** *Read and write* starts with the folder of this workspace, which is fixed. *Add folder* allows a further one here, *Add a folder for every workspace* everywhere. Below the folders, switches set which file tools work in this workspace.
+- **Files.** *Access of this workspace* lists the folders and single files Snotra uses here, starting with the folder of the workspace itself, which always belongs to it. *Global access* lists those for every workspace. *Add folder* and *Add file* add to the list you are in, to read only at first.
+- **Read only or Read & write.** The switch beside a folder or file sets how far Snotra may go there. Before it may write, the system's dialog asks; back to *Read only* takes effect at once. In a protected place, such as a folder with skills, the switch is locked. If a folder further up is set to *Read & write*, that decides, and the entry says so.
+- **The file tools** are named below the list. *Switch off here* turns a group of them off in this workspace.
 - **Shell and Python.** The two switches set what may run in this workspace; *Python interpreter* lets you pick another one for it.
 - **Programs, network hosts, environment variables.** *Add …* at the end of the list is for this workspace. Click the name of a program or a variable to change it.
-- **Allow in every workspace** appears when you point at an entry of this workspace.
+- **Allow in every workspace** appears when you point at an entry of this workspace; for folders and files it is the globe beside the bin.
 - **Remove.** The bin takes an entry away. For folders, hosts and variables of this workspace you get *Undo*; what holds in every workspace is asked about first.
 
 ## Web, MCP servers, images and chats in the preview

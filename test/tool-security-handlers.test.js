@@ -16,7 +16,7 @@ const { createSessionGrants } = require('../src/application/permissions/session-
 const { REQUEST_CHANNELS: REQ, PUSH_CHANNELS: PUSH } = require('../src/shared/ipc-channels');
 const { createMockIpcMain } = require('./helpers/mock-ipc');
 const { createTestConfirmations } = require('./helpers/confirmations');
-const { CONFIRMATION_ACTIONS, programAllowanceSubject } = require('../src/application/permissions/user-confirmation');
+const { CONFIRMATION_ACTIONS, programAllowanceSubject, readFoldersSubject } = require('../src/application/permissions/user-confirmation');
 const { removeTempDir } = require('./helpers/temp-dir');
 const { resolvePlatform } = require('../src/main/platforms');
 const { createOutsideAccess } = require('../src/main/services/outside-access');
@@ -511,4 +511,48 @@ test('Undo brings back a folder that was just taken away, after the same questio
   assert.equal(dialogCalls.length, asked + 1);
   assert.equal(dialogCalls.at(-1).message, 'Keep this readable for this workspace?');
   assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, { [OPEN]: [{ path: '/Users/u/Projects/reference' }] });
+});
+
+// ── Read only, or read and write, for one already kept (#1691) ──────────────
+
+test('the access of a kept folder: writing is confirmed for that scope, reading again asks nothing', posixOnlyHandlers, async (t) => {
+  let answer = 1;
+  const folder = '/Users/u/Projects/reference';
+  const { call, toolPolicyStore, dialogCalls } = await setup(t, { pickedFolder: folder, dialogResponse: () => answer });
+  const sender = makeSender();
+  const set = (write, more = {}) => call(REQ.TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS, sender, { scope: 'workspace', root: OPEN, path: folder, write, ...more });
+  const kept = async () => (await toolPolicyStore.read()).workspaceReadFolders[OPEN];
+  assert.equal((await set(true)).ok, false, 'nothing is opened by naming it');
+  assert.equal(dialogCalls.length, 0);
+  answer = 0;
+  await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, sender, { scope: 'workspace', root: OPEN });
+  assert.equal((await set(true, { scope: 'global', root: null })).ok, false, 'kept for this workspace, not for every one');
+
+  answer = 1;
+  assert.equal((await set(true)).code, 'cancelled');
+  assert.deepEqual(await kept(), [{ path: folder }]);
+  answer = 0;
+  assert.equal((await set(true)).ok, true);
+  assert.equal(dialogCalls.at(-1).message, 'Keep this writable for this workspace?');
+  assert.deepEqual(await kept(), [{ path: folder, write: true }]);
+  const asked = dialogCalls.length;
+  assert.equal((await set(false)).ok, true);
+  assert.equal(dialogCalls.length, asked);
+  assert.deepEqual(await kept(), [{ path: folder }]);
+  assert.equal(sender.sent.at(-1).channel, PUSH.TOOL_PERMISSIONS_CHANGED);
+  assert.equal((await set('yes')).ok, false);
+});
+
+test('a protected folder can be read but not raised to writing, and the overview says so; a file is kept as one', posixOnlyHandlers, async (t) => {
+  const locked = '/Users/u/shared/.git/hooks';
+  const { call, toolPolicyStore, dialogCalls, confirmed } = await setup(t, { pickedFolder: '/Users/u/shared/plan.md' });
+  const sender = makeSender();
+  await toolPolicyStore.addReadFolders([{ path: locked }], { root: null, ...confirmed(CONFIRMATION_ACTIONS.READ_FOLDERS, readFoldersSubject([locked], null, 'read')) });
+  const overview = await call(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW, sender);
+  assert.deepEqual(overview.global.readFolders, [{ path: locked, writeLocked: true }]);
+  const raised = await call(REQ.TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS, sender, { scope: 'global', path: locked, write: true });
+  assert.equal(raised.error.key, 'permissions.writeFolders.error.notAllowed');
+  assert.equal(dialogCalls.length, 0);
+  await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, sender, { scope: 'workspace', root: OPEN, file: true });
+  assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders[OPEN], [{ path: '/Users/u/shared/plan.md', file: true }]);
 });

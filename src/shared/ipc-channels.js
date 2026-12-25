@@ -274,6 +274,7 @@ const REQUEST_CHANNELS = Object.freeze({
   TOOL_PERMISSIONS_ADD_READ_FOLDER: 'toolPermissions:addReadFolder',
   TOOL_PERMISSIONS_REMOVE_READ_FOLDER: 'toolPermissions:removeReadFolder',
   TOOL_PERMISSIONS_RESTORE_READ_FOLDERS: 'toolPermissions:restoreReadFolders',
+  TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS: 'toolPermissions:setReadFolderAccess',
   TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX: 'toolPermissions:setNewWorkspaceSandbox',
   TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX: 'toolPermissions:resetWorkspaceSandbox',
   TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE: 'toolPermissions:resetSandboxEverywhere',
