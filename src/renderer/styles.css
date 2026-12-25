@@ -23354,7 +23354,8 @@ code.ws-hit__name {
   margin-top: 28px;
 }
 
-.rule-section__title + .memory-view__list {
+.rule-section__title + .memory-view__list,
+.rule-section__about + .memory-view__list {
   margin-top: 4px;
 }
 

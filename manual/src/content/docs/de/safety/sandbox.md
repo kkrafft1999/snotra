@@ -265,7 +265,7 @@ Das Programm selbst sieht den Token trotzdem, und ebenso alles, was es startet. 
 
 ## Einen Host offen halten
 
-Einen Host, den jeder Lauf in einem Ordner braucht — deinen Git-Server, einen Paket-Mirror —, kannst du offen halten, damit keine Karte nach ihm fragt:
+Einen Host, den jeder Lauf in einem Ordner braucht — deinen Git-Server, einen Paket-Mirror —, kannst du offen halten, damit keine Karte nach ihm fragt. Er ist dann für jeden Befehl und jedes Python-Skript offen, egal was einem Programm erlaubt ist. Braucht nur ein Programm den Host, [gib besser diesem Programm eine Freigabe](#einem-programm-mehr-spielraum-geben); sie gilt, wenn ein Befehl das Programm für sich allein ausführt, ohne Pipes oder Verkettung.
 
 - **Für einen Arbeitsraum** [seit 1.22]: Wähle auf der Verbindungskarte *Für diesen Arbeitsraum*, siehe [Eine Verbindung erlauben](#wenn-die-sandbox-etwas-blockiert). [seit 1.42] Oder klick in der [Ausstattung](../../workspace/workspace-page/#etwas-zu-diesem-arbeitsraum-hinzufügen) unter *Befehle* neben *Hosts, die Befehle erreichen* auf *Host hinzufügen …*.
 - **Für alle Arbeitsräume** [seit 1.26]: Klick unter *Einstellungen › Alle Arbeitsräume › Sicherheit* bei *Überall offene Hosts* auf *Host hinzufügen*. Das bieten nur die Einstellungen an, nie eine Karte: Einen Host für jeden Ordner zu öffnen, ist eine Entscheidung für die Einstellungen, nicht für die Mitte eines Laufs.

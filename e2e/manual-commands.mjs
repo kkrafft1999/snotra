@@ -73,6 +73,9 @@ try {
   await call('setWorkspaceSetting', { root, key: 'pythonInterpreterPath', value: './.venv/bin/python' });
   await open('shell');
   await both('shell-here');
+  await click('.rule-section__add', -1);
+  await both('host-dialog-here');
+  await click('.host-dialog .btn-secondary');
   await click('.rule-section__add', 0);
   await shoot('variable-dialog');
   await click('.env-variable-dialog .btn-secondary');

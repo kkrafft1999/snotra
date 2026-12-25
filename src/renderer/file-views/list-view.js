@@ -62,7 +62,7 @@ function button(className, run, text) {
  * @param {string} spec.prefix  the catalogue keys' `fileView.<prefix>.…`
  * @param {object|((source: string) => object)} spec.settings  where *Settings* leads
  * @param {(context: any, reload: () => void) => (() => void)|void} [spec.follow]  hears of changes made elsewhere
- * @param {(context: any) => Promise<{ sections: Array<{ key?: string, title?: string, items: ListItem[], empty?: string,
+ * @param {(context: any) => Promise<{ sections: Array<{ key?: string, title?: string, about?: string, items: ListItem[], empty?: string,
  *   add?: { label: string, run: () => Promise<any> }|null }>, note?: string|null,
  *   canCreate?: boolean, addLabel?: string, emptyLabel?: string,
  *   actions?: Array<{ label: string, run: () => Promise<any> }>,
@@ -70,6 +70,7 @@ function button(className, run, text) {
  *   notes?: { title: string, items: Array<{ key: string, name: string, text: string, state?: string,
  *     link?: { label: string, ariaLabel: string, run: () => Promise<any> }|null }> }|null }>} spec.load
  *   `moreAdds` stand beside *Add …*; `notes` explain below the list
+ *   a section's `about` says under its title what holds for all of its items;
  *   a section with an `empty` sentence is shown without items too; one with an
  *   `add` has its own *Add …* as its last line
  * @param {{ direct?: boolean, placeholder?: string, descriptionLabel?: string, descriptionPlaceholder?: string,
@@ -365,6 +366,7 @@ export function createListView(spec) {
         const sections = (data?.sections ?? []).filter((section) => section.items.length > 0 || section.empty);
         for (const [index, section] of sections.entries()) {
           if (section.title) parts.push(el('h3', 'rule-section__title', section.title));
+          if (section.about) parts.push(el('p', 'memory-view__about rule-section__about', section.about));
           const list = el('ul', 'memory-view__list');
           // The sidebar's sign led here: what it means is on top, not somewhere below.
           const items = [...section.items].sort((a, b) => Number(Boolean(b.alert)) - Number(Boolean(a.alert)));

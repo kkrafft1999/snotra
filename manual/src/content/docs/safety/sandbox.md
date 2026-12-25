@@ -265,7 +265,7 @@ The program itself still sees the token, and so does whatever it starts. That is
 
 ## Keep a host open
 
-A host every run in a folder needs — your Git server, a package mirror — can be kept open, so that no card asks about it:
+A host every run in a folder needs — your Git server, a package mirror — can be kept open, so that no card asks about it. It is then open to every command and every Python script, whatever a program was allowed. If only one program needs the host, [give that program an allowance](#give-one-program-more-room) instead; it holds when a command runs the program on its own, without pipes or chaining.
 
 - **For one workspace** [since 1.22]: choose *For this workspace* on the connection card, see [Allow a connection](#when-the-sandbox-blocks-something). [since 1.42] Or click *Add host…* next to *Hosts commands may reach* in *Commands* in the [workspace's kit](../../workspace/workspace-page/#add-something-to-this-workspace).
 - **For all workspaces** [since 1.26]: in *Settings › All workspaces › Security*, click *Add host* under *Hosts open everywhere*. Only the settings offer it, never a card: opening a host for every folder is a decision for the settings, not for the middle of a run.

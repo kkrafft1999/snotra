@@ -292,6 +292,8 @@ async function shellList(context, reach, global) {
     return {
       key,
       title: t(`fileView.commands.section.${key}`),
+      // The hosts hold for every run, whatever a program was allowed: said where they are listed.
+      about: key === 'hosts' ? t(global ? 'fileView.commands.section.hosts.about-user' : 'fileView.commands.section.hosts.about') : '',
       items,
       empty: open ? t(`fileView.commands.empty.${key}`) : '',
       add: open && add ? {

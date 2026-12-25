@@ -39,7 +39,7 @@ export function openHostDialog({ workspaceName, initial = '', save, onClose = ()
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-labelledby', `${id}-title`);
-  dialog.setAttribute('aria-describedby', `${id}-intro`);
+  dialog.setAttribute('aria-describedby', `${id}-intro ${id}-program-hint`);
 
   const header = el('header', 'modal-dialog__header');
   const title = el('h2', 'modal-dialog__title host-dialog__title', t('hostDialog.title'));
@@ -53,6 +53,9 @@ export function openHostDialog({ workspaceName, initial = '', save, onClose = ()
   const body = el('div', 'modal-dialog__body host-dialog__body');
   const intro = el('p', 'host-dialog__intro', workspaceName ? t('hostDialog.intro', { name: workspaceName }) : t('hostDialog.intro.global'));
   intro.id = `${id}-intro`;
+  // The narrower way, for a host that only one program needs.
+  const programHint = el('p', 'modal-hint host-dialog__program-hint', t('hostDialog.programHint'));
+  programHint.id = `${id}-program-hint`;
   const group = el('div', 'modal-field-group');
   const label = el('label', 'modal-field-label eyebrow-row', t('toolSecurity.hosts.field'));
   label.htmlFor = `${id}-host`;
@@ -73,7 +76,7 @@ export function openHostDialog({ workspaceName, initial = '', save, onClose = ()
   error.setAttribute('role', 'alert');
   input.setAttribute('aria-describedby', `${hint.id} ${error.id}`);
   group.append(label, input, hint, error);
-  body.append(intro, group);
+  body.append(intro, group, programHint);
 
   const footer = el('footer', 'modal-dialog__footer');
   const actions = el('div', 'modal-actions');

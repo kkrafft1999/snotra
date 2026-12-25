@@ -190,7 +190,10 @@ const press = async (s, name, label) => {
 test('the shell of this workspace: its switch, its variables, programs and hosts, each part with its own Add', async (t) => {
   const s = await mount(t, 'commands', 'shell', { prepare: commandTools });
   assert.equal(s.$('.memory-view__title').textContent, 'Shell in this workspace');
-  assert.deepEqual(titles(s), ['Environment variables', 'Programs with an allowance of their own', 'Network hosts']);
+  assert.deepEqual(titles(s), ['Environment variables', 'Programs with an allowance of their own', 'Network for all commands']);
+  assert.deepEqual(s.$$('.rule-section__about').map((node) => [node.previousElementSibling.textContent, node.textContent]), [
+    ['Network for all commands', 'Every command and every Python script in this workspace reaches these hosts without asking.'],
+  ], 'how far the hosts reach stands where they are listed');
   assert.deepEqual(s.names(), ['Run commands', 'ZONE', 'seeds.example.org'], 'nothing global in it');
   assert.match(s.row('Run commands').textContent, /zsh/);
   assert.match(s.row('ZONE').textContent, /7b/);
@@ -211,6 +214,7 @@ test('the global shell: the switch of the settings, and what is added holds ever
   const s = await mount(t, 'commands', 'shell-user', { prepare: (state) => commandTools(state, { shell: 'offHere' }) });
   assert.equal(s.$('.memory-view__title').textContent, 'Global shell');
   assert.deepEqual(s.names(), ['Run commands', 'ZONE', 'example.org']);
+  assert.equal(s.$('.rule-section__about').textContent, 'Every command and every Python script in every workspace reaches these hosts without asking.');
   const run = s.row('Run commands');
   assert.equal(run.querySelector('input').checked, true, 'on for every workspace, though off here');
   assert.match(run.textContent, /Off in this workspace/);
@@ -222,6 +226,9 @@ test('the global shell: the switch of the settings, and what is added holds ever
   s.$$('.memory-view__add').at(-1).click();
   await s.settle();
   assert.equal(document.querySelector('.host-dialog__intro').textContent, 'Commands and Python reach this host in every workspace without asking.');
+  const programHint = document.querySelector('.host-dialog__program-hint');
+  assert.match(programHint.textContent, /only one program/);
+  assert.ok(document.querySelector('.host-dialog').getAttribute('aria-describedby').split(' ').includes(programHint.id), 'read out with the dialog');
   document.querySelector('.host-dialog input').value = 'api.example.com';
   document.querySelector('.host-dialog .btn-primary').click();
   await s.settle();
