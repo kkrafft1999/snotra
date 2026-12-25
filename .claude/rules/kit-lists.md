@@ -1,0 +1,54 @@
+# Setting up a workspace: lines in the sidebar, the list in the preview
+
+Convention from 2026-12-25 (#1691), the user's usability principle for
+everything a workspace can be furnished with. A new kind of thing, or a change
+to one, follows it; a departure is a design decision the user takes (see
+[`decision-making.md`](./decision-making.md)).
+
+## The principle
+
+**The sidebar answers "what is there?", the preview is where it is managed.**
+
+1. **Few lines per kind.** The sidebar never lists the things themselves. A
+   kind unfolds into a handful of lines, divided the way the user thinks of it:
+   this workspace / global (rules, skills, instructions, memory), by access
+   (*Read and write* / *Read only*) or by type (programs, hosts, variables).
+   A line has its name, a count, and a mark where something is different here.
+2. **A line opens a list in the preview:** title, one sentence that says what
+   holds, *Settings*.
+3. **Every entry** has its name, one short sentence, and only the controls
+   that make sense for it: a switch, a click on the name to edit, a bin.
+   *Add …* is the last line of the list, and it creates or picks at once.
+4. **The workspace and every workspace are said in words**, as two sections or
+   two lines. A switch in a list means this workspace wherever a choice per
+   workspace exists. Where it holds everywhere, the list says so.
+5. **What can't be changed is shown, locked** — the workspace's own folder —
+   not left out.
+6. **The user sees where things lie:** full paths, in the header or the row.
+7. **Nothing is lost by a click.** Removing moves to the trash or offers
+   *Undo*; what reaches every workspace and can't be undone is asked about.
+   Whatever widens access is confirmed natively by main.
+8. **The user's words:** *room* / *global* in German and English alike in
+   meaning, no tool ids as titles. English and German carry the same content.
+9. **Every state speaks:** empty, off, off here, failed — each says why and
+   offers the way back. Keyboard: labelled switches, focus kept across a
+   redraw, `Escape` cancels a question or a form.
+
+## How to build one
+
+- The list is a preview view made with
+  `src/renderer/file-views/list-view.js` (`createListView`); don't build a
+  second list widget. Shared parts of *Tools & data* are in `reach-items.js`.
+- Register its reference in `KNOWLEDGE_LISTS`
+  (`src/shared/contracts/knowledge-ref.js`), give it a target in
+  `knowledge-handlers.js` and texts under `fileView.<kind>.*`.
+- The sidebar's lines are a section's `panelRows`; sections they stand for are
+  `panelHidden` (`workspace-page-view.js`).
+- DOM test for the view, manual page in both languages, and a look at it in
+  the app (light, dark, narrow).
+
+## Where it stands
+
+Built: memory, rules, skills, instructions, files, commands. Still rows in the
+sidebar: web, MCP servers, images, earlier chats — bring one of these over when
+it is worked on. The complete view (the *Kit* dialog) still lists every item.
