@@ -87,13 +87,13 @@ There is no switch for a single entry: what stands in the list holds, and what y
 | *Noted on … — still true?* — more than 180 days old | *Remove* or *Edit*. An entry without a date never gets this hint. |
 | *Close to the limit* — 80 % of a level's 8,000 characters used | Ask Snotra in the chat to *review my memory*. |
 
-The hints know every language Snotra speaks, whatever language the interface is in. When an entry has more than one hint, the first shows and *+1 more* unfolds the rest. *Dismiss* hides a hint for that entry for good; it comes back only when the entry's words change. What a hint changes appears under *Last changes*, with *Undo*.
+The hints know every language Snotra speaks, whatever language the interface is in. When an entry has more than one hint, the first shows and *+1 more* unfolds the rest. *Dismiss* hides a hint for that entry for good; it comes back only when the entry's words change. After *Remove*, *Move to rules…*, *Create a skill…* or *Merge…*, *Undo* stands under the list and takes the step back.
 
 ### Undo a change
 
-[since 1.43] At the end of *Memory*, *Rules* and *Skills* stand the *Last changes* Snotra made to the files of that list — `AGENTS.md` under *Rules*. Each shows when it was made, how — *Remembered*, *File tool*, *Command*, or *You, from a hint* — and what stood there before.
+[since 1.43] When you delete an entry or follow a hint, *Undo* stands under the list until your next change there or until you leave it. It puts back what the file held before. When the file has changed again since, nothing is undone and Snotra says so: open the file and change it by hand.
 
-*Undo* puts back what the file held before that change. When the file has changed again since, or the earlier version was too large to keep, nothing is undone and Snotra says so: open the file and change it by hand. What you edit yourself in an editor is not listed.
+What Snotra changes itself is not listed here. You see it in the chat: *Changed:* under an answer shows what its file tools wrote, [line by line](../../chatting/review-changes/). To take a change back, tell Snotra in the same chat.
 
 ## What happens
 

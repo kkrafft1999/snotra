@@ -1,6 +1,6 @@
 /**
  * Knowledge-journal port (#1278): the agent's last changes to knowledge files,
- * with the version before each, so that *Settings › Knowledge* can undo one.
+ * with the version before each, so that what a hint's action did can be undone.
  * The previous versions live in the app's own storage, never in the folder.
  */
 
@@ -23,7 +23,7 @@
  * @property {(captured: Map<string, string|null>, change: { source: string, workspaceRoot: string|null }) => Promise<void>} commit
  *   records every captured file that the write changed
  * @property {() => Promise<KnowledgeJournalEntry[]>} list  newest first
- * @property {(id: string) => Promise<{ ok: boolean, reason?: string }>} undo
+ * @property {(...ids: string[]) => Promise<{ ok: boolean, reason?: string }>} undo  all of them, or none
  */
 
 module.exports = {};

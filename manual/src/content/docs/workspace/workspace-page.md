@@ -12,7 +12,7 @@ sidebar:
 - ***Global*** holds what is there for every workspace. You see it, add to it, change it and remove it; there is no on and off. What stands in a list holds in every workspace that uses it, and what you add is on in every one at once.
 - ***This workspace*** holds the switches for the open folder, and what belongs to it alone.
 
-![The kit in the sidebar and the list it opened in the preview. On top of the kit the switch This workspace | Global, set to This workspace, and the field What do you need here?; below it the kinds, from Memory, Rules and Skills under Knowledge to Files, Commands, which is off, Web, MCP servers, Images and Earlier chats under Tools & data, and Autonomy & safety at the end. Memory is chosen. Its list beside it has the switches Use the global memory and Snotra may remember things on its own, both on; under Memory of this workspace one entry with its date and a bin, and Add an entry; and under Last changes that entry with Undo.](screenshots/kit-switch.webp)
+![The kit in the sidebar and the list it opened in the preview. On top of the kit the switch This workspace | Global, set to This workspace, and the field What do you need here?; below it the kinds, from Memory, Rules and Skills under Knowledge to Files, Commands, which is off, Web, MCP servers, Images and Earlier chats under Tools & data, and Autonomy & safety at the end. Memory is chosen. Its list beside it has the switches Use the global memory and Snotra may remember things on its own, both on; and under Memory of this workspace one entry with its date and a bin, and Add an entry.](screenshots/kit-switch.webp)
 
 The [settings](../../customising/settings/) are only about the app itself.
 
@@ -55,7 +55,6 @@ Every list has the same order:
 
 1. ***Switches for this workspace.***
 2. **What belongs to this workspace alone,** without a switch: what stands there holds. When you no longer want it, take it out with the bin at its end.
-3. ***Last changes*** — in *Memory*, *Rules* and *Skills*: what Snotra changed there, with *Undo*.
 
 What is global stands in the list as one line that says how much there is; under *Commands*, the variables, the programs and the hosts have one each. *View* opens the global list. A lock instead of a switch means that it always holds.
 

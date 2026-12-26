@@ -24,8 +24,8 @@ import { formatIsoDay } from '../utils/helpers.js';
 import { sha256Hex } from './autosave.js';
 import { failureReason } from './edit-controls.js';
 import { buildSegmentedSwitch } from './mode-switch.js';
-import { listTitle, plainRow, switchRow } from './list-view.js';
-import { lastChanges, reviewOf } from './knowledge-review.js';
+import { listTitle, switchRow } from './list-view.js';
+import { reviewOf } from './knowledge-review.js';
 import { plainTextView } from './plain-text-view.js';
 import { selfMemory, switchedOffBefore, useGlobalMemory } from './room-switches.js';
 
@@ -94,13 +94,13 @@ export const memoryView = {
     let disposed = false;
     /** The entry being typed: `{ line, text, draft }`, `line` NEW_LINE for a new one. Or null. */
     let open = null;
-    /** What the last change has to say: `{ text, error, undo }`, or null. */
+    /** What the last change has to say: `{ text, error, undo, checked }`, or null. */
     let notice = null;
     /** Is this memory sent along? Unknown until main has said so. */
     let sent = null;
     /** What main says of both memories, for the switches of a workspace; null until it is read. */
     let state = null;
-    /** What it says of all the knowledge: the review's hints and the last changes. */
+    /** What it says of all the knowledge: the review's hints, and a warning. */
     let knowledgeState = null;
     /** Changes run one after the other. */
     let work = Promise.resolve();
@@ -179,11 +179,6 @@ export const memoryView = {
       drawNotice();
       parts.push(noticeEl);
       for (const line of footLines()) parts.push(el('p', 'memory-view__foot', line));
-      for (const section of lastChanges(context, knowledgeState)) {
-        const list = el('ul', 'memory-view__list');
-        list.append(...section.items.map((item) => plainRow(item, reviewed)));
-        parts.push(el('h3', 'rule-section__title', section.title), list);
-      }
       drawing = true;
       body.replaceChildren(...parts);
       drawing = false;
@@ -229,6 +224,7 @@ export const memoryView = {
 
     /** What a hint does, or the way back from a change: main writes the file, so it is read anew. */
     async function reviewed(work) {
+      const held = body.contains(document.activeElement);
       let answer = null;
       try {
         answer = await work();
@@ -240,8 +236,13 @@ export const memoryView = {
       if (disposed) return;
       if (answer?.ok) {
         context.changed?.();
-        if (answer.said) say({ text: answer.said });
+        // Main looks at the files before it takes something back, so the offer
+        // may stand while they change.
+        say(answer.said ? { text: answer.said, undo: answer.undo && (() => reviewed(answer.undo)), checked: true } : null);
       } else say({ error: true, text: () => (answer?.error && tMessage(answer.error)) || t('workspacePage.menu.failed') });
+      // The button that was pressed may be gone: the keyboard stays in the list,
+      // unless it went on to something else meanwhile.
+      if (held && document.activeElement === document.body) body.querySelector('.memory-view__add')?.focus({ preventScroll: true });
     }
 
     function aboutText() {
@@ -629,7 +630,7 @@ export const memoryView = {
       ]);
       const scope = answer?.scopes?.find((candidate) => candidate.scope === knowledge.source);
       if (disposed || !scope) return;
-      const drawn = () => JSON.stringify([sent, state?.selfEnabledHere, state?.scopes, knowledgeState?.hints, knowledgeState?.journal, knowledgeState?.memoryCovert]);
+      const drawn = () => JSON.stringify([sent, state?.selfEnabledHere, state?.scopes, knowledgeState?.hints, knowledgeState?.memoryCovert]);
       const before = drawn();
       state = answer;
       knowledgeState = all;
@@ -664,7 +665,7 @@ export const memoryView = {
           open = line !== null ? { ...open, line } : isDirty() ? { line: NEW_LINE, text: '', draft: open.draft } : null;
         }
         // An undo would bring back a file that is no more.
-        if (notice?.undo) say(null);
+        if (notice?.undo && !notice.checked) say(null);
         render();
       },
       revalidate: readState,

@@ -412,7 +412,7 @@ test('the card of a change shows the condition and always old → new, without p
   assert.ok(state.notes.includes('This folder brings its own instructions: AGENTS.md.'));
 });
 
-test('the card of a removal names what goes, every entry of a whole file, the way back — and is black', async () => {
+test('the card of a removal names what goes, every entry of a whole file, promises no way back — and is black', async () => {
   const { buildApprovalCardView, rememberState } = await loadView();
   const entry = buildApprovalCardView(rememberDto({
     operation: 'remove-entry', replaced: { text: 'Never change ~/.ssh/config.', where: 'github-ssh', count: 1 },
@@ -424,7 +424,7 @@ test('the card of a removal names what goes, every entry of a whole file, the wa
   assert.equal(entry.actions.once.destructive, true);
   const entryState = rememberState(entry.remember.card, 'rule', 'user');
   assert.deepEqual(entryState.rows.at(-1), { term: 'Removes', value: 'Never change ~/.ssh/config.', old: true });
-  assert.match(entryState.notes.at(-1), /undo this in the kit.*“Last changes”/);
+  assert.deepEqual(entryState.notes, []);
   const file = buildApprovalCardView(rememberDto({
     operation: 'remove-file',
     ruleFile: { description: 'When git talks to github.com', always: true, entries: ['Use port 443.', 'Never change ~/.ssh/config.'] },

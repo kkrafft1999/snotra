@@ -12,7 +12,7 @@ sidebar:
 - ***Global*** hält, was für jeden Arbeitsraum da ist. Du siehst es, ergänzt es, änderst es und entfernst es; ein An und Aus gibt es dort nicht. Was in einer Liste steht, gilt in jedem Raum, der es mitnutzt, und was du hinzufügst, ist sofort in allen an.
 - ***Dieser Raum*** hält die Schalter für den offenen Ordner und das, was nur ihm gehört.
 
-![Die Ausstattung in der Seitenleiste und die Liste, die sie in der Vorschau geöffnet hat. Oben in der Ausstattung der Schalter Dieser Raum | Global, der auf Dieser Raum steht, und das Feld Was brauchst du hier?; darunter die Fächer, von Gedächtnis, Regeln und Skills unter Wissen über Dateien, Befehle, das aus ist, Web, MCP-Server, Bilder und Frühere Chats unter Werkzeuge & Daten bis zu Autonomie & Sicherheit am Ende. Gewählt ist Gedächtnis. Seine Liste daneben hat die Schalter Globales Gedächtnis mitnutzen und Snotra darf sich von selbst etwas merken, beide an; unter Gedächtnis dieses Raums einen Eintrag mit Datum und Papierkorb und Eintrag hinzufügen; und unter Letzte Änderungen diesen Eintrag mit Rückgängig.](screenshots/kit-switch.webp)
+![Die Ausstattung in der Seitenleiste und die Liste, die sie in der Vorschau geöffnet hat. Oben in der Ausstattung der Schalter Dieser Raum | Global, der auf Dieser Raum steht, und das Feld Was brauchst du hier?; darunter die Fächer, von Gedächtnis, Regeln und Skills unter Wissen über Dateien, Befehle, das aus ist, Web, MCP-Server, Bilder und Frühere Chats unter Werkzeuge & Daten bis zu Autonomie & Sicherheit am Ende. Gewählt ist Gedächtnis. Seine Liste daneben hat die Schalter Globales Gedächtnis mitnutzen und Snotra darf sich von selbst etwas merken, beide an; und unter Gedächtnis dieses Raums einen Eintrag mit Datum und Papierkorb und Eintrag hinzufügen.](screenshots/kit-switch.webp)
 
 In den [Einstellungen](../../customising/settings/) geht es nur noch um die App selbst.
 
@@ -55,7 +55,6 @@ Jede Liste hat dieselbe Reihenfolge:
 
 1. ***Schalter für diesen Raum.***
 2. **Was nur diesem Raum gehört,** ohne Schalter: Was dort steht, gilt. Willst du es nicht mehr, nimmst du es mit dem Papierkorb am Ende der Zeile heraus.
-3. ***Letzte Änderungen*** — bei *Gedächtnis*, *Regeln* und *Skills*: was Snotra dort geändert hat, mit *Rückgängig*.
 
 Was global ist, steht in der Liste als eine Zeile, die sagt, wie viel es ist; bei *Befehle* haben Variablen, Programme und Hosts je eine eigene. *Ansehen* öffnet die globale Liste. Ein Schloss statt eines Schalters heißt, dass es immer gilt.
 

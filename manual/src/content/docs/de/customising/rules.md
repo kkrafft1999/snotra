@@ -45,7 +45,7 @@ Du musst die Datei nicht selbst schreiben: Bitte Snotra, sich eine Regel zu merk
    - *Entfernen bestätigen* nennt die Regeldatei und zeigt durchgestrichen, was wegfällt: die eine Regel oder bei einer ganzen Datei ihre Beschreibung und jede Regel darin.
 3. Wähl *Ändern* oder *Entfernen* — oder *Ablehnen*, dann wird nichts geschrieben.
 
-Die Karte kommt in jedem Modus, auch in *Auto*. Jede Änderung und jedes Entfernen steht unter *Letzte Änderungen* am Ende von *Ausstattung › Regeln*, bei deinen eigenen von *Ausstattung › Global › Regeln*, wo *Rückgängig* die Datei zurückholt — auch eine entfernte.
+Die Karte kommt in jedem Modus, auch in *Auto*. Was du hier entfernst, ist sofort weg und landet nicht im Papierkorb. Lies die Karte also, bevor du bestätigst.
 
 [seit 1.36.1] Snotra kann eine Regeldatei unter `~/.snotra/rules/` auch direkt mit seinen Datei-Tools bearbeiten — etwa für eine größere Überarbeitung. Auch dann zeigt jedes Schreiben eine Karte, in jedem Modus, mit der Datei und dem, was sie danach enthält. Befehle können dort gar nicht schreiben.
 
@@ -73,7 +73,7 @@ Was du im Chat sagst, geht jeder Regel vor. Zwischen zwei Regeln gewinnt die mit
 
 Eine Zeile unter dem Satz sagt, was Snotra mit einer Datei macht, die es nicht nehmen kann, wie sie ist: *Gekürzt*, wenn sie über 20.000 Zeichen hat; *Über dem Immer-Budget — wird geholt, wenn sie greift* und *Dem Wissensbudget gewichen*, wenn nicht für alles Platz war; *Verdeckt von ~/.snotra/rules* für eine Datei in `~/.agents/rules/`, die in `~/.snotra/rules/` eine gleichnamige hat. Dateien, die nicht gelesen werden, stehen unter der Liste: in Unterordnern, über der Grenze von 50 oder mit einem Namen, der kein Regelname ist. Eine Regeldatei des Ordners, die aussieht, als verberge sie dir etwas, trägt den Hinweis *Prüf diese Datei: Sie könnte Anweisungen vor dir verbergen*.
 
-Am Ende steht unter *Letzte Änderungen*, was Snotra an diesen Dateien geändert hat, mit *Rückgängig*. Alles hier wirkt ab der nächsten Nachricht.
+Alles hier wirkt ab der nächsten Nachricht.
 
 ## Grenzen
 

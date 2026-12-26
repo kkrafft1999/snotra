@@ -1082,7 +1082,6 @@ function ruleChangeState(card, operation) {
     const brings = folderBringsNote(card.folderInstructions);
     if (brings) notes.push(brings);
   }
-  if (operation !== 'adjust') notes.push(t('approval.remember.undoNote'));
   return {
     kind: card.kind,
     scope,

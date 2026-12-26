@@ -42,8 +42,6 @@ Ein globaler Skill ist in jedem Arbeitsraum da, der die globalen Skills mitnutzt
 - **Einen schreiben.** *Skill hinzufügen* fragt nach einem Namen und danach, wann Snotra ihn benutzen soll, und öffnet dann die neue Datei. Er ist sofort in Benutzung. Oder [lass Snotra ihn schreiben](../write-a-skill/).
 - **Herausnehmen.** Der Papierkorb fragt: *Nicht mehr benutzen* lässt den Skill, wo er ist, unter *Nicht benutzt*; *In den Papierkorb* legt seinen Ordner in den Papierkorb deines Systems. Einer, der mit Snotra kommt, hat stattdessen ein Kreuz, das ihn nicht mehr benutzt.
 
-Am Ende der Liste steht unter *Letzte Änderungen*, was Snotra an diesen Skills geändert hat, mit *Rückgängig*.
-
 ## Einen Skill des Ordners global machen
 
 [seit 1.22] Einen Skill, den du in einem Projekt geschrieben hast und nun in jedem Ordner haben willst, musst du nicht von Hand verschieben.

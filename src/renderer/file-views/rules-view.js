@@ -7,7 +7,7 @@
 import contracts from '../generated/contracts.js';
 import { t, tPlural } from '../i18n.js';
 import { NOTE_ICON, inUse, notUsed } from './knowledge-items.js';
-import { lastChanges, reviewOf, ruleHints } from './knowledge-review.js';
+import { reviewOf, ruleHints } from './knowledge-review.js';
 import { createListView } from './list-view.js';
 import { switchedOffBefore, useGlobalRules } from './room-switches.js';
 
@@ -162,7 +162,6 @@ export const rulesView = createListView({
           head: ofLevel.length ? ({ act }) => review.hints.line(ofLevel, { act }) : null,
         },
         ...notUsed(itemsOf(false)),
-        ...lastChanges(context, state),
       ],
       note: unread(level),
       // One file per place: a new one only where there is none.

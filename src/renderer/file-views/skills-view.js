@@ -11,7 +11,6 @@
 import contracts from '../generated/contracts.js';
 import { t, tMessage } from '../i18n.js';
 import { inUse, notUsed } from './knowledge-items.js';
-import { lastChanges } from './knowledge-review.js';
 import { createListView } from './list-view.js';
 import { GLOBE_ICON } from './reach-items.js';
 import { useGlobalSkills } from './room-switches.js';
@@ -22,19 +21,14 @@ const FOLDER = 'workspace-agents';
 const SYSTEM = 'system';
 
 async function read(api) {
-  const [catalog, config, state] = await Promise.all([
+  const [catalog, config] = await Promise.all([
     api.getSkillCatalog(),
     api.getChatConfiguration?.({ invokedSkills: [], scope: 'workspace' }),
-    // Only for the last changes: the list stands without them.
-    Promise.resolve(api.getKnowledgeState?.()).catch((err) => {
-      console.warn('The last changes to the skills could not be read:', err?.message ?? err);
-      return null;
-    }),
   ]);
   const scopes = new Map((config?.skills ?? []).map((skill) => [skill.name, skill.scope]));
   // Whether this workspace uses the global ones (#1696).
   const usesGlobal = config?.workspaceSettings?.knowledge?.[WORKSPACE_SETTING_KEYS.GLOBAL_SKILLS]?.effective !== false;
-  return { skills: catalog?.skills ?? [], scopes, usesGlobal, state };
+  return { skills: catalog?.skills ?? [], scopes, usesGlobal };
 }
 
 /** The switch: the whole selection is sent, with this one name changed. */
@@ -132,7 +126,7 @@ export const skillsView = createListView({
 
   async load(context) {
     const { api, knowledge } = context;
-    const { skills, scopes, usesGlobal, state } = await read(api);
+    const { skills, scopes, usesGlobal } = await read(api);
     const room = knowledge.source === 'workspace';
     const level = skills.filter((skill) => (skill.source === FOLDER) === room);
     // The user's own first, what comes with the app last.
@@ -147,7 +141,6 @@ export const skillsView = createListView({
         { key: 'own', own: true, title: room ? t('fileView.skills.own') : '', items: itemsOf(true), empty: t('fileView.skills.empty') },
         ...notUsed(itemsOf(false), t(room ? 'fileView.skills.unused.workspace' : 'fileView.skills.unused.user')),
         { key: 'differing', title: t('fileView.skills.differing'), items: differing.map((skill) => differingItem(context, skill, scopes.get(skill.name))) },
-        ...lastChanges(context, state),
       ],
       // A folder is watched; one that is not, or sits on a network drive, is read again by hand.
       actions: [{

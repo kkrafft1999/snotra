@@ -74,25 +74,6 @@ export function switchRow(item, act) {
   return row;
 }
 
-/** An item with words and its links, for the same view. */
-export function plainRow(item, act) {
-  const row = el('li', 'rule-entry');
-  const sign = el('span', 'rule-entry__icon');
-  sign.innerHTML = item.icon ?? '';
-  sign.setAttribute('aria-hidden', 'true');
-  const words = el('div', 'rule-entry__words');
-  const head = el('div', 'rule-entry__head');
-  head.append(el('span', 'rule-entry__name rule-entry__name--plain rule-entry__name--words', item.name));
-  for (const [index, link] of (item.links ?? []).entries()) {
-    const node = button('memory-view__link rule-entry__link is-shown', () => act(link.run), link.label);
-    node.dataset.focusKey = `link:${item.key}:${index}`;
-    head.append(node);
-  }
-  words.append(head, ...[item.description, ...(item.lines ?? [])].map((line) => el('p', 'rule-entry__desc', line)));
-  row.append(sign, words);
-  return row;
-}
-
 /**
  * @typedef {Object} ListItem
  * @property {string} key
@@ -196,7 +177,9 @@ export function createListView(spec) {
         if (!notice) return;
         noticeEl.append(el('span', '', notice.text()));
         if (!notice.undo) return;
-        noticeEl.append(' ', button('memory-view__link', () => act(notice.undo), t('fileView.memory.undo')));
+        const undo = button('memory-view__link', () => act(notice.undo), t('fileView.memory.undo'));
+        undo.dataset.focusKey = 'undo';
+        noticeEl.append(' ', undo);
       }
 
       /** A change that has something to say: its line, with the way back where it offers one. */
@@ -535,6 +518,7 @@ export function createListView(spec) {
 
       /** One change: made, said if it failed, and the list read anew. */
       async function act(change) {
+        const held = body.contains(document.activeElement);
         let answer = null;
         try {
           answer = await change();
@@ -549,6 +533,9 @@ export function createListView(spec) {
           context.changed?.();
         }
         await load();
+        // What was pressed may be gone, a form with it: the keyboard stays in the
+        // list, unless it went on to something else meanwhile, such as a dialog.
+        if (held && !disposed && document.activeElement === document.body) body.querySelector('.memory-view__add')?.focus({ preventScroll: true });
       }
 
       context.setTools([]);

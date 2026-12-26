@@ -223,7 +223,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   newRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_NEW_RULE_FILE, {
     level: String(file?.level || ''), name: String(file?.name || ''), description: String(file?.description || ''), always: file?.always === true,
   }),
-  undoKnowledgeChange: (id) => ipcRenderer.invoke(REQ.KNOWLEDGE_UNDO, { id: String(id || '') }),
+  undoKnowledgeChange: (ids) => ipcRenderer.invoke(REQ.KNOWLEDGE_UNDO, { ids: Array.isArray(ids) ? ids.map(String) : [] }),
   dismissKnowledgeHint: (key) => ipcRenderer.invoke(REQ.KNOWLEDGE_DISMISS_HINT, { key: String(key || '') }),
   moveSystemPrompt: ({ back = false } = {}) => ipcRenderer.invoke(REQ.KNOWLEDGE_MOVE_SYSTEM_PROMPT, { back: back === true }),
   knowledgeHintAction: (ref, action, choice) => ipcRenderer.invoke(REQ.KNOWLEDGE_HINT_ACTION, {

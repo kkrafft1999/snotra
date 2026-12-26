@@ -1374,7 +1374,7 @@ function createChatEngine({
   rules = null,
   // Snapshots of the folder's knowledge files around a command (#1319).
   knowledgeFiles = null,
-  // The agent's changes to knowledge files, for Undo in the settings (#1278).
+  // The agent's changes to knowledge files, kept with the text before (#1278).
   knowledgeJournal = null,
   toolPolicy = null,
   approvals = null,

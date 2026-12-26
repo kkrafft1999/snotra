@@ -249,7 +249,7 @@ function createApplication({
     confirmations,
     describeMcpContextCosts: core.securityPageData.describeMcpContextCosts,
   });
-  // Settings › Knowledge (#1278): rules files, AGENTS.md, the agent's last changes.
+  // Settings › Knowledge (#1278): rules files, AGENTS.md, the review's hints.
   registerKnowledgeHandlers({
     ipcMain, REQ, knowledge: core.knowledge, memory: core.memory, skills: core.skillsService, uiPrefsStore, getActiveWorkspaceRoot, shell, moveToTrash,
     fs, path, homeDir: core.os.homedir(),

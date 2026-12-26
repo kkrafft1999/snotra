@@ -17,7 +17,9 @@ it the kinds, one line each. A kind opens its one list in the preview.
    changes and removes. A kind with nothing to look after globally (*Web*,
    *Images*, *Earlier chats*) is not shown there.
 2. **Every list of a workspace has the same order:** *Switches for this
-   workspace* — what is its own — the last changes. No list differs.
+   workspace*, then what is its own. No list differs, and none ends with a log
+   of what Snotra changed: the user found no use for it (2026-12-26). What
+   someone takes out in a list has its *Undo* right there.
 3. **Few switches.** Knowledge is used as a whole or not: one switch for the
    global memory, one for the global rules, one for the global skills. Tools
    and MCP servers have one each. Never two switches for the same thing, and
@@ -65,7 +67,7 @@ speaks and reports back. Nothing a workspace has is set there.
 - The list is a preview view made with
   `src/renderer/file-views/list-view.js` (`createListView`); don't build a
   second list widget. The switches on top are in `room-switches.js`, what rules
-  and skills share in `knowledge-items.js`, hints and last changes in
+  and skills share in `knowledge-items.js`, the hints in
   `knowledge-review.js`, the parts of *Tools & data* in `reach-items.js`.
 - Register its reference in `KNOWLEDGE_LISTS` and `LIST_OF_KIND`
   (`src/shared/contracts/knowledge-ref.js`), give it a target in

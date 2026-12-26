@@ -87,13 +87,13 @@ Einen Schalter für einen einzelnen Eintrag gibt es nicht: Was in der Liste steh
 | *Notiert am … — stimmt das noch?* — älter als 180 Tage | *Entfernen* oder *Bearbeiten*. Ein Eintrag ohne Datum bekommt diesen Hinweis nie. |
 | *Fast voll* — 80 % der 8.000 Zeichen einer Ebene belegt | Bitte Snotra im Chat: *sieh mein Gedächtnis durch*. |
 
-Die Hinweise kennen jede Sprache, die Snotra spricht, egal in welcher Sprache die Oberfläche läuft. Hat ein Eintrag mehrere Hinweise, steht der erste da, und *+1 weitere* klappt die übrigen auf. *Ausblenden* blendet einen Hinweis für diesen Eintrag dauerhaft aus; er kommt erst wieder, wenn sich die Wörter des Eintrags ändern. Was ein Hinweis ändert, steht unter *Letzte Änderungen*, mit *Rückgängig*.
+Die Hinweise kennen jede Sprache, die Snotra spricht, egal in welcher Sprache die Oberfläche läuft. Hat ein Eintrag mehrere Hinweise, steht der erste da, und *+1 weitere* klappt die übrigen auf. *Ausblenden* blendet einen Hinweis für diesen Eintrag dauerhaft aus; er kommt erst wieder, wenn sich die Wörter des Eintrags ändern. Nach *Entfernen*, *In Regeln verschieben…*, *Skill erstellen…* oder *Zusammenführen…* steht unter der Liste *Rückgängig* und nimmt den Schritt zurück.
 
 ### Eine Änderung rückgängig machen
 
-[seit 1.43] Am Ende von *Gedächtnis*, *Regeln* und *Skills* steht unter *Letzte Änderungen*, was Snotra an den Dateien dieser Liste geändert hat — an der `AGENTS.md` unter *Regeln*. Jede Änderung zeigt, wann sie gemacht wurde, wie — *Gemerkt*, *Datei-Tool*, *Befehl* oder *Du, über einen Hinweis* — und was vorher dort stand.
+[seit 1.43] Löschst du einen Eintrag oder folgst einem Hinweis, steht unter der Liste *Rückgängig*, bis du dort das Nächste änderst oder sie verlässt. Es stellt wieder her, was die Datei vorher enthielt. Hat sie sich seitdem noch einmal geändert, wird nichts zurückgenommen, und Snotra sagt das: Öffne die Datei und ändere sie von Hand.
 
-*Rückgängig* stellt wieder her, was die Datei vor dieser Änderung enthielt. Hat sich die Datei seitdem noch einmal geändert oder war die frühere Fassung zu groß zum Aufbewahren, wird nichts zurückgenommen, und Snotra sagt das: Öffne die Datei und ändere sie von Hand. Was du selbst in einem Editor änderst, steht nicht in der Liste.
+Was Snotra selbst ändert, steht hier nicht. Du siehst es im Chat: *Geändert:* unter einer Antwort zeigt, was seine Datei-Tools geschrieben haben, [Zeile für Zeile](../../chatting/review-changes/). Soll eine Änderung zurück, sag es Snotra im selben Chat.
 
 ## Was dann passiert
 

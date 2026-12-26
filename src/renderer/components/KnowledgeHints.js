@@ -157,7 +157,11 @@ export function createKnowledgeHints({ api, edit }) {
     const result = await api.knowledgeHintAction(hint.ref, action, choice);
     if (!result?.ok) return { ok: false, error: result?.error ?? { key: 'settings.knowledge.hint.error.write', params: { reason: '' } } };
     const { topic, name, kept, removed } = result.done || {};
-    return { ok: true, said: () => t(`settings.knowledge.hint.done.${action}`, { topic, name, kept, removed }) };
+    return {
+      ok: true,
+      said: () => t(`settings.knowledge.hint.done.${action}`, { topic, name, kept, removed }),
+      undo: result.undo?.length ? () => api.undoKnowledgeChange(result.undo) : null,
+    };
   };
 
   /** @param {any} hint */

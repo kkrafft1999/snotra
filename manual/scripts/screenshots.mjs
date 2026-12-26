@@ -2892,33 +2892,24 @@ const MOTIFS = {
 
   /**
    * The kit in the sidebar with its switch *This workspace | Global* (#1696),
-   * and beside it the list *Memory* of the demo project: two switches, one
-   * entry of its own and the last change. The chat is left out.
+   * and beside it the list *Memory* of the demo project: two switches and
+   * one entry of its own. The chat is left out.
    */
   'kit-switch': {
     prefs: KIT_LAYOUT,
-    async prepare({ userDataDir, workspace, locale }) {
+    async prepare({ workspace, locale }) {
       const text = DEMO_MEMORY[locale].split('\n').filter((line) => !/2026-10-0/.test(line)).join('\n');
       await writeDemoMemory(workspace, text);
-      const file = path.join(workspace, '.agents', 'memory.md');
-      const added = text.split('\n').find((line) => line.startsWith('- ')).replace(/^.*? — /, '');
-      await writeFile(path.join(userDataDir, 'knowledge-journal.json'), JSON.stringify({
-        version: 1,
-        entries: [{
-          id: 'kit-switch', at: '2026-09-28T08:12:00.000Z', source: 'remember', kind: 'memory',
-          path: '.agents/memory.md', file, previous: `${text.split('\n')[0]}\n`, existed: true, left: 'x', added, removed: '',
-        }],
-      }), 'utf8');
     },
     async setUp({ page }) {
       await showKitList(page, 'memory');
       await poll(() => page.evaluate(() => document.querySelectorAll('#file-preview .memory-entry').length === 1
-        && Boolean(document.querySelector('#file-preview [data-focus-key^="action:"], #file-preview .rule-entry .memory-view__link'))),
-      { what: 'the entry and the last change' });
+        && Boolean(document.querySelector('#file-preview .rule-entry .memory-view__link'))),
+      { what: 'the entry and the switches' });
       return page.evaluate(() => {
         const sidebar = document.getElementById('sidebar').getBoundingClientRect();
         const preview = document.getElementById('file-preview').getBoundingClientRect();
-        const bottom = Math.max(...['#kit-panel .kit-kind', '#file-preview .rule-entry']
+        const bottom = Math.max(...['#kit-panel .kit-kind', '#file-preview .memory-view__add']
           .map((rows) => [...document.querySelectorAll(rows)].at(-1).getBoundingClientRect().bottom));
         return { x: sidebar.left, y: preview.top, width: preview.right - sidebar.left, height: bottom + 16 - preview.top };
       });

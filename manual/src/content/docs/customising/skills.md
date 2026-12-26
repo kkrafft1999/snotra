@@ -42,8 +42,6 @@ A global skill is there in every workspace that uses the global skills. To do wi
 - **Write one.** *Add skill* asks for a name and for when Snotra should use it, then opens the new file. It is in use right away. Or [let Snotra write it](../write-a-skill/).
 - **Take out.** The bin asks: *Stop using it* leaves the skill where it is, under *Not used*; *Move to the trash* puts its folder into your system's trash. One that comes with Snotra has a cross instead, which stops using it.
 
-At the end of the list stand the *Last changes* Snotra made to these skills, with *Undo*.
-
 ## Make a skill of the folder global
 
 [since 1.22] A skill you wrote in one project, and now want in every folder, does not have to be moved by hand.

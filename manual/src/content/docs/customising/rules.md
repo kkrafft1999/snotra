@@ -45,7 +45,7 @@ You don't have to write the file yourself: ask Snotra to remember a rule — *re
    - *Confirm removal* names the rules file and shows what goes, struck through: the one rule, or for a whole file its description and every rule in it.
 3. Choose *Change* or *Remove* — or *Deny*, and nothing is written.
 
-The card appears in every mode, *Auto* included. Every change and removal is listed under *Last changes* at the end of *Kit › Rules*, or of *Kit › Global › Rules* for your own, where *Undo* puts the file back — a removed file included.
+The card appears in every mode, *Auto* included. What you remove here is gone at once and does not go to the trash, so read the card before you confirm.
 
 [since 1.36.1] Snotra can also edit a rules file under `~/.snotra/rules/` directly with its file tools — for a larger rewrite, say. Each such write shows a card too, in every mode, with the file and what it will hold. Commands cannot write there at all.
 
@@ -73,7 +73,7 @@ What you say in the chat wins over every rule. Between two rules, the one with t
 
 A line under the sentence says what Snotra does with a file that it cannot take as it is: *Shortened* when it is over 20,000 characters; *Over the always budget — fetched when it applies* and *Gave way to the knowledge budget* when there was not room for all of it; *Shadowed by ~/.snotra/rules* for a file in `~/.agents/rules/` that has a namesake in `~/.snotra/rules/`. Files that are not read are named below the list: in subfolders, past the limit of 50, or with a name that is no rule name. A rules file of the folder that looks as if it hides something from you carries the note *Check this file: it may hide instructions from you*.
 
-At the end stand the *Last changes* Snotra made to these files, with *Undo*. Everything here takes effect with the next message.
+Everything here takes effect with the next message.
 
 ## Limits
 

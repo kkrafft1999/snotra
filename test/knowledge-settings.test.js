@@ -52,6 +52,23 @@ test('the journal keeps the version before, undoes only what the change left, an
   assert.deepEqual(await journal.undo(third.id), { ok: true });
   await assert.rejects(fs.stat(created), 'a file the change created is removed');
 
+  // What was done in one go is taken back in one go, or not at all.
+  const skill = path.join(root, '.agents', 'skills', 'release', 'SKILL.md');
+  await fs.mkdir(path.dirname(skill), { recursive: true });
+  await fs.writeFile(skill, 'steps\n');
+  await fs.writeFile(agents, 'after\n');
+  await journal.record({ file: skill, path: '.agents/skills/release/SKILL.md', kind: 'skills', source: 'settings', before: null, after: 'steps\n' });
+  await journal.record({ file: agents, path: 'AGENTS.md', kind: 'agents', source: 'settings', before: 'before\n', after: 'after\n' });
+  const both = (await journal.list()).slice(0, 2).map((item) => item.id);
+  await fs.writeFile(skill, 'edited\n');
+  assert.deepEqual(await journal.undo(...both), { ok: false, reason: 'changedSince' });
+  assert.equal(await fs.readFile(agents, 'utf8'), 'after\n', 'one file changed since: the other stays as well');
+  await fs.writeFile(skill, 'steps\n');
+  assert.deepEqual(await journal.undo(...both), { ok: true });
+  assert.equal(await fs.readFile(agents, 'utf8'), 'before\n');
+  await assert.rejects(fs.stat(path.dirname(skill)), 'an empty skill folder would keep the name taken');
+  assert.deepEqual(await journal.undo(...both), { ok: false, reason: 'gone' });
+
   for (let i = 0; i < 55; i += 1) await journal.record({ file: agents, path: 'AGENTS.md', kind: 'agents', source: 'remember', before: `${i}`, after: `${i + 1}` });
   assert.equal((await journal.list()).length, 50);
 });

@@ -178,7 +178,7 @@ const REQUEST_CHANNELS = Object.freeze({
   SETTINGS_GET_MEMORY: 'settings:getMemory',
   /** Einen einzelnen Gedaechtnis-Eintrag vergessen (Issue #166). */
   SETTINGS_FORGET_MEMORY: 'settings:forgetMemory',
-  /** Settings › Knowledge (#1278): rules files, AGENTS.md and the agent's last changes. */
+  /** Settings › Knowledge (#1278): rules files, AGENTS.md and what a hint did. */
   KNOWLEDGE_GET_STATE: 'knowledge:getState',
   /** Switch a level of rules files, or one file, on or off (#1278). */
   KNOWLEDGE_SET_RULE_SWITCH: 'knowledge:setRuleSwitch',

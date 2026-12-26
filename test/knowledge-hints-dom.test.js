@@ -1,7 +1,8 @@
 // What the lists of the memory, the rules and the skills say besides their
 // entries (#1696): the review's hints at the entry they are about (#1279), one
 // line each, "+N more" for the rest, every button asking main by the hint's
-// ref — and at the end the last changes, each with *Undo* (#1278).
+// ref, and *Undo* beside what the list says of it. What Snotra changed by itself
+// is not listed (#1696).
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,9 +11,6 @@ const { importRenderer, setupRendererDom } = require('./helpers/dom.js');
 const FILE = '# Memory\n- 2026-10-31 — Always answer in German.\n- 2026-02-01 — The deploy is failing right now.\n- 2026-10-01 — Tests run with npm test.\n';
 const at = (line, text) => ({ kind: 'memory', scope: 'workspace', line, date: '2026-02-01', text });
 const rule = (name) => ({ source: 'workspace', name, path: `.agents/rules/${name}.md`, description: 'When you commit', key: name, on: true, covert: [] });
-const change = (id, level, kind, more = {}) => ({
-  id, level, kind, at: '2026-12-20T10:00:00.000Z', source: 'remember', path: `.agents/${id}.md`, before: '', after: `- ${id}.`, undoable: true, ...more,
-});
 const STATE = {
   workspaceRoot: '/ws',
   rules: [
@@ -20,13 +18,6 @@ const STATE = {
     { level: 'user', enabled: true, files: [] },
   ],
   agents: { enabled: true, files: [], found: [] },
-  journal: [
-    change('beds', 'workspace', 'memory', { before: '- Bed 3 is sunny.', after: '- Bed 3 is in the shade.' }),
-    change('tone', 'workspace', 'rules', { source: 'file-tool' }),
-    change('readme', 'workspace', 'agents', { before: 'Old.', after: '', undoable: false }),
-    change('review', 'workspace', 'skills'),
-    change('mine', 'user', 'memory'),
-  ],
   hints: [
     { id: 'factLooksLikeRule', key: 'r', ref: 'r@1', dismissible: true, actions: ['moveToRules'], at: at(1, 'Always answer in German.') },
     { id: 'looksLikeEpisode', key: 'e', ref: 'e@2', dismissible: true, actions: ['remove'], at: at(2, 'The deploy is failing right now.') },
@@ -44,7 +35,7 @@ async function mount(t, kind, { source = 'workspace', locale = 'en', state = STA
   const { setLocale } = await importRenderer('i18n.js');
   setLocale(locale, { force: true });
   const { createFileViewHost } = await importRenderer('file-views', 'host.js');
-  const s = { calls: [], state: structuredClone(state), file: FILE, saved: 0 };
+  const s = { calls: [], state: structuredClone(state), file: FILE, saved: 0, undo: ['c2', 'c1'] };
   const api = {
     readFile: async () => ({ content: '' }),
     writeFile: async () => ({ ok: true }),
@@ -56,13 +47,15 @@ async function mount(t, kind, { source = 'workspace', locale = 'en', state = STA
     dismissKnowledgeHint: async (key) => { s.calls.push(['dismiss', key]); s.state.hints = s.state.hints.filter((hint) => hint.key !== key); return { ok: true }; },
     knowledgeHintAction: async (ref, action, choice) => {
       s.calls.push([action, ref, choice]);
+      s.before = s.state.hints;
       s.state.hints = s.state.hints.filter((hint) => hint.ref !== ref);
-      return { ok: true, done: { action, topic: choice?.topic, kept: choice?.keep, removed: 'commit' } };
+      return { ok: true, done: { action, topic: choice?.topic, kept: choice?.keep, removed: 'commit' }, undo: s.undo };
     },
-    undoKnowledgeChange: async (id) => {
-      s.calls.push(['undo', id]);
+    undoKnowledgeChange: async (ids) => {
+      s.calls.push(['undo', ids]);
       if (s.refuse) return { ok: false, error: { key: 'settings.knowledge.undo.error.changedSince' } };
-      s.state.journal = s.state.journal.filter((entry) => entry.id !== id);
+      s.state.hints = s.before;
+      s.file = FILE;
       return { ok: true };
     },
   };
@@ -83,11 +76,7 @@ async function mount(t, kind, { source = 'workspace', locale = 'en', state = STA
     await s.settle();
   };
   s.notice = () => s.$('.memory-view__notice').textContent;
-  /** What the last changes say, a row each. */
-  s.changes = () => {
-    const title = [...document.querySelectorAll('.rule-section__title')].find((node) => node.textContent === 'Last changes');
-    return title ? [...title.nextElementSibling.querySelectorAll('.rule-entry')] : [];
-  };
+  s.undoButton = () => button(s.$('.memory-view__notice'), 'Undo');
   await host.openKnowledge({ kind, source, name: '' });
   await s.settle();
   return s;
@@ -133,21 +122,23 @@ test('Dismiss sends the hint\'s key, Remove its ref; the list says what happened
   assert.equal(s.saved, 2);
 });
 
-test('after a hint\'s action, or an Undo, the keyboard is still in the list', async (t) => {
-  const presses = {
-    'memory, Dismiss': ['memory', () => item('Always'), 'Dismiss'],
-    'rules, Dismiss': ['rules', () => file('commit'), 'Dismiss'],
-    'memory, Undo': ['memory', (s) => s.changes()[0], 'Undo'],
-    'rules, Undo': ['rules', (s) => s.changes()[0], 'Undo'],
-  };
+test('after a hint\'s action, or its Undo, the keyboard is still in the list', async (t) => {
+  const inList = () => document.querySelector('.memory-view').contains(document.activeElement);
   const kept = {};
-  for (const [what, [kind, scope, label]] of Object.entries(presses)) {
+  for (const [kind, scope, label] of [
+    ['memory', () => item('Always'), 'Dismiss'], ['rules', () => file('commit'), 'Dismiss'],
+    ['memory', () => item('The deploy'), 'Remove'], ['rules', () => file('commits').querySelector('.knowledge-hint-entries'), 'Remove'],
+  ]) {
     const s = await mount(t, kind);
-    button(scope(s), label).focus();
-    await s.press(scope(s), label);
-    kept[what] = document.querySelector('.memory-view').contains(document.activeElement);
+    button(scope(), label).focus();
+    await s.press(scope(), label);
+    kept[`${kind}, ${label}`] = inList();
+    if (label === 'Dismiss') continue;
+    s.undoButton().focus();
+    await s.press(s.$('.memory-view__notice'), 'Undo');
+    kept[`${kind}, Undo`] = inList();
   }
-  assert.deepEqual(kept, Object.fromEntries(Object.keys(presses).map((what) => [what, true])));
+  assert.deepEqual(kept, Object.fromEntries(Object.keys(kept).map((what) => [what, true])));
 });
 
 test('Edit opens the entry where it stands', async (t) => {
@@ -216,42 +207,36 @@ test('German: the same lines, in German', async (t) => {
   assert.match(file('commits').textContent, /1 Eintrag mit Hinweis/);
 });
 
-test('without hints and changes a list draws neither, nor a heading for them', async (t) => {
+test('without hints a list draws none; what Snotra changed is no part of any list (#1696)', async (t) => {
   for (const kind of ['memory', 'rules', 'skills']) {
-    const s = await mount(t, kind, { state: { ...STATE, hints: [], journal: [] } });
+    const s = await mount(t, kind, { state: { ...STATE, hints: [], journal: [{ id: 'c1', level: 'workspace', kind, after: '- Bed 3 is in the shade.', undoable: true }] } });
     assert.equal(document.querySelectorAll('.knowledge-hint, .knowledge-disclosure').length, 0, kind);
-    assert.equal(s.changes().length, 0, kind);
-    assert.equal(s.$('.memory-view__page').textContent.includes('Last changes'), false, kind);
+    assert.doesNotMatch(s.$('.memory-view__page').textContent, /Bed 3|changes|Undo/, kind);
   }
 });
 
-test('each list ends with the last changes to its own files, of its own level (#1278)', async (t) => {
-  const names = (s) => s.changes().map((row) => row.querySelector('.rule-entry__name').textContent);
-  const wanted = [
-    ['memory', 'workspace', ['- Bed 3 is in the shade.']], ['memory', 'user', ['- mine.']],
-    ['rules', 'workspace', ['- tone.', 'Old.']], ['rules', 'user', []], ['skills', 'workspace', ['- review.']],
-  ];
-  for (const [kind, source, expected] of wanted) assert.deepEqual(names(await mount(t, kind, { source })), expected, `${kind} ${source}`);
-  const s = await mount(t, 'rules');
-  const [tone, readme] = s.changes();
-  assert.match(tone.textContent, /File tool · \.agents\/tone\.md/, 'by whom, and which file');
-  assert.match(readme.textContent, /Removed/);
-  assert.equal(button(readme, 'Undo') === undefined, true, 'main says that this one cannot be undone');
-  assert.equal([...document.querySelectorAll('.rule-section__title')].at(-1).textContent, 'Last changes');
-});
-
-test('Undo takes a change back and says so; one that is refused says why', async (t) => {
-  for (const [kind, id, path] of [['memory', 'beds', '.agents/beds.md'], ['rules', 'tone', '.agents/tone.md']]) {
+test('what a hint did is taken back beside the sentence that says so; refused, it says why', async (t) => {
+  for (const [kind, scope] of [['memory', () => item('The deploy')], ['rules', () => file('commits').querySelector('.knowledge-hint-entries')]]) {
     const s = await mount(t, kind);
-    if (kind === 'memory') assert.match(s.changes()[0].textContent, /Before: - Bed 3 is sunny\./);
+    await s.press(scope(), 'Remove');
+    assert.equal(s.notice(), 'Removed. Undo', kind);
+    await s.press(s.$('.memory-view__notice'), 'Undo');
+    assert.deepEqual(s.calls.at(-1), ['undo', ['c2', 'c1']], `${kind}: everything the action wrote, in one go`);
+    assert.equal(s.notice(), '', kind);
+    assert.ok(button(scope(), 'Remove'), `${kind}: the entry is back, with its hint`);
+
     s.refuse = true;
-    await s.press(s.changes()[0], 'Undo');
-    assert.equal(s.notice(), 'The file has changed since; undo it by hand.');
-    s.refuse = false;
-    const before = s.changes().length;
-    await s.press(s.changes()[0], 'Undo');
-    assert.deepEqual(s.calls.at(-1), ['undo', id]);
-    assert.equal(s.notice(), `The change to ${path} is undone.`);
-    assert.equal(s.changes().length, before - 1);
+    await s.press(scope(), 'Remove');
+    await s.press(s.$('.memory-view__notice'), 'Undo');
+    assert.equal(s.notice(), 'The file has changed since; undo it by hand.', kind);
   }
+});
+
+test('Dismiss, and an action main could not note, offer no Undo', async (t) => {
+  const s = await mount(t, 'memory');
+  await s.press(item('Always'), 'Dismiss');
+  assert.equal(s.undoButton() === undefined, true);
+  s.undo = [];
+  await s.press(item('The deploy'), 'Remove');
+  assert.equal(s.notice(), 'Removed.');
 });

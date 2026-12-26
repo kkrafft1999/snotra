@@ -299,4 +299,4 @@ function createKnowledgeHintActions({ fs, path, homeDir, rules, memory, knowledg
   };
 }
 
-module.exports = { createKnowledgeHintActions, HintActionError, actionsOf, mergedText, removeNthEntry };
+module.exports = { createKnowledgeHintActions, HintActionError, JOURNAL_SOURCE, actionsOf, mergedText, removeNthEntry };

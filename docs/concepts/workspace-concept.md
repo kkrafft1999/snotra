@@ -125,7 +125,7 @@ Every thing has exactly one home: **global**, or one **workspace**.
   stands in a list holds in every workspace that uses it, and what is new does
   so at once.
 - **Workspace** — *Kit › This workspace*. The switches of this workspace on
-  top, its own things below them without a switch, the last changes at the end.
+  top, its own things below them without a switch.
 - **Effective** — what this workspace switched on, plus its own. That is what
   the model is offered **and** what is checked when a call runs.
 

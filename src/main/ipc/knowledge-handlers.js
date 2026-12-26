@@ -4,9 +4,9 @@
  * Settings › Knowledge (#1278): what the page shows besides skills and
  * memory — the rules files of both levels with their state and switches, the
  * AGENTS.md files found, the folder's text marked when it showed a covert
- * signal (#1280), the agent's last changes to knowledge files with *Undo*,
- * and the hints of the review for memory and rules entries (#1279) — those
- * dismissed kept in the UI preferences, `dismissedKnowledgeHints`.
+ * signal (#1280), and the hints of the review for memory and rules entries
+ * (#1279), each with *Undo* for what it did — those dismissed kept in the UI
+ * preferences, `dismissedKnowledgeHints`.
  *
  * Nothing here takes a path from the renderer: a file to open is named by
  * its source and name, and resolved against what the listing found.
@@ -42,7 +42,7 @@ const { planRules, applyKnowledgeBudget, ON_DEMAND_REASONS } = require('../../ap
 const { reviewKnowledge } = require('../../application/chat/knowledge-review');
 const { resolveHistoryCharLimit } = require('../../application/chat/chat-history-trim');
 const { createKnowledgeFileAccess } = require('../services/knowledge-file-access');
-const { createKnowledgeHintActions, HintActionError } = require('../services/knowledge-hint-actions');
+const { createKnowledgeHintActions, HintActionError, JOURNAL_SOURCE } = require('../services/knowledge-hint-actions');
 
 /** What a hint's button asks main to do (#1279); *Distil…* (#1316) joins them later. */
 const HINT_ACTION_NAMES = new Set(['remove', 'moveToRules', 'createSkill', 'merge']);
@@ -216,22 +216,15 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
       hints,
       // The settings' old system prompt, as long as it has not moved (#1696): its first line.
       systemPrompt: firstLineOf(prefs.baseSystemPrompt || ''),
-      journal: journal ? (await journal.list()).flatMap((/** @type {any} */ entry) => changeOf(entry, workspaceRoot)) : [],
     };
   }
 
-  /**
-   * A change of the journal for the list it belongs to (#1696): the open
-   * folder's or the global one; those of other folders are not shown.
-   *
-   * @param {any} entry
-   * @param {string|null} workspaceRoot
-   */
-  function changeOf({ file, ...entry }, workspaceRoot) {
-    if (entry.path.startsWith('~/')) return [{ ...entry, level: RULE_LEVELS.USER }];
-    const inFolder = workspaceRoot ? path.relative(path.resolve(workspaceRoot), file || '') : '';
-    const here = inFolder && !inFolder.startsWith('..') && !path.isAbsolute(inFolder);
-    return here ? [{ ...entry, level: RULE_LEVELS.WORKSPACE }] : [];
+  /** The changes made from a hint that can be taken back, newest first. */
+  async function hintChanges() {
+    if (!journal) return [];
+    return (await journal.list())
+      .filter((/** @type {any} */ entry) => entry.source === JOURNAL_SOURCE && entry.undoable !== false)
+      .map((/** @type {any} */ entry) => entry.id);
   }
 
   /** The folders skills lie in: the open folder's, and the user's two. */
@@ -529,9 +522,9 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
   });
 
   ipcMain.handle(REQ.KNOWLEDGE_UNDO, async (_event, payload) => {
-    const id = typeof payload?.id === 'string' ? payload.id.slice(0, 64) : '';
-    if (!journal || !id) return createSettingsError(createMessage('settings.knowledge.error.invalid'));
-    const result = await journal.undo(id);
+    const ids = Array.isArray(payload?.ids) ? payload.ids.filter((/** @type {unknown} */ id) => typeof id === 'string') : [];
+    if (!journal || !ids.length) return createSettingsError(createMessage('settings.knowledge.error.invalid'));
+    const result = await journal.undo(...ids);
     if (!result.ok) return createSettingsError(createMessage(`settings.knowledge.undo.error.${result.reason || 'gone'}`));
     return { ok: true, state: await buildState() };
   });
@@ -571,8 +564,11 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     const hint = HINT_ACTION_NAMES.has(action) ? (await buildState()).hints.find((item) => item.ref === ref) : null;
     if (!hint || !hint.actions.includes(action)) return createSettingsError(createMessage('settings.knowledge.error.invalid'));
     try {
+      const known = new Set(await hintChanges());
       const done = await hintActions[/** @type {'remove'|'moveToRules'|'createSkill'|'merge'} */ (action)](hint, choice, workspaceRoot);
-      return { ok: true, done: { action, ...(done || {}) }, state: await buildState() };
+      // What this action wrote, for the *Undo* beside what the list says of it.
+      const undo = (await hintChanges()).filter((/** @type {string} */ id) => !known.has(id));
+      return { ok: true, done: { action, ...(done || {}) }, undo, state: await buildState() };
     } catch (error) {
       if (error instanceof HintActionError) return createSettingsError(createMessage(error.key, error.params));
       return createSettingsError(createMessage('settings.knowledge.hint.error.write', { reason: error?.message || '' }));

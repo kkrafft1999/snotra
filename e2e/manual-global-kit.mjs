@@ -1,6 +1,6 @@
 // Looks at the kit with its switch *This workspace | Global* (#1696) in the
 // real app: every list of both levels, the switches over what is global, taking
-// something out, what runs and what asks, the hints and the last changes, the
+// something out, what runs and what asks, the hints, the
 // dialogs the lists open, the two pages of the settings, dark and narrow. No
 // test — for eyes.
 //
@@ -27,11 +27,6 @@ const before = JSON.parse(await readFile(prefsFile, 'utf8').catch(() => '{}'));
 await writeFile(prefsFile, JSON.stringify({ ...before, baseSystemPrompt: 'Antworte knapp und auf Deutsch.' }));
 await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({ version: 1, servers: [
   { id: 'ticket-desk', label: 'Ticket Desk', transport: 'stdio', command: '/nonexistent/ticket-desk', args: ['--stdio'], enabled: true, sandbox: { enabled: false, hosts: [], folders: [] }, knownTools: ['list_tickets', 'close_ticket'] },
-] }));
-const change = (id, kind, file, text, was) => ({ id, at: '2026-12-26T09:30:00.000Z', source: 'remember', kind, path: file.startsWith(home) ? `~${file.slice(home.length)}` : file.slice(folders[0].length + 1), file, previous: was, existed: true, left: 'x', added: text, removed: '' });
-await writeFile(path.join(userDataDir, 'knowledge-journal.json'), JSON.stringify({ version: 1, entries: [
-  change('c1', 'memory', path.join(folders[0], '.agents/memory.md'), 'Die Beete liegen im Süden.', '# Memory\n'),
-  change('c2', 'rules', path.join(home, '.snotra/rules/schreibweisen.md'), 'Snotra schreibt man mit t.', ''),
 ] }));
 const put = async (file, text) => { await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, text); };
 await put(path.join(home, '.snotra/memory.md'), '# Memory\n\n- 2026-12-01 · Antworte mir auf Deutsch.\n- 2026-12-02 · Ich mag kurze Antworten.\n- 2025-01-02 — Wenn du eine Commit-Nachricht schreibst, schreib sie auf Englisch.\n');
