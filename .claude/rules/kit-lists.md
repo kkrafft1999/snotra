@@ -49,7 +49,9 @@ to one, follows it; a departure is a design decision the user takes (see
    (`about` of a section).
    Where every entry has a switch of its own, the line in the sidebar has no
    *Off here* for all of them on top — two ways to the same end (the user on
-   the rules, 2026-12-25). A choice stored before keeps its way back.
+   the rules, 2026-12-25). The memory of the workspace has none either: who does
+   not want it deletes its entries (the user, 2026-12-26). A choice stored
+   before keeps its way back.
 4. **The workspace and every workspace are said in words**, as two sections or
    two lines. A switch in a list means this workspace wherever a choice per
    workspace exists. Where it holds everywhere, the list says so.
@@ -88,10 +90,9 @@ to one, follows it; a departure is a design decision the user takes (see
 
 ## Where it stands
 
-Every kind of the sidebar follows it. Memory keeps a row with a menu for each
-of its two lines. The settings divide like the rest: what new chats of the
-workspace start with, its sandbox, phone access and its allowances and blocks in
-one list; the sandbox of new workspaces and the rules of every one in the
+Every kind of the sidebar follows it. The settings divide like the rest: what
+new chats of the workspace start with, its sandbox, phone access and its
+allowances and blocks in one list; the sandbox of new workspaces and the rules of every one in the
 other. A value picked from a few is a segmented control in its row
 (`segmentedChoice`), one picked from many a select. The complete view
 (the *Kit* dialog) still lists every item.

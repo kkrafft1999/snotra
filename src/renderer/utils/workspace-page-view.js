@@ -303,9 +303,10 @@ function switchChip(view, fallback) {
  *
  * @param {string} key  a WORKSPACE_KNOWLEDGE_KEYS value
  * @param {{ base: boolean, workspace: boolean|null }|null} view
- * @param {{ canLeaveOut?: boolean }} [options]  `false` where the things have
- *   switches of their own and *Off here* for all of them would only repeat
- *   those; a value stored earlier keeps its way back
+ * @param {{ canLeaveOut?: boolean }} [options]  `false` where *Off here* would
+ *   only be a second way to the same end: each rule has its own switch, and
+ *   what a memory should not say is deleted in its list (#1691). A value stored
+ *   earlier keeps its way back
  */
 export function switchMenuOf(key, view, { canLeaveOut = true } = {}) {
   if (!view) return null;
@@ -1379,7 +1380,9 @@ function memoryRows(memory) {
   return list(memory.scopes).filter((scope) => scope && scope.path).map((scope) => {
     const here = scope.scope === MEMORY_SCOPES.WORKSPACE;
     const entries = list(scope.entries).length;
-    // The folder's memory can be set for this workspace (#1582); yours is global.
+    // The folder's memory is not left out here: whoever does not want it
+    // deletes its entries (#1691). The menu is the way back from a choice made
+    // earlier, and the way in when the settings leave every folder's memory out.
     const view = here ? switchViewOf(scope) : null;
     const on = here ? onHere(scope) : scope.enabled !== false;
     return {
@@ -1392,7 +1395,7 @@ function memoryRows(memory) {
         scope: switchChip(view, here ? (entries > 0 ? 'here' : null) : 'everywhere'),
         status: on ? ON() : OFF(),
         place: PLACES.memory,
-        menu: here ? switchMenuOf(WORKSPACE_SETTING_KEYS.MEMORY, view) : null,
+        menu: here ? switchMenuOf(WORKSPACE_SETTING_KEYS.MEMORY, view, { canLeaveOut: false }) : null,
         ...(here && on && entries === 0 ? { differs: false } : {}),
       }),
       file: { kind: KNOWLEDGE_REF_KINDS.MEMORY, source: scope.scope, name: '' },

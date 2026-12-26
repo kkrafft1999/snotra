@@ -22,6 +22,10 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   await mkdir(path.join(root, 'beds'), { recursive: true });
   for (let i = 0; i < 40; i += 1) await writeFile(path.join(root, `note-${i}.md`), 'x\n', 'utf8');
   await writeFile(path.join(userDataDir, 'last-folder.json'), JSON.stringify({ path: root }), 'utf8');
+  // The memory was set for this workspace earlier: the one line with a menu, to take that back (#1691).
+  const prefsFile = path.join(userDataDir, 'ui-preferences.json');
+  const prefs = JSON.parse(await readFile(prefsFile, 'utf8'));
+  await writeFile(prefsFile, JSON.stringify({ ...prefs, workspaceScopes: { ...prefs.workspaceScopes, [root]: { settings: { memoryWorkspaceEnabled: true } } } }), 'utf8');
   const snotra = await launchApp({ userDataDir });
   t.after(async () => {
     await snotra.stop().catch(() => {});
@@ -62,7 +66,7 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   await poll(() => page.evaluate(() => document.querySelectorAll('.kit-kind').length === 11), { what: 'the kinds' });
 
   // A kind in place; its menu lies over the edge of the sidebar's scroll area, in the window.
-  // Skills and rules are two lines without a menu here (#1691); a memory has one.
+  // Two lines without a menu are the rule here (#1691); this memory has one, see above.
   await page.click('.kit-kind[data-kind="memory"] .kit-kind__open');
   await page.click('.ws-row[data-row="memory:workspace"] .ws-row__menu-btn');
   const menu = await box('.ws-menu--floating');

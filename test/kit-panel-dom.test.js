@@ -18,8 +18,8 @@ function data(patch) {
   const out = sources({ own: OWN, offEverywhere: ['web'], ...patch });
   out.config.skills = out.config.skills.map((skill) => ({ ...skill, scope: skill.state === 'on' ? 'everywhere' : 'off' }));
   out.config.tools = out.config.tools.map((tool) => (tool.name === 'read_chats' ? { ...tool, scope: 'off' } : tool));
-  // The folder's memory can be set for this workspace (#1582): its row has a menu.
-  out.memory.scopes = out.memory.scopes.map((entry) => (entry.scope === 'workspace' ? { ...entry, workspace: null } : entry));
+  // The folder's memory was set for this workspace earlier (#1582): its row has the menu that takes it back.
+  out.memory.scopes = out.memory.scopes.map((entry) => (entry.scope === 'workspace' ? { ...entry, workspace: true } : entry));
   return out;
 }
 
@@ -115,10 +115,10 @@ test('a symbol opens at its kind; a kind opens in place and closes again', async
 test('a choice here is the call of the dialog, and the words follow', async (t) => {
   let next = null;
   const s = await mount(t, { setSetting: (request, { setData }) => { if (next) setData(next); return { ok: true, root: request.root, settings: null }; } });
-  // Most kinds are lines that open a list in the preview (#1691); a memory keeps its row and menu.
+  // Most kinds are lines that open a list in the preview (#1691); a memory set here earlier has the way back in a menu.
   const choose = async (scope) => {
     s.$(`${scope} .ws-row[data-row="memory:workspace"] .ws-row__menu-btn`).click();
-    await s.click(s.$(`${scope} .ws-row[data-row="memory:workspace"] .ws-menu [data-choice="offHere"]`));
+    await s.click(s.$(`${scope} .ws-row[data-row="memory:workspace"] .ws-menu [data-choice="inherit"]`));
     return s.calls.filter(([name]) => name === 'setSetting').at(-1)[1];
   };
   await s.click(s.byId('btn-kit-toggle'));

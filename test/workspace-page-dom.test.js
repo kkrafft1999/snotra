@@ -829,15 +829,27 @@ test('a knowledge choice calls setWorkspaceSetting with the key and the value; t
   assert.equal(Boolean(menuButtonOf(s, 'rules:workspace')), false, 'nothing left to choose');
   assert.deepEqual(await pick('agents:workspace-agents', 'offHere'), { root: ROOT, key: 'projectInstructionsEnabled', value: false });
   assert.equal(s.document.activeElement === menuButtonOf(s, 'agents:workspace-agents'), true, 'the keyboard is back on the button');
-  assert.deepEqual(await pick('memory:workspace', 'offHere'), { root: ROOT, key: 'memoryWorkspaceEnabled', value: false });
+});
+
+test('the memory of this workspace is not left out as a whole; what was chosen earlier can be taken back (#1691)', async (t) => {
+  const page = (memory) => openSettingsPage(t, { data: settingSources({ knowledge: { memory } }) });
+  assert.equal(Boolean(menuButtonOf(await page({}), 'memory:workspace')), false, 'its entries can be deleted: no Off here on top');
+  assert.deepEqual(choicesOf(await page({ enabled: false, enabledHere: false, workspace: null }), 'memory:workspace'), ['here'], 'off in the settings');
+  const own = await page({ enabledHere: false, workspace: false });
+  assert.equal(text(own.row('memory:workspace').querySelector('.ws-scope')), 'Off here');
+  assert.deepEqual(choicesOf(own, 'memory:workspace'), ['inherit'], 'only the way back');
+  menuButtonOf(own, 'memory:workspace').click();
+  menuItemsOf(own, 'memory:workspace')[0].click();
+  await own.settle();
+  assert.deepEqual(lastSetting(own), { root: ROOT, key: 'memoryWorkspaceEnabled', value: null });
 });
 
 test('an error from main is said under the row (#1582)', async (t) => {
   const s = await openSettingsPage(t, { setSetting: () => ({ ok: false, error: { key: 'settings.error.workspaceScope.unknownRoot' } }) });
-  menuButtonOf(s, 'memory:workspace').click();
-  menuItemsOf(s, 'memory:workspace')[0].click();
+  menuButtonOf(s, 'agents:workspace-agents').click();
+  menuItemsOf(s, 'agents:workspace-agents')[0].click();
   await s.settle();
-  assert.notEqual(text(s.row('memory:workspace').querySelector('.ws-row__note')), '');
+  assert.notEqual(text(s.row('agents:workspace-agents').querySelector('.ws-row__note')), '');
 });
 
 test('the Python row shows the interpreter set here and offers another one through a dialog (#1582)', async (t) => {
@@ -993,8 +1005,8 @@ test('the German page: Standardmodell, Regeln dieses Raums, a different interpre
   assert.equal(text(s.row('rules:workspace').querySelector('.ws-row__name')), 'Regeln dieses Raums');
   menuButtonOf(s, 'python').click();
   assert.equal(menuItemsOf(s, 'python')[0].querySelector('.ws-menu__label').textContent, 'Hier einen anderen Interpreter nutzen …');
-  menuButtonOf(s, 'memory:workspace').click();
-  assert.equal(menuItemsOf(s, 'memory:workspace')[0].querySelector('.ws-menu__label').textContent, 'Hier aus');
+  menuButtonOf(s, 'agents:workspace-agents').click();
+  assert.equal(menuItemsOf(s, 'agents:workspace-agents')[0].querySelector('.ws-menu__label').textContent, 'Hier aus');
 });
 
 // ── Environment variables (#1560) ─────────────────────────────────────────

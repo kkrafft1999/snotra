@@ -395,7 +395,7 @@ set up.
 | ------- | ------------- | ----- |
 | Python interpreter | a path, `./` for one inside the folder | a project's `.venv` runs with its own packages |
 | Default model | used for a new chat in the workspace | a choice in the chat still wins |
-| Memory, rules, `AGENTS.md` | on or off for this workspace | the global switches become the base kit; rules are no longer left out as a whole, each file has its switch (2026-12-25, #1691) |
+| Memory, rules, `AGENTS.md` | on or off for this workspace | the global switches become the base kit; rules are no longer left out as a whole, each file has its switch (2026-12-25, #1691); nor is the folder's memory, its entries can be deleted (2026-12-26, #1691) |
 | Reading other workspaces' chats | a *Connection*, off unless the workspace has it | `search_chats` stays inside the open folder |
 
 **Migration:** existing workspaces take today's global value, so nothing

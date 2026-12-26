@@ -66,7 +66,7 @@ Während Snotra an einer Antwort arbeitet, lassen sich die Einträge nur lesen. 
 ![Einstellungen › Alle Arbeitsräume › Wissen › Fakten: der Schalter „Snotra darf sich von selbst etwas merken“, das Projektgedächtnis des Ordners gartenplaner in .agents/memory.md mit drei Einträgen — einer als „selbst gemerkt“ markiert —, jeder mit Papierkorb, und die Zahl der genutzten Zeichen.](screenshots/memory-settings.webp)
 
 - Der Papierkorb neben einem Eintrag löscht ihn.
-- *Mitschicken* schaltet eine Ebene ab, ohne sie zu löschen. Der Schalter der Projekt-Ebene gilt für jeden Ordner; [seit 1.41] ein Arbeitsraum kann in seiner [Ausstattung](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) einen eigenen Wert festlegen — ⋯ bei *Gedächtnis dieses Raums* unter *Fakten*, dann *Hier aus* oder *Nur hier an*. Solange dieser Arbeitsraum offen ist, sagt die Karte es unter dem Schalter, etwa *Hier aus in garden-planner*.
+- *Mitschicken* schaltet eine Ebene ab, ohne sie zu löschen. Der Schalter der Projekt-Ebene gilt für jeden Ordner; willst du nur auf das Gedächtnis eines Ordners verzichten, lösch seine Einträge. [seit 1.41] Ist der Schalter aus, kann ein einzelner Arbeitsraum sein Gedächtnis trotzdem nutzen: Wähl *Nur hier an* im ⋯-Menü von *Gedächtnis dieses Raums* in seiner [Ausstattung](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt).
 - ***Snotra darf sich von selbst etwas merken*** — Snotra behält auch von sich aus, was für später wichtig aussieht, immer mit Freigabe und sichtbar im Tool-Protokoll. Schalte es aus, und Snotra merkt sich nur, worum du bittest.
 
 Änderungen in diesem Bereich wirken sofort.

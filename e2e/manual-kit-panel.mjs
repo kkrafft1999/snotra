@@ -1,5 +1,5 @@
 // Looks at the kit above the file tree (#1690) in the real app: closed, open,
-// its tooltip, with a kind open, a menu, the field; dark, narrow, low, nothing of its
+// its tooltip, with a kind open, the field; dark, narrow, low, nothing of its
 // own and very much. No test — the pictures are for eyes.
 //
 //   node e2e/manual-kit-panel.mjs [out dir] [en|de]
@@ -77,11 +77,8 @@ try {
   await click('#kit-panel [data-row="skills:workspace"] .ws-row__file');
   await rest(600);
   await both('warning-followed', 1360);
-  // Skills are two lines without a menu (#1691); a memory has one.
   await click('.kit-kind[data-kind="memory"] .kit-kind__open');
-  await click('.kit-kind[data-kind="memory"] .ws-row__menu-btn');
-  await both('open-menu');
-  await page.keyboard.press('Escape');
+  await both('kind-memory');
   for (const kind of ['rules', 'agents', 'files', 'shell', 'web', 'mcp', 'image', 'chats', 'settings']) {
     await click(`.kit-kind[data-kind="${kind}"] .kit-kind__open`);
     await shoot(`kind-${kind}`, 360);
