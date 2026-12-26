@@ -42,7 +42,9 @@ test('read only: the third answer, the next request, a restart with a new tool, 
   const send = (text) => sendChat(snotra.page, text, { explain, t });
   const answered = (text) => poll(() => evaluate((wanted) => [...document.querySelectorAll('#chat-messages .chat-msg.assistant')].at(-1)?.textContent.includes(wanted), text),
     { what: `the answer "${text}"`, explain, timeoutMs: 30000 });
-  const stored = async () => Object.values(JSON.parse(await readFile(path.join(userDataDir, 'ui-preferences.json'), 'utf8')).workspaceScopes || {})[0] || null;
+  // By its folder: what holds without one has an entry of its own (#1696).
+  const stored = async () => Object.entries(JSON.parse(await readFile(path.join(userDataDir, 'ui-preferences.json'), 'utf8')).workspaceScopes || {})
+    .find(([root]) => path.basename(root) === path.basename(workspace))?.[1] ?? null;
 
   await waitForFolderChat(snotra.page, { explain });
   await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
@@ -105,5 +107,5 @@ test('read only: the third answer, the next request, a restart with a new tool, 
   await evaluate(() => document.querySelector('[data-focus-key="reach:mcp:desk:read"]').focus());
   await snotra.page.keyboard.press('ArrowRight');
   await poll(() => evaluate(() => document.activeElement?.dataset.focusKey === 'reach:mcp:desk:all' && document.activeElement.checked), { what: 'as everywhere, with the keyboard still there', explain });
-  await poll(async () => (await stored()) === null, { what: 'nothing of its own left', explain });
+  await poll(async () => (await stored()) === null, { what: 'nothing of its own left', explain: async () => JSON.stringify(await stored()) });
 });

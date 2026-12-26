@@ -1,7 +1,8 @@
 // Something is off in this workspace and the work needs it (#1684), in the
-// real app: a tool with the system's question refused and confirmed, an MCP
-// server whose tools arrive in the same run, a skill the user goes on without
-// — also after a restart — and *Undo*. Every "never" is in
+// real app: commands, which every workspace starts without (#1696), with the
+// system's question refused and confirmed, an MCP server whose tools arrive in
+// the same run, a skill the user goes on without — also after a restart — and
+// *Undo*. Every "never" is in
 // test/workspace-lift.test.js; here is that the parts meet, with the keyboard.
 
 import { test } from 'node:test';
@@ -28,7 +29,7 @@ test('off here: the card in the chat, by keyboard, with the system\'s question, 
   await writeFile(path.join(skillDir, 'SKILL.md'), '---\nname: docx\ndescription: TEXT-FROM-THE-FILE\n---\n\nSteps.\n', 'utf8');
   await prepareUserData(userDataDir, { workspace, modelBaseUrl: model.baseUrl });
   await writeFile(path.join(userDataDir, 'ui-preferences.json'), JSON.stringify({
-    appLocale: 'en', shellExecutionEnabled: true, activeSkills: ['snotra-capabilities', 'docx'],
+    appLocale: 'en', activeSkills: ['snotra-capabilities', 'docx'],
   }), 'utf8');
   await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
     servers: [{ id: 'tickets', label: 'Tickets', command: process.execPath, args: [FAKE_SERVER, 'ok'], enabled: true }],
@@ -52,10 +53,9 @@ test('off here: the card in the chat, by keyboard, with the system\'s question, 
   const pending = (what) => poll(async () => (await cards()).find((card) => card.state === 'pending') || null, { what, explain });
   const answered = (text) => poll(() => evaluate((wanted) => [...document.querySelectorAll('#chat-messages .chat-msg.assistant')].at(-1)?.textContent.includes(wanted), text),
     { what: `the answer "${text}"`, explain, timeoutMs: 30000 });
-  const offHere = async (kind) => {
-    const scopes = Object.values((await evaluate(() => window.electronAPI.getUIPrefs())).workspaceScopes || {});
-    return scopes[0]?.[kind]?.off || [];
-  };
+  const scopeHere = async (kind) => Object.values((await evaluate(() => window.electronAPI.getUIPrefs())).workspaceScopes || {})[0]?.[kind] || { on: [], off: [] };
+  const offHere = async (kind) => (await scopeHere(kind)).off;
+  const granted = async () => (await scopeHere('tools')).on;
   /** Tab to the button with this answer, as somebody without a mouse gets there, and press it. */
   const press = async (response, key = 'Enter') => {
     await evaluate(() => document.querySelector('.chat-approval-card--off-here[data-state="pending"]').focus());
@@ -78,13 +78,13 @@ test('off here: the card in the chat, by keyboard, with the system\'s question, 
   await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   const root = await evaluate(() => window.electronAPI.getWorkspaceSignState?.().then((s) => s?.root).catch(() => null)) || workspace;
   await evaluate(async (folder) => {
-    for (const [kind, name] of [['tools', 'shell_execute'], ['mcpServers', 'tickets'], ['skills', 'docx']]) {
+    for (const [kind, name] of [['mcpServers', 'tickets'], ['skills', 'docx']]) {
       const answer = await window.electronAPI.setWorkspaceScope({ root: folder, kind, names: [name], scope: 'offHere' });
       if (!answer?.ok) throw new Error(JSON.stringify(answer));
     }
   }, root);
 
-  // 1. Commands: the system asks. No leaves the card and the block, yes lifts it.
+  // 1. Commands: the system asks. No leaves the card and nothing granted, yes switches them on.
   await systemSays(false);
   model.queueAnswer({ match: 'MARK-A', toolCalls: [propose('shell_execute')] });
   model.queueAnswer({ match: 'is on in this workspace again', text: 'Commands are there.' });
@@ -98,18 +98,18 @@ test('off here: the card in the chat, by keyboard, with the system\'s question, 
   await press('allow-workspace');
   await poll(async () => (await cards())[0].status.includes('did not confirm'), { what: 'the card saying the system was told no', explain });
   assert.equal((await cards())[0].state, 'pending');
-  assert.deepEqual(await offHere('tools'), ['shell_execute']);
+  assert.deepEqual(await granted(), []);
   await systemSays(true);
   await press('allow-workspace', 'Space');
   await answered('Commands are there.');
   assert.equal(await snotra.app.evaluate(() => globalThis.__asked), 2, 'asked once for each click');
-  assert.deepEqual(await offHere('tools'), []);
+  assert.deepEqual(await granted(), ['shell_execute']);
   assert.equal(toolNames(model.requestFor('is on in this workspace again')).includes('shell_execute'), true);
 
-  // Undo puts the block back.
+  // Undo takes it back.
   await evaluate(() => document.querySelector('.chat-approval-card--off-here .off-here__undo').click());
   await poll(async () => (await cards())[0].line.includes('Off here again'), { what: 'taken back', explain });
-  assert.deepEqual(await offHere('tools'), ['shell_execute']);
+  assert.deepEqual(await granted(), []);
 
   // 2. An MCP server: its tools are there in the same run.
   model.queueAnswer({ match: 'MARK-B', toolCalls: [propose('tickets', 'mcp_server')] });

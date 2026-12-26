@@ -1,7 +1,7 @@
-// #464 in the running app: before any chat run the Security page lists the
-// MCP tools a server reported last time, a tool switched off there is not
-// offered in the first run, and after the run the real definition takes the
-// remembered one's place.
+// #464 in the running app: before any chat run the global list of the MCP
+// servers names the tools a server reported last time, a tool the user takes
+// out of what it offers is not offered in the first run, and stays out once
+// the server is connected and its real definitions are there.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,25 +10,13 @@ import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
+import { clickOn, focusKey, openKitList, waitForRow } from './helpers/kit.mjs';
 
 const FAKE_SERVER = path.resolve('test/helpers/fake-mcp-server.js');
-const GROUP = '.settings-security-row[data-risk-class="external"] .settings-security-server[data-mcp-server="github"]';
 
-async function openSecurityPage(app, page) {
-  await app.evaluate(({ Menu }) => {
-    for (const top of Menu.getApplicationMenu().items) {
-      const item = top.submenu?.items.find((i) => /Einstellungen|Settings/.test(i.label ?? ''));
-      if (item) { item.click(); return; }
-    }
-  });
-  await poll(() => page.evaluate(() => !document.getElementById('modal-settings').classList.contains('hidden')),
-    { what: 'settings dialog' });
-  await page.evaluate(() => document.getElementById('tab-settings-security').click());
-  await poll(() => page.evaluate(() => document.querySelectorAll('#settings-security-rows .settings-security-row').length === 6),
-    { what: 'six rows' });
-}
-
-const groupText = (page) => page.evaluate((selector) => document.querySelector(selector)?.innerText ?? '', GROUP);
+/** The server's tools as its row lists them, unfolded: each with its switch, or null where it has none. */
+const offered = (page) => page.evaluate(() => [...document.querySelectorAll('#file-preview .ws-reach__tools > li')]
+  .map((tool) => [tool.textContent.trim(), tool.querySelector('input')?.checked ?? null]));
 
 test('an MCP tool switched off before the first run is not offered in it', { timeout: 180000 }, async (t) => {
   const model = await startFakeModel();
@@ -50,30 +38,23 @@ test('an MCP tool switched off before the first run is not offered in it', { tim
     await snotra.stop().catch(() => {});
     await model.close();
   });
-  const { app, page } = snotra;
+  const { page } = snotra;
   await poll(async () =>
     (await page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length)) > 0,
   { what: 'drawn tree' });
 
   // Before any run: not connected, and both tools listed with their switches.
-  await openSecurityPage(app, page);
-  await page.locator('.settings-security-row__toggle[data-risk-class="external"]').click();
-  await poll(async () => /not connected yet/.test(await groupText(page)), { what: 'server not connected yet' });
-  const before = await groupText(page);
-  assert.match(before, /mcp__github__echo/);
-  assert.match(before, /mcp__github__add/);
-  assert.match(before, /Known from the last connection to “GitHub”/);
+  await openKitList(page, 'mcp');
+  assert.match((await waitForRow(page, 'GitHub')).text, /Starts when a chat needs it/);
+  await openKitList(page, 'mcp', 'user');
+  await clickOn(page, focusKey('reach-tools:mcp:github'));
+  assert.deepEqual(await offered(page), [['add', true], ['echo', true]]);
 
-  // Switched off here, it applies at once — no run needed.
-  await page.locator(`${GROUP} input[data-tool-switch="mcp__github__echo"]`).click();
+  // Taken out here, it applies at once — no run needed.
+  await clickOn(page, focusKey('reach-tool:mcp__github__echo'));
   await poll(() => page.evaluate(async () =>
     (await window.electronAPI.getUIPrefs()).disabledTools?.includes('mcp__github__echo') === true),
   { what: 'switch saved' });
-  // By its button: the switch just redrew, and the keyboard may not be in
-  // the dialog for a moment.
-  await page.evaluate(() => document.getElementById('btn-settings-close').click());
-  await poll(() => page.evaluate(() => document.getElementById('modal-settings').classList.contains('hidden')),
-    { what: 'settings closed' });
 
   // The first run offers the tool that stayed on, not the one switched off.
   // On a fresh Windows profile the first request is held until the encryption
@@ -83,19 +64,19 @@ test('an MCP tool switched off before the first run is not offered in it', { tim
   await sendChat(page, 'Hello');
   await poll(() => model.requests.some((r) => !r.isSideRequest && Array.isArray(r.body.tools)),
     { what: 'model asked', timeoutMs: 60_000 });
-  const offered = model.requests.find((r) => !r.isSideRequest && Array.isArray(r.body.tools))
+  const sent = model.requests.find((r) => !r.isSideRequest && Array.isArray(r.body.tools))
     .body.tools.map((tool) => tool.function?.name);
-  assert.ok(offered.includes('mcp__github__add'), `offered: ${offered.join(', ')}`);
-  assert.ok(!offered.includes('mcp__github__echo'), `offered: ${offered.join(', ')}`);
+  assert.ok(sent.includes('mcp__github__add'), `offered: ${sent.join(', ')}`);
+  assert.ok(!sent.includes('mcp__github__echo'), `offered: ${sent.join(', ')}`);
   await poll(() => page.evaluate(() => !!document.querySelector('#chat-messages .chat-msg.assistant')
     && !document.getElementById('btn-chat-send').classList.contains('chat-send--stop')),
   { what: 'run finished', timeoutMs: 60_000 });
 
-  // After the run the server is connected and the real definitions are shown.
-  await openSecurityPage(app, page);
-  await poll(async () => /connected · 2 tools/.test(await groupText(page)), { what: 'server connected' });
-  const after = await groupText(page);
-  assert.doesNotMatch(after, /Known from the last connection/);
-  assert.match(after, /mcp__github__echo/);
-  assert.equal(await page.locator(`${GROUP} input[data-tool-switch="mcp__github__echo"]`).isChecked(), false);
+  // After the run the server is connected; what it does not offer stays out.
+  await waitForRow(page, 'GitHub', (row) => /1 of 2 tools offered/.test(row.text));
+  assert.deepEqual(await offered(page), [['add', true], ['echo', false]]);
+  await openKitList(page, 'mcp');
+  await waitForRow(page, 'GitHub', (row) => /Connected/.test(row.text) && /1 of 2 tools on/.test(row.text));
+  await clickOn(page, focusKey('reach-tools:mcp:github'));
+  assert.deepEqual(await offered(page), [['add', true], ['echo', null]], 'nothing to switch in the workspace');
 });

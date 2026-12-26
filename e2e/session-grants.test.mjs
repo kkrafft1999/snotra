@@ -1,7 +1,7 @@
 // Session approvals one by one in the running app (#447): "Allow for this
-// session" on a card puts the approval into Settings › Permissions, a second
-// identical call runs without a card, revoking it there makes the next
-// identical call ask again.
+// session" on a card puts the approval into the kit's Autonomy & safety list,
+// a second identical call runs without a card, revoking it there makes the
+// next identical call ask again.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +10,7 @@ import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
+import { clickOn, focusKey, openKitList } from './helpers/kit.mjs';
 
 const PENDING = '#chat-messages .chat-approval-card[data-state="pending"]';
 const state = (page) => page.evaluate(() => window.electronAPI.getToolPermissionState());
@@ -46,7 +47,7 @@ test('a session approval is listed, used, and revoked one by one', { timeout: 18
     await snotra.stop().catch(() => {});
     await model.close();
   });
-  const { page, app } = snotra;
+  const { page } = snotra;
   await poll(async () => (await page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length)) > 0,
     { what: 'drawn tree' });
   await poll(async () => (await state(page))?.workspaceRoot, { what: 'permission state with a workspace' });
@@ -73,29 +74,20 @@ test('a session approval is listed, used, and revoked one by one', { timeout: 18
   await idle(page);
   assert.equal(await readFile(path.join(workspace, 'README.md'), 'utf8'), 'three\n', 'ran without a card');
 
-  // 3. Settings › Permissions lists it; "Revoke" drops it.
-  await app.evaluate(({ Menu }) => {
-    for (const top of Menu.getApplicationMenu().items) {
-      const item = top.submenu?.items.find((i) => /Einstellungen|Settings/.test(i.label ?? ''));
-      if (item) { item.click(); return; }
-    }
+  // 3. The kit lists it under *Session allowances*; "Revoke" drops it, and the section goes with the last one.
+  await openKitList(page, 'settings');
+  const listed = () => page.evaluate(() => {
+    const row = document.querySelector('#file-preview [data-focus-key^="delete:grant:"]')?.closest('.rule-entry');
+    return row ? { text: row.textContent.replace(/\s+/g, ' '), section: row.closest('ul').parentElement.textContent.includes('Session allowances') } : null;
   });
-  await poll(() => page.evaluate(() => !document.getElementById('modal-settings').classList.contains('hidden')),
-    { what: 'settings dialog' });
-  await page.evaluate(() => document.getElementById('tab-settings-security').click());
-  const row = await poll(() => page.evaluate(() => {
-    const el = document.querySelector('#settings-grants .settings-grant');
-    return el ? el.textContent.replace(/\s+/g, ' ') : null;
-  }), { what: 'session approval in the list' });
-  assert.match(row, /edit_file/);
-  assert.match(row, /README\.md/);
-  await page.evaluate(() => document.querySelector('#settings-grants button[data-grant-id]').click());
+  const row = await poll(listed, { what: 'session approval in the list' });
+  assert.match(row.text, /edit_file/);
+  assert.match(row.text, /README\.md/);
+  assert.equal(row.section, true);
+  await clickOn(page, focusKey(`delete:grant:${granted[0].id}`));
   await poll(async () => (await state(page)).sessionGrants.length === 0, { what: 'approval revoked in main' });
-  await poll(() => page.evaluate(() => !document.getElementById('settings-grants-empty').classList.contains('hidden')),
-    { what: 'empty hint' });
-  await page.keyboard.press('Escape');
-  await poll(() => page.evaluate(() => document.getElementById('modal-settings').classList.contains('hidden')),
-    { what: 'settings closed' });
+  await poll(async () => (await listed()) === null, { what: 'no session allowance left in the list' });
+  assert.equal(await page.evaluate(() => document.getElementById('file-preview').textContent.includes('Session allowances')), false);
 
   // 4. The next identical call asks again: a pending card, answered "deny".
   model.queueAnswer({ match: 'Third change', toolCalls: edit('three', 'four') });

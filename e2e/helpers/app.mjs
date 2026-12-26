@@ -237,8 +237,8 @@ export async function waitForFolderChat(page, { explain = null } = {}) {
 export const WORKSPACE_LIST_BUTTON = '#workspace-bar-buttons [data-key="all"]';
 
 /**
- * Opens the sandbox setting of the open workspace, as the link in a card or
- * under an answer does.
+ * Opens *Autonomy & safety* of the open workspace, where its sandbox is
+ * switched, as the link in a card or under an answer does.
  */
 export const openSandboxSetting = (page) => page.evaluate(() => { document.dispatchEvent(new CustomEvent('snotra:open-sandbox-settings')); });
 
@@ -258,6 +258,18 @@ export async function switchWorkspace(page, folder) {
   const row = (root) => [...document.querySelectorAll('#rooms-list [role="option"]')].find((option) => option.dataset.root === root);
   await poll(() => page.evaluate(`Boolean((${row})(${JSON.stringify(folder)}))`), { what: `the workspace ${folder} in the list` });
   await page.evaluate(`(${row})(${JSON.stringify(folder)}).click()`);
+}
+
+/**
+ * Waits until another workspace is there in the window — main has switched a
+ * moment before, and what is opened in between goes with the old folder: its
+ * README, which starts with `# <heading>`, stands in the preview, or the
+ * welcome of a new one does.
+ */
+export async function waitForWorkspace(page, heading) {
+  await poll(() => page.evaluate((title) => document.querySelector('#file-preview .md-doc h1')?.textContent === title
+    || (document.getElementById('workspace-welcome').getClientRects().length > 0 && document.querySelector('.ws-welcome__title').textContent.includes(title)), heading),
+  { what: `${heading} in the window`, explain: () => page.evaluate(() => document.getElementById('content').innerText.slice(0, 300)) });
 }
 
 /**

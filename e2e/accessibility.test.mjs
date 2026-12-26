@@ -3,10 +3,11 @@
 // axe-core checks the real window — Chromium's layout and computed colours,
 // which happy-dom has neither of — against WCAG 2.1 A and AA, in the light and
 // in the dark theme: the welcome page of a fresh profile, the workspace with a
-// file in the preview and a finished chat turn, and each section of the
-// settings. It does not replace the screen-reader pass of the release
-// checklist (docs/release/release.md); axe finds what can be computed, not what is
-// confusing to hear.
+// file in the preview and a finished chat turn, the kit with every list of both
+// levels, and each section of the settings. It does not replace the
+// screen-reader pass of the release checklist (docs/release/release.md); axe
+// finds what can be computed, not what is confusing to hear. A key that lost
+// its text is looked for along the way.
 //
 // A finding that needs more than a small fix gets an issue of its own and an
 // entry in KNOWN with its link, so that it is excluded by name and not by
@@ -17,9 +18,11 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 
+import en from '../src/shared/i18n/messages/en.js';
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, openWorkspaceList, openWorkspaceKind, openWorkspacePage } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
+import { KIT_KINDS, clickOn, focusKey, openKitList } from './helpers/kit.mjs';
 
 const THEMES = ['light', 'dark'];
 
@@ -53,8 +56,22 @@ async function useTheme(page, theme) {
   }, theme);
 }
 
+/** The first two parts of every key of the catalogue: `fileView.mcp`. */
+const TEXT_KEYS = [...new Set(Object.keys(en).filter((key) => key.split('.').length > 2).map((key) => key.split('.').slice(0, 2).join('.')))];
+
+/** Keys that stand on the screen, or in a label, in place of their text: one that is gone from the catalogue is shown as it is. */
+const rawTextKeys = (page, context = 'body') => page.evaluate(([selector, keys]) => {
+  const said = [...document.querySelectorAll(selector)].flatMap((root) => [root.innerText,
+    ...[...root.querySelectorAll('[aria-label], [title]')].flatMap((node) => [node.getAttribute('aria-label'), node.title])]);
+  const words = said.flatMap((text) => (text ?? '').split(/[^\w.-]+/));
+  return [...new Set(words)].filter((word) => /^[a-z]\w*(\.[\w-]+){2,}$/.test(word) && keys.includes(word.split('.').slice(0, 2).join('.')));
+}, [context, TEXT_KEYS]);
+
 /** Checks one screen in both themes and collects what it finds under `name`. */
 async function checkScreen(page, name, findings, options = {}) {
+  for (const key of await rawTextKeys(page, options.context)) {
+    findings.push({ screen: name, rule: 'text-key', impact: 'serious', target: options.context ?? 'body', summary: 'A key of the catalogue in place of its text', html: key });
+  }
   for (const theme of THEMES) {
     await useTheme(page, theme);
     for (const violation of await axeViolations(page, options)) {
@@ -129,13 +146,13 @@ test('the welcome page and the help window pass axe, light and dark', { timeout:
   assertClean(findings);
 });
 
-test('the workspace and every settings section pass axe, light and dark; System follows the OS', { timeout: 240000 }, async (t) => {
+test('the workspace, every list of the kit and every settings section pass axe, light and dark; System follows the OS', { timeout: 240000 }, async (t) => {
   const model = await startFakeModel();
   const workspace = await makeTempDir('snotra-a11y-');
   const userDataDir = await makeTempDir('snotra-a11y-userdata-');
   await writeFile(path.join(workspace, 'README.md'), '# Garden notes\n\nTomatoes go out after the last frost.\n', 'utf8');
   await writeFile(path.join(workspace, 'beds.md'), '- Bed 1: tomatoes\n- Bed 2: beans\n', 'utf8');
-  // Settings › Knowledge with the review's hints (#1279): entries that read
+  // The lists of the kit with the review's hints (#1279): entries that read
   // like a rule and an episode, and two rules files of similar names.
   await mkdir(path.join(workspace, '.agents', 'rules'), { recursive: true });
   await writeFile(path.join(workspace, '.agents', 'memory.md'),
@@ -143,6 +160,9 @@ test('the workspace and every settings section pass axe, light and dark; System 
   await writeFile(path.join(workspace, '.agents', 'rules', 'watering.md'), '---\ndescription: When you plan watering\n---\n\n- Water in the morning.\n- Today the pump is broken.\n', 'utf8');
   await writeFile(path.join(workspace, '.agents', 'rules', 'waterings.md'), '---\ndescription: When you plan watering\n---\n\n- Never water at noon.\n', 'utf8');
   await prepareUserData(userDataDir, { workspace, modelBaseUrl: model.baseUrl });
+  await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
+    servers: [{ id: 'wiki', label: 'Wiki', command: process.execPath, args: ['--version'], enabled: true, knownTools: ['get_page', 'create_page'] }],
+  }), 'utf8');
   // Developer mode on (#1213), so that Settings › Remote access is there to be checked.
   await writeFile(path.join(userDataDir, 'ui-preferences.json'), JSON.stringify({ appLocale: 'en', developerMode: true }), 'utf8');
 
@@ -241,11 +261,11 @@ test('the workspace and every settings section pass axe, light and dark; System 
   // one opened (#1681), and a row menu — the dialog only, as for the settings
   // below.
   await openWorkspacePage(page);
-  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 11),
+  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 10),
     { what: 'the workspace page' });
   await page.mouse.move(0, 0);
   await checkScreen(page, 'workspace page', findings, { context: '#modal-workspace' });
-  for (const kind of ['memory', 'rules', 'skill', 'agents', 'web', 'mcp', 'image', 'chats', 'settings', 'shell', 'files']) {
+  for (const kind of ['memory', 'rules', 'skill', 'web', 'mcp', 'image', 'chats', 'settings', 'shell', 'files']) {
     await openWorkspaceKind(page, kind);
     await checkScreen(page, `workspace page › ${kind}`, findings, { context: '#modal-workspace' });
   }
@@ -276,27 +296,53 @@ test('the workspace and every settings section pass axe, light and dark; System 
   await poll(() => page.evaluate(() => document.querySelectorAll('#kit-panel .kit-kind').length > 0), { what: 'the kinds in the sidebar' });
   await checkScreen(page, 'kit in the sidebar', findings, KIT);
   await checkScreen(page, 'kit in the sidebar › files put away', findings, { context: '#files-head' });
-  for (const kind of ['web', 'settings']) {
-    await page.click(`#kit-panel .kit-kind[data-kind="${kind}"] .kit-kind__open`);
-    await checkScreen(page, `kit in the sidebar › ${kind}`, findings, KIT);
+  // Every list in the preview, of this workspace and the global one (#1691, #1696).
+  const LIST = { context: '#file-preview' };
+  for (const [level, kinds] of Object.entries(KIT_KINDS)) {
+    for (const kind of kinds) {
+      await openKitList(page, kind, level);
+      await checkScreen(page, `kit › ${level} › ${kind}`, findings, LIST);
+    }
+    await checkScreen(page, `kit in the sidebar › ${level}, a list on show`, findings, KIT);
   }
-  // The settings in the preview (#1691): segments, a select, switches.
-  await page.click('#kit-panel [data-row="settings:workspace"] .ws-row__file');
-  await poll(() => page.evaluate(() => Boolean(document.querySelector('.default-mode'))), { what: 'the settings in the preview' });
-  await checkScreen(page, 'settings in the preview', findings, { context: '#file-preview' });
-  // A memory in the preview (#1691): opened from its row, a new entry typed, then in the list.
-  const MEMORY = { context: '#file-preview' };
-  await page.click('#kit-panel .kit-kind[data-kind="memory"] .kit-kind__open');
-  await page.click('#kit-panel [data-row="memory:user"] .ws-row__file');
-  await poll(() => page.evaluate(() => Boolean(document.querySelector('.memory-view__add'))), { what: 'the memory in the preview' });
-  await checkScreen(page, 'kit in the sidebar › memory on show', findings, KIT);
-  await checkScreen(page, 'memory in the preview › empty', findings, MEMORY);
-  await page.click('.memory-view__add');
+  // What unfolds in them: a line for each kind of call, the tools of a server, a question in its row.
+  await openKitList(page, 'settings');
+  await clickOn(page, focusKey('autonomy'));
+  await poll(() => page.evaluate(() => document.querySelectorAll('#file-preview .autonomy__row').length === 6), { what: 'a line for each kind of call' });
+  await checkScreen(page, 'autonomy, in detail', findings, LIST);
+  await openKitList(page, 'mcp');
+  await clickOn(page, focusKey('reach-tools:mcp:wiki'));
+  await checkScreen(page, 'the tools of a server in this workspace', findings, LIST);
+  await openKitList(page, 'mcp', 'user');
+  await clickOn(page, focusKey('reach-tools:mcp:wiki'));
+  await clickOn(page, focusKey('delete:mcp:wiki'));
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('#file-preview .rule-entry__ask'))), { what: 'the question before a server goes' });
+  await checkScreen(page, 'a server with its tools and a question', findings, LIST);
+  // Its dialog, over the window.
+  await page.keyboard.press('Escape');
+  await clickOn(page, focusKey('name:mcp:wiki'));
+  await poll(() => shown(page, 'mcp-server-overlay'), { what: 'the dialog of the server' });
+  await checkScreen(page, 'the dialog of an MCP server', findings, { context: '#mcp-server-overlay' });
+  await page.keyboard.press('Escape');
+  await poll(async () => !(await shown(page, 'mcp-server-overlay')), { what: 'the dialog closed' });
+  // The review's hints (#1279): a rules file's entries unfolded, an entry's "+1 more", a form open.
+  await openKitList(page, 'rules');
+  await clickOn(page, '#file-preview .knowledge-disclosure');
+  await checkScreen(page, 'rules › hints', findings, LIST);
+  await openKitList(page, 'memory');
+  await poll(() => page.evaluate(() => document.querySelectorAll('#file-preview .knowledge-hint').length > 1), { what: 'the hints in the memory' });
+  await page.evaluate(() => document.querySelector('#file-preview .knowledge-hint__more')?.click());
+  await clickOn(page, '#file-preview .knowledge-hint__btn');
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('#file-preview .knowledge-hint-form'))), { what: 'a hint form' });
+  await checkScreen(page, 'memory › hints and a form', findings, LIST);
+  // The global memory: empty, a new entry typed, then in the list.
+  await openKitList(page, 'memory', 'user');
+  await clickOn(page, '.memory-view__add');
   await page.keyboard.type('Answer briefly.');
-  await checkScreen(page, 'memory in the preview › typing', findings, MEMORY);
+  await checkScreen(page, 'memory in the preview › typing', findings, LIST);
   await page.keyboard.press('Enter');
   await poll(() => page.evaluate(() => Boolean(document.querySelector('.memory-entry__text'))), { what: 'the entry in the list' });
-  await checkScreen(page, 'memory in the preview › entries', findings, MEMORY);
+  await checkScreen(page, 'memory in the preview › entries', findings, LIST);
   await page.fill('#kit-panel .ws-find__input', 'internet');
   await checkScreen(page, 'kit in the sidebar › hits', findings, KIT);
   await page.evaluate(() => document.getElementById('btn-kit-toggle').click());
@@ -316,22 +362,12 @@ test('the workspace and every settings section pass axe, light and dark; System 
   // Each section of the settings, the dialog only: the window behind it is
   // inert while it is open and was checked above.
   await openSettings(app, page);
-  for (const panel of ['models', 'workspaces', 'security', 'sandbox', 'memory', 'tools', 'remote', 'general']) {
+  for (const panel of ['models', 'remote', 'general']) {
     await page.click(`.settings-nav-item[data-settings-panel="${panel}"]`);
     await poll(() => page.evaluate((key) => document.querySelector(`.settings-nav-item[data-settings-panel="${key}"]`)
       ?.getAttribute('aria-selected') === 'true', panel), { what: `settings section ${panel}` });
     await page.mouse.move(0, 0);
     await checkScreen(page, `settings › ${panel}`, findings, { context: '#modal-settings' });
-    if (panel !== 'memory') continue;
-    // The hints' own controls (#1279): a rules file's entries unfolded, an entry's "+1 more", a form open.
-    await poll(() => page.evaluate(() => document.querySelectorAll('#modal-settings .knowledge-hint').length > 2), { what: 'knowledge hints' });
-    await page.evaluate(() => {
-      document.querySelector('#settings-knowledge-rules .knowledge-disclosure')?.click();
-      document.querySelector('#settings-memory-scopes .knowledge-hint__more')?.click();
-      document.querySelector('#settings-memory-scopes .knowledge-hint__btn')?.click();
-    });
-    await poll(() => page.evaluate(() => Boolean(document.querySelector('#modal-settings .knowledge-hint-form'))), { what: 'a hint form' });
-    await checkScreen(page, 'settings › memory › hints and a form', findings, { context: '#modal-settings' });
   }
 
   // Remote access (#1110) in the states main pushes once pairing is open —

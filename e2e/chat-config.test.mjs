@@ -1,5 +1,6 @@
 // The skills and tools of a chat in the real app (#773): the pill at the
-// composer counts what main reports, the popover leads into the settings, and
+// composer counts what main reports, the popover leads to where something is
+// switched or set up — a list of the kit or a page of the settings (#1696) —, and
 // the model reads the same state with get_configuration — without the
 // instructions of a skill that is off ever reaching it. The prompt points the
 // model to it before it says that something is not possible (#916).
@@ -11,6 +12,7 @@ import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
+import { openKitList, waitForKitList, waitForRow } from './helpers/kit.mjs';
 
 const BODY_MARKER = 'PDF-EXPORT-BODY-7731';
 
@@ -71,9 +73,9 @@ test('pill, popover and get_configuration report the same skills and tools', { t
   assert.equal(skill('release').origin, 'folder');
   assert.equal(skill('pdf-export').state, 'off');
   assert.equal(skill('pdf-export').description, 'Turns Markdown into a PDF.');
-  assert.equal(answer.skills_settings, 'Settings › All workspaces › Knowledge');
+  assert.equal(answer.skills_settings, 'Kit › Skills');
   assert.deepEqual(answer.tools_off.find((tool) => tool.name === 'fetch_url'),
-    { name: 'fetch_url', reason: 'switched off by the user', settings: 'Settings › All workspaces › Autonomy' });
+    { name: 'fetch_url', reason: 'switched off in this workspace', settings: 'Kit › Web' });
   assert.ok(answer.tools_on.includes('read_file_text'));
   // web_search has no key here, so it is not in the model's list — and the
   // prompt tells the model to look before it says it cannot search (#916).
@@ -107,8 +109,8 @@ test('pill, popover and get_configuration report the same skills and tools', { t
     row.querySelector('.chat-config-action').click();
   });
   await poll(() => page.evaluate(() => document.activeElement?.id === 'heading-web-search'
-    && !document.getElementById('panel-settings-tools').hidden), {
-    what: 'Tool setup open on Web search',
+    && !document.getElementById('panel-settings-models').hidden), {
+    what: 'Models and keys open on the keys for the web search',
     explain: async () => page.evaluate(() => `active: ${document.activeElement?.id || document.activeElement?.tagName}`),
   });
   const settingsClosed = () => poll(() => page.evaluate(() => document.getElementById('modal-settings').classList.contains('hidden')),
@@ -116,24 +118,24 @@ test('pill, popover and get_configuration report the same skills and tools', { t
   await page.keyboard.press('Escape');
   await settingsClosed();
 
-  // The link to the skills leads to them on the knowledge page (#1694) …
-  const inView = (/** @type {string} */ selector) => page.evaluate((sel) => {
-    const node = document.querySelector(sel);
-    const body = document.querySelector('#modal-settings .settings-dialog__panel-wrap')?.getBoundingClientRect();
-    const box = node?.getBoundingClientRect();
-    return node === document.activeElement && !!body && box.top >= body.top - 1 && box.top < body.bottom;
-  }, selector);
-  const where = () => page.evaluate(() => `active: ${document.activeElement?.id || document.activeElement?.outerHTML.slice(0, 200)}, `
-    + `page: ${document.querySelector('.settings-panel--active')?.id}`);
+  // One that is off here leads to its switch in the kit's list …
+  await page.click('#btn-chat-config');
+  await page.evaluate(() => {
+    const row = [...document.querySelectorAll('#chat-config-popup .chat-config-row--tool')]
+      .find((item) => item.querySelector('.chat-config-name').textContent === 'fetch_url');
+    row.querySelector('.chat-config-action').click();
+  });
+  await waitForKitList(page, 'web');
+  assert.equal((await waitForRow(page, 'Read web pages')).on, false);
+
+  // … the link to the skills to theirs …
   await page.click('#btn-chat-config');
   await page.click('.chat-config-footer .chat-config-link >> nth=0');
-  await poll(() => inView('#panel-settings-memory:not([hidden]) #knowledge-section-skills'), {
-    what: 'the knowledge page at its skills', explain: where,
-  });
-  await page.keyboard.press('Escape');
-  await settingsClosed();
+  await waitForKitList(page, 'skill');
+  await waitForRow(page, 'release');
 
-  // … and a skill in the token breakdown leads to its own switch.
+  // … and so does a skill in the token breakdown: a folder's to this workspace's list.
+  await openKitList(page, 'web');
   await page.evaluate(() => document.getElementById('chat-token-usage').click());
   await poll(() => page.evaluate(() => !document.getElementById('chat-token-breakdown').classList.contains('hidden')),
     { what: 'token breakdown open' });
@@ -144,11 +146,7 @@ test('pill, popover and get_configuration report the same skills and tools', { t
     }
     row().click();
   });
-  await poll(() => inView('#panel-settings-memory:not([hidden]) #settings-skill-list input[data-skill-name="release"]'), {
-    what: 'the switch of the skill "release"', explain: where,
-  });
-  await page.keyboard.press('Escape');
-  await settingsClosed();
+  await waitForKitList(page, 'skill');
 
   // "/pdf-export" switches it on for this chat only.
   model.queueAnswer({ match: 'the changelog', text: 'Done.' });

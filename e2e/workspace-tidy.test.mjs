@@ -69,7 +69,7 @@ test('the twentieth chat without a use makes the offer; Put away and Undo', { ti
     };
   };
   const before = await own();
-  assert.deepEqual(before, { here: ['just-fetched', 'planting-plan', 'read_chats'], hosts: [HOST] });
+  assert.deepEqual(before, { here: ['just-fetched', 'planting-plan', 'read_chats', 'shell_execute'], hosts: [HOST] });
 
   await t.test('19 counted chats are too few; a real one is the twentieth', async () => {
     assert.deepEqual(await call('getUnusedInWorkspace', root), { ok: true, counted: 19, needed: 20, unused: [] });
@@ -90,7 +90,7 @@ test('the twentieth chat without a use makes the offer; Put away and Undo', { ti
   });
 
   await openWorkspacePage(page);
-  await poll(async () => (await names()).length === 3, { what: 'the offer' });
+  await poll(async () => (await names()).length === 3, { what: 'the offer', explain: names });
 
   await t.test('the offer passes axe, folded and unfolded, light and dark', async () => {
     for (const open of [false, true]) {
@@ -118,7 +118,7 @@ test('the twentieth chat without a use makes the offer; Put away and Undo', { ti
     await poll(async () => (await focused()) === 'tidy:undo', { what: 'Undo with the keyboard' });
     assert.equal(await asked(), 0);
     assert.match(await said(), /^Put away: /);
-    assert.deepEqual(await own(), { here: ['just-fetched'], hosts: [] });
+    assert.deepEqual(await own(), { here: ['just-fetched', 'shell_execute'], hosts: [] });
   });
 
   await t.test('Undo: a no leaves the host away, a yes brings it back', async () => {

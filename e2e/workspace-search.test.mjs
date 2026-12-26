@@ -1,8 +1,9 @@
 // The field that finds everything a workspace can have (#1682), in the
 // running app: from the menu item that carries Cmd/Ctrl+J, with the real main
-// process behind it — what Return switches on is on in the settings, for this
-// workspace only, and a command is switched on only after the system's
-// question was answered with yes.
+// process behind it — what Return switches on is on in the kit, for this
+// workspace only, a command is switched on only after the system's question
+// was answered with yes, and a skill that is not used anywhere leads to the
+// global list, where it is added (#1696).
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,6 +12,7 @@ import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, waitForFolderChat, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
+import { waitForKitList } from './helpers/kit.mjs';
 
 const FIELD = '#modal-workspace .ws-find__input';
 const label = /^Add to This Workspace…$/;
@@ -41,7 +43,9 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
   await mkdir(skill, { recursive: true });
   await writeFile(path.join(skill, 'SKILL.md'), '---\nname: planting-plan\ndescription: Draws a planting plan for a bed.\n---\nDo it.\n', 'utf8');
   await prepareUserData(userDataDir, { workspace, modelBaseUrl: model.baseUrl });
-  await writeFile(path.join(userDataDir, 'ui-preferences.json'), JSON.stringify({ appLocale: 'en' }), 'utf8');
+  await writeFile(path.join(userDataDir, 'ui-preferences.json'), JSON.stringify({
+    appLocale: 'en', workspaceScopes: { [path.resolve(workspace)]: { tools: { on: [], off: ['fetch_url'] } } },
+  }), 'utf8');
   const snotra = await launchApp({ userDataDir, home });
   t.after(async () => {
     await snotra.stop().catch(() => {});
@@ -92,20 +96,31 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
     assert.equal(await page.evaluate(() => document.getElementById('chat-input').value), 'half a sentence');
   });
 
-  await t.test('a skill: on here, taken back again', async () => {
-    assert.equal((await scopes())['planting-plan'], 'off');
+  await t.test('a tool that is off here: on again, and taken back', async () => {
+    assert.equal((await scopes()).fetch_url, 'offHere');
     await pressShortcut(app);
     await poll(() => inField(page), { what: 'the keyboard in the field' });
-    await page.keyboard.type('planting');
-    await poll(async () => (await chosen(page))?.name === 'planting-plan', { what: 'the skill as the first hit' });
+    await page.keyboard.type('web pages');
+    await poll(async () => (await chosen(page))?.name === 'Read web pages', { what: 'the tool as the first hit', explain: () => chosen(page) });
     await page.keyboard.press('Enter');
-    await poll(async () => (await chosen(page))?.said === 'planting-plan is on here now.', { what: 'the skill is on' });
-    assert.equal((await scopes())['planting-plan'], 'here');
-    assert.equal(await asked(), 0, 'a skill needs no question');
+    await poll(async () => (await chosen(page))?.said === 'Read web pages is on here now.', { what: 'the tool is on', explain: () => chosen(page) });
+    assert.equal((await scopes()).fetch_url, 'everywhere');
+    assert.equal(await asked(), 0, 'reading pages needs no question');
     // By keyboard alone: from the field to the button of the chosen hit.
     for (let i = 0; i < 8 && !(await page.evaluate(() => document.activeElement?.textContent === 'Undo')); i += 1) await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
-    await poll(async () => (await scopes())['planting-plan'] === 'off', { what: 'the skill is off again' });
+    await poll(async () => (await scopes()).fetch_url === 'offHere', { what: 'the tool is off again' });
+  });
+
+  await t.test('a skill nobody uses: to the global list, where it is added for every workspace', async () => {
+    await pressShortcut(app);
+    await poll(() => inField(page), { what: 'the keyboard in the field' });
+    await page.fill(FIELD, 'planting');
+    await poll(async () => (await chosen(page))?.name === 'planting-plan', { what: 'the skill as the first hit' });
+    await page.keyboard.press('Enter');
+    await waitForKitList(page, 'skill', 'user');
+    assert.equal(await modalOpen(page, 'modal-workspace'), false, 'not behind the dialog');
+    assert.equal((await scopes())['planting-plan'], 'off');
   });
 
   await t.test('commands: only after the system\'s question', async () => {
@@ -116,7 +131,7 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
     await page.keyboard.press('Enter');
     await poll(async () => (await chosen(page))?.said === 'Not confirmed. Nothing changed.', { what: 'the no' });
     assert.equal(await asked(), 1);
-    assert.equal((await scopes()).shell_execute, 'off');
+    assert.equal((await scopes()).shell_execute, 'offHere');
     await app.evaluate(() => { globalThis.__answer = 'yes'; });
     await page.keyboard.press('Enter');
     await poll(async () => (await chosen(page))?.said === 'Run commands is on here now.', { what: 'the commands are on' });
@@ -154,7 +169,7 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
 
   await t.test('the page has the same field', async () => {
     await openWorkspacePage(page);
-    await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 11), { what: 'the page' });
+    await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 10), { what: 'the page' });
     await page.fill(FIELD, 'planting');
     assert.equal((await chosen(page)).name, 'planting-plan');
     assert.equal(await page.evaluate(() => document.querySelector('#modal-workspace .ws-page').getClientRects().length), 0);

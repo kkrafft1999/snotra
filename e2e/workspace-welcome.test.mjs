@@ -1,6 +1,7 @@
 // The welcome of a new workspace in the running app (#1585, #1683): a folder
 // opened for the first time shows it instead of its README, with suggestions
-// from what lies in it. Entering makes the ticks true for this folder only, a
+// from what lies in it, and says whose switches it started with (#1696).
+// Entering makes the ticks true for this folder only, a
 // no to the system leaves one thing out and is said, and the way back undoes
 // what lost its tick. *Set up like…* copies what another folder has of its
 // own. It does not come back by itself — but from the workspace page.
@@ -63,11 +64,9 @@ async function start(t) {
   await mkdir(path.join(library, 'templates'));
   await writeFile(path.join(fresh, 'draft.docx'), 'x', 'utf8');
   await writeFile(path.join(fresh, 'AGENTS.md'), 'Templates are in ../templates.\n', 'utf8');
-  for (const [name, description] of [['docx', 'Read and write Word files.'], ['calendar', 'Reads appointments.']]) {
-    const skill = path.join(home, '.snotra', 'skills', name);
-    await mkdir(skill, { recursive: true });
-    await writeFile(path.join(skill, 'SKILL.md'), `---\nname: ${name}\ndescription: ${description}\n---\nText\n`, 'utf8');
-  }
+  const skill = path.join(home, '.snotra', 'skills', 'docx');
+  await mkdir(skill, { recursive: true });
+  await writeFile(path.join(skill, 'SKILL.md'), '---\nname: docx\ndescription: Read and write Word files.\n---\nText\n', 'utf8');
   await prepareUserData(userDataDir, { workspace: known, modelBaseUrl: model.baseUrl });
   await writeFile(path.join(userDataDir, 'ui-preferences.json'), JSON.stringify({ appLocale: 'en' }), 'utf8');
   const snotra = await launchApp({ userDataDir, home });
@@ -78,8 +77,6 @@ async function start(t) {
   const { app, page } = snotra;
   await poll(() => visible(page, 'file-preview'), { what: 'the README of the known folder' });
   assert.equal(await visible(page, 'workspace-welcome'), false, 'a folder in the history is no new one');
-  const own = await call(page, 'setWorkspaceScope', { root: known, kind: 'tools', names: ['web_search'], scope: 'offHere' });
-  assert.equal(own.ok, true, JSON.stringify(own.error));
   /** What the user answers the system from now on; how often it asked. */
   const answer = (yes) => app.evaluate(({ dialog }, allowed) => {
     globalThis.__asked = 0;
@@ -89,6 +86,12 @@ async function start(t) {
       return { response: allowed ? options.buttons.findIndex((_, at) => at !== options.cancelId) : options.cancelId };
     };
   }, yes);
+  // What is left out there is left out in the new one as well; what is granted there is not (#1696).
+  await answer(true);
+  for (const [name, scope] of [['fetch_url', 'offHere'], ['read_chats', 'here']]) {
+    const own = await call(page, 'setWorkspaceScope', { root: known, kind: 'tools', names: [name], scope });
+    assert.equal(own.ok, true, JSON.stringify(own.error));
+  }
   await openFolder(snotra, fresh);
   await poll(() => visible(page, 'workspace-welcome'), { what: 'the welcome' });
   return {
@@ -107,6 +110,7 @@ async function start(t) {
 test('new workspace: entered with what is ticked, a no is said, and the way back undoes', { timeout: 180000 }, async (t) => {
   const { snotra: { app }, page, fresh, answer, asked, enter, goBack } = await start(t);
   assert.deepEqual(await texts(page, '.ws-welcome__title'), ['How Snotra would set up proposal']);
+  assert.match((await texts(page, '.ws-welcome__lead'))[0], / The switches are the ones of known\.$/);
   assert.equal(await visible(page, 'file-preview'), false, 'in place of the README');
   assert.deepEqual(await ticks(page), { 'Ask before every step': true, 'Work with Word files': true, 'Read templates': false });
   assert.deepEqual(await texts(page, '.ws-welcome__enter'), ['Enter with 2 things']);
@@ -124,15 +128,15 @@ test('new workspace: entered with what is ticked, a no is said, and the way back
   });
   await poll(() => page.evaluate(() => Boolean(document.activeElement?.matches('.ws-welcome .ws-find__input'))), { what: 'the keyboard in the field of the welcome' });
   assert.equal(await visible(page, 'modal-workspace'), false);
-  await page.keyboard.type('appointments');
-  await poll(async () => (await texts(page, '.ws-welcome .ws-hit__name'))[0] === 'calendar', { what: 'the hit' });
+  await page.keyboard.type('web pages');
+  await poll(async () => (await texts(page, '.ws-welcome .ws-hit__name'))[0] === 'Read web pages', { what: 'the hit' });
   await page.keyboard.press('Enter');
-  assert.deepEqual(await ticks(page), { 'Ask before every step': true, 'Work with Word files': true, 'Read templates': false, calendar: true });
+  assert.deepEqual(await ticks(page), { 'Ask before every step': true, 'Work with Word files': true, 'Read templates': false, 'Read web pages': true });
   await page.focus('.ws-welcome [data-id^="folder:"]');
   await page.keyboard.press('Space');
   assert.deepEqual(await texts(page, '.ws-welcome__enter'), ['Enter with 4 things']);
   const before = await has(page, fresh);
-  assert.deepEqual([before.skill('docx'), before.skill('calendar'), before.folders, before.mode], ['off', 'off', [], 'smart'], 'nothing before entering');
+  assert.deepEqual([before.skill('docx'), before.tool('fetch_url'), before.tool('read_chats'), before.folders, before.mode], ['off', 'offHere', 'offHere', [], 'smart'], 'nothing before entering');
 
   await answer(false);
   await page.focus('.ws-welcome__enter');
@@ -142,11 +146,11 @@ test('new workspace: entered with what is ticked, a no is said, and the way back
   assert.equal(await asked(), 1);
   assert.equal(await focused(page), 'chat-input', 'ready to write');
   const entered = await has(page, fresh);
-  assert.deepEqual([entered.skill('docx'), entered.skill('calendar'), entered.folders, entered.mode], ['here', 'here', [], 'ask-all'], 'the rest came along');
+  assert.deepEqual([entered.skill('docx'), entered.tool('fetch_url'), entered.folders, entered.mode], ['here', 'everywhere', [], 'ask-all'], 'the rest came along');
 
   // Back: the same ticks, but not the one the user said no to. This time yes.
   await goBack();
-  assert.deepEqual(await ticks(page), { 'Ask before every step': true, 'Work with Word files': true, 'Read templates': false, calendar: true });
+  assert.deepEqual(await ticks(page), { 'Ask before every step': true, 'Work with Word files': true, 'Read templates': false, 'Read web pages': true });
   await answer(true);
   await page.click('.ws-welcome [data-id^="folder:"]');
   await enter();
@@ -159,7 +163,7 @@ test('new workspace: entered with what is ticked, a no is said, and the way back
   assert.deepEqual(await texts(page, '.ws-welcome__enter'), ['Enter without them']);
   await enter();
   const left = await has(page, fresh);
-  assert.deepEqual([left.skill('docx'), left.skill('calendar'), left.folders, left.mode], ['off', 'off', [], 'smart']);
+  assert.deepEqual([left.skill('docx'), left.tool('fetch_url'), left.folders, left.mode], ['off', 'offHere', [], 'smart']);
 
   // It leads back until the first message.
   assert.equal(await visible(page, 'way-back-sidebar'), true);
@@ -176,7 +180,7 @@ test('new workspace: set up like another, passed by with a file, and brought bac
   assert.deepEqual(await texts(page, '.set-up-like-dialog h2'), ['Set up proposal like known?']);
   await page.click('.set-up-like-dialog__take');
   await poll(async () => (await texts(page, '.ws-welcome__status')).join('').includes('from known'), { what: 'copied' });
-  assert.equal((await has(page, fresh)).tool('web_search'), 'offHere');
+  assert.equal((await has(page, fresh)).tool('read_chats'), 'here', 'the grant comes along with the copy alone');
   assert.deepEqual(await ticks(page), { 'Ask before every step': true, 'Work with Word files': true, 'Read templates': false }, 'the ticks stay');
 
   // axe on the screen and on the line that leads back, light and dark.

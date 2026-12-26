@@ -1,7 +1,7 @@
 // The kit above the file tree (#1690) in the real app: what needs a layout or
 // the main process — the kit taking the tree's room and giving it back, the
-// quick tooltip, a menu the sidebar does not cut off, a choice that arrives,
-// ⌘J with the sidebar open and hidden, and the narrowest one.
+// quick tooltip, a choice that arrives, the switch *This workspace | Global*
+// (#1696), ⌘J with the sidebar open and hidden, and the narrowest one.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,6 +11,7 @@ import path from 'node:path';
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
+import { KIT_KINDS, clickOn, focusKey, openKitList, waitForKitList } from './helpers/kit.mjs';
 import { seedWorkspaces } from './helpers/workspaces.mjs';
 
 test('the kit takes the room of the tree, and gives it back', { timeout: 180000 }, async (t) => {
@@ -22,10 +23,6 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   await mkdir(path.join(root, 'beds'), { recursive: true });
   for (let i = 0; i < 40; i += 1) await writeFile(path.join(root, `note-${i}.md`), 'x\n', 'utf8');
   await writeFile(path.join(userDataDir, 'last-folder.json'), JSON.stringify({ path: root }), 'utf8');
-  // The memory was set for this workspace earlier: the one line with a menu, to take that back (#1691).
-  const prefsFile = path.join(userDataDir, 'ui-preferences.json');
-  const prefs = JSON.parse(await readFile(prefsFile, 'utf8'));
-  await writeFile(prefsFile, JSON.stringify({ ...prefs, workspaceScopes: { ...prefs.workspaceScopes, [root]: { settings: { memoryWorkspaceEnabled: true } } } }), 'utf8');
   const snotra = await launchApp({ userDataDir });
   t.after(async () => {
     await snotra.stop().catch(() => {});
@@ -63,15 +60,9 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   await lineOnly('the tree put away');
   assert.ok((await height('#kit-panel')) > 600);
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('tree-container')).visibility), 'hidden', 'nothing to tab into');
-  await poll(() => page.evaluate(() => document.querySelectorAll('.kit-kind').length === 11), { what: 'the kinds' });
-
-  // A kind in place; its menu lies over the edge of the sidebar's scroll area, in the window.
-  // Two lines without a menu are the rule here (#1691); this memory has one, see above.
-  await page.click('.kit-kind[data-kind="memory"] .kit-kind__open');
-  await page.click('.ws-row[data-row="memory:workspace"] .ws-row__menu-btn');
-  const menu = await box('.ws-menu--floating');
-  assert.ok(menu.x >= 0 && menu.y >= 0 && menu.right <= 1200 && menu.bottom <= 860, JSON.stringify(menu));
-  assert.equal(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x + 20, y + 14)?.closest('.ws-menu')), menu), true, 'on top of everything');
+  const kinds = () => page.evaluate(() => [...document.querySelectorAll('#kit-panel .kit-kind')].map((node) => node.dataset.kind));
+  const shows = (level) => poll(async () => JSON.stringify((await kinds()).sort()) === JSON.stringify([...KIT_KINDS[level]].sort()), { what: `the kinds (${level})`, explain: kinds });
+  await shows('workspace');
   const sound = async () => {
     for (const context of ['#kit-panel', '#files-head']) {
       const violations = await axeViolations(page, { context });
@@ -79,15 +70,28 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
     }
   };
   await sound();
-  await page.keyboard.press('Escape');
 
-  // A choice arrives in main, and the line says so.
-  // The images are two lines; their switches stand in the preview (#1691).
-  await page.click('.kit-kind[data-kind="image"] .kit-kind__open');
-  await page.click('.ws-row[data-row="images:view"] .ws-row__file');
-  await page.click('#file-preview .rule-entry input[role="switch"]');
-  await poll(async () => (await kept()).workspaceScopes?.[root]?.tools?.off?.includes('view_image'), { what: 'the choice in the preferences', explain: async () => JSON.stringify((await kept()).workspaceScopes) });
-  await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="images:view"] .ws-scope[data-scope="offHere"]'))), { what: 'the line that says so' });
+  // A choice arrives in main, and the kind says so once all of it is off.
+  const stateOf = (kind) => page.evaluate((id) => document.querySelector(`.kit-kind[data-kind="${id}"] .kit-kind__state`)?.textContent ?? null, kind);
+  await openKitList(page, 'web');
+  assert.equal(await stateOf('web'), null);
+  for (const tool of ['web_search', 'fetch_url']) {
+    await page.click(focusKey(`switch:tools:${tool}`));
+    await poll(async () => (await kept()).workspaceScopes?.[root]?.tools?.off?.includes(tool), { what: `${tool} off in the preferences`, explain: async () => JSON.stringify((await kept()).workspaceScopes) });
+  }
+  await poll(async () => (await stateOf('web')) === 'Off here', { what: 'the kind that says so', explain: () => stateOf('web') });
+
+  // Under *Global* are the kinds with something to look after there; the preview follows, and back.
+  await openKitList(page, 'rules');
+  await clickOn(page, '[name="kit-level"][value="user"]');
+  await shows('user');
+  await waitForKitList(page, 'rules', 'user');
+  assert.equal(await page.evaluate(() => document.getElementById('kit-title').textContent), 'Global kit');
+  assert.equal(await page.evaluate(() => document.querySelector('.kit-kind[data-kind="rules"] .kit-kind__open').getAttribute('aria-current')), 'true');
+  await sound();
+  await clickOn(page, '[name="kit-level"][value="workspace"]');
+  await shows('workspace');
+  await waitForKitList(page, 'rules');
 
   // The line of the files brings them back, where they were.
   await page.click('#btn-show-tree');

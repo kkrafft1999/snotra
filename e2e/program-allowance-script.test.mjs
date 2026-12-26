@@ -1,7 +1,7 @@
 // A helper script as a program allowance (#1418), in the real app: the dialog
 // recognises a skill script, names its interpreter and what the allowance
 // means, the native confirmation names the script and its fingerprint, its
-// row on the workspace page shows it (#1583) — and a changed script is said
+// row in the kit's Commands shows it (#1691) — and a changed script is said
 // in the dialog before saving. Light and dark pass axe.
 
 import test from 'node:test';
@@ -10,8 +10,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspaceKind, openSandboxSetting } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
+import { clickOn, focusKey, openKitList, waitForRow } from './helpers/kit.mjs';
 
 function useTheme(page, theme) {
   return page.evaluate((value) => {
@@ -49,7 +50,7 @@ test('Program allowances: a skill\'s helper script is allowed with its interpret
   await writeFile(script, '#!/usr/bin/env python3\nprint("fetch")\n', { encoding: 'utf8', mode: 0o644 });
   const userDataDir = await makeTempDir('snotra-e2e-helper-userdata-');
   await prepareUserData(userDataDir, { workspace, modelBaseUrl: model.baseUrl });
-  await writeFile(path.join(userDataDir, 'ui-preferences.json'), JSON.stringify({ appLocale: 'en', shellExecutionEnabled: true }), 'utf8');
+  await writeFile(path.join(userDataDir, 'ui-preferences.json'), JSON.stringify({ appLocale: 'en' }), 'utf8');
   const { app, page } = await launchApp({ userDataDir });
   t.after(() => app.close().catch(() => {}));
 
@@ -75,12 +76,10 @@ test('Program allowances: a skill\'s helper script is allowed with its interpret
   assert.equal(path.basename(resolved.script.interpreter), 'python3');
   assert.match(resolved.script.sha256, /^[0-9a-f]{64}$/);
 
-  // Since #1583 the sandbox setting is on the workspace page; Add program… is
-  // there too, with the commands (#1681).
-  await openSandboxSetting(page);
-  await openWorkspaceKind(page, 'shell');
-  await poll(() => page.evaluate(() => !!document.querySelector('#modal-workspace .ws-group__add[data-add="program"]')), { what: 'the workspace page' });
-  await page.evaluate(() => document.querySelector('#modal-workspace .ws-group__add[data-add="program"]').click());
+  // Add program… stands under the programs of this workspace.
+  await waitForFolderChat(page);
+  await openKitList(page, 'shell');
+  await clickOn(page, focusKey('add:programs'));
   await poll(() => page.evaluate(() => !document.getElementById('program-allowance-overlay').classList.contains('hidden')), { what: 'the program dialog' });
 
   await page.fill('#allowance-field-program', script);
@@ -107,20 +106,13 @@ test('Program allowances: a skill\'s helper script is allowed with its interpret
 
   // The list is drawn again after the save, a moment after the overlay closes:
   // the row is waited for, not read once (#1469).
-  const row = await poll(() => page.evaluate(() => [...document.querySelectorAll('#modal-workspace .ws-row')]
-    .find((node) => node.textContent.includes('lauf.py') && /Helper script/.test(node.textContent))?.textContent || ''),
-  { what: 'the helper script row on the workspace page' });
-  assert.match(row, /Helper script/);
-  assert.match(row, new RegExp(`run by python3 · fingerprint ${resolved.script.sha256.slice(0, 12)}`));
-  await checkScreen(page, 'the workspace page with a helper script', findings, '#modal-workspace');
+  const row = await waitForRow(page, 'lauf.py', ({ text }) => /Helper script/.test(text));
+  assert.match(row.text, new RegExp(`run by python3 · fingerprint ${resolved.script.sha256.slice(0, 12)}`));
+  await checkScreen(page, 'the commands with a helper script', findings, '#file-preview');
 
   // The script changes: editing says so before anything is saved.
   await writeFile(script, '#!/usr/bin/env python3\nprint("fetch more")\n', 'utf8');
-  await page.evaluate(() => {
-    const node = [...document.querySelectorAll('#modal-workspace .ws-row')].find((entry) => entry.textContent.includes('lauf.py'));
-    node.querySelector('.ws-row__menu-btn').click();
-    node.querySelector('[data-choice="edit"]').click();
-  });
+  await page.click('#file-preview .rule-entry__name:text-is("lauf.py")');
   await poll(() => visible(page, 'allowance-script-changed'), { what: 'the changed script noted' });
   assert.match(await page.evaluate(() => document.getElementById('allowance-script-changed').textContent), /changed since you confirmed it/);
   await checkScreen(page, 'the program dialog with a changed script', findings, '#dialog-program-allowance');

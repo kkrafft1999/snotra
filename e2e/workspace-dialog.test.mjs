@@ -69,7 +69,7 @@ test('workspace page: opens in a dialog, scrolls itself, never the window', { ti
   }));
 
   await openWorkspacePage(page);
-  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 11),
+  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 10),
     { what: 'the workspace page in its dialog' });
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ws-page__name')), true,
     'the keyboard starts at the heading in the dialog header');
