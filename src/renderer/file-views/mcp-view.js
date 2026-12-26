@@ -167,6 +167,28 @@ function ownItem(context, server, connections) {
   };
 }
 
+/** Set up, and used neither everywhere nor here. */
+function unusedItem(context, server) {
+  const { api, workspaceRoot } = context;
+  const { name, serverId } = server;
+  return {
+    key: server.id,
+    name,
+    plainName: true,
+    description: endpointLine(server.server),
+    on: null,
+    icon: CUBE_ICON,
+    open: () => openServer(context, { id: serverId }),
+    links: [{
+      label: t('fileView.knowledge.add'),
+      beside: true,
+      run: () => api.setWorkspaceScope({
+        root: workspaceRoot, kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS, names: [serverId], scope: WORKSPACE_SCOPE_CHOICES.HERE,
+      }),
+    }],
+  };
+}
+
 // ── Every workspace ──
 
 /** Out of use, or removed: its command and its secrets go with it, more than a grant one gives again. */
@@ -258,13 +280,14 @@ function globalItem(context, server, prefs, connections) {
   };
 }
 
-/** The switches for the global servers, and what is this workspace's own. */
+/** The switches for the global servers, what is this workspace's own, and what only lies there. */
 function roomSections(context, servers, connections) {
   const global = servers.filter((server) => server.enabled);
-  const own = servers.filter((server) => !server.enabled && server.itemScope === ITEM_SCOPES.HERE);
+  const [own, unused] = [true, false].map((here) => servers.filter((server) => !server.enabled && (server.itemScope === ITEM_SCOPES.HERE) === here));
   return [
     { key: 'switches', title: global.length ? t('fileView.global.switches') : '', items: global.map((server) => hereItem(context, server, connections)) },
     { key: 'own', own: true, title: t('fileView.mcp.own'), items: own.map((server) => ownItem(context, server, connections)), empty: t('fileView.mcp.own.empty') },
+    { key: 'unused', title: t('fileView.mcp.unusedHere'), items: unused.map((server) => unusedItem(context, server)) },
   ];
 }
 

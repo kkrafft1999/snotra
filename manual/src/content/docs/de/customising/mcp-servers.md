@@ -77,7 +77,7 @@ Manche Server sind nie isoliert, und die Liste sagt warum:
 
 ## Die Adresse eines entfernten Servers ändern
 
-Speicherst du eine neue *Server-URL* — oder stellst einen Server zwischen *Lokaler Prozess* und *Entfernt* um —, vergisst Snotra seine Tool-Liste und **nimmt einen globalen Server außer Benutzung**. Der Dialog sagt das, bevor du speicherst. Was du für die alte Adresse erlaubt hast, gilt nicht für eine neue. Klick auf *Verbindung testen*, um zu sehen, was die neue Adresse anbietet. Ein globaler Server steht dann unter *Ausstattung › Global › MCP-Server* im Teil *Eingerichtet, nicht in jedem Raum*; *Hinzufügen* nimmt ihn wieder in Benutzung.
+Speicherst du eine neue *Server-URL* — oder stellst einen Server zwischen *Lokaler Prozess* und *Entfernt* um —, vergisst Snotra seine Tool-Liste und **nimmt den Server außer Benutzung**, auch in einem Raum, der ihn allein genutzt hat. Der Dialog sagt das, bevor du speicherst. Was du für die alte Adresse erlaubt hast, gilt nicht für eine neue. Klick auf *Verbindung testen*, um zu sehen, was die neue Adresse anbietet. Ein globaler Server steht dann unter *Ausstattung › Global › MCP-Server* im Teil *Eingerichtet, nicht in jedem Raum*; *Hinzufügen* nimmt ihn wieder in Benutzung. In der Liste eines Raums heißt der Teil *Eingerichtet, hier nicht benutzt*, und *Hinzufügen* nimmt den Server nur dort in Benutzung.
 
 ## Wann Snotra vor dem Speichern noch einmal fragt
 

@@ -1,6 +1,6 @@
 /**
  * The card about something that is off in this workspace (#1684): what is
- * off, that it is on everywhere else, what it may do, *Switch on here* and
+ * off, that this chat needs it, what it may do, *Switch on here* and
  * *Continue without*. ToolApprovalCard.js keeps the request, its answer and
  * the fold; here is what the open card looks like, and the way back in the
  * folded one.
@@ -36,7 +36,7 @@ export function buildOffHereCard(view, idOf, actions) {
   const card = el('section', 'chat-approval-card chat-approval-card--off-here');
   card.setAttribute('role', 'group');
   card.setAttribute('aria-labelledby', idOf('title'));
-  card.setAttribute('aria-describedby', `${idOf('everywhere')} ${idOf('effect')}`);
+  card.setAttribute('aria-describedby', `${idOf('needed')} ${idOf('effect')}`);
 
   const head = el('div', 'off-here__head');
   const picture = symbolAs(view.symbol, 'offHere', SYMBOL_PX);
@@ -45,9 +45,9 @@ export function buildOffHereCard(view, idOf, actions) {
   const title = el('h3', 'off-here__title');
   title.id = idOf('title');
   title.append(...sentence(view.title, view));
-  const everywhere = el('p', 'off-here__sub', view.everywhere);
-  everywhere.id = idOf('everywhere');
-  words.append(title, everywhere);
+  const needed = el('p', 'off-here__sub', view.needed);
+  needed.id = idOf('needed');
+  words.append(title, needed);
   head.append(picture, words);
   card.append(head);
 

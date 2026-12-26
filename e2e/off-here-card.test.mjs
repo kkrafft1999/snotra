@@ -91,7 +91,7 @@ test('off here: the card in the chat, by keyboard, with the system\'s question, 
   await send('Build it MARK-A');
   const shell = await pending('the card about commands');
   assert.match(shell.title, /is off here$/);
-  assert.match(shell.text, /On everywhere else/);
+  assert.match(shell.text, /Snotra needs it for this chat/);
   assert.match(shell.text, /whole workspace, not only to this chat/);
   assert.doesNotMatch(shell.text, /REASON-OF-THE-MODEL/);
   assert.equal(toolNames(model.requestFor('MARK-A')).includes('shell_execute'), false);

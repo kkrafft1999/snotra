@@ -74,7 +74,7 @@ export function buildOffHereCardView(dto) {
     server: config.mcpServer || '',
     // What the notification says: the title, as plain text.
     headline: { template: title.replace('{name}', '{tool}').replace('{server}', () => config.mcpServer || ''), tool: name },
-    everywhere: t('approval.here.everywhere'),
+    needed: t('approval.here.needed'),
     description: descriptionOf(config),
     effect: t(config.readOnly === true ? 'approval.here.effect.readOnly' : 'approval.here.effect'),
     system: config.systemAsks === true ? t('workspaceSearch.asks') : '',

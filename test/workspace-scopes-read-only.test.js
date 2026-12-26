@@ -108,10 +108,14 @@ test('a tool taken away says so, before "off here", and one that is off everywhe
 
 test('a server that was deleted or runs something else now loses what the user said about its tools, nowhere the restriction', () => {
   const scopes = { [A]: { mcpReadOnly: { jira: ['x'], wiki: ['y'] } }, [B]: { mcpReadOnly: { jira: ['z'] }, tools: { on: ['t'], off: [] } } };
-  assert.deepEqual(S.withoutReadingCorrections(scopes, 'jira'), {
+  assert.deepEqual(S.withoutServerGrants(scopes, 'jira'), {
     [A]: { mcpReadOnly: { jira: [], wiki: ['y'] } }, [B]: { mcpReadOnly: { jira: [] }, tools: { on: ['t'], off: [] } },
   });
-  assert.equal(S.withoutReadingCorrections(null, 'jira'), null);
+  assert.equal(S.withoutServerGrants(null, 'jira'), null);
+  // One that a workspace alone used is off there, and one it had switched off stays off (#1696).
+  assert.deepEqual(S.withoutServerGrants({ [A]: { mcpServers: { on: ['jira', 'wiki'], off: [] } }, [B]: { mcpServers: { on: [], off: ['jira'] } } }, 'jira'), {
+    [A]: { mcpServers: { on: ['wiki'], off: [] } }, [B]: { mcpServers: { on: [], off: ['jira'] } },
+  });
 });
 
 test('the request from the window: which tools read goes with one server and a choice that can leave it read-only', () => {

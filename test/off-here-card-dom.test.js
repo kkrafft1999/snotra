@@ -80,7 +80,7 @@ test('a tool: its name for people, on everywhere else, what the click changes an
   const el = card('h1');
   assert.equal(text(el.querySelector('.off-here__title')), 'Run commands is off here');
   assert.doesNotMatch(text(el), /shell_execute|for this chat\b(?!\.)/);
-  assert.equal(text(el.querySelector('.off-here__sub')), 'On everywhere else');
+  assert.equal(text(el.querySelector('.off-here__sub')), 'Snotra needs it for this chat');
   assert.match(text(el.querySelector('.off-here__effect')), /^Switching it on applies to this whole workspace, not only to this chat\. .+/);
   assert.deepEqual(buttons(el).map(text), ['Switch on here', 'Continue without']);
   assert.deepEqual(buttons(el).map((button) => button.dataset.response), ['allow-workspace', 'deny']);

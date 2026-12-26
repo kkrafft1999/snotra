@@ -364,18 +364,23 @@ function applyWorkspaceScope(scopes, root, kind, names, choice, { reads, tighten
 
 /**
  * The scopes after a server was deleted or now runs something else (#1685):
- * what the user said about its tools was said about the old one. That it only
- * reads stays, in every workspace that has it so.
+ * what the user granted was granted to the old one. A workspace that alone
+ * used it has it off now (#1696), as the switch for every workspace is, and
+ * what the user said about its tools is gone. That it only reads stays, in
+ * every workspace that has it so.
  *
  * @param {unknown} scopes
  * @param {string} serverId
  * @returns {WorkspaceScopes|null}
  */
-function withoutReadingCorrections(scopes, serverId) {
+function withoutServerGrants(scopes, serverId) {
   const current = normalizeWorkspaceScopes(scopes) || {};
   for (const [root, scope] of Object.entries(current)) {
-    if ((readOnlyServerIn(current, root, serverId) || []).length === 0) continue;
-    current[root] = { ...scope, mcpReadOnly: { ...scope.mcpReadOnly, [serverId]: [] } };
+    const kept = { ...scope };
+    if ((readOnlyServerIn(current, root, serverId) || []).length > 0) kept.mcpReadOnly = { ...scope.mcpReadOnly, [serverId]: [] };
+    const servers = scope.mcpServers;
+    if (servers?.on.includes(serverId)) kept.mcpServers = { ...servers, on: servers.on.filter((id) => id !== serverId) };
+    current[root] = kept;
   }
   return normalizeWorkspaceScopes(current);
 }
@@ -692,7 +697,7 @@ module.exports = {
   readOnlyServersIn,
   readOnlyServerIn,
   isTakenAwayByReadOnly,
-  withoutReadingCorrections,
+  withoutServerGrants,
   applyWorkspaceScope,
   applyWorkspaceSetting,
   isOnInAnyWorkspace,

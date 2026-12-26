@@ -77,7 +77,7 @@ Some servers are never isolated, and the list says why:
 
 ## Change the address of a remote server
 
-When you save a new *Server URL* — or switch a server between *Local process* and *Remote* — Snotra forgets its list of tools and, for a global server, **takes it out of use**. The dialog says so before you save. Whatever you allowed for the old address does not carry over to a new one. Click *Test connection* to see what the new address offers. A global server then stands under *Kit › Global › MCP servers* in the part *Set up, not in every workspace*; *Add* puts it back into use.
+When you save a new *Server URL* — or switch a server between *Local process* and *Remote* — Snotra forgets its list of tools and **takes the server out of use**, also in a workspace that alone used it. The dialog says so before you save. Whatever you allowed for the old address does not carry over to a new one. Click *Test connection* to see what the new address offers. A global server then stands under *Kit › Global › MCP servers* in the part *Set up, not in every workspace*; *Add* puts it back into use. In the list of a workspace the part is called *Set up, not used here*, and *Add* puts the server into use there alone.
 
 ## When Snotra asks again before saving
 
