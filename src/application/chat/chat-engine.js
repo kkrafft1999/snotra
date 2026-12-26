@@ -3469,7 +3469,7 @@ function createChatEngine({
         }
         if (!chatId || !approvals || typeof approvals.requestApproval !== 'function'
           || !approvals.isAvailable?.(sessionId, chatId, ...(here ? [{ windowOnly: true }] : []))) {
-          return refuse('There is no window to ask the user in. Point them to the settings page instead.');
+          return refuse('There is no window to ask the user in. Point them to the workspace\'s kit instead.');
         }
         const change = { kind: card.kind, name: card.name, enable: card.enable };
         emit(

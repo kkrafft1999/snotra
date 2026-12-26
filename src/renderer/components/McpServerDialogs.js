@@ -1,5 +1,6 @@
 import contracts from '../generated/contracts.js';
 import { t, tPlural, tMessage, onLocaleChange } from '../i18n.js';
+import { NOT_ISOLATED_ICON } from '../utils/mcp-connection-view.js';
 
 const {
   MCP_CONNECTION_STATES, MCP_TRANSPORTS, MCP_ISOLATION_REASONS, parseMcpServersBlock, toMcpServerInput,
@@ -529,7 +530,7 @@ export function initMcpServerDialogs({ api }) {
     const isolated = sandboxDraft.enabled && !container;
     sandboxState.replaceChildren();
     const line = el('p', isolated ? 'modal-hint' : 'modal-hint mcp-sandbox__warning');
-    if (!isolated) line.insertAdjacentHTML('afterbegin', shieldIcon(true));
+    if (!isolated) line.insertAdjacentHTML('afterbegin', NOT_ISOLATED_ICON);
     line.append(el('span', null, t(isolated
       ? 'mcpDialog.sandbox.hint'
       : container ? 'mcpDialog.sandbox.containerHint' : 'mcpDialog.sandbox.offHint')));

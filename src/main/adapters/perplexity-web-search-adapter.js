@@ -72,7 +72,7 @@ function errorForStatus(status, body) {
   if (status === 401 || status === 403) {
     return {
       code: WEB_SEARCH_ERROR_CODES.UNAUTHORIZED,
-      error: 'The Perplexity key was rejected. Ask the user to check it under "{menu:settings.tools}".',
+      error: 'The Perplexity key was rejected. Ask the user to check it under "{menu:settings.models}".',
     };
   }
   // 402 is not documented for the Search API; should an empty balance ever
@@ -117,7 +117,7 @@ function createPerplexityWebSearchAdapter({ readApiKey, hasApiKey, fetchImpl = f
         return {
           ok: false,
           code: WEB_SEARCH_ERROR_CODES.NO_API_KEY,
-          error: 'No Perplexity key is stored for the web search ("{menu:settings.tools}").',
+          error: 'No Perplexity key is stored for the web search ("{menu:settings.models}").',
         };
       }
 

@@ -510,8 +510,8 @@ function describeSkillCheck(name, checked, locale) {
     return {
       skill: name,
       valid: true,
-      note: `Valid skill of this folder. Folder skills start switched off: the user turns it on under `
-        + `"${menuPath(normalizeLocale(locale), 'settings.skills')}" — tell them, unless it is on already.`,
+      note: `Valid skill of this folder. Folder skills are not used until the user adds them under `
+        + `"${menuPath(normalizeLocale(locale), 'kit.skill')}" — tell them, unless it is in use already.`,
     };
   }
   return {

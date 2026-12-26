@@ -48,7 +48,7 @@ going around a line the user drew, not a workaround.
 **No folder open:** only a global one-file skill through `remember`; for
 anything else offer the complete `SKILL.md` in the chat.
 
-A new skill applies once the user switches it on under **{menu:settings.skills}**;
+A new skill applies once the user adds it under **{menu:kit.skill}**;
 say so after writing one.
 
 ## Folder layout
@@ -109,9 +109,9 @@ The result of every write to `.agents/skills/<name>/SKILL.md` carries a
 - **`valid: false`** — the catalog skips the skill; `problem` says why
   (missing front matter, missing `name` or `description`, invalid name, name
   not equal to the folder). Fix it right away, before you answer.
-- **`valid: true`** — the skill is in the catalog. Skills from a folder start
-  **switched off**: tell the user to tick it under
-  **{menu:settings.skills}**, unless it is on already. Until then it is not in
+- **`valid: true`** — the skill is in the catalog. Skills from a folder are
+  **not used** until the user adds them: tell the user to add it under
+  **{menu:kit.skill}**, unless it is in use already. Until then it is not in
   your system prompt, so do not claim it is in use.
 
 Then sum up in a sentence or two what the skill does and when it will fire —

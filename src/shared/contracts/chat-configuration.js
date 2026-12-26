@@ -3,21 +3,13 @@
 /**
  * Which skills and tools a chat has (#773): the indicator at the composer and
  * the model's `get_configuration` read the same description, so both name the
- * same reason and point to the same settings page.
+ * same reason and point to the same place.
  */
 
+const { parseQualifiedMcpToolName } = require('./mcp');
+const { PLACES, kitPlace, placeOfTool } = require('./places');
 const { SKILL_SOURCES } = require('./skills');
 const { isRecord } = require('../runtime/is-record');
-
-/**
- * Where the user changes a setting: a `{menu:…}` name of `ui-quotes.js`, the
- * settings panel, and the heading it opens on.
- *
- * @typedef {Object} SettingsPlace
- * @property {string} menu
- * @property {string} panel
- * @property {string|null} target
- */
 
 /**
  * One switch a proposal asks for.
@@ -92,9 +84,7 @@ const TOOL_OFFER_REASONS = Object.freeze({
 
 /** What a tool that is not configured needs. */
 const TOOL_SETUPS = Object.freeze({
-  PYTHON_SWITCH: 'pythonSwitch',
   PYTHON: 'python',
-  SHELL_SWITCH: 'shellSwitch',
   SHELL: 'shell',
   WEB_SEARCH: 'webSearch',
   IMAGE_GENERATION: 'imageGeneration',
@@ -102,39 +92,28 @@ const TOOL_SETUPS = Object.freeze({
 });
 
 /**
- * Where the user changes it, as a `{menu:…}` name of `ui-quotes.js` plus the
- * heading the settings open on. Setups that no setting fixes (no shell on
- * the system) have none.
+ * Where the user sets it up. A shell that is missing on the system has no
+ * place: no setting puts one there.
  *
- * @type {Readonly<Record<string, SettingsPlace>>}
+ * @type {Readonly<Record<string, import('./places').Place>>}
  */
 const SETUP_PLACES = Object.freeze({
-  [TOOL_SETUPS.PYTHON_SWITCH]: { menu: 'settings.security', panel: 'security', target: null },
-  [TOOL_SETUPS.SHELL_SWITCH]: { menu: 'settings.security', panel: 'security', target: null },
-  [TOOL_SETUPS.PYTHON]: { menu: 'settings.tools', panel: 'tools', target: 'heading-python' },
-  [TOOL_SETUPS.WEB_SEARCH]: { menu: 'settings.tools', panel: 'tools', target: 'heading-web-search' },
-  [TOOL_SETUPS.IMAGE_GENERATION]: { menu: 'settings.tools', panel: 'tools', target: 'heading-image-generation' },
-  [TOOL_SETUPS.MCP]: { menu: 'settings.tools', panel: 'tools', target: 'heading-mcp-servers' },
+  [TOOL_SETUPS.PYTHON]: kitPlace('shell'),
+  [TOOL_SETUPS.WEB_SEARCH]: PLACES.WEB_SEARCH_KEYS,
+  [TOOL_SETUPS.IMAGE_GENERATION]: PLACES.IMAGE_MODEL,
+  [TOOL_SETUPS.MCP]: kitPlace('mcp', 'user'),
 });
 
-/** @type {SettingsPlace} */
-const SWITCHED_OFF_PLACE = Object.freeze({ menu: 'settings.security', panel: 'security', target: null });
 /**
- * The skills are a section of the knowledge page since #1278.
+ * The place that changes a tool's state, or `null` when none does — a missing
+ * folder is opened, not configured. One that is switched off is switched on in
+ * the list of its kind (#1696).
  *
- * @type {SettingsPlace}
+ * @param {{ name?: string, mcpServer?: unknown, reason?: string | null, setup?: string | null }} [offer]
+ * @returns {import('./places').Place|null}
  */
-const SKILLS_PLACE = Object.freeze({ menu: 'settings.skills', panel: 'memory', target: 'knowledge-section-skills' });
-
-/**
- * The settings page that changes a tool's state, or `null` when no setting
- * does — a missing folder is opened, not configured.
- *
- * @param {{ reason?: string | null, setup?: string | null }} [offer]
- * @returns {SettingsPlace|null}
- */
-function toolSettingsPlace({ reason = null, setup = null } = {}) {
-  if (reason === TOOL_OFFER_REASONS.SWITCHED_OFF) return SWITCHED_OFF_PLACE;
+function toolSettingsPlace({ name = '', mcpServer = null, reason = null, setup = null } = {}) {
+  if (reason === TOOL_OFFER_REASONS.SWITCHED_OFF) return placeOfTool({ name, mcp: Boolean(mcpServer) || Boolean(parseQualifiedMcpToolName(name)) });
   if (reason === TOOL_OFFER_REASONS.NOT_CONFIGURED) return (setup && SETUP_PLACES[setup]) || null;
   return null;
 }
@@ -347,7 +326,6 @@ module.exports = {
   TOOL_OFFER_REASONS,
   TOOL_SETUPS,
   CONFIG_TOOL_GROUPS,
-  SKILLS_PLACE,
   toolSettingsPlace,
   isConfigToolGroup,
   skillOrigin,

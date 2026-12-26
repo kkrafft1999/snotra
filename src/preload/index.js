@@ -664,7 +664,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   restoreReadFolders: (request) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESTORE_READ_FOLDERS, request),
   // `{ scope, root, path, write }` for one already kept (#1691); writing is confirmed natively.
   setReadFolderAccess: (request) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS, request),
-  setNewWorkspaceSandbox: (enabled) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, enabled),
   resetWorkspaceSandbox: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX, root ?? null),
   resetSandboxEverywhere: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE),
   // Whether allowances' programs exist here (#1579): absolute paths in, a state per path out.

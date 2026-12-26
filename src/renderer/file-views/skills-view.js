@@ -146,6 +146,14 @@ export const skillsView = createListView({
         { key: 'differing', title: t('fileView.skills.differing'), items: differing.map((skill) => differingItem(context, skill, scopes.get(skill.name))) },
         ...lastChanges(context, state),
       ],
+      // A folder is watched; one that is not, or sits on a network drive, is read again by hand.
+      actions: [{
+        label: t('settings.skills.reload'),
+        async run() {
+          const answer = await api.reloadSkills();
+          return Array.isArray(answer?.skills) ? { ok: true, said: () => t('fileView.skills.reloaded') } : { ok: false };
+        },
+      }],
     };
   },
 

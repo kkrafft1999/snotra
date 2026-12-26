@@ -10,6 +10,7 @@
 
 const { isMessage } = require('./message');
 const { cardName } = require('./chat-configuration');
+const { MENU_PATHS } = require('./places');
 const { KNOWLEDGE_HINTS } = require('./knowledge-hints');
 const { normalizeToolPresentation } = require('./tool-presentation');
 const { isRecord } = require('../runtime/is-record');
@@ -270,7 +271,7 @@ const PERMISSION_DENIED_TOOL_RESULT_MESSAGES = Object.freeze({
   [PERMISSION_DENIAL_REASONS.OWN_SECRET_CHECK_FAILED]:
     "The output could not be checked for this app's own credentials and was withheld.",
   [PERMISSION_DENIAL_REASONS.TOOL_DISABLED]:
-    'Tool is switched off. The user can enable it under "{menu:settings.security}".',
+    'Tool is switched off. The user can switch it on in the workspace\'s kit ("{menu:kit}").',
   [PERMISSION_DENIAL_REASONS.UNKNOWN_TOOL]: 'Unknown tool.',
   [PERMISSION_DENIAL_REASONS.INVALID_ARGUMENTS]: 'Invalid tool arguments.',
   [PERMISSION_DENIAL_REASONS.NO_APPROVAL_UI]:
@@ -1154,7 +1155,7 @@ function sanitizeConfigProposal(raw) {
   if (mcpServer) out.mcpServer = mcpServer;
   const classes = normalizeRiskClasses(raw.riskClasses);
   if (classes && classes.length) out.riskClasses = classes;
-  if (typeof raw.settingsMenu === 'string' && /^settings\.[a-zA-Z]{1,32}$/.test(raw.settingsMenu)) {
+  if (typeof raw.settingsMenu === 'string' && Object.prototype.hasOwnProperty.call(MENU_PATHS, raw.settingsMenu)) {
     out.settingsMenu = raw.settingsMenu;
   }
   return out;

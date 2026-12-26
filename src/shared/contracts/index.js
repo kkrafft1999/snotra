@@ -132,7 +132,6 @@ const {
   TOOL_OFFER_REASONS,
   TOOL_SETUPS,
   CONFIG_TOOL_GROUPS,
-  SKILLS_PLACE,
   toolSettingsPlace,
   skillOrigin,
   clipConfigDescription,
@@ -173,6 +172,7 @@ const { SIGN_OBJECTS, SIGN_SHAPES, FURNISHING_KINDS, workspaceSignOf, workspaceW
 const {
   KNOWLEDGE_REF_KINDS, KNOWLEDGE_LISTS, KNOWLEDGE_LIST_TOOLS, isKnowledgeList, knowledgeRefKey, listOfKind, listOfRef, listAtLevel,
 } = require('./knowledge-ref');
+const { MENU_PATHS, PLACES, kindNameKey, kitPlace, placeOfSkill, placeOfTool } = require('./places');
 const { WORKSPACE_KIND_COLUMNS, WORKSPACE_KINDS, furnishingKindOfTool, isNamedTool, namedToolsOf, workspaceKindOf } = require('./workspace-kinds');
 const { WORKSPACE_ROOM_STATES } = require('./workspace-list');
 const { WEB_SEARCH_PROVIDER_NAMES } = require('./web-search');
@@ -485,6 +485,12 @@ module.exports = {
   SIGN_OBJECTS,
   SIGN_SHAPES,
   FURNISHING_KINDS,
+  MENU_PATHS,
+  PLACES,
+  kindNameKey,
+  kitPlace,
+  placeOfSkill,
+  placeOfTool,
   WORKSPACE_KIND_COLUMNS,
   CHAT_USE_KINDS,
   chatUseKey,
@@ -633,7 +639,6 @@ module.exports = {
   TOOL_OFFER_REASONS,
   TOOL_SETUPS,
   CONFIG_TOOL_GROUPS,
-  SKILLS_PLACE,
   toolSettingsPlace,
   skillOrigin,
   clipConfigDescription,

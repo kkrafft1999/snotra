@@ -1859,9 +1859,7 @@ function annotateUnreachableProxy(stderr, proxyPort) {
 function annotateBlockedTrustd(stderr) {
   const text = String(stderr ?? '');
   if (text.includes('<sandbox_certificates>')) return text;
-  // A program allowance lives on a workspace page or in the base kit (#1583).
-  const where = 'on the program\'s row in the workspace\'s kit, or for every workspace under '
-    + 'Settings › All workspaces › Security › Programs with more room';
+  const where = 'on the program\'s row among the commands of the kit, for this workspace or globally';
   let note = '';
   if (/x509: OSStatus -26276\b/.test(text)) {
     note = 'The certificate check was refused inside the sandbox: this program verifies certificates '

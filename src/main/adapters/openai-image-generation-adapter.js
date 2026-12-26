@@ -155,7 +155,7 @@ function errorFor(status, { message, code }) {
   if (status === 401 || status === 403) {
     return {
       code: CODES.UNAUTHORIZED,
-      error: `OpenAI rejected the key or the model${detail}. Ask the user to check the OpenAI key and the image model under "{menu:settings.tools}".`,
+      error: `OpenAI rejected the key or the model${detail}. Ask the user to check the OpenAI key and the image model under "{menu:settings.models}".`,
     };
   }
   if (/moderation|content_policy|safety/i.test(code)) {

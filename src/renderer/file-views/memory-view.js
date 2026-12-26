@@ -156,7 +156,7 @@ export const memoryView = {
 
       const about = el('p', 'memory-view__about');
       about.textContent = aboutText();
-      const parts = [listTitle(t(`fileView.memory.title.${knowledge.source}`), knowledge.source), about];
+      const parts = [listTitle(t(`fileView.memory.title.${knowledge.source}`), context), about];
       if (knowledge.source === 'workspace' && knowledgeState?.memoryCovert?.length) {
         const kinds = knowledgeState.memoryCovert.map((kind) => t(`context.covert.kind.${kind}`)).join(' · ');
         parts.push(el('p', 'memory-view__blocked', `${t('context.covert.title')} ${kinds}`));

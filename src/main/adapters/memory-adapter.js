@@ -190,7 +190,7 @@ function createMemoryAdapter({
         if ((await isSelfMemoryAllowed(workspaceRoot)) === false) {
           throw new Error(fillUiQuotes(
             currentLocale(),
-            'Unprompted remembering is switched off ("{menu:settings.memory}"). '
+            'Unprompted remembering is switched off ("{menu:kit.memory}"). '
               + 'Only what the user explicitly asks for is remembered.'
           ));
         }
@@ -223,7 +223,7 @@ function createMemoryAdapter({
           throw new RangeError(fillUiQuotes(
             currentLocale(),
             `The ${scope === MEMORY_SCOPES.USER ? 'global' : 'project'} memory is full `
-              + `(${maxChars} characters). The user can delete entries under "{menu:settings.memory}".`
+              + `(${maxChars} characters). The user can delete entries under "{menu:kit.memory}".`
           ));
         }
         await textFiles.write({ ...target, text: next });

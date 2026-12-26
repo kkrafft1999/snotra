@@ -9,7 +9,7 @@
  * übersetzen nur in Wortlaut und Anzeige-Zustände.
  */
 import { describeAllowanceOnCard, tildePath } from './program-allowance-view.js';
-import { settingsPageName, settingsMenuPath } from './settings-pages.js';
+import { placeName } from './places.js';
 import contracts from '../generated/contracts.js';
 import { t, tMessage, tPlural } from '../i18n.js';
 
@@ -32,6 +32,7 @@ const {
   isCommandRule,
   isToolApprovalRequestDto,
   normalizeRulePathPattern,
+  kitPlace,
 } = contracts;
 
 /**
@@ -334,7 +335,7 @@ export function offersAlways(dto) {
  */
 export function alwaysActionHint(dto) {
   if (dto?.alwaysAllowed === true) {
-    return t('approval.alwaysHint.allowed', { page: settingsPageName('security') });
+    return t('approval.alwaysHint.allowed', { page: placeName(kitPlace('settings')) });
   }
   const key = ALWAYS_UNAVAILABLE_KEYS[dto?.alwaysUnavailableReason];
   return key ? t(key) : '';
@@ -736,7 +737,7 @@ export function describeApprovalOutcome({ response, invalidated, reason, aborted
       label: t('approval.outcome.always.label'),
       detail: t('approval.outcome.always.detail', {
         mode: modeLabel(TOOL_PERMISSION_MODES.SMART),
-        page: settingsPageName('security'),
+        page: placeName(kitPlace('settings')),
       }),
     };
   }
@@ -1100,7 +1101,7 @@ function ruleChangeState(card, operation) {
     const brings = folderBringsNote(card.folderInstructions);
     if (brings) notes.push(brings);
   }
-  if (operation !== 'adjust') notes.push(t('approval.remember.undoNote', { page: settingsMenuPath('memory') }));
+  if (operation !== 'adjust') notes.push(t('approval.remember.undoNote'));
   return {
     kind: card.kind,
     scope,

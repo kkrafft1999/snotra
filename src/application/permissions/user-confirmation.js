@@ -39,8 +39,6 @@ const CONFIRMATION_ACTIONS = Object.freeze({
    * writable (#1519) — subject: `readFoldersSubject`, which carries the access.
    */
   READ_FOLDERS: 'read-folders',
-  /** New workspaces start with the sandbox off (#1119) — subject: ''. */
-  NEW_WORKSPACE_SANDBOX_OFF: 'new-workspace-sandbox-off',
   /** The sandbox reset in every workspace (#1119) — subject: ''. Only takes rights away; asked because it is broad. */
   RESET_SANDBOX: 'reset-sandbox',
   /** A workspace's rules reset while blocks or "Always ask" go with them (#514) — subject: the root. */

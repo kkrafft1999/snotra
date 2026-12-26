@@ -27,11 +27,8 @@ import { initToolModePicker } from './components/ToolModePicker.js';
 import { initChatConfigIndicator } from './components/ChatConfigIndicator.js';
 import { initComposerBarLayout } from './components/ComposerBarLayout.js';
 import { initToolApprovalCards } from './components/ToolApprovalCard.js';
-import { initToolPermissionsPanel } from './components/ToolPermissionsPanel.js';
 import { initMcpServerDialogs } from './components/McpServerDialogs.js';
-import { initMemoryPanel } from './components/MemoryPanel.js';
-import { initKnowledgePanel } from './components/KnowledgePanel.js';
-import { createKnowledgeHints } from './components/KnowledgeHints.js';
+import { initProgramAllowanceDialog } from './components/ProgramAllowanceDialog.js';
 import { initAppVersionBadge } from './components/AppVersionBadge.js';
 import { initRemoteIndicator } from './components/RemoteIndicator.js';
 import { initWorkspaceHeader } from './components/WorkspaceHeader.js';
@@ -363,32 +360,39 @@ async function chatSwitchesSettled() {
 // Tool-Berechtigungen (Issue #67): ein geteilter Stand für Chat-Pille und
 // Einstellungen, Freigabe-Karten melden sich beim Main als Oberfläche an.
 const toolPermissions = initToolPermissionState({ api, whenChatSettled: chatSwitchesSettled });
+/**
+ * Opens a place (#1696): a list of the kit in the preview, or a page of the
+ * settings. Without a folder there is only the global list. What it needs is
+ * built further down and only reached on a click.
+ *
+ * @param {import('../shared/contracts/places').Place & Record<string, unknown>} place
+ */
+function openPlace({ list, ...page }) {
+  if (!list) {
+    settingsModal.openSettingsModal(page);
+    return;
+  }
+  if (settingsModal.isOpen()) settingsModal.closeSettingsModal();
+  if (workspaceDialog.isOpen()) workspaceDialog.close({ returnFocus: false });
+  const shown = appStore.rootPath ? list : contracts.listAtLevel(list, 'user');
+  if (shown) showKnowledge(shown);
+}
 // The way to the sandbox switch — from the card (#357), the mode menu (#396),
 // the shield next to the folder name (#398) and the blocked-resource box.
-// Since #1583 a workspace's sandbox and programs are set on its page: the
-// dialog opens at the row. Without a folder, the base kit in the settings.
-// Both are built further down and only reached on a click.
-const openSandboxSettings = () => {
-  if (appStore.rootPath && workspaceDialog.open({ reveal: { kind: 'settings', id: 'sandbox' } })) return;
-  settingsModal.openSettingsModal({ panel: 'sandbox', focus: 'sandbox' });
-};
-const openAllowanceSettings = () => {
-  if (appStore.rootPath && workspaceDialog.open({ reveal: { kind: 'shell', id: 'add:program' } })) return;
-  settingsModal.openSettingsModal({ panel: 'sandbox', focus: 'programs' });
-};
+const openSandboxSettings = () => openPlace(contracts.kitPlace('settings'));
+const openAllowanceSettings = () => openPlace(contracts.kitPlace('shell'));
 // The box "The sandbox blocked …" under a message asks for it with an event
 // (#1119): it is drawn deep inside the chat, which knows nothing of the settings.
 document.addEventListener(SANDBOX_SETTINGS_EVENT, () => openSandboxSettings());
 // The help link of a flagged tool result (#1011).
 document.addEventListener(INJECTION_HELP_EVENT, () => openInjectionHelp(api));
-const openSecuritySettings = () => settingsModal.openSettingsModal({ panel: 'security' });
-initToolModePicker({ toolPermissions, onOpenSandboxSettings: openSandboxSettings, onOpenSecuritySettings: openSecuritySettings });
+initToolModePicker({ toolPermissions, onOpenSandboxSettings: openSandboxSettings, onOpenSecuritySettings: openSandboxSettings });
 // Skills and tools of the open chat (#773). The settings are built further
 // down and only reached on a click.
 const chatConfig = initChatConfigIndicator({
   api,
   appStore,
-  onOpenSettings: ({ panel, target }) => settingsModal.openSettingsModal({ panel, target }),
+  onOpenPlace: openPlace,
 });
 // An entry without tools says so at the composer (#1013).
 afterLlmStateChange = () => chatConfig.redraw();
@@ -420,17 +424,9 @@ const approvalCards = initToolApprovalCards({
     return chat?.title || contracts.inferChatTitleText(chat?.messages) || '';
   },
 });
-const toolPermissionsPanel = initToolPermissionsPanel({ toolPermissions });
+// The dialogs the kit's lists add and edit with: MCP servers (#109), programs (#408).
 const mcpServerDialogs = initMcpServerDialogs({ api });
-// Settings › Knowledge (#1278): the facts and the rest of the page refresh
-// together — the rest first, since it brings the review's hints (#1279) the
-// facts draw under their entries.
-const knowledgeHints = createKnowledgeHints({ api });
-const facts = initMemoryPanel({ api, hints: knowledgeHints });
-const knowledgePanel = initKnowledgePanel({ api, hints: knowledgeHints });
-const memoryPanel = { ...facts, refresh: async () => { await knowledgePanel.refresh(); await facts.refresh?.(); } };
-knowledgeHints.reload = () => knowledgePanel.refresh();
-knowledgeHints.refreshAll = () => memoryPanel.refresh();
+const programAllowanceDialog = initProgramAllowanceDialog({ api, toolPermissions });
 
 /**
  * Chat wird zum aktiven (Issue #211): Der Main stellt Modell und Freigabemodus
@@ -539,10 +535,12 @@ const chatStream = initChatStream({
   openWorkspaceFile: (path, options) => fileTree.openWorkspaceFile(path, options),
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
   approvalCards,
-  // Sprung von einer Skill-Zeile der Token-Aufschlüsselung zu ihrem Schalter
-  // (Issue #174). settingsModal entsteht weiter unten — der Aufruf passiert
-  // erst zur Laufzeit.
-  openSkillSettings: (skillName) => settingsModal.openSettingsModal({ ...contracts.SKILLS_PLACE, skillName }),
+  // From a skill's row of the token breakdown to the list it stands in (#174).
+  openSkillSettings: (skillName) => {
+    api.getSkillCatalog()
+      .then((catalog) => openPlace(contracts.placeOfSkill(catalog?.skills?.find((skill) => skill.name === skillName)?.source)))
+      .catch((err) => console.warn('[chat] the skill could not be shown:', err?.message ?? err));
+  },
   // From the cost popover to the price of a model (#949).
   openPriceSettings: (model) => settingsModal.openSettingsModal({ panel: 'models', target: 'heading-model-prices', priceModel: model }),
   activateChatSession,
@@ -616,22 +614,12 @@ document.getElementById('chat-plan-manage')?.addEventListener('click', (event) =
 const settingsModal = initSettingsModal({
   api,
   appStore,
-  // A column header of All workspaces › Overview (#1583): that workspace's
-  // page, its folder opened first when another one is open.
-  openWorkspace: async (root, reveal = null) => {
-    if (typeof root !== 'string' || !root) return;
-    if (root !== appStore.rootPath && !(await fileTree.openProject(root))) return;
-    workspaceDialog.open(reveal ? { reveal } : {});
-  },
+  openPlace,
   stopChatVoiceListening: voice.stopChatVoiceListening,
   closeChatModelMenu: () => modelPicker.closeChatModelMenu(),
   refreshLLMState: () => modelPicker.refreshLLMState(),
   findProviderMeta: (id) => modelPicker.findProviderMeta(id),
-  updateChatChrome: () => modelPicker.updateChatChrome(),
   onCheckUpdates: () => updateDialog.checkNow(),
-  toolPermissionsPanel,
-  toolPermissions,
-  memoryPanel,
   onSkillSuggestionModeChanged: (mode) => skillSuggestion.setMode(mode),
   getTheme: theme.getTheme,
   setTheme: theme.setTheme,
@@ -679,9 +667,9 @@ const workspacePage = createWorkspacePage({
   api,
   getRoot: () => appStore.rootPath || null,
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
-  openSettings: (request) => settingsModal.openSettingsModal(request),
-  // *Add program…* on the page opens the dialog of the settings (#1583).
-  allowanceDialog: settingsModal.programAllowanceDialog || null,
+  openSettings: openPlace,
+  // *Add program…* on the page opens it too (#1583).
+  allowanceDialog: programAllowanceDialog,
   // The folder's setup list, every request still open (#1584).
   openSetupList: (options) => setupListPrompt.open(options),
   // The welcome with its suggestions, again (#1585): in the pane behind the dialog.
@@ -730,7 +718,7 @@ function refreshKitPanel() {
 const setupListPrompt = initSetupListPrompt({
   api,
   getRoot: () => appStore.rootPath || null,
-  openSettings: (request) => settingsModal.openSettingsModal(request),
+  openSettings: openPlace,
   onChanged: () => {
     Promise.resolve(toolPermissions.refresh())
       .catch((err) => console.warn('[setup list] the permission state could not follow:', err?.message ?? err));
@@ -783,7 +771,7 @@ const workspaceWelcome = initWorkspaceWelcome({
     chatInput.focus({ preventScroll: true });
   },
   openPage: (reveal) => workspaceDialog.open(reveal ? { reveal } : {}),
-  openSettings: (request) => settingsModal.openSettingsModal(request),
+  openSettings: openPlace,
   onTaken: () => refreshWorkspaceViews('welcome'),
   signs: workspaceSigns,
   wayBack: {
@@ -818,14 +806,14 @@ const fileTree = initFileTree({
   openChat: (chatId) => chatHistory.openChatSession(chatId),
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
   workspaceHeader,
-  openSettings: (request) => settingsModal.openSettingsModal(request),
+  openSettings: openPlace,
   onPreviewShown: (item) => {
     shownKnowledge = item?.knowledge ?? null;
     kitPanel.markShown();
   },
   // How many facts and which rules there are stands in the kit.
   // What the lists in the preview add and edit with (#1691, #1696).
-  dialogs: { programAllowance: () => settingsModal.programAllowanceDialog || null, mcpServers: () => mcpServerDialogs },
+  dialogs: { programAllowance: () => programAllowanceDialog, mcpServers: () => mcpServerDialogs },
   onKnowledgeSaved: () => {
     refreshKitPanel();
     // A skill switched or written in the preview reaches the composer too (#1691).

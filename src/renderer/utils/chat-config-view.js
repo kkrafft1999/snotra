@@ -1,11 +1,12 @@
 import contracts from '../generated/contracts.js';
-import { settingsMenuPath } from './settings-pages.js';
+import { placeName } from './places.js';
 import { t, tPlural } from '../i18n.js';
 
 const {
   CONFIG_SKILL_STATES,
   CONFIG_TOOL_GROUPS,
-  SKILLS_PLACE,
+  PLACES,
+  kitPlace,
   SKILL_SOURCES,
   SKILL_SOURCE_LABEL_KEYS,
   TOOL_OFFER_REASONS,
@@ -30,11 +31,6 @@ const GROUP_ORDER = [
   CONFIG_TOOL_GROUPS.MCP,
   CONFIG_TOOL_GROUPS.OTHER,
 ];
-
-/** `Settings › All workspaces › Knowledge` in the interface language, built from the nav labels themselves. */
-export function settingsPath(panel) {
-  return settingsMenuPath(panel);
-}
 
 /**
  * Skills the chat invoked with "/name" (#124). Only what the user wrote
@@ -98,10 +94,9 @@ export function describeConfigPill(config, { sendsTools = true } = {}) {
 
 /** What the tools section says instead of its lists when the model gets none. */
 export function describeNoTools() {
-  const place = settingsPath('models');
   return {
     text: t('chat.config.tools.notSent'),
-    link: { label: t('chat.config.tools.notSent.link', { place }), panel: 'models' },
+    link: { label: t('chat.config.tools.notSent.link', { place: placeName(PLACES.MODELS) }), place: PLACES.MODELS },
   };
 }
 
@@ -163,15 +158,11 @@ function reasonLabel(tool) {
 /** A switch is switched on, anything else is set up. */
 function actionFor(tool, place) {
   if (!place) return null;
-  const switchOn = tool.reason === TOOL_OFFER_REASONS.SWITCHED_OFF
-    || tool.setup === TOOL_SETUPS.PYTHON_SWITCH
-    || tool.setup === TOOL_SETUPS.SHELL_SWITCH;
-  const label = t(switchOn ? 'chat.config.action.switchOn' : 'chat.config.action.setUp');
+  const label = t(tool.reason === TOOL_OFFER_REASONS.SWITCHED_OFF ? 'chat.config.action.switchOn' : 'chat.config.action.setUp');
   return {
     label,
-    ariaLabel: t('chat.config.action.label', { action: label, tool: tool.name, place: settingsPath(place.panel) }),
-    panel: place.panel,
-    target: place.target || null,
+    ariaLabel: t('chat.config.action.label', { action: label, tool: tool.name, place: placeName(place) }),
+    place,
   };
 }
 
@@ -239,17 +230,14 @@ export function describeToolSections(config) {
 }
 
 /**
- * The two ways into the settings under the lists: the label's key and the
- * menu path that fills its `{place}`.
+ * The two ways into the kit under the lists: the label's key, the menu path
+ * that fills its `{place}`, and what opens. The tools have a list per kind;
+ * the way in is the one that says what runs and what asks.
  */
 export function describeConfigLinks() {
+  const link = (key, place) => ({ key, place, name: placeName(place) });
   return {
-    skills: {
-      key: 'chat.config.link.skills',
-      place: settingsPath(SKILLS_PLACE.panel),
-      panel: SKILLS_PLACE.panel,
-      target: SKILLS_PLACE.target,
-    },
-    tools: { key: 'chat.config.link.tools', place: settingsPath('security'), panel: 'security' },
+    skills: link('chat.config.link.skills', kitPlace('skill')),
+    tools: link('chat.config.link.tools', kitPlace('settings')),
   };
 }

@@ -18,18 +18,11 @@
 import contracts from '../generated/contracts.js';
 import { t, tPlural, tMessage } from '../i18n.js';
 
-const { furnishingKindOfTool } = contracts;
+const { TOOL_OFFER_REASONS, furnishingKindOfTool, kitPlace, placeOfTool, toolSettingsPlace } = contracts;
 
 /** @typedef {{ text: string, code?: boolean }} Segment */
 
 const GROUP_ORDER = ['grant', 'you', 'refused'];
-
-/** Where *Set up …* leads, by what an entry needs (the workspace page's places). */
-const SETUP_PLACES = Object.freeze({
-  mcp: { panel: 'tools', target: 'heading-mcp-servers' },
-  python: { panel: 'tools', target: 'heading-python' },
-  tools: { panel: 'tools' },
-});
 
 const OPEN = '\u0001';
 const CLOSE = '\u0002';
@@ -109,11 +102,7 @@ function grantRow(row) {
 }
 
 /** What a tool needs first, by its setup (`TOOL_SETUPS`): where *Set up…* leads. */
-function toolPlace(setup) {
-  if (setup === 'python' || setup === 'pythonSwitch') return SETUP_PLACES.python;
-  if (setup === 'mcp') return SETUP_PLACES.mcp;
-  return SETUP_PLACES.tools;
-}
+const toolPlace = (name, setup) => toolSettingsPlace({ reason: TOOL_OFFER_REASONS.NOT_CONFIGURED, setup }) || placeOfTool({ name });
 
 /** Why a tool cannot be switched on here, by its setup. */
 const TOOL_NEEDS = Object.freeze({
@@ -135,7 +124,7 @@ function youRow(row) {
         symbol: 'mcp',
         label: segmentsOf('setupList.dialog.you.mcp', {}, { name }),
         detail: t('setupList.dialog.you.notSetUp'),
-        action: { label: t('setupList.dialog.setUp'), ariaLabel: t('setupList.dialog.setUp.label', { name }), place: SETUP_PLACES.mcp },
+        action: { label: t('setupList.dialog.setUp'), ariaLabel: t('setupList.dialog.setUp.label', { name }), place: kitPlace('mcp', 'user') },
       };
     case 'no-skill':
       return { symbol: 'skill', label: segmentsOf('setupList.dialog.you.skill', {}, { name }), detail: t('setupList.dialog.you.noSkill') };
@@ -145,7 +134,7 @@ function youRow(row) {
         label: segmentsOf('setupList.dialog.you.tool', { name }),
         // A switch for every workspace (Python, the shell), or none: off in the settings.
         detail: t(TOOL_NEEDS[row.setup] || 'setupList.dialog.you.switchedOff'),
-        action: { label: t('setupList.dialog.setUp'), ariaLabel: t('setupList.dialog.setUp.label', { name }), place: toolPlace(row.setup) },
+        action: { label: t('setupList.dialog.setUp'), ariaLabel: t('setupList.dialog.setUp.label', { name }), place: toolPlace(name, row.setup) },
       };
     case 'unknown-tool':
       return { symbol: furnishingKindOfTool(name), label: segmentsOf('setupList.dialog.you.tool', { name }), detail: t('setupList.dialog.you.unknownTool') };

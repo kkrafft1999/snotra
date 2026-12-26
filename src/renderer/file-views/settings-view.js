@@ -310,7 +310,19 @@ function grantSection({ api }, permissions) {
       return answer?.ok ? { ok: true, said: () => t('settings.grants.revoked') } : answer;
     },
   })));
-  return items.length ? [{ key: 'grants', title: t('settings.grants.heading'), about: t('settings.grants.note'), items }] : [];
+  const revokeAll = ({ act }) => {
+    const button = el('button', 'memory-view__link', t('settings.grants.revokeAll'));
+    button.type = 'button';
+    button.dataset.focusKey = 'grants:all';
+    button.addEventListener('click', () => act(async () => {
+      const answer = cancellable(await api.clearToolSessionGrants());
+      return answer?.ok ? { ok: true, said: () => t('settings.grants.revokedAll') } : answer;
+    }));
+    return button;
+  };
+  return items.length ? [{
+    key: 'grants', title: t('settings.grants.heading'), about: t('settings.grants.note'), items, head: items.length > 1 ? revokeAll : null,
+  }] : [];
 }
 
 // ── Starting over ──

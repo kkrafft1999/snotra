@@ -1173,18 +1173,14 @@ export function createWorkspacePage({
     function linkButton(link, className, label) {
       const button = el('button', className);
       button.type = 'button';
-      button.dataset.focusKey = `link:${className}:${link.panel}:${link.target || ''}:${label || ''}`;
+      button.dataset.focusKey = `link:${className}:${link.menu}:${link.target || ''}:${label || ''}`;
       button.addEventListener('click', () => openLink(link));
       return button;
     }
 
-    /** The settings, above the dialog, at the place a link names. */
-    function openLink(link) {
-      openSettings({
-        panel: link.panel,
-        ...(link.target ? { target: link.target } : {}),
-        ...(link.focus ? { focus: link.focus } : {}),
-      });
+    /** The place a link names: the settings above the dialog, or a list in the preview. */
+    function openLink({ menu, panel, target, list }) {
+      openSettings({ menu, ...(list ? { list } : { panel, target }) });
     }
 
     /**

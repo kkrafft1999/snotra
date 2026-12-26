@@ -621,10 +621,8 @@ function createMcpService({
       if (connection.state !== MCP_CONNECTION_STATES.READY) continue;
       if (!connection.config.enabled && !connection.scoped) continue;
       const disabled = new Set(connection.config.disabledTools);
-      // Connected only for a workspace that adds it (#1581): not available in the base kit.
-      const offInBaseKit = !connection.config.enabled;
       for (const tool of connection.tools) {
-        if (!disabled.has(tool.name)) out.push(offInBaseKit ? { ...tool, offInBaseKit: true } : tool);
+        if (!disabled.has(tool.name)) out.push(tool);
       }
     }
     return out;

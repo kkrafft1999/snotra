@@ -116,8 +116,6 @@ function registerToolPermissionHandlers({
     permissions.addHosts(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST, async (event, rawHost) =>
     permissions.removeGlobalHost(notifier(event.sender), rawHost));
-  ipcMain.handle(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, async (event, enabled) =>
-    permissions.setNewWorkspaceSandbox(notifier(event.sender), enabled));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX, async (event, rawRoot) =>
     permissions.resetWorkspaceSandbox(notifier(event.sender), rawRoot));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE, async (event) =>

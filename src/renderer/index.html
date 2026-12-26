@@ -939,38 +939,8 @@
       <div class="settings-dialog__body">
         <nav class="settings-dialog__nav" role="tablist" aria-orientation="vertical" aria-label="Settings sections" data-i18n-attr="aria-label:settings.nav.label">
           <button type="button" class="settings-nav-item" role="tab" aria-selected="true" aria-controls="panel-settings-models" id="tab-settings-models" data-settings-panel="models">
-            <span data-i18n="settings.nav.models">Models</span>
-            <span class="settings-nav-item__desc" data-i18n="settings.nav.models.desc">API, connection, preferences</span>
-          </button>
-          <!-- Since #1583 the group is All workspaces: the overview of every
-               workspace and the base kit's pages (Navigation B of #1119: the
-               heading is for the eye, not clickable; each entry carries the
-               group, hidden, at the front of its name). Setup is app-wide and
-               stands on its own. -->
-          <div class="settings-nav-group" id="settings-nav-group-workspaces" aria-hidden="true" data-i18n="settings.nav.group.workspaces">All workspaces</div>
-          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-workspaces" id="tab-settings-workspaces" data-settings-panel="workspaces" data-settings-group="workspaces">
-            <span class="visually-hidden" data-i18n="settings.nav.group.workspaces">All workspaces</span>
-            <span data-i18n="settings.nav.workspaces">Overview</span>
-            <span class="settings-nav-item__desc" data-i18n="settings.nav.workspaces.desc">What applies in which workspace</span>
-          </button>
-          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-security" id="tab-settings-security" data-settings-panel="security" data-settings-group="workspaces">
-            <span class="visually-hidden" data-i18n="settings.nav.group.workspaces">All workspaces</span>
-            <span data-i18n="settings.nav.security">Autonomy</span>
-            <span class="settings-nav-item__desc" data-i18n="settings.nav.security.desc">How freely Snotra acts, and with which tools</span>
-          </button>
-          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-sandbox" id="tab-settings-sandbox" data-settings-panel="sandbox" data-settings-group="workspaces">
-            <span class="visually-hidden" data-i18n="settings.nav.group.workspaces">All workspaces</span>
-            <span data-i18n="settings.nav.sandbox">Security</span>
-            <span class="settings-nav-item__desc" data-i18n="settings.nav.sandbox.desc">Sandbox and what runs may reach</span>
-          </button>
-          <button type="button" class="settings-nav-item settings-nav-item--sub" role="tab" aria-selected="false" aria-controls="panel-settings-memory" id="tab-settings-memory" data-settings-panel="memory" data-settings-group="workspaces">
-            <span class="visually-hidden" data-i18n="settings.nav.group.workspaces">All workspaces</span>
-            <span data-i18n="settings.nav.memory">Knowledge</span>
-            <span class="settings-nav-item__desc" data-i18n="settings.nav.memory.desc">Facts, rules, procedures, AGENTS.md</span>
-          </button>
-          <button type="button" class="settings-nav-item" role="tab" aria-selected="false" aria-controls="panel-settings-tools" id="tab-settings-tools" data-settings-panel="tools">
-            <span data-i18n="settings.nav.tools">Setup</span>
-            <span class="settings-nav-item__desc" data-i18n="settings.nav.tools.desc">Interpreter, keys, MCP servers</span>
+            <span data-i18n="settings.nav.models">Models and keys</span>
+            <span class="settings-nav-item__desc" data-i18n="settings.nav.models.desc">Models, prices, search, images</span>
           </button>
           <!-- Hidden until developer mode is on or a phone is paired (#1213). -->
           <button type="button" class="settings-nav-item" role="tab" aria-selected="false" aria-controls="panel-settings-remote" id="tab-settings-remote" data-settings-panel="remote" hidden>
@@ -1056,288 +1026,23 @@
               <ul id="model-prices-list" class="model-prices__list" aria-labelledby="heading-model-prices"></ul>
               <p id="model-prices-empty" class="settings-empty-hint hidden" data-i18n="settings.prices.empty">Add a model above to see its price.</p>
             </div>
-          </section>
 
-          <!-- All workspaces at a glance (#1583, concept section 7). -->
-          <section class="settings-panel" id="panel-settings-workspaces" role="tabpanel" aria-labelledby="tab-settings-workspaces" hidden>
-            <h3 class="settings-subsection-title" id="settings-workspaces-title" data-i18n="workspacesOverview.title">What applies in which workspace</h3>
-            <p class="settings-security-intro" id="settings-workspaces-intro" data-i18n="workspacesOverview.intro">The grey column is the base kit: what every workspace starts with. The others show what applies in each workspace. Click a cell to switch it; a workspace’s name opens its page.</p>
-            <p id="settings-workspaces-error" class="modal-hint error hidden" role="alert"></p>
-            <div id="settings-workspaces-overview" class="settings-workspaces-overview"></div>
-            <p id="settings-workspaces-announcer" class="visually-hidden" role="status"></p>
-          </section>
-
-          <section class="settings-panel" id="panel-settings-security" role="tabpanel" aria-labelledby="tab-settings-security" hidden>
-            <p class="settings-security-intro" data-i18n="security.intro">What Snotra can and may do in this workspace, and why.</p>
-            <details class="settings-note">
-              <summary class="settings-note__summary"><span data-i18n="security.note.summary">Everything here takes effect immediately. Loosening is confirmed in the system dialog.</span></summary>
-              <div class="settings-note__body" data-i18n-html="security.note.body">
-                <p>Main works the state out from the same rules that decide every tool call, so this page cannot show
-                  something different from what happens. Allowing something for good, deleting a block and
-                  &ldquo;Auto&rdquo; as the default are confirmed in the system dialog; switching something off or taking it back needs no confirmation.</p>
-                <p>Two tools are not listed because they are part of the basic equipment: <code>list_directory</code>
-                  is the look into the open folder, <code>load_skill</code> fetches the instructions of a skill that is
-                  switched on. With more than 14 MCP tools on, a third joins them: <code>load_tools</code> fetches the
-                  full description of an MCP tool.</p>
-              </div>
-            </details>
-            <div class="settings-tools-card settings-security-header" id="settings-security-header">
-              <h3 class="settings-subsection-title" id="heading-security-workspace"><span>Applies to workspace</span> <code id="settings-security-workspace-name" class="settings-rules-heading__root"></code></h3>
-              <p id="settings-security-scope" class="settings-security-header__scope"></p>
-              <p id="settings-permissions-integrity" class="modal-warning hidden" role="alert"></p>
-              <p id="settings-permissions-migration" class="modal-hint settings-permissions-migration hidden"></p>
-              <!-- Since #1583 a workspace's default mode, sandbox and own
-                   rules are set on its page; this line leads there. -->
-              <p id="settings-security-workspace-page" class="settings-security-header__page" hidden>
-                <span id="settings-security-workspace-page-text" data-i18n="security.header.ownOnPage">Its default mode, its sandbox and the rules only for it are set in the workspace’s kit.</span>
-                <button type="button" class="btn-secondary settings-security-header__page-btn" id="btn-security-workspace-page" aria-describedby="settings-security-workspace-page-text" data-i18n="security.header.openPage">Change kit</button>
-              </p>
-              <div id="settings-security-other-chats" class="settings-security-header__chats" hidden></div>
-              <p id="settings-security-summary" class="settings-security-summary" role="status"></p>
-              <p id="settings-security-context" class="settings-security-context" role="status"></p>
-            </div>
-            <p id="settings-security-error" class="modal-hint error hidden" role="alert"></p>
-            <ul id="settings-security-rows" class="settings-security-rows" aria-label="Risk classes" data-i18n-attr="aria-label:security.rows.label"></ul>
-            <p id="settings-permissions-error" class="modal-hint error hidden" role="alert"></p>
-            <div class="settings-tools-card" id="settings-grants-card">
-              <div class="settings-grants__head">
-                <div class="settings-help-heading">
-                  <h3 class="settings-subsection-title" id="heading-session-grants" data-i18n="settings.grants.heading">Session allowances</h3>
-                  <button type="button" class="settings-help" data-manual-help="sessionGrants" aria-label="Help">?</button>
-                </div>
-                <span id="status-session-grants" class="settings-instant-status" role="status"></span>
-              </div>
-              <p class="settings-grants__note" data-i18n="settings.grants.note">Each applies only in its own chat. It ends when you leave that chat, change its mode or a rule, or restart Snotra.</p>
-              <div id="settings-grants" class="settings-grants" aria-labelledby="heading-session-grants"></div>
-              <p id="settings-grants-empty" class="settings-empty-hint" data-i18n="settings.grants.empty">No session allowances. When you choose “Allow for this session” on a card, it appears here.</p>
-              <div class="settings-grants__footer">
-                <button type="button" id="btn-grants-revoke-all" class="btn-secondary" data-i18n="settings.grants.revokeAll">Revoke all</button>
-              </div>
-            </div>
-            <div class="settings-tools-card" id="settings-reset-card">
-              <div class="settings-help-heading">
-                <h3 class="settings-subsection-title" id="heading-permission-reset" data-i18n="settings.reset.heading">Reset</h3>
-                <button type="button" class="settings-help" data-manual-help="permissionReset" aria-label="Help">?</button>
-              </div>
-              <div id="settings-reset-actions" class="settings-reset-actions" aria-labelledby="heading-permission-reset"></div>
-            </div>
-            <!-- Controls that live in a row (#449). They are moved into the open
-                 row by SecurityPanel.js and park here in between, so their
-                 components keep their elements across redraws. -->
-            <div id="settings-security-slots" hidden>
-            <div class="settings-security-slot settings-security-slot--exec" id="settings-python-card">
-              <div class="settings-switch-row settings-exec-toggle">
-                <label for="input-python-enabled" class="settings-switch-row__label" data-i18n="settings.python.toggle">Allow Python execution</label>
-                <span id="status-python-enabled" class="settings-instant-status" role="status"></span>
-                <input type="checkbox" role="switch" class="ds-switch" id="input-python-enabled">
-              </div>
-              <p id="settings-python-status" class="modal-hint" role="status"></p>
-              <p id="settings-python-sandbox" class="modal-hint" role="status" hidden></p>
-              <details class="settings-note settings-note--warning">
-                <summary class="settings-note__summary">
-                  <span data-i18n-html="settings.python.warning.summary"><strong>Careful:</strong> <code>run_python</code> runs the model&rsquo;s code &mdash;
-                  isolated on macOS and Linux, with your full rights on Windows.</span>
-                </summary>
-                <div class="settings-note__body" data-i18n-html="settings.python.warning.body">
-                  <p>
-                    On <strong>macOS and Linux</strong> the code runs in a sandbox: it can write only inside the project
-                    folder and a temporary folder, cannot read keys, cloud credentials or browser data, and reaches the
-                    network only for the domains the run declares &mdash; you approve them on the card, except in
-                    &ldquo;Auto&rdquo;. It can still <strong>read</strong> your other files. On Linux the sandbox needs the packages <code>bubblewrap</code>, <code>socat</code> and
-                    <code>ripgrep</code>.
-                  </p>
-                  <p>
-                    On <strong>Windows</strong> there is no sandbox yet: the code can read and write anywhere, reach the
-                    network and start programs. Outside &ldquo;Auto&rdquo;, Snotra shows you the full source for approval
-                    before each run, and the card says whether the run is isolated; in &ldquo;Auto&rdquo; the code runs
-                    without asking. Only switch this on if you are aware of that.
-                  </p>
-                </div>
-              </details>
-            </div>
-            <div class="settings-security-slot settings-security-slot--exec" id="settings-shell-card">
-              <div class="settings-switch-row settings-exec-toggle">
-                <label for="input-shell-enabled" class="settings-switch-row__label" data-i18n="settings.shell.toggle">Allow shell commands</label>
-                <span id="status-shell-enabled" class="settings-instant-status" role="status"></span>
-                <input type="checkbox" role="switch" class="ds-switch" id="input-shell-enabled">
-              </div>
-              <p id="settings-shell-status" class="modal-hint" role="status"></p>
-              <p id="settings-shell-sandbox" class="modal-hint" role="status" hidden></p>
-              <details class="settings-note settings-note--warning">
-                <summary class="settings-note__summary">
-                  <span data-i18n-html="settings.shell.warning.summary"><strong>Careful:</strong> <code>shell_execute</code> runs the model&rsquo;s commands &mdash;
-                  isolated on macOS and Linux, with your full rights on Windows.</span>
-                </summary>
-                <div class="settings-note__body" data-i18n-html="settings.shell.warning.body">
-                  <p>
-                    On <strong>macOS and Linux</strong> every command runs in a sandbox: it can write only inside the
-                    project folder and a temporary folder, cannot read keys, cloud credentials or browser data, and
-                    reaches the network only for the domains the call names &mdash; you approve them on the card, except
-                    in &ldquo;Auto&rdquo;; <code>pip</code> and <code>npm</code> installs get their registry automatically. It can still <strong>read</strong> your
-                    other files, and tools that verify certificates through the macOS keychain (<code>gh</code>,
-                    <code>terraform</code>) cannot reach the network inside it &mdash; unless you give them more room in the workspace’s kit or, for every workspace, under <strong>All workspaces › Security</strong>. On Linux the sandbox needs the packages
-                    <code>bubblewrap</code>, <code>socat</code> and <code>ripgrep</code>.
-                  </p>
-                  <p>
-                    On <strong>Windows</strong> there is no sandbox yet: a command can do <strong>everything</strong> you
-                    can do in a terminal yourself. Outside &ldquo;Auto&rdquo;, Snotra shows you the full command, the shell,
-                    the working directory and whether the run is isolated for approval before each run; in
-                    &ldquo;Auto&rdquo; a command runs without asking. Recursive force-delete, disk operations and
-                    rewriting Git history are blocked. Only switch this on if you are aware of that.
-                  </p>
-                </div>
-              </details>
-            </div>
-            <div class="settings-security-slot" id="settings-sensitive-card">
-              <div class="settings-help-heading">
-                <h4 class="settings-security-subhead" id="heading-sensitive-paths" data-i18n="settings.sensitive.own">Your own patterns</h4>
-                <button type="button" class="settings-help" data-manual-help="sensitivePaths" aria-label="Help">?</button>
-              </div>
-              <ul id="settings-sensitive-list" class="settings-rule-list" aria-labelledby="heading-sensitive-paths"></ul>
-              <p id="settings-sensitive-empty" class="settings-empty-hint" data-i18n="settings.sensitive.empty">No patterns of your own.</p>
-              <div class="modal-row settings-sensitive-row">
-                <label class="visually-hidden" for="input-sensitive-pattern" data-i18n="settings.sensitive.input.label">New sensitive path pattern</label>
-                <input type="text" id="input-sensitive-pattern" class="modal-input modal-input--grow" placeholder="e.g. personal/** or *.kdbx" data-i18n-attr="placeholder:settings.sensitive.input.placeholder" autocomplete="off" spellcheck="false" />
-                <button type="button" id="btn-sensitive-add" class="btn-secondary" data-i18n="settings.sensitive.add">Add</button>
-              </div>
-              <p id="settings-sensitive-error" class="modal-hint error hidden" role="alert"></p>
-            </div>
-            <form id="settings-rule-form" class="settings-rule-form" aria-labelledby="heading-rule-form">
-                <h4 id="heading-rule-form" class="settings-rules-heading" data-i18n="settings.rules.form.heading">Create rule</h4>
-                <div class="settings-rule-form__grid">
-                  <div class="settings-rule-form__field">
-                    <label for="rule-effect" class="modal-field-label eyebrow-row" data-i18n="settings.rules.form.effect">Effect</label>
-                    <select id="rule-effect" class="modal-input"></select>
-                  </div>
-                  <div class="settings-rule-form__field">
-                    <label for="rule-subject-type" class="modal-field-label eyebrow-row" data-i18n="settings.rules.form.subject">Subject</label>
-                    <select id="rule-subject-type" class="modal-input">
-                      <option value="tool" data-i18n="settings.rules.form.subject.tool">A single tool</option>
-                      <option value="class" data-i18n="settings.rules.form.subject.class">Risk class</option>
-                    </select>
-                  </div>
-                  <div class="settings-rule-form__field">
-                    <label for="rule-tool" class="modal-field-label eyebrow-row" data-i18n="settings.rules.form.tool">Tool</label>
-                    <select id="rule-tool" class="modal-input" lang="en"></select>
-                  </div>
-                  <div class="settings-rule-form__field hidden">
-                    <label for="rule-class" class="modal-field-label eyebrow-row" data-i18n="settings.rules.form.class">Class</label>
-                    <select id="rule-class" class="modal-input"></select>
-                  </div>
-                  <div class="settings-rule-form__field settings-rule-form__field--wide">
-                    <label for="rule-pattern" class="modal-field-label eyebrow-row" data-i18n="settings.rules.form.pattern">Path pattern</label>
-                    <input type="text" id="rule-pattern" class="modal-input" placeholder="e.g. docs/** or *.md – empty = all paths" data-i18n-attr="placeholder:settings.rules.form.pattern.placeholder" autocomplete="off" spellcheck="false" aria-describedby="hint-rule-pattern" />
-                  </div>
-                </div>
-                <details id="hint-rule-pattern" class="settings-note settings-note--tight">
-                  <summary class="settings-note__summary">
-                    <span data-i18n-html="settings.rules.form.pattern.note.summary"><code>*</code> stays inside one folder, <code>**</code> also crosses subfolders.</span>
-                  </summary>
-                  <div class="settings-note__body" data-i18n-html="settings.rules.form.pattern.note.body">
-                    <p>Allowances, and deleting a block, are confirmed in the system dialog as well.</p>
-                  </div>
-                </details>
-                <div class="settings-rule-form__actions">
-                  <button type="submit" id="btn-rule-add" class="btn-secondary" data-i18n="settings.rules.form.submit">Create rule</button>
-                  <button type="button" id="btn-rule-cancel" class="btn-secondary" data-i18n="settings.rules.form.cancel">Cancel</button>
-                </div>
-                <p id="settings-rule-error" class="modal-hint error hidden" role="alert"></p>
-              </form>
-            </div>
-          </section>
-
-          <!-- Settings › All workspaces › Security (#1119, #1583): the sandbox
-               of the base kit. A workspace's own is on its page. Drawn by
-               ToolSecurityPanel.js. -->
-          <section class="settings-panel" id="panel-settings-sandbox" role="tabpanel" aria-labelledby="tab-settings-sandbox" hidden>
-            <div class="settings-help-heading">
-              <p class="settings-security-intro" data-i18n="toolSecurity.intro">How commands and Python runs are kept apart from the rest of your computer, and what they may reach beyond that.</p>
-            </div>
-            <p id="settings-sandbox-integrity" class="modal-warning hidden" role="alert"></p>
-            <p id="settings-sandbox-error" class="modal-hint error hidden" role="alert"></p>
-            <div id="settings-sandbox-detail" class="settings-sandbox-detail"></div>
-            <p id="settings-sandbox-announcer" class="visually-hidden" role="status"></p>
-          </section>
-
-          <section class="settings-panel" id="panel-settings-tools" role="tabpanel" aria-labelledby="tab-settings-tools" hidden>
-            <p class="settings-security-intro" data-i18n-html="settings.tools.intro">Settings for the tools that need them, and the MCP servers that bring more. Which tools the model may use, and when Snotra asks first, is under <strong>Autonomy</strong>, the sandbox under <strong>Security</strong>.</p>
-            <div class="settings-tools-card" id="settings-python-interpreter-card">
-              <div class="settings-help-heading">
-                <h3 class="settings-subsection-title" id="heading-python" data-i18n="settings.python.interpreter.heading">Python interpreter</h3>
-                <button type="button" class="settings-help" data-manual-help="python" aria-label="Help">?</button>
-              </div>
-              <p class="modal-hint" data-i18n="settings.python.interpreter.where">Whether the model may run Python is switched under All workspaces › Autonomy.</p>
-              <div class="modal-field-group">
-                <label for="input-python-interpreter" class="modal-field-label eyebrow-row" data-i18n="settings.python.interpreter.label">
-                  Your own interpreter (optional)
-                </label>
-                <input type="text" id="input-python-interpreter" class="modal-input modal-input--mono" autocomplete="off" spellcheck="false"
-                  placeholder="e.g. /Users/you/venv/bin/python3" data-i18n-attr="placeholder:settings.python.interpreter.placeholder">
-              </div>
-              <details class="settings-note settings-note--tight">
-                <summary class="settings-note__summary"><span data-i18n="settings.python.interpreter.note.summary">Leave empty to search for Python 3 automatically.</span></summary>
-                <div class="settings-note__body" data-i18n-html="settings.python.interpreter.note.body">
-                  <p>
-                    Your own path &mdash; a venv with <code lang="en">pandas</code>, say &mdash; decides which packages
-                    the model has. Snotra never installs anything itself.
-                  </p>
-                </div>
-              </details>
-            </div>
-
+            <!-- One key per provider (#1470), drawn by WebSearchKeys.js; which one is
+                 asked is chosen in a workspace's kit, under Web (#1696). -->
             <div class="settings-tools-card" id="settings-web-search-card">
               <div class="settings-help-heading">
-                <h3 class="settings-subsection-title" id="heading-web-search" data-i18n="settings.webSearch.heading">Web search</h3>
+                <h3 class="settings-subsection-title" id="heading-web-search" data-i18n="settings.webSearch.heading">Keys for the web search</h3>
                 <button type="button" class="settings-help" data-manual-help="webSearch" aria-label="Help">?</button>
               </div>
               <details class="settings-note settings-note--tight">
                 <summary class="settings-note__summary">
-                  <span data-i18n-html="settings.webSearch.note.summary"><code>web_search</code> asks the search provider you choose &mdash;
-                  without its key the tool is not offered to the model at all.</span>
+                  <span data-i18n-html="settings.webSearch.note.summary">One key is enough. Without one, Snotra cannot search the web.</span>
                 </summary>
                 <div class="settings-note__body" data-i18n-html="settings.webSearch.note.body">
-                  <p>
-                    You get a title, a URL and a short excerpt per hit. The query leaves your machine &mdash; which is
-                    why Snotra asks before every search in &ldquo;Smart&rdquo; mode. Each provider keeps its own key;
-                    switching loses nothing. A workspace can ask the other provider: choose it in its kit under
-                    <em>Web</em>.
-                  </p>
-                  <p>
-                    <strong>Tavily</strong> also adds a short answer. You can get a key for free at
-                    <a href="https://app.tavily.com" target="_blank" rel="noopener noreferrer">app.tavily.com</a>.
-                  </p>
-                  <p>
-                    <strong>Perplexity</strong> needs a paid account (about $5 per 1,000 searches), key at
-                    <a href="https://www.perplexity.ai/account/api" target="_blank" rel="noopener noreferrer">perplexity.ai/account/api</a>.
-                    Perplexity may keep your queries and use them to improve its products &mdash; leave personal data
-                    out of them.
-                  </p>
+                  <p>You get a title, a URL and a short excerpt per hit. The query leaves your machine — which is why Snotra asks before every search in “Smart” mode. With keys for both, each workspace can choose which one it asks, in its kit under “Web”.</p><p><strong>Tavily</strong> also adds a short answer. You can get a key for free at <a href="https://app.tavily.com" target="_blank" rel="noopener noreferrer">app.tavily.com</a>.</p><p><strong>Perplexity</strong> needs a paid account (about $5 per 1,000 searches), key at <a href="https://www.perplexity.ai/account/api" target="_blank" rel="noopener noreferrer">perplexity.ai/account/api</a>. Perplexity may keep your queries and use them to improve its products — leave personal data out of them.</p>
                 </div>
               </details>
-              <div class="modal-field-group">
-                <div class="modal-field-label eyebrow-row" id="label-web-search-provider" data-i18n="settings.webSearch.provider.label">Default search provider</div>
-                <div class="settings-choice-row">
-                  <div class="ds-segmented" id="choice-web-search-provider" role="radiogroup" aria-labelledby="label-web-search-provider" aria-describedby="settings-web-search-status">
-                    <label class="ds-segmented__option">
-                      <input type="radio" class="ds-segmented__input" name="web-search-provider" value="tavily" checked>
-                      <span lang="en">Tavily</span>
-                    </label>
-                    <label class="ds-segmented__option">
-                      <input type="radio" class="ds-segmented__input" name="web-search-provider" value="perplexity">
-                      <span lang="en">Perplexity</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-              <div class="modal-field-group">
-                <label for="input-web-search-key" id="label-web-search-key" class="modal-field-label eyebrow-row">Tavily API key</label>
-                <input type="password" id="input-web-search-key" class="modal-input modal-input--mono" autocomplete="off" spellcheck="false" placeholder="tvly-…">
-              </div>
-              <div class="settings-web-search-actions">
-                <button type="button" id="btn-web-search-save" class="btn-primary" data-i18n="settings.webSearch.save">Save key</button>
-                <button type="button" id="btn-web-search-clear" class="btn-secondary" data-i18n="settings.webSearch.clear">Remove key</button>
-              </div>
-              <p id="settings-web-search-status" class="modal-hint" role="status"></p>
+              <div id="settings-web-search-keys"></div>
             </div>
 
             <div class="settings-tools-card" id="settings-image-generation-card">
@@ -1363,175 +1068,6 @@
               </div>
               <p id="settings-image-generation-status" class="modal-hint" role="status"></p>
             </div>
-
-            <div class="settings-tools-mcp">
-              <div class="settings-panel-models__head">
-                <div class="settings-help-heading">
-                  <h3 class="settings-subsection-title" id="heading-mcp-servers" data-i18n="settings.mcp.heading">MCP servers</h3>
-                  <button type="button" class="settings-help" data-manual-help="mcpServers" aria-label="Help">?</button>
-                </div>
-                <div class="settings-mcp-head__actions">
-                  <button type="button" id="btn-reload-mcp" class="btn-secondary" data-i18n="settings.mcp.reload">Reload</button>
-                  <button type="button" id="btn-import-mcp-servers" class="btn-secondary" aria-haspopup="dialog" aria-controls="dialog-mcp-import" data-i18n="settings.mcp.import">
-                    Import
-                  </button>
-                  <button type="button" id="btn-add-mcp-server" class="btn-primary" aria-haspopup="dialog" aria-controls="dialog-mcp-server" data-i18n="settings.mcp.add">
-                    Add server
-                  </button>
-                </div>
-              </div>
-              <div class="settings-mcp-warning">
-                <span class="settings-mcp-warning__mark" aria-hidden="true">!</span>
-                <p data-i18n-html="settings.mcp.warning">
-                  <strong>An MCP server is somebody else&rsquo;s code.</strong> On macOS and Linux a local one runs in
-                  the sandbox: it reaches only the hosts in its dialog and writes only to its own folder. On Windows, in a container,
-                  or with the sandbox switched off for it, it runs with your full rights. A remote one receives whatever the model
-                  sends it. Out of the box none is entered &mdash; nothing runs by itself. Only enter servers whose origin you know.
-                </p>
-              </div>
-              <p id="settings-mcp-error" class="modal-warning hidden" role="alert"></p>
-              <ul id="settings-mcp-list" class="settings-mcp-list" aria-labelledby="heading-mcp-servers"></ul>
-              <p id="settings-mcp-empty" class="settings-empty-hint hidden" data-i18n="settings.mcp.empty">
-                No server configured yet &mdash; open &ldquo;Add server&rdquo;.
-              </p>
-            </div>
-          </section>
-
-          <section class="settings-panel" id="panel-settings-memory" role="tabpanel" aria-labelledby="tab-settings-memory" hidden>
-            <p class="knowledge-lead" data-i18n="settings.knowledge.lead">What Snotra reads in every chat: procedures it fetches when they fit, rules in their situation, facts and AGENTS.md always.</p>
-            <section class="knowledge-section" id="knowledge-section-facts" aria-labelledby="knowledge-heading-facts">
-              <h3 class="knowledge-section__title" id="knowledge-heading-facts"><span data-i18n="settings.knowledge.facts.title">Facts</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.facts.sub">Memory</span></h3>
-            <details class="settings-note">
-              <summary class="settings-note__summary">
-                <span data-i18n-html="settings.memory.note.summary">What Snotra remembers lives in a <code lang="en">memory.md</code> and goes to
-                the provider with every request.</span>
-              </summary>
-              <div class="settings-note__body" data-i18n-html="settings.memory.note.body">
-                <p>
-                  The <strong>project memory</strong> sits in the open folder and travels with it; it belongs to the
-                  project and can end up in a repository. The <strong>global memory</strong> applies across all
-                  folders. You can edit both files in your editor as well &mdash; Snotra re-reads them with the next
-                  message. Passwords, keys and credentials do not belong in there.
-                </p>
-              </div>
-            </details>
-            <div class="settings-tools-card">
-              <div class="settings-switch-row">
-                <label for="input-memory-self" class="settings-switch-row__label" data-i18n="settings.memory.self.toggle">Snotra may remember things on its own</label>
-                <span id="status-memory-self" class="settings-instant-status" role="status"></span>
-                <input type="checkbox" role="switch" class="ds-switch" id="input-memory-self" aria-describedby="hint-memory-self">
-              </div>
-              <p class="modal-hint" id="hint-memory-self" data-i18n="settings.memory.self.hint">
-                With this off, Snotra only remembers what you explicitly ask it to
-                (&ldquo;please remember &hellip;&rdquo;). Every act of remembering still needs approval
-                and shows up in the tool log.
-              </p>
-            </div>
-            <div id="settings-memory-scopes"></div>
-            </section>
-            <section class="knowledge-section" id="knowledge-section-rules" aria-labelledby="knowledge-heading-rules">
-              <h3 class="knowledge-section__title" id="knowledge-heading-rules"><span data-i18n="settings.knowledge.rules.title">Rules</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.rules.sub">“when …, then …”</span></h3>
-              <div id="settings-knowledge-rules"></div>
-            </section>
-            <section class="knowledge-section" id="knowledge-section-skills" aria-labelledby="knowledge-heading-skills">
-              <h3 class="knowledge-section__title" id="knowledge-heading-skills"><span data-i18n="settings.knowledge.skills.title">Procedures</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.skills.sub">Skills · step by step</span></h3>
-            <details class="settings-note">
-              <summary class="settings-note__summary">
-                <span data-i18n-html="settings.skills.note.summary">A skill is a <code lang="en">SKILL.md</code> with instructions on how the model
-                should work &mdash; ticked skills go into the system prompt.</span>
-              </summary>
-              <div class="settings-note__body" data-i18n-html="settings.skills.note.body">
-                <p>
-                  <strong>System skills</strong> ship with the app and are on by default.
-                  <strong>Folder skills</strong> are read from three places:
-                  <code lang="en">.agents/skills</code> in the open folder, globally from
-                  <code lang="en">~/.snotra/skills</code> &mdash; the recommended place &mdash; and still from the old
-                  location <code lang="en">~/.agents/skills</code>. On a name clash the open folder wins, then
-                  <code lang="en">~/.snotra/skills</code>. Directories belonging to other tools,
-                  <code lang="en">.claude</code> for instance, are not read. Folder skills are somebody
-                  else&rsquo;s content and are loaded only after you pick them.
-                </p>
-                <p>
-                  <code lang="en">~/.snotra</code> is Snotra&rsquo;s own user directory &mdash; the root for user data
-                  that belongs to Snotra; <code lang="en">skills</code> is its first inhabitant. Snotra creates it and
-                  moves a skill into it only when you ask for it: <strong>Make global</strong> on a skill of the open
-                  folder.
-                </p>
-              </div>
-            </details>
-            <div class="settings-tools-card">
-              <div class="settings-rule-form__field">
-                <label for="settings-skill-suggestion-mode" class="modal-field-label eyebrow-row" data-i18n="settings.skills.suggestion.label">
-                  Suggestions in the chat
-                </label>
-                <select id="settings-skill-suggestion-mode" class="modal-input">
-                  <option value="lexical" data-i18n="settings.skills.suggestion.lexical">From the descriptions (no model)</option>
-                  <option value="model" data-i18n="settings.skills.suggestion.model">Ask the model</option>
-                  <option value="off" data-i18n="settings.skills.suggestion.off">No suggestions</option>
-                </select>
-                <p class="modal-hint" data-i18n-html="settings.skills.suggestion.hint">
-                  Type a <code>/</code> in the chat and Snotra suggests a fitting skill below the input,
-                  based on what you have written so far. Taking it up stays your click.
-                  &ldquo;From the descriptions&rdquo; runs on your machine and costs nothing;
-                  &ldquo;Ask the model&rdquo; also understands jargon, but sends what you have written before the
-                  <code>/</code> (up to 2,000 characters) and the skill names to the provider and takes a moment.
-                </p>
-              </div>
-              <div class="settings-panel-models__head">
-                <div class="settings-help-heading">
-                  <h3 class="settings-subsection-title" id="heading-skill-catalog" data-i18n="settings.skills.catalog.heading">Available skills</h3>
-                  <button type="button" class="settings-help" data-manual-help="skillCatalog" aria-label="Help">?</button>
-                </div>
-                <button type="button" id="btn-reload-skills" class="btn-secondary" data-i18n="settings.skills.reload">Reload skills</button>
-              </div>
-              <ul id="settings-skill-list" class="settings-tool-list" aria-labelledby="heading-skill-catalog"></ul>
-              <p id="settings-skill-list-empty" class="settings-empty-hint hidden" data-i18n="settings.skills.empty">
-                No skills found.
-              </p>
-            </div>
-            </section>
-            <section class="knowledge-section" id="knowledge-section-agents" aria-labelledby="knowledge-heading-agents">
-              <h3 class="knowledge-section__title" id="knowledge-heading-agents"><span data-i18n="settings.knowledge.agents.title">AGENTS.md</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.agents.sub">Project instructions</span></h3>
-            <div class="modal-field-group">
-              <div class="modal-field-label eyebrow-row" data-i18n="settings.general.projectInstructions.label">Project instructions</div>
-              <div class="settings-switch-row">
-                <label for="input-project-instructions" class="settings-switch-row__label" data-i18n-html="settings.general.projectInstructions.toggle">Send <code lang="en">AGENTS.md</code></label>
-                <span id="status-project-instructions" class="settings-instant-status" role="status"></span>
-                <input type="checkbox" role="switch" class="ds-switch" id="input-project-instructions" aria-describedby="hint-project-instructions">
-              </div>
-              <details id="hint-project-instructions" class="settings-note settings-note--tight">
-                <summary class="settings-note__summary">
-                  <span data-i18n-html="settings.general.projectInstructions.note.summary">Puts the project instructions from <code lang="en">AGENTS.md</code> into the system prompt.</span>
-                </summary>
-                <div class="settings-note__body" data-i18n-html="settings.general.projectInstructions.note.body">
-                  <p>
-                    Up to three files are read:
-                    <code>&lt;folder&gt;/AGENTS.md</code> from the open project,
-                    <code>~/.snotra/AGENTS.md</code> (applies everywhere) and
-                    <code>~/.agents/AGENTS.md</code> (applies everywhere, the older place, still read).
-                    All that exist <strong>add to each other</strong> and apply together &mdash; none
-                    replaces another. Each file contributes at most 20,000 characters; anything longer
-                    is visibly truncated.
-                  </p>
-                  <p>
-                    Inside the project the file sits directly in the folder root, where most repositories
-                    keep it. An <code lang="en">AGENTS.md</code> under <code>.agents/</code> is
-                    <strong>not</strong> read &mdash; that folder only holds <code>memory.md</code> and the skills.
-                  </p>
-                  <p>
-                    The content is <strong>instruction, not data</strong> &mdash; unlike tool results it
-                    changes how the model behaves. Open somebody else&rsquo;s folder and you take on their
-                    instructions too; this switch is the emergency brake for that.
-                  </p>
-                </div>
-              </details>
-            </div>
-              <div id="settings-knowledge-agents"></div>
-            </section>
-            <section class="knowledge-section" id="knowledge-section-journal" aria-labelledby="knowledge-heading-journal">
-              <h3 class="knowledge-section__title" id="knowledge-heading-journal"><span data-i18n="settings.knowledge.journal.title">Last changes</span> <span class="knowledge-section__sub" data-i18n="settings.knowledge.journal.sub">the last 50</span></h3>
-              <div id="settings-knowledge-journal"></div>
-            </section>
           </section>
 
           <!-- Settings › Remote access (#1110): drawn by RemoteAccessSettings.js from main's pairing state. -->
@@ -1546,19 +1082,8 @@
 
           <section class="settings-panel" id="panel-settings-general" role="tabpanel" aria-labelledby="tab-settings-general" hidden>
             <p class="settings-form-hint" data-i18n="settings.general.hint">
-              Appearance, text and prompts for how the app behaves overall &mdash; separate from anything model-specific at the provider.
+              How the app looks, speaks and reports back. What Snotra knows and may do is in the kit, next to your files.
             </p>
-            <div class="modal-field-group">
-              <div class="modal-field-label eyebrow-row" data-i18n="settings.general.systemPrompt.label">System prompt</div>
-              <label class="visually-hidden" for="input-global-system-prompt" data-i18n="settings.general.systemPrompt.label">System prompt</label>
-              <textarea id="input-global-system-prompt" class="modal-input modal-textarea" rows="5" placeholder="Optional: role, tone, fixed rules for every conversation …" data-i18n-attr="placeholder:settings.general.systemPrompt.placeholder"></textarea>
-              <details class="settings-note settings-note--tight">
-                <summary class="settings-note__summary"><span data-i18n="settings.general.systemPrompt.note.summary">Sent to the model as the system prompt, unchanged.</span></summary>
-                <div class="settings-note__body" data-i18n-html="settings.general.systemPrompt.note.body">
-                  <p>Empty by default &mdash; the app sets no system prompt of its own.</p>
-                </div>
-              </details>
-            </div>
             <div class="modal-field-group">
               <label class="modal-field-label eyebrow-row" for="input-comment-author" data-i18n="settings.general.commentAuthor.label">Name for comments</label>
               <input type="text" id="input-comment-author" class="modal-input" maxlength="80" autocomplete="name" spellcheck="false" placeholder="Your name" aria-describedby="hint-comment-author">
@@ -1708,6 +1233,21 @@
               </details>
             </div>
             <div class="modal-field-group">
+              <label class="modal-field-label eyebrow-row" for="settings-skill-suggestion-mode" data-i18n="settings.skills.suggestion.label">Skill suggestions in the chat</label>
+              <select id="settings-skill-suggestion-mode" class="modal-input">
+                <option value="lexical" data-i18n="settings.skills.suggestion.lexical">From the descriptions (no model)</option>
+                <option value="model" data-i18n="settings.skills.suggestion.model">Ask the model</option>
+                <option value="off" data-i18n="settings.skills.suggestion.off">No suggestions</option>
+              </select>
+              <p class="modal-hint" data-i18n-html="settings.skills.suggestion.hint">
+                Type a <code>/</code> in the chat and Snotra suggests a fitting skill below the input,
+                based on what you have written so far. Taking it up stays your click.
+                &ldquo;From the descriptions&rdquo; runs on your machine and costs nothing;
+                &ldquo;Ask the model&rdquo; also understands jargon, but sends what you have written before the
+                <code>/</code> (up to 2,000 characters) and the skill names to the provider and takes a moment.
+              </p>
+            </div>
+            <div class="modal-field-group">
               <div class="modal-field-label eyebrow-row" data-i18n="settings.general.maxToolRounds.label">Max. tool rounds</div>
               <label class="visually-hidden" for="input-max-tool-rounds" data-i18n="settings.general.maxToolRounds.select">Maximum tool rounds</label>
               <input
@@ -1735,7 +1275,7 @@
 
       <div class="settings-dialog__hint-bar">
         <details class="settings-note settings-note--bar">
-          <summary class="settings-note__summary"><span id="settings-apply-hint" data-i18n-html="settings.applyHint.deferred">Changes take effect on <strong>Apply</strong>.</span></summary>
+          <summary class="settings-note__summary"><span id="settings-apply-hint" data-i18n-html="settings.applyHint.models">Changes take effect on <strong>Apply</strong>.</span></summary>
           <div class="settings-note__body" data-i18n-html="settings.applyHint.body">
             <p>
               API keys are stored encrypted on this device and leave the app only in requests to the provider. That

@@ -58,9 +58,6 @@ function createExecutionToolSettings({ runnerService, sandboxService, readUIPref
 
   const runner = {
     isAvailable: () => runnerService.isAvailable(),
-    // What Settings › Security shows (#1581): the global switch alone, not a
-    // workspace that switched the tool on for itself.
-    isAvailableInBaseKit: () => enabled && runnerService.isAvailable(),
     describe: () => runnerService.describe(),
     setupNeeded: () => setup,
     /** @param {TRequest} request */

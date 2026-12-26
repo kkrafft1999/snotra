@@ -33,8 +33,7 @@
  * like everything else. They are decrypted for a run that matches and never
  * leave main in any snapshot.
  * Hosts can be kept open per workspace (#946) or in every workspace
- * (`globalHosts`), and new workspaces can start with the sandbox off
- * (`newWorkspaceSandboxOff`) — every one of them a loosening as well.
+ * (`globalHosts`) — every one of them a loosening as well.
  * Environment variables for every shell and Python run (#1560) sit next to
  * the allowances, for every workspace (`environment`) and per workspace
  * (`workspaceEnvironment`); a new one or another value needs a receipt, see
@@ -96,12 +95,10 @@ const {
   MAX_WORKSPACE_READ_FOLDERS,
   MAX_GLOBAL_READ_FOLDERS,
   normalizeReadFolders,
-  MAX_KNOWN_WORKSPACES,
   MAX_AUTO_CHATS,
   defaultPayload,
   chatKey,
   withAutoChat,
-  normalizeWorkspaceRoots,
   sameCommandRule,
   normalizePolicyPayload,
   failSafePayload,
@@ -169,7 +166,6 @@ class PolicyKeyUnreadableError extends Error {
  * @property {string[]} globalHosts
  * @property {Record<string, ReadFolder[]>} workspaceReadFolders
  * @property {ReadFolder[]} globalReadFolders
- * @property {boolean} newWorkspaceSandboxOff
  * @property {Record<string, import('../../application/permissions/tool-policy-rules').SetupListRecord>} setupLists
  *   what the user has seen of each workspace's setup list (#1584)
  * @property {string} policyVersion
@@ -508,7 +504,6 @@ function createToolPolicyStore({
       globalHosts: payload.globalHosts,
       workspaceReadFolders: payload.workspaceReadFolders,
       globalReadFolders: payload.globalReadFolders,
-      newWorkspaceSandboxOff: payload.newWorkspaceSandboxOff,
       setupLists: payload.setupLists,
       policyVersion: policyVersionOf(payload, integrity),
       integrity,
@@ -795,13 +790,11 @@ function createToolPolicyStore({
       const others = draft.unsandboxedWorkspaces.filter((entry) => entry !== root);
       if (enabled === true) {
         draft.unsandboxedWorkspaces = others;
-        rememberWorkspace(draft, root);
         return null;
       }
       if (!enc) return { error: createMessage('permissions.error.sandboxOffNeedsEncryption') };
       if (!confirmedBy(confirmation, CONFIRMATION_ACTIONS.SANDBOX_OFF, root)) return notConfirmed();
       draft.unsandboxedWorkspaces = [...others, root];
-      rememberWorkspace(draft, root);
       return null;
     });
   }
@@ -1219,100 +1212,6 @@ function createToolPolicyStore({
   }
 
   /**
-   * Every root the policy holds anything for.
-   *
-   * @param {PolicyPayload} draft
-   */
-  function rootsWithSettings(draft) {
-    return [
-      ...draft.unsandboxedWorkspaces,
-      ...Object.keys(draft.workspaceRules),
-      ...Object.keys(draft.workspaceModes),
-      ...Object.keys(draft.workspaceHosts),
-      ...Object.keys(draft.workspaceProgramAllowances),
-      ...Object.keys(draft.workspaceReadFolders),
-      ...Object.keys(draft.workspaceEnvironment),
-    ];
-  }
-
-  /**
-   * While new workspaces start without the sandbox (#1119), a folder whose
-   * sandbox setting was decided — by hand or by that default — is known, so
-   * it is not taken for a new one again.
-   *
-   * @param {PolicyPayload} draft
-   * @param {unknown} root
-   */
-  function rememberWorkspace(draft, root) {
-    if (draft.newWorkspaceSandboxOff !== true || typeof root !== 'string' || !root) return;
-    draft.knownWorkspaces = [...draft.knownWorkspaces.filter((entry) => entry !== root), root].slice(-MAX_KNOWN_WORKSPACES);
-  }
-
-  /**
-   * @param {PolicyPayload} payload
-   * @param {string} root
-   */
-  function isKnownWorkspace(payload, root) {
-    return payload.knownWorkspaces.includes(root) || rootsWithSettings(payload).includes(root);
-  }
-
-  /**
-   * Whether folders opened for the first time start with the sandbox on
-   * (#1119). Off is a loosening: `safeStorage` and a receipt. Every folder
-   * there is at that moment — `knownRoots`, the folders Snotra has opened,
-   * and every folder the policy holds something for — keeps its setting.
-   * On again forgets that list; folders that started without the sandbox in
-   * the meantime keep their setting too.
-   *
-   * @param {unknown} enabled
-   * @param {{ confirmation?: Receipt, knownRoots?: unknown }} [options]
-   */
-  async function setNewWorkspaceSandbox(enabled, { confirmation = null, knownRoots = [] } = {}) {
-    return update((draft, { encryptionAvailable: enc }) => {
-      if (enabled === true) {
-        if (!draft.newWorkspaceSandboxOff) return { unchanged: true };
-        draft.newWorkspaceSandboxOff = false;
-        draft.knownWorkspaces = [];
-        return null;
-      }
-      if (draft.newWorkspaceSandboxOff) return { unchanged: true };
-      if (!enc) return { error: createMessage('permissions.error.sandboxOffNeedsEncryption') };
-      if (!confirmedBy(confirmation, CONFIRMATION_ACTIONS.NEW_WORKSPACE_SANDBOX_OFF, '')) return notConfirmed();
-      draft.newWorkspaceSandboxOff = true;
-      draft.knownWorkspaces = normalizeWorkspaceRoots([
-        ...(Array.isArray(knownRoots) ? knownRoots : []),
-        ...rootsWithSettings(draft),
-      ]).slice(-MAX_KNOWN_WORKSPACES);
-      return null;
-    });
-  }
-
-  /**
-   * A folder was opened (#1119). While new workspaces start without the
-   * sandbox, a folder not known yet gets its sandbox switched off — written
-   * out, so it shows in the settings and keeps that setting when the default
-   * changes again. The default itself was confirmed and is signed; without
-   * `safeStorage` the folder simply stays isolated. Nothing is written for a
-   * folder that is known, or while the default is on.
-   *
-   * @param {string | null} root
-   */
-  async function noteWorkspaceOpened(root) {
-    if (typeof root !== 'string' || !root) return { ok: true, changed: false };
-    const loaded = await loadFromDisk();
-    if (!loaded.payload || loaded.payload.newWorkspaceSandboxOff !== true || isKnownWorkspace(loaded.payload, root)) {
-      return { ok: true, changed: false };
-    }
-    const result = await update((draft, { encryptionAvailable: enc }) => {
-      if (draft.newWorkspaceSandboxOff !== true || isKnownWorkspace(draft, root) || !enc) return { unchanged: true };
-      draft.unsandboxedWorkspaces = [...draft.unsandboxedWorkspaces.filter((entry) => entry !== root), root];
-      rememberWorkspace(draft, root);
-      return null;
-    });
-    return { ...result, changed: result.ok === true && !('unchanged' in result) };
-  }
-
-  /**
    * "Reset sandbox for this workspace" (#1119): the sandbox back on, its own
    * programs and hosts gone. What applies in every workspace stays. Only
    * takes rights away.
@@ -1328,14 +1227,12 @@ function createToolPolicyStore({
       delete draft.workspaceReadFolders[root];
       // What was seen of its setup list goes with the grants (#1584): the list asks again.
       delete draft.setupLists[root];
-      rememberWorkspace(draft, root);
       return null;
     });
   }
 
   /**
-   * "Reset the sandbox everywhere" (#1119): on in every workspace and in new
-   * ones, every program and host allowance gone, the global ones included.
+   * "Reset the sandbox everywhere" (#1119): on in every workspace, every program and host allowance gone, the global ones included.
    * Only takes rights away, so it needs no receipt; the settings ask anyway,
    * because it is broad.
    */
@@ -1348,8 +1245,6 @@ function createToolPolicyStore({
       draft.globalHosts = [];
       draft.workspaceReadFolders = {};
       draft.globalReadFolders = [];
-      draft.newWorkspaceSandboxOff = false;
-      draft.knownWorkspaces = [];
       return null;
     });
   }
@@ -1376,7 +1271,6 @@ function createToolPolicyStore({
         delete draft.workspaceReadFolders[root];
         delete draft.workspaceEnvironment[root];
         delete draft.setupLists[root];
-        rememberWorkspace(draft, root);
       }
       return null;
     });
@@ -1405,8 +1299,6 @@ function createToolPolicyStore({
       draft.globalHosts = [];
       draft.workspaceReadFolders = {};
       draft.globalReadFolders = [];
-      draft.newWorkspaceSandboxOff = false;
-      draft.knownWorkspaces = [];
       draft.autoChats = [];
       draft.setupLists = {};
       draft.legacyWriteMigrated = false;
@@ -1465,8 +1357,6 @@ function createToolPolicyStore({
     setupListRecordOf: setupLists.recordOf,
     moveWorkspace: workspaceMove.moveWorkspace,
     moveGrantToWorkspace: grantMove.moveGrantToWorkspace,
-    setNewWorkspaceSandbox,
-    noteWorkspaceOpened,
     resetWorkspaceSandbox,
     resetSandboxEverywhere,
     resetWorkspaceRules,

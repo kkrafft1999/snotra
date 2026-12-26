@@ -1,7 +1,7 @@
 import contracts from '../generated/contracts.js';
 import { APP_LOCALES, t, tPlural } from '../i18n.js';
 import { basenameOf } from './nativePath.js';
-import { settingsMenuPath } from './settings-pages.js';
+import { placeName } from './places.js';
 import { describeConnection } from './mcp-connection-view.js';
 import { REACH_STOPS, reachOf, reachSentence, reachToolGroups, toolsOfServer } from './mcp-reach-view.js';
 import { programLabel, tildePath } from './program-allowance-view.js';
@@ -35,6 +35,9 @@ const {
   toolSettingsPlace,
   listOfKind,
   workspaceKindOf,
+  PLACES,
+  kitPlace,
+  placeOfSkill,
 } = contracts;
 
 /**
@@ -82,24 +85,9 @@ export function kindOfTool(tool) {
 const KEY_SETUPS = new Set([TOOL_SETUPS.WEB_SEARCH, TOOL_SETUPS.IMAGE_GENERATION]);
 const INSTALL_SETUPS = new Set([TOOL_SETUPS.PYTHON, TOOL_SETUPS.SHELL]);
 
-/** Where each kind of row is changed today. */
-const PLACES = Object.freeze({
-  autonomy: { panel: 'security' },
-  security: { panel: 'sandbox' },
-  // The variables for every workspace (#1560): All workspaces, on its *Add variable…*.
-  environment: { panel: 'sandbox', focus: 'environment' },
-  sandbox: { panel: 'sandbox', focus: 'sandbox' },
-  programs: { panel: 'sandbox', focus: 'programs' },
-  python: { panel: 'tools', target: 'heading-python' },
-  webSearch: { panel: 'tools', target: 'heading-web-search' },
-  images: { panel: 'tools', target: 'heading-image-generation' },
-  mcp: { panel: 'tools', target: 'heading-mcp-servers' },
-  skills: { panel: 'memory', target: 'knowledge-section-skills' },
-  rules: { panel: 'memory', target: 'knowledge-section-rules' },
-  agents: { panel: 'memory', target: 'knowledge-section-agents' },
-  memory: { panel: 'memory', target: 'knowledge-section-facts' },
-  remote: { panel: 'remote' },
-  models: { panel: 'models' },
+/** What holds in every workspace is changed in the global list of its kind. */
+const GLOBAL = Object.freeze({
+  files: kitPlace('files', 'user'), commands: kitPlace('shell', 'user'), mcp: kitPlace('mcp', 'user'), skills: kitPlace('skill', 'user'), rules: kitPlace('rules', 'user'),
 });
 
 /** The skills a user can open and change (#1691): those that do not come with the app. */
@@ -316,11 +304,9 @@ function settingsOf(config) {
 /** The way to a setting: where it opens, and what its button says. */
 function linkTo(place, name) {
   if (!place) return null;
-  const where = settingsMenuPath(place.panel);
+  const where = placeName(place);
   return {
-    panel: place.panel,
-    ...(place.target ? { target: place.target } : {}),
-    ...(place.focus ? { focus: place.focus } : {}),
+    ...place,
     label: t('workspacePage.row.open', { place: where }),
     ariaLabel: t('workspacePage.row.open.label', { name, place: where }),
   };
@@ -370,8 +356,8 @@ function folderRows(folders, scope, idPrefix, homeDir) {
         status: folder.write
           ? state('on', t('workspacePage.state.readWrite'))
           : state('on', t('workspacePage.state.read')),
-        // A folder of this workspace is changed here (#1583); one for every workspace in the settings.
-        place: scope === 'here' ? null : PLACES.security,
+        // A folder of this workspace is changed here (#1583).
+        place: scope === 'here' ? null : GLOBAL.files,
         menu: scope === 'here' ? { kind: GRANT_KINDS.FOLDER, items: grantItems(GRANT_KINDS.FOLDER, folder.path, 'workspacePage.menu.remove.folder') } : null,
       }),
       descriptionTitle: folder.path,
@@ -473,7 +459,7 @@ function fileToolRows(config) {
           description: members.map((tool) => tool.name).join(', '),
           scope: groupChip(members),
           status,
-          place: (missing && toolSettingsPlace(missing)) || PLACES.autonomy,
+          place: (missing && toolSettingsPlace(missing)) || null,
           menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, members),
         }),
         tool: true,
@@ -503,7 +489,7 @@ function toolRows(config, kind) {
         description: name ? tool.name : '',
         scope: chipOf(tool.scope),
         status,
-        place: (missing && toolSettingsPlace(missing)) || PLACES.autonomy,
+        place: (missing && toolSettingsPlace(missing)) || null,
         menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
         ...notYetGranted(tool),
       }),
@@ -524,7 +510,7 @@ function setUp(place, name) {
 function describeImages({ config }) {
   return {
     sections: [{
-      id: 'image', fixed: true, rows: toolRows(config, 'image'), add: config ? setUp(PLACES.images, kindName('image')) : null,
+      id: 'image', fixed: true, rows: toolRows(config, 'image'), add: config ? setUp(PLACES.IMAGE_MODEL, kindName('image')) : null,
     }],
     failed: !config,
   };
@@ -565,7 +551,7 @@ function searchProviderRow(view) {
       description: t(view.workspace ? 'workspacePage.webSearch.here' : 'workspacePage.webSearch.everywhere'),
       scope: ownScope(Boolean(view.workspace)),
       status: state('value', provider),
-      place: PLACES.webSearch,
+      place: PLACES.WEB_SEARCH_KEYS,
       menu: searchProviderMenuOf(view),
     }),
     // Says how the tool above it works, not that there is something: it counts for nothing by itself.
@@ -588,7 +574,7 @@ function describeWeb({ config }) {
     ? Object.entries(KNOWLEDGE_LIST_TOOLS[KNOWLEDGE_REF_KINDS.WEB]).filter(([, name]) => offHere.some((tool) => tool.name === name)) : [];
   return {
     sections: [{
-      id: 'web', fixed: true, add: config ? setUp(PLACES.webSearch, kindName('web')) : null,
+      id: 'web', fixed: true, add: config ? setUp(PLACES.WEB_SEARCH_KEYS, kindName('web')) : null,
       rows: toolRows(config, 'web').flatMap((entry) => (provider && entry.id === `tool:${KNOWLEDGE_LIST_TOOLS[KNOWLEDGE_REF_KINDS.WEB].search}` ? [entry, provider] : [entry])),
     }],
     exception: part ? t(`fileView.web.offHere.${part[0]}`) : '',
@@ -672,7 +658,7 @@ export function mcpRows(catalog, config = null) {
         description,
         scope,
         status: shown,
-        place: PLACES.mcp,
+        place: GLOBAL.mcp,
         menu: reported ? serverMenuOf(reported, { control }) : null,
         // Only its reading tools, where every other workspace has all of them.
         ...(control?.value === REACH_STOPS.READ ? { differs: true } : {}),
@@ -717,7 +703,7 @@ function describeMcp({ catalog, config }) {
         menu: addMenuOf(servers, {
           label: t('workspacePage.mcp.add.setup'),
           description: t('workspacePage.mcp.add.setupDesc'),
-          link: linkTo(PLACES.mcp, kindName('mcp')),
+          link: linkTo(GLOBAL.mcp, kindName('mcp')),
         }),
       } : null,
     }],
@@ -787,8 +773,8 @@ function programRows(workspace, overview, files, homeDir) {
         status: ok === false
           ? state('attention', t('workspacePage.state.notInstalled'))
           : ok === true ? state('on', t('workspacePage.state.ready')) : state('neutral', t('workspacePage.state.unchecked')),
-        // A program of this workspace is changed here (#1583); one for every workspace in the settings.
-        place: scope === 'here' ? null : PLACES.programs,
+        // A program of this workspace is changed here (#1583).
+        place: scope === 'here' ? null : GLOBAL.commands,
         menu: scope === 'here'
           ? {
             kind: GRANT_KINDS.PROGRAM,
@@ -867,7 +853,7 @@ function pythonRow(python, config = null, homeDir = '') {
       scope: ownScope(!!own),
       differs: !!own,
       status,
-      place: PLACES.python,
+      place: GLOBAL.commands,
       menu: interpreterMenuOf(view),
     }),
     descriptionTitle: python.command && python.command !== command ? python.command : null,
@@ -993,7 +979,7 @@ function environmentRows(workspace, overview) {
         description: entry.value,
         scope: 'everywhere',
         status: mine ? state('off', t('workspacePage.env.state.overridden')) : state('on', t('workspacePage.env.state.set')),
-        place: PLACES.environment,
+        place: GLOBAL.commands,
       }),
       descriptionCode: true,
       descriptionTitle: mine ? `${entry.value}\n${t('workspacePage.env.replacedBy', { value: mine.value })}` : entry.value,
@@ -1016,8 +1002,8 @@ function hostRows(hosts, scope) {
     description: t(scope === 'here' ? 'workspacePage.hosts.here' : 'workspacePage.hosts.everywhere'),
     scope,
     status: state('on', t('workspacePage.state.open')),
-    // A host of this workspace is changed here (#1583); one for every workspace in the settings.
-    place: scope === 'here' ? null : PLACES.security,
+    // A host of this workspace is changed here (#1583).
+    place: scope === 'here' ? null : GLOBAL.commands,
     menu: scope === 'here' ? { kind: GRANT_KINDS.HOST, items: grantItems(GRANT_KINDS.HOST, host, 'workspacePage.menu.remove.host') } : null,
   }));
 }
@@ -1034,7 +1020,7 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
     label: t('workspacePage.group.builtIn'),
     fixed: true,
     rows: [...toolRows(config, 'shell'), ...(py ? [py] : [])],
-    add: setUp(PLACES.python, t('workspacePage.python.name')),
+    add: setUp(GLOBAL.commands, t('workspacePage.python.name')),
   }];
   if (sandboxed || programs.length) {
     sections.push({
@@ -1106,7 +1092,7 @@ function skillRows(config) {
         description: typeof skill.description === 'string' ? skill.description : '',
         scope: skill.source === SKILL_SOURCES.WORKSPACE_AGENTS ? 'here' : chipOf(skill.scope),
         status,
-        place: PLACES.skills,
+        place: placeOfSkill(skill.source),
         // A folder skill belongs to its folder: it can only move to every
         // workspace (#764, #1583). A broken one has nothing to switch.
         menu: skillMenuOf(skill),
@@ -1147,7 +1133,7 @@ function ruleRows(knowledge) {
             : t('workspacePage.rules.folderNone'),
           scope,
           status: levelOn ? ON() : OFF(),
-          place: PLACES.rules,
+          place: kitPlace('rules'),
           menu: switchMenuOf(WORKSPACE_SETTING_KEYS.RULES, view, { canLeaveOut: false }),
           // Switched on only here it is what brings the files in; those are counted.
           differs: scope === 'offHere',
@@ -1165,7 +1151,7 @@ function ruleRows(knowledge) {
         description: file.description || file.path || '',
         scope: here ? 'here' : 'everywhere',
         status: on ? ON() : OFF(),
-        place: PLACES.rules,
+        place: here ? kitPlace('rules') : GLOBAL.rules,
       }));
     }
   }
@@ -1188,7 +1174,7 @@ function agentsRows(knowledge) {
       description: t(leftOut ? 'workspacePage.agents.switchedOffHere' : 'workspacePage.agents.switchedOff'),
       scope: switchChip(view, 'everywhere'),
       status: OFF(),
-      place: PLACES.agents,
+      place: kitPlace('rules'),
       menu,
     })];
   }
@@ -1202,7 +1188,7 @@ function agentsRows(knowledge) {
       description: t('workspacePage.agents.none'),
       scope: switchChip(view, null),
       status: state('neutral', t('workspacePage.state.none')),
-      place: PLACES.agents,
+      place: kitPlace('rules'),
       menu,
     })];
   }
@@ -1214,7 +1200,7 @@ function agentsRows(knowledge) {
     description: t(file.inFolder ? 'workspacePage.agents.inFolder' : 'workspacePage.agents.everywhere'),
     scope: switchChip(view, file.inFolder ? 'here' : 'everywhere'),
     status: file.on === false ? OFF() : ON(),
-    place: PLACES.agents,
+    place: file.inFolder ? kitPlace('rules') : GLOBAL.rules,
     menu,
   }));
 }
@@ -1238,7 +1224,7 @@ function memoryRows(memory) {
         // An empty memory of this folder is no difference yet.
         scope: switchChip(view, here ? (entries > 0 ? 'here' : null) : 'everywhere'),
         status: on ? ON() : OFF(),
-        place: PLACES.memory,
+        place: kitPlace('memory', here ? 'workspace' : 'user'),
         menu: here ? switchMenuOf(WORKSPACE_SETTING_KEYS.MEMORY, view, { canLeaveOut: false }) : null,
         ...(here && on && entries === 0 ? { differs: false } : {}),
       }),
@@ -1261,7 +1247,7 @@ function describeSkills({ config }) {
         menu: addMenuOf(skills, {
           label: t('workspacePage.skills.add.setup'),
           description: t('workspacePage.skills.add.setupDesc'),
-          link: linkTo(PLACES.skills, kindName('skill')),
+          link: linkTo(GLOBAL.skills, kindName('skill')),
         }),
       } : null,
     }],
@@ -1281,7 +1267,7 @@ function readChatsRow(tool) {
       description: t(tool.on ? 'workspacePage.readChats.description' : 'workspacePage.readChats.off'),
       scope: chipOf(tool.scope),
       status: tool.on ? ON() : OFF(),
-      place: PLACES.autonomy,
+      place: null,
       // Off in the base kit, on for a workspace that has it (#1582).
       menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
       ...notYetGranted(tool),
@@ -1386,7 +1372,7 @@ function modelRow(view, llm) {
       description,
       scope: own ? 'here' : 'everywhere',
       status,
-      place: PLACES.models,
+      place: PLACES.MODELS,
       menu: modelMenuOf(view, llm),
     }),
     // For the preview's list (#1691): the one that is taken without a choice here.
@@ -1490,7 +1476,7 @@ export function settingRows({ root, permissions, workspace, overview, releases, 
       scope: ownScope(released),
       status: released ? ON() : OFF(),
       // Pairing a phone stays in the settings; this workspace is opened or closed here (#1583).
-      place: releases.paired || released ? null : PLACES.remote,
+      place: releases.paired || released ? null : PLACES.REMOTE,
       menu: phoneMenuOf(releases, released),
     }));
   }

@@ -5,7 +5,8 @@
 // one. An item's name opens its file in the editor; ‹ leads back. The views
 // say what is in such a list; how it is drawn, changed and announced is here.
 
-import { onLocaleChange, t, tMessage } from '../i18n.js';
+import { getLocale, onLocaleChange, t, tMessage } from '../i18n.js';
+import { settingsHelpTarget } from '../manual/settings-help-links.js';
 
 const ALERT_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 1.9 14.6 13.6H1.4z"/><path d="M8 6.4v3.4M8 11.7v.01"/></svg>';
 const TRASH_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
@@ -28,16 +29,30 @@ function button(className, run, text) {
 /** What is global carries the globe, as at the kit's switch (#1696). */
 const GLOBE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9Z"/></svg>';
 
-/** The heading of a list, this workspace's or the global one. */
-export function listTitle(text, source) {
+/** The heading of a list, this workspace's or the global one, with the way to its page in the manual. */
+export function listTitle(text, { knowledge, api }) {
   const title = el('h2', 'memory-view__title');
-  if (source === 'user') {
+  if (knowledge.source === 'user') {
     const sign = el('span', 'memory-view__globe');
     sign.innerHTML = GLOBE_ICON;
     title.append(sign);
   }
   title.append(text);
-  return title;
+  const target = settingsHelpTarget(`list.${knowledge.kind}`, getLocale());
+  const heading = el('div', 'memory-view__heading');
+  heading.append(title);
+  if (target) {
+    const label = t('settings.help.label', { target: target.label });
+    const help = button('settings-help', () => {
+      Promise.resolve(api.openManual?.({ slug: target.slug, fragment: target.fragment }))
+        .catch((err) => console.warn('The manual could not be opened:', err?.message ?? err));
+    }, '?');
+    help.setAttribute('aria-label', label);
+    help.title = label;
+    help.dataset.focusKey = 'help';
+    heading.append(help);
+  }
+  return heading;
 }
 
 /** The row of one switch, for a view that is no list: the memory's own. */
@@ -448,7 +463,7 @@ export function createListView(spec) {
         const focused = body.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
         const top = listEl.scrollTop;
         const parts = [
-          listTitle(t(key(`title.${knowledge.source}`)), knowledge.source),
+          listTitle(t(key(`title.${knowledge.source}`)), context),
           el('p', 'memory-view__about', t(key(`about.${knowledge.source}`))),
         ];
         for (const note of [data?.note ?? []].flat()) parts.push(el('p', 'memory-view__blocked', note));

@@ -106,7 +106,6 @@ const {
   workspaceHostsDialog,
   globalHostsDialog,
   readFoldersDialog,
-  newWorkspaceSandboxOffDialog,
   resetSandboxDialog,
   programAllowanceDialog,
   resetDialog,
@@ -133,7 +132,6 @@ const {
  * @param {SecurityPageData['describeChats']} [deps.describeChats]
  * @param {SecurityPageData['describeTools']} [deps.describeTools]
  * @param {SecurityPageData['describeWorkspaceChats']} [deps.describeWorkspaceChats]
- * @param {SecurityPageData['listKnownWorkspaces']} [deps.listKnownWorkspaces]
  * @param {SecurityPageData['folderExists']} [deps.folderExists]
  * @param {() => Promise<string[]>} [deps.listRemoteWorkspaces]
  * @param {() => Promise<string[]>} [deps.listRecentWorkspaces]
@@ -183,7 +181,6 @@ function createToolPermissionService({
   describeWorkspaceChats = async () => [],
   // Every folder Snotra has worked in (#1119), for new workspaces without
   // the sandbox: those keep their setting.
-  listKnownWorkspaces = async () => [],
   // Whether a folder is still there (#1119): a missing one is listed as such.
   folderExists = async () => true,
   // The folders open to the paired phone (#1195): Tools › Security lists
@@ -441,7 +438,6 @@ function createToolPermissionService({
       homeDir,
       sandbox,
       activeRoot: active,
-      newWorkspaceSandbox: state.newWorkspaceSandboxOff !== true,
       global: {
         programs: Array.isArray(state.programAllowances) ? state.programAllowances : [],
         hosts: Array.isArray(state.globalHosts) ? state.globalHosts : [],
@@ -931,37 +927,6 @@ function createToolPermissionService({
     if (!result.ok) return createSettingsError(result.error);
     notify();
     return createSettingsOk();
-  }
-
-  // "Sandbox on in new workspaces" (#1119). Off is a loosening and asks;
-  // the folders Snotra knows by then keep their setting. On never asks.
-  /**
-   * @param {Notify} notify
-   * @param {unknown} enabled
-   */
-  async function setNewWorkspaceSandbox(notify, enabled) {
-    if (typeof enabled !== 'boolean') return createSettingsError(createMessage('permissions.error.invalidSandboxSetting'));
-    /** @type {object|null} */
-    let confirmation = null;
-    /** @type {string[]} */
-    let knownRoots = [];
-    if (!enabled) {
-      if (!(await canStoreLoosening())) return createSettingsError(createMessage('permissions.error.sandboxOffNeedsEncryption'));
-      confirmation = await confirmLoosening(CONFIRMATION_ACTIONS.NEW_WORKSPACE_SANDBOX_OFF, '', newWorkspaceSandboxOffDialog(createTranslator(getLocale())));
-      if (!confirmation) return createSettingsError(createMessage('permissions.error.sandboxNotSwitchedOff'), 'cancelled');
-      try {
-        knownRoots = (await listKnownWorkspaces()) || [];
-      } catch {
-        // The folders the policy holds settings for and the open one still keep theirs.
-        knownRoots = [];
-      }
-      const active = getActiveWorkspaceRoot();
-      if (active) knownRoots = [...knownRoots, active];
-    }
-    const result = await toolPolicyStore.setNewWorkspaceSandbox(enabled, { confirmation, knownRoots });
-    if (!result.ok) return createSettingsError(result.error);
-    notify();
-    return { ...createSettingsOk(), newWorkspaceSandbox: enabled };
   }
 
   // "Reset sandbox for this workspace" (#1119), and "Remove" for a folder
@@ -1737,7 +1702,6 @@ function createToolPermissionService({
     restoreReadFolders: removedReadFolders.restore,
     setReadFolderAccess: keptFolderAccess.setAccess,
     canChooseReadFolders: () => !!outsideAccess,
-    setNewWorkspaceSandbox,
     resetWorkspaceSandbox,
     resetSandboxEverywhere,
     resolveProgram,

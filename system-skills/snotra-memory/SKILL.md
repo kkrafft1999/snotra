@@ -82,13 +82,14 @@ always `kind: "rule"`, its `topic`, no `text`:
 
 - **When it applies:** a new `description`, and/or `always` true or false.
   The way to fix a rule that fired in the wrong situation; do not send the
-  user to the settings for it.
+  user to the kit for it.
 - **Remove one entry:** `replaces` with the entry's exact text.
 - **Remove the whole file:** `remove: true`, nothing else.
 
-Each shows a card in every mode, and the user can undo it in
-**{menu:settings.memory}**. A fact in memory or a line in `AGENTS.md` is not
-removed from the chat; point the user to **{menu:settings.memory}** for that.
+Each shows a card in every mode, and the user can undo it at the end of its
+list, under **{menu:kit.rules}**. A fact in memory or a line in `AGENTS.md` is
+not removed from the chat; point the user to **{menu:kit.memory}** and
+**{menu:kit.rules}** for that.
 
 **On request only — never offered by you, not even at the end of a run:**
 

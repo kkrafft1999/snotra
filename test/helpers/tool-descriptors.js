@@ -15,7 +15,7 @@ const { formatToolDisplayLine, summarizeToolCall } = require('../../src/shared/p
 
 const DESCRIPTOR_FIELDS = Object.freeze([
   'category', 'configGroup', 'display', 'preview', 'approval', 'execution', 'externalService',
-  'setupPage', 'contentScan', 'broadListing', 'fileEvents', 'mayOverwrite',
+  'contentScan', 'broadListing', 'fileEvents', 'mayOverwrite',
 ]);
 
 let registry = null;

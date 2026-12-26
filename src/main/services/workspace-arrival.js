@@ -123,9 +123,6 @@ function createWorkspaceArrival({
     if ((prefs.welcomedWorkspaces || []).includes(root)) return false;
     if (prefs.workspaceScopes && Object.hasOwn(prefs.workspaceScopes, root)) return false;
     const holdings = workspaceHoldings(policy, root);
-    // A new folder starts without the sandbox when the user set it so (#1119);
-    // that is the default at work, not something kept for this folder.
-    if (policy.newWorkspaceSandboxOff === true) holdings.sandboxOff = false;
     if (holdsAnything(holdings)) return false;
     return (await countChats(root)) === 0;
   }

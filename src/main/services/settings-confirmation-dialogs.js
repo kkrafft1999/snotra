@@ -12,7 +12,7 @@ const { PLATFORM_CAPABILITIES } = require('../../shared/contracts/platform-capab
 const { platformSupports } = require('../platforms');
 
 /** Where the switches live, quoted in the prompt. */
-const EXECUTION_SETTING_PAGE = 'settings.security';
+const EXECUTION_SETTING_PAGE = 'kit.shell';
 
 /** A command line can be long; the prompt keeps it readable. */
 const COMMAND_MAX_CHARS = 600;
