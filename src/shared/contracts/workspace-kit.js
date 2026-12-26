@@ -205,19 +205,6 @@ function isUntouched(prefs, root) {
   return text(prefs.workspaceScopes?.[root]) === text(inheritedScope(prefs.workspaceScopes, fresh.like));
 }
 
-/**
- * A workspace that is gone from the list starts anew when it comes back.
- *
- * @param {Prefs} prefs
- * @param {string} root
- * @returns {Prefs}
- */
-function forgetWorkspaceKit(prefs, root) {
-  const kit = normalizeWorkspaceKit(prefs.workspaceKit);
-  if (!kit?.known.includes(root)) return prefs;
-  return { ...prefs, workspaceKit: { ...kit, known: kit.known.filter((entry) => entry !== root), last: kit.last === root ? null : kit.last } };
-}
-
 module.exports = {
-  WORKSPACE_KIT_VERSION, normalizeWorkspaceKit, inheritedScope, kitIntoWorkspaces, openWorkspaceKit, isUntouched, forgetWorkspaceKit,
+  WORKSPACE_KIT_VERSION, normalizeWorkspaceKit, inheritedScope, kitIntoWorkspaces, openWorkspaceKit, isUntouched,
 };

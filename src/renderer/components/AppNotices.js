@@ -15,7 +15,7 @@
  */
 
 import contracts from '../generated/contracts.js';
-import { getLocale, onLocaleChange, t } from '../i18n.js';
+import { getLocale, onLocaleChange, t, tMessage } from '../i18n.js';
 import { settingsHelpTarget } from '../manual/settings-help-links.js';
 
 const { NOTICE_KINDS, normalizeNotice } = contracts;
@@ -68,6 +68,13 @@ const WORDING = Object.freeze({
     tone: 'info',
     help: 'notice.localChat',
   },
+  // The settings' system prompt is part of the global AGENTS.md now (#1696).
+  [NOTICE_KINDS.SYSTEM_PROMPT_MOVED]: {
+    heading: () => t('notice.systemPromptMoved'),
+    text: () => t('notice.systemPromptMoved.text'),
+    tone: 'info',
+    help: null,
+  },
 });
 
 /** How long *Copied* stays on the button before it reads *Copy diagnostics* again. */
@@ -101,7 +108,11 @@ function toneIcon(tone) {
   return svgIcon('app-notice-icon', [['circle', { cx: '8', cy: '8', r: '6.25' }], ...mark]);
 }
 
-export function initAppNotices({ api, root = document.getElementById('app-notices') } = {}) {
+/**
+ * @param {{ api: any, root?: HTMLElement|null, openInstructions?: () => void }} deps
+ *   `openInstructions` shows the global `AGENTS.md`
+ */
+export function initAppNotices({ api, root = document.getElementById('app-notices'), openInstructions = () => {} } = {}) {
   if (!root || !api?.listNotices) return { refresh: async () => {} };
 
   /** id → { notice, element }, in the order they came. */
@@ -146,6 +157,16 @@ export function initAppNotices({ api, root = document.getElementById('app-notice
     return button;
   }
 
+  /** The file, and the way back; one that no longer works says why in the button's place. */
+  function movedPromptButtons(notice) {
+    const back = linkButton('undo', t('fileView.memory.undo'), async () => {
+      const answer = await Promise.resolve(api.moveSystemPrompt?.({ back: true })).catch(() => null);
+      if (answer?.ok) remove(notice.id);
+      else back.replaceWith(document.createTextNode(tMessage(answer?.error) || t('workspacePage.menu.failed')));
+    });
+    return [linkButton('open', t('fileView.global.view'), openInstructions), back];
+  }
+
   function build(notice) {
     const wording = WORDING[notice.kind];
     const el = document.createElement('div');
@@ -174,6 +195,7 @@ export function initAppNotices({ api, root = document.getElementById('app-notice
     const actions = document.createElement('p');
     actions.className = 'app-notice-actions';
     if (notice.kind === NOTICE_KINDS.BACKGROUND_ERROR) actions.appendChild(copyDiagnosticsButton());
+    if (notice.kind === NOTICE_KINDS.SYSTEM_PROMPT_MOVED) actions.append(...movedPromptButtons(notice));
     if (notice.canReveal) {
       actions.appendChild(linkButton('reveal', revealLabel(notice), () => {
         void Promise.resolve(api.revealNotice?.(notice.id)).catch(() => {});

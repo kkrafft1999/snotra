@@ -28,7 +28,7 @@ import { initChatConfigIndicator } from './components/ChatConfigIndicator.js';
 import { initComposerBarLayout } from './components/ComposerBarLayout.js';
 import { initToolApprovalCards } from './components/ToolApprovalCard.js';
 import { initToolPermissionsPanel } from './components/ToolPermissionsPanel.js';
-import { initMcpPanel } from './components/McpPanel.js';
+import { initMcpServerDialogs } from './components/McpServerDialogs.js';
 import { initMemoryPanel } from './components/MemoryPanel.js';
 import { initKnowledgePanel } from './components/KnowledgePanel.js';
 import { createKnowledgeHints } from './components/KnowledgeHints.js';
@@ -421,7 +421,7 @@ const approvalCards = initToolApprovalCards({
   },
 });
 const toolPermissionsPanel = initToolPermissionsPanel({ toolPermissions });
-const mcpPanel = initMcpPanel({ api, getRoot: () => appStore.rootPath || null });
+const mcpServerDialogs = initMcpServerDialogs({ api });
 // Settings › Knowledge (#1278): the facts and the rest of the page refresh
 // together — the rest first, since it brings the review's hints (#1279) the
 // facts draw under their entries.
@@ -602,7 +602,7 @@ api.onApprovalNotificationOpen?.((payload) => {
 
 const updateDialog = initUpdateDialog({ api });
 // Files a store could not read and put aside, or cannot save (#1001).
-initAppNotices({ api });
+initAppNotices({ api, openInstructions: () => showKnowledge({ kind: contracts.KNOWLEDGE_REF_KINDS.AGENTS, source: 'user-snotra', name: '' }) });
 // "Information" from the tree's context menu, in Snotra's own dialog (#849).
 initFileInfoDialog({ api });
 
@@ -631,7 +631,6 @@ const settingsModal = initSettingsModal({
   onCheckUpdates: () => updateDialog.checkNow(),
   toolPermissionsPanel,
   toolPermissions,
-  mcpPanel,
   memoryPanel,
   onSkillSuggestionModeChanged: (mode) => skillSuggestion.setMode(mode),
   getTheme: theme.getTheme,
@@ -825,8 +824,8 @@ const fileTree = initFileTree({
     kitPanel.markShown();
   },
   // How many facts and which rules there are stands in the kit.
-  // *Add program…* in the preview's list opens the dialog of the settings (#1691).
-  dialogs: { programAllowance: () => settingsModal.programAllowanceDialog || null },
+  // What the lists in the preview add and edit with (#1691, #1696).
+  dialogs: { programAllowance: () => settingsModal.programAllowanceDialog || null, mcpServers: () => mcpServerDialogs },
   onKnowledgeSaved: () => {
     refreshKitPanel();
     // A skill switched or written in the preview reaches the composer too (#1691).

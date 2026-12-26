@@ -225,6 +225,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   }),
   undoKnowledgeChange: (id) => ipcRenderer.invoke(REQ.KNOWLEDGE_UNDO, { id: String(id || '') }),
   dismissKnowledgeHint: (key) => ipcRenderer.invoke(REQ.KNOWLEDGE_DISMISS_HINT, { key: String(key || '') }),
+  moveSystemPrompt: ({ back = false } = {}) => ipcRenderer.invoke(REQ.KNOWLEDGE_MOVE_SYSTEM_PROMPT, { back: back === true }),
   knowledgeHintAction: (ref, action, choice) => ipcRenderer.invoke(REQ.KNOWLEDGE_HINT_ACTION, {
     ref: String(ref || ''),
     action: String(action || ''),

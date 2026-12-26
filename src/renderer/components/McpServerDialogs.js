@@ -1,21 +1,10 @@
 import contracts from '../generated/contracts.js';
 import { t, tPlural, tMessage, onLocaleChange } from '../i18n.js';
-import { describeConnection, connectionStatusElement } from '../utils/mcp-connection-view.js';
-import { mcpServerPayload } from '../utils/mcp-server-payload.js';
-import { NO_SCOPE_HINTS, readWorkspaceScopeHints, scopeHintElement } from '../utils/workspace-scope-hints.js';
 
 const {
   MCP_CONNECTION_STATES, MCP_TRANSPORTS, MCP_ISOLATION_REASONS, parseMcpServersBlock, toMcpServerInput,
-  normalizeMcpSandbox, isMcpContainerCommand, registryHostsFor,
+  normalizeMcpSandbox, isMcpContainerCommand, registryHostsFor, WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS,
 } = contracts;
-
-/** The shield of the sandbox (#398), struck through when the server is not isolated (#1272). */
-function shieldIcon(off) {
-  return '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false">'
-    + '<path d="M8 1.6 3.2 3.4v3.9c0 3 2 5.5 4.8 6.7 2.8-1.2 4.8-3.7 4.8-6.7V3.4z"/>'
-    + (off ? '<path d="M1.8 1.8 14.2 14.2"/>' : '')
-    + '</svg>';
-}
 
 /**
  * Where a local server runs (#1272): what its status says, or — before main
@@ -36,27 +25,21 @@ export function isolationOf(server, connection) {
 }
 
 /**
- * Einstellungen › MCP (Issue #109, Teil von #62).
+ * The two dialogs of the MCP servers (#109, #110): one server, new or to be
+ * edited, and the import of a pasted configuration. They open from the lists
+ * of the kit (#1696), which show the servers and their state.
  *
- * Variante C aus dem Mockup: das Panel zeigt nur die Liste mit Status und
- * Schalter, angelegt und bearbeitet wird in einem eigenen kleinen Dialog —
- * dasselbe Muster wie „Modell hinzufügen". Das Panel bleibt damit auch bei
- * vielen Servern kurz und ruhig.
+ * A change takes effect at once through main: the list of servers is main's,
+ * the secrets lie there, and a connection test needs what is stored anyway.
  *
- * Wie die Berechtigungen (Issue #67) und anders als der Rest des Dialogs
- * wirken Änderungen hier **sofort** über den Main-Prozess, nicht erst mit
- * „Übernehmen": Die Serverliste gehört dem Main, dort liegen die Geheimnisse,
- * und ein Verbindungstest braucht ohnehin den gespeicherten Stand.
- *
- * Geheime env-Werte kommen nie in den Renderer zurück. Ein gespeichertes
- * Geheimnis erscheint im Formular als Platzhalter; wer es nicht anfasst,
- * schickt `{ keep: true }` statt eines Wertes, den diese Seite gar nicht
- * kennt. The headers of a remote server (#341) work the same way.
+ * Secret env values never come back to the renderer. A stored one shows as a
+ * placeholder; left alone it goes out as `{ keep: true }` instead of a value
+ * this side does not know. The headers of a remote server (#341) work the
+ * same way.
  *
  * A server is a local process or a remote endpoint (#341). The form shows the
- * fields of the chosen transport and sends only those; every save — the
- * switch in the list included — sends the transport it was given, so editing
- * a remote server never turns it into a local one.
+ * fields of the chosen transport and sends only those, so editing a remote
+ * server never turns it into a local one.
  */
 
 const CLOSE_ICON_HTML =
@@ -136,8 +119,6 @@ export function joinArgs(args) {
     .join(' ');
 }
 
-// The status texts are shared with Settings › Security (#462).
-export { describeConnection };
 
 function isRemote(server) {
   return server?.transport === MCP_TRANSPORTS.HTTP;
@@ -155,13 +136,23 @@ function el(tag, className, text) {
   return node;
 }
 
-export function initMcpPanel({ api, getRoot = () => null }) {
-  const list = document.getElementById('settings-mcp-list');
-  const empty = document.getElementById('settings-mcp-empty');
-  const errorEl = document.getElementById('settings-mcp-error');
-  const btnReload = document.getElementById('btn-reload-mcp');
-  const btnAdd = document.getElementById('btn-add-mcp-server');
+/** Tab runs in a circle inside a dialog. */
+function keepTabInside(dialog, event) {
+  if (event.key !== 'Tab') return;
+  const items = [...dialog.querySelectorAll('button, input, textarea, select, [tabindex]:not([tabindex="-1"])')]
+    .filter((node) => !node.disabled && node.closest('.hidden, [hidden]') === null);
+  if (items.length === 0) return;
+  const last = items[items.length - 1];
+  if (event.shiftKey && document.activeElement === items[0]) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    items[0].focus();
+  }
+}
 
+export function initMcpServerDialogs({ api }) {
   const overlay = document.getElementById('mcp-server-overlay');
   const dialog = document.getElementById('dialog-mcp-server');
   const dialogTitle = document.getElementById('dialog-mcp-server-title');
@@ -225,7 +216,6 @@ export function initMcpPanel({ api, getRoot = () => null }) {
 
   const importOverlay = document.getElementById('mcp-import-overlay');
   const importDialog = document.getElementById('dialog-mcp-import');
-  const btnImportOpen = document.getElementById('btn-import-mcp-servers');
   const btnImportClose = document.getElementById('btn-mcp-import-close');
   const btnImportCancel = document.getElementById('btn-mcp-import-cancel');
   const btnImportApply = document.getElementById('btn-mcp-import-apply');
@@ -239,18 +229,15 @@ export function initMcpPanel({ api, getRoot = () => null }) {
 
   let servers = [];
   let connections = [];
-  let skipped = [];
   /** Der gerade bearbeitete Server; null = neu anlegen. */
   let editing = null;
   /** The dialog's sandbox settings as edited (#1272); saved with the form. */
   let sandboxDraft = { enabled: true, hosts: [], folders: [] };
-  /**
-   * Where the focus goes when a dialog closes. The server dialog remembers
-   * the server rather than the button: by then the list may have been
-   * redrawn and the button replaced (CR-B14-07).
-   */
-  let dialogOpener = { node: null, serverId: null };
-  let importOpener = null;
+  /** The workspace a new server is only for, or null: `{ root }`. */
+  let onlyFor = null;
+  /** Told when a dialog closes, whether or not something was saved: the list behind it reads anew. */
+  let onDialogClosed = null;
+  let onImportClosed = null;
   /**
    * Counts the openings and closings of each dialog. A request remembers the
    * count it started under; an answer that arrives under another one belongs
@@ -269,10 +256,6 @@ export function initMcpPanel({ api, getRoot = () => null }) {
    */
   let storedFormState = '';
   let formUnsaved = false;
-  /** The catalogue could not be read — then "no server yet" would be a claim. */
-  let readFailed = false;
-  /** Where the open workspace adds a server or leaves one out (#1581). */
-  let scopeHints = NO_SCOPE_HINTS;
   /** The kind of import error last said out loud (see refreshImportPreview). */
   let announcedImportError = null;
   /** Erkannte Kandidaten des Import-Dialogs, in der Reihenfolge der Anzeige. */
@@ -290,193 +273,21 @@ export function initMcpPanel({ api, getRoot = () => null }) {
     node.classList.toggle('hidden', !message);
   }
 
-  /** The list control that has the focus, by server and kind — it survives a redraw. */
-  function focusedListControl() {
-    const active = document.activeElement;
-    if (!active || !list?.contains(active)) return null;
-    return { serverId: active.dataset?.serverId || null, action: active.dataset?.mcpAction || null };
-  }
-
-  function listControl(serverId, action) {
-    return [...(list?.querySelectorAll('[data-mcp-action]') || [])]
-      .find((node) => node.dataset.serverId === serverId && node.dataset.mcpAction === action) || null;
-  }
-
-  /** Isolated or not, in words and with the shield — never by colour alone (#1272). */
-  function isolationPill(isolation) {
-    const pill = el('span', `mcp-isolation${isolation.isolated ? '' : ' mcp-isolation--off'}`);
-    pill.insertAdjacentHTML('afterbegin', shieldIcon(!isolation.isolated));
-    const words = isolation.isolated
-      ? t('settings.mcp.isolation.isolated')
-      : `${t('settings.mcp.isolation.notIsolated')} · ${t(`settings.mcp.isolation.reason.${isolation.reason || 'unavailable'}`)}`;
-    pill.append(el('span', null, words));
-    pill.title = t(isolation.isolated ? 'settings.mcp.isolation.isolatedTitle' : 'settings.mcp.isolation.notIsolatedTitle');
-    const wrap = el('span', 'mcp-row__isolation');
-    wrap.append(pill);
-    return wrap;
-  }
-
-  /** What the sandbox refused the server, with a way to allow a host (#1272). */
-  function refusalBox(server, isolation) {
-    const box = el('div', 'mcp-row__error mcp-row__refused');
-    const hosts = [...new Set(isolation.refusedHosts.map((entry) => entry.replace(/:\d+$/, '')))];
-    if (hosts.length > 0) {
-      const p = el('p');
-      const [before, after] = t('settings.mcp.refusedHosts', { hosts: '\u0000' }).split('\u0000');
-      p.append(before || '');
-      hosts.forEach((host, index) => {
-        if (index > 0) p.append(', ');
-        p.append(el('code', null, host));
-      });
-      p.append(after || '');
-      box.append(p);
-      const allow = el('button', 'btn-secondary btn-compact', t('settings.mcp.allowHost'));
-      allow.type = 'button';
-      allow.setAttribute('aria-label', t('settings.mcp.allowHost.label', { name: server.label || server.id }));
-      allow.dataset.serverId = server.id;
-      allow.dataset.mcpAction = 'allow-host';
-      allow.addEventListener('click', () => openDialog(server, { addHost: hosts[hosts.length - 1] }));
-      box.append(allow);
-    }
-    if (isolation.refusedFiles.length > 0) {
-      box.append(el('p', null, t('settings.mcp.refusedFiles', {
-        paths: [...new Set(isolation.refusedFiles.map((f) => f.target))].join(', '),
-      })));
-    }
-    return box;
-  }
-
-  function render() {
-    if (!list) return;
-    // A redraw replaces every row. The control that had the focus gets it
-    // back on its new node; a server that is gone hands it to "Add server"
-    // instead of dropping it to the page (CR-B14-07).
-    const focused = focusedListControl();
-    list.replaceChildren();
-    empty?.classList.toggle('hidden', servers.length > 0 || readFailed);
-
-    for (const server of servers) {
-      const connection = connectionOf(server.id);
-      const status = describeConnection(server, connection);
-      const row = el('li', 'mcp-row');
-
-      const main = el('div', 'mcp-row__main');
-      main.append(el('span', 'mcp-row__name', server.label || server.id));
-      const meta = el('span', 'mcp-row__meta', endpointLine(server));
-      meta.title = meta.textContent;
-      main.append(meta);
-      // The switch is the base kit; the open workspace may differ (#1581).
-      const hint = scopeHintElement(scopeHints.mcpServers.get(server.id), scopeHints.name);
-      if (hint) main.append(hint);
-      const isolation = isolationOf(server, connection);
-      if (isolation) main.append(isolationPill(isolation));
-      row.append(main);
-
-      row.append(connectionStatusElement(status));
-
-      const actions = el('div', 'mcp-row__actions');
-      const edit = el('button', 'btn-secondary btn-compact', t('settings.mcp.edit'));
-      edit.type = 'button';
-      edit.setAttribute('aria-label', t('settings.mcp.edit.label', { name: server.label || server.id }));
-      edit.dataset.serverId = server.id;
-      edit.dataset.mcpAction = 'edit';
-      edit.addEventListener('click', () => openDialog(server));
-      actions.append(edit);
-
-      const toggle = el('input', 'ds-switch');
-      toggle.type = 'checkbox';
-      toggle.setAttribute('role', 'switch');
-      toggle.checked = Boolean(server.enabled);
-      toggle.setAttribute('aria-label', t('settings.mcp.enabled.label', { name: server.label || server.id }));
-      toggle.dataset.serverId = server.id;
-      toggle.dataset.mcpAction = 'switch';
-      toggle.addEventListener('change', async () => {
-        // A refused save leaves the list as it was, so the box has to go back.
-        if (!(await setEnabled(server, toggle.checked))) toggle.checked = Boolean(server.enabled);
-      });
-      actions.append(toggle);
-      row.append(actions);
-
-      if (status.kind === 'error' && (status.detail || status.stderr)) {
-        const box = el('div', 'mcp-row__error');
-        if (status.detail) box.append(el('p', null, status.detail));
-        if (status.stderr) box.append(el('pre', null, status.stderr));
-        row.append(box);
-      }
-      if (isolation?.isolated && (isolation.refusedHosts.length > 0 || isolation.refusedFiles.length > 0)) {
-        row.append(refusalBox(server, isolation));
-      }
-      list.append(row);
-    }
-
-    if (skipped.length > 0) {
-      const note = el('li', 'mcp-row mcp-row--note');
-      note.append(el('p', null,
-        `${tPlural('settings.mcp.skippedTools', skipped.length)} `
-        + skipped.map((entry) => `${entry.serverId}/${entry.name}`).join(', ')));
-      list.append(note);
-    }
-
-    if (focused) (listControl(focused.serverId, focused.action) || btnAdd)?.focus();
-  }
-
-  function adopt(result, { failed = false } = {}) {
-    readFailed = failed;
+  function adopt(result) {
     servers = Array.isArray(result?.servers) ? result.servers : [];
     connections = Array.isArray(result?.connections) ? result.connections : [];
-    skipped = Array.isArray(result?.skippedTools) ? result.skippedTools : [];
-    render();
   }
 
+  /** The servers as main has them now; false when they cannot be read. */
   async function load() {
     try {
-      const [catalog, hints] = await Promise.all([
-        typeof api.getMcpCatalog === 'function' ? api.getMcpCatalog() : null,
-        readWorkspaceScopeHints(api, getRoot()),
-      ]);
-      scopeHints = hints;
+      const catalog = await api.getMcpCatalog();
+      if (!Array.isArray(catalog?.servers)) return false;
       adopt(catalog);
-      // The list is there, but the running service never got it (#1002).
-      setError(errorEl, catalog?.loadFailed === true ? t('settings.mcp.loadFailed') : '');
-    } catch {
-      adopt(null, { failed: true });
-      setError(errorEl, t('settings.mcp.readFailed'));
-    }
-  }
-
-  async function reload() {
-    try {
-      const result = await api.reloadMcpServers?.();
-      if (result?.ok) {
-        adopt(result);
-        setError(errorEl, '');
-      } else {
-        setError(errorEl, tMessage(result?.error) || t('settings.mcp.reloadFailed'));
-      }
-    } catch {
-      setError(errorEl, t('settings.mcp.reloadFailed'));
-    }
-  }
-
-  /** Ein-/Ausschalten geht ohne Umweg über den Dialog. */
-  async function setEnabled(server, enabled) {
-    const payload = mcpServerPayload(server, { enabled });
-    let result = null;
-    try {
-      result = await api.saveMcpServer?.(payload);
-    } catch {
-      // A rejected call is a failed save — the switch goes back (CR-B14-04).
-      result = null;
-    }
-    if (result?.ok) {
-      // The list is redrawn with the new status; render() hands the focus
-      // to the new switch.
-      adopt(result);
-      setError(errorEl, '');
       return true;
+    } catch {
+      return false;
     }
-    setError(errorEl, tMessage(result?.errors?.[0]) || tMessage(result?.error) || t('settings.mcp.updateFailed'));
-    return false;
   }
 
   // --- Unterdialog -------------------------------------------------------
@@ -808,15 +619,16 @@ export function initMcpPanel({ api, getRoot = () => null }) {
     syncDialogActions();
   }
 
-  function openDialog(server, { addHost: hostToAdd = '' } = {}) {
+  function openDialog(server, { addHost: hostToAdd = '', only = null, onClosed = null } = {}) {
     dialogGeneration += 1;
     setDialogBusy(false);
     editing = server || null;
-    dialogOpener = { node: document.activeElement, serverId: server?.id || null };
+    onlyFor = server ? null : only;
+    onDialogClosed = onClosed;
     setError(formError, '');
     if (testResult) testResult.replaceChildren();
 
-    dialogTitle.textContent = server ? t('mcpDialog.title.edit') : t('mcpDialog.title.add');
+    dialogTitle.textContent = t(server ? 'mcpDialog.title.edit' : onlyFor ? 'mcpDialog.title.addHere' : 'mcpDialog.title.add');
     fieldId.value = server?.id || '';
     fieldId.disabled = Boolean(server);
     fieldLabel.value = server?.label || '';
@@ -855,14 +667,9 @@ export function initMcpPanel({ api, getRoot = () => null }) {
     overlay.setAttribute('aria-hidden', 'true');
     editing = null;
     if (!wasOpen) return;
-    // Back to the row's Edit button — the one on screen now, after a save,
-    // a test or a reload redrew the list. A removed server leaves "Add
-    // server" as the nearest place.
-    const { node, serverId } = dialogOpener;
-    const target = serverId
-      ? listControl(serverId, 'edit') || btnAdd
-      : (node?.isConnected ? node : btnAdd);
-    target?.focus();
+    const closed = onDialogClosed;
+    onDialogClosed = null;
+    closed?.();
   }
 
   /** The arguments as typed — or exactly as stored when the line was not edited. */
@@ -908,21 +715,32 @@ export function initMcpPanel({ api, getRoot = () => null }) {
       id: String(fieldId.value || '').trim().toLowerCase(),
       label: String(fieldLabel.value || '').trim(),
       ...endpoint,
-      enabled: editing ? editing.enabled : true,
+      // One for a single workspace is set up unused, and then switched on there.
+      enabled: editing ? editing.enabled : !onlyFor,
       disabledTools: [],
       knownTools: knownToolsOf(editing),
       // "Add server" never replaces an existing one; main refuses a taken id
       // (CR-B14-03). Editing — and the import, which says "replaces" — do.
       ...(editing ? {} : { create: true }),
     };
-    const { stale, result } = await dialogRequest(() => api.saveMcpServer?.(payload));
-    // What was saved is saved: the list shows it even when the dialog that
-    // asked is gone. Only that dialog is closed or told why not.
+    const only = onlyFor;
+    const { stale, result } = await dialogRequest(async () => {
+      const saved = await api.saveMcpServer?.(payload);
+      if (!saved?.ok || !only) return saved;
+      const here = await api.setWorkspaceScope({
+        root: only.root, kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS, names: [payload.id], scope: WORKSPACE_SCOPE_CHOICES.HERE,
+      });
+      if (here?.ok) return saved;
+      // Not on here after all: it goes again, and saving once more is a new try.
+      await api.deleteMcpServer?.(payload.id);
+      return { ok: false, error: here?.error };
+    });
+    // What was saved is saved, also when the dialog that asked is gone. Only
+    // that dialog is closed or told why not.
     if (result?.ok) adopt(result);
     if (stale) return;
     if (result?.ok) {
       closeDialog();
-      setError(errorEl, '');
       return;
     }
     setError(formError, tMessage(result?.errors?.[0]) || tMessage(result?.error) || t('settings.mcp.saveFailed'));
@@ -946,11 +764,7 @@ export function initMcpPanel({ api, getRoot = () => null }) {
     const id = editing.id;
     testResult.replaceChildren(el('p', 'mcp-test__pending', t('mcpDialog.test.running')));
     const { stale, result } = await dialogRequest(() => api.testMcpServer?.(id));
-    if (stale) {
-      // The test still changed the connection; the list shows it.
-      await load();
-      return;
-    }
+    if (stale) return;
     testResult.replaceChildren();
     if (!result?.ok || !result.status) {
       testResult.append(el('p', 'mcp-test__fail', tMessage(result?.error) || t('mcpDialog.test.failed')));
@@ -1146,10 +960,10 @@ export function initMcpPanel({ api, getRoot = () => null }) {
     if (importAnnouncer) importAnnouncer.textContent = message || '';
   }
 
-  function openImport() {
+  function openImport({ onClosed = null } = {}) {
     importGeneration += 1;
     setImportBusy(false);
-    importOpener = document.activeElement;
+    onImportClosed = onClosed;
     if (importInput) importInput.value = '';
     importCandidates = [];
     importUnchecked = new Set();
@@ -1168,7 +982,10 @@ export function initMcpPanel({ api, getRoot = () => null }) {
     setImportBusy(false);
     importOverlay?.classList.add('hidden');
     importOverlay?.setAttribute('aria-hidden', 'true');
-    if (wasOpen) (importOpener?.isConnected ? importOpener : btnImportOpen)?.focus();
+    if (!wasOpen) return;
+    const closed = onImportClosed;
+    onImportClosed = null;
+    closed?.();
   }
 
   /**
@@ -1206,7 +1023,6 @@ export function initMcpPanel({ api, getRoot = () => null }) {
     setImportBusy(false);
     if (gescheitert.length === 0) {
       closeImport();
-      setError(errorEl, '');
       return;
     }
     // Was durchging, ist gespeichert und steht in der Liste; der Dialog bleibt
@@ -1222,8 +1038,6 @@ export function initMcpPanel({ api, getRoot = () => null }) {
     announceImport(report);
   }
 
-  btnReload?.addEventListener('click', reload);
-  btnAdd?.addEventListener('click', () => openDialog(null));
   btnClose?.addEventListener('click', closeDialog);
   btnCancel?.addEventListener('click', closeDialog);
   btnSave?.addEventListener('click', save);
@@ -1231,7 +1045,6 @@ export function initMcpPanel({ api, getRoot = () => null }) {
   btnTest?.addEventListener('click', test);
   dialog?.addEventListener('input', updateUnsaved);
   dialog?.addEventListener('change', updateUnsaved);
-  btnImportOpen?.addEventListener('click', openImport);
   btnImportClose?.addEventListener('click', closeImport);
   btnImportCancel?.addEventListener('click', closeImport);
   btnImportApply?.addEventListener('click', applyImport);
@@ -1240,6 +1053,7 @@ export function initMcpPanel({ api, getRoot = () => null }) {
   // naechsten Tick lesen, sonst sieht die Vorschau den alten Stand.
   importInput?.addEventListener('paste', () => queueMicrotask(refreshImportPreview));
   importDialog?.addEventListener('keydown', (event) => {
+    keepTabInside(importDialog, event);
     if (event.key !== 'Escape') return;
     event.stopPropagation();
     closeImport();
@@ -1270,18 +1084,16 @@ export function initMcpPanel({ api, getRoot = () => null }) {
     addHost();
   });
   btnFolderAdd?.addEventListener('click', addFolder);
-  // Escape schliesst nur den Unterdialog, nicht den ganzen
-  // Einstellungs-Dialog darunter.
   dialog?.addEventListener('keydown', (event) => {
+    keepTabInside(dialog, event);
     if (event.key !== 'Escape') return;
     event.stopPropagation();
     closeDialog();
   });
 
-  // Language change (epic #277): the server list and the import preview are
-  // built entirely here, out of reach of `applyTranslations`.
+  // Language change (epic #277): the import preview is built entirely here,
+  // out of reach of `applyTranslations`.
   onLocaleChange(() => {
-    render();
     renderImportPreview();
     renderSandbox();
     if (endpointHint?.childElementCount) {
@@ -1291,13 +1103,25 @@ export function initMcpPanel({ api, getRoot = () => null }) {
   });
 
   return {
-    async open() {
-      await load();
-    },
-    /** The dialog of one server, or of a new one for an empty id; one that is gone opens nothing. */
-    show(id) {
+    /**
+     * The dialog of one server, or of a new one without an id; `only` sets a
+     * new one up for that workspace alone. False when the server is gone or
+     * the list cannot be read.
+     *
+     * @param {{ id?: string, addHost?: string, only?: { root: string }|null, onClosed?: () => void }} [request]
+     */
+    async open({ id = '', addHost: host = '', only = null, onClosed = null } = {}) {
+      if (!(await load())) return false;
       const server = id ? servers.find((entry) => entry.id === id) : null;
-      if (server || !id) openDialog(server);
+      if (id && !server) return false;
+      openDialog(server, { addHost: host, only, onClosed });
+      return true;
+    },
+    /** The import of a pasted configuration. @param {{ onClosed?: () => void }} [request] */
+    async openImport({ onClosed = null } = {}) {
+      if (!(await load())) return false;
+      openImport({ onClosed });
+      return true;
     },
     close() {
       closeDialog();

@@ -293,7 +293,6 @@ export const commandsView = createListView({
   id: 'commands',
   kind: KNOWLEDGE_REF_KINDS.COMMANDS,
   prefix: 'commands',
-  settings: { panel: 'sandbox' },
   follow: followPermissions,
 
   async load(context) {

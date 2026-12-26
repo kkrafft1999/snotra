@@ -19,12 +19,13 @@
 // way the Markdown view does for its source.
 
 import contracts from '../generated/contracts.js';
-import { getLocale, onLocaleChange, t } from '../i18n.js';
+import { getLocale, onLocaleChange, t, tMessage } from '../i18n.js';
 import { formatIsoDay } from '../utils/helpers.js';
 import { sha256Hex } from './autosave.js';
 import { failureReason } from './edit-controls.js';
 import { buildSegmentedSwitch } from './mode-switch.js';
-import { listTitle, switchRow } from './list-view.js';
+import { listTitle, plainRow, switchRow } from './list-view.js';
+import { lastChanges, reviewOf } from './knowledge-review.js';
 import { plainTextView } from './plain-text-view.js';
 import { selfMemory, switchedOffBefore, useGlobalMemory } from './room-switches.js';
 
@@ -99,11 +100,21 @@ export const memoryView = {
     let sent = null;
     /** What main says of both memories, for the switches of a workspace; null until it is read. */
     let state = null;
+    /** What it says of all the knowledge: the review's hints and the last changes. */
+    let knowledgeState = null;
     /** Changes run one after the other. */
     let work = Promise.resolve();
     let markdown = null;
     let markdownTools = [];
     let markdownStatus = null;
+
+    const review = reviewOf(context, {
+      // An entry is changed where it stands.
+      edit: async ({ at }) => {
+        const entry = parseMemoryEntries(content).find((candidate) => candidate.line === at.line && candidate.text === at.text);
+        if (entry) start(edit(entry));
+      },
+    });
 
     const listEl = el('div', 'memory-view');
     listEl.tabIndex = -1;
@@ -144,15 +155,18 @@ export const memoryView = {
       const top = listEl.scrollTop;
 
       const about = el('p', 'memory-view__about');
-      about.append(el('span', '', aboutText()), ' ');
-      const settings = button('memory-view__link', () => context.openSettings?.({ panel: 'memory', target: 'knowledge-section-facts' }));
-      settings.textContent = t('fileView.memory.settings');
-      about.append(settings);
+      about.textContent = aboutText();
       const parts = [listTitle(t(`fileView.memory.title.${knowledge.source}`), knowledge.source), about];
+      if (knowledge.source === 'workspace' && knowledgeState?.memoryCovert?.length) {
+        const kinds = knowledgeState.memoryCovert.map((kind) => t(`context.covert.kind.${kind}`)).join(' · ');
+        parts.push(el('p', 'memory-view__blocked', `${t('context.covert.title')} ${kinds}`));
+      }
       if (blocked) parts.push(el('p', 'memory-view__blocked', t('fileView.edit.blocked')));
 
       const switches = renderSwitches();
       if (switches) parts.push(...switches, el('h3', 'rule-section__title', t('fileView.memory.own')));
+      const ofFile = review.hints.line(review.hints.ofMemoryFile(knowledge.source), { act: reviewed });
+      if (ofFile) parts.push(ofFile);
       if (entries.length > 0) {
         const list = el('ul', 'memory-view__list');
         for (const entry of entries) list.append(renderEntry(entry));
@@ -164,6 +178,11 @@ export const memoryView = {
       drawNotice();
       parts.push(noticeEl);
       for (const line of footLines()) parts.push(el('p', 'memory-view__foot', line));
+      for (const section of lastChanges(context, knowledgeState)) {
+        const list = el('ul', 'memory-view__list');
+        list.append(...section.items.map((item) => plainRow(item, reviewed)));
+        parts.push(el('h3', 'rule-section__title', section.title), list);
+      }
       drawing = true;
       body.replaceChildren(...parts);
       drawing = false;
@@ -203,6 +222,23 @@ export const memoryView = {
       if (!disposed) body.querySelector(`[data-focus-key="${held}"]`)?.focus({ preventScroll: true });
     }
 
+    /** What a hint does, or the way back from a change: main writes the file, so it is read anew. */
+    async function reviewed(work) {
+      let answer = null;
+      try {
+        answer = await work();
+      } catch (err) {
+        console.warn('A change of the memory failed:', err?.message ?? err);
+      }
+      await context.reread?.();
+      await readState();
+      if (disposed) return;
+      if (answer?.ok) {
+        context.changed?.();
+        if (answer.said) say({ text: answer.said });
+      } else say({ error: true, text: () => (answer?.error && tMessage(answer.error)) || t('workspacePage.menu.failed') });
+    }
+
     function aboutText() {
       return t(sent === false ? 'fileView.memory.notSent' : `fileView.memory.sent.${knowledge.source}`);
     }
@@ -239,6 +275,8 @@ export const memoryView = {
         lock(text);
         words.append(text);
         if (entry.origin === MEMORY_ORIGINS.SELF) words.append(el('span', 'memory-entry__origin', t('settings.memory.origin.self')));
+        const hint = review.hints.line(review.hints.ofMemoryEntry(knowledge.source, entry), { act: reviewed });
+        if (hint) words.append(hint);
       }
       const remove = button('memory-item__forget', () => start(forget(entry)));
       remove.innerHTML = TRASH_ICON;
@@ -572,20 +610,29 @@ export const memoryView = {
 
     /** Whether it goes along, and the workspace's switches, are settings, not in the file. */
     async function readState() {
-      let answer = null;
-      try {
-        answer = await api.getMemory?.();
-      } catch (err) {
-        console.warn('Whether the memory is sent along could not be read:', err?.message ?? err);
-      }
+      const read = async (what, call) => {
+        try {
+          return await call();
+        } catch (err) {
+          console.warn(`${what} could not be read:`, err?.message ?? err);
+          return null;
+        }
+      };
+      const [answer, all] = await Promise.all([
+        read('Whether the memory is sent along', async () => api.getMemory?.()),
+        read('What the review says of the memory', async () => api.getKnowledgeState?.()),
+      ]);
       const scope = answer?.scopes?.find((candidate) => candidate.scope === knowledge.source);
       if (disposed || !scope) return;
-      const before = JSON.stringify([sent, state?.selfEnabledHere, state?.scopes]);
+      const drawn = () => JSON.stringify([sent, state?.selfEnabledHere, state?.scopes, knowledgeState?.hints, knowledgeState?.journal, knowledgeState?.memoryCovert]);
+      const before = drawn();
       state = answer;
+      knowledgeState = all;
+      review.hints.set(all);
       // A global memory is there for whoever uses it: only the workspace says whether it does.
       sent = knowledge.source === 'workspace' ? (scope.enabledHere ?? scope.enabled) !== false : scope.enabled !== false;
       // Drawn anew while an entry is typed, the field keeps what is in it.
-      if (JSON.stringify([sent, state.selfEnabledHere, state.scopes]) !== before && mode === MEMORY_MODES.ENTRIES) render();
+      if (drawn() !== before && mode === MEMORY_MODES.ENTRIES) render();
     }
 
     render();

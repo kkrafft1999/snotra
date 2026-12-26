@@ -14,12 +14,11 @@ import { applyMenuItem } from '../utils/workspace-changes.js';
 import { keepServerHere, promoteScopeItems, switchServerEverywhere } from '../utils/workspace-promotion.js';
 import { REACH_STOPS } from '../utils/mcp-reach-view.js';
 import { mcpToolsToggle, renderMcpTools } from '../components/McpReach.js';
-import { endpointLine } from '../components/McpPanel.js';
+import { endpointLine, isolationOf } from '../components/McpServerDialogs.js';
+import { describeConnection, notIsolatedPill } from '../utils/mcp-connection-view.js';
 import { CUBE_ICON, GLOBE_ICON, HOME_ICON, cancellable, followPermissions } from './reach-items.js';
 
 const { ITEM_SCOPES, KNOWLEDGE_REF_KINDS, WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS } = contracts;
-
-const PLACE = { panel: 'tools', target: 'heading-mcp-servers' };
 
 /** Whose tools are shown, for as long as a list is mounted. */
 const memories = new WeakMap();
@@ -29,8 +28,42 @@ function openToolsOf(context) {
   return memories.get(context);
 }
 
-/** The dialog of a server in the settings; without an id the one for a new server. */
-const openServer = (context, id = '') => context.openSettings?.({ ...PLACE, mcpServer: id });
+/**
+ * The dialog of a server, or without an id the one for a new server: set up in
+ * a workspace it is only for that one. The list shows afterwards what it did,
+ * and the keyboard is back where it came from.
+ */
+async function openServer(context, { id = '', addHost = '' } = {}) {
+  const only = !id && context.knowledge.source === 'workspace' ? { root: context.workspaceRoot } : null;
+  return shown(await context.dialogs?.mcpServers?.()?.open({ id, addHost, only, onClosed: back(context, id ? `name:mcp:${id}` : 'add') }));
+}
+
+const shown = (opened) => (opened ? { ok: true } : { ok: false, error: { key: 'settings.mcp.readFailed' } });
+
+const back = (context, focusKey) => async () => {
+  await context.reload();
+  context.changed?.();
+  const nodes = [...document.querySelectorAll('.memory-view [data-focus-key]')];
+  (nodes.find((node) => node.dataset.focusKey === focusKey) || nodes.find((node) => node.dataset.focusKey === 'add'))?.focus();
+};
+
+/** Where a local server runs with the user's full rights, and what the sandbox refused one that does not (#1272). */
+function isolationWords(context, server, connections) {
+  const isolation = isolationOf(server.server, connections.find((entry) => entry?.serverId === server.serverId));
+  if (!isolation) return {};
+  if (!isolation.isolated) return { extra: () => notIsolatedPill(isolation) };
+  const hosts = [...new Set(isolation.refusedHosts.map((entry) => entry.replace(/:\d+$/, '')))];
+  const files = [...new Set(isolation.refusedFiles.map((entry) => entry.target))];
+  return {
+    lines: [
+      ...(hosts.length ? [t('settings.mcp.refusedHosts', { hosts: hosts.join(', ') })] : []),
+      ...(files.length ? [t('settings.mcp.refusedFiles', { paths: files.join(', ') })] : []),
+    ],
+    links: hosts.length ? [{
+      label: t('settings.mcp.allowHost'), always: true, run: () => openServer(context, { id: server.serverId, addHost: hosts[hosts.length - 1] }),
+    }] : [],
+  };
+}
 
 /** The server's tools below its row, behind a button: they can be many. */
 function toolsBelow(context, server, groups, { switchLabel, change }) {
@@ -85,8 +118,9 @@ function wordsHere(server) {
   return lines;
 }
 
-function hereItem(context, server) {
+function hereItem(context, server, connections) {
   const { api, workspaceRoot } = context;
+  const isolation = server.available ? isolationWords(context, server, connections) : {};
   const change = async (item) => cancellable(await applyMenuItem(api, workspaceRoot, server, item));
   // The one choice that changes whether it is on here: what else the menu holds is an action.
   const flip = server.menu?.items.find((item) => !item.action) ?? null;
@@ -97,22 +131,24 @@ function hereItem(context, server) {
     description: server.available ? stateHere(server) : t('fileView.grant.asks'),
     // One that could not be reached says why, with the sign that led here.
     alert: server.failedConnection ? server.description : '',
-    lines: wordsHere(server),
+    lines: [...wordsHere(server), ...(isolation.lines ?? [])],
+    links: isolation.links ?? [],
+    extra: isolation.extra ?? null,
     on: server.available,
     disabled: !flip,
     switchLabel: t('fileView.grant.switch', { name: server.name }),
     toggle: () => change(flip),
-    open: () => openServer(context, server.serverId),
+    open: () => openServer(context, { id: server.serverId }),
     access: server.available && server.reach ? accessOf(server, change) : null,
     below: toolsBelow(context, server, server.reach?.groups ?? [], { change }),
   };
 }
 
 /** A server only this workspace uses: no switch, it can go to every workspace, out of use or away. */
-function ownItem(context, server) {
+function ownItem(context, server, connections) {
   const { api, workspaceRoot } = context;
   const { name, serverId } = server;
-  const { on: _on, disabled: _disabled, toggle: _toggle, switchLabel: _label, ...item } = hereItem(context, server);
+  const { on: _on, disabled: _disabled, toggle: _toggle, switchLabel: _label, ...item } = hereItem(context, server, connections);
   return {
     ...item,
     on: null,
@@ -171,7 +207,7 @@ function onlyIn(serverId, prefs) {
     .map(([root]) => root.split(/[\\/]/).filter(Boolean).pop());
 }
 
-function globalItem(context, server, prefs) {
+function globalItem(context, server, prefs, connections) {
   const { api, workspaceRoot } = context;
   const { name, serverId } = server;
   const disabledTools = Array.isArray(prefs?.disabledTools) ? prefs.disabledTools : [];
@@ -179,19 +215,24 @@ function globalItem(context, server, prefs) {
   const off = groups.flatMap((group) => group.tools).filter((tool) => !tool.on).length;
   const rooms = server.enabled ? [] : onlyIn(serverId, prefs);
   const use = (on) => switchServerEverywhere(api, serverId, on);
+  const isolation = isolationWords(context, server, connections);
+  const failed = describeConnection({ ...server.server, enabled: true }, connections.find((entry) => entry?.serverId === serverId));
   return {
     key: server.id,
     name,
     plainName: true,
     description: endpointLine(server.server),
+    alert: failed.kind === 'error' ? [failed.text, failed.detail].filter(Boolean).join(': ') : '',
     lines: [
       ...(off > 0 ? [tPlural('fileView.mcp.toolsOffered', server.tools.length, { on: server.tools.length - off })] : []),
       ...(rooms.length ? [t('fileView.mcp.onlyIn', { names: rooms.join(', ') })] : []),
+      ...(isolation.lines ?? []),
     ],
+    extra: isolation.extra ?? null,
     on: null,
     icon: CUBE_ICON,
-    open: () => openServer(context, serverId),
-    links: server.enabled ? [] : [{ label: t(rooms.length ? 'fileView.grant.promote' : 'fileView.knowledge.add'), beside: true, run: () => use(true) }],
+    open: () => openServer(context, { id: serverId }),
+    links: server.enabled ? isolation.links ?? [] : [{ label: t(rooms.length ? 'fileView.grant.promote' : 'fileView.knowledge.add'), beside: true, run: () => use(true) }],
     tools: server.enabled && workspaceRoot ? [{
       icon: HOME_ICON,
       label: t('fileView.grant.keepHere'),
@@ -218,18 +259,18 @@ function globalItem(context, server, prefs) {
 }
 
 /** The switches for the global servers, and what is this workspace's own. */
-function roomSections(context, servers) {
+function roomSections(context, servers, connections) {
   const global = servers.filter((server) => server.enabled);
   const own = servers.filter((server) => !server.enabled && server.itemScope === ITEM_SCOPES.HERE);
   return [
-    { key: 'switches', title: global.length ? t('fileView.global.switches') : '', items: global.map((server) => hereItem(context, server)) },
-    { key: 'own', own: true, title: t('fileView.mcp.own'), items: own.map((server) => ownItem(context, server)), empty: t('fileView.mcp.own.empty') },
+    { key: 'switches', title: global.length ? t('fileView.global.switches') : '', items: global.map((server) => hereItem(context, server, connections)) },
+    { key: 'own', own: true, title: t('fileView.mcp.own'), items: own.map((server) => ownItem(context, server, connections)), empty: t('fileView.mcp.own.empty') },
   ];
 }
 
 /** The servers every workspace has, and those that are set up and not used by every one. */
-function globalSections(context, servers, prefs) {
-  const itemsOf = (enabled) => servers.filter((server) => server.enabled === enabled).map((server) => globalItem(context, server, prefs));
+function globalSections(context, servers, prefs, connections) {
+  const itemsOf = (enabled) => servers.filter((server) => server.enabled === enabled).map((server) => globalItem(context, server, prefs, connections));
   return [
     { key: 'own', own: true, items: itemsOf(true), empty: t('workspacePage.mcp.empty') },
     { key: 'unused', title: t('fileView.mcp.unused'), items: itemsOf(false) },
@@ -240,7 +281,6 @@ export const mcpView = createListView({
   id: 'mcp',
   kind: KNOWLEDGE_REF_KINDS.MCP,
   prefix: 'mcp',
-  settings: PLACE,
   follow: followPermissions,
 
   async load(context) {
@@ -254,17 +294,34 @@ export const mcpView = createListView({
     if (!catalog) return null;
     // By name: a server that is saved goes to the end of what is stored, and its row must not jump.
     const servers = mcpRows(catalog, config).sort((a, b) => a.name.localeCompare(b.name));
+    const connections = Array.isArray(catalog.connections) ? catalog.connections : [];
+    const skipped = Array.isArray(catalog.skippedTools) ? catalog.skippedTools : [];
     return {
-      sections: everywhere ? globalSections(context, servers, prefs) : roomSections(context, servers),
-      note: catalog.loadFailed === true ? t('settings.mcp.loadFailed') : null,
+      sections: everywhere ? globalSections(context, servers, prefs, connections) : roomSections(context, servers, connections),
+      note: [
+        ...(catalog.loadFailed === true ? [t('settings.mcp.loadFailed')] : []),
+        ...(everywhere && skipped.length
+          ? [`${tPlural('settings.mcp.skippedTools', skipped.length)} ${skipped.map((entry) => `${entry.serverId}/${entry.name}`).join(', ')}`] : []),
+      ],
+      ...(everywhere ? {
+        moreAdds: [{
+          label: t('settings.mcp.import'),
+          run: async () => shown(await context.dialogs?.mcpServers?.()?.openImport({ onClosed: back(context, 'add:0') })),
+        }],
+        actions: servers.length ? [{
+          label: t('settings.mcp.reload'),
+          async run() {
+            const answer = await api.reloadMcpServers();
+            return answer?.ok ? { ok: true, said: () => t('fileView.mcp.reloaded') } : { ok: false, error: answer?.error || { key: 'settings.mcp.reloadFailed' } };
+          },
+        }] : [],
+        notes: { title: t('fileView.notes.title'), items: [{ key: 'foreign', name: t('fileView.mcp.foreign'), text: t('fileView.mcp.foreign.text') }] },
+      } : {}),
     };
   },
 
   create: {
     direct: true,
-    async run(context) {
-      openServer(context);
-      return { ok: true };
-    },
+    run: (context) => openServer(context),
   },
 });

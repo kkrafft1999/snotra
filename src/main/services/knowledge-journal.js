@@ -165,6 +165,7 @@ function createKnowledgeJournal({ fs, path, file, homeDir = null, now = () => ne
         source: entry.source,
         kind: entry.kind,
         path: entry.path,
+        file: entry.file,
         before: entry.removed || '',
         after: entry.added || '',
         undoable: entry.previous !== null || entry.existed === false,

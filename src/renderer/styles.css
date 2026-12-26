@@ -18322,20 +18322,16 @@ select.modal-input {
   min-width: 0;
 }
 
-.memory-item__hints {
-  grid-column: 2 / 4;
-}
-
-.knowledge-row__body > .knowledge-hints {
+.rule-entry__hints {
   margin-top: 6px;
 }
 
-.memory-card > .knowledge-hints {
-  margin-top: 6px;
+.memory-entry__words > .knowledge-hints {
+  margin: 2px 0 4px 10px;
 }
 
-.knowledge-level > .knowledge-hints {
-  margin: 4px 0 2px;
+.memory-view__page > .knowledge-hints {
+  margin-top: 12px;
 }
 
 .knowledge-hint {
@@ -23020,6 +23016,68 @@ code.ws-hit__name {
 .list-choice__about {
   display: block;
   margin: 0;
+}
+
+/* What the default mode means here (#1696): a sentence, and a line for each kind of call. */
+.autonomy__sentence {
+  display: block;
+  max-width: 62ch;
+  color: var(--text-primary);
+}
+
+.autonomy__rows {
+  width: 100%;
+  margin: 6px 0 2px;
+  padding: 0;
+  border-top: 1px solid var(--ds-grey-divider);
+  list-style: none;
+}
+
+.autonomy__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ds-grey-divider);
+}
+
+.autonomy__row:last-child {
+  border-bottom: 0;
+}
+
+.autonomy__name {
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.autonomy__reason {
+  grid-column: 1;
+  grid-row: 2;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.autonomy__state {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  padding: 3px 9px;
+  border: 1px solid var(--ds-grey-control-border);
+  border-radius: var(--ds-radius-pill);
+  color: var(--text-primary);
+  font-size: var(--ds-font-size-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.autonomy__state--runs {
+  border-color: var(--ds-blue);
+  color: var(--ds-blue);
+}
+
+.autonomy__state--off {
+  border-style: dashed;
+  color: var(--ds-grey-strong);
 }
 
 /* What is wrong with an item, with the sign that led here from the sidebar. */

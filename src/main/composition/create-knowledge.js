@@ -13,6 +13,7 @@ const { createRulesAdapter } = require('../adapters/rules-adapter');
 const { createKnowledgeFilesAdapter } = require('../adapters/knowledge-files-adapter');
 const { createKnowledgeWriterAdapter } = require('../adapters/knowledge-writer-adapter');
 const { createKnowledgeJournal } = require('../services/knowledge-journal');
+const { createSystemPromptMove } = require('../services/system-prompt-move');
 
 /**
  * @param {Object} deps
@@ -24,8 +25,10 @@ const { createKnowledgeJournal } = require('../services/knowledge-journal');
  * @param {() => string|undefined} deps.getLocale
  * @param {(workspaceRoot: string|null) => Promise<boolean>} deps.isSelfMemoryAllowed
  * @param {(workspaceRoot: string|null) => Promise<boolean>} [deps.isGlobalMemoryUsed]
+ * @param {import('../ports/ui-prefs-store-port').UiPrefsStorePort} deps.uiPrefsStore
+ * @param {ReturnType<typeof import('../services/app-notices').createAppNotices>|null} [deps.notices]
  */
-function createKnowledge({ fs, path, os, userDataPath, memory, getLocale, isSelfMemoryAllowed, isGlobalMemoryUsed }) {
+function createKnowledge({ fs, path, os, userDataPath, memory, getLocale, isSelfMemoryAllowed, isGlobalMemoryUsed, uiPrefsStore, notices = null }) {
   const journal = createKnowledgeJournal({
     fs,
     path,
@@ -34,6 +37,7 @@ function createKnowledge({ fs, path, os, userDataPath, memory, getLocale, isSelf
   });
   return {
     journal,
+    systemPrompt: createSystemPromptMove({ fs, path, homeDir: os.homedir(), uiPrefsStore, notices }),
     projectInstructions: createProjectInstructionsAdapter({ fs, path, os }),
     rules: createRulesAdapter({ fs, path, os }),
     knowledgeFiles: createKnowledgeFilesAdapter({ fs, path, homeDir: os.homedir(), journal }),

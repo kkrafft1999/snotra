@@ -16,7 +16,6 @@ const { WEB, IMAGES, CHATS } = KNOWLEDGE_REF_KINDS;
 
 const WEB_SEARCH_PLACE = { panel: 'tools', target: 'heading-web-search' };
 const IMAGE_PLACE = { panel: 'tools', target: 'heading-image-generation' };
-const SWITCH_PLACE = { panel: 'security' };
 
 /** As many chats as are worth a look here; the history has them all. */
 const MAX_CHATS = 30;
@@ -146,12 +145,11 @@ const MORE = {
 };
 
 /** The images and the chats: a switch for each of the kind's tools, and what belongs to them. */
-function toolListView({ kind, settings }) {
+function toolListView(kind) {
   return createListView({
     id: kind,
     kind,
     prefix: kind,
-    settings,
     follow: followPermissions,
 
     async load(context) {
@@ -179,7 +177,6 @@ export const webView = createListView({
   id: WEB,
   kind: WEB,
   prefix: WEB,
-  settings: WEB_SEARCH_PLACE,
   follow: followPermissions,
 
   async load(context) {
@@ -198,5 +195,5 @@ export const webView = createListView({
 
   create: { run: async () => ({ ok: true }) },
 });
-export const imagesView = toolListView({ kind: IMAGES, settings: IMAGE_PLACE });
-export const chatsView = toolListView({ kind: CHATS, settings: SWITCH_PLACE });
+export const imagesView = toolListView(IMAGES);
+export const chatsView = toolListView(CHATS);

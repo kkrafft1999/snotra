@@ -11,6 +11,7 @@
  * @property {string} source  `remember`, `file-tool` or `command`
  * @property {string} kind  `memory`, `rules`, `agents` or `skills`
  * @property {string} path  as shown: `<folder>/…` relative, `~/…` at home
+ * @property {string} file  the file itself; it stays in main
  * @property {string} before  a short excerpt of the version before ('' for a new file)
  * @property {string} after  a short excerpt of the version after ('' for a removed file)
  */

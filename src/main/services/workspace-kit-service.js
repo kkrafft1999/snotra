@@ -17,7 +17,7 @@
 
 const path = require('path');
 const { ruleSwitchKey, RULE_LEVELS } = require('../../shared/contracts/rules');
-const { WORKSPACE_KIT_VERSION, forgetWorkspaceKit, openWorkspaceKit } = require('../../shared/contracts/workspace-kit');
+const { WORKSPACE_KIT_VERSION, openWorkspaceKit } = require('../../shared/contracts/workspace-kit');
 
 /** Where the permissions keep something per workspace. */
 const POLICY_KEYS = [
@@ -98,12 +98,7 @@ function createWorkspaceKit({ uiPrefsStore, workspaceFolderStore, toolPolicyStor
     }
   }
 
-  /** @param {string} root */
-  async function forget(root) {
-    await update((prefs) => forgetWorkspaceKit(prefs, path.resolve(root))).catch(() => {});
-  }
-
-  return { prepare, open, forget };
+  return { prepare, open };
 }
 
 module.exports = { createWorkspaceKit };

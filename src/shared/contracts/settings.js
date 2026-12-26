@@ -999,6 +999,9 @@ function normalizeUiPrefs(raw) {
     // in the patch below — only main's own toggle writes it.
     developerMode: data.developerMode === true,
     baseSystemPrompt,
+    // It moved into the global AGENTS.md once, or was not there to move (#1696).
+    // Written by main only.
+    ...(data.systemPromptMoved === true ? { systemPromptMoved: true } : {}),
     // Signs the comments added in the Markdown preview (#1388); '' for none.
     commentAuthor: normalizeCommentAuthor(data.commentAuthor),
     appLocale,
@@ -1079,9 +1082,6 @@ function normalizeUiPrefsPatch(raw) {
   }
   if (typeof patch.showHiddenFiles === 'boolean') {
     out.showHiddenFiles = patch.showHiddenFiles;
-  }
-  if (typeof patch.baseSystemPrompt === 'string') {
-    out.baseSystemPrompt = patch.baseSystemPrompt;
   }
   if (typeof patch.commentAuthor === 'string') {
     out.commentAuthor = normalizeCommentAuthor(patch.commentAuthor);

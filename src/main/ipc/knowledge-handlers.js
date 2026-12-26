@@ -45,7 +45,7 @@ const { createKnowledgeFileAccess } = require('../services/knowledge-file-access
 const { createKnowledgeHintActions, HintActionError } = require('../services/knowledge-hint-actions');
 
 /** What a hint's button asks main to do (#1279); *Distil…* (#1316) joins them later. */
-const HINT_ACTION_NAMES = new Set(['remove', 'edit', 'moveToRules', 'createSkill', 'merge']);
+const HINT_ACTION_NAMES = new Set(['remove', 'moveToRules', 'createSkill', 'merge']);
 
 /**
  * Where a hint's entry or file is, as the page shows paths.
@@ -85,7 +85,7 @@ function firstLineOf(/** @type {string} */ text) {
  * @param {() => Date} [deps.now]  the review's clock, for "noted a while ago"
  */
 function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsStore, getActiveWorkspaceRoot, skills = null, shell = null, moveToTrash = null, fs, path, homeDir, now = () => new Date() }) {
-  const { rules, projectInstructions, journal } = knowledge;
+  const { rules, projectInstructions, journal, systemPrompt = null } = knowledge;
   const fileAccess = createKnowledgeFileAccess({ fs, path });
   const hintActions = createKnowledgeHintActions({ fs, path, homeDir, rules, memory, knowledgeWriter: knowledge.knowledgeWriter, journal });
 
@@ -214,8 +214,24 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
       },
       memoryCovert: workspaceMemory ? kindsOf(findCovertSignals(workspaceMemory.text)) : [],
       hints,
-      journal: journal ? await journal.list() : [],
+      // The settings' old system prompt, as long as it has not moved (#1696): its first line.
+      systemPrompt: firstLineOf(prefs.baseSystemPrompt || ''),
+      journal: journal ? (await journal.list()).flatMap((/** @type {any} */ entry) => changeOf(entry, workspaceRoot)) : [],
     };
+  }
+
+  /**
+   * A change of the journal for the list it belongs to (#1696): the open
+   * folder's or the global one; those of other folders are not shown.
+   *
+   * @param {any} entry
+   * @param {string|null} workspaceRoot
+   */
+  function changeOf({ file, ...entry }, workspaceRoot) {
+    if (entry.path.startsWith('~/')) return [{ ...entry, level: RULE_LEVELS.USER }];
+    const inFolder = workspaceRoot ? path.relative(path.resolve(workspaceRoot), file || '') : '';
+    const here = inFolder && !inFolder.startsWith('..') && !path.isAbsolute(inFolder);
+    return here ? [{ ...entry, level: RULE_LEVELS.WORKSPACE }] : [];
   }
 
   /** The folders skills lie in: the open folder's, and the user's two. */
@@ -520,6 +536,16 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     return { ok: true, state: await buildState() };
   });
 
+  ipcMain.handle(REQ.KNOWLEDGE_MOVE_SYSTEM_PROMPT, async (_event, payload) => {
+    if (!systemPrompt) return createSettingsError(createMessage('settings.knowledge.error.invalid'));
+    try {
+      const done = payload?.back === true ? await systemPrompt.undo() : await systemPrompt.move();
+      return done.ok ? { ok: true } : createSettingsError(createMessage(payload?.back === true ? 'settings.knowledge.undo.error.changedSince' : 'settings.knowledge.error.invalid'));
+    } catch (/** @type {any} */ error) {
+      return createSettingsError(createMessage('settings.knowledge.hint.error.write', { reason: error?.message || '' }));
+    }
+  });
+
   // Only a key the review gives right now is kept — the renderer cannot fill
   // the preferences with anything else.
   ipcMain.handle(REQ.KNOWLEDGE_DISMISS_HINT, async (_event, payload) => {
@@ -545,11 +571,6 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     const hint = HINT_ACTION_NAMES.has(action) ? (await buildState()).hints.find((item) => item.ref === ref) : null;
     if (!hint || !hint.actions.includes(action)) return createSettingsError(createMessage('settings.knowledge.error.invalid'));
     try {
-      if (action === 'edit') {
-        if (!shell) return createSettingsError(createMessage('settings.knowledge.error.open'));
-        const failure = await shell.openPath(hintActions.fileOf(hint, workspaceRoot));
-        return failure ? createSettingsError(failure) : { ok: true };
-      }
       const done = await hintActions[/** @type {'remove'|'moveToRules'|'createSkill'|'merge'} */ (action)](hint, choice, workspaceRoot);
       return { ok: true, done: { action, ...(done || {}) }, state: await buildState() };
     } catch (error) {

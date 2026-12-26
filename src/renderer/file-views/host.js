@@ -540,6 +540,8 @@ export function createFileViewHost({
       // A list's way to one of its files, and word that knowledge changed (#1691).
       openKnowledge: (ref) => (current === shown ? openKnowledge(ref) : Promise.resolve({ ok: false, reason: 'stale' })),
       changed: () => onKnowledgeSaved(item),
+      // Main changed the file on show (#1696): read it again, as when it changes on disk.
+      reread: () => (current === shown ? refresh(shown.file.path) : Promise.resolve()),
       setTools: (nodes) => {
         if (current === shown) setTools(nodes);
       },

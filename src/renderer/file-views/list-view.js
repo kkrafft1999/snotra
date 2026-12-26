@@ -59,6 +59,21 @@ export function switchRow(item, act) {
   return row;
 }
 
+/** An item with words and its links, for the same view. */
+export function plainRow(item, act) {
+  const row = el('li', 'rule-entry');
+  const sign = el('span', 'rule-entry__icon');
+  sign.innerHTML = item.icon ?? '';
+  sign.setAttribute('aria-hidden', 'true');
+  const words = el('div', 'rule-entry__words');
+  const head = el('div', 'rule-entry__head');
+  head.append(el('span', 'rule-entry__name rule-entry__name--plain rule-entry__name--words', item.name));
+  for (const link of item.links ?? []) head.append(button('memory-view__link rule-entry__link is-shown', () => act(link.run), link.label));
+  words.append(head, ...[item.description, ...(item.lines ?? [])].map((line) => el('p', 'rule-entry__desc', line)));
+  row.append(sign, words);
+  return row;
+}
+
 /**
  * @typedef {Object} ListItem
  * @property {string} key
@@ -104,10 +119,10 @@ export function switchRow(item, act) {
  * @param {string} spec.id
  * @param {string} spec.kind  the knowledge reference's kind
  * @param {string} spec.prefix  the catalogue keys' `fileView.<prefix>.…`
- * @param {object|((source: string) => object)} spec.settings  where *Settings* leads
  * @param {(context: any, reload: () => void) => (() => void)|void} [spec.follow]  hears of changes made elsewhere
  * @param {(context: any) => Promise<{ sections: Array<{ key?: string, title?: string, about?: string, items: ListItem[], empty?: string,
- *   own?: boolean, add?: { label: string, run: () => Promise<any> }|null }>, note?: string|null,
+ *   own?: boolean, add?: { label: string, run: () => Promise<any> }|null,
+ *   head?: ((with_: { act: (change: () => Promise<any>) => Promise<void> }) => Node|null)|null }>, note?: string|string[]|null,
  *   canCreate?: boolean, addLabel?: string, emptyLabel?: string,
  *   actions?: Array<{ label: string, run: () => Promise<any> }>,
  *   moreAdds?: Array<{ label: string, run: () => Promise<any> }>,
@@ -116,6 +131,7 @@ export function switchRow(item, act) {
  *   `moreAdds` stand beside *Add …*; `notes` explain below the list
  *   a section's `about` says under its title what holds for all of its items;
  *   *Add …* of the list stands below its `own` section, or below all of them;
+ *   `head` is a node of its own below its title;
  *   a section with an `empty` sentence is shown without items too; one with an
  *   `add` has its own *Add …* as its last line
  * @param {{ direct?: boolean, placeholder?: string, descriptionLabel?: string, descriptionPlaceholder?: string,
@@ -431,18 +447,18 @@ export function createListView(spec) {
         if (disposed) return;
         const focused = body.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
         const top = listEl.scrollTop;
-        const about = el('p', 'memory-view__about');
-        about.append(
-          el('span', '', t(key(`about.${knowledge.source}`))), ' ',
-          button('memory-view__link', () => context.openSettings?.({ ...(typeof spec.settings === 'function' ? spec.settings(knowledge.source) : spec.settings) }), t('fileView.memory.settings')),
-        );
-        const parts = [listTitle(t(key(`title.${knowledge.source}`)), knowledge.source), about];
-        if (data?.note) parts.push(el('p', 'memory-view__blocked', data.note));
+        const parts = [
+          listTitle(t(key(`title.${knowledge.source}`)), knowledge.source),
+          el('p', 'memory-view__about', t(key(`about.${knowledge.source}`))),
+        ];
+        for (const note of [data?.note ?? []].flat()) parts.push(el('p', 'memory-view__blocked', note));
         if (failed) parts.push(el('p', 'memory-view__blocked', t('workspacePage.kind.failed')));
         const sections = (data?.sections ?? []).filter((section) => section.items.length > 0 || section.empty);
         for (const [index, section] of sections.entries()) {
           if (section.title) parts.push(el('h3', 'rule-section__title', section.title));
           if (section.about) parts.push(el('p', 'memory-view__about rule-section__about', section.about));
+          const head = section.head?.({ act: (change) => act(() => announced(change)) });
+          if (head) parts.push(head);
           const list = el('ul', 'memory-view__list');
           // The sidebar's sign led here: what it means is on top, not somewhere below.
           const items = [...section.items].sort((a, b) => Number(Boolean(b.alert)) - Number(Boolean(a.alert)));
@@ -462,7 +478,7 @@ export function createListView(spec) {
         if (data?.canCreate !== false && !placed) parts.push(renderAdds());
         // What holds for the whole list, not for one item of it.
         for (const [index, action] of (data?.actions ?? []).entries()) {
-          const node = button('memory-view__link rule-action', () => act(action.run), action.label);
+          const node = button('memory-view__link rule-action', () => act(() => announced(action.run)), action.label);
           node.dataset.focusKey = `action:${index}`;
           parts.push(node);
         }

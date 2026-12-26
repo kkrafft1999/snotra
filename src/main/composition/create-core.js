@@ -470,7 +470,7 @@ function createCore({
     // heissen, wie der Nutzer sie sieht (#294).
     getLocale: getAppLocale,
   });
-  const knowledge = createKnowledge({ fs, path, os, userDataPath, memory, getLocale: getAppLocale, ...memorySwitches });
+  const knowledge = createKnowledge({ fs, path, os, userDataPath, memory, getLocale: getAppLocale, uiPrefsStore, notices, ...memorySwitches });
   const { projectInstructions, rules } = knowledge;
 
   // The vendored pdf.js (#346), read by the preview and by extract_document_text (#42).
@@ -1004,7 +1004,7 @@ function createCore({
         onSettled: notifyToolPermissionsChanged,
       }),
     getValidatedLastFolder: () => workspaceFolderStore.getValidatedLastFolder(),
-    prepareWorkspaceKit: workspaceKit.prepare,
+    prepareWorkspaceKit: () => workspaceKit.prepare().then(knowledge.systemPrompt.prepare),
   };
 }
 

@@ -411,12 +411,22 @@ export function initWorkspaceList({
     openPage(room).catch((err) => console.warn('[workspace list] the workspace page could not be opened:', err?.message ?? err));
   };
 
-  /** Takes a room off the list; its folder, chats and setup stay as they are. */
-  async function removeRoom(room) {
+  /**
+   * Takes a room off the list; its folder, chats and setup stay as they are.
+   * `withGrants`, for one whose folder is gone: what programs, hosts and
+   * folders it was let use goes too, so that a new folder of that name does
+   * not find it (#1696).
+   */
+  async function removeRoom(room, { withGrants = false } = {}) {
     const order = options().map((node) => node.dataset.root);
     const at = order.indexOf(room.root);
     let answer = null;
     try {
+      // First the grants: main only touches those of a room it still knows.
+      if (withGrants && !(await api.resetWorkspaceSandbox(room.root))?.ok) {
+        announcer.textContent = t('workspacePage.menu.failed');
+        return;
+      }
       answer = await api.removeFolderFromHistory(room.root);
     } catch (err) {
       console.warn('[workspace list] the entry could not be removed:', err?.message ?? err);
@@ -432,8 +442,8 @@ export function initWorkspaceList({
     if (inPreview && isOpen()) search.focus();
   }
 
-  const takeOff = (room) => {
-    removeRoom(room).catch((err) => console.warn('[workspace list] the entry could not be removed:', err?.message ?? err));
+  const takeOff = (room, options) => {
+    removeRoom(room, options).catch((err) => console.warn('[workspace list] the entry could not be removed:', err?.message ?? err));
   };
 
   // ── The preview ───────────────────────────────────────────────────────────
@@ -546,6 +556,12 @@ export function initWorkspaceList({
     remove.dataset.action = 'remove';
     remove.setAttribute('aria-label', t('workspaceList.remove.label', { name: room.name }));
     actions.append(remove);
+    if (room.missing && ownItems[room.root]) {
+      const forget = button('btn-tertiary', t('workspaceList.removeWithGrants'), () => takeOff(room, { withGrants: true }));
+      forget.dataset.action = 'forget';
+      forget.title = t('workspaceList.removeWithGrants.title');
+      actions.append(forget);
+    }
     preview.append(body, actions);
     if (held) actions.querySelector(`[data-action="${held}"]`)?.focus();
   }

@@ -205,6 +205,8 @@ const REQUEST_CHANNELS = Object.freeze({
   KNOWLEDGE_DISMISS_HINT: 'knowledge:dismissHint',
   /** Carry out one hint's action — remove, edit, move to rules, create a skill, merge (#1279). */
   KNOWLEDGE_HINT_ACTION: 'knowledge:hintAction',
+  // The old system prompt into the global AGENTS.md, and back (#1696).
+  KNOWLEDGE_MOVE_SYSTEM_PROMPT: 'knowledge:moveSystemPrompt',
 
   /**
    * Link im Standardbrowser öffnen (Issue #64). Muss über den Main laufen:

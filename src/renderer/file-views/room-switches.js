@@ -25,13 +25,13 @@ export function setSwitch({ api, workspaceRoot }, key, value, base) {
 }
 
 /** The switch for one kind of global knowledge. */
-function useGlobal(context, { kind, key, on, base, count, off = '' }) {
+function useGlobal(context, { kind, key, on, base, count }) {
   const name = t(`fileView.global.use.${kind}`);
   return {
     key: `global:${kind}`,
     name,
     plainName: true,
-    description: on ? count : off || t(`fileView.global.use.${kind}.off`),
+    description: on ? count : t(`fileView.global.use.${kind}.off`),
     on,
     switchLabel: name,
     toggle: (value) => setSwitch(context, key, value, base),
@@ -65,25 +65,22 @@ export function selfMemory(context, state) {
 }
 
 /**
- * The global rules and the global `AGENTS.md`. The settings' own switch over
- * the rules never reached that file, so the line says when it still goes along.
+ * The global rules and the global `AGENTS.md`.
  *
- * @param {{ level: object, agents: object[], sent: boolean }} rules  the global level, the global files, and whether they go along
+ * @param {{ level: object, agents: object[] }} rules  the global level and the global files
  */
-export function useGlobalRules(context, { level, agents, sent }) {
+export function useGlobalRules(context, { level, agents }) {
   const files = level.files.filter((rule) => rule.on !== false && !rule.shadowed).length;
   const parts = [
     ...(agents.length ? ['AGENTS.md'] : []),
     ...(files || !agents.length ? [tPlural('fileView.global.rules.count', files)] : []),
   ];
-  const on = (level.enabledHere ?? level.enabled) !== false;
   return useGlobal(context, {
     kind: KNOWLEDGE_REF_KINDS.RULES,
     key: WORKSPACE_SETTING_KEYS.GLOBAL_RULES,
-    on,
+    on: (level.enabledHere ?? level.enabled) !== false,
     base: level.enabled !== false,
     count: parts.join(' · '),
-    off: !on && agents.length && sent && level.workspace !== false ? t('fileView.global.rules.onlyAgents') : '',
   });
 }
 

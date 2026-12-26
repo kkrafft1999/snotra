@@ -4,12 +4,15 @@
 // has a switch for how far it goes, *Read only* or *Read & write*. The
 // workspace's own folder is the first of its list and stays as it is. Main
 // picks with the system's dialog and confirms whatever widens. The tools behind
-// it are named in words below the list.
+// it are named in words below the list. What Snotra always asks about first,
+// the protected files, stands in the global list: it holds everywhere.
 
 import contracts from '../generated/contracts.js';
 import { t, tPlural } from '../i18n.js';
 import { createListView } from './list-view.js';
+import { openFieldDialog } from '../components/FieldDialog.js';
 import { tildePath } from '../utils/program-allowance-view.js';
+import { validateSensitivePattern } from '../utils/tool-approval-view.js';
 import { FILE_TOOL_GROUPS, GRANT_KINDS, fileGroupName, fileGroupOf, toolsOf } from '../utils/workspace-page-view.js';
 import {
   FILE_ICON, FOLDER_ICON, LOCK_ICON, cancellable, everywhereRemoval, everywhereSign, followPermissions, readReach,
@@ -118,27 +121,97 @@ function toolNotes(context, config) {
   return items.length ? { title: t('fileView.folders.tools'), items } : null;
 }
 
+// ── Protected files ──
+
+/** What Snotra always asks about first, whatever else is allowed: the user's own patterns and the built-in ones. */
+function protectedSection(context, permissions, security) {
+  const { api } = context;
+  const own = Array.isArray(permissions?.sensitivePathPatterns) ? permissions.sensitivePathPatterns : [];
+  const builtIn = [...(security?.sensitive?.builtInNames ?? []), ...(security?.sensitive?.builtInDirectories ?? []).map((name) => `${name}/`)];
+  const set = async (change) => {
+    const current = (await api.getToolPermissionState())?.sensitivePathPatterns;
+    // What cannot be read is not an empty list: nothing is written then.
+    return Array.isArray(current) ? cancellable(await api.setSensitivePathPatterns(change(current))) : { ok: false };
+  };
+  const items = own.map((pattern) => ({
+    key: `pattern:${pattern}`,
+    name: pattern,
+    compact: true,
+    async remove() {
+      const answer = await set((current) => current.filter((entry) => entry !== pattern));
+      return answer?.ok ? {
+        ok: true,
+        said: () => t('fileView.grant.removed', { name: pattern }),
+        undo: () => set((current) => [...current.filter((entry) => entry !== pattern), pattern]),
+      } : answer;
+    },
+  }));
+  if (builtIn.length) {
+    items.push({ key: 'built-in', name: t('fileView.folders.protected.builtIn'), plainName: true, description: builtIn.join(', '), on: null, icon: LOCK_ICON });
+  }
+  return {
+    key: 'protected',
+    title: t('fileView.folders.protected'),
+    about: t('fileView.folders.protected.about'),
+    items,
+    add: {
+      label: t('fileView.folders.protected.add'),
+      async run() {
+        openFieldDialog({
+          title: t('fileView.folders.protected.dialog'),
+          intro: t('fileView.folders.protected.intro'),
+          label: t('fileView.folders.protected.label'),
+          placeholder: 'personal/**',
+          hint: t('settings.rules.form.pattern.note.summary'),
+          submitLabel: t('settings.sensitive.add'),
+          invalid: t('permissions.sensitive.error.pattern'),
+          async save(typed) {
+            const check = validateSensitivePattern(typed, own);
+            return check.ok ? { ...(await set((current) => [...current, check.pattern])), value: check.pattern } : check;
+          },
+          async onClose({ saved }) {
+            await context.reload();
+            if (saved) context.changed?.();
+            document.querySelector('.memory-view [data-focus-key="add:protected"]')?.focus();
+          },
+        });
+        return { ok: true };
+      },
+    },
+  };
+}
+
 export const foldersView = createListView({
   id: 'folders',
   kind: KNOWLEDGE_REF_KINDS.FOLDERS,
   prefix: 'folders',
-  settings: { panel: 'sandbox' },
   follow: followPermissions,
 
   async load(context) {
-    const { overview, config, here, homeDir } = await readReach(context);
+    const inRoom = context.knowledge.source === 'workspace';
+    const [{ overview, config, here, homeDir }, permissions, security] = await Promise.all([
+      readReach(context),
+      context.api.getToolPermissionState(),
+      inRoom ? null : context.api.getSecurityOverview?.(),
+    ]);
     if (!overview) return null;
     const known = (folders) => (folders ?? []).filter((folder) => typeof folder?.path === 'string');
     const mine = known(here?.readFolders);
     const every = known(overview.global?.readFolders);
-    const inRoom = context.knowledge.source === 'workspace';
+    const ownPatterns = permissions?.sensitivePathPatterns?.length ?? 0;
     const item = (folder) => folderItem(context, folder, homeDir, inRoom ? [...mine, ...every] : every);
-    const also = inRoom ? alsoHere(context, KNOWLEDGE_REF_KINDS.FOLDERS, every.length ? [tPlural('fileView.global.folders.count', every.length)] : []) : null;
+    const also = inRoom ? alsoHere(context, KNOWLEDGE_REF_KINDS.FOLDERS, [
+      ...(every.length ? [tPlural('fileView.global.folders.count', every.length)] : []),
+      ownPatterns > 0 ? tPlural('fileView.global.folders.protected', ownPatterns) : t('fileView.global.folders.protected'),
+    ]) : null;
     return {
       sections: inRoom ? [
         { key: 'also', items: also ? [also] : [] },
         { key: 'own', own: true, title: t('fileView.folders.own'), items: [ownFolder(context, homeDir), ...mine.map(item)] },
-      ] : [{ key: 'own', items: every.map(item) }],
+      ] : [
+        { key: 'own', own: true, items: every.map(item), empty: t('fileView.folders.empty') },
+        protectedSection(context, permissions, security),
+      ],
       moreAdds: [{ label: t('fileView.folders.addFile'), run: () => add(context, true) }],
       notes: inRoom ? toolNotes(context, config) : null,
     };

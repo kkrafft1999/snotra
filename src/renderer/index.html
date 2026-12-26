@@ -730,6 +730,187 @@
     </div>
   </div>
 
+  <!-- The MCP servers' dialogs (#109, #110), opened from the lists of the kit (#1696). McpServerDialogs.js. -->
+  <div id="mcp-server-overlay" class="add-model-overlay hidden" aria-hidden="true">
+    <div
+      class="add-model-dialog modal-dialog modal-dialog--nested"
+      role="dialog"
+      aria-modal="true"
+      id="dialog-mcp-server"
+      aria-labelledby="dialog-mcp-server-title">
+      <header class="add-model-dialog__header">
+        <h2 id="dialog-mcp-server-title" class="add-model-dialog__title" data-i18n="mcpDialog.title.add">Add MCP server</h2>
+        <button type="button" id="btn-mcp-server-close" class="settings-dialog__icon-close" aria-label="Close popup" data-i18n-attr="aria-label:mcpDialog.close">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/>
+          </svg>
+        </button>
+      </header>
+      <div class="add-model-dialog__body modal-dialog__body">
+        <p id="mcp-form-error" class="modal-warning hidden" role="alert"></p>
+        <div class="modal-field-group">
+          <label for="mcp-field-id" class="modal-field-label" data-i18n="mcpDialog.id.label">Identifier</label>
+          <input type="text" id="mcp-field-id" class="modal-input modal-input--mono" placeholder="github" autocomplete="off" spellcheck="false">
+          <p class="modal-hint" data-i18n-html="mcpDialog.id.hint">
+            Lower-case letters, digits, dot, hyphen, underscore — no double underscore, and none at
+            the end. It is part of the tool name (<code lang="en">mcp__github__&hellip;</code>) and
+            cannot be changed later.
+          </p>
+        </div>
+        <div class="modal-field-group">
+          <label for="mcp-field-label" class="modal-field-label" data-i18n="mcpDialog.label.label">Display name</label>
+          <input type="text" id="mcp-field-label" class="modal-input" placeholder="GitHub" autocomplete="off">
+        </div>
+        <div class="modal-field-group">
+          <div class="modal-field-label" id="label-mcp-transport" data-i18n="mcpDialog.transport.label">Connection</div>
+          <div class="ds-segmented mcp-transport" id="mcp-field-transport" role="radiogroup" aria-labelledby="label-mcp-transport">
+            <label class="ds-segmented__option">
+              <input type="radio" class="ds-segmented__input" name="mcp-transport" value="stdio" checked>
+              <span data-i18n="mcpDialog.transport.stdio">Local process (stdio)</span>
+            </label>
+            <label class="ds-segmented__option">
+              <input type="radio" class="ds-segmented__input" name="mcp-transport" value="http">
+              <span data-i18n="mcpDialog.transport.http">Remote (HTTP)</span>
+            </label>
+          </div>
+        </div>
+        <div id="mcp-fields-http" class="mcp-transport-fields hidden">
+          <div class="modal-field-group">
+            <label for="mcp-field-url" class="modal-field-label" data-i18n="mcpDialog.url.label">Server URL</label>
+            <input type="url" id="mcp-field-url" class="modal-input modal-input--mono" placeholder="https://mcp.example.com/mcp" autocomplete="off" spellcheck="false" aria-describedby="mcp-url-hint">
+            <p class="modal-hint" id="mcp-url-hint" data-i18n-html="mcpDialog.url.hint">
+              The Streamable HTTP endpoint, usually ending in <code lang="en">/mcp</code>. It has to use
+              <code lang="en">https</code>, except on this computer (<code lang="en">localhost</code>).
+            </p>
+          </div>
+          <div class="modal-field-group">
+            <span class="modal-field-label" id="heading-mcp-headers" data-i18n="mcpDialog.headers.label">Headers</span>
+            <div id="mcp-header-list" class="mcp-env-list" role="group" aria-labelledby="heading-mcp-headers"></div>
+            <button type="button" id="btn-mcp-header-add" class="btn-secondary btn-compact" data-i18n="mcpDialog.headers.add">Add header</button>
+            <p class="modal-hint" id="mcp-header-hint" data-i18n-html="mcpDialog.headers.hint">
+              For an API key or token, for example <code lang="en">Authorization</code> with
+              <code lang="en">Bearer &lt;token&gt;</code>. Values are <strong>secret</strong> by default and are stored
+              encrypted in the system keychain; once saved, a secret value is only replaced or deleted.
+              Headers are only ever sent to this address.
+            </p>
+          </div>
+        </div>
+        <div id="mcp-fields-stdio" class="mcp-transport-fields">
+          <div class="modal-field-group">
+            <label for="mcp-field-command" class="modal-field-label" data-i18n="mcpDialog.command.label">Command</label>
+            <input type="text" id="mcp-field-command" class="modal-input modal-input--mono" placeholder="npx" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="modal-field-group">
+            <label for="mcp-field-args" class="modal-field-label" data-i18n="mcpDialog.args.label">Arguments</label>
+            <input type="text" id="mcp-field-args" class="modal-input modal-input--mono" placeholder="-y @modelcontextprotocol/server-github" autocomplete="off" spellcheck="false">
+            <p class="modal-hint" data-i18n="mcpDialog.args.hint">Separated by spaces as on the command line; quotes hold things together.</p>
+          </div>
+          <div class="modal-field-group">
+            <label for="mcp-field-cwd" class="modal-field-label" data-i18n="mcpDialog.cwd.label">Working directory</label>
+            <input type="text" id="mcp-field-cwd" class="modal-input modal-input--mono" placeholder="(your home folder)" data-i18n-attr="placeholder:mcpDialog.cwd.placeholder" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="modal-field-group">
+            <span class="modal-field-label" id="heading-mcp-env" data-i18n="mcpDialog.env.label">Environment variables</span>
+            <div id="mcp-env-list" class="mcp-env-list" role="group" aria-labelledby="heading-mcp-env"></div>
+            <button type="button" id="btn-mcp-env-add" class="btn-secondary btn-compact" data-i18n="mcpDialog.env.add">Add variable</button>
+            <p class="modal-hint" id="mcp-env-hint" data-i18n-html="mcpDialog.env.hint">
+              Values are <strong>secret</strong> by default and are stored encrypted in the system
+              keychain. Once saved, a secret value is no longer shown &mdash; only replaced or deleted.
+              To rename it or store it in plain text, enter the value again.
+            </p>
+          </div>
+          <!-- Where the server runs (#1272): the switch, the hosts its own proxy lets
+               through, the folders it may write besides its own. -->
+          <fieldset id="mcp-sandbox" class="mcp-sandbox">
+            <legend class="modal-field-label" data-i18n="mcpDialog.sandbox.legend">Sandbox</legend>
+            <div class="settings-switch-row mcp-sandbox__switch">
+              <label for="mcp-field-sandbox" class="settings-switch-row__label" data-i18n="mcpDialog.sandbox.switch">Run in the sandbox</label>
+              <input type="checkbox" role="switch" id="mcp-field-sandbox" class="ds-switch" aria-describedby="mcp-sandbox-state">
+            </div>
+            <div id="mcp-sandbox-state" class="mcp-sandbox__state"></div>
+            <div id="mcp-sandbox-details" class="mcp-sandbox__details">
+              <span class="modal-field-label" id="heading-mcp-hosts" data-i18n="mcpDialog.sandbox.hosts">Allowed hosts</span>
+              <ul id="mcp-host-list" class="mcp-sandbox__list" aria-labelledby="heading-mcp-hosts"></ul>
+              <div class="mcp-sandbox__add">
+                <input type="text" id="mcp-field-host" class="modal-input modal-input--mono" placeholder="api.example.com"
+                  data-i18n-attr="aria-label:mcpDialog.sandbox.hostInput"
+                  aria-label="Host to allow" autocomplete="off" spellcheck="false">
+                <button type="button" id="btn-mcp-host-add" class="btn-secondary btn-compact" data-i18n="mcpDialog.sandbox.addHost">Add host</button>
+              </div>
+              <p id="mcp-host-error" class="modal-warning hidden" role="alert"></p>
+              <span class="modal-field-label" id="heading-mcp-folders" data-i18n="mcpDialog.sandbox.folders">Extra folders</span>
+              <ul id="mcp-folder-list" class="mcp-sandbox__list" aria-labelledby="heading-mcp-folders"></ul>
+              <button type="button" id="btn-mcp-folder-add" class="btn-secondary btn-compact mcp-sandbox__folder-add" data-i18n="mcpDialog.sandbox.addFolder">Add folder…</button>
+              <p id="mcp-folder-error" class="modal-warning hidden" role="alert"></p>
+              <p class="modal-hint" data-i18n="mcpDialog.sandbox.widenHint">Adding a host or a folder asks for your confirmation. A refused host shows up in the server&rsquo;s status.</p>
+            </div>
+          </fieldset>
+        </div>
+        <!-- Filled only while a save would switch the server off (#341); a live
+             region announces what is put into it, not what is unhidden. -->
+        <div id="mcp-endpoint-hint" class="mcp-endpoint-hint" role="status"></div>
+        <p id="mcp-test-hint" class="modal-hint hidden" data-i18n="mcpDialog.test.unsaved">
+          Test connection uses the saved configuration &mdash; save your changes first.
+        </p>
+        <div id="mcp-test-result" class="mcp-test" aria-live="polite"></div>
+      </div>
+      <footer class="add-model-dialog__bottom">
+        <div class="modal-actions">
+          <button type="button" id="btn-mcp-server-delete" class="btn-destructive hidden" data-i18n="mcpDialog.delete">Remove server</button>
+          <button type="button" id="btn-mcp-server-test" class="btn-secondary hidden" data-i18n="mcpDialog.test">Test connection</button>
+          <button type="button" id="btn-mcp-server-cancel" class="btn-secondary" data-i18n="mcpDialog.cancel">Cancel</button>
+          <button type="button" id="btn-mcp-server-save" class="btn-primary" data-i18n="mcpDialog.save">Save</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div id="mcp-import-overlay" class="add-model-overlay hidden" aria-hidden="true">
+    <div
+      class="add-model-dialog modal-dialog modal-dialog--nested"
+      role="dialog"
+      aria-modal="true"
+      id="dialog-mcp-import"
+      aria-labelledby="dialog-mcp-import-title">
+      <header class="add-model-dialog__header">
+        <h2 id="dialog-mcp-import-title" class="add-model-dialog__title" data-i18n="mcpImport.title">Import MCP servers</h2>
+        <button type="button" id="btn-mcp-import-close" class="settings-dialog__icon-close" aria-label="Close popup" data-i18n-attr="aria-label:mcpDialog.close">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/>
+          </svg>
+        </button>
+      </header>
+      <div class="add-model-dialog__body modal-dialog__body">
+        <div class="modal-field-group">
+          <label for="mcp-import-input" class="modal-field-label" data-i18n="mcpImport.input.label">Paste configuration</label>
+          <textarea id="mcp-import-input" class="modal-input modal-input--mono mcp-import__paste" rows="6"
+            spellcheck="false" autocomplete="off" aria-describedby="mcp-import-error"
+            placeholder='{ "mcpServers": { "github": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"] } } }'></textarea>
+          <p class="modal-hint" data-i18n-html="mcpImport.input.hint">
+            The block from Claude Desktop, Claude Code or Cursor &mdash; with or without the surrounding
+            <code lang="en">mcpServers</code>. Comments and trailing commas do no harm.
+            Only what is here is read; no external configuration file is opened.
+          </p>
+        </div>
+        <p id="mcp-import-error" class="modal-warning hidden"></p>
+        <span id="mcp-import-announcer" class="visually-hidden" role="status"></span>
+        <p id="mcp-import-count" class="mcp-import__count" aria-live="polite"></p>
+        <ul id="mcp-import-list" class="mcp-import__list" aria-label="Detected servers" data-i18n-attr="aria-label:mcpImport.list.label"></ul>
+        <div id="mcp-import-skipped" class="mcp-import__skipped hidden"></div>
+        <p id="mcp-import-note" class="modal-hint hidden" data-i18n-html="mcpImport.note">
+          Imported servers start out <strong>switched off</strong>. Switching one on starts a process
+          and brings its tools to the model &mdash; that stays a deliberate step.
+        </p>
+      </div>
+      <footer class="add-model-dialog__bottom">
+        <div class="modal-actions">
+          <button type="button" id="btn-mcp-import-cancel" class="btn-secondary" data-i18n="mcpImport.cancel">Cancel</button>
+          <button type="button" id="btn-mcp-import-apply" class="btn-primary" disabled data-i18n="mcpImport.apply">Apply</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
   <div id="modal-settings" class="modal modal-settings-root hidden" aria-hidden="true">
     <div class="modal-backdrop" id="modal-settings-backdrop"></div>
     <div
@@ -1579,187 +1760,6 @@
           </div>
         </div>
       </footer>
-
-      <div id="mcp-server-overlay" class="add-model-overlay hidden" aria-hidden="true">
-        <div
-          class="add-model-dialog modal-dialog modal-dialog--nested"
-          role="dialog"
-          aria-modal="true"
-          id="dialog-mcp-server"
-          aria-labelledby="dialog-mcp-server-title">
-          <header class="add-model-dialog__header">
-            <h2 id="dialog-mcp-server-title" class="add-model-dialog__title" data-i18n="mcpDialog.title.add">Add MCP server</h2>
-            <button type="button" id="btn-mcp-server-close" class="settings-dialog__icon-close" aria-label="Close popup" data-i18n-attr="aria-label:mcpDialog.close">
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                <path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/>
-              </svg>
-            </button>
-          </header>
-          <div class="add-model-dialog__body modal-dialog__body">
-            <p id="mcp-form-error" class="modal-warning hidden" role="alert"></p>
-            <div class="modal-field-group">
-              <label for="mcp-field-id" class="modal-field-label" data-i18n="mcpDialog.id.label">Identifier</label>
-              <input type="text" id="mcp-field-id" class="modal-input modal-input--mono" placeholder="github" autocomplete="off" spellcheck="false">
-              <p class="modal-hint" data-i18n-html="mcpDialog.id.hint">
-                Lower-case letters, digits, dot, hyphen, underscore — no double underscore, and none at
-                the end. It is part of the tool name (<code lang="en">mcp__github__&hellip;</code>) and
-                cannot be changed later.
-              </p>
-            </div>
-            <div class="modal-field-group">
-              <label for="mcp-field-label" class="modal-field-label" data-i18n="mcpDialog.label.label">Display name</label>
-              <input type="text" id="mcp-field-label" class="modal-input" placeholder="GitHub" autocomplete="off">
-            </div>
-            <div class="modal-field-group">
-              <div class="modal-field-label" id="label-mcp-transport" data-i18n="mcpDialog.transport.label">Connection</div>
-              <div class="ds-segmented mcp-transport" id="mcp-field-transport" role="radiogroup" aria-labelledby="label-mcp-transport">
-                <label class="ds-segmented__option">
-                  <input type="radio" class="ds-segmented__input" name="mcp-transport" value="stdio" checked>
-                  <span data-i18n="mcpDialog.transport.stdio">Local process (stdio)</span>
-                </label>
-                <label class="ds-segmented__option">
-                  <input type="radio" class="ds-segmented__input" name="mcp-transport" value="http">
-                  <span data-i18n="mcpDialog.transport.http">Remote (HTTP)</span>
-                </label>
-              </div>
-            </div>
-            <div id="mcp-fields-http" class="mcp-transport-fields hidden">
-              <div class="modal-field-group">
-                <label for="mcp-field-url" class="modal-field-label" data-i18n="mcpDialog.url.label">Server URL</label>
-                <input type="url" id="mcp-field-url" class="modal-input modal-input--mono" placeholder="https://mcp.example.com/mcp" autocomplete="off" spellcheck="false" aria-describedby="mcp-url-hint">
-                <p class="modal-hint" id="mcp-url-hint" data-i18n-html="mcpDialog.url.hint">
-                  The Streamable HTTP endpoint, usually ending in <code lang="en">/mcp</code>. It has to use
-                  <code lang="en">https</code>, except on this computer (<code lang="en">localhost</code>).
-                </p>
-              </div>
-              <div class="modal-field-group">
-                <span class="modal-field-label" id="heading-mcp-headers" data-i18n="mcpDialog.headers.label">Headers</span>
-                <div id="mcp-header-list" class="mcp-env-list" role="group" aria-labelledby="heading-mcp-headers"></div>
-                <button type="button" id="btn-mcp-header-add" class="btn-secondary btn-compact" data-i18n="mcpDialog.headers.add">Add header</button>
-                <p class="modal-hint" id="mcp-header-hint" data-i18n-html="mcpDialog.headers.hint">
-                  For an API key or token, for example <code lang="en">Authorization</code> with
-                  <code lang="en">Bearer &lt;token&gt;</code>. Values are <strong>secret</strong> by default and are stored
-                  encrypted in the system keychain; once saved, a secret value is only replaced or deleted.
-                  Headers are only ever sent to this address.
-                </p>
-              </div>
-            </div>
-            <div id="mcp-fields-stdio" class="mcp-transport-fields">
-              <div class="modal-field-group">
-                <label for="mcp-field-command" class="modal-field-label" data-i18n="mcpDialog.command.label">Command</label>
-                <input type="text" id="mcp-field-command" class="modal-input modal-input--mono" placeholder="npx" autocomplete="off" spellcheck="false">
-              </div>
-              <div class="modal-field-group">
-                <label for="mcp-field-args" class="modal-field-label" data-i18n="mcpDialog.args.label">Arguments</label>
-                <input type="text" id="mcp-field-args" class="modal-input modal-input--mono" placeholder="-y @modelcontextprotocol/server-github" autocomplete="off" spellcheck="false">
-                <p class="modal-hint" data-i18n="mcpDialog.args.hint">Separated by spaces as on the command line; quotes hold things together.</p>
-              </div>
-              <div class="modal-field-group">
-                <label for="mcp-field-cwd" class="modal-field-label" data-i18n="mcpDialog.cwd.label">Working directory</label>
-                <input type="text" id="mcp-field-cwd" class="modal-input modal-input--mono" placeholder="(your home folder)" data-i18n-attr="placeholder:mcpDialog.cwd.placeholder" autocomplete="off" spellcheck="false">
-              </div>
-              <div class="modal-field-group">
-                <span class="modal-field-label" id="heading-mcp-env" data-i18n="mcpDialog.env.label">Environment variables</span>
-                <div id="mcp-env-list" class="mcp-env-list" role="group" aria-labelledby="heading-mcp-env"></div>
-                <button type="button" id="btn-mcp-env-add" class="btn-secondary btn-compact" data-i18n="mcpDialog.env.add">Add variable</button>
-                <p class="modal-hint" id="mcp-env-hint" data-i18n-html="mcpDialog.env.hint">
-                  Values are <strong>secret</strong> by default and are stored encrypted in the system
-                  keychain. Once saved, a secret value is no longer shown &mdash; only replaced or deleted.
-                  To rename it or store it in plain text, enter the value again.
-                </p>
-              </div>
-              <!-- Where the server runs (#1272): the switch, the hosts its own proxy lets
-                   through, the folders it may write besides its own. -->
-              <fieldset id="mcp-sandbox" class="mcp-sandbox">
-                <legend class="modal-field-label" data-i18n="mcpDialog.sandbox.legend">Sandbox</legend>
-                <div class="settings-switch-row mcp-sandbox__switch">
-                  <label for="mcp-field-sandbox" class="settings-switch-row__label" data-i18n="mcpDialog.sandbox.switch">Run in the sandbox</label>
-                  <input type="checkbox" role="switch" id="mcp-field-sandbox" class="ds-switch" aria-describedby="mcp-sandbox-state">
-                </div>
-                <div id="mcp-sandbox-state" class="mcp-sandbox__state"></div>
-                <div id="mcp-sandbox-details" class="mcp-sandbox__details">
-                  <span class="modal-field-label" id="heading-mcp-hosts" data-i18n="mcpDialog.sandbox.hosts">Allowed hosts</span>
-                  <ul id="mcp-host-list" class="mcp-sandbox__list" aria-labelledby="heading-mcp-hosts"></ul>
-                  <div class="mcp-sandbox__add">
-                    <input type="text" id="mcp-field-host" class="modal-input modal-input--mono" placeholder="api.example.com"
-                      data-i18n-attr="aria-label:mcpDialog.sandbox.hostInput"
-                      aria-label="Host to allow" autocomplete="off" spellcheck="false">
-                    <button type="button" id="btn-mcp-host-add" class="btn-secondary btn-compact" data-i18n="mcpDialog.sandbox.addHost">Add host</button>
-                  </div>
-                  <p id="mcp-host-error" class="modal-warning hidden" role="alert"></p>
-                  <span class="modal-field-label" id="heading-mcp-folders" data-i18n="mcpDialog.sandbox.folders">Extra folders</span>
-                  <ul id="mcp-folder-list" class="mcp-sandbox__list" aria-labelledby="heading-mcp-folders"></ul>
-                  <button type="button" id="btn-mcp-folder-add" class="btn-secondary btn-compact mcp-sandbox__folder-add" data-i18n="mcpDialog.sandbox.addFolder">Add folder…</button>
-                  <p id="mcp-folder-error" class="modal-warning hidden" role="alert"></p>
-                  <p class="modal-hint" data-i18n="mcpDialog.sandbox.widenHint">Adding a host or a folder asks for your confirmation. A refused host shows up in the server&rsquo;s status.</p>
-                </div>
-              </fieldset>
-            </div>
-            <!-- Filled only while a save would switch the server off (#341); a live
-                 region announces what is put into it, not what is unhidden. -->
-            <div id="mcp-endpoint-hint" class="mcp-endpoint-hint" role="status"></div>
-            <p id="mcp-test-hint" class="modal-hint hidden" data-i18n="mcpDialog.test.unsaved">
-              Test connection uses the saved configuration &mdash; save your changes first.
-            </p>
-            <div id="mcp-test-result" class="mcp-test" aria-live="polite"></div>
-          </div>
-          <footer class="add-model-dialog__bottom">
-            <div class="modal-actions">
-              <button type="button" id="btn-mcp-server-delete" class="btn-destructive hidden" data-i18n="mcpDialog.delete">Remove server</button>
-              <button type="button" id="btn-mcp-server-test" class="btn-secondary hidden" data-i18n="mcpDialog.test">Test connection</button>
-              <button type="button" id="btn-mcp-server-cancel" class="btn-secondary" data-i18n="mcpDialog.cancel">Cancel</button>
-              <button type="button" id="btn-mcp-server-save" class="btn-primary" data-i18n="mcpDialog.save">Save</button>
-            </div>
-          </footer>
-        </div>
-      </div>
-
-      <div id="mcp-import-overlay" class="add-model-overlay hidden" aria-hidden="true">
-        <div
-          class="add-model-dialog modal-dialog modal-dialog--nested"
-          role="dialog"
-          aria-modal="true"
-          id="dialog-mcp-import"
-          aria-labelledby="dialog-mcp-import-title">
-          <header class="add-model-dialog__header">
-            <h2 id="dialog-mcp-import-title" class="add-model-dialog__title" data-i18n="mcpImport.title">Import MCP servers</h2>
-            <button type="button" id="btn-mcp-import-close" class="settings-dialog__icon-close" aria-label="Close popup" data-i18n-attr="aria-label:mcpDialog.close">
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                <path fill="currentColor" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06z"/>
-              </svg>
-            </button>
-          </header>
-          <div class="add-model-dialog__body modal-dialog__body">
-            <div class="modal-field-group">
-              <label for="mcp-import-input" class="modal-field-label" data-i18n="mcpImport.input.label">Paste configuration</label>
-              <textarea id="mcp-import-input" class="modal-input modal-input--mono mcp-import__paste" rows="6"
-                spellcheck="false" autocomplete="off" aria-describedby="mcp-import-error"
-                placeholder='{ "mcpServers": { "github": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"] } } }'></textarea>
-              <p class="modal-hint" data-i18n-html="mcpImport.input.hint">
-                The block from Claude Desktop, Claude Code or Cursor &mdash; with or without the surrounding
-                <code lang="en">mcpServers</code>. Comments and trailing commas do no harm.
-                Only what is here is read; no external configuration file is opened.
-              </p>
-            </div>
-            <p id="mcp-import-error" class="modal-warning hidden"></p>
-            <span id="mcp-import-announcer" class="visually-hidden" role="status"></span>
-            <p id="mcp-import-count" class="mcp-import__count" aria-live="polite"></p>
-            <ul id="mcp-import-list" class="mcp-import__list" aria-label="Detected servers" data-i18n-attr="aria-label:mcpImport.list.label"></ul>
-            <div id="mcp-import-skipped" class="mcp-import__skipped hidden"></div>
-            <p id="mcp-import-note" class="modal-hint hidden" data-i18n-html="mcpImport.note">
-              Imported servers start out <strong>switched off</strong>. Switching one on starts a process
-              and brings its tools to the model &mdash; that stays a deliberate step.
-            </p>
-          </div>
-          <footer class="add-model-dialog__bottom">
-            <div class="modal-actions">
-              <button type="button" id="btn-mcp-import-cancel" class="btn-secondary" data-i18n="mcpImport.cancel">Cancel</button>
-              <button type="button" id="btn-mcp-import-apply" class="btn-primary" disabled data-i18n="mcpImport.apply">Apply</button>
-            </div>
-          </footer>
-        </div>
-      </div>
-
 
       <div id="add-model-overlay" class="add-model-overlay hidden" aria-hidden="true">
       <div
