@@ -7,7 +7,7 @@ import { REACH_STOPS, reachOf, reachSentence, reachToolGroups, toolsOfServer } f
 import { programLabel, tildePath } from './program-allowance-view.js';
 import { describeRule, toolModeOptions } from './tool-approval-view.js';
 import { attentionOf, describeCell, describeSettingsCell } from './workspace-kind-view.js';
-import { kindMarks, kindName, kindSub, toolName } from './workspace-kind-words.js';
+import { kindMarks, kindName, kindSub, kitName, toolName } from './workspace-kind-words.js';
 
 const {
   KNOWLEDGE_LIST_TOOLS,
@@ -32,6 +32,7 @@ const {
   furnishingKindOfTool,
   programName,
   toolSettingsPlace,
+  listOfKind,
   workspaceKindOf,
 } = contracts;
 
@@ -409,98 +410,27 @@ function alertOf(rows) {
 }
 
 /**
- * A line of the sidebar that opens a list of what the workspace may reach
- * (#1691); it says so where the list's tools are different here.
+ * What needs a look, for the list of this workspace and for the global one:
+ * the sign stands at the kind whose list holds the reason (#1696).
  */
-function reachLine(kind, source, { symbol, name, count = null, members = [], alert = '' }) {
-  const status = members.length ? groupStatus(members).status : ON();
-  const line = listLine(row({ id: `${kind}:${source}`, symbol, name: '', status, place: PLACES.security }), kind, source, name, count, alert);
-  const chip = members.length ? groupChip(members) : 'everywhere';
-  return { ...line, ...(chip === 'everywhere' ? {} : { scope: chip, differs: true }), pinned: true };
-}
-
-/**
- * The lines of the images or the chats: one for each tool of the
- * kind, and none where the tool is not there.
- */
-function toolLines(config, kind, ref) {
-  const tools = toolsOf(config, kind);
-  return Object.entries(KNOWLEDGE_LIST_TOOLS[ref]).flatMap(([source, name]) => {
-    const members = tools.filter((tool) => tool.name === name);
-    return members.length ? [reachLine(ref, source, { symbol: kind, name: t(`fileView.${ref}.line.${source}`), members })] : [];
-  });
-}
-
-/**
- * The two lines of the MCP servers: those this workspace uses, and those every
- * one does. A server that could not be reached is said with the first: that is
- * where it is used.
- */
-function mcpLines(servers) {
-  const { MCP } = KNOWLEDGE_REF_KINDS;
-  const line = (source, on, alert = '') => ({
-    ...reachLine(MCP, source, { symbol: 'mcp', name: t(`fileView.mcp.line.${source}`), count: on.length, alert }),
-    state: servers.length === 0 || on.length > 0 ? ON() : OFF(),
-  });
-  const here = servers.filter((server) => server.available);
-  const own = line('workspace', here, alertOf(servers));
-  const offHere = servers.filter((server) => server.scope === 'offHere');
-  return [
-    offHere.length && here.length
-      ? { ...own, state: state('partly', t('fileView.mcp.offHere', { names: offHere.map((server) => server.name).join(', ') })), differs: true }
-      : { ...own, differs: offHere.length > 0 || here.some((server) => server.scope === 'here' || server.differs) },
-    line('user', servers.filter((server) => server.enabled)),
-  ];
-}
-
-/** The two lines of the files: what this workspace may use, and what every one may. */
-function folderLines({ workspace, overview, config }) {
-  const count = (folders) => list(folders).filter((folder) => typeof folder?.path === 'string').length;
-  const { FOLDERS } = KNOWLEDGE_REF_KINDS;
-  const tools = toolsOf(config, 'files');
-  const offHere = FILE_TOOL_GROUPS.filter((group) => tools.some((tool) => fileGroupOf(tool) === group && chipOf(tool.scope) === 'offHere'));
-  // The folder itself is one of them, always.
-  const own = reachLine(FOLDERS, 'workspace', { symbol: 'folder', name: t('fileView.folders.line.workspace'), count: 1 + count(workspace?.readFolders) });
-  return [
-    // The line counts folders; tools left out here are named, not counted into it.
-    offHere.length
-      ? { ...own, state: state('partly', t('fileView.folders.tools.offHere', { names: offHere.map(fileGroupName).join(', ') })), differs: true }
-      : own,
-    reachLine(FOLDERS, 'user', { symbol: 'files', name: t('fileView.folders.line.user'), count: count(overview?.global?.readFolders) }),
-  ];
+function alertsOf(rows, id) {
+  // A kind without a global list has nowhere else to say it.
+  const here = (entry) => entry.scope === 'here' || !listOfKind(id, 'user');
+  return { workspace: alertOf(rows.filter(here)), user: alertOf(rows.filter((entry) => !here(entry))) };
 }
 
 /** Whether a tool is on in the base kit, whatever this workspace does with it. */
 const onEverywhere = (tool) => tool.scope !== 'off' && tool.scope !== 'here';
 
-/**
- * The two lines of the commands: what runs them in this workspace, and in
- * every one. Python and the shell share a line, as they share its list. A
- * missing interpreter is said once, where it is set.
- */
-function commandLines({ config, workspace, overview, programs, python }) {
-  const { COMMANDS } = KNOWLEDGE_REF_KINDS;
-  const tools = toolsOf(config, 'shell');
-  const count = (grants) => (overview ? ['environment', 'programs', 'hosts'].reduce((sum, key) => sum + list(grants?.[key]).length, 0) : null);
-  const pythonHere = python?.scope === 'here' || tools.some((tool) => tool.execution === TOOL_EXECUTION_KINDS.PYTHON && !onEverywhere(tool));
-  const line = (source, grants, more = {}) => {
-    const here = source === 'workspace';
-    const alert = alertOf([...(python && pythonHere === here ? [python] : []), ...programs.filter((entry) => (entry.scope === 'here') === here)]);
-    return reachLine(COMMANDS, source, { symbol: 'shell', name: t(`fileView.commands.line.${source}`), count: count(grants), alert, ...more });
-  };
-  // Switched on but not found is the alert's to say, not a second badge.
-  const isOn = (tool) => tool.on || groupStatus([tool]).status.kind === 'attention';
-  const own = line('workspace', workspace, { members: tools });
-  const everywhere = line('user', overview?.global);
-  const offHere = tools.filter((tool) => chipOf(tool.scope) === 'offHere');
-  const partly = offHere.length > 0 && tools.some(isOn);
-  return [
-    // One of the two left out here is named; the line itself is off only when both are.
-    partly
-      ? { ...own, state: state('partly', t('fileView.commands.offHere', { names: offHere.map((tool) => t(`fileView.commands.tool.${tool.execution}`)).join(', ') })), scope: null, differs: true }
-      : { ...own, state: tools.length === 0 || tools.some(isOn) ? ON() : OFF() },
-    { ...everywhere, state: tools.length === 0 || tools.some(onEverywhere) ? ON() : OFF() },
-  ];
+/** A missing interpreter is said once, where Python is switched on; a program where it was allowed. */
+function commandAlerts({ config, programs, python }) {
+  const pythonHere = python?.scope === 'here'
+    || toolsOf(config, 'shell').some((tool) => tool.execution === TOOL_EXECUTION_KINDS.PYTHON && !onEverywhere(tool));
+  const at = (here) => alertOf([
+    ...(python && pythonHere === here ? [python] : []),
+    ...programs.filter((entry) => (entry.scope === 'here') === here),
+  ]);
+  return { workspace: at(true), user: at(false) };
 }
 
 function describeFiles({ root, homeDir, workspace, overview, config }) {
@@ -521,13 +451,11 @@ function describeFiles({ root, homeDir, workspace, overview, config }) {
   ];
   const sections = [{
     id: 'this-folder', fixed: true, label: t('workspacePage.group.thisFolder'), rows: [folder, ...fileToolRows(config)],
-    panelRows: folderLines({ workspace, overview, config }),
   }];
   // Shown empty as well, once the grants could be read: it is where a folder is added (#1583).
   if (overview) {
     sections.push({
       id: 'outside',
-      panelHidden: true,
       label: t('workspacePage.group.outside'),
       rows: outside,
       empty: t('workspacePage.data.outside.empty'),
@@ -621,7 +549,6 @@ function describeImages({ config }) {
   return {
     sections: [{
       id: 'image', fixed: true, rows: toolRows(config, 'image'), add: config ? setUp(PLACES.images, kindName('image')) : null,
-      panelRows: toolLines(config, 'image', KNOWLEDGE_REF_KINDS.IMAGES),
     }],
     failed: !config,
   };
@@ -688,7 +615,6 @@ function describeWeb({ config }) {
       id: 'web', fixed: true, add: config ? setUp(PLACES.webSearch, kindName('web')) : null,
       rows: toolRows(config, 'web').flatMap((entry) => (provider && entry.id === `tool:${KNOWLEDGE_LIST_TOOLS[KNOWLEDGE_REF_KINDS.WEB].search}` ? [entry, provider] : [entry])),
     }],
-    opens: { kind: KNOWLEDGE_REF_KINDS.WEB, source: 'workspace', name: '' },
     exception: part ? t(`fileView.web.offHere.${part[0]}`) : '',
     failed: !config,
   };
@@ -808,7 +734,6 @@ function describeMcp({ catalog, config }) {
     sections: [{
       id: 'mcp',
       rows: servers,
-      panelRows: catalog ? mcpLines(servers) : null,
       empty: t('workspacePage.mcp.empty'),
       add: catalog ? {
         action: ADD_ACTIONS.MCP,
@@ -820,6 +745,8 @@ function describeMcp({ catalog, config }) {
         }),
       } : null,
     }],
+    // A server that cannot be reached is used here and set up globally: both lists have it.
+    alerts: { workspace: alertOf(servers), user: alertOf(servers) },
     failed: !catalog,
   };
 }
@@ -1132,12 +1059,10 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
     fixed: true,
     rows: [...toolRows(config, 'shell'), ...(py ? [py] : [])],
     add: setUp(PLACES.python, t('workspacePage.python.name')),
-    panelRows: commandLines({ config, workspace, overview, programs, python: py }),
   }];
   if (sandboxed || programs.length) {
     sections.push({
       id: 'programs',
-      panelHidden: true,
       label: t('toolSecurity.programs'),
       rows: programs,
       empty: t('workspacePage.program.empty'),
@@ -1147,7 +1072,6 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
   if (sandboxed || hosts.length) {
     sections.push({
       id: 'hosts',
-      panelHidden: true,
       label: t('workspacePage.group.hosts'),
       rows: hosts,
       empty: t('workspacePage.hosts.empty'),
@@ -1159,14 +1083,13 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
   if (overview) {
     sections.push({
       id: 'environment',
-      panelHidden: true,
       label: t('workspacePage.group.environment'),
       rows: environmentRows(workspace, overview),
       empty: t('workspacePage.env.empty'),
       add: { action: ADD_ACTIONS.ENVIRONMENT, label: t('workspacePage.env.add') },
     });
   }
-  return { sections, failed: !config || !overview };
+  return { sections, alerts: commandAlerts({ config, programs, python: py }), failed: !config || !overview };
 }
 
 // ── Facts, rules, procedures, AGENTS.md ─────────────────────────────────
@@ -1271,61 +1194,6 @@ function ruleRows(knowledge) {
     }
   }
   return rows;
-}
-
-/** A line of the sidebar that opens the list of one level in the preview. */
-function listLine(entry, kind, level, name, count, alert = '') {
-  return { ...entry, name, description: '', menu: null, scope: null, differs: false, file: { kind, source: level, name: '' }, count, alert };
-}
-
-/**
- * The sidebar's two lines for the rules (#1691): the folder's and the global
- * ones. Each opens its list in the preview.
- */
-export function panelRuleRows(rows) {
-  const count = (level) => rows.filter((entry) => entry.id.startsWith(`rule:${level}:`)).length;
-  const folder = rows.find((entry) => entry.id === 'rules:workspace');
-  const global = row({ id: 'rules:user', symbol: 'rules', name: '', scope: null, status: ON(), place: PLACES.rules });
-  const kind = KNOWLEDGE_REF_KINDS.RULES;
-  return [
-    // The folder's line has a menu only where the rules as a whole are off, or were set for this workspace.
-    ...(folder ? [{ ...listLine(folder, kind, 'workspace', t('workspacePage.rules.folder'), count('workspace')), menu: folder.menu, scope: folder.scope, differs: folder.differs }] : []),
-    { ...listLine(global, kind, 'user', t('workspacePage.rules.global'), count('user')), pinned: true },
-  ];
-}
-
-/** The same two lines for the skills. */
-export function panelSkillRows(rows) {
-  const inFolder = (entry) => entry.source === SKILL_SOURCES.WORKSPACE_AGENTS;
-  const line = (level, name, skills) => ({
-    ...listLine(row({ id: `skills:${level}`, symbol: 'skill', name: '', scope: null, status: ON(), place: PLACES.skills }), KNOWLEDGE_REF_KINDS.SKILLS, level, name, skills.length, alertOf(skills)),
-    pinned: true,
-  });
-  return [
-    line('workspace', t('workspacePage.skills.folder'), rows.filter(inFolder)),
-    line('user', t('workspacePage.skills.global'), rows.filter((entry) => !inFolder(entry))),
-  ];
-}
-
-/** The same two lines for the instructions; a file is not a row of its own here. */
-export function panelInstructionRows(knowledge) {
-  const agents = knowledge?.agents;
-  if (!agents) return [];
-  const view = switchViewOf(agents);
-  const on = onHere(agents);
-  const found = list(agents.found);
-  const folder = found.filter((file) => file.source === 'workspace-agents').length;
-  const line = (level, name, count) => ({
-    ...listLine(row({ id: `instructions:${level}`, symbol: 'agents', name: '', status: on ? ON() : OFF(), place: PLACES.agents }),
-      KNOWLEDGE_REF_KINDS.INSTRUCTIONS, level, name, count),
-    // One switch over all of them, left out in this workspace.
-    ...(view?.workspace === false ? { scope: 'offHere', differs: true } : {}),
-    pinned: true,
-  });
-  return [
-    line('workspace', t('workspacePage.agents.folder'), folder),
-    line('user', t('workspacePage.agents.global'), found.length - folder),
-  ];
 }
 
 function agentsRows(knowledge) {
@@ -1599,16 +1467,6 @@ export function phoneMenuOf(releases, released) {
 }
 
 /**
- * The two lines of the settings in the sidebar (#1691): this workspace's, and
- * what holds in every one. A default model that is gone is said with the first.
- */
-function settingLines(rows) {
-  const { SETTINGS } = KNOWLEDGE_REF_KINDS;
-  const line = (source, alert = '') => reachLine(SETTINGS, source, { symbol: 'mode', name: t(`fileView.settings.title.${source}`), alert });
-  return [line('workspace', alertOf(rows)), line('user')];
-}
-
-/**
  * What new chats here start with and what holds for every run: mode, model,
  * sandbox and phone access, a row each. The preview's list draws them too.
  */
@@ -1665,20 +1523,19 @@ export function settingRows({ root, permissions, workspace, overview, releases, 
 function describeSettings(context) {
   const { root, permissions, overview } = context;
   const rows = settingRows(context);
-  const sections = [{ id: 'values', fixed: true, label: null, rows, panelRows: settingLines(rows) }];
+  const sections = [{ id: 'values', fixed: true, label: null, rows }];
   // This workspace's own allowances and blocks (#1583): made and removed
   // here since Settings › Autonomy only holds the ones for every workspace.
   if (permissions && root) {
     sections.push({
       id: 'rules',
-      panelHidden: true,
       label: t('workspacePage.group.permissionRules'),
       rows: permissionRuleRows(permissions.workspaceRules),
       empty: t('workspacePage.rules.empty'),
       add: { action: ADD_ACTIONS.RULE, label: t('workspacePage.rules.add') },
     });
   }
-  return { sections, failed: !permissions || !overview };
+  return { sections, alerts: { workspace: alertOf(rows), user: '' }, failed: !permissions || !overview };
 }
 
 /** One row per allowance or block of this workspace, with *Remove*. */
@@ -1736,16 +1593,23 @@ export function rowsOfKinds(kinds) {
 /** What fills each kind; all of them, in the contract's order. */
 const DESCRIBE = Object.freeze({
   memory: ({ memory }) => ({ sections: [{ id: 'memory', rows: memoryRows(memory), empty: t('workspacePage.memory.empty') }], failed: !memory }),
-  rules: ({ knowledge }) => ({ sections: [{ id: 'rules-files', rows: ruleRows(knowledge), empty: t('workspacePage.rules.folderNone') }], failed: !knowledge }),
+  // `AGENTS.md` first, as in the lists of the preview (#1696).
+  rules: ({ knowledge }) => ({
+    sections: [{
+      id: 'rules-files',
+      rows: [...agentsRows(knowledge).map((entry) => ({ ...entry, pinned: true })), ...ruleRows(knowledge)],
+      empty: t('workspacePage.rules.folderNone'),
+    }],
+    failed: !knowledge,
+  }),
   skill: describeSkills,
-  agents: ({ knowledge }) => ({ sections: [{ id: 'agents', rows: agentsRows(knowledge), panelRows: panelInstructionRows(knowledge) }], failed: !knowledge }),
   files: describeFiles,
   shell: describeCommands,
   web: describeWeb,
   mcp: describeMcp,
   image: describeImages,
   chats: ({ config }) => ({
-    sections: [{ id: 'chats', fixed: true, rows: toolRows(config, 'chats'), panelRows: toolLines(config, 'chats', KNOWLEDGE_REF_KINDS.CHATS) }],
+    sections: [{ id: 'chats', fixed: true, rows: toolRows(config, 'chats') }],
     failed: !config,
   }),
   settings: describeSettings,
@@ -1784,7 +1648,8 @@ export function describeWorkspacePage(sources, { root, homeDir = '' }) {
     developer: sources.developer === true,
   };
   const kinds = WORKSPACE_KINDS.map(({ id, column, symbols }) => {
-    const { sections, failed, opens = null, exception = '' } = DESCRIBE[id](context);
+    const described = DESCRIBE[id](context);
+    const { sections, failed, exception = '' } = described;
     const kind = {
       id,
       column,
@@ -1795,9 +1660,9 @@ export function describeWorkspacePage(sources, { root, homeDir = '' }) {
       about: kindAbout(id, context),
       sections: sections.map((section) => ({ ...section, rows: section.rows.map((entry) => ({ ...entry, kind: id })) })),
       failed,
-      // In the sidebar: the one list the kind itself opens, and what it says beside its name.
-      opens,
+      // In the sidebar: what it says beside its name, and what needs a look.
       exception,
+      alerts: described.alerts ?? alertsOf(sections.flatMap((section) => section.rows), id),
     };
     return { ...kind, cell: column === WORKSPACE_KIND_COLUMNS.SETTINGS ? describeSettingsCell(kind) : describeCell(kind) };
   });
@@ -1809,6 +1674,53 @@ export function describeWorkspacePage(sources, { root, homeDir = '' }) {
     kinds,
     differs: kinds.some((kind) => kind.cell.differs),
   };
+}
+
+// ── The kit in the sidebar (#1690, #1696) ───────────────────────────────
+
+/**
+ * The kinds as the sidebar lists them: each one opens its list in the preview,
+ * of this workspace (`workspace`) or of what holds in every one (`user`). A
+ * kind with nothing to look after there is left out. Without a model — nothing
+ * read yet, or no folder open — the names stand alone.
+ *
+ * @param {ReturnType<typeof describeWorkspacePage>|null} model
+ * @param {'workspace'|'user'} level
+ */
+export function panelKinds(model, level) {
+  return WORKSPACE_KINDS.flatMap(({ id, column, symbols }) => {
+    const opens = listOfKind(id, level);
+    if (!opens) return [];
+    const kind = model?.kinds.find((candidate) => candidate.id === id) ?? null;
+    return [{
+      id, column, symbol: symbols[0], name: kitName(id), opens,
+      alert: kind?.alerts[level] ?? '',
+      exception: (level === 'workspace' && kind?.exception) || '',
+    }];
+  });
+}
+
+/** Whether something global needs a look: said at *Global* while the workspace is on show. */
+export function globalAlert(model) {
+  return model?.kinds.map(({ alerts }) => (alerts.user === alerts.workspace ? '' : alerts.user)).find(Boolean) ?? '';
+}
+
+/**
+ * The page's things that hold in every workspace, for the field under
+ * *Global*: found and led to, but changed in their list, since every menu here
+ * would change this workspace alone.
+ */
+export function globalModel(model) {
+  if (!model) return null;
+  const kinds = model.kinds.filter((kind) => listOfKind(kind.id, 'user')).map((kind) => ({
+    ...kind,
+    sections: kind.sections.map((section) => ({
+      ...section,
+      add: null,
+      rows: section.rows.filter((entry) => entry.scope && entry.scope !== 'here').map((entry) => ({ ...entry, menu: null, reach: null })),
+    })),
+  }));
+  return { ...model, kinds };
 }
 
 // ── Readiness in the switcher ───────────────────────────────────────────

@@ -6,7 +6,7 @@
 // something.
 
 import contracts from '../generated/contracts.js';
-import { t } from '../i18n.js';
+import { t, tPlural } from '../i18n.js';
 import { createListView } from './list-view.js';
 import { tildePath } from '../utils/program-allowance-view.js';
 import { GRANT_KINDS, installed, programDescription, programPathsOf, toolsOf } from '../utils/workspace-page-view.js';
@@ -17,6 +17,7 @@ import {
   cancellable, everywhereRemoval, everywhereSign, followPermissions, readReach, thisRoomSigns,
   toolSwitchItem,
 } from './reach-items.js';
+import { alsoHere } from './room-switches.js';
 
 const { EXECUTION_TOOL_PREFS, KNOWLEDGE_REF_KINDS, TOOL_EXECUTION_KINDS, WORKSPACE_SETTING_KEYS, programName } = contracts;
 
@@ -293,7 +294,19 @@ async function commandList(context, reach, global) {
       } : null,
     };
   }));
-  return { sections: [{ items: [python, shell].filter(Boolean) }, ...grants], canCreate: false };
+  // What is allowed in every workspace holds here as well: one line, and the way to it (#1696).
+  const counts = global ? [] : Object.keys(GRANT_SECTIONS)
+    .map((key) => [key, list(overview.global?.[key]).length])
+    .filter(([, count]) => count > 0)
+    .map(([key, count]) => tPlural(`fileView.global.commands.count.${key}`, count));
+  return {
+    sections: [{
+      key: 'switches',
+      title: global ? '' : t('fileView.global.switches'),
+      items: [python, shell, alsoHere(context, KNOWLEDGE_REF_KINDS.COMMANDS, counts)].filter(Boolean),
+    }, ...grants],
+    canCreate: false,
+  };
 }
 
 export const commandsView = createListView({

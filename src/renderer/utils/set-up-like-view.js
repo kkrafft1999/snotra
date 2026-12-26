@@ -24,6 +24,10 @@ const SETTING_SYMBOLS = Object.freeze({
   memoryWorkspaceEnabled: 'memory',
   rulesWorkspaceEnabled: 'rules',
   projectInstructionsEnabled: 'agents',
+  memoryUserEnabled: 'memory',
+  memorySelfEnabled: 'memory',
+  rulesUserEnabled: 'rules',
+  skillsUserEnabled: 'skill',
 });
 
 function symbolOf(row) {
@@ -36,6 +40,10 @@ const SETTING_KEYS = Object.freeze({
   memoryWorkspaceEnabled: 'workspaceLike.setting.memory',
   rulesWorkspaceEnabled: 'workspaceLike.setting.rules',
   projectInstructionsEnabled: 'workspaceLike.setting.instructions',
+  memoryUserEnabled: 'workspaceLike.setting.globalMemory',
+  memorySelfEnabled: 'workspaceLike.setting.selfMemory',
+  rulesUserEnabled: 'workspaceLike.setting.globalRules',
+  skillsUserEnabled: 'workspaceLike.setting.globalSkills',
 });
 
 function settingRow(row, homeDir) {

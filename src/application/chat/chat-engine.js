@@ -2288,6 +2288,8 @@ function createChatEngine({
         try {
           const switchedOff = new Set(Array.isArray(uiPrefs.disabledInstructions) ? uiPrefs.disabledInstructions : []);
           const files = (await projectInstructions.load({ workspaceRoot }))
+            // The global one stays out where the workspace does without the global rules (#1696).
+            .filter((file) => file.source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS || uiPrefs.userInstructionsEnabled !== false)
             .filter((file) => !switchedOff.has(projectInstructionSwitchKey(file.source, workspaceRoot)));
           instructionFiles = markCovertSignals(
             guardEmbeddedFiles(files, await readOwnSecretList()),

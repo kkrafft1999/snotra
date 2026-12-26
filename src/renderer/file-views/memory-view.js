@@ -11,6 +11,10 @@
 // now: an entry is known by its text, not by its place. Is that entry gone,
 // what was typed waits in the field for a new one, and nothing is lost.
 //
+// The memory of a workspace has two switches on top (#1696): whether the
+// global one is used here as well, and whether Snotra may remember things on
+// its own.
+//
 // *Markdown* mounts the plain-text view with its own editor and autosave, the
 // way the Markdown view does for its source.
 
@@ -20,7 +24,9 @@ import { formatIsoDay } from '../utils/helpers.js';
 import { sha256Hex } from './autosave.js';
 import { failureReason } from './edit-controls.js';
 import { buildSegmentedSwitch } from './mode-switch.js';
+import { listTitle, switchRow } from './list-view.js';
 import { plainTextView } from './plain-text-view.js';
+import { selfMemory, switchedOffBefore, useGlobalMemory } from './room-switches.js';
 
 const {
   KNOWLEDGE_REF_KINDS,
@@ -31,6 +37,7 @@ const {
   holdsOtherMemoryText,
   parseMemoryEntries,
   removeMemoryEntryLine,
+  WORKSPACE_SETTING_KEYS,
   replaceMemoryEntryLine,
 } = contracts;
 
@@ -90,6 +97,8 @@ export const memoryView = {
     let notice = null;
     /** Is this memory sent along? Unknown until main has said so. */
     let sent = null;
+    /** What main says of both memories, for the switches of a workspace; null until it is read. */
+    let state = null;
     /** Changes run one after the other. */
     let work = Promise.resolve();
     let markdown = null;
@@ -139,9 +148,11 @@ export const memoryView = {
       const settings = button('memory-view__link', () => context.openSettings?.({ panel: 'memory', target: 'knowledge-section-facts' }));
       settings.textContent = t('fileView.memory.settings');
       about.append(settings);
-      const parts = [el('h2', 'memory-view__title', t(`fileView.memory.title.${knowledge.source}`)), about];
+      const parts = [listTitle(t(`fileView.memory.title.${knowledge.source}`), knowledge.source), about];
       if (blocked) parts.push(el('p', 'memory-view__blocked', t('fileView.edit.blocked')));
 
+      const switches = renderSwitches();
+      if (switches) parts.push(...switches, el('h3', 'rule-section__title', t('fileView.memory.own')));
       if (entries.length > 0) {
         const list = el('ul', 'memory-view__list');
         for (const entry of entries) list.append(renderEntry(entry));
@@ -158,6 +169,38 @@ export const memoryView = {
       drawing = false;
       listEl.scrollTop = top;
       if (typing) focusArea(...typing);
+    }
+
+    /** The switches of this workspace over both memories (#1696). */
+    function renderSwitches() {
+      if (knowledge.source !== 'workspace' || !state || !context.workspaceRoot) return null;
+      const global = state.scopes.find((scope) => scope.scope === 'user');
+      const own = state.scopes.find((scope) => scope.scope === 'workspace');
+      const items = [
+        ...(global ? [useGlobalMemory(context, global)] : []),
+        selfMemory(context, state),
+        ...(sent === false && own ? [switchedOffBefore(context, {
+          key: WORKSPACE_SETTING_KEYS.MEMORY, name: t('fileView.memory.before'), base: own.enabled !== false,
+        })] : []),
+      ];
+      const list = el('ul', 'memory-view__list memory-view__switches');
+      list.append(...items.map((item) => switchRow(item, change)));
+      return [el('h3', 'rule-section__title', t('fileView.global.switches')), list];
+    }
+
+    /** One switch flipped: said if it failed, and everything read anew. */
+    async function change(flip, from) {
+      const held = from.dataset.focusKey;
+      let answer = null;
+      try {
+        answer = await flip();
+      } catch (err) {
+        console.warn('A switch of the memory could not be changed:', err?.message ?? err);
+      }
+      if (answer?.ok) context.changed?.();
+      else say({ text: () => t('workspacePage.menu.failed'), error: true });
+      await readState();
+      if (!disposed) body.querySelector(`[data-focus-key="${held}"]`)?.focus({ preventScroll: true });
     }
 
     function aboutText() {
@@ -527,25 +570,27 @@ export const memoryView = {
       setMode(next);
     }
 
-    /** Whether it goes along is a setting, not in the file. */
-    async function readSent() {
-      let state = null;
+    /** Whether it goes along, and the workspace's switches, are settings, not in the file. */
+    async function readState() {
+      let answer = null;
       try {
-        state = await api.getMemory?.();
+        answer = await api.getMemory?.();
       } catch (err) {
         console.warn('Whether the memory is sent along could not be read:', err?.message ?? err);
       }
-      const scope = state?.scopes?.find((candidate) => candidate.scope === knowledge.source);
+      const scope = answer?.scopes?.find((candidate) => candidate.scope === knowledge.source);
       if (disposed || !scope) return;
-      const now = (scope.enabledHere ?? scope.enabled) !== false;
-      if (now === sent) return;
-      sent = now;
-      body.querySelector('.memory-view__about > span').textContent = aboutText();
+      const before = JSON.stringify([sent, state?.selfEnabledHere, state?.scopes]);
+      state = answer;
+      // A global memory is there for whoever uses it: only the workspace says whether it does.
+      sent = knowledge.source === 'workspace' ? (scope.enabledHere ?? scope.enabled) !== false : scope.enabled !== false;
+      // Drawn anew while an entry is typed, the field keeps what is in it.
+      if (JSON.stringify([sent, state.selfEnabledHere, state.scopes]) !== before && mode === MEMORY_MODES.ENTRIES) render();
     }
 
     render();
     showTools();
-    start(readSent());
+    start(readState());
     if (viewState?.mode === MEMORY_MODES.MARKDOWN) setMode(MEMORY_MODES.MARKDOWN, viewState.source);
     else if (viewState) listEl.scrollTop = Number(viewState.top) || 0;
 
@@ -559,7 +604,7 @@ export const memoryView = {
       update({ content: next }) {
         content = next ?? '';
         markdown?.update({ content });
-        start(readSent());
+        start(readState());
         if (mode !== MEMORY_MODES.ENTRIES) return;
         if (open && open.line !== NEW_LINE) {
           const line = lineOf(open);
@@ -570,7 +615,7 @@ export const memoryView = {
         if (notice?.undo) say(null);
         render();
       },
-      revalidate: readSent,
+      revalidate: readState,
       async save() {
         return mode === MEMORY_MODES.ENTRIES ? commit() : markdown.save();
       },

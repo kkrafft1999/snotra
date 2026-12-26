@@ -29,9 +29,9 @@ const { ALWAYS, DEMAND, SETTINGS } = WORKSPACE_KIND_COLUMNS;
  */
 const WORKSPACE_KINDS = Object.freeze([
   { id: 'memory', column: ALWAYS, symbols: ['memory'] },
-  { id: 'rules', column: ALWAYS, symbols: ['rules'] },
+  // `AGENTS.md` is one file; it stands among the rules (#1696).
+  { id: 'rules', column: ALWAYS, symbols: ['rules', 'agents'] },
   { id: 'skill', column: ALWAYS, symbols: ['skill'] },
-  { id: 'agents', column: ALWAYS, symbols: ['agents'] },
   { id: 'files', column: DEMAND, symbols: ['files', 'folder'] },
   { id: 'shell', column: DEMAND, symbols: ['shell', 'python', 'program', 'host', 'env'] },
   { id: 'web', column: DEMAND, symbols: ['web'] },

@@ -5,7 +5,7 @@ const {
   normalizeListModelsRequest,
 } = require('../../shared/contracts/settings');
 const { createMessage } = require('../../shared/contracts/message');
-const { effectiveKnowledgeSwitch, workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
+const { WORKSPACE_KNOWLEDGE_KEYS, effectiveKnowledgeSwitch, workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
 const {
   MEMORY_SCOPES,
   MEMORY_SCOPE_ORDER,
@@ -191,6 +191,18 @@ function registerSettingsHandlers({
   // Eintraegen und dem echten Pfad — der Pfad ist hier Anzeige, kein Auftrag:
   // Gelesen und geschrieben wird ausschliesslich ueber den Port, der die
   // Ebene selbst aufloest.
+  /**
+   * What holds in the open workspace, and its own value where it has one.
+   *
+   * @param {any} prefs
+   * @param {string|null} workspaceRoot
+   * @param {string} key  a WORKSPACE_KNOWLEDGE_KEYS value
+   */
+  function hereOf(prefs, workspaceRoot, key) {
+    const own = /** @type {Record<string, unknown>} */ (workspaceSettingsFor(prefs.workspaceScopes, workspaceRoot))[key];
+    return { enabledHere: effectiveKnowledgeSwitch(prefs, workspaceRoot, key), workspace: typeof own === 'boolean' ? own : null };
+  }
+
   async function buildMemoryState() {
     if (!memory) return { available: false, scopes: [] };
     const workspaceRoot = getActiveWorkspaceRoot();
@@ -201,6 +213,8 @@ function registerSettingsHandlers({
     return {
       available: true,
       selfEnabled: prefs.memorySelfEnabled !== false,
+      // What holds in the open workspace (#1696), which has the switch.
+      selfEnabledHere: effectiveKnowledgeSwitch(prefs, workspaceRoot, WORKSPACE_KNOWLEDGE_KEYS.SELF_MEMORY),
       scopes: MEMORY_SCOPE_ORDER.map((scope) => {
         const file = byScope.get(scope) || null;
         const text = file ? file.text : '';
@@ -223,14 +237,7 @@ function registerSettingsHandlers({
             scope === MEMORY_SCOPES.WORKSPACE
               ? prefs.memoryWorkspaceEnabled !== false
               : prefs.memoryUserEnabled !== false,
-          ...(scope === MEMORY_SCOPES.WORKSPACE
-            ? {
-                enabledHere: effectiveKnowledgeSwitch(prefs, workspaceRoot, 'memoryWorkspaceEnabled'),
-                workspace: typeof workspaceSettingsFor(prefs.workspaceScopes, workspaceRoot).memoryWorkspaceEnabled === 'boolean'
-                  ? workspaceSettingsFor(prefs.workspaceScopes, workspaceRoot).memoryWorkspaceEnabled
-                  : null,
-              }
-            : {}),
+          ...hereOf(prefs, workspaceRoot, scope === MEMORY_SCOPES.WORKSPACE ? WORKSPACE_KNOWLEDGE_KEYS.MEMORY : WORKSPACE_KNOWLEDGE_KEYS.GLOBAL_MEMORY),
           chars: text.length,
           maxChars: MAX_MEMORY_CHARS,
           truncated: file ? file.truncated === true : false,

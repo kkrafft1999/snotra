@@ -135,21 +135,20 @@ async function chatItems(context) {
   return { items, total: chats.length };
 }
 
-/** What stands below the switch of each list. */
+/** What belongs to a list besides the switches of its tools. */
 const MORE = {
-  [IMAGES]: { generate: async (context) => ({ item: await imageSetup(context) }) },
-  [CHATS]: {
-    workspace: async (context) => {
-      const { items, total } = await chatItems(context);
-      if (!items.length) return { line: t('fileView.chats.none') };
-      const title = total > items.length
-        ? t('fileView.chats.newest', { shown: items.length, total })
-        : t('fileView.chats.here');
-      return { section: { title, items } };
-    },
+  [IMAGES]: async (context) => ({ item: await imageSetup(context) }),
+  [CHATS]: async (context) => {
+    const { items, total } = await chatItems(context);
+    if (!items.length) return {};
+    const title = total > items.length
+      ? t('fileView.chats.newest', { shown: items.length, total })
+      : t('fileView.chats.here');
+    return { section: { key: 'chats', title, items } };
   },
 };
 
+/** The images and the chats: a switch for each of the kind's tools, and what belongs to them. */
 function toolListView({ kind, settings }) {
   return createListView({
     id: kind,
@@ -159,17 +158,16 @@ function toolListView({ kind, settings }) {
     follow: followPermissions,
 
     async load(context) {
-      const { config } = await readReach(context);
-      const { source } = context.knowledge;
-      const tool = (config?.tools ?? []).find((entry) => entry?.name === KNOWLEDGE_LIST_TOOLS[kind][source] && !entry.mcpServer);
-      if (!tool) return null;
-      const more = await MORE[kind]?.[source]?.(context);
-      const first = switchItem(context, tool);
-      if (more?.line) first.lines = [...first.lines, more.line];
+      const [{ config }, more] = await Promise.all([readReach(context), MORE[kind](context)]);
+      const items = Object.values(KNOWLEDGE_LIST_TOOLS[kind])
+        .map((name) => (config?.tools ?? []).find((entry) => entry?.name === name && !entry.mcpServer))
+        .filter(Boolean)
+        .map((tool) => switchItem(context, tool));
+      if (!items.length) return null;
       return {
         sections: [
-          { items: [first, ...(more?.item ? [more.item] : [])] },
-          ...(more?.section ? [more.section] : []),
+          { key: 'switches', title: t('fileView.global.switches'), items: [...items, ...(more.item ? [more.item] : [])] },
+          ...(more.section ? [more.section] : []),
         ],
         canCreate: false,
       };
@@ -198,10 +196,10 @@ export const webView = createListView({
       // The provider's own words say which key is missing.
       return { ...item, lines: item.lines.filter((words) => words !== reasonLine(tool)), extra: ({ act }) => providerChoice(context, provider, act) };
     });
-    return items.length ? { sections: [{ items }], canCreate: false } : null;
+    return items.length ? { sections: [{ key: 'switches', title: t('fileView.global.switches'), items }], canCreate: false } : null;
   },
 
   create: { run: async () => ({ ok: true }) },
 });
-export const imagesView = toolListView({ kind: IMAGES, settings: (source) => (source === 'generate' ? IMAGE_PLACE : SWITCH_PLACE) });
+export const imagesView = toolListView({ kind: IMAGES, settings: IMAGE_PLACE });
 export const chatsView = toolListView({ kind: CHATS, settings: SWITCH_PLACE });

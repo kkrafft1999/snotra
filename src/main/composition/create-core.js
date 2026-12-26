@@ -79,7 +79,7 @@ const { createDocumentTextService } = require('../services/document-text-service
 const { withHomeDir } = require('../services/home-dir');
 const { createRememberedUiPrefs } = require('../services/remembered-ui-prefs');
 const { createWatcherWarning } = require('../services/watcher-warning');
-const { defaultOnSwitch } = require('../services/ui-pref-switches');
+const { defaultOnSwitch, createMemorySwitches } = require('../services/ui-pref-switches');
 const { createExecutionToolSettings, pythonCommandForSandbox } = require('../services/execution-tool-settings');
 const { createLlmPresets } = require('../services/llm-settings');
 const { createSettingsService } = require('../services/settings-service');
@@ -464,16 +464,17 @@ function createCore({
 
   // Gedaechtnis (Issue #166). Ob Snotra ungefragt merken darf, wird bei jedem
   // Aufruf frisch gelesen — ein Schalter, der erst nach einem Neustart wirkt, waere keiner.
+  const memorySwitches = createMemorySwitches({ uiPrefsStore, path });
   const memory = createMemoryAdapter({
     fs,
     path,
     os,
-    isSelfMemoryAllowed: defaultOnSwitch(uiPrefsStore, 'memorySelfEnabled'),
+    ...memorySwitches,
     // Die Meldungen ans Modell zitieren eine Einstellungsseite; sie soll so
     // heissen, wie der Nutzer sie sieht (#294).
     getLocale: getAppLocale,
   });
-  const knowledge = createKnowledge({ fs, path, os, userDataPath, memory, getLocale: getAppLocale, isSelfMemoryAllowed: defaultOnSwitch(uiPrefsStore, 'memorySelfEnabled') });
+  const knowledge = createKnowledge({ fs, path, os, userDataPath, memory, getLocale: getAppLocale, ...memorySwitches });
   const { projectInstructions, rules } = knowledge;
 
   // The vendored pdf.js (#346), read by the preview and by extract_document_text (#42).

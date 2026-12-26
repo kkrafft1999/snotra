@@ -48,6 +48,7 @@ const { isPathInside } = require('../../shared/runtime/path-inside');
 const { MEMORY_FILE, MEMORY_ORIGINS, MAX_MEMORY_ENTRY_CHARS, formatMemoryDate } = require('../../shared/contracts/memory');
 const { PROJECT_INSTRUCTIONS_FILE } = require('../../shared/contracts/project-instructions');
 const { createEmbeddedTextFiles } = require('../services/embedded-text-file');
+const { GLOBAL_MEMORY_UNUSED } = require('./memory-adapter');
 
 /**
  * @param {Object} deps
@@ -55,13 +56,14 @@ const { createEmbeddedTextFiles } = require('../services/embedded-text-file');
  * @param {typeof import('path')} deps.path
  * @param {typeof import('os')} deps.os
  * @param {import('../../application/ports/memory-port').MemoryPort} deps.memory
- * @param {() => Promise<boolean>} [deps.isSelfMemoryAllowed]
+ * @param {(workspaceRoot: string|null) => Promise<boolean>} [deps.isSelfMemoryAllowed]
+ * @param {(workspaceRoot: string|null) => Promise<boolean>} [deps.isGlobalMemoryUsed]  a workspace can do without it (#1696)
  * @param {() => string|undefined} [deps.getLocale]
  * @param {import('../../application/ports/knowledge-journal-port').KnowledgeJournalPort|null} [deps.journal]
  *   where every write is recorded, for *Undo* in the settings (#1278)
  * @returns {import('../../application/ports/knowledge-writer-port').KnowledgeWriterPort}
  */
-function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowed, getLocale = () => undefined, journal = null }) {
+function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowed, isGlobalMemoryUsed, getLocale = () => undefined, journal = null }) {
   const textFiles = createEmbeddedTextFiles({ fs, path });
   /** @type {Map<string, Promise<unknown>>} */
   const queues = new Map();
@@ -442,7 +444,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
    */
   async function writeRuleChange(request, operation, source) {
     const origin = request.origin === MEMORY_ORIGINS.REQUESTED ? MEMORY_ORIGINS.REQUESTED : MEMORY_ORIGINS.SELF;
-    if (origin === MEMORY_ORIGINS.SELF && typeof isSelfMemoryAllowed === 'function' && (await isSelfMemoryAllowed()) === false) {
+    if (origin === MEMORY_ORIGINS.SELF && typeof isSelfMemoryAllowed === 'function' && (await isSelfMemoryAllowed(request.workspaceRoot ?? null)) === false) {
       throw new Error('Unprompted remembering is switched off. Only what the user explicitly asks for is changed.');
     }
     const change = await ruleChangeOf(request, operation);
@@ -476,6 +478,18 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
     return result;
   }
 
+  /**
+   * Why the request cannot be written, with what the workspace's switches say.
+   *
+   * @param {import('../../application/ports/knowledge-writer-port').KnowledgeWriteRequest} request
+   */
+  async function refusedHere(request) {
+    const refusal = refusalOf(request);
+    if (refusal) return refusal;
+    const global = request.kind === KNOWLEDGE_KINDS.FACT && request.scope === KNOWLEDGE_READERS.USER;
+    return global && (await isGlobalMemoryUsed?.(request.workspaceRoot ?? null)) === false ? GLOBAL_MEMORY_UNUSED : '';
+  }
+
   return {
     async describe(request) {
       /** @type {Record<string, Record<string, any>>} */
@@ -487,7 +501,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
         }
       }
       const base = { alternatives, folderInstructions: await folderInstructions(request.workspaceRoot) };
-      const refusal = refusalOf(request);
+      const refusal = await refusedHere(request);
       const operation = operationOf(request);
       if (!refusal && operation !== KNOWLEDGE_OPERATIONS.ADD) {
         // A change or removal of a rules file (#1495): the file as it is, and what goes.
@@ -545,7 +559,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
 
     async write(request) {
       const source = request.source === 'settings' ? 'settings' : 'remember';
-      const refusal = refusalOf(request);
+      const refusal = await refusedHere(request);
       if (refusal) throw new Error(refusal);
       const operation = operationOf(request);
       if (operation !== KNOWLEDGE_OPERATIONS.ADD) return writeRuleChange(request, operation, source);
@@ -554,7 +568,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
       const body = typeof request.text === 'string' ? request.text.replace(/\s+/g, ' ').trim() : '';
       const locale = getLocale();
       const origin = request.origin === MEMORY_ORIGINS.REQUESTED ? MEMORY_ORIGINS.REQUESTED : MEMORY_ORIGINS.SELF;
-      if (origin === MEMORY_ORIGINS.SELF && typeof isSelfMemoryAllowed === 'function' && (await isSelfMemoryAllowed()) === false) {
+      if (origin === MEMORY_ORIGINS.SELF && typeof isSelfMemoryAllowed === 'function' && (await isSelfMemoryAllowed(request.workspaceRoot ?? null)) === false) {
         throw new Error('Unprompted remembering is switched off. Only what the user explicitly asks for is remembered.');
       }
       /** @type {string} */

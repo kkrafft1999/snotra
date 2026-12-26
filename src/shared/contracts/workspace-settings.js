@@ -20,11 +20,23 @@
 const { isRecord } = require('../runtime/is-record');
 const { isWebSearchProvider } = require('./web-search');
 
-/** The knowledge switches a workspace can set for itself: the folder's level only. */
+/**
+ * The knowledge switches a workspace can set for itself. The kit shows the
+ * last four (#1696): whether the workspace uses the global memory, rules and
+ * skills — each as a whole —, and whether Snotra may remember things on its
+ * own there. The first three are the folder's own level; nothing sets them any
+ * more, and a choice stored before keeps its effect and its way back.
+ */
 const WORKSPACE_KNOWLEDGE_KEYS = Object.freeze({
   MEMORY: 'memoryWorkspaceEnabled',
   RULES: 'rulesWorkspaceEnabled',
   PROJECT_INSTRUCTIONS: 'projectInstructionsEnabled',
+  GLOBAL_MEMORY: 'memoryUserEnabled',
+  /** The global rules, and the global `AGENTS.md` with them. */
+  GLOBAL_RULES: 'rulesUserEnabled',
+  /** The user's own skills; the ones that come with the app stay. */
+  GLOBAL_SKILLS: 'skillsUserEnabled',
+  SELF_MEMORY: 'memorySelfEnabled',
 });
 
 /** Every value a workspace can set; each is also the name it is stored under. */
@@ -56,6 +68,10 @@ const INTERPRETER_PATH_PROBLEMS = Object.freeze({
  *   memoryWorkspaceEnabled?: boolean,
  *   rulesWorkspaceEnabled?: boolean,
  *   projectInstructionsEnabled?: boolean,
+ *   memoryUserEnabled?: boolean,
+ *   rulesUserEnabled?: boolean,
+ *   skillsUserEnabled?: boolean,
+ *   memorySelfEnabled?: boolean,
  *   pythonInterpreterPath?: string,
  *   defaultPresetId?: string,
  *   webSearchProvider?: string,
@@ -198,7 +214,21 @@ function withWorkspaceKnowledge(prefs, root) {
   /** @type {Record<string, any>} */
   const out = { ...prefs };
   for (const key of KNOWLEDGE_KEY_LIST) out[key] = effectiveKnowledgeSwitch(prefs, root, key);
+  // The base kit's own switch over the global rules never reached the global
+  // `AGENTS.md`; the workspace's does, so it is reported apart.
+  out.userInstructionsEnabled = usesGlobalInstructions(prefs, root);
   return /** @type {T} */ (out);
+}
+
+/**
+ * Whether the global `AGENTS.md` goes along in `root`: unless the workspace
+ * does without the global rules (#1696).
+ *
+ * @param {{ workspaceScopes?: unknown }|null|undefined} prefs
+ * @param {string|null|undefined} root
+ */
+function usesGlobalInstructions(prefs, root) {
+  return workspaceSettingsFor(prefs?.workspaceScopes, root).rulesUserEnabled !== false;
 }
 
 /**
@@ -263,5 +293,6 @@ module.exports = {
   workspaceSettingsFor,
   effectiveKnowledgeSwitch,
   withWorkspaceKnowledge,
+  usesGlobalInstructions,
   resolveWorkspaceInterpreter,
 };

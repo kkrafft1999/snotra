@@ -25,7 +25,7 @@ export const DIFFERENCE_GROUPS = Object.freeze({ OTHER: 'other', ADDED: 'added' 
 const MERGES = Object.freeze([
   { group: DIFFERENCE_GROUPS.OTHER, sort: 'value' },
   // Their names already say what they are; the heading of their column stands below.
-  { group: DIFFERENCE_GROUPS.ADDED, kinds: ['memory', 'rules', 'agents'], detail: 'workspaceKind.column.always' },
+  { group: DIFFERENCE_GROUPS.ADDED, kinds: ['memory', 'rules'], detail: 'workspaceKind.column.always' },
   { group: DIFFERENCE_GROUPS.OTHER, sort: 'off' },
   { group: DIFFERENCE_GROUPS.ADDED, kinds: ['web', 'mcp', 'image', 'chats'] },
   { group: DIFFERENCE_GROUPS.ADDED, kinds: ['files', 'shell'] },
@@ -69,8 +69,7 @@ export function describeDifferences(kinds) {
     }
     if (cell.offHere) add(kind, OTHER, 'off', { look: 'offHere', text: cell.offHere, short: cell.what.offHere });
     if (cell.readOnly) add(kind, OTHER, 'reads', { text: cell.readOnly });
-    // *AGENTS.md*, from this folder: here the name says it.
-    if (cell.here) add(kind, ADDED, 'here', kind.id === 'agents' ? { text: kind.name, detail: cell.what.here } : { text: cell.what.here });
+    if (cell.here) add(kind, ADDED, 'here', { text: cell.what.here });
   }
   for (const merge of MERGES) {
     if (lines.length <= MAX_DIFFERENCES) break;

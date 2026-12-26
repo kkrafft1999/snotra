@@ -693,20 +693,15 @@ const workspacePage = createWorkspacePage({
   // A memory, a rule or a skill in the preview (#1691); behind the dialog nobody would see it.
   openFile: (file) => {
     if (workspaceDialog.isOpen()) workspaceDialog.close({ returnFocus: false });
-    fileTree.openKnowledgeFile(file)
-      .catch((err) => console.warn('[preview] the knowledge file could not be shown:', err?.message ?? err));
+    showKnowledge(file);
   },
   // A rule or skill open from a level's list keeps that list's row marked (#1691).
-  shownFile: () => contracts.knowledgeRefKey(listOf(shownKnowledge)),
+  shownFile: () => contracts.knowledgeRefKey(contracts.listOfRef(shownKnowledge)),
 });
-/** The list a rules file, a skill or an AGENTS.md stands in; everything else is itself. */
-function listOf(ref) {
-  const { RULE, RULES, SKILL, SKILLS, AGENTS, INSTRUCTIONS } = contracts.KNOWLEDGE_REF_KINDS;
-  const folder = ref?.source === 'workspace' || ref?.source === 'workspace-agents';
-  if (ref?.kind === RULE) return { kind: RULES, source: folder ? 'workspace' : 'user' };
-  if (ref?.kind === SKILL) return { kind: SKILLS, source: folder ? 'workspace' : 'user' };
-  if (ref?.kind === AGENTS) return { kind: INSTRUCTIONS, source: ref.source === 'workspace-agents' ? 'workspace' : 'user' };
-  return ref;
+/** A knowledge file, or one of the kit's lists, in the preview. */
+function showKnowledge(ref) {
+  fileTree.openKnowledgeFile(ref)
+    .catch((err) => console.warn('[preview] the knowledge file could not be shown:', err?.message ?? err));
 }
 /** The knowledge file the preview shows, by its reference, or null (#1691). */
 let shownKnowledge = null;
@@ -724,6 +719,8 @@ const kitPanel = initKitPanel({
   api,
   page: workspacePage,
   getRoot: () => appStore.rootPath || null,
+  getShown: () => shownKnowledge,
+  openList: (list) => showKnowledge(list),
 });
 function refreshKitPanel() {
   kitPanel.refresh().catch((err) => console.warn('[kit panel] could not follow:', err?.message ?? err));

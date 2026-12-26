@@ -12,6 +12,7 @@ import { t, tPlural } from '../i18n.js';
 import { basenameOf } from './nativePath.js';
 import { tildePath } from './program-allowance-view.js';
 import { segmentsOf } from './setup-list-view.js';
+import { describeCell } from './workspace-kind-view.js';
 import { ENTRY_TYPES } from './workspace-search.js';
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -34,6 +35,13 @@ export function describeThere(there) {
   return kit;
 }
 
+/** `AGENTS.md` stands among the rules; without it the cell is worded anew. */
+function withoutInstructions(kind) {
+  if (kind.id !== 'rules') return kind;
+  const sections = kind.sections.map((section) => ({ ...section, rows: section.rows.filter((row) => row.symbol !== 'agents') }));
+  return { ...kind, cell: describeCell({ ...kind, sections }) };
+}
+
 /**
  * What is different here already, in the words of the workspace page: what
  * *Set up like …* copied, what was added on the page. `AGENTS.md` lies in the
@@ -42,7 +50,7 @@ export function describeThere(there) {
  * @param {object|null} model  `describeWorkspacePage()`
  */
 export function describeOwn(model) {
-  return list(model?.kinds).filter((kind) => kind.id !== 'agents').flatMap(({ cell }) => [
+  return list(model?.kinds).map(withoutInstructions).flatMap(({ cell }) => [
     cell.here, cell.readOnly, cell.offHere, ...list(cell.values).filter((value) => value.differs).map((value) => `${value.label}: ${value.text}`),
   ]).filter(Boolean);
 }

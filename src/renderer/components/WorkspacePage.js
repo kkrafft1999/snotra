@@ -39,10 +39,10 @@
 // switches.
 //
 // Since #1690 the same page also stands in the sidebar, above the file tree
-// (`KitPanel.js`): `panel` draws its kinds as a plain list, blue where this
-// workspace differs, and opens one in its place. Rows, menus, field and calls
-// are the dialog's; what belongs to a whole page — its head, what is missing,
-// tidying up — stays there.
+// (`KitPanel.js`): `panel` draws its kinds as a plain list, and each opens its
+// list in the preview (#1696) — of this workspace, or of what holds in every
+// one. Field and calls are the dialog's; what belongs to a whole page — its
+// head, what is missing, tidying up — stays there.
 //
 // The page scrolls only itself (#1639). `focus()` and `scrollIntoView()`
 // scroll every scrollable ancestor, and the window is one of them: once the
@@ -50,16 +50,17 @@
 // document, and title bar and headers slid out of sight. So every focus here
 // passes `preventScroll`, and `reveal()` scrolls the page alone.
 
-import { t, tMessage, tPlural } from '../i18n.js';
+import { t, tMessage } from '../i18n.js';
 import contracts from '../generated/contracts.js';
 import {
   ADD_ACTIONS,
   MENU_ACTIONS,
   SETTING_MENU_KIND,
   describeWorkspacePage,
+  globalAlert,
+  globalModel,
+  panelKinds,
   rowsOfKinds,
-  panelRuleRows,
-  panelSkillRows,
 } from '../utils/workspace-page-view.js';
 import { arrangeSection, createPlaces } from '../utils/workspace-kind-view.js';
 import { applyMenuItem, readWorkspace } from '../utils/workspace-changes.js';
@@ -92,9 +93,6 @@ const ROW_SYMBOL_PX = 26;
 
 /** The symbol of a kind in the sidebar (#1690), in px. */
 const PANEL_SYMBOL_PX = 24;
-/** A row menu in the sidebar keeps this far from the window's edges and from its button, in px. */
-const PANEL_MENU_MARGIN_PX = 8;
-const PANEL_MENU_GAP_PX = 4;
 
 /** Room left above or below what the page scrolls to, in px. */
 const REVEAL_MARGIN_PX = 16;
@@ -279,7 +277,9 @@ export function createWorkspacePage({
    * says where a change applies.
    *
    * With `panel` it is the sidebar's (#1690): `panel.kit()` gives the words
-   * beside each kind (`roomKit`), `panel.onRead` hears that the page has read.
+   * beside each kind (`roomKit`), `panel.level()` says whose lists it opens,
+   * and `panel.onRead` hears that the page has read, with what is global and
+   * needs a look.
    */
   function mount(hostEl, { headHost = null, labelHost = null, noteHost = null, alone: startsAlone = false, onGrow = () => {}, panel = null } = {}) {
     const page = el('div', panel ? 'ws-page ws-page--panel' : 'ws-page');
@@ -393,7 +393,7 @@ export function createWorkspacePage({
       finder.refresh();
       if (pendingReveal) revealTarget();
       else noticeAdded();
-      panel?.onRead?.();
+      panel?.onRead?.({ globalAlert: globalAlert(model) });
     }
 
     // ── The field (#1682) ───────────────────────────────────────────────
@@ -502,10 +502,9 @@ export function createWorkspacePage({
     }
 
     function byFocusKey(asked) {
-      // In the panel a kind's own line is its heading, and the first one the page's.
+      // In the panel the first kind is the page's heading.
       if (panel && asked === 'heading') return page.querySelector('.kit-kind__open');
-      const key = panel && asked === 'kind-heading' ? `kind:${openKind}` : asked;
-      const selector = `[data-focus-key="${CSS.escape(key)}"]`;
+      const selector = `[data-focus-key="${CSS.escape(asked)}"]`;
       return page.querySelector(selector) || headHost?.querySelector(selector) || null;
     }
 
@@ -539,8 +538,7 @@ export function createWorkspacePage({
       }
       if (!node) return;
       node.focus({ preventScroll: true });
-      // A menu of the panel lies above the page, not in it.
-      if (scroll && !(panel && node.closest('.ws-menu'))) reveal(node);
+      if (scroll) reveal(node);
     }
 
     function render() {
@@ -551,6 +549,14 @@ export function createWorkspacePage({
       headHost?.replaceChildren();
       const root = getRoot();
       finder.node.hidden = !root;
+      if (!root && panel) {
+        // What holds in every workspace is there without an open one (#1696).
+        labelled.setAttribute('aria-label', t('kitPanel.global'));
+        cover();
+        page.append(renderPanelKinds(null));
+        if (focusKey) focusOn(byFocusKey(focusKey), { scroll: false });
+        return;
+      }
       if (!root) {
         labelled.removeAttribute('aria-label');
         cover();
@@ -580,7 +586,7 @@ export function createWorkspacePage({
         return;
       }
       page.removeAttribute('aria-busy');
-      if (panel) page.append(renderPanelKinds());
+      if (panel) page.append(renderPanelKinds(model));
       else renderWhole();
       // A menu open before the redraw stays open, as long as its row is shown.
       const menuEntry = menuRow ? rowEntry(menuRow) : null;
@@ -710,49 +716,11 @@ export function createWorkspacePage({
 
     /** Upwards when the page has no room under the row but has it above. */
     function placeMenu(menu, button) {
-      if (panel) {
-        placePanelMenu(menu, button);
-        return;
-      }
       const room = page.getBoundingClientRect();
       const at = button.getBoundingClientRect();
       const height = menu.getBoundingClientRect().height;
       const up = at.bottom + height + 8 > room.bottom && at.top - height - 8 >= room.top;
       menu.classList.toggle('ws-menu--up', up);
-    }
-
-    /**
-     * The sidebar is too narrow and often too low for a menu: it opens in the
-     * top layer, right-aligned with its button, inside the window.
-     */
-    function placePanelMenu(menu, button) {
-      menu.classList.add('ws-menu--floating');
-      if (!menu.hasAttribute('popover')) {
-        menu.setAttribute('popover', 'manual');
-        menu.showPopover?.();
-      }
-      const at = button.getBoundingClientRect();
-      const size = menu.getBoundingClientRect();
-      const { innerWidth, innerHeight } = window;
-      const left = Math.min(at.right - size.width, innerWidth - size.width - PANEL_MENU_MARGIN_PX);
-      const below = at.bottom + PANEL_MENU_GAP_PX;
-      const above = at.top - PANEL_MENU_GAP_PX - size.height;
-      const top = below + size.height + PANEL_MENU_MARGIN_PX > innerHeight && above >= PANEL_MENU_MARGIN_PX ? above : below;
-      menu.style.left = `${Math.max(PANEL_MENU_MARGIN_PX, left)}px`;
-      menu.style.top = `${Math.max(PANEL_MENU_MARGIN_PX, Math.min(top, innerHeight - size.height - PANEL_MENU_MARGIN_PX))}px`;
-    }
-
-    // A menu in the top layer does not scroll along: it follows its button, and goes with it.
-    if (panel) {
-      page.addEventListener('scroll', () => {
-        const button = menuRow ? menuButton(menuRow) : null;
-        const menu = button?.parentElement?.querySelector('.ws-menu');
-        if (!menu) return;
-        const view = page.getBoundingClientRect();
-        const at = button.getBoundingClientRect();
-        if (at.bottom < view.top || at.top > view.bottom) closeMenu();
-        else placePanelMenu(menu, button);
-      });
     }
 
     /** Which *Add …* a menu id is: `mcp`, `skill` … */
@@ -1317,9 +1285,8 @@ export function createWorkspacePage({
       grow();
       finder.empty();
       cover();
-      const listed = listedKind(target.kind);
-      if (listed) {
-        openList(listed);
+      if (panel) {
+        openList(target.kind);
         return;
       }
       openKindView(target.kind);
@@ -1338,14 +1305,12 @@ export function createWorkspacePage({
 
     /** Opens the row's kind, scrolls the page to it and gives the keyboard to its menu (#1583). */
     function showRow({ id, kind }) {
-      const listed = listedKind(kind);
-      if (listed) {
-        openList(listed);
+      if (panel) {
+        openList(kind);
         return;
       }
       if (openKind !== kind) openKindView(kind);
       const node = rowNode(id);
-      // In the sidebar it may stand behind a line (#1691): then the kind it is in.
       if (!node) {
         focusOn(byFocusKey('kind-heading'));
         return;
@@ -1356,14 +1321,11 @@ export function createWorkspacePage({
 
     // ── The kinds (#1681) ───────────────────────────────────────────────
 
-    const listedKind = (id) => (panel && openFile && model.kinds.find((kind) => kind.id === id && kind.opens)) || null;
-
-    /** The sidebar's kind with one list (#1691): shown in the preview, nothing unfolds. */
-    function openList(kind) {
-      openKind = null;
-      render();
-      focusOn(byFocusKey(`kind:${kind.id}`));
-      openFile(kind.opens);
+    /** In the sidebar a kind is its list, shown in the preview (#1696). */
+    function openList(id) {
+      const kind = panelKinds(model, panel.level()).find((candidate) => candidate.id === id);
+      focusOn(byFocusKey(`kind:${id}`));
+      if (kind) openFile?.(kind.opens);
     }
 
     /** Opens a kind next to the complete view, its rows sorted afresh. */
@@ -1375,23 +1337,17 @@ export function createWorkspacePage({
 
     /** From a compartment: the kind opens and the keyboard goes to its heading. */
     function openFromCell(id) {
-      closeMenu();
-      const listed = listedKind(id);
-      if (listed) {
-        openList(listed);
+      if (panel) {
+        openList(id);
         return;
       }
+      closeMenu();
       openKindView(id);
       const heading = byFocusKey('kind-heading');
       focusOn(heading, { scroll: false });
       // From its beginning — but where that is in sight, nothing moves.
       const view = page.getBoundingClientRect();
       const at = heading?.getBoundingClientRect();
-      if (panel) {
-        // Its rows open below it: up with it as far as they need.
-        if (heading && heading.closest('.kit-kind').getBoundingClientRect().bottom > view.bottom) reveal(heading, { block: 'start', smooth: true });
-        return;
-      }
       if (at && (at.top < view.top || at.bottom > view.top + view.height / 2)) reveal(byFocusKey('kind-back'), { block: 'start' });
     }
 
@@ -1418,18 +1374,19 @@ export function createWorkspacePage({
     // ── The kinds in the sidebar (#1690) ────────────────────────────────
 
     /**
-     * Every kind on a line of its own, the open one with its rows below it, in
-     * the columns of the dialog one under the other (#1691); the settings
-     * stand apart, their one line is name enough.
+     * Every kind on a line of its own, in the columns of the dialog one under
+     * the other (#1691); the settings stand apart, their one line is name
+     * enough. Each opens its list in the preview (#1696).
      */
-    function renderPanelKinds() {
-      const words = new Map((panel.kit() || []).map((kind) => [kind.id, kind]));
-      if (!model.kinds.some((kind) => kind.id === openKind)) openKind = null;
+    function renderPanelKinds(shownModel) {
+      const level = getRoot() ? panel.level() : 'user';
+      const words = new Map(level === 'workspace' ? (panel.kit() || []).map((kind) => [kind.id, kind]) : []);
       const all = el('nav', 'kit-columns');
       all.setAttribute('aria-label', t('workspacePage.kinds.label'));
+      const kinds = panelKinds(shownModel, level);
       for (const column of [WORKSPACE_KIND_COLUMNS.ALWAYS, WORKSPACE_KIND_COLUMNS.DEMAND, WORKSPACE_KIND_COLUMNS.SETTINGS]) {
-        const kinds = model.kinds.filter((kind) => kind.column === column);
-        if (kinds.length === 0) continue;
+        const mine = kinds.filter((kind) => kind.column === column);
+        if (mine.length === 0) continue;
         const section = el('section', 'kit-column');
         section.dataset.column = column;
         const list = el('ul', 'kit-kinds');
@@ -1439,7 +1396,7 @@ export function createWorkspacePage({
           list.setAttribute('aria-labelledby', heading.id);
           section.append(heading);
         }
-        list.append(...kinds.map((kind) => renderPanelKind(kind, words.get(kind.id))));
+        list.append(...mine.map((kind) => renderPanelKind(kind, words.get(kind.id))));
         section.append(list);
         all.append(section);
       }
@@ -1455,39 +1412,23 @@ export function createWorkspacePage({
     }
 
     function renderPanelKind(kind, said) {
-      const open = kind.id === openKind;
       const item = el('li', 'kit-kind');
       item.dataset.kind = kind.id;
       if (said?.off) item.dataset.off = '';
       const button = el('button', 'kit-kind__open');
       button.type = 'button';
       button.dataset.focusKey = `kind:${kind.id}`;
-      button.setAttribute('aria-expanded', String(open));
-      button.append(symbolAs(kind.symbol, kitLook(said), PANEL_SYMBOL_PX), el('span', 'kit-kind__name', said?.name || kind.name));
+      const name = el('span', 'kit-kind__name', kind.name);
+      button.append(symbolAs(kind.symbol, kitLook(said), PANEL_SYMBOL_PX), name);
+      // Its list holds what needs a look, and says what that is on top.
+      if (kind.alert) name.append(' ', alertSign(kind.alert));
       const exception = exceptionOf(said, kind);
       if (exception) button.append(' ', el('span', 'kit-kind__state', exception));
-      if (kind.opens) {
-        // One list only: the line opens it itself, with nothing to unfold.
-        button.removeAttribute('aria-expanded');
-        button.dataset.file = knowledgeRefKey(kind.opens);
-        if (button.dataset.file === shownFile()) button.setAttribute('aria-current', 'true');
-      }
-      button.addEventListener('click', () => (open ? closeKind() : openFromCell(kind.id)));
+      button.dataset.file = knowledgeRefKey(kind.opens);
+      if (button.dataset.file === shownFile()) button.setAttribute('aria-current', 'true');
+      button.addEventListener('click', () => openFile?.(kind.opens));
       item.append(button);
-      if (open) {
-        button.id = idOf('ws-kind-heading');
-        item.append(renderPanelRows(kind));
-      }
       return item;
-    }
-
-    function renderPanelRows(kind) {
-      const box = el('div', 'kit-kind__rows');
-      if (kind.failed) box.append(el('p', 'ws-kind__failed', t('workspacePage.kind.failed')));
-      const arranged = arrangeKind(kind);
-      if (!kind.failed && holdsNothing(arranged)) box.append(el('p', 'ws-group__empty', t('workspacePage.kind.empty')));
-      for (const entry of arranged) box.append(renderSection(entry, { symbols: false, addInHead: false }));
-      return box;
     }
 
     /** The lists of a kind, their rows where they stood when it was opened. */
@@ -1522,16 +1463,14 @@ export function createWorkspacePage({
       head.append(kindPicture(kind, { size: 44 }), words);
       // The *Add …* of a kind's only list stands beside the kind's name.
       const [only] = kind.sections;
-      // In the sidebar, where lines stand for a list, adding and jumping are the preview's.
-      const lined = panel && kind.sections.some((section) => section.panelRows);
-      const addInHead = kind.sections.length === 1 && !only.label && Boolean(only.add) && !lined;
+      const addInHead = kind.sections.length === 1 && !only.label && Boolean(only.add);
       if (addInHead) head.append(renderAdd(only.add));
       node.append(back, head, el('p', 'ws-kind__about', kind.about));
       if (kind.failed) node.append(el('p', 'ws-kind__failed', t('workspacePage.kind.failed')));
 
       const symbols = new Set(kind.sections.flatMap((section) => section.rows.map((entry) => entry.symbol || entry.icon)));
       const arranged = arrangeKind(kind);
-      const jumps = lined ? null : renderPartJumps(kind, arranged);
+      const jumps = renderPartJumps(kind, arranged);
       if (jumps) node.append(jumps);
       if (holdsNothing(arranged) && !kind.failed) node.append(el('p', 'ws-group__empty', t('workspacePage.kind.empty')));
       for (const entry of arranged) node.append(renderSection(entry, { symbols: symbols.size > 1, addInHead }));
@@ -1578,22 +1517,14 @@ export function createWorkspacePage({
      * not push it out of sight.
      */
     function renderSection({ section, divided, parts }, { symbols, addInHead }) {
-      // In the sidebar a list may stand behind another section's lines (#1691).
-      if (panel && section.panelHidden) return document.createDocumentFragment();
       const node = el('div', 'ws-group');
       node.dataset.group = section.id;
-      // In the sidebar most kinds are a few lines, and the preview lists what is behind them (#1691).
-      const byKind = { 'rules-files': panelRuleRows, skills: panelSkillRows };
-      const lines = panel ? byKind[section.id] ?? (section.panelRows ? () => section.panelRows : null) : null;
       const labelId = idOf(`ws-group-${section.id}`);
-      // In the sidebar the *Add …* is the last line of its list.
-      // Where the preview lists what there is, adding is done there as well.
-      const lined = Boolean(lines);
-      const adds = section.add && !addInHead && !lined;
-      if ((section.label && !lined) || (adds && !panel)) {
+      const adds = section.add && !addInHead;
+      if (section.label || adds) {
         const head = el('div', 'ws-group__head');
         if (section.label) head.append(partHeading('h4', 'ws-group__label', labelId, section.label));
-        if (adds && !panel) head.append(renderAdd(section.add));
+        if (adds) head.append(renderAdd(section.add));
         node.append(head);
       }
       let addNote = null;
@@ -1601,12 +1532,11 @@ export function createWorkspacePage({
         addNote = el('p', 'ws-group__note', notes.get(`${ADD_MENU}${section.add.action}`) || '');
         addNote.setAttribute('role', 'status');
         addNote.dataset.add = section.add.action;
-        if (!panel) node.append(addNote);
+        node.append(addNote);
       }
-      if (section.rows.length === 0 && section.empty && !lined) node.append(el('p', 'ws-group__empty', section.empty));
-      const shownParts = lines ? [{ id: '', rows: lines(section.rows) }] : parts;
-      for (const part of shownParts) {
-        let labelledBy = section.label && !lined ? labelId : idOf('ws-kind-heading');
+      if (section.rows.length === 0 && section.empty) node.append(el('p', 'ws-group__empty', section.empty));
+      for (const part of parts) {
+        let labelledBy = section.label ? labelId : idOf('ws-kind-heading');
         if (divided && part.id) {
           labelledBy = idOf(`ws-part-${section.id}-${part.id}`);
           node.append(partHeading(section.label ? 'h5' : 'h4', 'ws-group__part', labelledBy, t(`workspaceKind.part.${part.id}`)));
@@ -1616,7 +1546,6 @@ export function createWorkspacePage({
         for (const entry of part.rows) items.append(renderRow(entry, { symbol: symbols }));
         node.append(items);
       }
-      if (panel && adds) node.append(renderAdd(section.add), ...(addNote ? [addNote] : []));
       return node;
     }
 
@@ -1715,12 +1644,6 @@ export function createWorkspacePage({
       button.dataset.file = knowledgeRefKey(entry.file);
       if (button.dataset.file === shownFile()) button.setAttribute('aria-current', 'true');
       button.append(name);
-      if (panel && Number.isInteger(entry.count)) {
-        // Heard, the description beside the button has it in words.
-        const count = el('span', 'ws-row__count', String(entry.count));
-        count.setAttribute('aria-hidden', 'true');
-        button.append(' ', count);
-      }
       button.addEventListener('click', () => openFile(entry.file));
       return button;
     }
@@ -1738,18 +1661,8 @@ export function createWorkspacePage({
         item.append(lead);
       }
       const main = el('span', 'ws-row__main');
-      // Under its kind's name in the sidebar, a source needs only what tells it from the others.
       const name = el(entry.code ? 'code' : 'span', 'ws-row__name', entry.name);
-      // The sidebar has no room for the second line; the tooltip has.
-      name.title = panel && entry.description ? `${entry.name}\n${entry.descriptionTitle || entry.description}` : entry.name;
-      // A line of the sidebar whose list holds what needs a look (#1691). Only
-      // here, not at the kind above it: said twice, it said no more.
-      if (entry.alert) {
-        // The sign keeps to the last word: alone on a line it would belong to nothing.
-        const last = el('span', 'ws-row__last', entry.name.split(' ').at(-1));
-        last.append(' ', alertSign(entry.alert));
-        name.replaceChildren(entry.name.slice(0, entry.name.lastIndexOf(' ') + 1), last);
-      }
+      name.title = entry.name;
       if (entry.file && openFile) main.append(fileButton(entry, name));
       else main.append(name);
       if (entry.description) {
@@ -1835,8 +1748,14 @@ export function createWorkspacePage({
       return item;
     }
 
+    /** What the field searches: this workspace, or under *Global* what holds in every one. */
+    function readModel() {
+      if (!model || model.fullPath !== getRoot()) return null;
+      return panel?.level() === 'user' ? globalModel(model) : model;
+    }
+
     const finder = createWorkspaceFinder({
-      getModel: () => (model && model.fullPath === getRoot() ? model : null),
+      getModel: readModel,
       change: changeFromField,
       onAdd: addFromField,
       onLink: openLink,
@@ -1846,7 +1765,7 @@ export function createWorkspacePage({
       badge: workspaceStateBadge,
       start: renderStart,
       onQuery: cover,
-      ...(panel ? { placeholderKey: 'kitPanel.find' } : {}),
+      ...(panel ? { placeholder: () => t(panel.level() === 'user' ? 'kitPanel.find.global' : 'kitPanel.find') } : {}),
     });
     const tidy = createWorkspaceTidy({
       api,
@@ -1878,7 +1797,14 @@ export function createWorkspacePage({
     return {
       refresh: () => load(),
       /** The words beside the kinds changed (#1690); nothing is read again. */
-      redraw: () => { if (model && !unmounted) render(); },
+      redraw: () => { if ((model || panel) && !unmounted) render(); },
+      /** *This workspace* or *Global* was chosen (#1696): other lists, and another thing to search. */
+      levelChanged() {
+        if (unmounted) return;
+        render();
+        finder.applyLabels();
+        finder.refresh();
+      },
       /** The preview shows another file (#1691): only the mark moves. */
       markShown() {
         const shown = shownFile();

@@ -1,8 +1,9 @@
-// What one level of the workspace's knowledge holds, as a list in the preview
-// (#1691): each item with its sentence, its switch and a way to delete it, and
-// a form for a new one. An item's name opens its file in the editor; ‹ leads
-// back. `rules-view.js` and `skills-view.js` say what is in such a list; how it
-// is drawn, changed and announced is here.
+// A list of the kit in the preview (#1691): what this workspace has of a kind,
+// or what is global (#1696). A workspace's list has its switches on top and
+// what is its own below them; the global one is only looked after. Each item
+// has its sentence and a way to remove it, and a form or a dialog makes a new
+// one. An item's name opens its file in the editor; ‹ leads back. The views
+// say what is in such a list; how it is drawn, changed and announced is here.
 
 import { onLocaleChange, t, tMessage } from '../i18n.js';
 
@@ -22,6 +23,40 @@ function button(className, run, text) {
   node.type = 'button';
   node.addEventListener('click', () => run(node));
   return node;
+}
+
+/** What is global carries the globe, as at the kit's switch (#1696). */
+const GLOBE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9Z"/></svg>';
+
+/** The heading of a list, this workspace's or the global one. */
+export function listTitle(text, source) {
+  const title = el('h2', 'memory-view__title');
+  if (source === 'user') {
+    const sign = el('span', 'memory-view__globe');
+    sign.innerHTML = GLOBE_ICON;
+    title.append(sign);
+  }
+  title.append(text);
+  return title;
+}
+
+/** The row of one switch, for a view that is no list: the memory's own. */
+export function switchRow(item, act) {
+  const row = el('li', 'rule-entry');
+  const input = el('input', 'ds-switch');
+  input.type = 'checkbox';
+  input.setAttribute('role', 'switch');
+  input.checked = item.on;
+  input.dataset.focusKey = `switch:${item.key}`;
+  input.setAttribute('aria-label', item.switchLabel);
+  input.addEventListener('change', () => act(() => item.toggle(input.checked), input));
+  const words = el('div', 'rule-entry__words');
+  const head = el('div', 'rule-entry__head');
+  head.append(el('span', 'rule-entry__name rule-entry__name--plain rule-entry__name--words', item.name));
+  for (const link of item.links ?? []) head.append(button('memory-view__link rule-entry__link is-shown', () => link.run(), link.label));
+  words.append(head, el('p', 'rule-entry__desc', item.description));
+  row.append(input, words);
+  return row;
 }
 
 /**
@@ -49,6 +84,8 @@ function button(className, run, text) {
  * @property {string|null} [confirm]  asked before `remove`, where no undo follows
  * @property {string} [removeLabel]  *Delete* by default
  * @property {string} [confirmLabel]  the answer that removes
+ * @property {Array<{ label: string, run: () => Promise<any> }>} [answers]  to that question, where there is more than one
+ * @property {string} [removeIcon]  markup; the bin by default
  * @property {Array<{ label: string, run: () => Promise<any>, always?: boolean, beside?: boolean, confirm?: string, confirmLabel?: string }>} [links]
  *   `always`: shown without pointing at the item, below its words, or `beside` its name;
  *   one with a `confirm` is asked about first, like a removal
@@ -70,7 +107,7 @@ function button(className, run, text) {
  * @param {object|((source: string) => object)} spec.settings  where *Settings* leads
  * @param {(context: any, reload: () => void) => (() => void)|void} [spec.follow]  hears of changes made elsewhere
  * @param {(context: any) => Promise<{ sections: Array<{ key?: string, title?: string, about?: string, items: ListItem[], empty?: string,
- *   add?: { label: string, run: () => Promise<any> }|null }>, note?: string|null,
+ *   own?: boolean, add?: { label: string, run: () => Promise<any> }|null }>, note?: string|null,
  *   canCreate?: boolean, addLabel?: string, emptyLabel?: string,
  *   actions?: Array<{ label: string, run: () => Promise<any> }>,
  *   moreAdds?: Array<{ label: string, run: () => Promise<any> }>,
@@ -78,6 +115,7 @@ function button(className, run, text) {
  *     link?: { label: string, ariaLabel: string, run: () => Promise<any> }|null }> }|null }>} spec.load
  *   `moreAdds` stand beside *Add …*; `notes` explain below the list
  *   a section's `about` says under its title what holds for all of its items;
+ *   *Add …* of the list stands below its `own` section, or below all of them;
  *   a section with an `empty` sentence is shown without items too; one with an
  *   `add` has its own *Add …* as its last line
  * @param {{ direct?: boolean, placeholder?: string, descriptionLabel?: string, descriptionPlaceholder?: string,
@@ -105,7 +143,7 @@ export function createListView(spec) {
       let notice = null;
       /** The new item being typed, or null. */
       let draft = null;
-      /** What is being asked about, or null: `{ item, from, confirm, confirmLabel, run }`, `from` being the control that asked. */
+      /** What is being asked about, or null: `{ item, from, confirm, answers }`, `from` being the control that asked. */
       let asking = null;
 
       const listEl = el('div', 'memory-view');
@@ -144,11 +182,11 @@ export function createListView(spec) {
       }
 
       /** What a control of an item does: at once, or after a question in the item's row. */
-      function runOrAsk(item, from, { confirm, confirmLabel, run }) {
+      function runOrAsk(item, from, { confirm, confirmLabel, answers, run }) {
         if (!confirm) { act(() => announced(run)); return; }
-        asking = { item: item.key, from, confirm, confirmLabel, run };
+        asking = { item: item.key, from, confirm, answers: answers ?? [{ label: confirmLabel ?? t(key('delete.yes')), run }] };
         render();
-        focusKey(`yes:${item.key}`)?.focus();
+        focusKey(`yes:${item.key}:0`)?.focus();
       }
 
       function leadOf(item) {
@@ -259,12 +297,15 @@ export function createListView(spec) {
         let ask = null;
         const askBelow = Boolean(item.access || item.compact);
         if (asking?.item === item.key) {
-          const { from, confirm, confirmLabel, run } = asking;
+          const { from, confirm, answers } = asking;
           ask = el('div', 'rule-entry__ask');
-          const yes = button('btn-secondary btn-compact', () => { asking = null; act(() => announced(run)); }, confirmLabel ?? t(key('delete.yes')));
-          yes.dataset.focusKey = `yes:${item.key}`;
+          const yes = answers.map(({ label, run }, index) => {
+            const node = button('btn-secondary btn-compact', () => { asking = null; act(() => announced(run)); }, label);
+            node.dataset.focusKey = `yes:${item.key}:${index}`;
+            return node;
+          });
           const back = () => { asking = null; render(); focusKey(from)?.focus(); };
-          ask.append(el('span', '', confirm), yes, button('btn-secondary btn-compact', back, t('settings.knowledge.new.cancel')));
+          ask.append(el('span', '', confirm), ...yes, button('btn-secondary btn-compact', back, t('settings.knowledge.new.cancel')));
           ask.addEventListener('keydown', (event) => {
             if (event.key !== 'Escape') return;
             event.stopPropagation();
@@ -275,9 +316,9 @@ export function createListView(spec) {
         }
         if (item.remove) {
           const from = `delete:${item.key}`;
-          const { confirm, confirmLabel } = item;
-          const remove = button('memory-item__forget', () => runOrAsk(item, from, { confirm, confirmLabel, run: item.remove }));
-          remove.innerHTML = TRASH_ICON;
+          const { confirm, confirmLabel, answers } = item;
+          const remove = button('memory-item__forget', () => runOrAsk(item, from, { confirm, confirmLabel, answers, run: item.remove }));
+          remove.innerHTML = item.removeIcon ?? TRASH_ICON;
           remove.dataset.focusKey = from;
           const label = item.removeLabel ?? t(key('delete'));
           remove.setAttribute('aria-label', item.removeLabel ? `${item.removeLabel}: ${item.name}` : t(key('delete.label'), { name: item.name }));
@@ -395,7 +436,7 @@ export function createListView(spec) {
           el('span', '', t(key(`about.${knowledge.source}`))), ' ',
           button('memory-view__link', () => context.openSettings?.({ ...(typeof spec.settings === 'function' ? spec.settings(knowledge.source) : spec.settings) }), t('fileView.memory.settings')),
         );
-        const parts = [el('h2', 'memory-view__title', t(key(`title.${knowledge.source}`))), about];
+        const parts = [listTitle(t(key(`title.${knowledge.source}`)), knowledge.source), about];
         if (data?.note) parts.push(el('p', 'memory-view__blocked', data.note));
         if (failed) parts.push(el('p', 'memory-view__blocked', t('workspacePage.kind.failed')));
         const sections = (data?.sections ?? []).filter((section) => section.items.length > 0 || section.empty);
@@ -412,11 +453,13 @@ export function createListView(spec) {
             add.classList.add('rule-section__add');
             parts.push(add);
           }
+          if (section.own && data.canCreate !== false) parts.push(renderAdds());
         }
-        // The first section is the level's own; the line says when it has nothing.
-        if (data && !data.sections[0]?.items.length) parts.splice(2, 0, el('p', 'memory-view__empty', data.emptyLabel ?? t(key('empty'))));
+        const placed = sections.some((section) => section.own);
+        // The line says when the list has nothing; a section of its own says so itself.
+        if (data && !placed && !data.sections[0]?.items.length) parts.splice(2, 0, el('p', 'memory-view__empty', data.emptyLabel ?? t(key('empty'))));
         drawNotice();
-        if (data?.canCreate !== false) parts.push(renderAdds());
+        if (data?.canCreate !== false && !placed) parts.push(renderAdds());
         // What holds for the whole list, not for one item of it.
         for (const [index, action] of (data?.actions ?? []).entries()) {
           const node = button('memory-view__link rule-action', () => act(action.run), action.label);

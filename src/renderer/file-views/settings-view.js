@@ -5,9 +5,10 @@
 // through the calls of its menus, so main asks and checks as it does there.
 
 import contracts from '../generated/contracts.js';
-import { t } from '../i18n.js';
+import { t, tPlural } from '../i18n.js';
 import { createListView } from './list-view.js';
 import { cancellable, followPermissions, segmentedChoice } from './reach-items.js';
+import { alsoHere } from './room-switches.js';
 import { settingRows } from '../utils/workspace-page-view.js';
 import { applyMenuItem } from '../utils/workspace-changes.js';
 import { revealed, riskClassLabel } from '../utils/tool-approval-view.js';
@@ -238,7 +239,7 @@ function ruleSection(context, permissions, global) {
   const own = global ? '-user' : '';
   return {
     key: 'rules',
-    title: t('workspacePage.group.permissionRules'),
+    title: t(global ? 'workspacePage.group.permissionRules' : 'fileView.settings.rules.own'),
     about: t(`fileView.settings.rules.about${own}`),
     items: rules.map((rule) => ruleItem(context, rule, global)),
     empty: t(`fileView.settings.rules.empty${own}`),
@@ -283,7 +284,16 @@ export const settingsView = createListView({
     const global = knowledge.source === 'user';
     const [permissions, overview] = await Promise.all([api.getToolPermissionState(), api.getSandboxOverview()]);
     if (!permissions || !overview) return null;
-    const items = global ? [newSandboxItem(context, overview)] : await valueItems(context, { permissions, overview });
-    return { sections: [{ items }, ruleSection(context, permissions, global)], canCreate: false };
+    if (global) return { sections: [{ items: [newSandboxItem(context, overview)] }, ruleSection(context, permissions, true)], canCreate: false };
+    const items = await valueItems(context, { permissions, overview });
+    const everywhere = list(permissions.globalRules).length;
+    const also = alsoHere(context, KNOWLEDGE_REF_KINDS.SETTINGS, everywhere ? [tPlural('fileView.global.settings.count', everywhere)] : []);
+    return {
+      sections: [
+        { key: 'switches', title: t('fileView.global.switches'), items: also ? [...items, also] : items },
+        ruleSection(context, permissions, false),
+      ],
+      canCreate: false,
+    };
   },
 });

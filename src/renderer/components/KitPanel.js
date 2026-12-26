@@ -6,17 +6,34 @@
 //  - **Open** the kit has the height; of the tree one line is left, and a
 //    click on it brings the files back.
 //
-// What stands inside is the workspace page (`WorkspacePage.js`) in its plain
-// form, mounted while the panel is open: the same rows, menus and questions
-// as in the dialog. The symbols and the words beside the kinds are the ones of
-// the workspace list (`roomKit`). Every start begins with the panel closed.
+// On top stands the switch *This workspace | Global* (#1696): under *Global*
+// is what holds in every workspace, to be looked at, changed, added and
+// removed. It needs no open folder; without one it is all there is. A change
+// of the workspace leads back to *This workspace*, and the switch follows what
+// the preview shows.
+//
+// Below it is the workspace page (`WorkspacePage.js`) in its plain form,
+// mounted while the panel is open: the kinds, each opening its list in the
+// preview. The words beside them are the ones of the workspace list
+// (`roomKit`). Every start begins with the panel closed.
 
+import contracts from '../generated/contracts.js';
 import { onLocaleChange, t, tPlural } from '../i18n.js';
 import { roomKit } from '../utils/workspace-list-view.js';
 import { initHoverTip } from '../utils/hover-tip.js';
 import { stripFit } from '../utils/kit-panel-view.js';
 import { symbolAs } from './WorkspaceKinds.js';
 import { kitLook } from './WorkspacePage.js';
+
+const { listAtLevel, listOfKind, listOfRef } = contracts;
+
+/** Whose lists the kit opens. */
+const LEVELS = Object.freeze({ WORKSPACE: 'workspace', GLOBAL: 'user' });
+
+const line = (paths, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+const HOUSE = '<path d="M4 11.5 12 4.5l8 7V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/>';
+const GLOBE = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9Z"/>';
+const ALERT = '<path d="M12 3 21.8 20.3H2.2z"/><path d="M12 9.6v5M12 17.5v.01"/>';
 
 /** The symbols of the strip, in px. */
 const STRIP_SYMBOL_PX = 24;
@@ -33,11 +50,14 @@ function el(tag, className, text) {
  * @param {object} deps.api
  * @param {{ mount: Function }} deps.page  `createWorkspacePage(...)`, the dialog's own
  * @param {() => string|null} deps.getRoot  the open folder
+ * @param {() => object|null} [deps.getShown]  the knowledge reference the preview shows, or null
+ * @param {(ref: object) => void} [deps.openList]  shows a list in the preview
  */
-export function initKitPanel({ api, page, getRoot }) {
+export function initKitPanel({ api, page, getRoot, getShown = () => null, openList = () => {} }) {
   const byId = (id) => document.getElementById(id);
   const sidebar = byId('sidebar');
   const panel = byId('kit-panel');
+  const title = byId('kit-title');
   const same = byId('kit-same');
   const strip = byId('kit-strip');
   const toggleButton = byId('btn-kit-toggle');
@@ -58,8 +78,16 @@ export function initKitPanel({ api, page, getRoot }) {
   let visit = null;
   const tip = initHoverTip(strip);
 
+  /** *This workspace*, or *Global*; without a folder there is only the latter. */
+  let chosenLevel = LEVELS.WORKSPACE;
+  /** What is global and needs a look, in words; said at *Global*. */
+  let globalAlert = '';
+  /** The folder the level was chosen in: in another one it starts anew. */
+  let levelRoot = null;
+  const levelSwitch = el('div', 'kit-level');
+
   const isOpen = () => opened;
-  const available = () => Boolean(getRoot());
+  const level = () => (getRoot() ? chosenLevel : LEVELS.GLOBAL);
 
   // ── What only this workspace has ────────────────────────────────────────
 
@@ -127,16 +155,97 @@ export function initKitPanel({ api, page, getRoot }) {
     if (held && !strip.hidden) (strip.querySelector(`[data-kind="${CSS.escape(held)}"]`) || toggleButton).focus({ preventScroll: true });
   }
 
+  // ── This workspace, or every one (#1696) ────────────────────────────────
+
+  function levelOption(value, name, icon, { disabled = false, alert = '' } = {}) {
+    const option = el('label', 'ds-segmented__option');
+    const input = el('input', 'ds-segmented__input');
+    input.type = 'radio';
+    input.name = 'kit-level';
+    input.value = value;
+    input.checked = level() === value;
+    input.disabled = disabled;
+    input.addEventListener('change', () => chooseLevel(value));
+    const words = el('span', 'kit-level__name');
+    words.innerHTML = line(icon);
+    words.append(name);
+    if (alert) {
+      const sign = el('span', 'kit-kind__alert');
+      sign.innerHTML = line(ALERT, 13);
+      sign.title = alert;
+      sign.append(el('span', 'sr-only', alert));
+      words.append(sign);
+    }
+    option.append(input, words);
+    return option;
+  }
+
+  function drawLevel() {
+    const held = levelSwitch.contains(document.activeElement);
+    const group = el('div', 'ds-segmented');
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', t('kitPanel.level'));
+    group.append(
+      levelOption(LEVELS.WORKSPACE, t('kitPanel.level.workspace'), HOUSE, { disabled: !getRoot() }),
+      levelOption(LEVELS.GLOBAL, t('kitPanel.level.global'), GLOBE, { alert: level() === LEVELS.WORKSPACE ? globalAlert : '' }),
+    );
+    levelSwitch.replaceChildren(group);
+    if (held) group.querySelector('input:checked')?.focus({ preventScroll: true });
+    const global = level() === LEVELS.GLOBAL;
+    title.replaceChildren();
+    if (global) {
+      const sign = el('span', 'kit-title__globe');
+      sign.innerHTML = line(GLOBE, 16);
+      title.append(sign);
+    }
+    title.append(t(global ? 'kitPanel.global' : 'workspacePage.title'));
+  }
+
+  function setLevel(value) {
+    if (value === chosenLevel) return;
+    chosenLevel = value;
+    drawLevel();
+    instance?.levelChanged();
+  }
+
+  /** The user's own choice: a list on show gives way to the same one at the other level. */
+  function chooseLevel(value) {
+    setLevel(value);
+    const shown = getShown();
+    if (!shown || !listAtLevel(shown, LEVELS.WORKSPACE)) return;
+    // A kind with nothing to look after globally leads to the first that has.
+    openList(listAtLevel(shown, value) ?? listOfKind('memory', value));
+  }
+
+  /** The preview shows a list of the other level: the switch follows. */
+  function followShown() {
+    const shown = getShown();
+    const list = shown && listAtLevel(shown, LEVELS.WORKSPACE) ? listOfRef(shown) : null;
+    if (isOpen() && getRoot() && list) setLevel(list.source === LEVELS.GLOBAL ? LEVELS.GLOBAL : LEVELS.WORKSPACE);
+  }
+
+  /** Another folder starts with itself. */
+  function levelOfFolder() {
+    if (getRoot() === levelRoot) return;
+    levelRoot = getRoot();
+    chosenLevel = LEVELS.WORKSPACE;
+    globalAlert = '';
+    drawLevel();
+    instance?.levelChanged();
+  }
+
   // ── Closed and open ─────────────────────────────────────────────────────
 
   function render() {
-    const there = available();
-    for (const node of [panel, filesHead]) node.hidden = !there;
-    sidebar.dataset.kit = there ? (isOpen() ? 'open' : 'closed') : '';
+    const root = getRoot();
+    panel.hidden = false;
+    filesHead.hidden = !root;
+    sidebar.dataset.kit = isOpen() ? 'open' : 'closed';
+    drawLevel();
     toggleButton.setAttribute('aria-expanded', String(isOpen()));
     // The whole line is the button, so no system tooltip over all of it.
     toggleButton.setAttribute('aria-label', t(isOpen() ? 'kitPanel.close' : 'kitPanel.open'));
-    showTreeButton.hidden = !isOpen();
+    showTreeButton.hidden = !isOpen() || !root;
     body.hidden = !isOpen() && !instance;
     body.inert = !isOpen();
     drawStrip();
@@ -164,21 +273,28 @@ export function initKitPanel({ api, page, getRoot }) {
   }
 
   /** The page has read, after a change of its own or of somebody else: the words beside the kinds follow. */
-  function onRead() {
+  function onRead(read = null) {
+    if (read && read.globalAlert !== globalAlert) {
+      globalAlert = read.globalAlert;
+      drawLevel();
+    }
     readKit().catch((err) => console.warn('[kit panel] could not follow:', err?.message ?? err));
   }
 
   /** Opens it; `kind` opens there with it. */
   function open({ kind = null } = {}) {
     if (!isOpen()) {
-      if (!available()) return false;
       opened = true;
       // Reopened while closing: the page is still there.
       clearTimeout(closingTimer);
       closingTimer = null;
       body.hidden = false;
-      if (!instance) instance = page.mount(body, { labelHost: body, panel: { kit: () => kit, onRead } });
+      if (!instance) {
+        body.append(levelSwitch);
+        instance = page.mount(body, { labelHost: body, panel: { kit: () => kit, level, onRead } });
+      }
       render();
+      followShown();
     }
     if (kind) instance?.reveal({ kind });
     return true;
@@ -189,11 +305,13 @@ export function initKitPanel({ api, page, getRoot }) {
     const held = body.contains(document.activeElement);
     opened = false;
     visit = null;
-    const wait = available() ? closingMs() : 0;
+    const wait = closingMs();
     if (wait) closingTimer = setTimeout(takeDown, wait);
     else takeDown();
+    // The line of the closed kit is about this workspace.
+    chosenLevel = LEVELS.WORKSPACE;
     render();
-    if (held && available()) toggleButton.focus({ preventScroll: true });
+    if (held) toggleButton.focus({ preventScroll: true });
   }
 
   /** The files come back. */
@@ -206,7 +324,7 @@ export function initKitPanel({ api, page, getRoot }) {
    * back to where the keyboard was. False without a folder.
    */
   function find() {
-    if (!available()) return false;
+    if (!getRoot()) return false;
     const from = document.activeElement;
     if (!panel.contains(from) || !isOpen()) visit = { from, opened: !isOpen() };
     open();
@@ -237,7 +355,7 @@ export function initKitPanel({ api, page, getRoot }) {
     new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (available()) drawStrip();
+        drawStrip();
       });
     }).observe(sidebar);
   }
@@ -254,20 +372,22 @@ export function initKitPanel({ api, page, getRoot }) {
     instance?.applyLabels();
   });
 
+  levelRoot = getRoot();
   render();
 
   return {
     isOpen, open, close, find, showTree,
-    /** The preview shows another file (#1691): the mark on its row follows. */
-    markShown: () => instance?.markShown(),
+    /** The preview shows another file (#1691): the mark on its kind follows, and the level (#1696). */
+    markShown() {
+      followShown();
+      instance?.markShown();
+    },
     /** The folder, or something it is furnished with, changed. */
     async refresh() {
-      if (!available()) {
-        close();
-        takeDown();
+      if (getRoot() !== levelRoot) {
+        levelOfFolder();
         render();
       }
-      if (panel.hidden && available()) render();
       if (instance) await instance.refresh();
       else await readKit();
     },

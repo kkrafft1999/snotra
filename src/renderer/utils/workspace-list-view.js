@@ -3,7 +3,7 @@
 // search. The rooms come from main (`workspaces:list`).
 
 import { getLocale, t, tMessage } from '../i18n.js';
-import { kindName, toolName } from './workspace-kind-words.js';
+import { kitName, toolName } from './workspace-kind-words.js';
 import contracts from '../generated/contracts.js';
 
 const { TOOL_PERMISSION_MODE_LABEL_KEYS, WEB_SEARCH_PROVIDER_NAMES, WORKSPACE_KINDS, WORKSPACE_ROOM_STATES, isNamedTool, namedToolsOf, workspaceKindOf } = contracts;
@@ -138,15 +138,19 @@ const KIND_LABELS = {
   sandbox: 'workspaceList.own.sandbox',
 };
 
+/** The part of a kind a room does without (#1696): what is global in it, or remembering unasked. */
+const partName = ({ kind, part }) => t(part === 'self' ? 'workspaceList.own.selfMemory' : `workspaceList.own.global.${kind}`);
+
 /**
  * One thing a room has of its own, in words: its name and what it is.
  *
- * @param {{ kind: string, name?: string, count?: number, value?: string, off?: true, readOnly?: true }} item
+ * @param {{ kind: string, part?: string, name?: string, count?: number, value?: string, off?: true, readOnly?: true }} item
  * @param {(key: string, count: number) => string} plural  `tPlural`
  * @returns {{ kind: string, name: string, what: string, off: boolean }}
  */
 export function ownItemWords(item, plural) {
   const off = item.off === true;
+  if (item.part) return { kind: item.kind, name: partName(item), what: t('workspaceList.own.offHere'), off };
   const kindLabel = t(KIND_LABELS[item.kind] || 'workspaceList.own.tool');
   let name = item.name || '';
   let what = kindLabel;
@@ -167,13 +171,6 @@ export function ownItemWords(item, plural) {
   return { kind: item.kind, name, what: off ? t('workspaceList.own.kindOff', { kind: what }) : what, off };
 }
 
-/** The kinds the list calls by the word for what they hold, not by the page's heading. */
-const KIT_NAMES = {
-  memory: 'workspaceList.own.memory',
-  rules: 'workspaceList.own.rules',
-  skill: 'workspaceList.kit.skills',
-  agents: 'workspaceList.own.agents',
-};
 /** The kinds whose things are counted as *3 of its own*. */
 const OWN_COUNTED = new Set(['rules', 'skill', 'mcp']);
 /** The kinds whose tools go by a name for people; a skill or a program may be called like one of them. */
@@ -184,7 +181,7 @@ const ALLOWED = ['folder', 'program', 'host', 'env'];
 /** What a kind has or lacks in one workspace alone, in a few words each. */
 function kitWords(id, items, plural) {
   const isTool = (item) => item.kind === 'files' || (NAMED_TOOL_KINDS.has(item.kind) && isNamedTool(item.name));
-  const off = items.filter((item) => item.off === true);
+  const off = items.filter((item) => item.off === true && !item.part);
   const offTools = off.filter(isTool);
   const tools = namedToolsOf(id);
   const allOff = off.some((item) => !item.name && item.kind === id)
@@ -195,7 +192,6 @@ function kitWords(id, items, plural) {
   const on = items.filter((item) => !item.off);
   const count = (key, number) => { if (number > 0) words.push(plural(`workspaceList.kit.${key}`, number)); };
   if (id === 'memory') count('facts', on.reduce((sum, item) => sum + (item.count || 0), 0));
-  if (id === 'agents' && on.length > 0) words.push(t('workspaceList.kit.agents'));
   if (OWN_COUNTED.has(id)) {
     // A skill that lies in the folder and is off here is not one it has.
     const left = new Set(off.map((item) => item.name));
@@ -218,6 +214,7 @@ function kitWords(id, items, plural) {
     if (item.kind === 'mode' || item.kind === 'model') {
       words.push(t('workspaceList.kit.setting', { what: t(KIND_LABELS[item.kind]), value: ownItemWords(item, plural).name }));
     } else if (item.kind === 'sandbox') words.push(t('workspaceList.kit.sandboxOff'));
+    else if (item.part) words.push(t('workspaceList.kit.toolOff', { name: partName(item) }));
   }
   return { words, allOff };
 }
@@ -239,7 +236,7 @@ export function roomKit(items, plural, offEverywhere = []) {
     const base = offEverywhere.includes(id) ? 'workspaceKind.rest.off' : 'workspaceKind.rest.same';
     return {
       id, column, symbol: symbols[0], own,
-      name: KIT_NAMES[id] ? t(KIT_NAMES[id]) : kindName(id),
+      name: kitName(id),
       text: own ? capitalised(words.join(', ')) : t(base),
       off: own ? allOff : offEverywhere.includes(id),
       sandboxOff: mine.some((item) => item.kind === 'sandbox'),

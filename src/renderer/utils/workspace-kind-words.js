@@ -1,5 +1,5 @@
 // The words of the kinds a workspace is sorted by (#1681): the workspace page
-// and *All workspaces at a glance* name them from here. The four kinds that
+// and *All workspaces at a glance* name them from here. The three kinds that
 // *Settings › Knowledge* shows as well take their names from its headings, so
 // the two cannot drift apart.
 
@@ -9,7 +9,7 @@ import { t } from '../i18n.js';
 const { TOOL_PERMISSION_MODES, isNamedTool } = contracts;
 
 /** The kinds with a heading in *Settings › Knowledge*, by its message key. */
-const KNOWLEDGE_KEYS = Object.freeze({ memory: 'facts', rules: 'rules', skill: 'skills', agents: 'agents' });
+const KNOWLEDGE_KEYS = Object.freeze({ memory: 'facts', rules: 'rules', skill: 'skills' });
 
 /** What asks before it runs in *Smart*, and what can leave the computer, as in the graphic. */
 const ASKING_KINDS = new Set(['shell', 'web', 'mcp', 'image']);
@@ -20,6 +20,14 @@ const READING_KINDS = new Set(['files', 'chats']);
 /** "Procedures", "Commands". */
 export function kindName(id) {
   return KNOWLEDGE_KEYS[id] ? t(`settings.knowledge.${KNOWLEDGE_KEYS[id]}.title`) : t(`workspaceKind.${id}.name`);
+}
+
+/** The kinds that the workspace list and the kit call by the word for what they hold, not by the page's heading. */
+const KIT_NAMES = Object.freeze({ memory: 'workspaceList.own.memory', rules: 'workspaceList.own.rules', skill: 'workspaceList.kit.skills' });
+
+/** "Memory", "Skills", "Commands": a kind in the sidebar and in the workspace list. */
+export function kitName(id) {
+  return KIT_NAMES[id] ? t(KIT_NAMES[id]) : kindName(id);
 }
 
 /** What stands small next to the name: "Skills · step by step", "Programs and Python". */

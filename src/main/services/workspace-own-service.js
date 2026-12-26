@@ -34,8 +34,9 @@ const MAX_PER_KIND = 100;
  * One thing a workspace has of its own. `kind` is one of the contract's
  * FURNISHING_KINDS; `off` says that it is on elsewhere and left out here, and
  * `readOnly` that an MCP server only reads here (#1685). `idle` is a skill that
- * lies in the folder and is not switched on.
- * @typedef {{ kind: string, name?: string, count?: number, value?: string, off?: true, readOnly?: true, idle?: true }} OwnItem
+ * lies in the folder and is not switched on. `part` narrows what is off to one
+ * part of its kind (#1696): what is global in it, or remembering unasked.
+ * @typedef {{ kind: string, part?: 'global'|'self', name?: string, count?: number, value?: string, off?: true, readOnly?: true, idle?: true }} OwnItem
  */
 
 /** The kinds that are switched on and off as a whole, with their setting. */
@@ -43,6 +44,14 @@ const KNOWLEDGE_SWITCHES = Object.freeze([
   [WORKSPACE_KNOWLEDGE_KEYS.MEMORY, 'memory'],
   [WORKSPACE_KNOWLEDGE_KEYS.RULES, 'rules'],
   [WORKSPACE_KNOWLEDGE_KEYS.PROJECT_INSTRUCTIONS, 'agents'],
+]);
+
+/** The switches of the kit over one part of a kind (#1696). */
+const PART_SWITCHES = Object.freeze([
+  [WORKSPACE_KNOWLEDGE_KEYS.GLOBAL_MEMORY, 'memory', 'global'],
+  [WORKSPACE_KNOWLEDGE_KEYS.SELF_MEMORY, 'memory', 'self'],
+  [WORKSPACE_KNOWLEDGE_KEYS.GLOBAL_RULES, 'rules', 'global'],
+  [WORKSPACE_KNOWLEDGE_KEYS.GLOBAL_SKILLS, 'skill', 'global'],
 ]);
 
 /** @param {unknown} value @returns {any[]} */
@@ -128,6 +137,9 @@ function createWorkspaceOwnService({
     for (const [key, kind] of KNOWLEDGE_SWITCHES) {
       // Switched on here what is on anyway says nothing.
       if (settings[key] === false && prefs?.[key] !== false) out.push({ kind, off: true });
+    }
+    for (const [key, kind, part] of PART_SWITCHES) {
+      if (settings[key] === false && prefs?.[key] !== false) out.push({ kind, part: /** @type {'global'|'self'} */ (part), off: true });
     }
     if (settings.pythonInterpreterPath) out.push({ kind: 'python', value: settings.pythonInterpreterPath });
     if (settings.webSearchProvider) out.push({ kind: 'web', value: settings.webSearchProvider });

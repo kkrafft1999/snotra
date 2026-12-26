@@ -1,12 +1,13 @@
 // The folders and files outside the workspace that Snotra may use, in the
-// preview (#1691): one list for this workspace, one for every one. Each entry
+// preview (#1691): one list for this workspace, one for every one, which the
+// workspace's names in one line on top (#1696). Each entry
 // has a switch for how far it goes, *Read only* or *Read & write*. The
 // workspace's own folder is the first of its list and stays as it is. Main
 // picks with the system's dialog and confirms whatever widens. The tools behind
 // it are named in words below the list.
 
 import contracts from '../generated/contracts.js';
-import { t } from '../i18n.js';
+import { t, tPlural } from '../i18n.js';
 import { createListView } from './list-view.js';
 import { tildePath } from '../utils/program-allowance-view.js';
 import { FILE_TOOL_GROUPS, GRANT_KINDS, fileGroupName, fileGroupOf, toolsOf } from '../utils/workspace-page-view.js';
@@ -14,6 +15,7 @@ import {
   FILE_ICON, FOLDER_ICON, LOCK_ICON, cancellable, everywhereRemoval, everywhereSign, followPermissions, readReach,
   thisRoomSigns, toolSwitchItem,
 } from './reach-items.js';
+import { alsoHere } from './room-switches.js';
 
 const { KNOWLEDGE_REF_KINDS } = contracts;
 
@@ -132,8 +134,12 @@ export const foldersView = createListView({
     const every = known(overview.global?.readFolders);
     const inRoom = context.knowledge.source === 'workspace';
     const item = (folder) => folderItem(context, folder, homeDir, inRoom ? [...mine, ...every] : every);
+    const also = inRoom ? alsoHere(context, KNOWLEDGE_REF_KINDS.FOLDERS, every.length ? [tPlural('fileView.global.folders.count', every.length)] : []) : null;
     return {
-      sections: [{ items: inRoom ? [ownFolder(context, homeDir), ...mine.map(item)] : every.map(item) }],
+      sections: inRoom ? [
+        { key: 'also', items: also ? [also] : [] },
+        { key: 'own', own: true, title: t('fileView.folders.own'), items: [ownFolder(context, homeDir), ...mine.map(item)] },
+      ] : [{ key: 'own', items: every.map(item) }],
       moreAdds: [{ label: t('fileView.folders.addFile'), run: () => add(context, true) }],
       notes: toolNotes(context, config),
     };

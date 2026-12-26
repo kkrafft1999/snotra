@@ -54,7 +54,7 @@ function wordsOf(rows) {
     const mine = rows.filter((row) => (row.symbol || null) === symbol && !row.phrase);
     if (mine.length === 0) continue;
     if (symbol === 'memory') words.push(tPlural('workspaceList.own.facts', mine.reduce((sum, row) => sum + (row.count || 0), 0)));
-    else if (symbol === 'agents') words.push(t('workspaceKind.agents.fromFolder'));
+    else if (symbol === 'agents') words.push('AGENTS.md');
     else if (symbol === null) words.push(tPlural('workspaceKind.count.permission', mine.length));
     else if (mine.every((row) => row.tool) || (NAMED_SYMBOLS.has(symbol) && mine.length <= MAX_NAMED)) words.push(...mine.map((row) => row.name));
     else {
@@ -89,9 +89,6 @@ function restOf(kind, rows, { differs }) {
     return any ? t('workspaceKind.rest.off') : t('workspaceKind.rest.none');
   }
   if (differs) return '';
-  if (kind.id === 'agents' && base.length === 0) {
-    return rows.some((row) => row.state.kind === 'off') ? t('workspaceKind.rest.off') : t('workspacePage.agents.none');
-  }
   return rows.length === 0 || rows.some((row) => isOn(row) && !row.choiceOnly && partOf(row) !== 'attention') ? t('workspaceKind.rest.same') : t('workspaceKind.rest.off');
 }
 

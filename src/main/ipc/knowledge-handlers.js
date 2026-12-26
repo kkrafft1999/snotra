@@ -14,7 +14,7 @@
 
 const { createSettingsError } = require('../../shared/contracts/settings');
 const { createMessage } = require('../../shared/contracts/message');
-const { withWorkspaceKnowledge, workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
+const { WORKSPACE_KNOWLEDGE_KEYS, withWorkspaceKnowledge, workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
 const {
   RULE_LEVELS,
   RULE_SOURCES,
@@ -107,6 +107,9 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     const agentsFiles = prefs.projectInstructionsEnabled === false ? [] : await projectInstructions.load({ workspaceRoot });
     const agentsOff = new Set(Array.isArray(prefs.disabledInstructions) ? prefs.disabledInstructions : []);
     const agentsOn = (/** @type {string} */ source) => !agentsOff.has(projectInstructionSwitchKey(source, workspaceRoot));
+    // The global one also stays out where the workspace does without the global rules (#1696).
+    const agentsSent = (/** @type {string} */ source) => agentsOn(source)
+      && (source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS || prefs.userInstructionsEnabled !== false);
     const agentsFound = (await projectInstructions.list?.({ workspaceRoot })) ?? [];
     const memoryFiles = await memory.load({ workspaceRoot });
     const memoryChars = memoryFiles.reduce((/** @type {number} */ sum, /** @type {any} */ file) => sum + file.text.length, 0);
@@ -118,7 +121,7 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
       files: usable,
       budgetChars: Math.floor(resolveHistoryCharLimit(prefs, false) / 4),
       memoryChars,
-      agentsMdChars: agentsFiles.filter((/** @type {any} */ file) => agentsOn(file.source)).reduce((/** @type {number} */ sum, /** @type {any} */ file) => sum + file.text.length, 0),
+      agentsMdChars: agentsFiles.filter((/** @type {any} */ file) => agentsSent(file.source)).reduce((/** @type {number} */ sum, /** @type {any} */ file) => sum + file.text.length, 0),
     });
 
     const levels = [RULE_LEVELS.WORKSPACE, RULE_LEVELS.USER].map((level) => {
@@ -127,7 +130,7 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
         level,
         enabled: levelOnInBaseKit(level),
         enabledHere: levelOn(level),
-        ...(level === RULE_LEVELS.WORKSPACE ? { workspace: ownValue('rulesWorkspaceEnabled') } : {}),
+        workspace: ownValue(level === RULE_LEVELS.WORKSPACE ? WORKSPACE_KNOWLEDGE_KEYS.RULES : WORKSPACE_KNOWLEDGE_KEYS.GLOBAL_RULES),
         available: level === RULE_LEVELS.USER || Boolean(workspaceRoot),
         dir: RULE_SOURCE_PATHS[sources[0]],
         files: listing.files.filter((/** @type {any} */ file) => file.level === level).map((/** @type {any} */ file) => {
@@ -196,7 +199,7 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
           on: agentsOn(file.source),
           chars: file.text.length,
           truncated: file.truncated === true,
-          givenWay: agentsOn(file.source) && budgeted.agentsMdRoom !== null,
+          givenWay: agentsSent(file.source) && budgeted.agentsMdRoom !== null,
           covert: file.source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS ? kindsOf(findCovertSignals(file.text)) : [],
         })),
         // Every file that is there, also while none is sent: the preview's lists (#1691).
@@ -260,9 +263,15 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
     }
     if (kind === KNOWLEDGE_REF_KINDS.RULES) {
       if (!isRuleLevel(source)) return null;
-      const own = source === RULE_LEVELS.WORKSPACE ? RULE_SOURCES.WORKSPACE : RULE_SOURCES.USER_SNOTRA;
+      const folder = source === RULE_LEVELS.WORKSPACE;
+      const own = folder ? RULE_SOURCES.WORKSPACE : RULE_SOURCES.USER_SNOTRA;
       const dir = rules.dirOf?.({ workspaceRoot, source: own });
-      return dir ? { file: dir, root: null, shown: RULE_SOURCE_PATHS[own] } : null;
+      if (!dir) return null;
+      // `AGENTS.md` stands among the rules (#1696): the headline names it where there is one.
+      const agents = ((await projectInstructions.list?.({ workspaceRoot })) ?? [])
+        .filter((/** @type {any} */ file) => (file.source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS) === folder)
+        .map((/** @type {any} */ file) => (folder ? path.join(String(workspaceRoot), PROJECT_INSTRUCTIONS_FILE) : file.file));
+      return { file: dir, root: null, shown: RULE_SOURCE_PATHS[own], location: [...agents, dir].map(locationOf).join(', ') };
     }
     if (kind === KNOWLEDGE_REF_KINDS.SKILLS) {
       if (!isRuleLevel(source) || !skills) return null;
@@ -276,30 +285,13 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
         location: (used.length ? used : [own.user[0]]).map(locationOf).join(', '),
       };
     }
-    if (kind === KNOWLEDGE_REF_KINDS.INSTRUCTIONS) {
-      if (!isRuleLevel(source)) return null;
-      // A list is named by a folder, never by one of its files: the preview
-      // tells what it shows apart by the path.
-      if (source === RULE_LEVELS.WORKSPACE) {
-        return workspaceRoot ? {
-          file: path.join(workspaceRoot, '.agents'), root: null, shown: PROJECT_INSTRUCTIONS_FILE,
-          location: locationOf(path.join(workspaceRoot, PROJECT_INSTRUCTIONS_FILE)),
-        } : null;
-      }
-      // The headline names the global files that are really there.
-      const own = userInstructionsFile();
-      const there = ((await projectInstructions.list?.({ workspaceRoot })) ?? [])
-        .filter((/** @type {any} */ file) => file.source !== PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS);
-      return {
-        file: path.dirname(own), root: null, shown: PROJECT_INSTRUCTION_SOURCE_PATHS[PROJECT_INSTRUCTION_SOURCES.USER_SNOTRA],
-        location: there.map((/** @type {any} */ file) => locationOf(file.file)).join(', ') || locationOf(own),
-      };
-    }
     // Every list that is left is one of *Tools & data*, or the settings.
     if (isKnowledgeList(kind)) {
-      // Nothing on disk: the path only tells one list from another.
-      if (!workspaceRoot || !KNOWLEDGE_LISTS[String(kind)].includes(String(source))) return null;
-      return { file: path.join(workspaceRoot, '.agents', `.list-${kind}-${source}`), root: null, shown: '', location: '' };
+      if (!KNOWLEDGE_LISTS[String(kind)].includes(String(source))) return null;
+      // Nothing on disk: the path only tells one list from another. What holds
+      // in every workspace is there without an open one, too (#1696).
+      const base = source === RULE_LEVELS.USER ? path.join(homeDir, '.snotra') : workspaceRoot && path.join(workspaceRoot, '.agents');
+      return base ? { file: path.join(base, `.list-${kind}-${source}`), root: null, shown: '', location: '' } : null;
     }
     if (kind === KNOWLEDGE_REF_KINDS.AGENTS) {
       // An empty file is one too: it was just made, or emptied, and is to be written.

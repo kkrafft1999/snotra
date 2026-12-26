@@ -200,7 +200,7 @@ export const mcpView = createListView({
     // By name: a server that is saved goes to the end of what is stored, and its row must not jump with its switch.
     const servers = mcpRows(catalog, config).sort((a, b) => a.name.localeCompare(b.name));
     return {
-      sections: [{ items: servers.map((server) => (everywhere ? everywhereItem(context, server, disabledTools) : hereItem(context, server))) }],
+      sections: [{ key: 'switches', title: !everywhere && servers.length ? t('fileView.global.switches') : '', items: servers.map((server) => (everywhere ? everywhereItem(context, server, disabledTools) : hereItem(context, server))) }],
       note: catalog.loadFailed === true ? t('settings.mcp.loadFailed') : null,
       emptyLabel: t('workspacePage.mcp.empty'),
     };

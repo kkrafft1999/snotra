@@ -70,12 +70,12 @@ let built = 0;
  * @param {(entry: object) => string} deps.collect.take  puts an entry on the list; the words for it
  * @param {(entry: object) => string} deps.collect.leaveOut  puts it on the list as left out
  * @param {(entry: object) => 'take'|'without'|null} deps.collect.stateOf  how it stands on the list
- * @param {string} [deps.placeholderKey]
+ * @param {() => string} [deps.placeholder]  what the empty field says
  * @param {number} [deps.limit]  hits that are shown
  */
 export function createWorkspaceFinder({
   getModel, change, onAdd, onLink, onShow, onSeeAll, icon, badge, start = () => null, onQuery = () => {},
-  collect = null, placeholderKey = 'workspaceSearch.placeholder', limit = MAX_HITS,
+  collect = null, placeholder = () => t('workspaceSearch.placeholder'), limit = MAX_HITS,
 }) {
   const id = `ws-find-${++built}`;
   /** Where nothing was typed: what was changed since the field was opened, the latest first. */
@@ -526,7 +526,7 @@ export function createWorkspaceFinder({
   function applyLabels() {
     node.setAttribute('aria-label', t('workspaceSearch.title'));
     input.setAttribute('aria-label', t('workspaceSearch.title'));
-    input.placeholder = t(placeholderKey);
+    input.placeholder = placeholder();
     hint.textContent = t(collect ? 'workspaceSearch.hint.take' : 'workspaceSearch.hint');
     key.textContent = fetchShortcut();
     clear.setAttribute('aria-label', t('workspaceSearch.clear'));

@@ -1,16 +1,21 @@
-// The skills of one level in the preview (#1691): the folder's or the global
-// ones, in the list of `list-view.js`.
+// The skills of one level in the preview (#1691, #1696): the workspace's or
+// the global ones, in the list of `list-view.js`.
 //
-// The switch is the one of Settings › Skills: a global skill switched off is
-// off in every workspace. What this workspace does differently (#1581) stands
-// under the skill, with the way to change it; the folder's list shows those
-// global skills as well, so that it says all that is different here.
+// What is in the list is used. One that only lies there — it came with the
+// folder, or was never switched on — stands below with *Add*: a skill is
+// somebody else's text until the user takes it. A workspace uses the global
+// ones as a whole or not at all; the switch stands on top of its own list. A
+// single one that was set apart for a workspace before (#1581) is still said
+// there, with the way back.
 
 import contracts from '../generated/contracts.js';
 import { t, tMessage } from '../i18n.js';
+import { inUse, notUsed } from './knowledge-items.js';
 import { createListView } from './list-view.js';
+import { GLOBE_ICON } from './reach-items.js';
+import { useGlobalSkills } from './room-switches.js';
 
-const { KNOWLEDGE_REF_KINDS } = contracts;
+const { KNOWLEDGE_REF_KINDS, WORKSPACE_SETTING_KEYS } = contracts;
 
 const FOLDER = 'workspace-agents';
 const SYSTEM = 'system';
@@ -21,7 +26,9 @@ async function read(api) {
     api.getChatConfiguration?.({ invokedSkills: [], scope: 'workspace' }),
   ]);
   const scopes = new Map((config?.skills ?? []).map((skill) => [skill.name, skill.scope]));
-  return { skills: catalog?.skills ?? [], scopes };
+  // Whether this workspace uses the global ones (#1696).
+  const usesGlobal = config?.workspaceSettings?.knowledge?.[WORKSPACE_SETTING_KEYS.GLOBAL_SKILLS]?.effective !== false;
+  return { skills: catalog?.skills ?? [], scopes, usesGlobal };
 }
 
 /** The switch: the whole selection is sent, with this one name changed. */
@@ -36,17 +43,6 @@ async function switchSkill(api, name, enabled) {
 
 function usable(skill) {
   return skill.status === 'active' || skill.status === 'available';
-}
-
-/** What this workspace does differently with a global skill, and the way to change it. */
-function hereLinks(context, skill, scope) {
-  const { api, workspaceRoot } = context;
-  if (!workspaceRoot || !usable(skill)) return { line: null, links: [] };
-  const set = (choice) => api.setWorkspaceScope({ root: workspaceRoot, kind: 'skills', names: [skill.name], scope: choice });
-  const link = (label, choice, always = false) => ({ label: t(`fileView.skills.${label}`), run: () => set(choice), always });
-  if (scope === 'here') return { line: t('fileView.skills.onHereOnly'), links: [link('asEverywhere', 'inherit', true)] };
-  if (scope === 'offHere') return { line: t('fileView.skills.offHere'), links: [link('asEverywhere', 'inherit', true)] };
-  return { line: null, links: [skill.status === 'active' ? link('turnOffHere', 'offHere') : link('turnOnHere', 'here')] };
 }
 
 /**
@@ -80,47 +76,48 @@ function unreadable(skill) {
   return reason ? t('fileView.skills.unreadable', { reason }) : t('workspacePage.state.invalid');
 }
 
-function itemOf(context, skill, scopes, dirs) {
+function itemOf(context, skill, dirs) {
   const { api } = context;
   const own = skill.source !== SYSTEM;
-  const here = skill.source === FOLDER ? { line: null, links: [] } : hereLinks(context, skill, scopes.get(skill.name));
-  const links = [...here.links];
-  if (skill.source === FOLDER && usable(skill)) {
-    links.push({
-      label: t('workspacePage.menu.promote'),
-      // Main asks with its own dialog (#764).
-      run: async () => {
-        const answer = await api.makeSkillGlobal(skill.name);
-        return answer?.ok ? answer : { ...answer, cancelled: !answer?.error };
-      },
-    });
-  }
+  const used = skill.status === 'active';
+  const life = inUse({
+    name: skill.name,
+    // What cannot be read has nothing to add, and stands where the sign leads.
+    used: used || !usable(skill),
+    use: (enabled) => switchSkill(api, skill.name, enabled),
+    trash: own ? async () => {
+      const answer = await api.deleteSkill({ source: skill.source, name: skill.name });
+      return answer?.ok ? { ok: true, said: () => t('fileView.skills.deleted', { name: skill.name }) } : answer;
+    } : null,
+  });
   const lines = [];
   if (!own) lines.push(t('fileView.skills.system'));
   if (skill.status === 'shadowed') lines.push(t('settings.rules.state.shadowed'));
   // Where the headline does not say it: a skill from a second folder.
   if (own && skill.source !== FOLDER && dirs > 1) lines.push(skill.path);
-  if (here.line) lines.push(here.line);
   return {
     key: `${skill.source}:${skill.name}`,
     name: skill.name,
     description: skill.description,
     alert: skill.status === 'invalid' ? unreadable(skill) : '',
     lines,
-    links,
-    on: skill.status === 'active',
-    disabled: !usable(skill),
-    switchLabel: t('fileView.skills.switch', { name: skill.name }),
     // One that comes with the app is not the user's to open or to delete.
     open: own ? () => context.openKnowledge?.({ kind: KNOWLEDGE_REF_KINDS.SKILL, source: skill.source, name: skill.name }) : null,
-    toggle: (enabled) => switchSkill(api, skill.name, enabled),
-    confirm: own ? t('fileView.skills.delete.ask') : null,
-    remove: own ? async () => {
-      const answer = await api.deleteSkill({ source: skill.source, name: skill.name });
-      return answer?.ok ? { ok: true, said: () => t('fileView.skills.deleted', { name: skill.name }) } : answer;
-    } : null,
+    ...life,
+    // A sign beside the bin, as with every other thing of a workspace.
+    tools: skill.source === FOLDER && used ? [{
+      icon: GLOBE_ICON,
+      label: t('workspacePage.menu.promote'),
+      // Main asks with its own dialog (#764).
+      run: async () => {
+        const answer = await api.makeSkillGlobal(skill.name);
+        return answer?.ok ? answer : { ...answer, cancelled: !answer?.error };
+      },
+    }] : [],
   };
 }
+
+const inList = (skill) => skill.status === 'active' || !usable(skill);
 
 export const skillsView = createListView({
   id: 'skills',
@@ -130,18 +127,23 @@ export const skillsView = createListView({
 
   async load(context) {
     const { api, knowledge } = context;
-    const { skills, scopes } = await read(api);
-    const folder = knowledge.source === 'workspace';
-    const level = skills.filter((skill) => (skill.source === FOLDER) === folder);
+    const { skills, scopes, usesGlobal } = await read(api);
+    const room = knowledge.source === 'workspace';
+    const level = skills.filter((skill) => (skill.source === FOLDER) === room);
     // The user's own first, what comes with the app last.
     level.sort((a, b) => Number(a.source === SYSTEM) - Number(b.source === SYSTEM) || a.name.localeCompare(b.name));
     const dirs = new Set(level.filter((skill) => skill.source !== SYSTEM).map((skill) => skill.source)).size;
-    const sections = [{ items: level.map((skill) => itemOf(context, skill, scopes, dirs)) }];
-    if (folder) {
-      const differing = skills.filter((skill) => skill.source !== FOLDER && ['here', 'offHere'].includes(scopes.get(skill.name)));
-      sections.push({ title: t('fileView.skills.differing'), items: differing.map((skill) => differingItem(context, skill, scopes.get(skill.name))) });
-    }
-    return { sections };
+    const itemsOf = (used) => level.filter((skill) => inList(skill) === used).map((skill) => itemOf(context, skill, dirs));
+    const differing = room ? skills.filter((skill) => skill.source !== FOLDER && ['here', 'offHere'].includes(scopes.get(skill.name))) : [];
+    const global = skills.filter((skill) => skill.source !== FOLDER && skill.source !== SYSTEM && skill.status === 'active').length;
+    return {
+      sections: [
+        ...(room ? [{ key: 'switches', title: t('fileView.global.switches'), items: [useGlobalSkills(context, { on: usesGlobal, count: global })] }] : []),
+        { key: 'own', own: true, title: room ? t('fileView.skills.own') : '', items: itemsOf(true), empty: t('fileView.skills.empty') },
+        ...notUsed(itemsOf(false), t(room ? 'fileView.skills.unused.workspace' : 'fileView.skills.unused.user')),
+        { key: 'differing', title: t('fileView.skills.differing'), items: differing.map((skill) => differingItem(context, skill, scopes.get(skill.name))) },
+      ],
+    };
   },
 
   create: {

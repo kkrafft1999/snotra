@@ -22,9 +22,10 @@ const { createKnowledgeJournal } = require('../services/knowledge-journal');
  * @param {string} deps.userDataPath
  * @param {import('../../application/ports/memory-port').MemoryPort} deps.memory
  * @param {() => string|undefined} deps.getLocale
- * @param {() => Promise<boolean>} deps.isSelfMemoryAllowed
+ * @param {(workspaceRoot: string|null) => Promise<boolean>} deps.isSelfMemoryAllowed
+ * @param {(workspaceRoot: string|null) => Promise<boolean>} [deps.isGlobalMemoryUsed]
  */
-function createKnowledge({ fs, path, os, userDataPath, memory, getLocale, isSelfMemoryAllowed }) {
+function createKnowledge({ fs, path, os, userDataPath, memory, getLocale, isSelfMemoryAllowed, isGlobalMemoryUsed }) {
   const journal = createKnowledgeJournal({
     fs,
     path,
@@ -36,7 +37,7 @@ function createKnowledge({ fs, path, os, userDataPath, memory, getLocale, isSelf
     projectInstructions: createProjectInstructionsAdapter({ fs, path, os }),
     rules: createRulesAdapter({ fs, path, os }),
     knowledgeFiles: createKnowledgeFilesAdapter({ fs, path, homeDir: os.homedir(), journal }),
-    knowledgeWriter: createKnowledgeWriterAdapter({ fs, path, os, memory, getLocale, isSelfMemoryAllowed, journal }),
+    knowledgeWriter: createKnowledgeWriterAdapter({ fs, path, os, memory, getLocale, isSelfMemoryAllowed, isGlobalMemoryUsed, journal }),
   };
 }
 

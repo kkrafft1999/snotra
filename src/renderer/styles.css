@@ -881,6 +881,8 @@ body {
   line-height: 18px;
 }
 
+/* The open kit has the height, with or without a folder. */
+#sidebar[data-kit='open'] #sidebar-empty,
 #sidebar-empty[hidden] {
   display: none;
 }
@@ -1148,6 +1150,53 @@ body {
   min-height: 0;
 }
 
+/* *This workspace | Global* on top of the kit (#1696), as wide as the field below it. */
+.kit-level {
+  flex: none;
+  padding: 2px 8px 10px 16px;
+}
+
+.kit-level .ds-segmented {
+  display: flex;
+  width: 100%;
+  margin: 0;
+}
+
+.kit-level .ds-segmented__option {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.kit-level__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--ds-font-size-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-level__name svg {
+  flex: none;
+}
+
+/* The globe says it before the word does: in the kit's title and in every global list. */
+.kit-title__globe,
+.memory-view__globe {
+  display: inline-block;
+  margin-right: 7px;
+  color: var(--accent);
+  vertical-align: -3px;
+}
+
+.memory-view__globe {
+  vertical-align: -4px;
+}
+
 #kit-panel .ws-page {
   padding: 2px 8px 4px 16px;
   overflow-x: hidden;
@@ -1209,15 +1258,14 @@ body {
   outline-offset: -2px;
 }
 
-.kit-kind:not([data-off]) > .kit-kind__open,
-.kit-kind__open[aria-expanded='true'] {
+.kit-kind:not([data-off]) > .kit-kind__open {
   color: var(--text-primary);
   font-weight: var(--ds-font-weight-medium);
 }
 
 .kit-kind__name {
-  flex: none;
-  max-width: 60%;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1229,7 +1277,7 @@ body {
   color: var(--text-primary);
 }
 
-.ws-row__name .kit-kind__alert {
+.kit-kind__name .kit-kind__alert {
   margin-left: 4px;
   vertical-align: -2px;
 }
@@ -1244,233 +1292,6 @@ body {
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* The rows of the open kind, under its name. */
-.kit-kind__rows {
-  margin: 0 0 8px 12px;
-  padding-left: 21px;
-  border-left: 1px solid var(--ds-grey-divider);
-}
-
-.kit-kind__rows .ws-group {
-  margin-top: 0;
-}
-
-.kit-kind__rows .ws-group + .ws-group {
-  margin-top: 8px;
-}
-
-.kit-kind__rows .ws-group__head {
-  min-height: 28px;
-  padding: 0;
-}
-
-.kit-kind__rows .ws-group__label,
-.kit-kind__rows .ws-group__part {
-  margin-top: 0;
-  padding: 4px 0 2px;
-  color: var(--text-muted);
-  font-size: var(--ds-font-size-sm);
-  font-weight: var(--ds-font-weight-medium);
-}
-
-.kit-kind__rows .ws-rows + .ws-group__part {
-  margin-top: 8px;
-}
-
-.kit-kind__rows .ws-rows,
-.kit-kind__rows .ws-row + .ws-row,
-.kit-kind__rows .ws-group__empty {
-  border-top: none;
-}
-
-/* A row is its name, a word where it differs, and its menu; the rest is in
- * the tooltip and for a screen reader. */
-.kit-kind__rows .ws-row {
-  grid-template: 'main meta open' auto 'reach reach reach' auto 'note note note' auto / minmax(0, 1fr) auto auto;
-  position: relative;
-  align-content: center;
-  row-gap: 0;
-  column-gap: 6px;
-  min-height: var(--ds-touch-min);
-  padding: 3px 0;
-}
-
-.kit-kind__rows .ws-row__main { grid-area: main; }
-
-.kit-kind__rows .ws-row__meta {
-  grid-area: meta;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-}
-
-.kit-kind__rows .ws-row__actions { grid-area: open; }
-.kit-kind__rows .ws-row__note { grid-area: note; }
-
-/* The whole name, on a second line if need be: skills often differ only at its end. */
-.kit-kind__rows .ws-row__name {
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-.kit-kind__rows .ws-row__last {
-  white-space: nowrap;
-}
-
-.kit-kind__rows code.ws-row__name {
-  font-family: inherit;
-  font-size: inherit;
-}
-
-.kit-kind__rows :is(.ws-row__desc, .ws-state--on:not([data-sign]), .ws-state--off:has(+ .ws-scope[data-scope='offHere']), .ws-scope[data-scope='everywhere']) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-/* A name that opens its file in the preview (#1691): the whole row's width, the count at its end. */
-.ws-row__file {
-  max-width: 100%;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ws-row__file:hover .ws-row__name {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.ws-row__file:focus-visible {
-  outline: var(--ds-focus-ring);
-  outline-offset: var(--ds-focus-offset);
-  border-radius: var(--ds-radius-sm);
-}
-
-.kit-kind__rows .ws-row__file {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: calc(100% + 8px);
-  max-width: none;
-  min-height: var(--ds-touch-min);
-  margin-left: -8px;
-  padding: 2px 8px;
-  border-radius: var(--ds-radius-md);
-}
-
-.kit-kind__rows .ws-row__file .ws-row__name {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-decoration: none;
-}
-
-/* The whole row is marked, with what stands below and beside the name. */
-.kit-kind__rows .ws-row:has(.ws-row__file) {
-  margin-left: -8px;
-  padding-left: 8px;
-  border-radius: var(--ds-radius-md);
-}
-
-.kit-kind__rows .ws-row:has(.ws-row__file:hover, .ws-row__file[aria-current='true']) {
-  background: var(--ds-blue-soft);
-}
-
-.kit-kind__rows .ws-row__file[aria-current='true'] {
-  font-weight: var(--ds-font-weight-medium);
-}
-
-.kit-kind__rows .ws-row__file:focus-visible {
-  outline-offset: -2px;
-}
-
-.ws-row__count {
-  flex: none;
-  color: var(--text-secondary);
-  font-size: var(--ds-font-size-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-/* The name leads to the file; the settings are one click further, in the dialog or beside the entries. */
-.kit-kind__rows .ws-row:has(.ws-row__file) .ws-row__open {
-  display: none;
-}
-
-/* A source with a count says by its name where it belongs. */
-.kit-kind__rows .ws-row:has(.ws-row__count) .ws-scope[data-scope='here'] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.kit-kind__rows .ws-state {
-  white-space: nowrap;
-}
-
-/* A value, what is missing, or two words take a line of their own: beside them no name would be left. */
-.kit-kind__rows .ws-row:is([data-state='attention'], [data-state='warning'], [data-state='value'], [data-state='partly']),
-.kit-kind__rows .ws-row:has(.ws-state[data-sign], .ws-scope:is([data-scope='here'], [data-scope='readOnly'])) {
-  grid-template-areas: 'main open open' 'meta open open' 'reach reach reach' 'note note note';
-  padding-block: 4px;
-}
-
-.kit-kind__rows .ws-scope[data-scope]:not([data-scope='everywhere']) {
-  padding: 0;
-  border: none;
-  background: none;
-  font-size: var(--ds-font-size-sm);
-}
-
-.kit-kind__rows .ws-scope .ws-icon,
-.kit-kind__rows :is(.ws-row__menu-gap, .ws-row__open-gap) {
-  display: none;
-}
-
-/* A row with a menu has the way to its setting in the dialog; one without keeps it here. */
-.kit-kind__rows .ws-row__menu-btn + .ws-row__open {
-  display: none;
-}
-
-.kit-kind__rows .ws-reach {
-  grid-area: reach;
-  padding: 0 0 8px;
-}
-
-.kit-kind__rows .ws-reach__stops .ds-segmented__option {
-  padding: 0 9px;
-}
-
-.kit-kind__rows .ws-group__adder {
-  margin: 0;
-}
-
-.kit-kind__rows .ws-group__add {
-  gap: 6px;
-  width: 100%;
-  min-height: var(--ds-touch-min);
-  justify-content: flex-start;
-  padding: 0;
-  border: none;
-  border-radius: var(--ds-radius-md);
-  color: var(--text-secondary);
-  font-size: inherit;
-  font-weight: var(--ds-font-weight-regular);
-  text-align: left;
-}
-
-.kit-kind__rows .ws-group__add svg {
-  flex: none;
 }
 
 /* The longest exception, *Sandbox off here*, is never cut to a few letters. */
@@ -1498,10 +1319,6 @@ body {
     padding-block: 3px;
   }
 
-  .kit-kind__rows .ws-row {
-    grid-template-areas: 'main open open' 'meta open open' 'reach reach reach' 'note note note';
-  }
-
   #kit-panel .ws-find__key {
     display: none;
   }
@@ -1513,10 +1330,6 @@ body {
     text-align: left;
     box-sizing: border-box;
   }
-}
-
-.kit-kind__rows .ws-group__add:hover {
-  color: var(--text-primary);
 }
 
 /* The field: a control in the panel, not the head of a dialog. */
@@ -1572,16 +1385,6 @@ body {
 
 #kit-panel :is(.ws-find__more, .ws-find__wait, .ws-find__none) {
   padding: 12px 8px 12px 16px;
-}
-
-/* A row menu in the top layer, over a sidebar that would cut it off; WorkspacePage.js places it. */
-.ws-menu--floating {
-  position: fixed;
-  inset: auto;
-  width: max-content;
-  min-width: 200px;
-  max-width: 260px;
-  margin: 0;
 }
 
 /* The `⋯` menu (#676): an overlay like the folder history's, inside the
