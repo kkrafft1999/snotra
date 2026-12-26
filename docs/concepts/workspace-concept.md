@@ -9,7 +9,7 @@ split into the follow-up issues listed at the end. The screens are drawn in
 A **workspace is a folder with everything you need to work in it**: the data,
 the tools and skills that work on it, the connections to the outside it needs,
 and how freely Snotra acts there. You set a workspace up once and then work in
-it. What you need in every folder you bring along as the **base kit**.
+it. What you need in every folder is **global**.
 
 The picture is a room. It has to carry through the whole experience: you open
 a folder and you are *in* a workspace, you see what it has and what it lacks,
@@ -68,7 +68,7 @@ Inside the folder Snotra only ever reads instructions — `AGENTS.md` and
 | # | Question | Decision |
 | - | -------- | -------- |
 | 1 | Where a workspace's setup lives | **What it needs** in the folder, **what it may** with the user |
-| 2 | How global and workspace combine | **Base kit plus workspace**: a workspace adds items or leaves base-kit items out; no tri-state, no named profiles |
+| 2 | How global and workspace combine | **Look after things globally, switch them in the workspace** (since #1696; before, a base kit with switches of its own); no tri-state, no named profiles |
 | 3 | Where the workspace lives in the window | A **workspace page** — in the centre pane until 1.41, in a **dialog** over the window since #1640 (user decision of 2026-12-21) |
 | 4 | The German name | **Arbeitsraum**, short **Raum**; *Ordner* stays for the folder on disk |
 | 5 | What happens on first open | A **welcome with suggestions**, always skippable |
@@ -83,23 +83,21 @@ down.
 
 Everything a workspace has is described by its **kind**, in one order — the one
 of [`agent-text-sources.svg`](../architecture/agent-text-sources.svg), which
-sorts what reaches the model by when it is loaded. The workspace page, *All
-workspaces › Overview* and *All workspaces › Knowledge* follow it; it is written
-down once, in `src/shared/contracts/workspace-kinds.js`.
+sorts what reaches the model by when it is loaded. The kit in the sidebar, its
+dialog and the list of workspaces follow it; it is written down once, in `src/shared/contracts/workspace-kinds.js`.
 
 | | Kind | German | Holds |
 | - | ---- | ------ | ----- |
 | *Knowledge* | *Facts* | *Fakten* | The memory: the user's and the folder's |
-| | *Rules* | *Regeln* | The rules files |
+| | *Rules* | *Regeln* | `AGENTS.md` and the rules files |
 | | *Procedures* | *Abläufe* | Skills |
-| | *AGENTS.md* | *AGENTS.md* | The project's instructions |
 | *Tools & data* | *Files* | *Dateien* | The folder and the tools that work on files; folders outside it that may be read or written |
 | | *Commands* | *Befehle* | Commands and Python with its interpreter, programs with more leeway, hosts commands may reach, environment variables |
 | | *Web* | *Web* | Searching the web, reading pages |
 | | *MCP servers* | *MCP-Server* | The servers and their tools |
 | | *Images* | *Bilder* | Creating and viewing images |
 | | *Earlier chats* | *Frühere Chats* | Searching this workspace's chats; reading other workspaces' chats |
-| *Settings* | | *Einstellungen* | Default mode, default model, sandbox, phone access, allowances and blocks |
+| *Autonomy & safety* | | *Autonomie & Sicherheit* | Default mode, default model, sandbox, phone access, allowances and blocks |
 
 > **Decided on 2026-12-23** (#1677, decision 9 of
 > [the design record](../ui-design/workspace-experience/README.md)), **built
@@ -114,32 +112,51 @@ down once, in `src/shared/contracts/workspace-kinds.js`.
 
 ## 2. Two layers: base kit and workspace
 
-Every item has exactly one home, and every row says which.
+> **Changed in #1696 (2026-12-26).** Until 1.42 the base kit had switches of
+> its own, and a workspace a second set on top: *on everywhere*, *only here*,
+> *off here*. Nobody could tell any more which switch did what. Since then there
+> is one rule: **under *Global* you look after things, in a workspace you switch
+> them.**
 
-- **Base kit** — *Settings › All workspaces*. What is on in every workspace.
-- **Workspace** — the workspace page. What this workspace adds, and what it
-  leaves out.
-- **Effective** — base kit plus additions minus what is left out. That is what
+Every thing has exactly one home: **global**, or one **workspace**.
+
+- **Global** — *Kit › Global*. What the user has for all of their workspaces:
+  memory, rules, skills, grants, MCP servers. There is no on and off: what
+  stands in a list holds in every workspace that uses it, and what is new does
+  so at once.
+- **Workspace** — *Kit › This workspace*. The switches of this workspace on
+  top, its own things below them without a switch, the last changes at the end.
+- **Effective** — what this workspace switched on, plus its own. That is what
   the model is offered **and** what is checked when a call runs.
 
 The rules:
 
-1. **One home per item.** On the workspace page each row carries a chip:
-   *Everywhere* (*Überall*) or *Only here* (*Nur hier*).
-2. **Leave out, don't change.** A workspace can switch a base-kit item off for
-   itself — *Off here* (*Hier aus*), e.g. web search in a confidential
-   project. It cannot change the item: keys, command and settings of a tool
-   stay in one place. An MCP server is set up once (command, environment,
-   secrets); per workspace only its availability changes.
-3. **Blocks apply everywhere.** A global deny rule or block holds in every
-   workspace, as today.
+1. **Knowledge as a whole, tools one by one.** A workspace uses the global
+   memory, the global rules and the global skills each as a whole or not at
+   all. Tools and MCP servers have a switch each. A single global rule or skill
+   that does not suit a workspace is no global one: it moves into the
+   workspaces that want it.
+2. **Switch, don't change.** Keys, command and settings of a tool stay in one
+   place. An MCP server is set up once, and there says which of its tools it
+   offers at all; a workspace switches it, or lets it only read.
+3. **Blocks and protected files apply everywhere.** A global deny rule holds in
+   every workspace.
 4. **Grants add up; for values the narrower layer wins.** Hosts, folders and
-   programs from both layers apply together. For environment variables the
-   order is allowance over workspace over global (#1560).
-5. **New things belong to the workspace.** What you set up in a workspace, or
-   grant on a card "for this workspace", stays there. It reaches the base kit
-   only when you promote it — *Make available everywhere*, as *Make global*
-   does for skills today (#764).
+   programs from both layers apply together, and the workspace says so in one
+   line with a lock. For environment variables the order is allowance over
+   workspace over global (#1560).
+5. **What runs commands is granted.** Python, the shell and the chats of other
+   workspaces are off until a workspace switches them on, and are never passed
+   on. Off but needed, Snotra asks on a card (#1684).
+6. **A new workspace starts like the last one.** It takes over the switches of
+   the workspace used before it and says so; never a grant, a sandbox that is
+   off, a model or a mode. Without a folder, the last one's switches hold.
+7. **New things belong to the workspace.** What you set up in a workspace, or
+   grant on a card "for this workspace", stays there, until you make it global.
+
+The switches moved once, at the first start with this version
+(`contracts/workspace-kit.js`): in every known workspace the same things are on
+as before.
 
 **Turned down:** a tri-state switch per row (*As everywhere / On / Off*) —
 powerful, but every row has three states and reads like a puzzle; and named
@@ -276,9 +293,14 @@ so you can ask while you set up ("What is this workspace still missing?").
   searchable list with a sentence about where each one stopped and a preview of
   what it has of its own (see
   [`workspace-experience/`](../ui-design/workspace-experience/README.md)).
-- **Settings shrink** to what is app-wide plus the base kit: *Models*, *All
-  workspaces*, *Setup* (keys, MCP connections), *General*. Nothing per
-  workspace is set in Settings any more.
+- **Settings shrink** to the app itself: *Models and keys* and *General*.
+  Everything else is in the kit (#1696).
+
+> **Changed in #1690, #1691 and #1696.** The kit stands above the file tree, and
+> each kind opens its list in the preview, next to the chat; how such a list is
+> built is in [`kit-lists.md`](../../.claude/rules/kit-lists.md). A switch on
+> top, *This workspace | Global*, says whose kit is shown. The dialog stays as
+> the view of everything at once.
 
 **Turned down:** Settings with a *This workspace | All workspaces* switch on
 every page — the least to build, but the workspace stays split over four pages
@@ -294,7 +316,7 @@ later.
 **A folder without a setup list** opens with a **welcome** in the centre pane,
 once:
 
-- *Already there* — what the base kit brings.
+- *Already there* — what is on from the start, and whose switches it took over.
 - *Suggested for this folder* — from simple rules, **not from the model** (no
   cost, nothing leaves the computer): file types (Word files → a docx skill
   the user has), `AGENTS.md` naming a folder outside, `.gitlab-ci.yml` →
@@ -381,13 +403,13 @@ separate decisions.
 
 ## 7. All workspaces at a glance
 
-*Settings › All workspaces* has two views: the base kit, and an **overview**
-— tools, MCP servers, skills and connections as rows, the base kit and every
-workspace as columns, each cell showing *on*, *only here*, *off here*, *not
-installed* or nothing, and switchable in place. A workspace's column header
-opens its page. The overview answers #1250's question "which tool is available
-in which workspace?"; it shows, the workspace page stays where a workspace is
-set up.
+The list of workspaces (#1680) shows for each one where it stopped, and in its
+preview what it has of its own.
+
+> **Changed in #1696 (2026-12-26).** From 1.41 to 1.42 *Settings › All
+> workspaces* also had an overview: tools, servers, skills and connections as
+> rows, every workspace as a column. It went with the switches it was a table
+> of; a workspace that is not open is switched by opening it.
 
 ## 8. Four more settings per workspace
 
@@ -395,7 +417,8 @@ set up.
 | ------- | ------------- | ----- |
 | Python interpreter | a path, `./` for one inside the folder | a project's `.venv` runs with its own packages |
 | Default model | used for a new chat in the workspace | a choice in the chat still wins |
-| Memory, rules, `AGENTS.md` | on or off for this workspace | the global switches become the base kit; rules are no longer left out as a whole, each file has its switch (2026-12-25, #1691); nor is the folder's memory, its entries can be deleted (2026-12-26, #1691) |
+| Global memory, global rules with the global `AGENTS.md`, global skills | used or not, each as a whole | the workspace's own have no switch: what is in their list holds (2026-12-26, #1696) |
+| Remembering on its own | on or off, for both memories | without the global memory nothing global is written from here (#1696) |
 | Reading other workspaces' chats | a *Connection*, off unless the workspace has it | `search_chats` stays inside the open folder |
 
 **Migration:** existing workspaces take today's global value, so nothing
@@ -471,11 +494,8 @@ workspaces and adds the invariants from #1250.
 | ---------------- | ------ | ------- |
 | workspace | Arbeitsraum, short Raum | a folder with its setup |
 | folder | Ordner | the thing on disk |
-| base kit / *All workspaces* | Grundausstattung / *Alle Räume* | what is on everywhere |
-| workspace page | Raumseite | where a workspace is seen and set up |
-| *Everywhere* | *Überall* | from the base kit |
-| *Only here* | *Nur hier* | added by this workspace |
-| *Off here* | *Hier aus* | left out by this workspace |
+| *Global* | *Global* | what the user has for all workspaces |
+| kit | Ausstattung | everything a workspace has, and where it is seen and set up |
 | setup list | Einrichtungsliste | `.agents/workspace.json` |
 | *Always in this workspace* | *Immer in diesem Raum* | the approval card's lasting grant |
 | *Set up like …* | *Einrichten wie …* | copy another workspace's items |

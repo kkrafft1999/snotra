@@ -9163,6 +9163,13 @@ select.modal-input {
   line-height: 1.5;
 }
 
+/* The title and the way to its page in the manual. */
+.memory-view__heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .memory-view__title {
   margin: 0;
   font-size: var(--ds-font-size-h3);

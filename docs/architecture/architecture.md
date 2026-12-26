@@ -169,7 +169,7 @@ last rows moved with
 | Which skills and tools a chat has, and the check of a proposal to change them (#773, #774, #1684) | `src/application/chat/chat-configuration-service.js`, with `src/application/tools/mcp-remembered-tools.js` | — | moved (#1172); reads the skill catalogue through a typedef of its own (`SkillCatalog`) |
 | Whether a program allowance covers a command (#408) | `src/application/permissions/program-allowance-match.js` | — | moved (#1172); finding a program on the PATH, real paths and checking folders stay in `services/program-allowances-service.js`, which hands them in; `quoteArgv` moved to `shared/runtime/quote-argv.js` |
 | What the policy holds and what survives a failed check: its shape, the normalising of a file, the fail-safe that keeps only what tightens, the version approvals bind to | `src/application/permissions/tool-policy-rules.js` | — | moved (#1172); which hosts a card may open moved with it to `shared/runtime/granted-hosts.js`. The signed file, the key and the changes — each loosening redeemed against a receipt of the user-confirmation port — stay in `services/tool-policy-store.js` |
-| What Settings › Security and the mode pill read | `src/application/permissions/security-page-data.js` | — | moved (#1172); reads the chat list, the recent folders and the sandbox state through typedefs of its own |
+| What the list *Autonomy & safety* and the mode pill read | `src/application/permissions/security-page-data.js` | — | moved (#1172); reads the chat list, the recent folders and the sandbox state through typedefs of its own |
 
 ## Layers
 
@@ -600,14 +600,12 @@ the port it returns, so `npm run typecheck` fails when the two disagree — see
   works on a switched-off server too; `connect` closes it again right after,
   and `listTools` only lists enabled servers.
 
-  This is operated in the settings dialog under "MCP" (issue #109). The section
-  lives as its own renderer component in `renderer/components/McpPanel.js`: the
-  panel only carries the list with status and switch, while creating and editing
-  happen in a sub-dialog following the pattern of "Modell hinzufügen". Like the
-  permissions and unlike the rest of the dialog, changes there take effect
-  **immediately** — the list belongs to main, that is where the secrets live,
-  and a connection test needs the stored state anyway. The footer says so per
-  section.
+  This is operated from the kit's lists of MCP servers
+  (`renderer/file-views/mcp-view.js`, #1691, #1696): the global one sets servers
+  up, a workspace's switches them. Creating, editing and importing happen in the
+  dialogs of `renderer/components/McpServerDialogs.js` (issue #109). Changes take
+  effect **immediately** — the list belongs to main, that is where the secrets
+  live, and a connection test needs the stored state anyway.
 
   A stored secret appears in the form only as a placeholder; whoever does not
   touch it sends `{ keep: true }` instead of a value the renderer does not even
@@ -846,8 +844,8 @@ planner calls it through `matchProgramAllowance`, puts the result on
 the plan key) or `plan.sandbox.allowanceSkipped`, and re-checks the stored
 entry in `verifyTargets`. The `shell_execute` handler hands the plan's
 allowance to the runner; `planSpawn` passes folders and trustd to
-`sandbox.prepare`, whose `buildConfig` adds them. The settings list lives in
-`renderer/components/ToolSecurityPanel.js`, the dialog in
+`sandbox.prepare`, whose `buildConfig` adds them. The list lives in
+`renderer/file-views/commands-view.js`, the dialog in
 `renderer/components/ProgramAllowanceDialog.js`; widening goes through a
 native confirmation in `main/services/tool-permission-service.js`.
 
@@ -870,17 +868,13 @@ holds the sandbox switch, the hosts kept open and the program allowances per
 workspace (`unsandboxedWorkspaces`, `workspaceHosts`,
 `workspaceProgramAllowances`), program allowances and hosts for every
 workspace (`programAllowances` — the list every allowance was in before, so an
-older file needs no rewrite — and `globalHosts`), and whether new workspaces
-start without the sandbox (`newWorkspaceSandboxOff`, with the folders that
-were there before in `knownWorkspaces`). A global and a workspace allowance
+older file needs no rewrite — and `globalHosts`). A global and a workspace allowance
 for the same program add up in that workspace
 (`combineProgramAllowances`); the store refuses a pair that would hold more
 than one allowance's worth. `readProgramAllowances(root)` gives a run what
-applies in its workspace, `noteWorkspaceOpened` writes the sandbox off for a
-folder opened for the first time while that default is off. Settings ›
-Tools › Security (`ToolSecurityPanel`) reads `getSandboxOverview` and may
-change a workspace that is not open; main accepts only a root it already holds
-a sandbox setting for, or the open one.
+applies in its workspace. The kit's lists read `getSandboxOverview`; main
+accepts a change only for a root it already holds a sandbox setting for, or the
+open one.
 
 Both network tools are marked in the registry as `requiresWorkspace: false`
 (issue #96): the engine no longer builds the tool list wholesale only with an
@@ -1803,7 +1797,7 @@ These are the topics that did move out:
 | Own secrets (concept §5): which values a tool result must never carry | `services/own-secrets.js` |
 | Masking the status of an MCP server | `services/mcp-status-masking.js` |
 | The model's skill suggestion (`SKILLS_SUGGEST`) | `ipc/skill-suggestion-handlers.js` |
-| What Settings › Tools › Autonomy, Tools › Security and the mode pill read | `application/permissions/security-page-data.js` |
+| What the kit's *Autonomy & safety* and the mode pill read | `application/permissions/security-page-data.js` |
 | Which skills and tools a chat has — the composer pill (`CHAT_GET_CONFIGURATION`) and the model's `get_configuration` (#773) | `application/chat/chat-configuration-service.js`, `ipc/chat-configuration-handlers.js`; why a tool is not offered: `whyNotOffered` in `tools/workspace-tool-registry.js` |
 | The model's proposal to switch a skill or tool for one chat (`propose_config_change`, #774): checked behind the port, asked on a card (approval checkpoint `config`), kept in the chat's row | engine: `proposeConfigChange` / `refreshCapabilities` in `application/chat/chat-engine.js`, port `application/ports/config-proposal-port.js`; check: `prepareProposal` in `application/chat/chat-configuration-service.js`; storage: `configOverridesFor` in `application/chat/chat-session-settings.js`; arithmetic: `contracts/chat-configuration.js`; card: `renderer/utils/config-proposal-view.js` |
 | The model asks for something that is off in this workspace (#1684): a card in the chat, and only a click in the window lifts the block | check: `offHereCard` in `application/chat/chat-configuration-service.js`; who may ask: `LIFT_ASKED_BY` in `application/chat/chat-engine.js`, which goes on in `goOnWithLifted`; the click: `main/services/workspace-lift.js`, called by `respondToApproval` in `main/services/tool-permission-service.js`, over `main/services/workspace-scope-service.js`; which answers count: `main/adapters/tool-approval-adapter.js` (`windowOnly`); card: `renderer/utils/off-here-view.js`, `renderer/components/OffHereCard.js`; rules: [`security-concept.md`](../security/security-concept.md) |
@@ -1811,7 +1805,7 @@ These are the topics that did move out:
 | What a workspace has not used lately, and putting it away (#1686) | the names, the bounds and the rule: `contracts/chat-use.js`; counted by `application/chat/chat-use-counter.js` in `application/chat/chat-engine.js`; kept by `main/services/chat-history-service.js` (`addUse`, `unusedIn`, `settleUnused`); the page: `renderer/utils/workspace-tidy-view.js`, `renderer/components/WorkspaceTidy.js`, the calls in `renderer/utils/workspace-changes.js` (`putAway`, `bringBack`); *Undo* for folders: `main/services/removed-read-folders.js`; rules: [`security-concept.md`](../security/security-concept.md) |
 | The update check after the start and from the menu | `createUpdateCheck` in `adapters/update-adapter.js` |
 | A chat whose "Auto" the policy store refuses runs at "Smart" (#419) | `applyModeOrDefault` in `application/chat/chat-session-settings.js` |
-| Settings › MCP: the saved servers taken over into the service, the test of one server (reload, connect, mask), the start-up move of deselected tools (#449) | `services/mcp-settings.js` |
+| MCP servers: the saved ones taken over into the service, the test of one server (reload, connect, mask), the start-up move of deselected tools (#449) | `services/mcp-settings.js` |
 | One log line per watcher and minute for a failing watch (#648) | `services/watcher-warning.js` |
 | The switch in front of `run_python` and `shell_execute`: offered only when found and switched on, the sandbox self-test only when on, and what is missing (#773) | `services/execution-tool-settings.js` |
 | The remembered interface language and hidden-files switch the menus read synchronously; preferences that are on until switched off | `services/remembered-ui-prefs.js`, `services/ui-pref-switches.js` |
@@ -3520,7 +3514,7 @@ The system prompt is assembled per request from eight building blocks
    should push itself in between. The folder's memory is block 6. At most 8,000 characters per level
    (`MAX_MEMORY_CHARS`), oversized content is visibly truncated, and each level
    gets its own line in the context breakdown (#174). Can be switched off per
-   level under Settings › Gedächtnis (Memory; on by default). It is written only
+   workspace in the kit (the global one as a whole; on by default). It is written only
    via the `remember` tool; the instructions for that live in the system skill
    `snotra-memory` and are loaded only on demand — content always, rules on
    request.
@@ -3609,7 +3603,7 @@ is the switch, not the placement.
 ### Baseline equipment of the tools
 
 Principle since [#180](https://github.com/kkrafft1999/snotra/issues/180): what is
-switched on in Settings › Tools › Autonomy goes to the model — and vice versa. Otherwise a schema costs
+switched on in the kit goes to the model — and vice versa. Otherwise a schema costs
 tokens in every round that nobody can deselect, because it does not appear in the
 list.
 
@@ -3881,10 +3875,12 @@ that does not exist once the interface was switchable, so since
 
 | Placeholder | Yields |
 | --- | --- |
-| `{menu:settings.tools}` | `Settings › Tools › Setup` / `Einstellungen › Tools › Einrichtung` — assembled from the navigation's own keys |
+| `{menu:kit.global.shell}` | `Kit › Global › Commands` / `Ausstattung › Global › Befehle` — assembled from the navigation's own keys |
 | `{label:permissions.mode.smart}` | `Smart` / `Intelligent` — one entry, quoted as it stands |
 
-A path is never written out as its own string. `test/ui-quotes.test.js` checks
+A path is never written out as its own string. The paths and what opens there
+are in `contracts/places.js` (#1696): a sentence, a link and the list or page it
+leads to are one entry. `test/ui-quotes.test.js` checks
 every key a path is built from against the `data-i18n` attributes of
 `index.html`: rename a settings page and the quotation moves with it, and a
 second list kept alongside would fail the test rather than drift.

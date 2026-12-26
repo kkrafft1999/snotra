@@ -640,7 +640,7 @@ rule beats them, they need `safeStorage`, a failed signature drops them, and
 "reset workspace rules" removes them. Adding one discards no open card and no
 session approval, because it can only turn a question into an allowance. Deny rules can block every class. "Sensitive paths" is a separate
 classification setting, not an allow rule. Rules can be created, reviewed and
-deleted individually in Settings › Tools › Autonomy, each in the row of its class; the
+deleted individually in the kit, under *Autonomy & safety* (#1696); the
 chat card creates no permanent rule unnoticed.
 
 **The second exception is a kept host (#946).** It is no rule and allows no
@@ -658,8 +658,8 @@ hosts and the folder before anything is stored; cancelling leaves the card
 open. Closing a host again asks nothing. Unlike an allow rule, a kept host is
 no answer to a question the mode asks: it applies in every mode, `ask-all`
 included, since the connection card appears in every mode by design and this
-is what makes it stop appearing. Settings › Tools › Security lists the kept
-hosts of every workspace, each removable on its own. Since #1119 a host can
+is what makes it stop appearing. The kit lists the kept hosts under
+*Commands*, each removable on its own. Since #1119 a host can
 also be kept open in every workspace — only from that page, never from a card,
 in the same forms a card offers (no shared domain as a wildcard), confirmed in
 a native dialog that names exactly these hosts.
@@ -695,9 +695,9 @@ also resets the mode to `smart`.
 ## 8. Where it lives in the UI, and migration
 
 The chat bar shows the active mode next to the model selection, and that is
-where a chat's mode is changed. Settings › Tools › Autonomy offers the workspace default
-(#413), the rule management and every other control of this concept, sorted by
-risk class (revision #437 below). A change applies to
+where a chat's mode is changed. The kit's list *Autonomy & safety* offers the
+workspace default (#413) with a sentence on what it lets run, the allowances and
+blocks, and the ways to start over (#1696). A change applies to
 subsequent calls; actions already started cannot be prevented retroactively by
 it. Open approvals are discarded and re-evaluated.
 
@@ -901,7 +901,7 @@ being switched off entirely — writing to a sibling repository or to
 predates the certifi fallback.
 
 - **Scope and storage.** One switch for both execution tools, per workspace,
-  off by default, in Settings › Tools › Security (#1119). It lives in the policy
+  off by default, in the kit's *Autonomy & safety*. It lives in the policy
   file (section 7)
   as a list of canonical workspace roots — not in the folder, so a checked-out
   repository cannot switch it off for itself, and a folder of the same name
@@ -956,7 +956,7 @@ refused. A program allowance grants exactly those three things, to one
 program.
 
 - **Scope and storage.** Per workspace or for every workspace (#1119), in
-  Settings › Tools › Security › *Programs with more room*, none by default.
+  the kit's *Commands* (#1696; before, Settings › Tools › Security), none by default.
   Allowances stored before #1119 were all global and stay so. A global and a
   workspace allowance for the same program add up in that workspace; the
   confirmation is bound to the program and its scope, so one given for a
@@ -1038,8 +1038,8 @@ workspace can now carry a default mode of its own.
   approval: it changes nothing for a chat that is open.
 - **Where it is set.** A checkbox under the modes in the mode pill's menu makes
   the chat's current mode the default ("“Auto” for new chats in ‹folder›
-  too"), unticking it goes back to `smart`; Settings › Tools › Autonomy shows the
-  same value as a choice of three at the top of the page. The option that is the
+  too"), unticking it goes back to `smart`; the kit's
+  *Autonomy & safety* shows the same value as a choice of three at its top. The option that is the
   default carries the tag "Default in ‹folder›", and the pill's tooltip says
   when the chat runs at the default. "Workspace-Regeln zurücksetzen" puts the
   default back to `smart`, "Alle Berechtigungen zurücksetzen" does so for every
@@ -1071,8 +1071,8 @@ outweighs the rule that `auto` is a decision for one chat.
   well, also after an app restart."). The receipt is bound to the chat as
   before; main binds the root itself. Cancelling changes neither.
 - **What stays.** Storage in the policy file, not in the folder; `safeStorage`
-  for `auto`, which a failed signature drops; Settings › Tools › Autonomy as
-  the place to set the default without a chat, with the dialog of #413 for
+  for `auto`, which a failed signature drops; the kit's *Autonomy &
+  safety* as the place to set the default without a chat, with the dialog of #413 for
   `auto`; the reset actions.
 - **The menu.** The checkbox of #413 is gone, since there is nothing left to
   tick. The tag "Default in ‹folder›" shows for every default, `smart`
@@ -1156,6 +1156,17 @@ card for every change, and that the card says how far the change reaches. In
 "Auto" there is no card — as for every other write.
 
 ### Revision: one Security page per workspace (#437)
+
+> **Superseded in part by #1696 (2026-12-26).** The page this revision describes
+> is gone. What decides what a call may do is in the kit now: a tool is switched
+> in the list of its kind, per workspace; *Autonomy & safety* has the default
+> mode, the sandbox, the allowances and blocks, and says in a sentence and a line
+> per class what runs and what asks — still computed by main in
+> `security-overview.js`, from the workspace's own switches. Python, the shell
+> and `read_chats` have no global switch any more: a workspace has them on only
+> after its own confirmation, by its switch or by the card of #1684, and a new
+> workspace never inherits them. A new workspace always starts with the sandbox
+> on; the default to the contrary (#1119) is gone.
 
 Decided on 2026-09-29. The work is split into
 [#447](https://github.com/kkrafft1999/snotra/issues/447) (session approvals,
@@ -1364,8 +1375,7 @@ and still switch nothing:
   settings. The renderer never sends overrides: main writes them from the
   card's answer and reads them for every run and for the pill.
 - **Nothing beyond what a setting could do.** A card switches exactly what the
-  user could untick or tick under *Settings › Tools › Autonomy* or
-  *Settings › Skills*; the policy, the sandbox and every approval stay as they
+  user could switch in the kit; the policy, the sandbox and every approval stay as they
   are. A tool switched on this way still asks before each call in *Smart*.
   A skill switched on is listed for `load_skill` like one from the settings,
   not written into the prompt like a "/name" call (#173).
@@ -1829,7 +1839,7 @@ can be committed by anyone who works in it.
   of the folder Auto already hands to the agent. What stays: the card returns
   as soon as the chat carries an injection warning; the agent's answer has to
   name every knowledge file it changed; the tree marks the change and
-  *Settings › Knowledge* lists it for undo. The accepted risk is an injected
+  the end of its list in the kit offers the undo. The accepted risk is an injected
   instruction that persists in the folder without a flag in the chat.
   **Not for the setup list (#1584):** `.agents/workspace.json` is a knowledge
   file of its own kind (`setup`) that keeps its card in *Auto* too. What it
@@ -1880,8 +1890,8 @@ can be committed by anyone who works in it.
   agent, role markup): these files are instructions by design, as skills are,
   which the detector skips for that reason. The weighing is the detector's — one
   strong hit, or weak ones of two kinds. A hit changes nothing about what is
-  sent; it marks the row in the context breakdown (#1280), will be shown in
-  *Settings › Knowledge* (#1278), and counts for the warning on the card. The
+  sent; it marks the row in the context breakdown (#1280), is said at the
+  file's entry in the kit, and counts for the warning on the card. The
   user's own files are not checked: they hold what the user said.
 - **The phone.** A phone sees every knowledge card in full and answers it only
   *Allow as proposed* or *Deny*; a phone that does not announce that capability

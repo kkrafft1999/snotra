@@ -347,7 +347,6 @@ Each state carries the same colour everywhere it is shown:
 - the "Not isolated" badge on the approval card,
 - the shield at *Sandbox* in a workspace's kit and in its list in the preview (#1691; until then next to
   the folder name, #398),
-- the "Not isolated" lines in Settings › Tools & security,
 - the *Certificates* row of a program allowance once the check runs through
   macOS (#1558) — the same weakening of isolation, carried by the words
   *Through macOS* next to the sign,

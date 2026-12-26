@@ -678,6 +678,12 @@ release notes and the manual explain the new split once.
 
 ## Settings › Knowledge
 
+> **Moved in #1691 and #1696.** The page is gone: memory, rules with
+> `AGENTS.md`, and skills are lists of the kit, for this workspace and globally.
+> Hints stand at the entry they are about, the last changes with *Undo* at the
+> end of the list they belong to. The system prompt of the settings moved once
+> into the global `AGENTS.md`.
+
 *Settings › Memory* becomes *Settings › Knowledge* (*Einstellungen › Wissen*),
 with four sections in this order:
 
