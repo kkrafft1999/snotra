@@ -91,7 +91,7 @@ export function useGlobalSkills(context, { on, count }) {
     key: WORKSPACE_SETTING_KEYS.GLOBAL_SKILLS,
     on,
     base: true,
-    count: tPlural('fileView.global.skills.count', count),
+    count: count ? tPlural('fileView.global.skills.count', count) : t('fileView.global.skills.none'),
   });
 }
 

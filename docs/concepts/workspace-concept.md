@@ -88,9 +88,9 @@ dialog and the list of workspaces follow it; it is written down once, in `src/sh
 
 | | Kind | German | Holds |
 | - | ---- | ------ | ----- |
-| *Knowledge* | *Facts* | *Fakten* | The memory: the user's and the folder's |
+| *Knowledge* | *Memory* | *Gedächtnis* | The memory: the user's and the folder's |
 | | *Rules* | *Regeln* | `AGENTS.md` and the rules files |
-| | *Procedures* | *Abläufe* | Skills |
+| | *Skills* | *Skills* | What Snotra can do step by step |
 | *Tools & data* | *Files* | *Dateien* | The folder and the tools that work on files; folders outside it that may be read or written |
 | | *Commands* | *Befehle* | Commands and Python with its interpreter, programs with more leeway, hosts commands may reach, environment variables |
 | | *Web* | *Web* | Searching the web, reading pages |

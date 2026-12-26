@@ -1251,7 +1251,8 @@ export function createWorkspacePage({
         if (gap.link) {
           const button = linkButton(gap.link, 'btn-secondary ws-gap__action', gap.id);
           button.textContent = t('workspacePage.missing.open');
-          button.setAttribute('aria-label', gap.link.ariaLabel);
+          // The words on the button come first in what is heard (WCAG 2.5.3).
+          button.setAttribute('aria-label', `${button.textContent} – ${gap.link.ariaLabel}`);
           button.title = gap.link.label;
           item.append(button);
         } else if (gap.row) {

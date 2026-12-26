@@ -5,6 +5,7 @@
  */
 
 import { t, tPlural } from '../i18n.js';
+import { toolName } from './workspace-kind-words.js';
 import { basenameOf } from './nativePath.js';
 import { tildePath } from './program-allowance-view.js';
 import { segmentsOf } from './setup-list-view.js';
@@ -39,8 +40,9 @@ function ruleWords(rule) {
 
 /** The workspace's own tools, servers, skills and settings, in one line of names. */
 function itemsRow(items) {
-  const on = [...list(items?.tools?.on), ...list(items?.mcpServers?.on), ...list(items?.skills?.on), ...list(items?.folderSkills)];
-  const off = [...list(items?.tools?.off), ...list(items?.mcpServers?.off), ...list(items?.skills?.off)];
+  const tools = (names) => list(names).map((name) => toolName(name) || name);
+  const on = [...tools(items?.tools?.on), ...list(items?.mcpServers?.on), ...list(items?.skills?.on), ...list(items?.folderSkills)];
+  const off = [...tools(items?.tools?.off), ...list(items?.mcpServers?.off), ...list(items?.skills?.off)];
   const settings = list(items?.settings);
   const readOnly = list(items?.readOnly);
   if (on.length + off.length + readOnly.length + settings.length === 0) return null;

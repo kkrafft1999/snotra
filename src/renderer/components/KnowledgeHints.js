@@ -112,6 +112,7 @@ export function createKnowledgeHints({ api, edit }) {
         const open = unfolded.has(first.ref);
         const more = el('button', 'knowledge-hint__more', open ? t('settings.knowledge.hint.fewer') : t('settings.knowledge.hint.more', { count: rest.length }));
         more.type = 'button';
+        more.dataset.focusKey = `hint:${first.ref}:more`;
         more.setAttribute('aria-expanded', String(open));
         const others = el('div', 'knowledge-hints__rest');
         others.hidden = !open;
@@ -329,6 +330,7 @@ export function createKnowledgeHints({ api, edit }) {
     for (const action of hint.actions || []) {
       const button = el('button', 'btn-secondary knowledge-hint__btn', t(`settings.knowledge.hint.action.${action}`));
       button.type = 'button';
+      button.dataset.focusKey = `hint:${hint.ref}:${action}`;
       if (action === 'moveToRules') button.addEventListener('click', () => moveForm(hint, act, wrap, button));
       else if (action === 'createSkill') button.addEventListener('click', () => skillForm(hint, act, wrap, button));
       else if (action === 'merge') button.addEventListener('click', () => mergeForm(hint, act, wrap, button));
@@ -340,6 +342,7 @@ export function createKnowledgeHints({ api, edit }) {
     if (hint.dismissible) {
       const dismissButton = el('button', 'knowledge-hint__dismiss', t('settings.knowledge.hint.dismiss'));
       dismissButton.type = 'button';
+      dismissButton.dataset.focusKey = `hint:${hint.ref}:dismiss`;
       dismissButton.addEventListener('click', () => act(dismissal(hint)));
       actions.appendChild(dismissButton);
     }

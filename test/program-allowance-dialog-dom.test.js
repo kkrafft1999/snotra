@@ -216,6 +216,7 @@ test('editing starts from the entry in its scope; a refusal from main is shown i
   // Escape closes the dialog only.
   $('dialog-program-allowance').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(page.overlayOpen(), false);
+  await wait(5);
 });
 
 test('editing opens as an overview: every row closed, each saying what is set (#1558)', async (t) => {

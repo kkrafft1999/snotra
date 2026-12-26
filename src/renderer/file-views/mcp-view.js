@@ -16,7 +16,7 @@ import { REACH_STOPS } from '../utils/mcp-reach-view.js';
 import { mcpToolsToggle, renderMcpTools } from '../components/McpReach.js';
 import { endpointLine, isolationOf } from '../components/McpServerDialogs.js';
 import { describeConnection, notIsolatedPill } from '../utils/mcp-connection-view.js';
-import { CUBE_ICON, GLOBE_ICON, HOME_ICON, cancellable, followPermissions } from './reach-items.js';
+import { CUBE_ICON, GLOBE_ICON, HOME_ICON, backToList, cancellable, followPermissions } from './reach-items.js';
 
 const { ITEM_SCOPES, KNOWLEDGE_REF_KINDS, WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS } = contracts;
 
@@ -35,17 +35,10 @@ function openToolsOf(context) {
  */
 async function openServer(context, { id = '', addHost = '' } = {}) {
   const only = !id && context.knowledge.source === 'workspace' ? { root: context.workspaceRoot } : null;
-  return shown(await context.dialogs?.mcpServers?.()?.open({ id, addHost, only, onClosed: back(context, id ? `name:mcp:${id}` : 'add') }));
+  return shown(await context.dialogs?.mcpServers?.()?.open({ id, addHost, only, onClosed: backToList(context, id ? `name:mcp:${id}` : 'add') }));
 }
 
 const shown = (opened) => (opened ? { ok: true } : { ok: false, error: { key: 'settings.mcp.readFailed' } });
-
-const back = (context, focusKey) => async () => {
-  await context.reload();
-  context.changed?.();
-  const nodes = [...document.querySelectorAll('.memory-view [data-focus-key]')];
-  (nodes.find((node) => node.dataset.focusKey === focusKey) || nodes.find((node) => node.dataset.focusKey === 'add'))?.focus();
-};
 
 /** Where a local server runs with the user's full rights, and what the sandbox refused one that does not (#1272). */
 function isolationWords(context, server, connections) {
@@ -329,7 +322,7 @@ export const mcpView = createListView({
       ...(everywhere ? {
         moreAdds: [{
           label: t('settings.mcp.import'),
-          run: async () => shown(await context.dialogs?.mcpServers?.()?.openImport({ onClosed: back(context, 'add:0') })),
+          run: async () => shown(await context.dialogs?.mcpServers?.()?.openImport({ onClosed: backToList(context, 'add:0') })),
         }],
         actions: servers.length ? [{
           label: t('settings.mcp.reload'),

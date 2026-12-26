@@ -28,6 +28,7 @@ const { isPathInside } = require('../../shared/runtime/path-inside');
 const { CONFIG_SKILL_STATES } = require('../../shared/contracts/chat-configuration');
 const { SKILL_SOURCES } = require('../../shared/contracts/skills');
 const { MAX_WORKSPACE_SCOPE_ROOTS, WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS } = require('../../shared/contracts/workspace-scopes');
+const { isUntouched } = require('../../shared/contracts/workspace-kit');
 const { CONFIRMATION_ACTIONS, readFoldersSubject } = require('../../application/permissions/user-confirmation');
 const { suggestForWorkspace, namedPaths } = require('../../application/permissions/workspace-suggestions');
 const { workspaceHoldings, holdsAnything } = require('./tool-policy-workspace-move');
@@ -121,7 +122,8 @@ function createWorkspaceArrival({
     const [file, prefs, policy] = await Promise.all([files.read(root), uiPrefsStore.readUIPrefs(), toolPolicyStore.read()]);
     if (file.state !== 'none') return false;
     if ((prefs.welcomedWorkspaces || []).includes(root)) return false;
-    if (prefs.workspaceScopes && Object.hasOwn(prefs.workspaceScopes, root)) return false;
+    // The switches it took over from the last workspace (#1696) are nobody's choice for this one.
+    if (prefs.workspaceScopes && Object.hasOwn(prefs.workspaceScopes, root) && !isUntouched(prefs, root)) return false;
     const holdings = workspaceHoldings(policy, root);
     if (holdsAnything(holdings)) return false;
     return (await countChats(root)) === 0;

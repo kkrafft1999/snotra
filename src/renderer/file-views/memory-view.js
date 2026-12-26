@@ -152,6 +152,7 @@ export const memoryView = {
       if (disposed) return;
       const entries = parseMemoryEntries(content);
       const typing = document.activeElement === area() ? [area().selectionStart, area().selectionEnd] : null;
+      const held = body.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
       const top = listEl.scrollTop;
 
       const about = el('p', 'memory-view__about');
@@ -188,6 +189,8 @@ export const memoryView = {
       drawing = false;
       listEl.scrollTop = top;
       if (typing) focusArea(...typing);
+      // A hint that is dealt with is gone: the keyboard stays in the list.
+      else if (held) ([...body.querySelectorAll('[data-focus-key]')].find((node) => node.dataset.focusKey === held) || body.querySelector('.memory-view__add'))?.focus({ preventScroll: true });
     }
 
     /** The switches of this workspace over both memories (#1696). */
@@ -219,6 +222,8 @@ export const memoryView = {
       if (answer?.ok) context.changed?.();
       else say({ text: () => t('workspacePage.menu.failed'), error: true });
       await readState();
+      // Nothing changed, so nothing was drawn anew: the switch goes back to where it was.
+      if (!answer?.ok && mode === MEMORY_MODES.ENTRIES) render();
       if (!disposed) body.querySelector(`[data-focus-key="${held}"]`)?.focus({ preventScroll: true });
     }
 

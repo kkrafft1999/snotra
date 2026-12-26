@@ -24,6 +24,25 @@ export const cancellable = (answer) => (isCancelledResult(answer) ? { ...answer,
 /** The preview's lists follow what an approval card or the settings changed. */
 export const followPermissions = (context, reload) => context.api.onToolPermissionsChanged?.(() => reload());
 
+/**
+ * What a dialog calls when it is gone: the list and the kit show what it did,
+ * and the keyboard is back where it came from — the list was drawn anew
+ * meanwhile, so the dialog cannot give it back itself.
+ *
+ * @param {any} context
+ * @param {string} [focusKey]  what opened it; by default what has the keyboard now
+ */
+export function backToList(context, focusKey = document.activeElement?.dataset?.focusKey) {
+  return async () => {
+    await context.reload();
+    context.changed?.();
+    const nodes = [...document.querySelectorAll('.memory-view [data-focus-key]')];
+    const node = nodes.find((candidate) => candidate.dataset.focusKey === focusKey)
+      || nodes.find((candidate) => candidate.classList.contains('memory-view__add'));
+    node?.focus({ preventScroll: true });
+  };
+}
+
 /** What the lists are read from. */
 export async function readReach({ api, workspaceRoot }) {
   const [overview, config] = await Promise.all([

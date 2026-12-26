@@ -7,7 +7,7 @@ import { REACH_STOPS, reachOf, reachSentence, reachToolGroups, toolsOfServer } f
 import { programLabel, tildePath } from './program-allowance-view.js';
 import { describeRule, toolModeOptions } from './tool-approval-view.js';
 import { attentionOf, describeCell, describeSettingsCell } from './workspace-kind-view.js';
-import { kindMarks, kindName, kindSub, kitName, toolName } from './workspace-kind-words.js';
+import { kindMarks, kindName, kindSub, toolName } from './workspace-kind-words.js';
 
 const {
   KNOWLEDGE_LIST_TOOLS,
@@ -1161,9 +1161,9 @@ function ruleRows(knowledge) {
 function agentsRows(knowledge) {
   const agents = knowledge?.agents;
   if (!agents) return [];
-  // Every AGENTS.md is sent or none (#1582): one switch, on each of its rows.
+  // Used with the rules (#1696); switched off here before, it keeps its way back.
   const view = switchViewOf(agents);
-  const menu = switchMenuOf(WORKSPACE_SETTING_KEYS.PROJECT_INSTRUCTIONS, view);
+  const menu = switchMenuOf(WORKSPACE_SETTING_KEYS.PROJECT_INSTRUCTIONS, view, { canLeaveOut: false });
   if (!onHere(agents)) {
     const leftOut = view?.workspace === false;
     return [row({
@@ -1656,7 +1656,7 @@ export function panelKinds(model, level) {
     if (!opens) return [];
     const kind = model?.kinds.find((candidate) => candidate.id === id) ?? null;
     return [{
-      id, column, symbol: symbols[0], name: kitName(id), opens,
+      id, column, symbol: symbols[0], name: kindName(id), opens,
       alert: kind?.alerts[level] ?? '',
       exception: (level === 'workspace' && kind?.exception) || '',
     }];

@@ -3,7 +3,7 @@
 // search. The rooms come from main (`workspaces:list`).
 
 import { getLocale, t, tMessage } from '../i18n.js';
-import { kitName, toolName } from './workspace-kind-words.js';
+import { kindName, toolName } from './workspace-kind-words.js';
 import contracts from '../generated/contracts.js';
 
 const { TOOL_PERMISSION_MODE_LABEL_KEYS, WEB_SEARCH_PROVIDER_NAMES, WORKSPACE_KINDS, WORKSPACE_ROOM_STATES, isNamedTool, namedToolsOf, workspaceKindOf } = contracts;
@@ -236,7 +236,7 @@ export function roomKit(items, plural, offEverywhere = []) {
     const base = offEverywhere.includes(id) ? 'workspaceKind.rest.off' : 'workspaceKind.rest.same';
     return {
       id, column, symbol: symbols[0], own,
-      name: kitName(id),
+      name: kindName(id),
       text: own ? capitalised(words.join(', ')) : t(base),
       off: own ? allOff : offEverywhere.includes(id),
       sandboxOff: mine.some((item) => item.kind === 'sandbox'),

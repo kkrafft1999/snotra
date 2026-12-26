@@ -232,7 +232,7 @@ test('a folder of this workspace goes with a way back, or to every workspace; on
 test('the tools are told in words; switching a group sets this workspace only', async (t) => {
   const s = await mount(t, 'folders', 'workspace');
   assert.deepEqual(s.$$('.list-notes__item > strong:first-child').map((node) => node.textContent), ['Read & search:', 'Write:']);
-  s.$('[aria-label="Switch off Write in this workspace"]').click();
+  s.$('[aria-label="Switch off here: Write"]').click();
   await s.settle();
   assert.deepEqual(s.calls, [['scope', { root: '/ws', kind: 'tools', names: ['write_file_text', 'edit_file'], scope: 'offHere' }]]);
   const all = await mount(t, 'folders', 'user');

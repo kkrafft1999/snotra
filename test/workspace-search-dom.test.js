@@ -297,8 +297,8 @@ test('a global skill that is not used leads to its list: it is added there for e
 
 test('a kind is shown on the page, opened', async (t) => {
   const s = await openField(t);
-  s.type('procedures');
-  const at = s.names().indexOf('Procedures');
+  s.type('skills');
+  const at = s.names().indexOf('Skills');
   s.hits()[at].querySelector('button').click();
   await s.settle();
   assert.equal(s.small(), false);

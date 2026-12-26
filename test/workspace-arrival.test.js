@@ -8,6 +8,7 @@ const fs = require('fs/promises');
 const os = require('os');
 const path = require('path');
 const { createWorkspaceArrival } = require('../src/main/services/workspace-arrival');
+const { openWorkspaceKit } = require('../src/shared/contracts/workspace-kit');
 const { normalizeUiPrefs } = require('../src/shared/contracts/settings');
 const { removeTempDir } = require('./helpers/temp-dir');
 
@@ -92,6 +93,17 @@ test('a folder with a list, a chat, a grant or an earlier visit is not welcomed'
   const scoped = await setup(t);
   scoped.set({ prefs: { workspaceScopes: { [scoped.root]: {} } } });
   assert.equal(await due(scoped.service), false);
+});
+
+test('the switches taken over from the last workspace are no visit: the folder is still welcomed (#1696)', async (t) => {
+  const s = await setup(t);
+  const before = { workspaceScopes: { '/last': { tools: { on: [], off: ['web_search'] } } }, workspaceKit: { version: 1, known: ['/last'], last: '/last' } };
+  s.set({ prefs: openWorkspaceKit(before, s.root) });
+  assert.deepEqual(s.prefs().workspaceScopes[s.root].tools.off, ['web_search']);
+  assert.equal(await due(s.service), true);
+  const own = s.prefs();
+  s.set({ prefs: { ...own, workspaceScopes: { ...own.workspaceScopes, [s.root]: { tools: { on: ['shell_execute'], off: ['web_search'] } } } } });
+  assert.equal(await due(s.service), false, 'switched something here since');
 });
 
 test('AGENTS.md suggests only folders that are there, outside, and may be kept', async (t) => {

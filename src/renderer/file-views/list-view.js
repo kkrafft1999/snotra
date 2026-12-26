@@ -83,7 +83,11 @@ export function plainRow(item, act) {
   const words = el('div', 'rule-entry__words');
   const head = el('div', 'rule-entry__head');
   head.append(el('span', 'rule-entry__name rule-entry__name--plain rule-entry__name--words', item.name));
-  for (const link of item.links ?? []) head.append(button('memory-view__link rule-entry__link is-shown', () => act(link.run), link.label));
+  for (const [index, link] of (item.links ?? []).entries()) {
+    const node = button('memory-view__link rule-entry__link is-shown', () => act(link.run), link.label);
+    node.dataset.focusKey = `link:${item.key}:${index}`;
+    head.append(node);
+  }
   words.append(head, ...[item.description, ...(item.lines ?? [])].map((line) => el('p', 'rule-entry__desc', line)));
   row.append(sign, words);
   return row;
@@ -270,12 +274,20 @@ export function createListView(spec) {
         return detail;
       }
 
+      /** Shows what an item is about; a dialog that cannot open says why. */
+      async function openItem(item) {
+        const answer = await item.open();
+        if (answer?.ok !== false || answer.cancelled) return;
+        notice = { error: true, text: () => (answer.error && tMessage(answer.error)) || t('workspacePage.menu.failed') };
+        drawNotice();
+      }
+
       function renderItem(item) {
         const row = el('li', `rule-entry${item.access ? ' rule-entry--access' : ''}${item.compact ? ' rule-entry--compact' : ''}`);
         const words = el('div', 'rule-entry__words');
         let name;
         if (item.open) {
-          name = button('rule-entry__name', item.open, item.name);
+          name = button('rule-entry__name', () => openItem(item), item.name);
           name.title = t(key('open'), { name: item.name });
           name.dataset.focusKey = `name:${item.key}`;
         } else {

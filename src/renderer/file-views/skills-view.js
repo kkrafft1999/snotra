@@ -26,7 +26,10 @@ async function read(api) {
     api.getSkillCatalog(),
     api.getChatConfiguration?.({ invokedSkills: [], scope: 'workspace' }),
     // Only for the last changes: the list stands without them.
-    Promise.resolve(api.getKnowledgeState?.()).catch(() => null),
+    Promise.resolve(api.getKnowledgeState?.()).catch((err) => {
+      console.warn('The last changes to the skills could not be read:', err?.message ?? err);
+      return null;
+    }),
   ]);
   const scopes = new Map((config?.skills ?? []).map((skill) => [skill.name, skill.scope]));
   // Whether this workspace uses the global ones (#1696).

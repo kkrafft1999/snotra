@@ -286,7 +286,8 @@ export function initMcpServerDialogs({ api }) {
       if (!Array.isArray(catalog?.servers)) return false;
       adopt(catalog);
       return true;
-    } catch {
+    } catch (err) {
+      console.warn('[mcp] the servers could not be read:', err?.message ?? err);
       return false;
     }
   }
@@ -690,7 +691,8 @@ export function initMcpServerDialogs({ api }) {
     let result = null;
     try {
       result = await call();
-    } catch {
+    } catch (err) {
+      console.warn('[mcp] a request of the server dialog failed:', err?.message ?? err);
       result = null;
     }
     const stale = generation !== dialogGeneration;
@@ -728,8 +730,11 @@ export function initMcpServerDialogs({ api }) {
     const { stale, result } = await dialogRequest(async () => {
       const saved = await api.saveMcpServer?.(payload);
       if (!saved?.ok || !only) return saved;
-      const here = await api.setWorkspaceScope({
+      const here = await Promise.resolve(api.setWorkspaceScope({
         root: only.root, kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS, names: [payload.id], scope: WORKSPACE_SCOPE_CHOICES.HERE,
+      })).catch((err) => {
+        console.warn('[mcp] the new server could not be switched on in the workspace:', err?.message ?? err);
+        return null;
       });
       if (here?.ok) return saved;
       // Not on here after all: it goes again, and saving once more is a new try.
@@ -1010,7 +1015,8 @@ export function initMcpServerDialogs({ api }) {
       let result = null;
       try {
         result = await api.saveMcpServer?.(toMcpServerInput(candidate));
-      } catch {
+      } catch (err) {
+        console.warn('[mcp] an imported server could not be saved:', err?.message ?? err);
         result = null;
       }
       if (result?.ok) letztes = result;

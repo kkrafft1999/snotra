@@ -138,6 +138,7 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
   let resolveSeq = 0;
   /** Called with main's answer once an allowance is stored. */
   let onSaved = null;
+  let onClosed = null;
   /** Last answer for the program field: {state: 'hint'|'checking'|'found'|'error', text}. */
   let programState = { state: 'hint', text: '' };
   /** What main said the program field is (#1418): a script with interpreter and fingerprint, or one that could be. */
@@ -770,11 +771,13 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
    * @param {'workspace'|'global'} [options.scope]  the preselected scope of a new entry
    * @param {{root: string, label: string}|null} [options.workspace]  what "This workspace" means
    * @param {(result: object) => void} [options.onSaved]
+   * @param {() => void} [options.onClosed]  saved or not
    */
-  function open({ entry = null, entryRoot = null, scope = 'workspace', workspace: offered = null, onSaved: saved = null } = {}) {
+  function open({ entry = null, entryRoot = null, scope = 'workspace', workspace: offered = null, onSaved: saved = null, onClosed: closed = null } = {}) {
     editing = entry ? { entry, root: entryRoot || null } : null;
     workspace = offered && typeof offered.root === 'string' && offered.root ? offered : null;
     onSaved = typeof saved === 'function' ? saved : null;
+    onClosed = typeof closed === 'function' ? closed : null;
     lastFocus = document.activeElement;
     saving = false;
     btnSave.disabled = false;
@@ -838,6 +841,9 @@ export function initProgramAllowanceDialog({ api, toolPermissions }) {
     } catch {
       /* the element may be gone by now */
     }
+    const closed = onClosed;
+    onClosed = null;
+    closed?.();
   }
 
   /**

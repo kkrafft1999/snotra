@@ -15,7 +15,7 @@ import { openHostDialog } from '../components/HostDialog.js';
 import { openEnvironmentVariableDialog } from '../components/EnvironmentVariableDialog.js';
 import { openInterpreterDialog } from '../components/WorkspaceInterpreterDialog.js';
 import {
-  CUBE_ICON, cancellable, everywhereRemoval, everywhereSign, followPermissions, readReach, thisRoomSigns,
+  CUBE_ICON, backToList, cancellable, everywhereRemoval, everywhereSign, followPermissions, readReach, thisRoomSigns,
   toolSwitchItem,
 } from './reach-items.js';
 import { alsoHere } from './room-switches.js';
@@ -24,12 +24,6 @@ const { KNOWLEDGE_REF_KINDS, TOOL_EXECUTION_KINDS, WORKSPACE_SETTING_KEYS, progr
 
 const workspaceName = (root) => String(root || '').split(/[\\/]/).filter(Boolean).pop() || '';
 const list = (value) => (Array.isArray(value) ? value : []);
-
-/** After one of the dialogs: the list and the kit show what it did. */
-const after = (context) => () => {
-  context.reload();
-  context.changed?.();
-};
 
 // ── The switches ──
 
@@ -82,7 +76,7 @@ async function interpreterWords(context, { config }, global) {
     label: t('fileView.commands.interpreter.choose'),
     beside: true,
     async run() {
-      openInterpreterDialog({ workspaceName: global ? null : workspaceName(workspaceRoot), current: chosen, save: set, onClose: after(context) });
+      openInterpreterDialog({ workspaceName: global ? null : workspaceName(workspaceRoot), current: chosen, save: set, onClose: backToList(context) });
       return { ok: true };
     },
   }] : [];
@@ -103,7 +97,7 @@ async function programSection(context, { overview, here, homeDir }, global) {
     entryRoot: entry && scope === 'workspace' ? workspaceRoot : null,
     scope,
     workspace: { root: workspaceRoot, label: tildePath(workspaceRoot, homeDir) },
-    onSaved: after(context),
+    onClosed: backToList(context),
   });
   const item = (allowance, scope) => {
     const name = programName(allowance.path);
@@ -172,7 +166,7 @@ function hostSection(context, { overview, here }, global) {
     add: () => openHostDialog({
       workspaceName: global ? null : workspaceName(workspaceRoot),
       save: (host) => api.addSandboxHosts({ hosts: [host], ...scopeOf(context, global) }),
-      onClose: after(context),
+      onClose: backToList(context),
     }),
   };
 }
@@ -190,7 +184,7 @@ function environmentSection(context, { overview, here }, global) {
     taken: (global ? base : own).map((variable) => variable.name).filter((name) => name !== current?.name),
     inherited: (name) => (global ? '' : base.find((variable) => variable.name === name)?.value ?? ''),
     save: ({ name, value, previousName }) => api.setEnvironmentVariable({ ...scopeOf(context, global), name, value, previousName }),
-    onClose: after(context),
+    onClose: backToList(context),
   });
   const mine = () => own.map((entry) => ({
     key: `workspace:${entry.name}`,

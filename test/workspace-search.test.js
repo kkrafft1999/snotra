@@ -204,7 +204,7 @@ test('what is on is switched off only where that can be taken back in one step',
   const s = await setup(t);
   const off = Object.fromEntries(s.index.filter((entry) => entry.off).map((entry) => [entry.id, entry.off.choice]));
   assert.deepEqual(off, {
-    'agents:workspace-agents': 'offHere', 'tools:read': 'offHere', 'tool:fetch_url': 'offHere', 'tool:view_image': 'offHere', 'tool:search_chats': 'offHere',
+    'tools:read': 'offHere', 'tool:fetch_url': 'offHere', 'tool:view_image': 'offHere', 'tool:search_chats': 'offHere',
   });
 });
 

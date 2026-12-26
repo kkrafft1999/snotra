@@ -160,7 +160,10 @@ export function initAppNotices({ api, root = document.getElementById('app-notice
   /** The file, and the way back; one that no longer works says why in the button's place. */
   function movedPromptButtons(notice) {
     const back = linkButton('undo', t('fileView.memory.undo'), async () => {
-      const answer = await Promise.resolve(api.moveSystemPrompt?.({ back: true })).catch(() => null);
+      const answer = await Promise.resolve(api.moveSystemPrompt?.({ back: true })).catch((err) => {
+        console.warn('[notices] the system prompt could not be moved back:', err?.message ?? err);
+        return null;
+      });
       if (answer?.ok) remove(notice.id);
       else back.replaceWith(document.createTextNode(tMessage(answer?.error) || t('workspacePage.menu.failed')));
     });

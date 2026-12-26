@@ -4,10 +4,7 @@
 import contracts from '../generated/contracts.js';
 import { t } from '../i18n.js';
 
-const { TOOL_PERMISSION_MODES, isNamedTool } = contracts;
-
-/** The kinds of knowledge, by the message key they had before the others. */
-const KNOWLEDGE_KEYS = Object.freeze({ memory: 'facts', rules: 'rules', skill: 'skills' });
+const { TOOL_PERMISSION_MODES, isNamedTool, kindNameKey } = contracts;
 
 /** What asks before it runs in *Smart*, and what can leave the computer, as in the graphic. */
 const ASKING_KINDS = new Set(['shell', 'web', 'mcp', 'image']);
@@ -15,22 +12,14 @@ const NETWORK_KINDS = new Set(['web', 'mcp', 'image']);
 /** The kinds that only read: they ask in *Always ask* alone. */
 const READING_KINDS = new Set(['files', 'chats']);
 
-/** "Procedures", "Commands". */
+/** "Memory", "Commands": a kind goes by one name, in the sidebar, in the list of workspaces, in every dialog and path. */
 export function kindName(id) {
-  return KNOWLEDGE_KEYS[id] ? t(`settings.knowledge.${KNOWLEDGE_KEYS[id]}.title`) : t(`workspaceKind.${id}.name`);
+  return t(kindNameKey(id));
 }
 
-/** The kinds that the workspace list and the kit call by the word for what they hold, not by the page's heading. */
-const KIT_NAMES = Object.freeze({ memory: 'workspaceList.own.memory', rules: 'workspaceList.own.rules', skill: 'workspaceList.kit.skills' });
-
-/** "Memory", "Skills", "Commands": a kind in the sidebar and in the workspace list. */
-export function kitName(id) {
-  return KIT_NAMES[id] ? t(KIT_NAMES[id]) : kindName(id);
-}
-
-/** What stands small next to the name: "Skills · step by step", "Programs and Python". */
+/** What stands small next to the name: "Skills · step by step", "Commands · Programs and Python". */
 export function kindSub(id) {
-  return KNOWLEDGE_KEYS[id] ? t(`settings.knowledge.${KNOWLEDGE_KEYS[id]}.sub`) : t(`workspaceKind.${id}.sub`);
+  return t(`workspaceKind.${id}.sub`);
 }
 
 /**

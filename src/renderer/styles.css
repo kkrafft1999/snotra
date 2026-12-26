@@ -1169,6 +1169,17 @@ body {
   padding: 0 10px;
 }
 
+/* A narrow sidebar keeps the words whole; the signs are only beside them. */
+@container sidebar (max-width: 270px) {
+  .kit-level .ds-segmented__option {
+    padding: 0 6px;
+  }
+
+  .kit-level__name svg {
+    display: none;
+  }
+}
+
 .kit-level__name {
   display: inline-flex;
   align-items: center;

@@ -375,7 +375,9 @@ function openPlace({ list, ...page }) {
   if (settingsModal.isOpen()) settingsModal.closeSettingsModal();
   if (workspaceDialog.isOpen()) workspaceDialog.close({ returnFocus: false });
   const shown = appStore.rootPath ? list : contracts.listAtLevel(list, 'user');
-  if (shown) showKnowledge(shown);
+  // What only a workspace has needs one that is open.
+  if (shown) showKnowledge(shown, { focus: true });
+  else fileTree.openWorkspaceList();
 }
 // The way to the sandbox switch — from the card (#357), the mode menu (#396),
 // the shield next to the folder name (#398) and the blocked-resource box.
@@ -685,9 +687,13 @@ const workspacePage = createWorkspacePage({
   // A rule or skill open from a level's list keeps that list's row marked (#1691).
   shownFile: () => contracts.knowledgeRefKey(contracts.listOfRef(shownKnowledge)),
 });
-/** A knowledge file, or one of the kit's lists, in the preview. */
-function showKnowledge(ref) {
+/**
+ * A knowledge file, or one of the kit's lists, in the preview. `focus` for a
+ * way that leads there from somewhere else: the keyboard comes along.
+ */
+function showKnowledge(ref, { focus = false } = {}) {
   fileTree.openKnowledgeFile(ref)
+    .then(() => { if (focus) document.querySelector('.memory-view')?.focus({ preventScroll: true }); })
     .catch((err) => console.warn('[preview] the knowledge file could not be shown:', err?.message ?? err));
 }
 /** The knowledge file the preview shows, by its reference, or null (#1691). */

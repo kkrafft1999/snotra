@@ -28,6 +28,7 @@ function joinList(parts) {
   try {
     return new Intl.ListFormat(getLocale(), { style: 'long', type: 'conjunction' }).format(parts);
   } catch {
+    // A runtime without this locale's list format: commas say the same.
     return parts.join(', ');
   }
 }

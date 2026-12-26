@@ -7,7 +7,7 @@ import { t, tPlural } from '../i18n.js';
 import { basenameOf } from './nativePath.js';
 import { isBackItem, rowsOfKinds } from './workspace-page-view.js';
 
-const { CHAT_USE_KINDS, WORKSPACE_KIND_COLUMNS, WORKSPACE_SCOPE_KINDS, parseChatUseKey, programName } = contracts;
+const { CHAT_USE_KINDS, WORKSPACE_KIND_COLUMNS, WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS, parseChatUseKey, programName } = contracts;
 
 /** So many lines, however well furnished the workspace is. */
 export const MAX_DIFFERENCES = 8;
@@ -115,7 +115,8 @@ function awayItemOf(row, key) {
   const grant = items.find((item) => item.choice === 'remove' && item.grant?.key === key.name);
   if (grant) return grant;
   // `read-chats` is the row of one tool alone: only its own name counts.
-  return items.find((item) => isBackItem(item) && item.names?.length === 1 && (key.kind !== CHAT_USE_KINDS.TOOL || item.names[0] === key.name)) || null;
+  // What is granted to a workspace goes away by switching it off here (#1696).
+  return items.find((item) => (isBackItem(item) || item.choice === WORKSPACE_SCOPE_CHOICES.OFF_HERE) && item.names?.length === 1 && (key.kind !== CHAT_USE_KINDS.TOOL || item.names[0] === key.name)) || null;
 }
 
 /** What stands on the chip: a folder by its last part, the rest as its row says it. */
