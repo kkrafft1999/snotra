@@ -31,7 +31,7 @@ const GROUP_ORDER = [
   CONFIG_TOOL_GROUPS.OTHER,
 ];
 
-/** `Settings › Skills` in the interface language, built from the nav labels themselves. */
+/** `Settings › All workspaces › Knowledge` in the interface language, built from the nav labels themselves. */
 export function settingsPath(panel) {
   return settingsMenuPath(panel);
 }
@@ -244,7 +244,12 @@ export function describeToolSections(config) {
  */
 export function describeConfigLinks() {
   return {
-    skills: { key: 'chat.config.link.skills', place: settingsPath(SKILLS_PLACE.panel), panel: SKILLS_PLACE.panel },
+    skills: {
+      key: 'chat.config.link.skills',
+      place: settingsPath(SKILLS_PLACE.panel),
+      panel: SKILLS_PLACE.panel,
+      target: SKILLS_PLACE.target,
+    },
     tools: { key: 'chat.config.link.tools', place: settingsPath('security'), panel: 'security' },
   };
 }

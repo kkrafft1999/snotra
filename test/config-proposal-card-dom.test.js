@@ -127,7 +127,7 @@ test('a folder skill: its description labelled as its author\'s, its origin name
   assert.equal(text(el.querySelector('.chat-approval-card__headline')), 'pdf-export From the skill’s author: “Turns Markdown into a PDF.”');
   assert.deepEqual(meta(el), ['Folder skill', 'this chat only']);
   assert.equal(el.querySelector('.chat-approval-card__why'), null, 'no reason, no fold');
-  assert.match(text(el.querySelector('.chat-approval-card__status')), /Settings › Skills/);
+  assert.match(text(el.querySelector('.chat-approval-card__status')), /Settings › All workspaces › Knowledge/);
 }));
 
 test('switching off: its own words, and Escape keeps it on', withDom(async () => {

@@ -1019,8 +1019,6 @@ module.exports = {
   'settings.nav.tools': 'Einrichtung',
   // A non-breaking hyphen (U+2011): the narrow nav would otherwise break after "MCP-".
   'settings.nav.tools.desc': 'Interpreter, Schlüssel, MCP‑Server',
-  'settings.nav.skills': 'Skills',
-  'settings.nav.skills.desc': 'Arbeitsweisen für das Sprachmodell',
   'settings.nav.memory': 'Wissen',
   'settings.nav.memory.desc': 'Fakten, Regeln, Abläufe, AGENTS.md',
   'settings.knowledge.lead': 'Was Snotra in jedem Chat liest: Abläufe holt es, wenn sie passen; Regeln gelten in ihrer Situation; Fakten und AGENTS.md gehen immer mit.',

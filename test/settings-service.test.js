@@ -147,6 +147,68 @@ test('a key is encrypted on save, and providers no entry uses are dropped', asyn
   assert.deepEqual(remembered, ['p1']);
 });
 
+test('Apply leaves the default for new chats alone when another entry is active (#1693)', async () => {
+  // A workspace's own default model, or a chat from the history: p2 is
+  // active, p1 is what new chats start with.
+  const { service, llmConfigStore, remembered } = setup({ config: { ...TWO_ENTRIES, activePresetId: 'p2' } });
+  const result = await service.commitSettings({
+    presets: TWO_ENTRIES.presets,
+    activePresetId: 'p2',
+    uiPrefs: { commentAuthor: 'Robin' },
+  });
+  assert.equal(result.ok, true);
+  const config = await llmConfigStore.readLLMConfig();
+  assert.equal(config.defaultPresetId, 'p1');
+  assert.equal(config.activePresetId, 'p2', 'the chat on screen keeps its entry');
+  assert.deepEqual(remembered, ['p2']);
+});
+
+test('a default removed in the dialog hands over to the active entry (#1693)', async () => {
+  const { service, llmConfigStore } = setup({ config: { ...TWO_ENTRIES, activePresetId: 'p2' } });
+  const result = await service.commitSettings({
+    presets: [{ id: 'p2', providerId: 'ollama', model: 'llama3' }],
+    activePresetId: 'p2',
+  });
+  assert.equal(result.ok, true);
+  assert.equal((await llmConfigStore.readLLMConfig()).defaultPresetId, 'p2');
+});
+
+test('removing the active entry leaves another default alone (#1693)', async () => {
+  const third = { id: 'p3', providerId: 'ollama', model: 'qwen3' };
+  const { service, llmConfigStore } = setup({
+    config: { ...TWO_ENTRIES, presets: [third, ...TWO_ENTRIES.presets], activePresetId: 'p2' },
+  });
+  // The dialog moves on to the first row that is left.
+  const result = await service.commitSettings({ presets: [third, TWO_ENTRIES.presets[0]], activePresetId: 'p3' });
+  assert.equal(result.ok, true);
+  const config = await llmConfigStore.readLLMConfig();
+  assert.equal(config.activePresetId, 'p3');
+  assert.equal(config.defaultPresetId, 'p1');
+});
+
+test('the first entry ever saved becomes the default (#1693)', async () => {
+  const { service, llmConfigStore } = setup({
+    config: { presets: [], activePresetId: null, defaultPresetId: null, providers: {} },
+  });
+  const result = await service.commitSettings({
+    presets: [{ id: 'p2', providerId: 'ollama', model: 'llama3' }],
+    activePresetId: 'p2',
+  });
+  assert.equal(result.ok, true);
+  const config = await llmConfigStore.readLLMConfig();
+  assert.equal(config.activePresetId, 'p2');
+  assert.equal(config.defaultPresetId, 'p2');
+});
+
+test('a default whose key cannot be read right now stays the default (#1693)', async () => {
+  const { service, llmConfigStore } = setup({
+    config: { ...TWO_ENTRIES, activePresetId: 'p2', providers: { openai: { apiKeyEnc: 'not-ours' }, ollama: {} } },
+  });
+  const result = await service.commitSettings({ presets: TWO_ENTRIES.presets, activePresetId: 'p2' });
+  assert.equal(result.ok, true);
+  assert.equal((await llmConfigStore.readLLMConfig()).defaultPresetId, 'p1');
+});
+
 test('when the preferences cannot be written the model part is rolled back', async () => {
   const { service, llmConfigStore } = setup({ uiPrefs: memoryUiPrefsStore({ failWrites: true }) });
   const before = await llmConfigStore.readLLMConfig();

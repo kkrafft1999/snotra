@@ -111,9 +111,44 @@ test('pill, popover and get_configuration report the same skills and tools', { t
     what: 'Tool setup open on Web search',
     explain: async () => page.evaluate(() => `active: ${document.activeElement?.id || document.activeElement?.tagName}`),
   });
-  await page.keyboard.press('Escape');
-  await poll(() => page.evaluate(() => document.getElementById('modal-settings').classList.contains('hidden')),
+  const settingsClosed = () => poll(() => page.evaluate(() => document.getElementById('modal-settings').classList.contains('hidden')),
     { what: 'settings closed' });
+  await page.keyboard.press('Escape');
+  await settingsClosed();
+
+  // The link to the skills leads to them on the knowledge page (#1694) …
+  const inView = (/** @type {string} */ selector) => page.evaluate((sel) => {
+    const node = document.querySelector(sel);
+    const body = document.querySelector('#modal-settings .settings-dialog__panel-wrap')?.getBoundingClientRect();
+    const box = node?.getBoundingClientRect();
+    return node === document.activeElement && !!body && box.top >= body.top - 1 && box.top < body.bottom;
+  }, selector);
+  const where = () => page.evaluate(() => `active: ${document.activeElement?.id || document.activeElement?.outerHTML.slice(0, 200)}, `
+    + `page: ${document.querySelector('.settings-panel--active')?.id}`);
+  await page.click('#btn-chat-config');
+  await page.click('.chat-config-footer .chat-config-link >> nth=0');
+  await poll(() => inView('#panel-settings-memory:not([hidden]) #knowledge-section-skills'), {
+    what: 'the knowledge page at its skills', explain: where,
+  });
+  await page.keyboard.press('Escape');
+  await settingsClosed();
+
+  // … and a skill in the token breakdown leads to its own switch.
+  await page.evaluate(() => document.getElementById('chat-token-usage').click());
+  await poll(() => page.evaluate(() => !document.getElementById('chat-token-breakdown').classList.contains('hidden')),
+    { what: 'token breakdown open' });
+  await page.evaluate(() => {
+    const row = () => document.querySelector('#chat-token-breakdown [data-skill-name="release"]');
+    for (const head of document.querySelectorAll('#chat-token-breakdown .token-breakdown__group-head[aria-expanded="false"]')) {
+      if (!row()) head.click();
+    }
+    row().click();
+  });
+  await poll(() => inView('#panel-settings-memory:not([hidden]) #settings-skill-list input[data-skill-name="release"]'), {
+    what: 'the switch of the skill "release"', explain: where,
+  });
+  await page.keyboard.press('Escape');
+  await settingsClosed();
 
   // "/pdf-export" switches it on for this chat only.
   model.queueAnswer({ match: 'the changelog', text: 'Done.' });

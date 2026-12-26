@@ -12,11 +12,11 @@ import { t } from '../i18n.js';
 import { riskClassLabel } from './tool-approval-view.js';
 import { settingsPath } from './chat-config-view.js';
 
-const { APPROVAL_RESPONSES } = contracts;
+const { APPROVAL_RESPONSES, SKILLS_PLACE } = contracts;
 
 /** The settings panel a proposal's lasting counterpart lives on. */
 function panelOf(menu) {
-  return menu === 'settings.skills' ? 'skills' : 'security';
+  return menu === SKILLS_PLACE.menu ? SKILLS_PLACE.panel : 'security';
 }
 
 function originLabel(origin) {

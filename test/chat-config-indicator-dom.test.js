@@ -189,9 +189,9 @@ test('the links under the lists open the skills and the security page', async (t
   await open();
   const links = [...document.querySelectorAll('.chat-config-link')];
   assert.deepEqual(links.map((link) => link.textContent),
-    ['Skills in Settings › Skills', 'Tools in Settings › All workspaces › Autonomy']);
+    ['Skills in Settings › All workspaces › Knowledge', 'Tools in Settings › All workspaces › Autonomy']);
   links[0].click();
-  assert.deepEqual(opened, [{ panel: 'skills', target: null }]);
+  assert.deepEqual(opened, [{ panel: 'memory', target: 'knowledge-section-skills' }]);
 });
 
 test('keyboard: open moves the focus in, arrows walk the buttons, Escape goes back to the pill', async (t) => {
