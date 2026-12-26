@@ -457,7 +457,7 @@ export function createListView(spec) {
         }
         const placed = sections.some((section) => section.own);
         // The line says when the list has nothing; a section of its own says so itself.
-        if (data && !placed && !data.sections[0]?.items.length) parts.splice(2, 0, el('p', 'memory-view__empty', data.emptyLabel ?? t(key('empty'))));
+        if (data && !placed && !data.sections[0]?.items.length && !data.sections[0]?.empty) parts.splice(2, 0, el('p', 'memory-view__empty', data.emptyLabel ?? t(key('empty'))));
         drawNotice();
         if (data?.canCreate !== false && !placed) parts.push(renderAdds());
         // What holds for the whole list, not for one item of it.

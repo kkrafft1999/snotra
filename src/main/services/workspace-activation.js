@@ -26,6 +26,8 @@
  * @param {(folderPath: string | null) => void} deps.setActiveWorkspaceRoot
  * @param {() => string | null} [deps.getActiveWorkspaceRoot]
  * @param {((root: string | null) => void) | null} [deps.onWorkspaceChanged]
+ * @param {(root: string) => Promise<void>} [deps.prepareWorkspace]  before the folder is the open one: a new workspace
+ *   gets the switches it starts with (#1696)
  * @param {Pick<Console, 'warn'>} [deps.log]
  */
 function createWorkspaceActivation({
@@ -35,6 +37,7 @@ function createWorkspaceActivation({
   setActiveWorkspaceRoot,
   getActiveWorkspaceRoot = () => null,
   onWorkspaceChanged = null,
+  prepareWorkspace = async () => {},
   log = console,
 }) {
   /**
@@ -100,6 +103,7 @@ function createWorkspaceActivation({
     } catch (error) {
       log.warn?.(`Could not remember the last opened folder: ${error?.message ?? error}`);
     }
+    await prepareWorkspace(resolved);
     const before = getActiveWorkspaceRoot();
     setActiveWorkspaceRoot(resolved);
     const after = getActiveWorkspaceRoot();

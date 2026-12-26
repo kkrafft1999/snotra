@@ -95,10 +95,9 @@ function ownFolder({ workspaceRoot }, homeDir) {
   };
 }
 
-/** The tools in words, a group each; in a workspace's list with the way to switch one off or on here. */
+/** The tools in words, a group each, with the way to switch one off or on in this workspace. */
 function toolNotes(context, config) {
   const tools = toolsOf(config, 'files');
-  const here = context.knowledge.source === 'workspace';
   const items = FILE_TOOL_GROUPS
     .map((group) => [group, tools.filter((tool) => fileGroupOf(tool) === group)])
     .filter(([, members]) => members.length > 0)
@@ -109,9 +108,9 @@ function toolNotes(context, config) {
       return {
         key: group,
         name,
-        text: item.description,
-        state: here ? item.lines[0] ?? '' : '',
-        link: here && !item.disabled
+        text: members.map((tool) => tool.name).join(', '),
+        state: item.on ? '' : t('fileView.grant.offHere'),
+        link: !item.disabled
           ? { label: t(`fileView.folders.tools.${action}`), ariaLabel: t(`fileView.folders.tools.${action}.label`, { name }), run: () => item.toggle(!item.on) }
           : null,
       };
@@ -141,7 +140,7 @@ export const foldersView = createListView({
         { key: 'own', own: true, title: t('fileView.folders.own'), items: [ownFolder(context, homeDir), ...mine.map(item)] },
       ] : [{ key: 'own', items: every.map(item) }],
       moreAdds: [{ label: t('fileView.folders.addFile'), run: () => add(context, true) }],
-      notes: toolNotes(context, config),
+      notes: inRoom ? toolNotes(context, config) : null,
     };
   },
 

@@ -1,10 +1,10 @@
-// The MCP servers, as lists in the preview (#1691): what this workspace does
-// with each of them, and what holds for every workspace. Both lists show every
-// server that is set up, like Python and the shell in the commands: a switch in
-// front, in the workspace's list one more for how far the server goes, *Read
-// only* or *Read & write* (#1685), and its tools below, a switch each.
+// The MCP servers, as lists in the preview (#1691, #1696). The workspace's has
+// a switch for each global server and one more for how far it goes, *Read
+// only* or *Read & write* (#1685); a server of its own stands below them. The
+// global list is where servers are set up, taken out of use and removed, and
+// where one says which of its tools a server offers at all.
 //
-// A server is set up once, in its dialog in the settings; its name opens that.
+// A server is set up in its dialog; its name opens that.
 
 import contracts from '../generated/contracts.js';
 import { t, tPlural } from '../i18n.js';
@@ -15,9 +15,9 @@ import { keepServerHere, promoteScopeItems, switchServerEverywhere } from '../ut
 import { REACH_STOPS } from '../utils/mcp-reach-view.js';
 import { mcpToolsToggle, renderMcpTools } from '../components/McpReach.js';
 import { endpointLine } from '../components/McpPanel.js';
-import { GLOBE_ICON, HOME_ICON, cancellable, everywhereRemoval, followPermissions } from './reach-items.js';
+import { CUBE_ICON, GLOBE_ICON, HOME_ICON, cancellable, followPermissions } from './reach-items.js';
 
-const { ITEM_SCOPES, KNOWLEDGE_REF_KINDS, WORKSPACE_SCOPE_KINDS } = contracts;
+const { ITEM_SCOPES, KNOWLEDGE_REF_KINDS, WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS } = contracts;
 
 const PLACE = { panel: 'tools', target: 'heading-mcp-servers' };
 
@@ -76,14 +76,11 @@ function stateHere(server) {
   return server.state.kind === 'on' ? t('fileView.mcp.connected') : server.description;
 }
 
-/** How many of its tools are on where that is not all of them, and what is different here: a short line each. */
+/** How many of its tools are on where that is not all of them. */
 function wordsHere(server) {
   const lines = [];
   const on = server.tools.filter((tool) => tool.on === true).length;
   if (server.available && on < server.tools.length) lines.push(tPlural('fileView.mcp.toolsOnHere', server.tools.length, { on }));
-  if (server.itemScope === ITEM_SCOPES.HERE) lines.push(t('fileView.grant.onHere'));
-  else if (server.itemScope === ITEM_SCOPES.OFF_HERE) lines.push(t('fileView.grant.offHere'));
-  else if (!server.available) lines.push(t('fileView.mcp.offGlobal'));
   if (server.keptReadOnly) lines.push(t('mcpReach.left.offReadOnly'));
   return lines;
 }
@@ -97,7 +94,7 @@ function hereItem(context, server) {
     key: server.id,
     name: server.name,
     plainName: true,
-    description: stateHere(server),
+    description: server.available ? stateHere(server) : t('fileView.grant.asks'),
     // One that could not be reached says why, with the sign that led here.
     alert: server.failedConnection ? server.description : '',
     lines: wordsHere(server),
@@ -107,49 +104,94 @@ function hereItem(context, server) {
     toggle: () => change(flip),
     open: () => openServer(context, server.serverId),
     access: server.available && server.reach ? accessOf(server, change) : null,
-    tools: server.itemScope === ITEM_SCOPES.HERE ? [{
+    below: toolsBelow(context, server, server.reach?.groups ?? [], { change }),
+  };
+}
+
+/** A server only this workspace uses: no switch, it can go to every workspace, out of use or away. */
+function ownItem(context, server) {
+  const { api, workspaceRoot } = context;
+  const { name, serverId } = server;
+  const { on: _on, disabled: _disabled, toggle: _toggle, switchLabel: _label, ...item } = hereItem(context, server);
+  return {
+    ...item,
+    on: null,
+    icon: CUBE_ICON,
+    tools: [{
       icon: GLOBE_ICON,
       label: t('fileView.grant.promote'),
       async run() {
-        const answer = await promoteScopeItems({ api, root: workspaceRoot, kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS, names: [server.serverId] });
-        return answer?.ok ? { ...answer, said: () => t('fileView.grant.promoted', { name: server.name }) } : answer;
+        const answer = await promoteScopeItems({ api, root: workspaceRoot, kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS, names: [serverId] });
+        return answer?.ok ? { ...answer, said: () => t('fileView.grant.promoted', { name }) } : answer;
       },
-    }] : [],
-    below: toolsBelow(context, server, server.reach?.groups ?? [], { change }),
+    }],
+    ...takeOut(context, server, () => api.setWorkspaceScope({
+      root: workspaceRoot, kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS, names: [serverId], scope: WORKSPACE_SCOPE_CHOICES.FOLLOW,
+    })),
   };
 }
 
 // ── Every workspace ──
 
-/** Its tools with the switch of the settings: off there is off in every workspace. */
-function toolsEverywhere(server, disabledTools) {
-  if (!server.enabled || server.tools.length === 0) return [];
+/** Out of use, or removed: its command and its secrets go with it, more than a grant one gives again. */
+function takeOut({ api }, { name, serverId }, stop) {
+  const remove = async () => {
+    const answer = await api.deleteMcpServer(serverId);
+    return answer?.ok
+      ? { ok: true, said: () => t('fileView.grant.removed', { name }) }
+      : { ok: false, error: answer?.errors?.[0] || answer?.error };
+  };
+  const answers = [{ label: t('fileView.grant.remove'), run: remove }];
+  if (stop) {
+    answers.unshift({
+      label: t('fileView.knowledge.stop'),
+      async run() {
+        const answer = await stop();
+        return answer?.ok ? { ok: true, said: () => t('fileView.knowledge.stopped', { name }) } : answer;
+      },
+    });
+  }
+  return { removeLabel: t('fileView.grant.remove'), confirm: t(stop ? 'fileView.mcp.remove.ask' : 'fileView.mcp.remove.askUnused'), answers, remove };
+}
+
+/** Its tools: which of them the server offers, to every workspace that uses it. */
+function toolsOffered(server, disabledTools) {
+  if (server.tools.length === 0) return [];
   const tools = server.tools.map((tool) => {
     const on = !disabledTools.includes(tool.name);
     return { name: tool.name, title: tool.title, note: '', on, item: { name: tool.name, on: !on } };
   });
-  return [{ id: 'own', title: t('mcpReach.group.own', { on: tools.filter((tool) => tool.on).length, count: tools.length }), note: '', tools }];
+  return [{ id: 'own', title: t('mcpReach.group.offered', { on: tools.filter((tool) => tool.on).length, count: tools.length }), note: '', tools }];
 }
 
-function everywhereItem(context, server, disabledTools) {
+/** The workspaces that alone use a server. */
+function onlyIn(serverId, prefs) {
+  return Object.entries(prefs?.workspaceScopes ?? {})
+    .filter(([, scope]) => scope?.mcpServers?.on?.includes(serverId))
+    .map(([root]) => root.split(/[\\/]/).filter(Boolean).pop());
+}
+
+function globalItem(context, server, prefs) {
   const { api, workspaceRoot } = context;
   const { name, serverId } = server;
-  const groups = toolsEverywhere(server, disabledTools);
-  const lines = [];
+  const disabledTools = Array.isArray(prefs?.disabledTools) ? prefs.disabledTools : [];
+  const groups = server.enabled ? toolsOffered(server, disabledTools) : [];
   const off = groups.flatMap((group) => group.tools).filter((tool) => !tool.on).length;
-  if (off > 0) lines.push(tPlural('fileView.mcp.toolsOn', server.tools.length, { on: server.tools.length - off }));
-  if (server.itemScope === ITEM_SCOPES.HERE) lines.push(t('fileView.grant.onHere'));
-  else if (server.itemScope === ITEM_SCOPES.OFF_HERE) lines.push(t('fileView.grant.offHere'));
+  const rooms = server.enabled ? [] : onlyIn(serverId, prefs);
+  const use = (on) => switchServerEverywhere(api, serverId, on);
   return {
     key: server.id,
     name,
     plainName: true,
     description: endpointLine(server.server),
-    lines,
-    on: server.enabled,
-    switchLabel: t('fileView.mcp.switchEverywhere', { name }),
-    toggle: (on) => switchServerEverywhere(api, serverId, on),
+    lines: [
+      ...(off > 0 ? [tPlural('fileView.mcp.toolsOffered', server.tools.length, { on: server.tools.length - off })] : []),
+      ...(rooms.length ? [t('fileView.mcp.onlyIn', { names: rooms.join(', ') })] : []),
+    ],
+    on: null,
+    icon: CUBE_ICON,
     open: () => openServer(context, serverId),
+    links: server.enabled ? [] : [{ label: t(rooms.length ? 'fileView.grant.promote' : 'fileView.knowledge.add'), beside: true, run: () => use(true) }],
     tools: server.enabled && workspaceRoot ? [{
       icon: HOME_ICON,
       label: t('fileView.grant.keepHere'),
@@ -160,14 +202,9 @@ function everywhereItem(context, server, disabledTools) {
         return answer?.ok ? { ...answer, said: () => t('fileView.grant.keptHere', { name }) } : answer;
       },
     }] : [],
-    ...everywhereRemoval(name, async () => {
-      const answer = await api.deleteMcpServer(serverId);
-      return answer?.ok ? { ok: true } : { ok: false, error: answer?.errors?.[0] || answer?.error };
-    }),
-    // Its command and its secrets go with it: more than a grant one gives again.
-    confirm: t('fileView.mcp.remove.ask'),
+    ...takeOut(context, server, server.enabled ? () => use(false) : null),
     below: toolsBelow(context, server, groups, {
-      switchLabel: 'fileView.mcp.switchEverywhere',
+      switchLabel: 'fileView.mcp.offerTool',
       async change({ name: tool, on }) {
         const current = (await api.getUIPrefs())?.disabledTools;
         // Preferences that cannot be read are not an empty list: nothing is written then.
@@ -178,6 +215,25 @@ function everywhereItem(context, server, disabledTools) {
       },
     }),
   };
+}
+
+/** The switches for the global servers, and what is this workspace's own. */
+function roomSections(context, servers) {
+  const global = servers.filter((server) => server.enabled);
+  const own = servers.filter((server) => !server.enabled && server.itemScope === ITEM_SCOPES.HERE);
+  return [
+    { key: 'switches', title: global.length ? t('fileView.global.switches') : '', items: global.map((server) => hereItem(context, server)) },
+    { key: 'own', own: true, title: t('fileView.mcp.own'), items: own.map((server) => ownItem(context, server)), empty: t('fileView.mcp.own.empty') },
+  ];
+}
+
+/** The servers every workspace has, and those that are set up and not used by every one. */
+function globalSections(context, servers, prefs) {
+  const itemsOf = (enabled) => servers.filter((server) => server.enabled === enabled).map((server) => globalItem(context, server, prefs));
+  return [
+    { key: 'own', own: true, items: itemsOf(true), empty: t('workspacePage.mcp.empty') },
+    { key: 'unused', title: t('fileView.mcp.unused'), items: itemsOf(false) },
+  ];
 }
 
 export const mcpView = createListView({
@@ -196,13 +252,11 @@ export const mcpView = createListView({
       everywhere ? api.getUIPrefs() : null,
     ]);
     if (!catalog) return null;
-    const disabledTools = Array.isArray(prefs?.disabledTools) ? prefs.disabledTools : [];
-    // By name: a server that is saved goes to the end of what is stored, and its row must not jump with its switch.
+    // By name: a server that is saved goes to the end of what is stored, and its row must not jump.
     const servers = mcpRows(catalog, config).sort((a, b) => a.name.localeCompare(b.name));
     return {
-      sections: [{ key: 'switches', title: !everywhere && servers.length ? t('fileView.global.switches') : '', items: servers.map((server) => (everywhere ? everywhereItem(context, server, disabledTools) : hereItem(context, server))) }],
+      sections: everywhere ? globalSections(context, servers, prefs) : roomSections(context, servers),
       note: catalog.loadFailed === true ? t('settings.mcp.loadFailed') : null,
-      emptyLabel: t('workspacePage.mcp.empty'),
     };
   },
 

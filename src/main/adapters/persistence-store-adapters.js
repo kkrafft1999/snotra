@@ -33,6 +33,7 @@ function createUiPrefsStorePort(storage) {
   return {
     readUIPrefs: (...args) => storage.readUIPrefs(...args),
     updateUIPrefs: (...args) => storage.updateUIPrefs(...args),
+    moveKitIntoWorkspaces: (...args) => storage.moveKitIntoWorkspaces(...args),
   };
 }
 

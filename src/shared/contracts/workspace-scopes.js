@@ -26,7 +26,7 @@
 const { isRecord } = require('../runtime/is-record');
 const { isValidMcpServerId, parseQualifiedMcpToolName } = require('./mcp');
 const { isReadingMcpTool } = require('./mcp-tool-reading');
-const { normalizeWorkspaceSettings } = require('./workspace-settings');
+const { NO_WORKSPACE, normalizeWorkspaceSettings } = require('./workspace-settings');
 
 /** The three kinds of item a workspace can scope. */
 const WORKSPACE_SCOPE_KINDS = Object.freeze({
@@ -91,6 +91,17 @@ const EXECUTION_TOOL_PREFS = Object.freeze({
  * (#1569).
  */
 const CONNECTION_TOOLS = Object.freeze(['read_chats']);
+
+/**
+ * The tools a workspace has only once the user switched them on in it
+ * (#1696): what runs commands, and what reads other workspaces' chats. Off
+ * everywhere else, without an entry that says so — an entry that is missing
+ * must never let one of them run.
+ *
+ * @param {unknown} name
+ */
+const isWorkspaceGrantedTool = (name) => typeof name === 'string'
+  && (Object.prototype.hasOwnProperty.call(EXECUTION_TOOL_PREFS, name) || CONNECTION_TOOLS.includes(name));
 
 /** More workspaces than this with a scope of their own are not kept. */
 const MAX_WORKSPACE_SCOPE_ROOTS = 500;
@@ -218,8 +229,9 @@ function normalizeWorkspaceScopes(raw) {
  * @returns {ScopeLists}
  */
 function scopeFor(scopes, root, kind) {
-  if (!root || !isRecord(scopes) || !Object.prototype.hasOwnProperty.call(scopes, root)) return { on: [], off: [] };
-  const scope = scopes[root];
+  const key = root || NO_WORKSPACE;
+  if (!isRecord(scopes) || !Object.prototype.hasOwnProperty.call(scopes, key)) return { on: [], off: [] };
+  const scope = scopes[key];
   const lists = isRecord(scope) ? scope[kind] : null;
   if (!isRecord(lists)) return { on: [], off: [] };
   return {
@@ -237,8 +249,9 @@ function scopeFor(scopes, root, kind) {
  * @returns {Record<string, string[]>}
  */
 function readOnlyServersIn(scopes, root) {
-  if (!root || !isRecord(scopes) || !Object.prototype.hasOwnProperty.call(scopes, root)) return {};
-  const scope = scopes[root];
+  const key = root || NO_WORKSPACE;
+  if (!isRecord(scopes) || !Object.prototype.hasOwnProperty.call(scopes, key)) return {};
+  const scope = scopes[key];
   return (isRecord(scope) && normalizeReadOnlyServers(scope.mcpReadOnly)) || {};
 }
 
@@ -341,7 +354,8 @@ function applyWorkspaceScope(scopes, root, kind, names, choice, { reads, tighten
   const on = keepsOn ? [...lists.on] : lists.on.filter((name) => !picked.has(name));
   const off = tighten && choice === WORKSPACE_SCOPE_CHOICES.READ_ONLY ? [...lists.off] : lists.off.filter((name) => !picked.has(name));
   if (choice === WORKSPACE_SCOPE_CHOICES.HERE) on.push(...picked);
-  if (choice === WORKSPACE_SCOPE_CHOICES.OFF_HERE) off.push(...picked);
+  // One that has to be switched on is off without an entry (#1696).
+  if (choice === WORKSPACE_SCOPE_CHOICES.OFF_HERE) off.push(...[...picked].filter((name) => kind !== WORKSPACE_SCOPE_KINDS.TOOLS || !isWorkspaceGrantedTool(name)));
   const mcpReadOnly = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS
     ? readOnlyAfter(readOnly, picked, choice, Array.isArray(reads) ? cleanNames(reads) : null)
     : readOnly;
@@ -400,9 +414,7 @@ function isOnInAnyWorkspace(scopes, kind, name) {
 
 /**
  * The base kit's switched-off tools: the settings' list, and an execution
- * tool whose global switch is off — but that one only while a workspace has
- * it *Only here*. Otherwise its runner is not available at all and it is
- * reported as "needs switching on" (#773), as before workspaces had scopes.
+ * tool, which is off unless a workspace has it on.
  *
  * @param {{ disabledTools?: unknown, workspaceScopes?: unknown, [pref: string]: unknown }} prefs
  * @returns {string[]}
@@ -413,8 +425,7 @@ function baseDisabledTools(prefs) {
     : [];
   const out = new Set(list);
   for (const [tool, pref] of Object.entries(EXECUTION_TOOL_PREFS)) {
-    if (prefs?.[pref] === true) continue;
-    if (isOnInAnyWorkspace(prefs?.workspaceScopes, WORKSPACE_SCOPE_KINDS.TOOLS, tool)) out.add(tool);
+    if (prefs?.[pref] !== true) out.add(tool);
   }
   return [...out];
 }
@@ -479,7 +490,7 @@ function connectionBlockedTools(prefs, root) {
 
 /**
  * The tools a workspace blocks, whatever a chat's card says (#774): what it
- * leaves out, an execution tool that is only on in other workspaces, and —
+ * leaves out, an execution tool it has not switched on, and —
  * with `mcpServers` and `toolNames` — every tool of an MCP server that is
  * not available here. The MCP tools come from servers, and a server left out
  * leaves out all of its tools. A connection tool not connected here (#1582)
@@ -496,8 +507,7 @@ function workspaceBlockedToolNames(prefs, root, { mcpServers, toolNames } = {}) 
   const lists = scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS);
   const out = new Set(lists.off);
   for (const [tool, pref] of Object.entries(EXECUTION_TOOL_PREFS)) {
-    if (prefs?.[pref] === true || lists.on.includes(tool)) continue;
-    if (isOnInAnyWorkspace(prefs?.workspaceScopes, WORKSPACE_SCOPE_KINDS.TOOLS, tool)) out.add(tool);
+    if (prefs?.[pref] !== true && !lists.on.includes(tool)) out.add(tool);
   }
   for (const tool of connectionBlockedTools(prefs, root)) out.add(tool);
   for (const name of [...lists.on, ...(Array.isArray(toolNames) ? toolNames : [])]) {
@@ -564,7 +574,8 @@ function chatDisabledToolNames(prefs, root, overrides, options = {}) {
  * @param {unknown} [mcpServers]
  */
 function isToolOffHere(prefs, root, name, mcpServers) {
-  if (scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS).off.includes(name)) return true;
+  const lists = scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS);
+  if (lists.off.includes(name) || (isWorkspaceGrantedTool(name) && !lists.on.includes(name) && !isToolOnInBaseKit(prefs, name))) return true;
   // A connection is switched on per workspace (#1582): its page is where.
   if (connectionBlockedTools(/** @type {any} */ (prefs), root).includes(name)) return true;
   if (isTakenAwayByReadOnly(prefs?.workspaceScopes, root, name)) return true;
@@ -616,7 +627,9 @@ function classifyItemScope(inBaseKit, lists, name) {
  */
 function toolScope(prefs, root, name, { essential = false } = {}) {
   if (essential) return ITEM_SCOPES.EVERYWHERE;
-  const scope = classifyItemScope(isToolOnInBaseKit(prefs, name), scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS), name);
+  const own = classifyItemScope(isToolOnInBaseKit(prefs, name), scopeFor(prefs?.workspaceScopes, root, WORKSPACE_SCOPE_KINDS.TOOLS), name);
+  // One a workspace has to switch on is off *here*, and the user can be asked for it (#1696).
+  const scope = own === ITEM_SCOPES.OFF && isWorkspaceGrantedTool(name) ? ITEM_SCOPES.OFF_HERE : own;
   // Before *Off here*: lifting that alone would not bring the tool back.
   return scope !== ITEM_SCOPES.OFF && isTakenAwayByReadOnly(prefs?.workspaceScopes, root, name) ? ITEM_SCOPES.READ_ONLY : scope;
 }
@@ -683,6 +696,7 @@ module.exports = {
   applyWorkspaceScope,
   applyWorkspaceSetting,
   isOnInAnyWorkspace,
+  isWorkspaceGrantedTool,
   connectionBlockedTools,
   baseDisabledTools,
   isToolOnInBaseKit,

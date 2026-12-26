@@ -20,7 +20,7 @@ const { createSkillsWatcher } = require('../services/skills-watcher');
 const { createWorkspaceWatcher } = require('../services/workspace-watcher');
 const { createSkillSuggestionService } = require('../../application/skills/skill-suggestion-service');
 const { createWorkspaceActivation } = require('../services/workspace-activation');
-const { createWorkspaceSandboxDefault } = require('../services/workspace-sandbox-default');
+const { createWorkspaceKit } = require('../services/workspace-kit-service');
 const { createToolPolicyStore } = require('../services/tool-policy-store');
 const { KEY_ALWAYS_DURABLE } = require('../services/safe-storage-key-durability');
 const { createToolApprovalAdapter } = require('../adapters/tool-approval-adapter');
@@ -308,7 +308,7 @@ function createCore({
   // The turns' events and the workspace switches the remote front ends follow (#1194).
   const remoteActivity = createRemoteActivity();
 
-  const noteWorkspaceOpened = createWorkspaceSandboxDefault({ toolPolicyStore, onChanged: () => notifyToolPermissionsChanged() });
+  const workspaceKit = createWorkspaceKit({ uiPrefsStore, workspaceFolderStore, toolPolicyStore, rules: { load: (where) => rules.load(where) } });
 
   // Einziger Weg, auf dem der aktive Workspace gesetzt wird (Issue #68).
   // Ein Workspace-Wechsel verwirft offene Freigaben und Sitzungsfreigaben (Konzept §7).
@@ -318,6 +318,7 @@ function createCore({
     workspaceFolderStore,
     setActiveWorkspaceRoot: workspaceState.setActiveWorkspaceRoot,
     getActiveWorkspaceRoot: workspaceState.getActiveWorkspaceRoot,
+    prepareWorkspace: workspaceKit.open, // a new one starts with the switches of the last (#1696)
     onWorkspaceChanged: (root) => {
       // A run keeps working in its own folder when the user opens another
       // one (#320), and keeps its cards and approvals with it. Everything
@@ -334,9 +335,6 @@ function createCore({
       // one just left would go stale unnoticed and be served again when it
       // comes back (#578). Dropped here, it is read afresh then.
       dropSkillScans();
-      // A folder opened for the first time while new workspaces start
-      // without the sandbox gets that setting (#1119).
-      noteWorkspaceOpened(root);
       // A phone following the desktop hears which workspace is open (#1194).
       remoteActivity.workspaceChanged();
       workspaceScopeWiring?.workspaceChanged(root); // MCP servers needed nowhere any more close (#1581)
@@ -433,7 +431,6 @@ function createCore({
     readUIPrefs: () => uiPrefsStore.readUIPrefs(),
     enabledPref: 'shellExecutionEnabled',
     setup: TOOL_SETUPS.SHELL,
-    switchSetup: TOOL_SETUPS.SHELL_SWITCH,
   });
 
   // Python execution (#86): a found interpreter and the switch, off by default.
@@ -455,7 +452,6 @@ function createCore({
     readUIPrefs: () => uiPrefsStore.readUIPrefs(),
     enabledPref: 'pythonExecutionEnabled',
     setup: TOOL_SETUPS.PYTHON,
-    switchSetup: TOOL_SETUPS.PYTHON_SWITCH,
   });
 
   // Der Seitenabruf braucht keinen Schluessel und keine Einrichtung; die
@@ -1008,6 +1004,7 @@ function createCore({
         onSettled: notifyToolPermissionsChanged,
       }),
     getValidatedLastFolder: () => workspaceFolderStore.getValidatedLastFolder(),
+    prepareWorkspaceKit: workspaceKit.prepare,
   };
 }
 

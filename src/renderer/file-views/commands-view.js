@@ -1,6 +1,7 @@
 // What runs commands and what they were let reach, in the preview (#1691): a
-// list for this workspace and one for every workspace. On top Python with its
-// interpreter and the shell, a row each; below them the environment variables,
+// list for this workspace and one for every workspace. On top of the first
+// stand Python and the shell, a switch each (#1696); of the second the
+// interpreter Python runs with. Below them are the environment variables,
 // the programs with more room in the sandbox and the hosts. Adding goes
 // through the dialogs the app already has, and main confirms whatever widens
 // something.
@@ -14,12 +15,12 @@ import { openHostDialog } from '../components/HostDialog.js';
 import { openEnvironmentVariableDialog } from '../components/EnvironmentVariableDialog.js';
 import { openInterpreterDialog } from '../components/WorkspaceInterpreterDialog.js';
 import {
-  cancellable, everywhereRemoval, everywhereSign, followPermissions, readReach, thisRoomSigns,
+  CUBE_ICON, cancellable, everywhereRemoval, everywhereSign, followPermissions, readReach, thisRoomSigns,
   toolSwitchItem,
 } from './reach-items.js';
 import { alsoHere } from './room-switches.js';
 
-const { EXECUTION_TOOL_PREFS, KNOWLEDGE_REF_KINDS, TOOL_EXECUTION_KINDS, WORKSPACE_SETTING_KEYS, programName } = contracts;
+const { KNOWLEDGE_REF_KINDS, TOOL_EXECUTION_KINDS, WORKSPACE_SETTING_KEYS, programName } = contracts;
 
 const workspaceName = (root) => String(root || '').split(/[\\/]/).filter(Boolean).pop() || '';
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -40,38 +41,13 @@ async function setPrefs(context, patch) {
   return { ok: true };
 }
 
-/** The switch for every workspace, and what this one does differently. */
-async function everywhereSwitch(context, tool, words) {
-  const prefs = await context.api.getUIPrefs();
-  const pref = EXECUTION_TOOL_PREFS[tool.name];
-  const ticked = list(prefs?.disabledTools);
-  const lines = [];
-  if (tool.scope === 'offHere') lines.push(t('fileView.grant.offHere'));
-  else if (tool.scope === 'here') lines.push(t('fileView.grant.onHere'));
-  return {
-    key: `everywhere:${tool.name}`,
-    plainName: true,
-    ...words,
-    lines,
-    on: prefs?.[pref] === true && !ticked.includes(tool.name),
-    switchLabel: t('fileView.commands.switchEverywhere', { name: words.name }),
-    // On, it also clears an old tick-off, as in the settings (#449).
-    toggle: (on) => setPrefs(context, {
-      [pref]: on,
-      ...(on && ticked.includes(tool.name) ? { disabledTools: ticked.filter((name) => name !== tool.name) } : {}),
-    }),
-  };
-}
-
-/** Python or the shell, with the switch that lets it run at all: here, or in every workspace. */
-async function runnerItem(context, { config }, execution, global, about = {}) {
+/** Python or the shell, with the switch that lets it run in this workspace. */
+async function runnerItem(context, { config }, execution, about = {}) {
   const tool = toolsOf(config, 'shell').find((entry) => entry.execution === execution);
   if (!tool) return null;
-  const words = { name: t(`fileView.commands.tool.${execution}`), description: about.description ?? '' };
-  const item = global
-    ? await everywhereSwitch(context, tool, words)
-    : toolSwitchItem(context, { key: tool.name, ...words, members: [tool] });
-  return { ...item, ...about };
+  const item = toolSwitchItem(context, { key: tool.name, name: t(`fileView.commands.tool.${execution}`), description: about.description ?? '', members: [tool] });
+  // Off, there is nothing to choose yet and nothing that could be missing.
+  return item.on ? { ...item, ...about, description: item.description } : item;
 }
 
 // ── Python ──
@@ -94,11 +70,8 @@ async function interpreterWords(context, { config }, global) {
   const missing = known && !python.found
     ? (chosen ? t('workspacePage.python.startFailed', { path: chosen }) : t('workspacePage.python.notFound'))
     : '';
-  // Off, a missing Python is nothing to look after; and it is said where it is set.
-  const tool = toolsOf(config, 'shell').find((entry) => entry.execution === TOOL_EXECUTION_KINDS.PYTHON);
-  const needed = Boolean(own) || (tool ? tool.on === true || tool.scope === 'here' || tool.scope === 'everywhere' : python.enabled === true);
-  const saidHere = Boolean(own) || tool?.scope === 'off' || tool?.scope === 'here';
-  const alert = needed && saidHere === !global ? missing : '';
+  // It is missed where Python is switched on: in the workspace.
+  const alert = global ? '' : missing;
   const words = [];
   if (known && python.found) words.push(command, python.version);
   else if (!known) words.push(base || t('fileView.commands.interpreter.auto'));
@@ -267,12 +240,19 @@ async function shellWords({ api }) {
   return { description: shell?.found ? shell.label || shell.command || '' : '' };
 }
 
+/** What Python runs with in every workspace that has none of its own. */
+function pythonVersion(interpreter) {
+  if (!interpreter.links) return null;
+  return { key: 'interpreter', name: t('fileView.commands.interpreter'), plainName: true, on: null, icon: CUBE_ICON, ...interpreter };
+}
+
 async function commandList(context, reach, global) {
   const { overview } = reach;
   if (!overview) return null;
-  const [python, shell] = await Promise.all([
-    interpreterWords(context, reach, global).then((about) => runnerItem(context, reach, TOOL_EXECUTION_KINDS.PYTHON, global, about)),
-    shellWords(context).then((about) => runnerItem(context, reach, TOOL_EXECUTION_KINDS.SHELL, global, about)),
+  const interpreter = await interpreterWords(context, reach, global);
+  const runners = global ? [pythonVersion(interpreter)] : await Promise.all([
+    runnerItem(context, reach, TOOL_EXECUTION_KINDS.PYTHON, interpreter),
+    shellWords(context).then((about) => runnerItem(context, reach, TOOL_EXECUTION_KINDS.SHELL, about)),
   ]);
   const grants = await Promise.all(Object.entries(GRANT_SECTIONS).map(async ([key, read]) => {
     const { items, add } = await read(context, reach, global);
@@ -303,7 +283,7 @@ async function commandList(context, reach, global) {
     sections: [{
       key: 'switches',
       title: global ? '' : t('fileView.global.switches'),
-      items: [python, shell, alsoHere(context, KNOWLEDGE_REF_KINDS.COMMANDS, counts)].filter(Boolean),
+      items: [...runners, alsoHere(context, KNOWLEDGE_REF_KINDS.COMMANDS, counts)].filter(Boolean),
     }, ...grants],
     canCreate: false,
   };

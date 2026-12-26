@@ -30,6 +30,7 @@ const {
   WEB_SEARCH_PROVIDER_NAMES,
   WORKSPACE_SETTING_KEYS,
   furnishingKindOfTool,
+  isWorkspaceGrantedTool,
   programName,
   toolSettingsPlace,
   listOfKind,
@@ -184,24 +185,16 @@ export function isBackItem(item) {
 const KNOWN_ITEM_SCOPES = new Set(Object.values(ITEM_SCOPES));
 
 /**
- * What the row menu offers (#1581, #1583): where a tool group, an MCP server
- * or a skill applies in this workspace, changed on the page itself.
+ * What the row menu offers: on here, or off here (#1696). `members` are the
+ * items behind the row, each with the scope main reported.
  *
- * `members` are the items behind the row, each with the scope main reported
- * (`everywhere`, `here`, `offHere` or `off`). A single item gets the one
- * choice that changes it:
+ *  - Python, the shell and other workspaces' chats are granted to a workspace,
+ *    everything else is only no longer left out — that is what the choice says.
+ *  - Global skills are used as a whole; a single one that was set apart here
+ *    before keeps its way back.
+ *  - A server only this workspace uses can go to every one.
  *
- *  - on everywhere → *Off here*
- *  - left out here → *As everywhere*
- *  - off in the base kit → *On here only*
- *  - added here → *As everywhere*
- *
- * A group row offers every choice one of its members needs, so a group that
- * is partly on can offer two. *Off here* and *As everywhere* take all of the
- * group's tools: the whole group stays out of this workspace, or the whole
- * group follows the base kit again. *On here only* takes only the tools that
- * are off in the base kit, so a tool that is on already is not confirmed a
- * second time. No scope reported means main could not say — no menu then.
+ * No scope reported means main could not say — no menu then.
  *
  * @param {string} kind  a WORKSPACE_SCOPE_KINDS value
  * @param {Array<{ name?: unknown, scope?: unknown }>} members
@@ -210,42 +203,29 @@ const KNOWN_ITEM_SCOPES = new Set(Object.values(ITEM_SCOPES));
 export function scopeMenuOf(kind, members) {
   const items = list(members).filter((m) => m && typeof m.name === 'string' && m.name);
   if (items.length === 0 || !items.every((m) => KNOWN_ITEM_SCOPES.has(m.scope))) return null;
-  const has = (scope) => items.some((m) => m.scope === scope);
-  const all = items.map((m) => m.name);
-  const group = items.length > 1;
+  const { EVERYWHERE, HERE, OFF, OFF_HERE } = ITEM_SCOPES;
+  const named = (test) => items.filter(test).map((m) => m.name);
   const out = [];
-  if (has(ITEM_SCOPES.OFF)) {
-    out.push({
-      choice: WORKSPACE_SCOPE_CHOICES.HERE,
-      names: items.filter((m) => m.scope === ITEM_SCOPES.OFF).map((m) => m.name),
-      label: t('workspacePage.menu.here'),
-      description: t(group ? 'workspacePage.menu.here.group' : 'workspacePage.menu.here.desc'),
-    });
+  const add = (choice, names, what, one, many) => {
+    if (names.length > 0) out.push({ choice, names, label: t(`workspacePage.menu.${what}`), description: t(`workspacePage.menu.${what}.${items.length > 1 ? many : one}`) });
+  };
+  if (kind === WORKSPACE_SCOPE_KINDS.SKILLS) {
+    const [skill] = items;
+    if (skill.scope !== HERE && skill.scope !== OFF_HERE) return null;
+    const back = skill.scope === OFF_HERE ? 'backOn' : 'backOff';
+    return { kind, items: [{ choice: WORKSPACE_SCOPE_CHOICES.INHERIT, names: [skill.name], label: t('workspacePage.menu.inherit'), description: t(`workspacePage.menu.inherit.${back}`) }] };
   }
-  if (has(ITEM_SCOPES.EVERYWHERE)) {
+  const isGranted = (m) => m.scope === OFF || (m.scope === OFF_HERE && kind === WORKSPACE_SCOPE_KINDS.TOOLS && isWorkspaceGrantedTool(m.name));
+  add(WORKSPACE_SCOPE_CHOICES.HERE, named(isGranted), 'here', 'desc', 'group');
+  add(WORKSPACE_SCOPE_CHOICES.INHERIT, named((m) => m.scope === OFF_HERE && !isGranted(m)), 'here', 'desc', 'group');
+  const own = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS ? named((m) => m.scope === HERE) : [];
+  add(WORKSPACE_SCOPE_CHOICES.OFF_HERE, named((m) => m.scope === EVERYWHERE || (m.scope === HERE && own.length === 0)), 'offHere', 'desc', 'group');
+  // A server of this workspace alone goes out of use, or to every workspace (#1583).
+  add(WORKSPACE_SCOPE_CHOICES.INHERIT, own, 'offHere', 'desc', 'group');
+  if (own.length > 0) {
     out.push({
-      choice: WORKSPACE_SCOPE_CHOICES.OFF_HERE,
-      names: all,
-      label: t('workspacePage.menu.offHere'),
-      description: t(group ? 'workspacePage.menu.offHere.group' : 'workspacePage.menu.offHere.desc'),
-    });
-  }
-  const added = has(ITEM_SCOPES.HERE);
-  const leftOut = has(ITEM_SCOPES.OFF_HERE);
-  if (added || leftOut) {
-    let description = 'workspacePage.menu.inherit.both';
-    if (!added) description = 'workspacePage.menu.inherit.backOn';
-    else if (!leftOut) description = 'workspacePage.menu.inherit.backOff';
-    out.push({ choice: WORKSPACE_SCOPE_CHOICES.INHERIT, names: all, label: t('workspacePage.menu.inherit'), description: t(description) });
-  }
-  // What only this workspace has can go into the base kit (#1583).
-  if (added) {
-    out.push({
-      choice: PROMOTE_CHOICE,
-      action: MENU_ACTIONS.PROMOTE_SCOPE,
-      names: items.filter((m) => m.scope === ITEM_SCOPES.HERE).map((m) => m.name),
-      label: t('workspacePage.menu.promote'),
-      description: t(group ? 'workspacePage.menu.promote.group' : 'workspacePage.menu.promote.switch'),
+      choice: PROMOTE_CHOICE, action: MENU_ACTIONS.PROMOTE_SCOPE, names: own,
+      label: t('workspacePage.menu.promote'), description: t('workspacePage.menu.promote.switch'),
     });
   }
   return out.length > 0 ? { kind, items: out } : null;
@@ -365,6 +345,9 @@ function row({ id, symbol = null, icon = null, name, code = false, description =
   };
 }
 
+/** Python, the shell and other workspaces' chats start off in every workspace: off is no difference then (#1696). */
+const notYetGranted = (tool) => (isWorkspaceGrantedTool(tool.name) && tool.scope === ITEM_SCOPES.OFF_HERE ? { differs: false } : {});
+
 /** A row whose name opens its file in the preview (#1691); without a source there is no file to name. */
 const withFile = (file, options) => (file?.source ? { ...row(options), file } : row(options));
 
@@ -419,18 +402,10 @@ function alertsOf(rows, id) {
   return { workspace: alertOf(rows.filter(here)), user: alertOf(rows.filter((entry) => !here(entry))) };
 }
 
-/** Whether a tool is on in the base kit, whatever this workspace does with it. */
-const onEverywhere = (tool) => tool.scope !== 'off' && tool.scope !== 'here';
-
-/** A missing interpreter is said once, where Python is switched on; a program where it was allowed. */
-function commandAlerts({ config, programs, python }) {
-  const pythonHere = python?.scope === 'here'
-    || toolsOf(config, 'shell').some((tool) => tool.execution === TOOL_EXECUTION_KINDS.PYTHON && !onEverywhere(tool));
-  const at = (here) => alertOf([
-    ...(python && pythonHere === here ? [python] : []),
-    ...programs.filter((entry) => (entry.scope === 'here') === here),
-  ]);
-  return { workspace: at(true), user: at(false) };
+/** A missing interpreter is said where Python is switched on, a program where it was allowed. */
+function commandAlerts({ programs, python }) {
+  const { workspace, user } = alertsOf(programs, 'shell');
+  return { workspace: alertOf([...(python ? [python] : [])]) || workspace, user };
 }
 
 function describeFiles({ root, homeDir, workspace, overview, config }) {
@@ -530,6 +505,7 @@ function toolRows(config, kind) {
         status,
         place: (missing && toolSettingsPlace(missing)) || PLACES.autonomy,
         menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
+        ...notYetGranted(tool),
       }),
       descriptionCode: true,
       tool: true,
@@ -877,7 +853,7 @@ function pythonRow(python, config = null, homeDir = '') {
   // On here by the global switch and this workspace's scope (#1581), which
   // the tool's own row says and changes.
   const tool = list(config?.tools).find((entry) => entry?.execution === TOOL_EXECUTION_KINDS.PYTHON) || null;
-  const on = tool ? tool.on === true : python.enabled === true;
+  const on = tool ? tool.on === true || tool.scope === ITEM_SCOPES.HERE || tool.scope === ITEM_SCOPES.EVERYWHERE : python.enabled === true;
   let status;
   if (!python.found) status = state(on || own ? 'attention' : 'neutral', t('workspacePage.state.notFound'));
   else status = on ? state('on', t('workspacePage.state.ready')) : OFF();
@@ -1089,7 +1065,7 @@ function describeCommands({ config, python, workspace, overview, files, homeDir 
       add: { action: ADD_ACTIONS.ENVIRONMENT, label: t('workspacePage.env.add') },
     });
   }
-  return { sections, alerts: commandAlerts({ config, programs, python: py }), failed: !config || !overview };
+  return { sections, alerts: commandAlerts({ programs, python: py }), failed: !config || !overview };
 }
 
 // ── Facts, rules, procedures, AGENTS.md ─────────────────────────────────
@@ -1308,6 +1284,7 @@ function readChatsRow(tool) {
       place: PLACES.autonomy,
       // Off in the base kit, on for a workspace that has it (#1582).
       menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
+      ...notYetGranted(tool),
     }),
     tool: true,
   };

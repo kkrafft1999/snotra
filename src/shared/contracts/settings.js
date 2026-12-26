@@ -16,6 +16,7 @@ const {
   isSkillSuggestionMode,
 } = require('./enums');
 const { normalizeActiveSkills, normalizeActiveWorkspaceSkills } = require('./skills');
+const { normalizeWorkspaceKit } = require('./workspace-kit');
 const { normalizeWorkspaceScopes } = require('./workspace-scopes');
 const { normalizeWorkspaceSigns } = require('./workspace-signs');
 const { createMessage, isMessage } = require('./message');
@@ -905,6 +906,7 @@ function normalizeUiPrefs(raw) {
   const activeSkills = normalizeActiveSkills(data.activeSkills);
   const activeWorkspaceSkills = normalizeActiveWorkspaceSkills(data.activeWorkspaceSkills);
   const workspaceScopes = normalizeWorkspaceScopes(data.workspaceScopes);
+  const workspaceKit = normalizeWorkspaceKit(data.workspaceKit);
   const { disabledTools, toolDefaultsApplied } = applyDefaultOffTools(data.disabledTools, data.toolDefaultsApplied);
   const ignoredUpdateVersion = typeof data.ignoredUpdateVersion === 'string'
     ? data.ignoredUpdateVersion
@@ -1015,6 +1017,8 @@ function normalizeUiPrefs(raw) {
     // to the base kit or leaves out. Written by main only, through
     // `settings:setWorkspaceScope` — never through the patch below.
     ...(workspaceScopes ? { workspaceScopes } : {}),
+    // Which workspaces have started, and with whose switches (#1696). Written by main only.
+    ...(workspaceKit ? { workspaceKit } : {}),
     ...(typeof maxToolRounds === 'number' ? { maxToolRounds } : {}),
     ...(typeof sidebarWidth === 'number' ? { sidebarWidth } : {}),
     ...(typeof chatPanelWidth === 'number' ? { chatPanelWidth } : {}),

@@ -277,6 +277,8 @@ function start() {
     // wieder aktiviert (Issue #68). So zeigt die Oberflaeche immer genau den
     // Ordner, der auch die Vertrauensgrenze der Tools ist.
 
+    // Before anything reads them: every switch goes into its workspace (#1696).
+    await created.prepareWorkspaceKit();
     openMainWindow();
 
     // This version is up: an update helper waiting for it may now delete the

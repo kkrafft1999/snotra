@@ -199,7 +199,8 @@ function createWorkspaceScopeService({
           const workspaceScopes = applyWorkspaceScope(prefs.workspaceScopes, root, request.kind, names, request.scope, {
             reads: request.reads, tighten: options.tighten === true,
           });
-          if (ADDING_CHOICES.has(request.scope) && !workspaceScopes?.[root]) {
+          if (ADDING_CHOICES.has(request.scope) && !workspaceScopes?.[root]
+            && Object.keys(workspaceScopes || {}).length >= MAX_WORKSPACE_SCOPE_ROOTS) {
             full = true;
             return prefs;
           }

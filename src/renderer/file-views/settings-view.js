@@ -154,29 +154,6 @@ async function valueItems(context, { permissions, overview }) {
   return settingRows(sources).map((row) => ({ key: row.id, name: row.name, plainName: true, on: null, ...ITEMS[row.id](context, row, sources) }));
 }
 
-// ── What holds in every workspace ──
-
-/** Whether a folder opened for the first time starts with the sandbox; said, not switched, where the system has none. */
-function newSandboxItem({ api }, overview) {
-  const name = t('fileView.settings.newSandbox');
-  if (overview.platformCapabilities?.executionSandbox === false || overview.sandbox?.status === 'unavailable') {
-    return { key: 'new-sandbox', name, plainName: true, on: null, icon: SHIELD_ICON, description: t('fileView.settings.sandbox.unavailable') };
-  }
-  const on = overview.newWorkspaceSandbox !== false;
-  const locked = on && overview.platformCapabilities?.secureStorage === false;
-  return {
-    key: 'new-sandbox',
-    name,
-    plainName: true,
-    description: t('fileView.settings.newSandbox.about'),
-    lines: locked ? [t('settings.sandbox.workspace.needsEncryption')] : [],
-    on,
-    disabled: locked,
-    switchLabel: name,
-    toggle: async (enabled) => cancellable(await api.setNewWorkspaceSandbox(enabled)),
-  };
-}
-
 // ── Allowances and blocks ──
 
 /** What a rule is about: a remembered command by its own line, the others in words. */
@@ -284,7 +261,7 @@ export const settingsView = createListView({
     const global = knowledge.source === 'user';
     const [permissions, overview] = await Promise.all([api.getToolPermissionState(), api.getSandboxOverview()]);
     if (!permissions || !overview) return null;
-    if (global) return { sections: [{ items: [newSandboxItem(context, overview)] }, ruleSection(context, permissions, true)], canCreate: false };
+    if (global) return { sections: [ruleSection(context, permissions, true)], canCreate: false };
     const items = await valueItems(context, { permissions, overview });
     const everywhere = list(permissions.globalRules).length;
     const also = alsoHere(context, KNOWLEDGE_REF_KINDS.SETTINGS, everywhere ? [tPlural('fileView.global.settings.count', everywhere)] : []);

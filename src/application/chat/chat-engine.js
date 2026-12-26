@@ -88,6 +88,7 @@ const {
   createPermissionAuditEntry,
 } = require('../../shared/contracts/tool-permissions');
 const { buildEnvironmentSystemPrompt } = require('./environment-prompt');
+const { buildAskableToolsPrompt } = require('./askable-tools-prompt');
 const { buildBackgroundTasksSystemPrompt } = require('./background-tasks-prompt');
 const { localeName, normalizeLocale } = require('../../shared/i18n');
 const { createMessage } = require('../../shared/contracts/message');
@@ -2233,6 +2234,11 @@ function createChatEngine({
               selectedIsDirectory: selection?.isDirectory === true,
             })
           : buildNoWorkspaceSystemPrompt({ toolsPrompt, skillFiles: skillFilesWithoutFolder });
+        // Not switched on in this workspace yet, but there to be asked for (#1696). A sub-agent has nobody to ask.
+        const askable = workspaceRoot && configProposals && !sub
+          ? buildAskableToolsPrompt({ disabledNames, knownNames: tools.listToolNames?.() ?? [], declined: configOverrides?.declined })
+          : '';
+        if (askable) workspaceSystem = `${workspaceSystem}\n\n${askable}`;
       }
       /**
        * What the workspace fetched for itself and this turn could use

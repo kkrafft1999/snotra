@@ -15,7 +15,7 @@
 
 const { APPROVAL_RESPONSES } = require('../../shared/contracts/tool-permissions');
 const { CONFIG_PROPOSAL_KINDS } = require('../../shared/contracts/chat-configuration');
-const { ITEM_SCOPES, WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS } = require('../../shared/contracts/workspace-scopes');
+const { ITEM_SCOPES, WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS, isWorkspaceGrantedTool } = require('../../shared/contracts/workspace-scopes');
 const { parseQualifiedMcpToolName } = require('../../shared/contracts/mcp');
 const { createMessage } = require('../../shared/contracts/message');
 const { createSettingsError, createSettingsOk } = require('../../shared/contracts/settings');
@@ -119,12 +119,16 @@ function createWorkspaceLift({ approvals, describeConfiguration, setWorkspaceSco
           return createSettingsError(createMessage('approval.here.error.changed'));
         }
         // A server comes back the way the user had it: *Read only* is never lifted from a card.
-        const back = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS ? WORKSPACE_SCOPE_CHOICES.FOLLOW : WORKSPACE_SCOPE_CHOICES.INHERIT;
+        // What a workspace has to switch on itself — Python, the shell, other workspaces' chats — is on here from now on (#1696).
+        const granted = kind === WORKSPACE_SCOPE_KINDS.TOOLS && isWorkspaceGrantedTool(name);
+        const back = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS ? WORKSPACE_SCOPE_CHOICES.FOLLOW
+          : granted ? WORKSPACE_SCOPE_CHOICES.HERE : WORKSPACE_SCOPE_CHOICES.INHERIT;
         const changed = await setWorkspaceScope(
           { root, kind, names: [name], scope: back },
           { confirmBackOn: true, stillWanted },
         );
         if (!changed?.ok) return createSettingsError(changed?.error, changed?.code);
+        if (changed.notConfirmed?.length) return createSettingsError(createMessage('approval.here.error.notConfirmed'), 'cancelled');
       }
       const answered = approvals.respond(sessionId, {
         requestId, response: APPROVAL_RESPONSES.ALLOW_WORKSPACE, workspaceStored: true,

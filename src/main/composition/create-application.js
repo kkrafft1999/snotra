@@ -351,6 +351,7 @@ function createApplication({
     whenWritesSettled: core.whenWritesSettled,
     initToolRuntimes: core.initToolRuntimes,
     getValidatedLastFolder: core.getValidatedLastFolder,
+    prepareWorkspaceKit: core.prepareWorkspaceKit,
     getAppLocale,
     getShowHiddenFiles: core.getShowHiddenFiles,
   };

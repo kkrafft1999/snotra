@@ -2,13 +2,17 @@
 // and every workspace were let reach, the switch of a tool in this workspace,
 // and the way from one workspace to all of them and back.
 
+import contracts from '../generated/contracts.js';
 import { t } from '../i18n.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
+
+const { isWorkspaceGrantedTool } = contracts;
 
 export const LOCK_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 export const FOLDER_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 20a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2Z"/></svg>';
 const line = (paths) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">${paths}</svg>`;
 export const FILE_ICON = line('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z"/><path d="M14 3v5h5"/>');
+export const CUBE_ICON = line('<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>');
 /** Every workspace. */
 export const GLOBE_ICON = line('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.500-3.500 9c-2.500-2.500-3.500-5.500-3.500-9s1-6.500 3.500-9Z"/>');
 /** One workspace, where the globe is every one. */
@@ -121,30 +125,29 @@ export function everywhereRemoval(name, remove) {
 }
 
 /**
- * The switch of some tools: what they are in this workspace. Flipping it sets
- * that for this workspace only, and back to as everywhere where that is it.
+ * The switch of some tools in this workspace (#1696). Off, it says that
+ * Snotra asks when it needs one of them (#1684).
  */
 export function toolSwitchItem({ api, workspaceRoot }, { key, name, description, members }) {
   const scopes = members.map((tool) => tool.scope);
   const isOn = (scope) => scope === 'everywhere' || scope === 'here';
   const named = (scope) => members.filter((tool) => tool.scope === scope).map((tool) => tool.name);
-  const lines = [];
-  if (scopes.includes('offHere')) lines.push(t('fileView.grant.offHere'));
-  else if (scopes.includes('here')) lines.push(t('fileView.grant.onHere'));
-  else if (scopes.includes('off')) lines.push(t('fileView.grant.offEverywhere'));
+  const on = scopes.every(isOn);
   return {
     key: `tools:${key}`,
     name,
     plainName: true,
-    description,
-    lines,
-    on: scopes.every(isOn),
+    description: on ? description : t('fileView.grant.asks'),
+    lines: [],
+    on,
     disabled: !scopes.every((scope) => isOn(scope) || scope === 'off' || scope === 'offHere'),
     switchLabel: t('fileView.grant.switch', { name }),
     async toggle(on) {
+      // Python, the shell and other workspaces' chats are granted; the rest is only no longer left out.
+      const [granted, leftOut] = [true, false].map((want) => named('offHere').filter((name) => isWorkspaceGrantedTool(name) === want));
       const steps = on
-        ? [['inherit', named('offHere')], ['here', named('off')]]
-        : [['offHere', named('everywhere')], ['inherit', named('here')]];
+        ? [['here', [...granted, ...named('off')]], ['inherit', leftOut]]
+        : [['offHere', [...named('everywhere'), ...named('here')]]];
       for (const [scope, names] of steps) {
         if (!names.length) continue;
         const answer = await api.setWorkspaceScope({ root: workspaceRoot, kind: 'tools', names, scope });

@@ -47,6 +47,12 @@ const WORKSPACE_SETTING_KEYS = Object.freeze({
   WEB_SEARCH_PROVIDER: 'webSearchProvider',
 });
 
+/**
+ * The entry that holds while no folder is open: a copy of what the last
+ * workspace left out (#1696). No folder is named like that.
+ */
+const NO_WORKSPACE = ':no-workspace';
+
 const KNOWLEDGE_KEY_LIST = Object.values(WORKSPACE_KNOWLEDGE_KEYS);
 const SETTING_KEY_LIST = Object.values(WORKSPACE_SETTING_KEYS);
 
@@ -178,8 +184,9 @@ function normalizeWorkspaceSettings(raw) {
  * @returns {WorkspaceSettings}
  */
 function workspaceSettingsFor(scopes, root) {
-  if (!root || !isRecord(scopes) || !Object.prototype.hasOwnProperty.call(scopes, root)) return {};
-  const scope = scopes[root];
+  const key = root || NO_WORKSPACE;
+  if (!isRecord(scopes) || !Object.prototype.hasOwnProperty.call(scopes, key)) return {};
+  const scope = scopes[key];
   return (isRecord(scope) && normalizeWorkspaceSettings(scope.settings)) || {};
 }
 
@@ -282,6 +289,7 @@ function normalizeWorkspaceSettingRequest(raw) {
 }
 
 module.exports = {
+  NO_WORKSPACE,
   WORKSPACE_KNOWLEDGE_KEYS,
   WORKSPACE_SETTING_KEYS,
   INTERPRETER_PATH_PROBLEMS,

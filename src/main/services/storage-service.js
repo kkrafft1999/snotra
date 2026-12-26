@@ -53,6 +53,7 @@ const {
   normalizeWorkspaceScopes,
   scopeFor,
 } = require('../../shared/contracts/workspace-scopes');
+const { kitIntoWorkspaces } = require('../../shared/contracts/workspace-kit');
 const {
   launchBeforeFromStored,
   mcpLaunchNeedsConfirmation,
@@ -1720,6 +1721,29 @@ function createStorageService({
   }
 
   /**
+   * Moves the switches that held for every workspace into the known ones
+   * (#1696), once. Python or the shell on in a workspace without a receipt is
+   * right here and nowhere else: the user confirmed it for every workspace,
+   * and `kitIntoWorkspaces` puts it only where it was on already. The file as
+   * it was is kept beside the new one.
+   *
+   * @param {{ roots: string[], last?: string|null, globalRuleKeys?: string[] }} known
+   * @returns {Promise<UiPrefs>}
+   */
+  async function moveKitIntoWorkspaces(known) {
+    return withFileLock(getUIPrefsPath(), async () => {
+      const data = await readJsonForUpdate(getUIPrefsPath(), isJsonObject);
+      const current = data === null ? firstRunUiPrefs() : uiPrefsFromData(data);
+      const next = kitIntoWorkspaces(current, known);
+      if (next === current) return current;
+      if (data !== null) await writeJsonAtomic(`${getUIPrefsPath()}.before-workspace-kit`, data);
+      const normalized = normalizeUiPrefs(next);
+      await writeJsonAtomic(getUIPrefsPath(), normalized);
+      return normalized;
+    });
+  }
+
+  /**
    * An execution tool newly *Only here* in a workspace (#1581) passes only
    * with a receipt for exactly that root — the same confirmation as the
    * global switch (#1104). Only one that was on here before needs none — not
@@ -2034,6 +2058,7 @@ function createStorageService({
     readUIPrefs,
     writeUIPrefs,
     updateUIPrefs,
+    moveKitIntoWorkspaces,
     hasWebSearchApiKey,
     getWebSearchApiKey,
     getWebSearchApiKeys,

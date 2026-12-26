@@ -40,6 +40,7 @@ const {
   WORKSPACE_SCOPE_KINDS,
   normalizeWorkspaceScopes,
 } = require('../../shared/contracts/workspace-scopes');
+const { isUntouched } = require('../../shared/contracts/workspace-kit');
 const { moveWorkspaceSign } = require('../../shared/contracts/workspace-signs');
 const { CONFIRMATION_ACTIONS, moveWorkspaceSubject } = require('../../application/permissions/user-confirmation');
 const { workspaceHoldings, movedHoldings, holdsAnything, loosens } = require('./tool-policy-workspace-move');
@@ -350,7 +351,8 @@ function createWorkspaceMove({
       const moved = scopes[from];
       if (moved) {
         execution = names(moved.tools?.on).filter(isExecutionTool);
-        const kept = scopes[to] || {};
+        // What the folder only took over on opening is nobody's choice (#1696).
+        const kept = isUntouched(prefs, to) ? {} : scopes[to] || {};
         /** @type {any} */
         const merged = { ...kept };
         for (const kind of KINDS) {
