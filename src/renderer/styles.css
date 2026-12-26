@@ -20861,8 +20861,7 @@ code.ws-row__name {
   font-variant-numeric: tabular-nums;
 }
 
-.ws-reach__toggle,
-.ws-reach__act {
+.ws-reach__toggle {
   min-height: var(--ds-touch-min);
   padding: 0 4px;
   border: none;
@@ -20876,8 +20875,7 @@ code.ws-row__name {
   cursor: pointer;
 }
 
-.ws-reach__toggle:hover,
-.ws-reach__act:hover {
+.ws-reach__toggle:hover {
   text-decoration: underline;
   text-underline-offset: 0.22em;
 }
@@ -20934,7 +20932,18 @@ code.ws-row__name {
   color: var(--text-muted);
 }
 
-.ws-reach__act {
+/* The switch and the name it belongs to; the names stay in line. */
+.ws-reach__pick {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: var(--ds-touch-min);
+  cursor: pointer;
+}
+
+.ws-reach__pick .ds-switch {
   flex: none;
 }
 
@@ -23263,6 +23272,15 @@ code.ws-hit__name {
   align-items: center;
 }
 
+/* With a switch in front as well, both stay at the name, however much is said below it. */
+.rule-entry--access:has(> .ds-switch) {
+  align-items: flex-start;
+}
+
+.rule-entry--access:has(> .ds-switch) .rule-entry__access {
+  min-height: 0;
+}
+
 /* A question about such an item stands below the whole row, under its name. */
 .rule-entry--access:has(> .rule-entry__ask) {
   flex-wrap: wrap;
@@ -23390,6 +23408,32 @@ code.ws-hit__name {
   .rule-entry__words:has(.rule-entry__desc) .rule-entry__detail {
     flex: 1 1 0;
   }
+}
+
+/* What an item is made of — a server's tools — stands below its whole row,
+ * under its name, so that the row's own switches stay beside its words. */
+.rule-entry:has(> .rule-entry__below) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.rule-entry__below {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding-left: calc(var(--rule-lead-width, 40px) + 12px);
+}
+
+.rule-entry__below .ws-reach__toggle {
+  padding-left: 0;
+}
+
+/* A list whose rows have one sign at most, or none, keeps no room for two. */
+.memory-view__list:not(:has(.memory-item__forget + .memory-item__forget)) .rule-entry__access:not(:has(~ .memory-item__forget)) {
+  margin-right: 0;
+}
+
+.memory-view__list:has(.rule-entry__access ~ .memory-item__forget):not(:has(.memory-item__forget + .memory-item__forget)) .rule-entry__access:not(:has(~ .memory-item__forget)) {
+  margin-right: 40px;
 }
 
 .rule-entry--compact > .rule-entry__ask {

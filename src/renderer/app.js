@@ -643,6 +643,8 @@ const settingsModal = initSettingsModal({
     workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the settings:', err));
     refreshKitPanel();
     workspaceWelcome.refresh().catch((err) => console.warn('[welcome] could not follow the settings:', err));
+    // A server set up from its list stands there at once (#1691).
+    fileTree.refreshShownList().catch((err) => console.warn('[lists] could not follow the settings:', err));
   },
 });
 

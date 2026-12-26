@@ -107,6 +107,8 @@ A server that does not start, cannot be reached or crashes does not break the ch
 - ***Off here*** — on everywhere, left out of that one workspace, with all of its tools. [since 1.43] Where the work needs it, Snotra [asks you on a card](../../workspace/workspace-page/#when-snotra-needs-something-that-is-off-here).
 - [since 1.43] ***Read only*** — on, but only with its tools that read. The rest is off in that one workspace, and so is every tool the server adds later that may change something. See [Let an MCP server only read here](../../workspace/workspace-page/#let-an-mcp-server-only-read-here).
 
+[since 1.43] The quickest way is the [kit in the sidebar](../../workspace/workspace-page/#web-mcp-servers-images-and-chats-in-the-preview): *MCP servers of this workspace* has a switch per server for this workspace, *Global MCP servers* the one for every workspace.
+
 Only availability differs per workspace: the command, the address, the environment variables and the headers are set up once and stay the same everywhere. When you switch to another workspace, a server that is not available there is disconnected, unless a chat in a workspace that uses it is still running. Under *Settings › Setup* a server the open workspace adds or leaves out says so under its name — *Off here in garden-planner*, say.
 
 ## If it doesn't work

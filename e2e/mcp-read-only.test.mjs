@@ -90,7 +90,7 @@ test('read only: the third answer, the next request, a restart with a new tool, 
   await poll(async () => (await left()).startsWith('Reads with 2 of 5 tools.'), { what: 'what is left', explain });
   await evaluate(() => document.querySelector('[data-focus-key="reach-tools:mcp:desk"]').click());
   await evaluate(() => document.querySelector('[data-focus-key="reach-tool:mcp__desk__frobnicate"]').focus());
-  await snotra.page.keyboard.press('Enter');
+  await snotra.page.keyboard.press('Space');
   await poll(async () => (await left()).startsWith('Reads with 3 of 5 tools.'), { what: 'the corrected tool', explain });
   assert.deepEqual((await stored()).mcpReadOnly, { desk: ['frobnicate'] });
   for (const theme of ['light', 'dark']) {

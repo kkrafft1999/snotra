@@ -312,3 +312,23 @@ test('the web is one line that opens its one list, with nothing to unfold', asyn
   await s.settle();
   assert.equal(opened.length, 2);
 });
+
+test('the MCP servers are two lines like the commands: this workspace and global, with those that are on (#1691)', async (t) => {
+  const base = data();
+  const config = {
+    ...base.config,
+    mcpServers: [
+      { id: 'gitlab', label: 'GitLab', enabled: true, available: false, scope: 'offHere' },
+      { id: 'atlassian', label: 'Atlassian', enabled: true, available: true, scope: 'everywhere' },
+    ],
+  };
+  const s = await mount(t, { patch: { config }, openFile: () => {} });
+  await s.click(s.$('#btn-kit-toggle'));
+  await s.click(s.kind('mcp').querySelector('.kit-kind__open'));
+  const lines = [...s.kind('mcp').querySelectorAll('.ws-row')];
+  assert.deepEqual(lines.map((row) => row.dataset.row), ['mcp:workspace', 'mcp:user']);
+  assert.deepEqual(lines.map((row) => text(row.querySelector('.ws-row__count'))), ['1', '2']);
+  assert.match(text(lines[0]), /Off here: GitLab/);
+  assert.ok(lines[0].querySelector('.kit-kind__alert'), 'the one that could not be reached is said where it is used');
+  assert.equal(lines[1].querySelector('.kit-kind__alert'), null, 'and only once');
+});

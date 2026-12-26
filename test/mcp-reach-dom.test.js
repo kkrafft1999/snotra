@@ -80,14 +80,16 @@ async function open(t, options = {}, { locale = 'en', fail = null } = {}) {
       input.dispatchEvent(new s.dom.window.Event('change', { bubbles: true }));
       await s.settle();
     },
-    async act(label) {
-      row().querySelector(`.ws-reach__act[aria-label="${label}"]`).click();
+    async flip(title) {
+      const input = row().querySelector(`[data-focus-key="reach-tool:mcp__desk__${title}"]`);
+      input.focus();
+      input.click();
       await s.settle();
     },
     showTools() { row().querySelector('.ws-reach__toggle').click(); },
     groups: () => [...row().querySelectorAll('.ws-reach__group')].map((group) => [
       text(group.querySelector('.ws-reach__title')),
-      [...group.querySelectorAll('.ws-reach__tool')].map((tool) => [text(tool.querySelector('code')), text(tool.querySelector('.ws-reach__by')), text(tool.querySelector('.ws-reach__act'))]),
+      [...group.querySelectorAll('.ws-reach__tool')].map((tool) => [text(tool.querySelector('code')), text(tool.querySelector('.ws-reach__by')), tool.querySelector('.ds-switch')?.checked ?? null]),
     ]),
     last: () => s.calls.filter(([kind]) => kind === 'setScope').at(-1)?.[1],
   };
@@ -146,20 +148,20 @@ test('one tool can be corrected, and taken back; what is off in the settings can
   s.showTools();
   assert.equal(s.row().querySelector('.ws-reach__toggle').getAttribute('aria-expanded'), 'true');
   assert.deepEqual(s.groups(), [
-    ['On here (1)', [['jira_get_issue', '', 'Switch off here']]],
-    ['Off here, may change something (3)', [
-      ['jira_add_comment', '', 'Only reads, switch on'], ['jira_delete_issue', '', 'Only reads, switch on'], ['jira_whatever', '', 'Only reads, switch on'],
-    ]],
-    ['Off in every workspace (1)', [['jira_search', '', '']]],
+    ['Reading tools: 1 of 1 on', [['jira_get_issue', '', true]]],
+    ['May change something: 0 of 3 on', [['jira_add_comment', '', false], ['jira_delete_issue', '', false], ['jira_whatever', '', false]]],
+    ['Off globally (1)', [['jira_search', '', null]]],
   ]);
-  await s.act('Only reads, switch on: jira_whatever');
+  await s.flip('jira_whatever');
   assert.deepEqual(s.last(), { root: ROOT, kind: 'tools', names: ['mcp__desk__jira_whatever'], scope: 'reads' });
-  assert.deepEqual(s.groups()[0], ['On here (2)', [['jira_get_issue', '', 'Switch off here'], ['jira_whatever', 'You said it only reads', 'Take back']]]);
+  assert.deepEqual(s.groups()[1], ['May change something: 1 of 3 on', [
+    ['jira_add_comment', '', false], ['jira_delete_issue', '', false], ['jira_whatever', 'You said it only reads', true],
+  ]], 'it stays where it was');
   assert.equal(s.left().startsWith('Reads with 2 of 5 tools.'), true);
-  assert.equal(s.document.activeElement?.dataset.focusKey, 'reach-tool:mcp__desk__jira_whatever', 'the keyboard goes along with the tool');
-  await s.act('Take back: jira_whatever');
+  assert.equal(s.document.activeElement?.dataset.focusKey, 'reach-tool:mcp__desk__jira_whatever', 'the keyboard stays with the tool');
+  await s.flip('jira_whatever');
   assert.equal(s.last().scope, 'readsNot');
-  assert.equal(s.groups()[0][0], 'On here (1)');
+  assert.equal(s.groups()[1][0], 'May change something: 0 of 3 on');
 });
 
 test('a tool switched off here keeps its own way back, whatever the control says', async (t) => {
@@ -170,7 +172,8 @@ test('a tool switched off here keeps its own way back, whatever the control says
   await s.pick('all');
   assert.deepEqual(scopeFor(s.scopes(), ROOT, 'tools').off, ['mcp__desk__jira_search'], 'the choice about one tool is kept');
   s.showTools();
-  await s.act('Switch on here: jira_search');
+  assert.equal(s.groups()[0][0], 'Tools: 4 of 5 on');
+  await s.flip('jira_search');
   assert.deepEqual(s.last(), { root: ROOT, kind: 'tools', names: ['mcp__desk__jira_search'], scope: 'inherit' });
 });
 

@@ -144,7 +144,7 @@ function isRemote(server) {
 }
 
 /** What the list and the import preview show under a server's name. */
-function endpointLine(server) {
+export function endpointLine(server) {
   return isRemote(server) ? server.url || '' : `${server.command || ''} ${joinArgs(server.args)}`.trim();
 }
 
@@ -1293,6 +1293,11 @@ export function initMcpPanel({ api, getRoot = () => null }) {
   return {
     async open() {
       await load();
+    },
+    /** The dialog of one server, or of a new one for an empty id; one that is gone opens nothing. */
+    show(id) {
+      const server = id ? servers.find((entry) => entry.id === id) : null;
+      if (server || !id) openDialog(server);
     },
     close() {
       closeDialog();

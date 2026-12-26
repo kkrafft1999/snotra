@@ -55,6 +55,8 @@ function button(className, run, text) {
  *   signs before the bin
  * @property {(with_: { act: (change: () => Promise<any>) => Promise<void>, redraw: () => void }) => Node} [extra]
  *   what stands below the words: a control of its own
+ * @property {(with_: { act: (change: () => Promise<any>) => Promise<void>, redraw: () => void }) => Node|null} [below]
+ *   what stands below the whole row, as wide as it: what the item is made of
  */
 
 /**
@@ -278,6 +280,12 @@ export function createListView(spec) {
           row.append(remove);
         }
         if (ask && askBelow) row.append(ask);
+        const below = item.below?.({ act: (change) => act(() => announced(change)), redraw: render });
+        if (below) {
+          const place = el('div', 'rule-entry__below');
+          place.append(below);
+          row.append(place);
+        }
         return row;
       }
 

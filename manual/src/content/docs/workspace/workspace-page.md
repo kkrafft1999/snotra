@@ -39,8 +39,7 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
    | *Memory* | of this workspace, global |
    | *Rules*, *Skills*, *Instructions* | of this workspace, global |
    | *Files* | *Access of this workspace*, *Global access* |
-   | *Commands* | of this workspace, global |
-   | *MCP servers* | *All tools*, *Read only*, *Off* |
+   | *Commands*, *MCP servers* | of this workspace, global |
    | *Images* | *Create*, *Look at* |
    | *Earlier chats* | *From this workspace*, *From other workspaces* |
 
@@ -66,10 +65,12 @@ At each start the kit is closed and you see your files.
 
 ## Web, MCP servers, images and chats in the preview
 
-[since 1.43] A switch in these lists holds for this workspace. What you set up once for every workspace, such as a key, a model or a server, is named as such and leads to the settings.
+[since 1.43] A switch in these lists holds for this workspace; only those under *Global MCP servers* hold for every one. What you set up once for every workspace, such as a key, a model or a server, is named as such and leads to the settings.
 
 - **Web.** Everything stands in one list: the switch for searching the web, the *Search provider* below it, and the switch for reading web pages. Choose *Tavily* or *Perplexity* for this workspace; without a choice it asks the default for every workspace, and choosing the default again follows it from then on. The keys hold for every workspace and are stored in the settings, which *Manage keys…* opens. A provider without a key cannot be chosen.
-- **MCP servers.** A server stands under what Snotra may do with it here. The control beside it sets how far it reaches: off, only its reading tools, or as everywhere. Behind *Show tools* you can switch single tools off. A server you just changed stays in the list and says where it stands now. *On here only* brings in a server that is off everywhere. *Set up a server* leads to the settings.
+- **MCP servers of this workspace** lists every server you have set up. The switch in front sets whether Snotra uses it here; a server that is off globally can be switched on for this workspace alone. The switch at the end of the row, *Read only* or *Read & write*, sets whether only its reading tools are on, see [Let an MCP server only read here](#let-an-mcp-server-only-read-here). *Show … tools* unfolds its tools with a switch each.
+- **Global MCP servers** lists the same servers with the switch for every workspace. A tool switched off here is off in every workspace. The house, *Allow in this workspace only*, switches a server off for all the others; the globe in the list of the workspace is the way back. The bin removes the server with its credentials, after a question.
+- **Set up a server** opens the dialog for a new one. Click the name of a server to change its command, its address or its credentials.
 - **Images.** *Create* holds the switch for creating images and names the image model. *Look at* holds the switch for viewing images from the folder.
 - **Earlier chats.** *From this workspace* holds the switch and lists the newest chats; click one to open it. *From other workspaces* holds the switch for reading their chats. Snotra asks before every read.
 
@@ -121,7 +122,9 @@ Reading the chats of other workspaces is off in the base kit [since 1.41]. To le
 
 ### Let an MCP server only read here
 
-[since 1.43] Under *MCP servers*, every server that is not off everywhere has one control instead of a menu item:
+[since 1.43] In the preview, under *MCP servers of this workspace*, set the switch at the end of the server's row to *Read only*. *Read & write* brings the other tools back.
+
+In the complete view of the kit, every server that is not off everywhere has one control for the same choice:
 
 - ***Off*** — left out of this workspace, with all of its tools.
 - ***Read only*** — only its tools that read are left, *Reads with 12 of 31 tools* for example. The others are off here, and so is every tool the server adds later that may change something.
@@ -129,7 +132,7 @@ Reading the chats of other workspaces is off in the base kit [since 1.41]. To le
 
 The control only takes away. What you switched off in the settings, or here for a single tool, stays off, and Snotra asks before the calls that are left just as it did before — in *Auto*, that means not at all. A server that is off everywhere has no control: switch it on first with ⋯ › *On here only*.
 
-**Which tools read** Snotra tells by the name: it starts with a word such as `get`, `list` or `search` — the server's or product's own name may stand before it, as in `jira_get_issue` — and no other word in it could mean a change. In doubt a tool counts as changing something. *Show … tools* lists them all. If Snotra is wrong about one, click *Only reads, switch on* next to it; *Take back* undoes that. When you change the server's command or address, what you said about its tools is forgotten, and *Read only* stays.
+**Which tools read** Snotra tells by the name: it starts with a word such as `get`, `list` or `search` — the server's or product's own name may stand before it, as in `jira_get_issue` — and no other word in it could mean a change. In doubt a tool counts as changing something. *Show … tools* lists them all. If Snotra is wrong about one, switch it on under *May change something*; from then on it says *You said it only reads*. Switching it off takes that back. When you change the server's command or address, what you said about its tools is forgotten, and *Read only* stays.
 
 The name is the server's own word. A server you don't trust belongs on *Off*, not on *Read only*.
 

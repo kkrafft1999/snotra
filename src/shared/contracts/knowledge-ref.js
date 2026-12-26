@@ -57,7 +57,7 @@ const KNOWLEDGE_LISTS = Object.freeze({
   [KNOWLEDGE_REF_KINDS.COMMANDS]: ['workspace', 'user'],
   // Searching and reading pages are set up in one place (the user, 2026-12-25).
   [KNOWLEDGE_REF_KINDS.WEB]: ['workspace'],
-  [KNOWLEDGE_REF_KINDS.MCP]: ['all', 'read', 'off'],
+  [KNOWLEDGE_REF_KINDS.MCP]: ['workspace', 'user'],
   [KNOWLEDGE_REF_KINDS.IMAGES]: ['generate', 'view'],
   [KNOWLEDGE_REF_KINDS.CHATS]: ['workspace', 'others'],
 });

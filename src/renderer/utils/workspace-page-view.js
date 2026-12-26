@@ -430,19 +430,26 @@ function toolLines(config, kind, ref) {
   });
 }
 
-/** The three lines of the MCP servers, by what Snotra may do with them here. */
+/**
+ * The two lines of the MCP servers: those this workspace uses, and those every
+ * one does. A server that could not be reached is said with the first: that is
+ * where it is used.
+ */
 function mcpLines(servers) {
-  return ['all', 'read', 'off'].map((level) => {
-    const here = servers.filter((server) => server.level === level);
-    const line = listLine(row({ id: `mcp:${level}`, symbol: 'mcp', name: '', status: ON(), place: PLACES.mcp }),
-      KNOWLEDGE_REF_KINDS.MCP, level, t(`fileView.mcp.line.${level}`), here.length, alertOf(here));
-    const offHere = here.some((server) => server.scope === 'offHere');
-    const differs = offHere || here.some((server) => server.scope === 'here' || server.differs);
-    let scope = null;
-    if (offHere) scope = 'offHere';
-    else if (here.some((server) => server.scope === 'here')) scope = 'here';
-    return { ...line, scope, differs, pinned: true };
+  const { MCP } = KNOWLEDGE_REF_KINDS;
+  const line = (source, on, alert = '') => ({
+    ...reachLine(MCP, source, { symbol: 'mcp', name: t(`fileView.mcp.line.${source}`), count: on.length, alert }),
+    state: servers.length === 0 || on.length > 0 ? ON() : OFF(),
   });
+  const here = servers.filter((server) => server.available);
+  const own = line('workspace', here, alertOf(servers));
+  const offHere = servers.filter((server) => server.scope === 'offHere');
+  return [
+    offHere.length && here.length
+      ? { ...own, state: state('partly', t('fileView.mcp.offHere', { names: offHere.map((server) => server.name).join(', ') })), differs: true }
+      : { ...own, differs: offHere.length > 0 || here.some((server) => server.scope === 'here' || server.differs) },
+    line('user', servers.filter((server) => server.enabled)),
+  ];
 }
 
 /** The two lines of the files: what this workspace may use, and what every one may. */
@@ -778,8 +785,13 @@ export function mcpRows(catalog, config = null) {
       // What the user chose stays while it is off here, and comes back with it.
       keptReadOnly: readsOnly && !available,
       reads: readsOnly ? list(reported.reads) : null,
-      /** Which of the three lists of the preview it stands in (#1691). */
-      level: !available ? 'off' : (readsOnly ? 'read' : 'all'),
+      /** On in this workspace, and on for every one (#1691). */
+      available,
+      enabled: server.enabled === true,
+      // As main says it: `off` is off for every workspace, which the row's `scope` does not tell.
+      itemScope: reported?.scope ?? null,
+      serverId: server.id,
+      server,
       readOnlyItem: reported ? readOnlyItemOf(reported) : null,
       tools,
       failedConnection: available && status.kind === 'error',

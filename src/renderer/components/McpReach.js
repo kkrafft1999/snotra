@@ -1,6 +1,7 @@
 // How far an MCP server reaches in this workspace (#1685), drawn: the control,
 // what it leaves in a sentence, and the server's tools one by one behind a
-// button. The workspace page and the preview's list of servers (#1691) show it.
+// button. The complete view shows all of it; the preview's lists of servers
+// (#1691) have switches of their own for the server and share the tools.
 
 import { APP_LOCALES, t, tPlural } from '../i18n.js';
 
@@ -11,33 +12,61 @@ function el(tag, className, text) {
   return node;
 }
 
-/** One part of a server's tools: on here, off because it only reads, off here, off everywhere. */
-function renderToolGroup(group, onPick) {
-  const part = el('section', 'ws-reach__group');
-  const title = el('h5', 'ws-reach__title', group.title);
-  part.setAttribute('aria-label', group.title);
-  part.append(title);
-  if (group.note) part.append(el('p', 'ws-reach__note', group.note));
-  const tools = el('ul', 'ws-reach__tools');
-  for (const tool of group.tools) {
-    const item = el('li', 'ws-reach__tool');
-    const name = el('code', 'ws-reach__name', tool.title);
-    name.title = tool.title;
-    name.lang = APP_LOCALES.EN;
-    item.append(name);
-    if (tool.note) item.append(el('span', 'ws-reach__by', tool.note));
-    if (tool.action) {
-      const button = el('button', 'ws-reach__act', tool.action.label);
-      button.type = 'button';
-      button.dataset.focusKey = `reach-tool:${tool.name}`;
-      button.setAttribute('aria-label', tool.action.ariaLabel);
-      button.addEventListener('click', () => onPick(tool.action.item, button.dataset.focusKey));
-      item.append(button);
-    }
-    tools.append(item);
-  }
-  part.append(tools);
-  return part;
+/** One tool: its switch, its name as the server gives it, and a word where there is one to say. */
+function renderTool(tool, switchLabel, onPick) {
+  const item = el('li', 'ws-reach__tool');
+  const name = el('code', 'ws-reach__name', tool.title);
+  name.title = tool.title;
+  name.lang = APP_LOCALES.EN;
+  if (tool.item) {
+    const input = el('input', 'ds-switch');
+    input.type = 'checkbox';
+    input.setAttribute('role', 'switch');
+    input.checked = tool.on;
+    input.dataset.focusKey = `reach-tool:${tool.name}`;
+    input.setAttribute('aria-label', t(switchLabel, { name: tool.title }));
+    input.addEventListener('change', () => onPick(tool.item, input.dataset.focusKey));
+    // The name flips it as well: a bigger place to hit.
+    const label = el('label', 'ws-reach__pick');
+    label.append(input, name);
+    item.append(label);
+  } else item.append(name);
+  if (tool.note) item.append(el('span', 'ws-reach__by', tool.note));
+  return item;
+}
+
+/**
+ * A server's tools in their groups, a switch each.
+ *
+ * @param {Array<{ title: string, note: string, tools: object[] }>} groups
+ * @param {object} with_
+ * @param {string} [with_.switchLabel]  the message that names a switch; this workspace's by default
+ * @param {(item: object, focusKey: string) => void} with_.onPick
+ */
+export function renderMcpTools(groups, { switchLabel = 'fileView.grant.switch', onPick }) {
+  return groups.map((group) => {
+    const part = el('section', 'ws-reach__group');
+    part.setAttribute('aria-label', group.title);
+    part.append(el('h5', 'ws-reach__title', group.title));
+    if (group.note) part.append(el('p', 'ws-reach__note', group.note));
+    const tools = el('ul', 'ws-reach__tools');
+    tools.append(...group.tools.map((tool) => renderTool(tool, switchLabel, onPick)));
+    part.append(tools);
+    return part;
+  });
+}
+
+/** *Show 12 tools*, and back. */
+export function mcpToolsToggle({ id, name, count, open, onToggle }) {
+  const toggle = el('button', 'ws-reach__toggle');
+  toggle.type = 'button';
+  toggle.dataset.focusKey = `reach-tools:${id}`;
+  toggle.setAttribute('aria-expanded', String(open));
+  const says = open ? t('mcpReach.tools.hide') : tPlural('mcpReach.tools.show', count);
+  toggle.setAttribute('aria-label', t('mcpReach.tools.label', { what: says, name }));
+  toggle.append(el('span', '', says));
+  toggle.addEventListener('click', onToggle);
+  return toggle;
 }
 
 /**
@@ -77,15 +106,7 @@ export function renderMcpReach(entry, { idFor, open, onToggle, onPick }) {
   }
   box.append(line);
   if (reach.groups.length === 0) return box;
-  const toggle = el('button', 'ws-reach__toggle');
-  toggle.type = 'button';
-  toggle.dataset.focusKey = `reach-tools:${entry.id}`;
-  toggle.setAttribute('aria-expanded', String(open));
-  const says = open ? t('mcpReach.tools.hide') : tPlural('mcpReach.tools.show', reach.count);
-  toggle.setAttribute('aria-label', t('mcpReach.tools.label', { what: says, name: entry.name }));
-  toggle.append(el('span', '', says));
-  toggle.addEventListener('click', onToggle);
-  line.append(toggle);
-  if (open) box.append(...reach.groups.map((group) => renderToolGroup(group, onPick)));
+  line.append(mcpToolsToggle({ id: entry.id, name: entry.name, count: reach.count, open, onToggle }));
+  if (open) box.append(...renderMcpTools(reach.groups, { onPick }));
   return box;
 }

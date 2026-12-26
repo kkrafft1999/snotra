@@ -39,8 +39,7 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
    | *Gedächtnis* | des Raums, global |
    | *Regeln*, *Skills*, *Anweisungen* | dieses Raums, global |
    | *Dateien* | *Freigaben dieses Raums*, *Globale Freigaben* |
-   | *Befehle* | dieses Raums, global |
-   | *MCP-Server* | *Alle Werkzeuge*, *Nur lesen*, *Aus* |
+   | *Befehle*, *MCP-Server* | dieses Raums, global |
    | *Bilder* | *Erzeugen*, *Ansehen* |
    | *Frühere Chats* | *Aus diesem Raum*, *Aus anderen Räumen* |
 
@@ -66,10 +65,12 @@ Bei jedem Start ist die Ausstattung zu, und du siehst deine Dateien.
 
 ## Web, MCP-Server, Bilder und Chats in der Vorschau
 
-[seit 1.43] Ein Schalter in diesen Listen gilt für diesen Arbeitsraum. Was du einmal für alle Arbeitsräume einrichtest, etwa einen Schlüssel, ein Modell oder einen Server, ist so bezeichnet und führt in die Einstellungen.
+[seit 1.43] Ein Schalter in diesen Listen gilt für diesen Arbeitsraum; nur die unter *Globale MCP-Server* gelten für alle. Was du einmal für alle Arbeitsräume einrichtest, etwa einen Schlüssel, ein Modell oder einen Server, ist so bezeichnet und führt in die Einstellungen.
 
 - **Web.** Alles steht in einer Liste: der Schalter für die Suche im Web, darunter der *Suchanbieter*, und der Schalter für das Lesen von Webseiten. Wähl *Tavily* oder *Perplexity* für diesen Arbeitsraum; ohne eigene Wahl fragt er den Standard für alle Räume, und wählst du den Standard wieder, folgt er ihm von da an. Die Schlüssel gelten für alle Arbeitsräume und liegen in den Einstellungen, die *Schlüssel verwalten …* öffnet. Ein Anbieter ohne Schlüssel lässt sich nicht wählen.
-- **MCP-Server.** Ein Server steht dort, was Snotra hier mit ihm darf. Der Regler daneben stellt ein, wie weit er reicht: aus, nur seine lesenden Werkzeuge oder wie überall. Hinter *Werkzeuge anzeigen* schaltest du einzelne Werkzeuge aus. Ein Server, den du gerade geändert hast, bleibt in der Liste und sagt, wo er jetzt steht. *Nur hier an* holt einen Server dazu, der überall aus ist. *Server einrichten* führt in die Einstellungen.
+- **MCP-Server dieses Raums** zeigt jeden Server, den du eingerichtet hast. Der Schalter davor legt fest, ob Snotra ihn hier nutzt; einen Server, der global aus ist, kannst du nur für diesen Arbeitsraum einschalten. Der Schalter am Ende der Zeile, *Nur lesen* oder *Lesen & schreiben*, legt fest, ob nur seine lesenden Werkzeuge an sind, siehe [Einen MCP-Server hier nur lesen lassen](#einen-mcp-server-hier-nur-lesen-lassen). *… Werkzeuge anzeigen* klappt seine Werkzeuge auf, jedes mit einem Schalter.
+- **Globale MCP-Server** zeigt dieselben Server mit dem Schalter für alle Arbeitsräume. Ein Werkzeug, das du hier ausschaltest, ist in jedem Arbeitsraum aus. Das Haus, *Nur in diesem Raum erlauben*, schaltet einen Server für alle anderen aus; die Weltkugel in der Liste des Raums ist der Rückweg. Der Papierkorb entfernt den Server samt Zugangsdaten, nach einer Rückfrage.
+- **Server einrichten** öffnet den Dialog für einen neuen. Ein Klick auf den Namen eines Servers ändert seinen Befehl, seine Adresse oder seine Zugangsdaten.
 - **Bilder.** *Erzeugen* hat den Schalter für das Erzeugen und nennt das Bildmodell. *Ansehen* hat den Schalter für das Ansehen von Bildern aus dem Ordner.
 - **Frühere Chats.** *Aus diesem Raum* hat den Schalter und zeigt die neuesten Chats; ein Klick öffnet einen. *Aus anderen Räumen* hat den Schalter für deren Chats. Snotra fragt vor jedem Lesen.
 
@@ -121,7 +122,9 @@ Das Lesen der Chats anderer Arbeitsräume ist in der Grundausstattung aus [seit 
 
 ### Einen MCP-Server hier nur lesen lassen
 
-[seit 1.43] Unter *MCP-Server* hat jeder Server, der nicht überall aus ist, einen Regler statt eines Menüpunkts:
+[seit 1.43] Stell in der Vorschau unter *MCP-Server dieses Raums* den Schalter am Ende der Zeile auf *Nur lesen*. *Lesen & schreiben* holt die anderen Werkzeuge zurück.
+
+In der Gesamtansicht der Ausstattung hat jeder Server, der nicht überall aus ist, für dieselbe Wahl einen Regler:
 
 - ***Aus*** — in diesem Arbeitsraum weggelassen, mit allen seinen Werkzeugen.
 - ***Nur lesen*** — nur seine lesenden Werkzeuge bleiben, zum Beispiel *Liest mit 12 von 31 Werkzeugen*. Die anderen sind hier aus, und ebenso jedes Werkzeug, das der Server später dazubekommt und das etwas ändern könnte.
@@ -129,7 +132,7 @@ Das Lesen der Chats anderer Arbeitsräume ist in der Grundausstattung aus [seit 
 
 Der Regler nimmt nur weg. Was du in den Einstellungen oder hier für ein einzelnes Werkzeug ausgeschaltet hast, bleibt aus, und vor den Aufrufen, die noch möglich sind, fragt Snotra genauso wie vorher — in *Auto* also gar nicht. Ein Server, der überall aus ist, hat keinen Regler: Schalte ihn zuerst mit ⋯ › *Nur hier an* ein.
 
-**Welche Werkzeuge lesen,** erkennt Snotra am Namen: Er beginnt mit einem Wort wie `get`, `list` oder `search` — der Name des Servers oder Produkts darf davor stehen, wie in `jira_get_issue` —, und kein anderes Wort darin könnte eine Änderung bedeuten. Im Zweifel zählt ein Werkzeug als ändernd. *… Werkzeuge anzeigen* listet alle auf. Liegt Snotra bei einem falsch, klick daneben auf *Liest nur, einschalten*; *Zurücknehmen* macht das rückgängig. Änderst du den Befehl oder die Adresse des Servers, ist vergessen, was du über seine Werkzeuge gesagt hast, und *Nur lesen* bleibt.
+**Welche Werkzeuge lesen,** erkennt Snotra am Namen: Er beginnt mit einem Wort wie `get`, `list` oder `search` — der Name des Servers oder Produkts darf davor stehen, wie in `jira_get_issue` —, und kein anderes Wort darin könnte eine Änderung bedeuten. Im Zweifel zählt ein Werkzeug als ändernd. *… Werkzeuge anzeigen* listet alle auf. Liegt Snotra bei einem falsch, schalte es unter *Könnten etwas ändern* ein; dann steht dort *Liest nur, sagst du*. Ausschalten nimmt das zurück. Änderst du den Befehl oder die Adresse des Servers, ist vergessen, was du über seine Werkzeuge gesagt hast, und *Nur lesen* bleibt.
 
 Der Name ist eine Angabe des Servers. Ein Server, dem du nicht traust, gehört auf *Aus*, nicht auf *Nur lesen*.
 

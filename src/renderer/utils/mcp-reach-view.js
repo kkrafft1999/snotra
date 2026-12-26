@@ -81,54 +81,49 @@ export function readsShort(tools) {
   return tools.length === 0 ? t('mcpReach.short.unknown') : tPlural('mcpReach.short.reads', tools.length, { on: tools.filter(isOnHere).length });
 }
 
-/** What can be said about a single tool: the item, and the words of its button. */
-function toolAction(key, choice, tool) {
-  return {
-    label: t(`mcpReach.tool.${key}`),
-    ariaLabel: t(`mcpReach.tool.${key}.label`, { name: tool.title }),
-    item: { kind: WORKSPACE_SCOPE_KINDS.TOOLS, choice, names: [tool.name] },
-  };
-}
+/** What flipping a tool's switch asks main for. */
+const flip = (choice, tool) => ({ kind: WORKSPACE_SCOPE_KINDS.TOOLS, choice, names: [tool.name] });
 
 /**
- * The server's tools, by whether they are on here and why not. Empty while
+ * The server's tools, each with the item its switch carries out. Empty while
  * nothing is known about them, and for a server that is off.
+ *
+ * The groups are such that a tool stays where it is when its switch is
+ * flipped: what the server offers here; where it only reads, what may change
+ * something, which the user can say only reads; and what is off everywhere,
+ * without a switch.
  *
  * @param {{ readOnly?: boolean, scope?: string }} server
  * @param {object[]} tools
- * @returns {Array<{ id: string, title: string, note: string, tools: Array<{ name: string, title: string, note: string, action: object|null }> }>}
+ * @returns {Array<{ id: string, title: string, note: string,
+ *   tools: Array<{ name: string, title: string, note: string, on: boolean, item: object|null }> }>}
  */
 export function reachToolGroups(server, tools) {
   if (!server || ![ITEM_SCOPES.EVERYWHERE, ITEM_SCOPES.HERE].includes(server.scope)) return [];
+  const byUser = (tool) => server.readOnly === true && tool.reads === 'user';
+  const isLocked = (tool) => !isOnHere(tool) && ![ITEM_SCOPES.READ_ONLY, ITEM_SCOPES.OFF_HERE].includes(tool.scope);
+  const mayChange = (tool) => tool.scope === ITEM_SCOPES.READ_ONLY || byUser(tool);
+  const { INHERIT, OFF_HERE, READS, READS_NOT } = WORKSPACE_SCOPE_CHOICES;
+  const choiceOf = (tool) => {
+    if (isOnHere(tool)) return byUser(tool) ? READS_NOT : OFF_HERE;
+    return tool.scope === ITEM_SCOPES.READ_ONLY ? READS : INHERIT;
+  };
   const groups = [
-    {
-      id: 'on',
-      tools: tools.filter(isOnHere),
-      entry: (tool) => (server.readOnly && tool.reads === 'user'
-        ? { note: t('mcpReach.tool.byYou'), action: toolAction('takeBack', WORKSPACE_SCOPE_CHOICES.READS_NOT, tool) }
-        : { note: '', action: toolAction('off', WORKSPACE_SCOPE_CHOICES.OFF_HERE, tool) }),
-    },
-    {
-      id: 'readOnly',
-      tools: tools.filter((tool) => !isOnHere(tool) && tool.scope === ITEM_SCOPES.READ_ONLY),
-      entry: (tool) => ({ note: '', action: toolAction('reads', WORKSPACE_SCOPE_CHOICES.READS, tool) }),
-    },
-    {
-      id: 'offHere',
-      tools: tools.filter((tool) => !isOnHere(tool) && tool.scope === ITEM_SCOPES.OFF_HERE),
-      entry: (tool) => ({ note: '', action: toolAction('on', WORKSPACE_SCOPE_CHOICES.INHERIT, tool) }),
-    },
-    // Switched off in the settings: a workspace only takes away from a server, so there is nothing to do about it here.
-    {
-      id: 'off',
-      tools: tools.filter((tool) => !isOnHere(tool) && ![ITEM_SCOPES.READ_ONLY, ITEM_SCOPES.OFF_HERE].includes(tool.scope)),
-      entry: () => ({ note: '', action: null }),
-    },
+    { id: server.readOnly ? 'reading' : 'own', tools: tools.filter((tool) => !isLocked(tool) && !mayChange(tool)) },
+    { id: 'changing', tools: tools.filter((tool) => !isLocked(tool) && mayChange(tool)) },
+    // Switched off for every workspace: one of them only takes away from a server.
+    { id: 'off', tools: tools.filter(isLocked) },
   ];
   return groups.filter((group) => group.tools.length > 0).map((group) => ({
     id: group.id,
-    title: t(`mcpReach.group.${group.id}`, { count: group.tools.length }),
-    note: group.id === 'readOnly' || group.id === 'off' ? t(`mcpReach.group.${group.id}.note`) : '',
-    tools: group.tools.map((tool) => ({ name: tool.name, title: tool.title, ...group.entry(tool) })),
+    title: t(`mcpReach.group.${group.id}`, { on: group.tools.filter(isOnHere).length, count: group.tools.length }),
+    note: group.id === 'changing' || group.id === 'off' ? t(`mcpReach.group.${group.id}.note`) : '',
+    tools: group.tools.map((tool) => ({
+      name: tool.name,
+      title: tool.title,
+      note: isOnHere(tool) && byUser(tool) ? t('mcpReach.tool.byYou') : '',
+      on: isOnHere(tool),
+      item: group.id === 'off' ? null : flip(choiceOf(tool), tool),
+    })),
   }));
 }

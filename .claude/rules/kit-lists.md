@@ -12,13 +12,16 @@ to one, follows it; a departure is a design decision the user takes (see
 1. **Few lines per kind.** The sidebar never lists the things themselves. A
    kind unfolds into a handful of lines, divided the way the user thinks of it:
    this workspace / global (rules, skills, instructions, memory, files, commands),
-   this workspace / others (chats), by access (the MCP servers) or by type
-   (create / look at images). A kind with one list only has no lines: the kind
+   this workspace / others (chats) or by type (create / look at images). A kind with one list only has no lines: the kind
    itself opens it. *Web* is one — searching, its provider and reading pages
    belong together (the user, 2026-12-25). The two levels are named alike in every kind:
-   *Commands of this workspace*, *Global commands*. Two things on both levels —
-   Python and the shell — are no lines of their own; they share the level's
-   list, on top and a row each (the user, 2026-12-25).
+   *Commands of this workspace*, *Global commands*. Things on both levels —
+   Python and the shell, the MCP servers — are no lines of their own; they
+   share the level's list, a row each (the user, 2026-12-25). In both lists
+   stands every one of them, off or not: the switch in front is the one of the
+   list's level. The line counts those that are on. Until 2026-12-26 the MCP
+   servers were divided by access (*All tools*, *Read only*, *Off*); a server
+   changed its list with its setting, which the user found confusing.
    A line has its name, a count, and a mark where something is different here.
    Beside the kind itself stand only exceptions — *Off*, *Off here*, *Sandbox
    off here* — and no counts of what is its own: they hid what holds as well.
@@ -29,7 +32,9 @@ to one, follows it; a departure is a design decision the user takes (see
    that make sense for it: a switch, a click on the name to edit, a bin. How
    far an entry goes (*Read only* / *Read & write*) is a switch at the end of its
    row, with the state in words, never a list of its own. The tools behind a
-   list are told in words below it (`notes`).
+   list are told in words below it (`notes`). What one entry is made of — the
+   tools of an MCP server — unfolds below its row (`below`), a switch each, and
+   an item stays where it is when its switch is flipped.
    An entry that is a name and a value — a variable, a program, a host — is one
    line (`compact`), without an icon where the part's title says what it is; the
    user found two and three lines each too much (2026-12-25). A program is the

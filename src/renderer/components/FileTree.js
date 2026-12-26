@@ -2527,6 +2527,10 @@ export function initFileTree(deps) {
     openKnowledgeFile,
     /** The knowledge file on show, by its reference, or null (#1691). */
     shownKnowledge: () => contentPane.shownKnowledge(),
+    /** A list on show (#1691) read again: it stands on what the settings change, not on a file. */
+    async refreshShownList() {
+      if (contracts.isKnowledgeList(contentPane.shownKnowledge()?.kind)) await contentPane.revalidate([]);
+    },
     /** Hidden files on or off (#436); resolves once the tree is redrawn. */
     setShowHiddenFiles,
     toggleHiddenFiles,

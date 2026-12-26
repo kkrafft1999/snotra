@@ -2488,6 +2488,8 @@ export function initSettingsModal(deps) {
       if (jump?.target) {
         navigateToSetting(jump.panel, jump.target);
         // From the cost popover (#949): straight into that model's price.
+        // From a workspace's list of MCP servers (#1691): that server's dialog, or an empty one.
+        if (typeof jump.mcpServer === 'string') mcpPanel?.show?.(jump.mcpServer);
         if (jump.priceModel) void modelPricesSettings.refresh().then(() => modelPricesSettings.reveal(jump.priceModel));
         return;
       }

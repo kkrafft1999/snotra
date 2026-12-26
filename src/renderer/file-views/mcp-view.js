@@ -1,65 +1,182 @@
-// The MCP servers, as lists in the preview (#1691): one for those that are on
-// here with all their tools, one for those that only read, one for those that
-// are off. Each server has the control of how far it reaches here (#1685); what
-// is set up once for every workspace stays in the settings.
+// The MCP servers, as lists in the preview (#1691): what this workspace does
+// with each of them, and what holds for every workspace. Both lists show every
+// server that is set up, like Python and the shell in the commands: a switch in
+// front, in the workspace's list one more for how far the server goes, *Read
+// only* or *Read & write* (#1685), and its tools below, a switch each.
+//
+// A server is set up once, in its dialog in the settings; its name opens that.
 
 import contracts from '../generated/contracts.js';
-import { t } from '../i18n.js';
+import { t, tPlural } from '../i18n.js';
 import { createListView } from './list-view.js';
 import { mcpRows } from '../utils/workspace-page-view.js';
 import { applyMenuItem } from '../utils/workspace-changes.js';
-import { renderMcpReach } from '../components/McpReach.js';
-import { cancellable, followPermissions } from './reach-items.js';
+import { keepServerHere, promoteScopeItems, switchServerEverywhere } from '../utils/workspace-promotion.js';
+import { REACH_STOPS } from '../utils/mcp-reach-view.js';
+import { mcpToolsToggle, renderMcpTools } from '../components/McpReach.js';
+import { endpointLine } from '../components/McpPanel.js';
+import { GLOBE_ICON, HOME_ICON, cancellable, everywhereRemoval, followPermissions } from './reach-items.js';
 
-const { KNOWLEDGE_REF_KINDS, WORKSPACE_SCOPE_CHOICES } = contracts;
+const { ITEM_SCOPES, KNOWLEDGE_REF_KINDS, WORKSPACE_SCOPE_KINDS } = contracts;
 
 const PLACE = { panel: 'tools', target: 'heading-mcp-servers' };
-const SERVER_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
 
-/**
- * What a mounted list remembers: the servers it has shown, so that one whose
- * reach was changed stays where the user's hand is, and whose tools are open.
- */
+/** Whose tools are shown, for as long as a list is mounted. */
 const memories = new WeakMap();
 
-function memoryOf(context) {
-  if (!memories.has(context)) memories.set(context, { seen: new Set(), open: new Set() });
+function openToolsOf(context) {
+  if (!memories.has(context)) memories.set(context, new Set());
   return memories.get(context);
 }
 
-function serverItem(context, server, source) {
+/** The dialog of a server in the settings; without an id the one for a new server. */
+const openServer = (context, id = '') => context.openSettings?.({ ...PLACE, mcpServer: id });
+
+/** The server's tools below its row, behind a button: they can be many. */
+function toolsBelow(context, server, groups, { switchLabel, change }) {
+  const count = groups.reduce((sum, group) => sum + group.tools.length, 0);
+  if (count === 0) return null;
+  const openTools = openToolsOf(context);
+  return ({ act, redraw }) => {
+    const box = document.createElement('div');
+    const open = openTools.has(server.id);
+    box.append(mcpToolsToggle({
+      id: server.id,
+      name: server.name,
+      count,
+      open,
+      onToggle() {
+        if (open) openTools.delete(server.id);
+        else openTools.add(server.id);
+        redraw();
+      },
+    }));
+    if (open) box.append(...renderMcpTools(groups, { switchLabel, onPick: (item) => act(() => change(item)) }));
+    return box;
+  };
+}
+
+// ── This workspace ──
+
+/** How far it goes here: only with what reads, or with everything the user lets it. */
+function accessOf(server, change) {
+  const readsOnly = server.reach.value === REACH_STOPS.READ;
+  const itemOf = (stop) => server.reach.stops.find((candidate) => candidate.id === stop).item;
+  return {
+    on: !readsOnly,
+    text: t(readsOnly ? 'fileView.folders.access.read' : 'fileView.folders.access.write'),
+    label: t('fileView.mcp.access.switch', { name: server.name }),
+    set: (write) => change(itemOf(write ? REACH_STOPS.ALL : REACH_STOPS.READ)),
+  };
+}
+
+/** Whether it runs; one that could not be reached has its alert instead. */
+function stateHere(server) {
+  if (!server.available || server.failedConnection) return '';
+  return server.state.kind === 'on' ? t('fileView.mcp.connected') : server.description;
+}
+
+/** How many of its tools are on where that is not all of them, and what is different here: a short line each. */
+function wordsHere(server) {
+  const lines = [];
+  const on = server.tools.filter((tool) => tool.on === true).length;
+  if (server.available && on < server.tools.length) lines.push(tPlural('fileView.mcp.toolsOnHere', server.tools.length, { on }));
+  if (server.itemScope === ITEM_SCOPES.HERE) lines.push(t('fileView.grant.onHere'));
+  else if (server.itemScope === ITEM_SCOPES.OFF_HERE) lines.push(t('fileView.grant.offHere'));
+  else if (!server.available) lines.push(t('fileView.mcp.offGlobal'));
+  if (server.keptReadOnly) lines.push(t('mcpReach.left.offReadOnly'));
+  return lines;
+}
+
+function hereItem(context, server) {
   const { api, workspaceRoot } = context;
-  const { open } = memoryOf(context);
-  const openSettings = () => context.openSettings?.({ ...PLACE });
   const change = async (item) => cancellable(await applyMenuItem(api, workspaceRoot, server, item));
+  // The one choice that changes whether it is on here: what else the menu holds is an action.
+  const flip = server.menu?.items.find((item) => !item.action) ?? null;
   return {
     key: server.id,
     name: server.name,
     plainName: true,
-    // A server that failed says why, with the sign that led here.
-    description: server.failedConnection ? '' : server.description,
+    description: stateHere(server),
+    // One that could not be reached says why, with the sign that led here.
     alert: server.failedConnection ? server.description : '',
-    lines: server.level === source ? [] : [t('fileView.mcp.moved', { name: t(`fileView.mcp.line.${server.level}`) })],
-    on: null,
-    icon: SERVER_ICON,
-    open: openSettings,
-    // What the control does already is not offered a second time.
-    links: (server.menu?.items ?? []).filter((item) => !item.inControl).map((item) => ({
-      label: item.label,
-      // The one way to a server that is off everywhere must be in sight.
-      always: item.choice === WORKSPACE_SCOPE_CHOICES.HERE && !server.reach,
-      run: () => change(item),
-    })),
-    extra: server.reach ? ({ act, redraw }) => renderMcpReach(server, {
-      idFor: (key) => `preview-${key}`,
-      open: open.has(server.id),
-      onToggle() {
-        if (open.has(server.id)) open.delete(server.id);
-        else open.add(server.id);
-        redraw();
+    lines: wordsHere(server),
+    on: server.available,
+    disabled: !flip,
+    switchLabel: t('fileView.grant.switch', { name: server.name }),
+    toggle: () => change(flip),
+    open: () => openServer(context, server.serverId),
+    access: server.available && server.reach ? accessOf(server, change) : null,
+    tools: server.itemScope === ITEM_SCOPES.HERE ? [{
+      icon: GLOBE_ICON,
+      label: t('fileView.grant.promote'),
+      async run() {
+        const answer = await promoteScopeItems({ api, root: workspaceRoot, kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS, names: [server.serverId] });
+        return answer?.ok ? { ...answer, said: () => t('fileView.grant.promoted', { name: server.name }) } : answer;
       },
-      onPick: (item) => act(() => change(item)),
-    }) : null,
+    }] : [],
+    below: toolsBelow(context, server, server.reach?.groups ?? [], { change }),
+  };
+}
+
+// ── Every workspace ──
+
+/** Its tools with the switch of the settings: off there is off in every workspace. */
+function toolsEverywhere(server, disabledTools) {
+  if (!server.enabled || server.tools.length === 0) return [];
+  const tools = server.tools.map((tool) => {
+    const on = !disabledTools.includes(tool.name);
+    return { name: tool.name, title: tool.title, note: '', on, item: { name: tool.name, on: !on } };
+  });
+  return [{ id: 'own', title: t('mcpReach.group.own', { on: tools.filter((tool) => tool.on).length, count: tools.length }), note: '', tools }];
+}
+
+function everywhereItem(context, server, disabledTools) {
+  const { api, workspaceRoot } = context;
+  const { name, serverId } = server;
+  const groups = toolsEverywhere(server, disabledTools);
+  const lines = [];
+  const off = groups.flatMap((group) => group.tools).filter((tool) => !tool.on).length;
+  if (off > 0) lines.push(tPlural('fileView.mcp.toolsOn', server.tools.length, { on: server.tools.length - off }));
+  if (server.itemScope === ITEM_SCOPES.HERE) lines.push(t('fileView.grant.onHere'));
+  else if (server.itemScope === ITEM_SCOPES.OFF_HERE) lines.push(t('fileView.grant.offHere'));
+  return {
+    key: server.id,
+    name,
+    plainName: true,
+    description: endpointLine(server.server),
+    lines,
+    on: server.enabled,
+    switchLabel: t('fileView.mcp.switchEverywhere', { name }),
+    toggle: (on) => switchServerEverywhere(api, serverId, on),
+    open: () => openServer(context, serverId),
+    tools: server.enabled && workspaceRoot ? [{
+      icon: HOME_ICON,
+      label: t('fileView.grant.keepHere'),
+      confirm: t('fileView.grant.keepHere.ask'),
+      confirmLabel: t('fileView.grant.keepHere.yes'),
+      async run() {
+        const answer = await keepServerHere({ api, root: workspaceRoot, id: serverId });
+        return answer?.ok ? { ...answer, said: () => t('fileView.grant.keptHere', { name }) } : answer;
+      },
+    }] : [],
+    ...everywhereRemoval(name, async () => {
+      const answer = await api.deleteMcpServer(serverId);
+      return answer?.ok ? { ok: true } : { ok: false, error: answer?.errors?.[0] || answer?.error };
+    }),
+    // Its command and its secrets go with it: more than a grant one gives again.
+    confirm: t('fileView.mcp.remove.ask'),
+    below: toolsBelow(context, server, groups, {
+      switchLabel: 'fileView.mcp.switchEverywhere',
+      async change({ name: tool, on }) {
+        const current = (await api.getUIPrefs())?.disabledTools;
+        // Preferences that cannot be read are not an empty list: nothing is written then.
+        if (!Array.isArray(current)) return { ok: false };
+        const others = current.filter((entry) => entry !== tool);
+        const saved = await api.setUIPrefs({ disabledTools: on ? others : [...others, tool] });
+        return { ok: Boolean(saved) && !saved.error, error: saved?.error };
+      },
+    }),
   };
 }
 
@@ -71,26 +188,28 @@ export const mcpView = createListView({
   follow: followPermissions,
 
   async load(context) {
-    const [catalog, config] = await Promise.all([
-      context.api.getMcpCatalog(),
-      context.api.getChatConfiguration({ invokedSkills: [], scope: 'workspace' }),
+    const { api, knowledge } = context;
+    const everywhere = knowledge.source === 'user';
+    const [catalog, config, prefs] = await Promise.all([
+      api.getMcpCatalog(),
+      api.getChatConfiguration({ invokedSkills: [], scope: 'workspace' }),
+      everywhere ? api.getUIPrefs() : null,
     ]);
     if (!catalog) return null;
-    const { source } = context.knowledge;
-    const { seen } = memoryOf(context);
-    const servers = mcpRows(catalog, config).filter((server) => server.level === source || seen.has(server.id));
-    for (const server of servers) seen.add(server.id);
+    const disabledTools = Array.isArray(prefs?.disabledTools) ? prefs.disabledTools : [];
+    // By name: a server that is saved goes to the end of what is stored, and its row must not jump with its switch.
+    const servers = mcpRows(catalog, config).sort((a, b) => a.name.localeCompare(b.name));
     return {
-      sections: [{ items: servers.map((server) => serverItem(context, server, source)) }],
-      emptyLabel: t(catalog.servers?.length ? `fileView.mcp.empty.${source}` : 'workspacePage.mcp.empty'),
-      addLabel: t('fileView.mcp.add'),
+      sections: [{ items: servers.map((server) => (everywhere ? everywhereItem(context, server, disabledTools) : hereItem(context, server))) }],
+      note: catalog.loadFailed === true ? t('settings.mcp.loadFailed') : null,
+      emptyLabel: t('workspacePage.mcp.empty'),
     };
   },
 
   create: {
     direct: true,
     async run(context) {
-      context.openSettings?.({ ...PLACE });
+      openServer(context);
       return { ok: true };
     },
   },

@@ -107,6 +107,8 @@ Ein Server, der nicht startet, nicht erreichbar ist oder abstürzt, legt den Cha
 - ***Hier aus*** — überall an, in diesem einen Arbeitsraum weggelassen, mit allen seinen Tools. [seit 1.43] Braucht die Arbeit ihn, [fragt Snotra dich auf einer Karte](../../workspace/workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist).
 - [seit 1.43] ***Nur lesen*** — an, aber nur mit seinen lesenden Tools. Die übrigen sind in diesem einen Arbeitsraum aus, und ebenso jedes Tool, das der Server später dazubekommt und das etwas ändern könnte. Siehe [Einen MCP-Server hier nur lesen lassen](../../workspace/workspace-page/#einen-mcp-server-hier-nur-lesen-lassen).
 
+[seit 1.43] Am schnellsten geht es über die [Ausstattung in der Seitenleiste](../../workspace/workspace-page/#web-mcp-server-bilder-und-chats-in-der-vorschau): *MCP-Server dieses Raums* hat je Server einen Schalter für diesen Arbeitsraum, *Globale MCP-Server* den für alle.
+
 Je Arbeitsraum unterscheidet sich nur die Verfügbarkeit: Befehl, Adresse, Umgebungsvariablen und Header richtest du einmal ein, und sie bleiben überall gleich. Wechselst du in einen anderen Arbeitsraum, wird ein Server getrennt, der dort nicht verfügbar ist — es sei denn, ein Chat in einem Arbeitsraum, der ihn nutzt, läuft noch. Unter *Einstellungen › Einrichtung* sagt ein Server, den der offene Arbeitsraum dazunimmt oder weglässt, das unter seinem Namen — etwa *Hier aus in gartenplaner*.
 
 ## Wenn es nicht klappt
