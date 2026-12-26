@@ -106,7 +106,7 @@ async function mount(t, kind, source, { connections = [], webSearch = null, git 
 }
 
 const providers = (s) => s.$$('.web-provider input').map((node) => [node.value, node.checked, node.disabled]);
-const aboutProvider = (s) => s.$('.web-provider__about').textContent;
+const aboutProvider = (s) => s.$('.web-provider .list-choice__about').textContent;
 
 test('the web is one list: searching with its provider, and reading pages', async (t) => {
   const s = await mount(t, 'web', 'workspace');

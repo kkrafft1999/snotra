@@ -30,6 +30,8 @@ const KNOWLEDGE_REF_KINDS = Object.freeze({
   MCP: 'mcp',
   IMAGES: 'images',
   CHATS: 'chats',
+  // What new chats start with, what limits every run, and the allowances and blocks.
+  SETTINGS: 'settings',
   AGENTS: 'agents',
   SKILL: 'skill',
 });
@@ -60,6 +62,7 @@ const KNOWLEDGE_LISTS = Object.freeze({
   [KNOWLEDGE_REF_KINDS.MCP]: ['workspace', 'user'],
   [KNOWLEDGE_REF_KINDS.IMAGES]: ['generate', 'view'],
   [KNOWLEDGE_REF_KINDS.CHATS]: ['workspace', 'others'],
+  [KNOWLEDGE_REF_KINDS.SETTINGS]: ['workspace', 'user'],
 });
 
 /**

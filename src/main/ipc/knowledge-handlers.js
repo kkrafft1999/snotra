@@ -295,7 +295,7 @@ function registerKnowledgeHandlers({ ipcMain, REQ, knowledge, memory, uiPrefsSto
         location: there.map((/** @type {any} */ file) => locationOf(file.file)).join(', ') || locationOf(own),
       };
     }
-    // Every list that is left is one of *Tools & data*.
+    // Every list that is left is one of *Tools & data*, or the settings.
     if (isKnowledgeList(kind)) {
       // Nothing on disk: the path only tells one list from another.
       if (!workspaceRoot || !KNOWLEDGE_LISTS[String(kind)].includes(String(source))) return null;

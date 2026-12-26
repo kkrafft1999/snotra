@@ -11,7 +11,8 @@ to one, follows it; a departure is a design decision the user takes (see
 
 1. **Few lines per kind.** The sidebar never lists the things themselves. A
    kind unfolds into a handful of lines, divided the way the user thinks of it:
-   this workspace / global (rules, skills, instructions, memory, files, commands),
+   this workspace / global (rules, skills, instructions, memory, files, commands,
+   settings),
    this workspace / others (chats) or by type (create / look at images). A kind with one list only has no lines: the kind
    itself opens it. *Web* is one — searching, its provider and reading pages
    belong together (the user, 2026-12-25). The two levels are named alike in every kind:
@@ -88,5 +89,9 @@ to one, follows it; a departure is a design decision the user takes (see
 ## Where it stands
 
 Every kind of the sidebar follows it. Memory keeps a row with a menu for each
-of its two lines, and the settings at the bottom stay rows. The complete view
+of its two lines. The settings divide like the rest: what new chats of the
+workspace start with, its sandbox, phone access and its allowances and blocks in
+one list; the sandbox of new workspaces and the rules of every one in the
+other. A value picked from a few is a segmented control in its row
+(`segmentedChoice`), one picked from many a select. The complete view
 (the *Kit* dialog) still lists every item.

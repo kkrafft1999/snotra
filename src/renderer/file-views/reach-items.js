@@ -30,6 +30,52 @@ export async function readReach({ api, workspaceRoot }) {
   return { overview, config, here, homeDir: overview?.homeDir ?? '' };
 }
 
+/**
+ * A choice of a few in an item's row: a segment each, and what the choice
+ * means below it.
+ *
+ * @param {{ id: string, label: string, labelHidden?: boolean, about: string, options: Array<{ value: string, text: string, checked: boolean,
+ *   disabled?: boolean, lang?: string }>, choose: (value: string) => void }} choice
+ *   `labelHidden`: the item's name says it already, so the label is only heard
+ */
+export function segmentedChoice({ id, label, labelHidden = false, about, options, choose }) {
+  const box = document.createElement('div');
+  box.className = `list-choice ${id}`;
+  const title = document.createElement('div');
+  title.className = labelHidden ? 'sr-only' : 'list-choice__label';
+  title.id = `${id}-label`;
+  title.textContent = label;
+  const words = document.createElement('p');
+  words.className = 'rule-entry__desc list-choice__about';
+  words.id = `${id}-about`;
+  words.textContent = about;
+  const group = document.createElement('div');
+  group.className = 'ds-segmented';
+  group.setAttribute('role', 'radiogroup');
+  group.setAttribute('aria-labelledby', title.id);
+  group.setAttribute('aria-describedby', words.id);
+  for (const { value, text, checked, disabled = false, lang = '' } of options) {
+    const option = document.createElement('label');
+    option.className = 'ds-segmented__option';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.className = 'ds-segmented__input';
+    input.name = id;
+    input.value = value;
+    input.checked = checked;
+    input.disabled = disabled;
+    input.dataset.focusKey = `${id}:${value}`;
+    input.addEventListener('change', () => choose(value));
+    const name = document.createElement('span');
+    if (lang) name.lang = lang;
+    name.textContent = text;
+    option.append(input, name);
+    group.append(option);
+  }
+  box.append(title, group, words);
+  return box;
+}
+
 /** *Allow in every workspace* for one of this workspace's grants, a sign beside the bin; main asks natively. */
 export function everywhereSign({ api, workspaceRoot }, kind, key, name, label = 'fileView.grant.promote') {
   return [{

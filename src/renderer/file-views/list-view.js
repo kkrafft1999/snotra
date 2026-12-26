@@ -29,6 +29,7 @@ function button(className, run, text) {
  * @property {string} key
  * @property {string} name
  * @property {boolean} [plainName]  words, not the name of a file or a setting
+ * @property {boolean} [codeName]  a command line: it can be long, so the row shows its beginning and the tooltip all of it
  * @property {string} [description]
  * @property {string} [alert]  what is wrong with it: said with the sidebar's sign, and first in its section
  * @property {string[]} [lines]  what else there is to say, a line each
@@ -212,6 +213,10 @@ export function createListView(spec) {
           name = el('span', 'rule-entry__name rule-entry__name--plain', item.name);
         }
         if (item.plainName) name.classList.add('rule-entry__name--words');
+        if (item.codeName) {
+          name.classList.add('rule-entry__name--code');
+          name.title = item.name;
+        }
         const head = el('div', 'rule-entry__head');
         head.append(name);
         if (item.compact) head.append(detailOf(item));

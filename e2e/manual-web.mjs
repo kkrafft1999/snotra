@@ -39,7 +39,7 @@ const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](
 const said = () => page.evaluate(() => [
   document.querySelector('.kit-kind[data-kind="web"]').textContent.trim(),
   ...[...document.querySelectorAll('.web-provider input')].map((node) => `${node.value}${node.checked ? ' ✓' : ''}${node.disabled ? ' (disabled)' : ''}`),
-  document.querySelector('.web-provider__about')?.textContent,
+  document.querySelector('.web-provider .list-choice__about')?.textContent,
 ]);
 try {
   if (process.platform === 'darwin') await app.evaluate(({ app: electron }) => electron.hide());

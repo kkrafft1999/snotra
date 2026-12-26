@@ -280,6 +280,10 @@ test('the workspace and every settings section pass axe, light and dark; System 
     await page.click(`#kit-panel .kit-kind[data-kind="${kind}"] .kit-kind__open`);
     await checkScreen(page, `kit in the sidebar › ${kind}`, findings, KIT);
   }
+  // The settings in the preview (#1691): segments, a select, switches.
+  await page.click('#kit-panel [data-row="settings:workspace"] .ws-row__file');
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('.default-mode'))), { what: 'the settings in the preview' });
+  await checkScreen(page, 'settings in the preview', findings, { context: '#file-preview' });
   // A memory in the preview (#1691): opened from its row, a new entry typed, then in the list.
   const MEMORY = { context: '#file-preview' };
   await page.click('#kit-panel .kit-kind[data-kind="memory"] .kit-kind__open');

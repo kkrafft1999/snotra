@@ -42,8 +42,9 @@ Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen
    | *Befehle*, *MCP-Server* | dieses Raums, global |
    | *Bilder* | *Erzeugen*, *Ansehen* |
    | *Frühere Chats* | *Aus diesem Raum*, *Aus anderen Räumen* |
+   | *Einstellungen* | dieses Raums, global |
 
-   In einer Liste schaltest, ergänzt, bearbeitest und entfernst du: siehe [Skills in der Vorschau](../../customising/skills/#skills-in-der-vorschau), [Anweisungen in der Vorschau](../../customising/project-instructions/#anweisungen-in-der-vorschau), [Ordner und Befehle in der Vorschau](#ordner-und-befehle-in-der-vorschau) und [Web, MCP-Server, Bilder und Chats in der Vorschau](#web-mcp-server-bilder-und-chats-in-der-vorschau). Ein Name, der eine Datei öffnet, ist ein Link; ein Gedächtnis öffnet sich als Liste seiner Einträge, siehe [Snotra etwas merken lassen](../../customising/memory/#sehen-und-ändern-was-es-behält).
+   In einer Liste schaltest, ergänzt, bearbeitest und entfernst du: siehe [Skills in der Vorschau](../../customising/skills/#skills-in-der-vorschau), [Anweisungen in der Vorschau](../../customising/project-instructions/#anweisungen-in-der-vorschau), [Ordner und Befehle in der Vorschau](#ordner-und-befehle-in-der-vorschau), [Web, MCP-Server, Bilder und Chats in der Vorschau](#web-mcp-server-bilder-und-chats-in-der-vorschau) und [Einstellungen in der Vorschau](#einstellungen-in-der-vorschau). Ein Name, der eine Datei öffnet, ist ein Link; ein Gedächtnis öffnet sich als Liste seiner Einträge, siehe [Snotra etwas merken lassen](../../customising/memory/#sehen-und-ändern-was-es-behält).
 3. Klick auf die Zeile *Dateibaum*, um die Dateien zurückzuholen, oder auf die Zeile *Ausstattung*, um sie zu schließen.
 
 Mit der Tastatur: Geh mit `Tab` zum Pfeil am Ende einer Zeile und drück `Enter`.
@@ -73,6 +74,16 @@ Bei jedem Start ist die Ausstattung zu, und du siehst deine Dateien.
 - **Server einrichten** öffnet den Dialog für einen neuen. Ein Klick auf den Namen eines Servers ändert seinen Befehl, seine Adresse oder seine Zugangsdaten.
 - **Bilder.** *Erzeugen* hat den Schalter für das Erzeugen und nennt das Bildmodell. *Ansehen* hat den Schalter für das Ansehen von Bildern aus dem Ordner.
 - **Frühere Chats.** *Aus diesem Raum* hat den Schalter und zeigt die neuesten Chats; ein Klick öffnet einen. *Aus anderen Räumen* hat den Schalter für deren Chats. Snotra fragt vor jedem Lesen.
+
+## Einstellungen in der Vorschau
+
+[seit 1.43] *Einstellungen dieses Raums* hält, womit neue Chats hier beginnen und was für jeden Lauf gilt. *Globale Einstellungen* hält, was in jedem Arbeitsraum gilt.
+
+- **Standardmodus.** Wähl den [Modus](../../safety/choose-a-mode/), in dem neue Chats in diesem Arbeitsraum beginnen; der Satz darunter sagt, was er bedeutet. *Auto* fragt vorher im Dialog des Systems.
+- **Standardmodell.** Wähl eines der Modelle, die du eingerichtet hast. *Das zuletzt gewählte* ist der erste Eintrag und der Weg zurück.
+- **Sandbox.** Der Schalter schaltet die [Sandbox](../../safety/sandbox/) für diesen Arbeitsraum aus oder ein. Das Ausschalten bestätigst du im Dialog des Systems; danach steht am Eintrag *aus, nicht isoliert* in Bernstein, mit durchgestrichenem Schild.
+- **Freigaben und Sperren** nennt die Regeln dieses Arbeitsraums, jede mit dem, was sie erlaubt oder sperrt. Ein gemerkter Befehl steht dort mit seiner Befehlszeile, seinem Ordner und den Hosts, die er erreicht. *Regel hinzufügen* öffnet den Dialog für eine neue. Der Papierkorb entfernt eine Regel, *Rückgängig* holt sie zurück. Ein gemerkter Befehl lässt sich nicht zurückholen, deshalb fragt Snotra vorher.
+- **Globale Einstellungen.** *Sandbox in neuen Räumen* legt fest, ob ein Ordner, den du zum ersten Mal öffnest, mit der Sandbox beginnt. *Freigaben und Sperren* nennt die Regeln für alle Arbeitsräume; vor dem Entfernen einer Freigabe fragt Snotra, bei einer Sperre der Dialog des Systems.
 
 ## Finden, was du brauchst, und es einschalten
 
@@ -283,7 +294,7 @@ Mit der Tastatur: `Tab` bis ⋯, `Enter` oder `↓` öffnet das Menü, die Pfeil
 
 ## Modus und Sandbox hier festlegen
 
-[seit 1.42] *Einstellungen*, die Zeile am Ende der Seite, hält, womit neue Chats hier beginnen und was für jeden Lauf gilt. Klick darauf, um sie zu öffnen. Jede Zeile hat ein ⋯-Menü:
+[seit 1.42] *Einstellungen*, die Zeile am Ende der Seite, hält, womit neue Chats hier beginnen und was für jeden Lauf gilt. Klick darauf, um sie zu öffnen. Jede Zeile hat ein ⋯-Menü; in der Seitenleiste steht dieselbe Auswahl in einer Liste, siehe [Einstellungen in der Vorschau](#einstellungen-in-der-vorschau):
 
 - ***Standardmodus*** — der [Modus](../../safety/choose-a-mode/), in dem neue Chats hier beginnen. Wähl einen; das Menü hakt den gesetzten ab. *Auto* fragt vorher im Dialog des Systems.
 - ***Sandbox*** — [seit 1.43] ein Schild sagt, ob sie an ist: schlicht in Blau oder durchgestrichen in Bernstein, solange Läufe nicht isoliert sind. *Hier ausschalten …* lässt Befehle und Python in diesem Arbeitsraum nach dem Dialog des Systems mit deinen vollen Rechten laufen; *Hier einschalten* schottet sie wieder ab.

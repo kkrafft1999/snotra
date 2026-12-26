@@ -7,7 +7,7 @@ import contracts from '../generated/contracts.js';
 import { t, tMessage } from '../i18n.js';
 import { createListView } from './list-view.js';
 import { toolName } from '../utils/workspace-kind-words.js';
-import { followPermissions, readReach, toolSwitchItem } from './reach-items.js';
+import { followPermissions, readReach, segmentedChoice, toolSwitchItem } from './reach-items.js';
 
 const {
   APP_LOCALES, KNOWLEDGE_LIST_TOOLS, KNOWLEDGE_REF_KINDS, TOOL_OFFER_REASONS, WEB_SEARCH_PROVIDER_NAMES, WORKSPACE_SETTING_KEYS,
@@ -83,50 +83,24 @@ function providerWords({ base, workspace, effective, keys }) {
  * picking it follows the settings again.
  */
 function providerChoice({ api, workspaceRoot, openSettings }, view, act) {
-  const box = document.createElement('div');
-  box.className = 'web-provider';
-  const label = document.createElement('div');
-  label.className = 'web-provider__label';
-  label.id = 'web-provider-label';
-  label.textContent = t('fileView.web.provider');
-  const about = document.createElement('p');
-  about.className = 'rule-entry__desc web-provider__about';
-  about.id = 'web-provider-about';
-  about.textContent = providerWords(view);
-
-  const group = document.createElement('div');
-  group.className = 'ds-segmented';
-  group.setAttribute('role', 'radiogroup');
-  group.setAttribute('aria-labelledby', label.id);
-  group.setAttribute('aria-describedby', about.id);
-  for (const [id, name] of Object.entries(WEB_SEARCH_PROVIDER_NAMES)) {
-    const option = document.createElement('label');
-    option.className = 'ds-segmented__option';
-    const input = document.createElement('input');
-    input.type = 'radio';
-    input.className = 'ds-segmented__input';
-    input.name = 'web-provider-here';
-    input.value = id;
-    input.checked = id === view.effective;
-    input.disabled = view.keys[id] !== true && !input.checked;
-    input.dataset.focusKey = `provider:${id}`;
-    input.addEventListener('change', () => act(() => api.setWorkspaceSetting({
+  const box = segmentedChoice({
+    id: 'web-provider',
+    label: t('fileView.web.provider'),
+    about: providerWords(view),
+    options: Object.entries(WEB_SEARCH_PROVIDER_NAMES).map(([id, name]) => ({
+      value: id, text: name, lang: APP_LOCALES.EN, checked: id === view.effective, disabled: view.keys[id] !== true && id !== view.effective,
+    })),
+    choose: (id) => act(() => api.setWorkspaceSetting({
       root: workspaceRoot, key: WORKSPACE_SETTING_KEYS.WEB_SEARCH_PROVIDER, value: id === view.base ? null : id,
-    })));
-    const words = document.createElement('span');
-    words.lang = APP_LOCALES.EN;
-    words.textContent = name;
-    option.append(input, words);
-    group.append(option);
-  }
-
+    })),
+  });
   const keys = document.createElement('button');
   keys.type = 'button';
   keys.className = 'memory-view__link web-provider__keys';
   keys.dataset.focusKey = 'provider-keys';
   keys.textContent = t('fileView.web.provider.keys');
   keys.addEventListener('click', () => openSettings?.({ ...WEB_SEARCH_PLACE }));
-  box.append(label, group, about, keys);
+  box.append(keys);
   return box;
 }
 

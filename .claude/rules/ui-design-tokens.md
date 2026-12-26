@@ -345,7 +345,7 @@ Each state carries the same colour everywhere it is shown:
 - the mode pill in "Auto" ("Auto · not isolated") and the notice on top of its
   menu,
 - the "Not isolated" badge on the approval card,
-- the shield in the row *Sandbox* of a workspace's kit (#1691; until then next to
+- the shield at *Sandbox* in a workspace's kit and in its list in the preview (#1691; until then next to
   the folder name, #398),
 - the "Not isolated" lines in Settings › Tools & security,
 - the *Certificates* row of a program allowance once the check runs through

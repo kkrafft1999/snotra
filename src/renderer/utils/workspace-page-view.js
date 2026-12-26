@@ -1530,16 +1530,20 @@ function modelRow(view, llm) {
     status = base ? state('value', base) : state('neutral', t('workspacePage.model.noneYet'));
     description = t('workspacePage.model.lastChoice');
   }
-  return row({
-    id: 'model',
-    symbol: 'model',
-    name: t('workspacePage.mode.model'),
-    description,
-    scope: own ? 'here' : 'everywhere',
-    status,
-    place: PLACES.models,
-    menu: modelMenuOf(view, llm),
-  });
+  return {
+    ...row({
+      id: 'model',
+      symbol: 'model',
+      name: t('workspacePage.mode.model'),
+      description,
+      scope: own ? 'here' : 'everywhere',
+      status,
+      place: PLACES.models,
+      menu: modelMenuOf(view, llm),
+    }),
+    // For the preview's list (#1691): the one that is taken without a choice here.
+    lastChoice: typeof view.base === 'string' && view.base ? titleOf(view.base) : '',
+  };
 }
 
 /**
@@ -1591,7 +1595,21 @@ export function phoneMenuOf(releases, released) {
   return { kind: MENU_ACTIONS.PHONE, items: [{ choice: 'phone-open', action: MENU_ACTIONS.PHONE, value: true, label: t('workspacePage.phone.menu.open'), description: t('workspacePage.phone.menu.openDesc') }] };
 }
 
-function describeSettings({ root, permissions, workspace, overview, releases, developer, config, llm }) {
+/**
+ * The two lines of the settings in the sidebar (#1691): this workspace's, and
+ * what holds in every one. A default model that is gone is said with the first.
+ */
+function settingLines(rows) {
+  const { SETTINGS } = KNOWLEDGE_REF_KINDS;
+  const line = (source, alert = '') => reachLine(SETTINGS, source, { symbol: 'mode', name: t(`fileView.settings.title.${source}`), alert });
+  return [line('workspace', alertOf(rows)), line('user')];
+}
+
+/**
+ * What new chats here start with and what holds for every run: mode, model,
+ * sandbox and phone access, a row each. The preview's list draws them too.
+ */
+export function settingRows({ root, permissions, workspace, overview, releases, developer, config, llm }) {
   const rows = [];
   const mode = permissions?.workspaceMode;
   const modeKey = mode && TOOL_PERMISSION_MODE_LABEL_KEYS[mode];
@@ -1638,12 +1656,19 @@ function describeSettings({ root, permissions, workspace, overview, releases, de
       menu: phoneMenuOf(releases, released),
     }));
   }
-  const sections = [{ id: 'values', fixed: true, label: null, rows }];
+  return rows;
+}
+
+function describeSettings(context) {
+  const { root, permissions, overview } = context;
+  const rows = settingRows(context);
+  const sections = [{ id: 'values', fixed: true, label: null, rows, panelRows: settingLines(rows) }];
   // This workspace's own allowances and blocks (#1583): made and removed
   // here since Settings › Autonomy only holds the ones for every workspace.
   if (permissions && root) {
     sections.push({
       id: 'rules',
+      panelHidden: true,
       label: t('workspacePage.group.permissionRules'),
       rows: permissionRuleRows(permissions.workspaceRules),
       empty: t('workspacePage.rules.empty'),

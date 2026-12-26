@@ -42,8 +42,9 @@ With the keyboard: `Tab` moves to a compartment, the arrow keys move between the
    | *Commands*, *MCP servers* | of this workspace, global |
    | *Images* | *Create*, *Look at* |
    | *Earlier chats* | *From this workspace*, *From other workspaces* |
+   | *Settings* | of this workspace, global |
 
-   In a list you switch, add, edit and remove: see [Skills in the preview](../../customising/skills/#skills-in-the-preview), [Instructions in the preview](../../customising/project-instructions/#instructions-in-the-preview), [Folders and commands in the preview](#folders-and-commands-in-the-preview) and [Web, MCP servers, images and chats in the preview](#web-mcp-servers-images-and-chats-in-the-preview). A name that opens a file is a link; a memory opens as a list of its entries, see [Let Snotra remember](../../customising/memory/#see-and-change-what-it-keeps).
+   In a list you switch, add, edit and remove: see [Skills in the preview](../../customising/skills/#skills-in-the-preview), [Instructions in the preview](../../customising/project-instructions/#instructions-in-the-preview), [Folders and commands in the preview](#folders-and-commands-in-the-preview), [Web, MCP servers, images and chats in the preview](#web-mcp-servers-images-and-chats-in-the-preview) and [Settings in the preview](#settings-in-the-preview). A name that opens a file is a link; a memory opens as a list of its entries, see [Let Snotra remember](../../customising/memory/#see-and-change-what-it-keeps).
 3. Click the line *File tree* to get the files back, or the line *Kit* to close the kit.
 
 With the keyboard, `Tab` to the arrow at the end of a line and press `Enter`.
@@ -73,6 +74,16 @@ At each start the kit is closed and you see your files.
 - **Set up a server** opens the dialog for a new one. Click the name of a server to change its command, its address or its credentials.
 - **Images.** *Create* holds the switch for creating images and names the image model. *Look at* holds the switch for viewing images from the folder.
 - **Earlier chats.** *From this workspace* holds the switch and lists the newest chats; click one to open it. *From other workspaces* holds the switch for reading their chats. Snotra asks before every read.
+
+## Settings in the preview
+
+[since 1.43] *Settings of this workspace* holds what new chats here start with and what holds for every run. *Global settings* holds what applies in every workspace.
+
+- **Default mode.** Pick the [mode](../../safety/choose-a-mode/) new chats in this workspace start in; the sentence below says what it means. *Auto* asks first in the system dialog.
+- **Default model.** Pick one of the models you set up. *The one chosen last* is the first entry and the way back.
+- **Sandbox.** The switch turns the [sandbox](../../safety/sandbox/) off or on for this workspace. Switching it off is confirmed in the system dialog; from then on the entry says *off, not isolated* in amber, with a struck-through shield.
+- **Allowances and blocks** lists the rules of this workspace, each with what it allows or blocks. A remembered command stands there with its command line, its folder and the hosts it reaches. *Add rule* opens the dialog for a new one. The bin removes a rule; *Undo* brings it back. A remembered command cannot be brought back, so Snotra asks first.
+- **Global settings.** *Sandbox in new workspaces* sets whether a folder you open for the first time starts with the sandbox. *Allowances and blocks* lists the rules for every workspace; an allowance is asked about before it goes, a block in the system dialog.
 
 ## Find what you need and switch it on
 
@@ -283,7 +294,7 @@ With the keyboard: `Tab` to ⋯, `Enter` or `↓` opens the menu, the arrow keys
 
 ## Choose the mode and the sandbox here
 
-[since 1.42] *Settings*, the row at the end of the page, holds what new chats here start with and what limits every run. Click it to open it. Each row has a ⋯ menu:
+[since 1.42] *Settings*, the row at the end of the page, holds what new chats here start with and what limits every run. Click it to open it. Each row has a ⋯ menu; in the sidebar the same choices stand in a list, see [Settings in the preview](#settings-in-the-preview):
 
 - ***Default mode*** — the [mode](../../safety/choose-a-mode/) new chats here start in. Pick one; the menu checks the one set. *Auto* asks first in the system dialog.
 - ***Sandbox*** — [since 1.43] a shield says whether it is on: plain in blue, or struck through in amber while runs are not isolated. *Switch off here…* lets commands and Python in this workspace run with your full rights, after the system dialog; *Switch on here* isolates them again.

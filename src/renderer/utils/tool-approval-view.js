@@ -165,7 +165,7 @@ export function revealInvisible(text) {
 }
 
 /** Only the text of `revealInvisible`, where the count is taken elsewhere. */
-function revealed(text) {
+export function revealed(text) {
   return revealInvisible(text).text;
 }
 

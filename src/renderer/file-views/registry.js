@@ -130,6 +130,7 @@ import { skillsView } from './skills-view.js';
 import { instructionsView } from './instructions-view.js';
 import { foldersView } from './folders-view.js';
 import { commandsView } from './commands-view.js';
+import { settingsView } from './settings-view.js';
 import { chatsView, imagesView, webView } from './tool-views.js';
 import { mcpView } from './mcp-view.js';
 import { pdfView } from './pdf-view.js';
@@ -210,4 +211,4 @@ export function readsText(view) {
  * `plain-text`, which takes every text file nobody else claims — SVG included,
  * which is why the image view stands in front of it.
  */
-export const fileViews = createFileViewRegistry([memoryView, rulesView, skillsView, instructionsView, foldersView, commandsView, webView, mcpView, imagesView, chatsView, imageView, pdfView, markdownView, htmlView, plainTextView]);
+export const fileViews = createFileViewRegistry([memoryView, rulesView, skillsView, instructionsView, foldersView, commandsView, webView, mcpView, imagesView, chatsView, settingsView, imageView, pdfView, markdownView, htmlView, plainTextView]);

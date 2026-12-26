@@ -23176,21 +23176,45 @@ code.ws-hit__name {
   overflow-wrap: anywhere;
 }
 
-/* The search provider of this workspace, in the row of the web search. */
-.web-provider {
+/* A remembered command is its own name: as code, and not longer than a glance. */
+.rule-entry__name--code {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-weight: var(--ds-font-weight-medium);
+}
+
+/* A choice in an item's row: the search provider, the mode, the model. */
+.list-choice {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 6px;
   margin-top: 12px;
 }
 
-.web-provider__label {
+/* Three segments keep to a narrow column: each as wide as its word. */
+@container (max-width: 380px) {
+  .list-choice .ds-segmented {
+    grid-auto-columns: auto;
+    max-width: 100%;
+  }
+
+  .list-choice .ds-segmented__option {
+    min-width: 0;
+    padding: 0 9px;
+    font-size: var(--ds-font-size-sm);
+  }
+}
+
+.list-choice__label {
   color: var(--text-primary);
   font-size: var(--ds-font-size-sm);
   font-weight: var(--ds-font-weight-medium);
 }
 
-.web-provider__about {
+.list-choice__about {
   display: block;
   margin: 0;
 }

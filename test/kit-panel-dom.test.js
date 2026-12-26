@@ -313,6 +313,18 @@ test('the web is one line that opens its one list, with nothing to unfold', asyn
   assert.equal(opened.length, 2);
 });
 
+test('the settings are two lines as well, and what they hold is in the preview (#1691)', async (t) => {
+  const opened = [];
+  const s = await mount(t, { openFile: (file) => opened.push(file) });
+  await s.click(s.$('#btn-kit-toggle'));
+  await s.click(s.kind('settings').querySelector('.kit-kind__open'));
+  const files = [...s.kind('settings').querySelectorAll('.ws-row__file')];
+  assert.deepEqual(files.map(text), ['Settings of this workspace', 'Global settings']);
+  assert.equal(s.kind('settings').querySelector('.ws-row__menu-btn, .ws-group__add'), null, 'changing and adding is done in the list');
+  files[0].click();
+  assert.deepEqual(opened, [{ kind: 'settings', source: 'workspace', name: '' }]);
+});
+
 test('the MCP servers are two lines like the commands: this workspace and global, with those that are on (#1691)', async (t) => {
   const base = data();
   const config = {
