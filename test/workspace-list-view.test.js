@@ -93,9 +93,12 @@ test('the kit counts what a workspace has of its own, kind by kind', async (t) =
   const { roomKit } = await view(t);
   const says = (items, id) => { const kind = roomKit(items, plural).find((entry) => entry.id === id); return kind.own ? kind.text : null; };
   const n = (key, count) => `${count} workspaceList.kit.${key}`;
-  assert.deepEqual(roomKit([], plural).map((kind) => kind.id), ['memory', 'rules', 'skill', 'agents', 'files', 'shell', 'web', 'mcp', 'image', 'chats', 'settings']);
+  assert.deepEqual(roomKit([], plural).map((kind) => kind.id), ['memory', 'rules', 'skill', 'files', 'shell', 'web', 'mcp', 'image', 'chats', 'settings']);
   assert.equal(says([{ kind: 'memory', count: 8 }], 'memory'), n('facts', 8));
   assert.equal(says([{ kind: 'rules', name: 'units' }, { kind: 'rules', off: true }], 'rules'), 'Off here', 'rules that are off count for nothing');
+  assert.equal(says([{ kind: 'rules', name: 'units' }, { kind: 'agents' }], 'rules'), n('own.rules', 2), 'AGENTS.md is one of them (#1696)');
+  assert.equal(says([{ kind: 'rules', part: 'global', off: true }], 'rules'), 'Global rules off here');
+  assert.equal(says([{ kind: 'memory', count: 2 }, { kind: 'memory', part: 'self', off: true }], 'memory'), `${n('facts', 2)}, Remembering on its own off here`);
   assert.equal(says([{ kind: 'skill', name: 'a' }, { kind: 'skill', name: 'b' }, { kind: 'skill', name: 'b', off: true }], 'skill'), `${n('own.skill', 1)}, ${n('off', 1)}`);
   assert.equal(says([{ kind: 'skill', name: 'a' }, { kind: 'skill', name: 'b', idle: true }], 'skill'), `${n('own.skill', 1)}, ${n('idle', 1)}`, 'in the folder, but not switched on');
   assert.equal(says([{ kind: 'skill', name: 'web_search' }], 'skill'), n('own.skill', 1), 'a skill called like a tool');

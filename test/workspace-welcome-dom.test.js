@@ -36,7 +36,7 @@ function furnished(here = {}) {
     return { ...skill, scope, state: runs(scope) ? 'on' : 'off' };
   });
   data.config.tools = data.config.tools.map((tool) => {
-    const scope = scopeOf(tool.name, tool.on);
+    const scope = here[tool.name] || (tool.on || tool.reason === 'notConfigured' ? 'everywhere' : 'offHere');
     return { ...tool, scope, on: tool.reason !== 'notConfigured' && runs(scope) };
   });
   data.catalog.servers = data.catalog.servers.map((server) => ({ ...server, scope: scopeOf(server.id, server.enabled) }));
@@ -69,7 +69,7 @@ async function setup(t, {
       setToolPermissionMode: async (mode) => { calls.push(['mode', mode]); return { ok: true }; },
       setWorkspaceScope: async (request) => {
         calls.push(['scope', request.names[0], request.scope]);
-        for (const name of request.names) here[name] = request.scope === 'inherit' ? undefined : request.scope;
+        for (const name of request.names) here[name] = request.scope === 'inherit' ? 'everywhere' : request.scope;
         return { ok: true, root: ROOT };
       },
       getChatConfiguration: async () => furnished(here).config,
@@ -256,19 +256,28 @@ test('a hit of the field comes along as a row, and holds when the workspace is e
   const s = await setup(t);
   await s.show();
   assert.equal(s.welcome.find(), true, '⌘J leads into the field of the welcome');
-  s.type('minutes');
+  s.type('draw');
   assert.equal(s.$('.ws-hit .btn-primary').textContent.trim(), 'Take along');
   await s.press('Enter');
-  assert.deepEqual(s.names().at(-1), 'meeting-protocol');
+  assert.deepEqual(s.names().at(-1), 'Create images');
   assert.deepEqual(s.did('scope'), [], 'only collected');
-  assert.equal(s.$('.ws-find [role="status"]').textContent, 'meeting-protocol comes along.');
+  assert.equal(s.$('.ws-find [role="status"]').textContent, 'Create images comes along.');
   assert.deepEqual(s.buttons(), ['Enter with 3 things', 'Just start']);
   await s.click('.ws-welcome__enter');
-  assert.deepEqual(s.did('scope'), [['scope', 'meeting-protocol', 'here']]);
+  assert.deepEqual(s.did('scope'), [['scope', 'generate_image', 'inherit']]);
   await s.goBack();
-  await s.tick('skill:meeting-protocol');
+  await s.tick('tool:generate_image');
   await s.click('.ws-welcome__enter');
-  assert.deepEqual(s.did('scope').at(-1), ['scope', 'meeting-protocol', 'inherit'], 'and back again');
+  assert.deepEqual(s.did('scope').at(-1), ['scope', 'generate_image', 'offHere'], 'and back again');
+});
+
+test('a workspace that took over the switches of the last one says so (#1696)', async (t) => {
+  const s = await setup(t, { reviews: [review({ startedLike: 'customer-portal' })] });
+  await s.show();
+  assert.match(s.$('.ws-welcome__lead').textContent, /customer-portal/);
+  const plain = await setup(t);
+  await plain.show();
+  assert.equal(/undefined|null/.test(plain.$('.ws-welcome__lead').textContent), false);
 });
 
 test('See everything opens the page; a file from the tree keeps the way back', async (t) => {

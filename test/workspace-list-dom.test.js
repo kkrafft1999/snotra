@@ -29,7 +29,7 @@ function room(root, index, patch = {}) {
 
 async function setup(t, {
   paths = [POSIX, WINDOWS, UNC], patches = {}, own = {}, chosenFolder = null, workspaceReadiness = null,
-  onFolderFound = undefined, removal = null, offEverywhere = [], workspaceDialog = undefined,
+  onFolderFound = undefined, removal = null, resetGrants = null, offEverywhere = [], workspaceDialog = undefined,
 } = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
@@ -71,6 +71,7 @@ async function setup(t, {
       getFolderHistory: async () => answer(),
       listWorkspaces: async () => { reads.list += 1; return { ok: true, rooms: rooms() }; },
       getWorkspaceDetails: async () => { reads.details += 1; return { ok: true, rooms: rooms(), own, offEverywhere }; },
+      resetWorkspaceSandbox: async (p) => resetGrants(p),
       removeFolderFromHistory: async (p) => {
         if (removal) return removal(p);
         removed.push(p);
@@ -343,6 +344,25 @@ test('the cross of a row and the button of the preview remove; the cross is no s
   assert.equal(s.focused(s.search), true, 'its button went with the room');
 });
 
+test('a room whose folder is gone can take its allowances along, and stays when they could not be removed (#1696)', async (t) => {
+  const own = { [POSIX]: [{ kind: 'host', name: 'a.example' }], [WINDOWS]: [], [UNC]: [{ kind: 'host', name: 'b.example' }] };
+  const asked = [];
+  let answer = { ok: false };
+  const s = await setup(t, { own, patches: { [UNC]: { missing: true } }, resetGrants: (root) => { asked.push(root); return answer; } });
+  await s.open();
+  assert.equal(s.action('forget') === null, true, 'the folder is there: its allowances are looked after in the kit');
+  s.key(s.search, 'End');
+  assert.equal(s.chosen(), UNC);
+  s.action('forget').click();
+  await s.settle();
+  assert.deepEqual([asked, s.removed], [[UNC], []]);
+  assert.notEqual(s.byId('rooms-status').textContent, '');
+  answer = { ok: true };
+  s.action('forget').click();
+  await s.settle();
+  assert.deepEqual([asked, s.removed], [[UNC, UNC], [UNC]]);
+});
+
 test('a room that could not be removed stays', async (t) => {
   const s = await setup(t, { removal: async () => ({ ok: false, paths: [], entries: [] }) });
   await s.open();
@@ -500,14 +520,14 @@ test('the preview shows the whole kit: every kind, and marked what only this wor
   });
   await s.open();
   assert.deepEqual(kitOf(s), {
-    Memory: 'As everywhere', Rules: 'As everywhere', Skills: '*1 of its own', Instructions: 'As everywhere',
+    Memory: 'As everywhere', Rules: 'As everywhere', Skills: '*1 of its own',
     Files: 'As everywhere', Commands: 'Off, as everywhere', Web: '*Search the web off here', 'MCP servers': 'As everywhere',
-    Images: 'As everywhere', 'Earlier chats': 'As everywhere', Settings: 'As everywhere',
+    Images: 'As everywhere', 'Earlier chats': 'As everywhere', 'Autonomy & safety': 'As everywhere',
   });
   assert.match(s.preview.querySelector('.room-kit__legend').textContent, /only this workspace/);
   assert.equal(s.preview.querySelector('.room-kit__row--own').title, 'release-notes · Skill', 'the names are behind the numbers');
   s.key(s.search, 'ArrowDown');
-  assert.equal(s.preview.querySelectorAll('.room-kit__row').length, 11);
+  assert.equal(s.preview.querySelectorAll('.room-kit__row').length, 10);
   assert.equal(s.preview.querySelectorAll('.room-kit__row--own').length, 0);
   assert.match(s.preview.querySelector('.room-kit__legend').textContent, /as in every workspace/);
   s.key(s.search, 'ArrowDown');

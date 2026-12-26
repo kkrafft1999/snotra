@@ -47,11 +47,11 @@ async function mount(t, { state = base, released = [], result = { ok: true }, no
   return { dom, root, q, text, action, buttonNamed, calls, opened, push: (s) => { push({ ...base, ...s }); }, panel };
 }
 
-test('the panel is in the settings, between Setup and General', async (t) => {
+test('the panel is in the settings, between the models and General', async (t) => {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const tabs = [...dom.document.querySelectorAll('.settings-nav-item[role="tab"]')].map((tab) => tab.dataset.settingsPanel);
-  assert.deepEqual(tabs.slice(-3), ['tools', 'remote', 'general']);
+  assert.deepEqual(tabs.slice(-3), ['models', 'remote', 'general']);
   assert.ok(dom.document.getElementById('panel-settings-remote')?.hidden);
 });
 

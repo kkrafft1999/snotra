@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { importRenderer, setupRendererDom } = require('./helpers/dom.js');
 
-async function mount(t, kind, source, { prepare = null } = {}) {
+async function mount(t, kind, source, { prepare = null, programs = null } = {}) {
   const dom = setupRendererDom();
   const { setLocale } = await importRenderer('i18n.js');
   setLocale('en', { force: true });
@@ -22,10 +22,11 @@ async function mount(t, kind, source, { prepare = null } = {}) {
       workspaces: [{ root: '/ws', readFolders: [{ path: '/home/me/beds', write: true }, { path: '/home/me/seeds' }], hosts: ['seeds.example.org'], environment: [{ name: 'ZONE', value: '7b' }] }],
       global: { readFolders: [{ path: '/home/me/log', write: true }], hosts: ['example.org'], environment: [{ name: 'ZONE', value: '6a' }] },
     },
-    prefs: { shellExecutionEnabled: true, pythonExecutionEnabled: true },
+    patterns: ['personal/**'],
+    prefs: {},
     python: { available: true, enabled: true, found: true, command: '/usr/bin/python3', version: '3.13' },
     interpreter: { base: '', workspace: null },
-    tools: [tool('write_file_text', 'write', 'everywhere'), tool('edit_file', 'write', 'here'), tool('read_file_text', 'read', 'everywhere')],
+    tools: [tool('write_file_text', 'write', 'everywhere'), tool('edit_file', 'write', 'everywhere'), tool('read_file_text', 'read', 'everywhere')],
   };
   prepare?.(s);
   const note = (name) => async (...args) => { s.calls.push([name, ...args]); return { ok: true }; };
@@ -34,9 +35,15 @@ async function mount(t, kind, source, { prepare = null } = {}) {
     getChatConfiguration: async () => ({ tools: s.tools, workspaceSettings: { pythonInterpreter: s.interpreter } }),
     getPythonState: async () => s.python,
     getShellState: async () => ({ available: true, found: true, label: 'zsh' }),
-    getUIPrefs: async () => s.prefs,
+    getToolPermissionState: async () => ({ sensitivePathPatterns: s.patterns }),
+    getSecurityOverview: async () => ({ sensitive: { builtInNames: ['.env'], builtInDirectories: ['.ssh'] } }),
+    setSensitivePathPatterns: async (patterns) => {
+      s.calls.push(['patterns', patterns]);
+      if (s.refuse) return { ok: false, error: 'no', code: 'cancelled' };
+      s.patterns = patterns;
+      return { ok: true };
+    },
     setUIPrefs: async (patch) => {
-      if (s.refuse) return { ...s.prefs, notConfirmed: Object.keys(patch) };
       s.calls.push(['prefs', patch]);
       s.prefs = { ...s.prefs, ...patch };
       return s.prefs;
@@ -59,7 +66,7 @@ async function mount(t, kind, source, { prepare = null } = {}) {
     readKnowledgeFile: async (ref) => ({ content: '', size: 0, path: `/x/${ref.kind}-${ref.source}`, location: '' }),
     writeKnowledgeFile: async () => ({ ok: true }),
   };
-  const host = createFileViewHost({ api, getWorkspaceRoot: () => '/ws', openFile: async () => ({ ok: true }), openSettings: () => {} });
+  const host = createFileViewHost({ api, getWorkspaceRoot: () => '/ws', openFile: async () => ({ ok: true }), openSettings: () => {}, dialogs: { programAllowance: () => programs } });
   t.after(async () => {
     host.dispose();
     dom.cleanup();
@@ -78,20 +85,84 @@ async function mount(t, kind, source, { prepare = null } = {}) {
 }
 
 const access = (row) => row.querySelector('.rule-entry__access');
+/** The line with the lock: what is global holds in the workspace as well. */
+const ALSO = 'What is global holds here as well';
 
 test('this workspace: its own folder first and fixed, then its folders and files with their access', async (t) => {
   const s = await mount(t, 'folders', 'workspace');
-  assert.equal(s.$('.memory-view__title').textContent, 'File access of this workspace');
-  assert.deepEqual(s.names(), ['/ws', '~/beds', '~/seeds']);
-  assert.deepEqual(s.$$('.rule-entry').map((row) => access(row).textContent), ['Read & write', 'Read & write', 'Read only']);
+  assert.equal(s.$('.memory-view__title').textContent, 'Files in this workspace');
+  assert.deepEqual(s.names(), [ALSO, '/ws', '~/beds', '~/seeds']);
+  assert.deepEqual(s.$$('.rule-entry__access').map((node) => node.textContent), ['Read & write', 'Read & write', 'Read only']);
   assert.deepEqual(s.$$('.rule-entry__access input').map((input) => [input.checked, input.disabled]), [[true, true], [true, false], [false, false]]);
-  assert.equal(s.row('/ws').querySelector('.memory-item__forget'), null, 'the folder of the workspace stays');
+  assert.equal(s.row('/ws').querySelector('.memory-item__forget') === null, true, 'the folder of the workspace stays');
   assert.equal(access(s.row('~/seeds')).querySelector('input').getAttribute('aria-label'), 'Allow writing: ~/seeds');
+});
+
+test('what is global holds here too: one line with a lock, its number and the way there (#1696)', async (t) => {
+  const s = await mount(t, 'folders', 'workspace');
+  const row = s.row(ALSO);
+  assert.equal(row.querySelector('.rule-entry__desc').textContent, '1 folder or file · protected files, 1 pattern of your own among them');
+  assert.equal(row.querySelector('input, .memory-item__forget') === null, true, 'nothing to switch or to remove');
+  assert.equal(row.querySelector('.rule-entry__icon svg') !== null, true);
+  row.querySelector('.rule-entry__link').click();
+  await s.settle();
+  assert.equal(s.$('.memory-view__title').textContent, 'Files in every workspace');
+
+  const commands = await mount(t, 'commands', 'workspace', { prepare: (state) => { commandTools(state); state.overview.global.programs = [{ path: '/bin/x' }, { path: '/bin/y' }]; } });
+  assert.equal(commands.row('Global grants hold here as well').querySelector('.rule-entry__desc').textContent, '1 variable · 2 programs · 1 host');
+  const none = await mount(t, 'commands', 'workspace', { prepare: (state) => { commandTools(state); state.overview.global = {}; } });
+  assert.equal(none.names().includes('Global grants hold here as well'), false, 'nothing global, nothing to say');
+});
+
+const patternDialog = () => document.querySelector('.host-dialog');
+
+test('Global › Files: protected files are added in a dialog and removed with a way back (#1696)', async (t) => {
+  const s = await mount(t, 'folders', 'user');
+  assert.deepEqual(titles(s), ['Protected files']);
+  assert.deepEqual(s.names(), ['~/log', 'personal/**', 'Always protected']);
+  assert.match(s.row('Always protected').textContent, /\.env, \.ssh\//);
+  assert.equal(s.row('Always protected').querySelector('.memory-item__forget') === null, true);
+  s.row('personal/**').querySelector('.memory-item__forget').click();
+  await s.settle();
+  assert.deepEqual(s.calls.at(-1), ['patterns', []]);
+  assert.match(s.$('.memory-view__notice').textContent, /personal\/\*\* is removed/);
+  s.$('.memory-view__notice button').click();
+  await s.settle();
+  assert.deepEqual(s.calls.at(-1), ['patterns', ['personal/**']]);
+
+  const add = () => s.$('[data-focus-key="add:protected"]');
+  add().focus();
+  add().click();
+  await s.settle();
+  const type = async (value) => {
+    const dialog = patternDialog();
+    dialog.querySelector('input').value = value;
+    dialog.querySelector('input').dispatchEvent(new window.Event('input', { bubbles: true }));
+    dialog.querySelector('.btn-primary').click();
+    await s.settle();
+  };
+  const before = s.calls.length;
+  await type('personal/**');
+  assert.equal(s.calls.length, before, 'one that is there already is said in the dialog');
+  assert.equal(patternDialog().querySelector('[role="alert"]').textContent, 'This pattern already exists.');
+  await type('taxes/**');
+  assert.deepEqual(s.calls.at(-1), ['patterns', ['personal/**', 'taxes/**']]);
+  assert.deepEqual(s.names().includes('taxes/**'), true);
+  assert.equal(document.activeElement === add(), true, 'the keyboard is back');
+});
+
+test('patterns that cannot be read are not overwritten', async (t) => {
+  const s = await mount(t, 'folders', 'user');
+  s.patterns = undefined;
+  s.row('personal/**').querySelector('.memory-item__forget').click();
+  await s.settle();
+  assert.deepEqual(s.calls, []);
+  assert.equal(s.$('.memory-view__notice').classList.contains('is-error'), true);
 });
 
 test('every workspace has a list of its own; an empty one says so', async (t) => {
   const s = await mount(t, 'folders', 'user');
-  assert.deepEqual(s.names(), ['~/log']);
+  assert.equal(s.names()[0], '~/log');
   access(s.row('~/log')).querySelector('input').click();
   await s.settle();
   assert.deepEqual(s.calls, [['access', { scope: 'global', root: null, path: '/home/me/log', write: false }]]);
@@ -163,10 +234,7 @@ test('the tools are told in words; switching a group sets this workspace only', 
   assert.deepEqual(s.$$('.list-notes__item > strong:first-child').map((node) => node.textContent), ['Read & search:', 'Write:']);
   s.$('[aria-label="Switch off Write in this workspace"]').click();
   await s.settle();
-  assert.deepEqual(s.calls, [
-    ['scope', { root: '/ws', kind: 'tools', names: ['write_file_text'], scope: 'offHere' }],
-    ['scope', { root: '/ws', kind: 'tools', names: ['edit_file'], scope: 'inherit' }],
-  ]);
+  assert.deepEqual(s.calls, [['scope', { root: '/ws', kind: 'tools', names: ['write_file_text', 'edit_file'], scope: 'offHere' }]]);
   const all = await mount(t, 'folders', 'user');
   assert.equal(all.$('.list-notes button'), null, 'nothing about one workspace in the list of all');
 });
@@ -175,7 +243,7 @@ const SHELL = 'shell_execute';
 const PYTHON = 'run_python';
 
 /** The tools that run commands, as main reports them. */
-function commandTools(s, { shell = 'everywhere', python = 'everywhere' } = {}) {
+function commandTools(s, { shell = 'here', python = 'here' } = {}) {
   const tool = (name, execution, scope) => ({ name, execution, scope, group: 'execute', on: scope === 'everywhere' || scope === 'here' });
   s.tools = [tool(SHELL, 'shell', shell), tool(PYTHON, 'python', python)];
 }
@@ -189,12 +257,12 @@ const press = async (s, name, label) => {
 
 test('the commands of this workspace: Python and the shell on top, then variables, programs and hosts, each part with its own Add', async (t) => {
   const s = await mount(t, 'commands', 'workspace', { prepare: commandTools });
-  assert.equal(s.$('.memory-view__title').textContent, 'Commands of this workspace');
-  assert.deepEqual(titles(s), ['Environment variables', 'Programs with an allowance of their own', 'Network for all commands']);
+  assert.equal(s.$('.memory-view__title').textContent, 'Commands in this workspace');
+  assert.deepEqual(titles(s), ['Switches for this workspace', 'Environment variables', 'Programs with an allowance of their own', 'Network for all commands']);
   assert.deepEqual(s.$$('.rule-section__about').map((node) => [node.previousElementSibling.textContent, node.textContent]), [
     ['Network for all commands', 'Every command and every Python script in this workspace reaches these hosts without asking.'],
   ], 'how far the hosts reach stands where they are listed');
-  assert.deepEqual(s.names(), ['Python', 'Shell', 'ZONE', 'seeds.example.org'], 'nothing global in it');
+  assert.deepEqual(s.names(), ['Python', 'Shell', 'Global grants hold here as well', 'ZONE', 'seeds.example.org'], 'what is global is one line');
   assert.match(s.row('Shell').textContent, /zsh/);
   assert.match(s.row('ZONE').textContent, /7b/);
   assert.match(s.$('.rule-section__empty').textContent, /^None yet\. Programs/);
@@ -222,17 +290,12 @@ test('a program: its path beside the name, what it may do on a line of its own',
   assert.equal(line.title, line.textContent, 'the whole of it is in the tooltip');
 });
 
-test('the global commands: the switches of the settings, and what is added holds everywhere', async (t) => {
+test('the global commands: what they run with, not whether they run; what is added holds everywhere', async (t) => {
   const s = await mount(t, 'commands', 'user', { prepare: (state) => commandTools(state, { shell: 'offHere' }) });
   assert.equal(s.$('.memory-view__title').textContent, 'Global commands');
-  assert.deepEqual(s.names(), ['Python', 'Shell', 'ZONE', 'example.org']);
+  assert.deepEqual(s.names(), ['Python version', 'ZONE', 'example.org']);
+  assert.equal(s.$('.memory-view__page input') === null, true, 'commands are switched on in a workspace (#1696)');
   assert.equal(s.$('.rule-section__about').textContent, 'Every command and every Python script in every workspace reaches these hosts without asking.');
-  const run = s.row('Shell');
-  assert.equal(run.querySelector('input').checked, true, 'on for every workspace, though off here');
-  assert.match(run.textContent, /Off in this workspace/);
-  run.querySelector('input').click();
-  await s.settle();
-  assert.deepEqual(s.calls.at(-1), ['prefs', { shellExecutionEnabled: false }]);
   assert.match(s.row('ZONE').textContent, /6a.*replaced here/);
 
   s.$$('.memory-view__add').at(-1).click();
@@ -251,17 +314,15 @@ test('the global commands: the switches of the settings, and what is added holds
   assert.equal(document.querySelector('.env-variable-dialog__intro').textContent.startsWith('For every command and Python run in every workspace.'), true);
 });
 
-test('switching a tool on everywhere: an old tick-off goes too, and a question refused is no failure', async (t) => {
-  const s = await mount(t, 'commands', 'user', { prepare: (state) => { commandTools(state, { shell: 'off' }); state.prefs = { disabledTools: [SHELL, 'fetch_url'] }; } });
-  const flip = async () => { s.row('Shell').querySelector('input').click(); await s.settle(); };
-  s.refuse = true;
-  await flip();
-  assert.equal(s.row('Shell').querySelector('input').checked, false);
+test('Python and the shell are granted to the workspace; a question refused is no failure', async (t) => {
+  const s = await mount(t, 'commands', 'workspace', { prepare: (state) => commandTools(state, { shell: 'offHere', python: 'offHere' }) });
+  assert.equal(s.row('Shell').querySelector('.rule-entry__desc').textContent, 'Off. When Snotra needs it here, it asks you.');
+  assert.equal(s.row('Python').querySelectorAll('.rule-entry__link').length, 0, 'off, there is no interpreter to choose');
+  s.row('Shell').querySelector('input').click();
+  await s.settle();
+  assert.deepEqual(s.calls, [['scope', { root: '/ws', kind: 'tools', names: [SHELL], scope: 'here' }]]);
+  assert.equal(s.row('Shell').querySelector('input').checked, false, 'as main answers, whatever was clicked');
   assert.equal(s.$('.memory-view__notice').textContent, '');
-  s.refuse = false;
-  await flip();
-  assert.deepEqual(s.calls.at(-1), ['prefs', { shellExecutionEnabled: true, disabledTools: ['fetch_url'] }]);
-  assert.equal(s.row('Shell').querySelector('input').checked, true);
 });
 
 test('Python in this workspace: one row with the switch and the interpreter, a way to another one and back', async (t) => {
@@ -287,7 +348,7 @@ test('Python in this workspace: one row with the switch and the interpreter, a w
 
 test('global Python: its interpreter is no path inside one folder', async (t) => {
   const s = await mount(t, 'commands', 'user', { prepare: commandTools });
-  await press(s, 'Python', 'Choose another interpreter…');
+  await press(s, 'Python version', 'Choose another interpreter…');
   const input = document.querySelector('.ws-interpreter-dialog input');
   const save = async (value) => { input.value = value; document.querySelector('.ws-interpreter-dialog .btn-primary').click(); await s.settle(); };
   assert.equal(document.querySelector('.ws-interpreter-dialog__title').textContent, 'Global Python interpreter');
@@ -299,61 +360,76 @@ test('global Python: its interpreter is no path inside one folder', async (t) =>
   s.interpreter.base = 'python3.12';
   s.changed();
   await s.settle();
-  await press(s, 'Python', 'Let Snotra look for it again');
+  await press(s, 'Python version', 'Let Snotra look for it again');
   assert.deepEqual(s.calls.at(-1), ['prefs', { pythonInterpreterPath: '' }]);
 });
 
-test('a missing Python is said once, in the list where it is set', async (t) => {
+test('a dialog of the commands hands the keyboard back to the list it was opened from', async (t) => {
+  const s = await mount(t, 'commands', 'user', { prepare: commandTools });
+  const kept = {};
+  for (const [what, opener, dialog] of [
+    ['host', '[data-focus-key="add:hosts"]', '.host-dialog'],
+    ['variable', '[data-focus-key="add:environment"]', '.env-variable-modal'],
+    ['interpreter', '[data-focus-key="link:interpreter:0"]', '.ws-interpreter-dialog'],
+  ]) {
+    s.$(opener).focus();
+    s.$(opener).click();
+    await s.settle();
+    s.$(`${dialog} input`).dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await s.settle();
+    assert.equal(s.$(dialog) === null, true, what);
+    kept[what] = s.$('.memory-view').contains(document.activeElement);
+  }
+  assert.deepEqual(kept, { host: true, variable: true, interpreter: true });
+});
+
+test('a missing Python is said once, in the workspace that uses it', async (t) => {
   const alerts = async (source, more) => {
     const s = await mount(t, 'commands', source, { prepare: (state) => { commandTools(state, more); Object.assign(state, { python: { available: true, enabled: true, found: false } }, more.own ? { interpreter: { base: '', workspace: more.own } } : {}); } });
     return s.$$('.rule-entry__alert').map((node) => node.textContent);
   };
-  assert.deepEqual(await alerts('workspace', {}), []);
-  assert.deepEqual(await alerts('user', {}), ['No Python found on this computer']);
+  assert.deepEqual(await alerts('workspace', {}), ['No Python found on this computer']);
+  assert.deepEqual(await alerts('user', {}), []);
   assert.deepEqual(await alerts('workspace', { own: './x' }), ['./x cannot be started']);
   assert.deepEqual(await alerts('user', { own: './x' }), []);
-  assert.deepEqual(await alerts('workspace', { python: 'off' }), [], 'off, there is nothing to look after');
+  assert.deepEqual(await alerts('workspace', { python: 'offHere' }), [], 'off, there is nothing to look after');
 });
 
 test('a change made elsewhere is followed; without a sandbox only variables can be added', async (t) => {
   const s = await mount(t, 'commands', 'workspace', { prepare: (state) => { commandTools(state); state.overview.platformCapabilities.executionSandbox = false; state.overview.workspaces[0].hosts = []; } });
-  assert.deepEqual(titles(s), ['Environment variables']);
+  assert.deepEqual(titles(s), ['Switches for this workspace', 'Environment variables']);
   assert.deepEqual(adds(s), ['Add variable']);
   s.overview.workspaces[0].environment = [];
   s.changed();
   await s.settle();
-  assert.deepEqual(s.names(), ['Python', 'Shell']);
+  assert.deepEqual(s.names(), ['Python', 'Shell', 'Global grants hold here as well']);
 });
 
-test('the sidebar\'s lines: the commands of this workspace and the global ones, saying what is off here and what needs a look', async (t) => {
+test('the sidebar\'s sign stands at the kind whose list holds the reason (#1696)', async (t) => {
   const dom = setupRendererDom();
   t.after(async () => { dom.cleanup(); await dom.window.happyDOM.close(); });
   const { setLocale } = await importRenderer('i18n.js');
   setLocale('en', { force: true });
-  const { describeWorkspacePage } = await importRenderer('utils', 'workspace-page-view.js');
-  const lines = (scopes, { python = { available: true, enabled: true, found: true, command: 'python3' }, interpreter = null, files = null } = {}) => {
+  const { describeWorkspacePage, globalAlert, panelKinds } = await importRenderer('utils', 'workspace-page-view.js');
+  const looks = ({ scopes = {}, found = true, interpreter = null, files = null }) => {
     const s = {};
     commandTools(s, scopes);
     const overview = {
       homeDir: '/home/me', sandbox: { status: 'ok' },
-      workspaces: [{ root: '/ws', hosts: ['a.example'], environment: [{ name: 'A', value: '1' }], programs: [] }],
-      global: { hosts: ['b.example'], environment: [], programs: [{ path: '/bin/x' }, { path: '/bin/y' }] },
+      workspaces: [{ root: '/ws', programs: [{ path: '/bin/mine' }] }],
+      global: { programs: [{ path: '/bin/x' }] },
     };
+    const python = { available: true, enabled: true, found, command: found ? 'python3' : '' };
     const model = describeWorkspacePage({ config: { tools: s.tools, workspaceSettings: { pythonInterpreter: { base: '', workspace: interpreter } } }, python, overview, files }, { root: '/ws', homeDir: '/home/me' });
-    const kind = model.kinds.find((entry) => entry.id === 'shell');
-    return kind.sections[0].panelRows.map((row) => [
-      row.name, row.count, row.state.kind === 'partly' ? row.state.text : row.state.kind, row.scope, row.alert ? 'look' : '',
-    ].filter((part) => part !== null && part !== '').join(' '));
+    const alert = (level) => Boolean(panelKinds(model, level).find((kind) => kind.id === 'shell').alert);
+    return [alert('workspace'), alert('user'), Boolean(globalAlert(model))];
   };
-  assert.deepEqual(lines({}), ['Commands of this workspace 2 on', 'Global commands 3 on']);
-  assert.deepEqual(lines({ shell: 'offHere' }), ['Commands of this workspace 2 Off here: Shell', 'Global commands 3 on']);
-  assert.deepEqual(lines({ shell: 'offHere', python: 'offHere' }), ['Commands of this workspace 2 off offHere', 'Global commands 3 on']);
-  assert.deepEqual(lines({ shell: 'off', python: 'here' }), ['Commands of this workspace 2 on here', 'Global commands 3 off']);
-  const missing = { available: true, enabled: true, found: false };
-  const looks = (more) => lines({}, more).filter((line) => line.endsWith('look')).map((line) => line.split(' ')[0]);
-  assert.deepEqual(looks({ python: missing }), ['Global']);
-  assert.deepEqual(looks({ python: missing, interpreter: './x' }), ['Commands']);
-  assert.deepEqual(looks({ files: { '/bin/x': 'missing', '/bin/y': 'executable' } }), ['Global']);
+  assert.deepEqual(looks({}), [false, false, false]);
+  assert.deepEqual(looks({ found: false }), [true, false, false], 'missed where Python is switched on');
+  assert.deepEqual(looks({ found: false, scopes: { python: 'offHere' } }), [false, false, false], 'off, nothing is missing');
+  assert.deepEqual(looks({ found: false, interpreter: './x' }), [true, false, false]);
+  assert.deepEqual(looks({ files: { '/bin/x': 'missing', '/bin/mine': 'executable' } }), [false, true, true], 'a global program, said at Global');
+  assert.deepEqual(looks({ files: { '/bin/x': 'executable', '/bin/mine': 'missing' } }), [true, false, false]);
 });
 
 test('what holds everywhere is kept in this workspace only, after a question that Escape takes back', async (t) => {

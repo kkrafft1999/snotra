@@ -22,7 +22,7 @@ async function setup() {
       return { ...skill, scope, state: scope === 'everywhere' || scope === 'here' ? 'on' : 'off' };
     });
     data.config.tools = data.config.tools.map((tool) => {
-      const scope = here[tool.name] || (tool.on ? 'everywhere' : 'off');
+      const scope = here[tool.name] || (tool.on ? 'everywhere' : 'offHere');
       return { ...tool, scope, on: scope === 'everywhere' || scope === 'here' };
     });
     data.permissions = { workspaceMode: here.mode || 'smart' };
@@ -55,11 +55,11 @@ test('of the modes only one keeps its tick', async () => {
 });
 
 test('off here is no thing that comes along, but it is something to do', async () => {
-  const { selection, entry } = await setup();
-  const shell = entry('tool:shell_execute');
-  assert.ok(shell.off, 'on everywhere, so it can stay out');
-  const row = selection.leaveOut(shell);
-  assert.deepEqual([selection.things(), selection.changes(), selection.stateOf(shell)], [0, true, 'without']);
+  const { selection, entry, modelOf } = await setup();
+  const images = entry('tool:generate_image', modelOf({ generate_image: 'everywhere' }));
+  assert.ok(images.off, 'on everywhere, so it can stay out');
+  const row = selection.leaveOut(images);
+  assert.deepEqual([selection.things(), selection.changes(), selection.stateOf(images)], [0, true, 'without']);
   const { item, back } = selection.itemsOf(row);
   assert.equal(item.choice, 'offHere');
   assert.equal(back.choice, 'inherit');
@@ -84,12 +84,12 @@ test('read again: ticks stay, what came true elsewhere has no row any more', asy
   const { selection, entry, modelOf, keys, on } = await setup();
   selection.applySuggestions([MODE, folder('a')]);
   selection.toggle(MODE.id, false);
-  selection.take(entry('skill:meeting-protocol'));
+  selection.take(entry('tool:generate_image'));
   selection.applySuggestions([MODE]);
   selection.applyModel(modelOf());
-  assert.deepEqual(keys(), [MODE.id, 'skill:meeting-protocol']);
-  assert.deepEqual(on(), ['skill:meeting-protocol']);
-  selection.applyModel(modelOf({ 'meeting-protocol': 'here' }));
+  assert.deepEqual(keys(), [MODE.id, 'tool:generate_image']);
+  assert.deepEqual(on(), ['tool:generate_image']);
+  selection.applyModel(modelOf({ generate_image: 'everywhere' }));
   assert.deepEqual(keys(), [MODE.id]);
 });
 

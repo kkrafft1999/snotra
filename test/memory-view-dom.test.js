@@ -13,19 +13,33 @@ const FILE = '# Memory\n\n- 2026-11-28 — Bed 3 is in the shade.\n- 2026-12-15 
 const MINE = { kind: 'memory', source: 'user', name: '' };
 const HERE = { kind: 'memory', source: 'workspace', name: '' };
 
-async function mount(t, { content = FILE, ref = HERE, failWith = null, scope = {} } = {}) {
+async function mount(t, { content = FILE, ref = HERE, failWith = null, scope = {}, locale = 'en' } = {}) {
   const dom = setupRendererDom();
   const { setLocale } = await importRenderer('i18n.js');
-  setLocale('en', { force: true });
+  setLocale(locale, { force: true });
   const { createFileViewHost } = await importRenderer('file-views', 'host.js');
   const places = { workspace: '/ws/.agents/memory.md', user: '/home/.snotra/memory.md' };
   const disk = { workspace: content, user: content };
-  const s = { disk, writes: 0, shown: [], saved: 0, settings: [], opened: [], failWith, scope: { enabled: true, ...scope } };
+  const s = { disk, writes: 0, shown: [], saved: 0, opened: [], calls: [], failWith, scope: { enabled: true, ...scope }, here: {} };
   const api = {
     setUIPrefs: async () => ({}),
     readFile: async (path) => ({ content: 'plain', size: 5, modified: 1, path }),
     writeFile: async () => ({ ok: true }),
-    getMemory: async () => ({ scopes: ['workspace', 'user'].map((id) => ({ scope: id, ...s.scope })) }),
+    getMemory: async () => ({
+      selfEnabled: true,
+      selfEnabledHere: s.here.memorySelfEnabled ?? true,
+      scopes: [
+        { scope: 'workspace', ...s.scope },
+        { scope: 'user', enabled: true, enabledHere: s.here.memoryUserEnabled ?? true, entries: [{}, {}, {}] },
+      ],
+    }),
+    setWorkspaceSetting: async (request) => {
+      s.calls.push(request);
+      if (s.failWith) return { ok: false };
+      s.here[request.key] = request.value ?? undefined;
+      if (request.key === 'memoryWorkspaceEnabled') s.scope.enabledHere = true;
+      return { ok: true };
+    },
     readKnowledgeFile: async (file) => ({
       content: disk[file.source], size: disk[file.source].length, modified: 1, path: places[file.source], shown: places[file.source],
     }),
@@ -41,7 +55,7 @@ async function mount(t, { content = FILE, ref = HERE, failWith = null, scope = {
     api,
     getWorkspaceRoot: () => '/ws',
     openFile: async (path) => { s.opened.push(path); return { ok: await s.host.open({ path, name: path.split('/').at(-1) }) }; },
-    openSettings: (request) => s.settings.push(request),
+    openSettings: () => {},
     onShown: (item) => s.shown.push(item?.knowledge?.source ?? item?.name ?? null),
     onKnowledgeSaved: () => { s.saved += 1; },
   });
@@ -53,6 +67,7 @@ async function mount(t, { content = FILE, ref = HERE, failWith = null, scope = {
   const $ = (selector) => document.querySelector(selector);
   Object.assign(s, {
     $,
+    $$: (selector) => [...document.querySelectorAll(selector)],
     texts: () => [...document.querySelectorAll('.memory-entry__text')].map((node) => node.textContent),
     entry: (n) => document.querySelectorAll('.memory-entry')[n],
     input: () => $('.memory-entry__input'),
@@ -78,15 +93,61 @@ async function mount(t, { content = FILE, ref = HERE, failWith = null, scope = {
 
 test('the entries stand with their date and origin, under what the memory is', async (t) => {
   const s = await mount(t);
-  assert.equal(s.$('#preview-filename').textContent, 'Memory of this workspace');
+  assert.equal(s.$('#preview-filename').textContent, 'Memory in this workspace');
   assert.equal(s.$('#preview-meta').hidden, true);
   assert.deepEqual(s.texts(), ['Bed 3 is in the shade.', 'No chard next to spinach.', 'Water in the evening.']);
   assert.deepEqual([...document.querySelectorAll('.memory-entry__date')].map((node) => node.textContent), ['2026-11-28', '2026-12-15', '']);
   assert.equal(s.entry(1).querySelector('.memory-entry__origin').textContent, 'remembered on its own');
   assert.equal(s.$('.memory-view__foot'), null, 'nothing is left out');
-  s.$('.memory-view__about .memory-view__link').click();
-  assert.deepEqual(s.settings, [{ panel: 'memory', target: 'knowledge-section-facts' }]);
   assert.deepEqual(s.shown, ['workspace']);
+});
+
+const switchNamed = (s, name) => s.$$('.memory-view__switches input').find((node) => node.getAttribute('aria-label') === name);
+
+test('a workspace\'s memory has its switches on top: the global one as a whole, and remembering unasked (#1696)', async (t) => {
+  const s = await mount(t);
+  assert.deepEqual(s.$$('.rule-section__title').map((node) => node.textContent), ['Switches for this workspace', 'Memory of this workspace']);
+  assert.deepEqual(s.$$('.memory-view__switches .rule-entry__name').map((node) => node.textContent), ['Use the global memory', 'Snotra may remember things on its own']);
+  const global = () => switchNamed(s, 'Use the global memory');
+  assert.equal(global().closest('li').querySelector('.rule-entry__desc').textContent, '3 entries');
+  global().focus();
+  await s.click(global());
+  assert.deepEqual(s.calls, [{ root: '/ws', key: 'memoryUserEnabled', value: false }]);
+  assert.equal(global().checked, false, 'read anew');
+  assert.match(global().closest('li').querySelector('.rule-entry__desc').textContent, /remembers nothing globally from here/);
+  assert.equal(document.activeElement === global(), true, 'the keyboard stays');
+  assert.equal(s.saved, 1, 'and the kit hears of it');
+  await s.click(global());
+  assert.deepEqual(s.calls.at(-1), { root: '/ws', key: 'memoryUserEnabled', value: null }, 'as everywhere, no value of its own');
+  await s.click(switchNamed(s, 'Snotra may remember things on its own'));
+  assert.deepEqual(s.calls.at(-1), { root: '/ws', key: 'memorySelfEnabled', value: false });
+
+  await s.click(s.$('.memory-view__switches .memory-view__link'));
+  assert.equal(s.$('#preview-filename').textContent, 'Global memory');
+  assert.equal(s.$('.memory-view__switches') === null, true, 'nothing is switched globally');
+});
+
+test('a switch that could not be stored says so and snaps back', async (t) => {
+  const s = await mount(t, { failWith: 'x' });
+  await s.click(switchNamed(s, 'Use the global memory'));
+  assert.equal(s.notice().textContent, 'The change could not be made.');
+  assert.equal(switchNamed(s, 'Use the global memory').checked, true);
+});
+
+test('a switch leaves the entry that is being typed alone', async (t) => {
+  const s = await mount(t);
+  await s.click(s.$('.memory-view__add'));
+  await s.type('Half a sent');
+  await s.click(switchNamed(s, 'Use the global memory'));
+  assert.equal(s.input()?.value ?? s.texts().at(-1), 'Half a sent', 'still typed, or saved: never lost');
+});
+
+test('German: the switches, the dates and the numbers follow the language', async (t) => {
+  const s = await mount(t, { locale: 'de', content: `${FILE}- ${'x'.repeat(8100)}\n` });
+  assert.equal(s.$('#preview-filename').textContent, 'Gedächtnis in diesem Raum');
+  assert.deepEqual(s.$$('.memory-entry__date').map((node) => node.textContent), ['28.11.2026', '15.12.2026', '', '']);
+  assert.equal(s.entry(1).querySelector('.memory-entry__origin').textContent, 'selbst gemerkt');
+  assert.match(s.$('.memory-view__foot').textContent, /8\.\d{3} von 8\.000/);
 });
 
 test('an entry is changed in place by Enter; Escape and an empty field change nothing', async (t) => {
@@ -226,6 +287,11 @@ test('a memory switched off says so; a nearly full one says how full', async (t)
   const s = await mount(t, { content: `- ${'x'.repeat(8100)}\n`, scope: { enabledHere: false } });
   assert.match(s.$('.memory-view__about').textContent, /Switched off/);
   assert.match(s.$('.memory-view__foot').textContent, /8,103 of 8,000/);
+  const before = () => s.$$('.memory-view__switches input').find((node) => node.getAttribute('aria-label') === 'Memory of this workspace');
+  assert.match(before().closest('li').textContent, /Switched off earlier/, 'with the way back (#1696)');
+  await s.click(before());
+  assert.deepEqual(s.calls, [{ root: '/ws', key: 'memoryWorkspaceEnabled', value: null }]);
+  assert.equal(before() === undefined, true, 'and never offered anew');
 });
 
 test('the history leads back to a memory by its own name, and the same file from the tree is a file', async (t) => {

@@ -34,7 +34,7 @@ const BACKGROUND = Object.freeze({
   canReveal: true,
 });
 
-async function mount({ locale = 'en', listed = [], platform = 'darwin', copyResult = { ok: true } } = {}) {
+async function mount({ locale = 'en', listed = [], platform = 'darwin', copyResult = { ok: true }, moveBack = { ok: true } } = {}) {
   const dom = setupRendererDom();
   const { setLocale } = await importRenderer('i18n.js');
   setLocale(locale, { force: true });
@@ -48,10 +48,11 @@ async function mount({ locale = 'en', listed = [], platform = 'darwin', copyResu
     revealNotice: async (id) => { calls.push(`reveal:${id}`); return { ok: true }; },
     openManual: async (target) => { calls.push(`manual:${target.slug}#${target.fragment ?? ''}`); return { ok: true }; },
     copyDiagnostics: async () => { calls.push('copy'); if (copyResult instanceof Error) throw copyResult; return copyResult; },
+    moveSystemPrompt: async (request) => { calls.push(['prompt', request]); if (moveBack instanceof Error) throw moveBack; return moveBack; },
     onNoticePosted: (cb) => { push.posted = cb; },
     onNoticeWithdrawn: (cb) => { push.withdrawn = cb; },
   };
-  initAppNotices({ api });
+  initAppNotices({ api, openInstructions: () => calls.push('instructions') });
   await flush();
 
   const root = dom.document.getElementById('app-notices');
@@ -250,4 +251,35 @@ test('the local-chat notice in German (#1315)', async (t) => {
   const [entry] = entries();
   assert.equal(entry.querySelector('.app-notice-heading').textContent, 'Mit deiner nächsten Nachricht geht dieser Chat in die Cloud');
   assert.match(entry.querySelector('.app-notice-text').textContent, /den ganzen bisherigen Chat an OpenAI/);
+});
+
+const MOVED = Object.freeze({ id: 'system-prompt-moved', kind: 'system-prompt-moved', location: '/home/me/.snotra/AGENTS.md', canReveal: false });
+
+test('the moved system prompt says where it is now, shows the file, and goes back (#1696)', async () => {
+  const { root, entries, button, calls } = await mount({ listed: [MOVED] });
+  const [entry] = entries();
+  assert.equal(entry.querySelector('.app-notice-heading').textContent, 'Your system prompt is now in the global AGENTS.md');
+  assert.match(entry.querySelector('.app-notice-text').textContent, /Global › Rules/);
+  assert.equal(entry.querySelector('.app-notice-path').textContent, MOVED.location);
+  assert.deepEqual(['open', 'undo'].map((action) => button(entry, action).textContent), ['View', 'Undo']);
+  button(entry, 'open').click();
+  assert.deepEqual(calls, ['instructions']);
+  assert.equal(entries().length, 1, 'looked at, it is still there to be undone');
+  button(entry, 'undo').click();
+  await flush();
+  assert.deepEqual(calls.at(-1), ['prompt', { back: true }]);
+  assert.equal(root.hidden, true, 'undone, there is nothing left to say');
+});
+
+test('a way back that no longer works says why and stays on show (#1696)', async () => {
+  const refused = await mount({ listed: [MOVED], moveBack: { ok: false, error: { key: 'settings.knowledge.undo.error.changedSince' } } });
+  refused.button(refused.entries()[0], 'undo').click();
+  await flush();
+  assert.match(refused.entries()[0].textContent, /The file has changed since; undo it by hand\./);
+  assert.equal(refused.button(refused.entries()[0], 'undo') === null, true, 'nothing to press a second time');
+  const broken = await mount({ locale: 'de', listed: [MOVED], moveBack: new Error('gone') });
+  assert.match(broken.entries()[0].querySelector('.app-notice-heading').textContent, /AGENTS\.md/);
+  broken.button(broken.entries()[0], 'undo').click();
+  await flush();
+  assert.match(broken.entries()[0].textContent, /Die Änderung/);
 });

@@ -77,7 +77,7 @@ test('what is missing comes first: a program that is not installed and a server 
   assert.deepEqual(s.calls.find((call) => call[0] === 'config')[1], { invokedSkills: [], scope: 'workspace' }, 'the settings, not the chat');
   const actions = [...s.document.querySelectorAll('.ws-gap .ws-gap__action')];
   actions[1].click();
-  assert.deepEqual(s.settings.at(-1), { panel: 'tools', target: 'heading-mcp-servers' });
+  assert.deepEqual(s.settings.at(-1), { menu: 'kit.global.mcp', list: { kind: 'mcp', source: 'user', name: '' } }, 'the server is set up globally (#1696)');
 
   assert.equal(actions.length, 2);
   assert.equal(actions[0].textContent, 'Show', 'a program of this workspace is changed on its row (#1583)');
@@ -101,23 +101,22 @@ test('the page is one view of kinds in two columns and a row of settings, and sa
   assert.equal(text(column('always').querySelector('h3')), 'Knowledge');
   assert.equal(text(column('demand').querySelector('h3')), 'Tools & data');
   const names = (node) => [...node.querySelectorAll('.ws-cell__name')].map(text);
-  assert.deepEqual(names(column('always')), ['Facts', 'Rules', 'Procedures', 'AGENTS.md']);
+  assert.deepEqual(names(column('always')), ['Facts', 'Rules', 'Procedures']);
   assert.deepEqual(names(column('demand')), ['Files', 'Commands', 'Web', 'MCP servers', 'Images', 'Earlier chats']);
-  assert.equal(text(nav.querySelector('.ws-cell--settings .ws-cell__name')), 'Settings');
+  assert.equal(text(nav.querySelector('.ws-cell--settings .ws-cell__name')), 'Autonomy & safety');
   assert.equal(s.document.querySelectorAll('.ws-row').length, 0, 'no row before a kind is open');
 
   const says = (id) => text(s.cell(id).querySelector('.ws-cell__says'));
   assert.equal(says('memory'), 'Only here: 2 facts');
-  assert.equal(says('rules'), 'Only here: frontend');
+  assert.equal(says('rules'), 'Only here: AGENTS.md, frontend', 'the file stands among the rules (#1696)');
   assert.equal(says('skill'), 'Only here: mr-review');
-  assert.equal(says('agents'), 'Only here: from this folder');
   assert.equal(says('files'), 'Only here: 2 folders outside');
   assert.equal(says('shell'), 'Only here: 1 program, 1 host glab: not installed');
   assert.equal(says('web'), 'Off, as everywhere Search the web: key missing');
   assert.equal(says('mcp'), '1 as everywhere Atlassian: error');
   assert.equal(says('image'), 'Off, as everywhere');
   assert.deepEqual([...s.document.querySelectorAll('.ws-cell[data-differs]')].map((cell) => cell.dataset.kind),
-    ['memory', 'rules', 'skill', 'agents', 'files', 'shell'], 'marked is what differs, nothing else');
+    ['memory', 'rules', 'skill', 'files', 'shell'], 'marked is what differs, nothing else');
   assert.deepEqual([...s.cell('settings').querySelectorAll('.ws-setting')].map(text), ['Mode Smart', 'Sandbox on, isolated']);
   const marks = (id) => [...s.cell(id).querySelectorAll('.ws-mark')].map(text);
   assert.deepEqual([marks('files'), marks('shell'), marks('web')], [[], ['asks first'], ['asks first', 'goes online']]);
@@ -159,8 +158,8 @@ test('a kind opens beside the view: its rows carry state, scope and the way to t
   assert.equal(text(web.querySelector('.ws-row__name')), 'Search the web');
   assert.equal(text(web.querySelector('.ws-row__desc')), 'web_search');
   web.querySelector('.ws-row__open').click();
-  assert.deepEqual(s.settings.at(-1), { panel: 'tools', target: 'heading-web-search' });
-  assert.equal(web.querySelector('.ws-row__open').getAttribute('aria-label'), 'Search the web: change in Settings › Setup');
+  assert.deepEqual(s.settings.at(-1), { menu: 'settings.models', panel: 'models', target: 'heading-web-search' });
+  assert.equal(web.querySelector('.ws-row__open').getAttribute('aria-label'), 'Search the web: change in Settings › Models and keys');
   assert.equal(text(s.row('tool:generate_image').querySelector('.ws-state')), 'off');
   assert.equal(text(s.row('mcp:gitlab').querySelector('.ws-row__desc')), '14 tools');
   assert.equal(text(s.row('read-chats').querySelector('.ws-state')), 'off');
@@ -170,7 +169,7 @@ test('a kind opens beside the view: its rows carry state, scope and the way to t
   assert.equal(text(s.row('rule:user:writing').querySelector('.ws-scope')), 'As everywhere');
   assert.equal(text(s.row('memory:workspace').querySelector('.ws-row__desc')), '2 entries');
   s.row('memory:workspace').querySelector('.ws-row__open').click();
-  assert.deepEqual(s.settings.at(-1), { panel: 'memory', target: 'knowledge-section-facts' });
+  assert.deepEqual(s.settings.at(-1), { menu: 'kit.memory', list: { kind: 'memory', source: 'workspace', name: '' } });
   assert.equal(text(s.row('folder').querySelector('.ws-row__name')), '~/customer-portal');
   assert.equal(text(s.row('read-here:/Users/u/Exports/customer-portal').querySelector('.ws-state')), 'read and write');
   assert.equal(text(s.row('mode').querySelector('.ws-state')), 'Smart');
@@ -202,7 +201,7 @@ test('the arrow keys walk the compartments as they lie there (#1681)', async (t)
   assert.equal(press('ArrowRight'), 'files');
   assert.equal(press('ArrowRight'), 'files', 'there is no third column');
   for (const kind of ['shell', 'web', 'mcp', 'image', 'chats', 'settings']) assert.equal(press('ArrowDown'), kind);
-  assert.equal(press('ArrowUp'), 'agents');
+  assert.equal(press('ArrowUp'), 'skill');
   assert.equal(press('ArrowRight'), 'chats', 'last to last');
   assert.equal(Boolean(s.document.querySelector('.ws-kind')), false, 'walking opens nothing');
 });
@@ -274,7 +273,7 @@ test('a source that fails is said in its kinds instead of looking empty', async 
   await s.openPage();
   assert.equal(text(s.cell('rules').querySelector('.ws-cell__failed')), 'Part of this could not be read.');
   assert.equal(Boolean(s.cell('shell').querySelector('.ws-cell__failed')), false);
-  assert.equal(text(s.openKind('agents').querySelector('.ws-kind__failed')), 'Part of this could not be read.');
+  assert.equal(text(s.openKind('rules').querySelector('.ws-kind__failed')), 'Part of this could not be read.');
 });
 
 test('the dialog leaves the file on show where it was (#1640)', async (t) => {
@@ -311,7 +310,7 @@ test('switching folders while it is open shows the new folder; the language foll
   assert.equal(s.document.getElementById('modal-workspace-close').getAttribute('aria-label'), 'Ausstattung schließen');
   assert.equal(s.document.getElementById('modal-workspace-done').textContent, 'Schließen');
   assert.deepEqual([...s.document.querySelectorAll('.ws-cell__name')].map(text),
-    ['Fakten', 'Regeln', 'Abläufe', 'AGENTS.md', 'Dateien', 'Befehle', 'Web', 'MCP-Server', 'Bilder', 'Frühere Chats', 'Einstellungen']);
+    ['Fakten', 'Regeln', 'Abläufe', 'Dateien', 'Befehle', 'Web', 'MCP-Server', 'Bilder', 'Frühere Chats', 'Autonomie & Sicherheit']);
   assert.equal(text(s.row('tools:read').querySelector('.ws-scope')), 'Wie überall');
   assert.equal(text(s.row('program-here:/opt/homebrew/bin/glab').querySelector('.ws-scope')), 'Nur hier');
 });
@@ -496,10 +495,10 @@ function scopedSources() {
       ],
       tools: [
         { name: 'read_file', group: 'read', on: true, reason: null, setup: null, scope: 'everywhere' },
-        { name: 'read_chats', group: 'read', on: false, reason: 'switchedOff', setup: null, otherWorkspaces: true, scope: 'off' },
-        { name: 'write_file', group: 'write', on: true, reason: null, setup: null, scope: 'here' },
-        { name: 'shell_execute', group: 'exec', on: false, reason: 'switchedOff', setup: null, scope: 'off', execution: 'shell' },
-        { name: 'run_python', group: 'exec', on: false, reason: 'switchedOff', setup: null, scope: 'off', execution: 'python' },
+        { name: 'read_chats', group: 'read', on: false, reason: 'switchedOff', setup: null, otherWorkspaces: true, scope: 'offHere' },
+        { name: 'write_file', group: 'write', on: true, reason: null, setup: null, scope: 'everywhere' },
+        { name: 'shell_execute', group: 'exec', on: false, reason: 'switchedOff', setup: null, scope: 'offHere', execution: 'shell' },
+        { name: 'run_python', group: 'exec', on: true, reason: null, setup: null, scope: 'here', execution: 'python' },
         { name: 'web_search', group: 'web', on: false, reason: 'switchedOff', setup: null, scope: 'offHere' },
         { name: 'generate_image', group: 'image', on: true, reason: null, setup: null, scope: 'everywhere' },
       ],
@@ -528,11 +527,11 @@ const key = (s, target, name, { shiftKey = false } = {}) => {
 /** The reading tools partly on: a group that offers both ways. */
 function partlyOn() {
   const data = scopedSources();
-  data.config.tools.push({ name: 'search_in_files', group: 'read', on: false, reason: 'switchedOff', setup: null, scope: 'off' });
+  data.config.tools.push({ name: 'search_in_files', group: 'read', on: false, reason: 'switchedOff', setup: null, scope: 'offHere' });
   return data;
 }
 
-test('the row menu offers what changes each scope: Off here, On here only, As everywhere (#1581)', async (t) => {
+test('the row menu switches a thing on or off here; global skills are used as a whole (#1581, #1696)', async (t) => {
   const s = await openScopedPage(t);
   const choices = (id) => {
     menuButtonOf(s, id).click();
@@ -542,8 +541,8 @@ test('the row menu offers what changes each scope: Off here, On here only, As ev
   };
   assert.deepEqual(choices('tool:generate_image'), ['offHere'], 'on everywhere');
   assert.deepEqual(choices('tool:web_search'), ['inherit'], 'left out here');
-  assert.deepEqual(choices('tool:shell_execute'), ['here'], 'off in the base kit');
-  assert.deepEqual(choices('tools:write'), ['inherit', 'promote'], 'added here, and so it can go into the base kit (#1583)');
+  assert.deepEqual(choices('tool:shell_execute'), ['here'], 'granted to a workspace, not only no longer left out');
+  assert.deepEqual(choices('tool:run_python'), ['offHere'], 'granted here');
   assert.deepEqual(choices('tools:read'), ['offHere']);
   assert.equal(Boolean(menuButtonOf(s, 'mcp:gitlab')), false, 'a server has its control instead (#1685)');
   assert.equal(Boolean(menuButtonOf(s, 'mcp:atlassian')), false);
@@ -558,7 +557,7 @@ test('the row menu offers what changes each scope: Off here, On here only, As ev
   assert.equal(button.getAttribute('aria-expanded'), 'true');
   assert.equal(button.getAttribute('aria-controls'), menu.id);
   const item = menuItemsOf(s, 'tool:web_search')[0];
-  assert.deepEqual(wordsOf(item), ['As everywhere', 'Switch it back on, as in every other workspace.']);
+  assert.deepEqual(wordsOf(item), ['Switch on here', 'Snotra may use it in this workspace.']);
   assert.equal(item.hasAttribute('aria-labelledby') || item.hasAttribute('aria-describedby'), false, 'named by all it shows (label in name)');
   button.click();
   assert.equal(button.getAttribute('aria-expanded'), 'false');
@@ -570,8 +569,8 @@ test('the row menu offers what changes each scope: Off here, On here only, As ev
   assert.equal(Boolean(s.row(`program-everywhere:${GIT}`).querySelector('.ws-row__menu-btn')), false, 'the base kit stays in the settings');
   assert.deepEqual(choices('skill:mr-review'), ['promote'], 'a folder skill can only move to every workspace');
   assert.equal(Boolean(menuButtonOf(s, 'skill:broken')), false, 'a broken skill has nothing to switch');
-  assert.deepEqual(choices('skill:meeting-protocol'), ['offHere']);
-  assert.deepEqual(choices('skill:snotra-capabilities'), ['inherit']);
+  assert.equal(Boolean(menuButtonOf(s, 'skill:meeting-protocol')), false, 'a single global skill is not left out of one workspace');
+  assert.deepEqual(choices('skill:snotra-capabilities'), ['inherit'], 'one that was before has its way back');
   assert.equal(Boolean(s.row('folder').querySelector('.ws-row__menu-btn')), false);
 });
 
@@ -583,8 +582,8 @@ test('a choice calls setWorkspaceScope with the kind, the names and the scope; a
     await s.settle();
     return s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1];
   };
-  assert.deepEqual(await pick('tools:read', 'offHere'), { root: ROOT, kind: 'tools', names: ['read_file', 'search_in_files'], scope: 'offHere' });
-  assert.deepEqual(await pick('tools:read', 'here'), { root: ROOT, kind: 'tools', names: ['search_in_files'], scope: 'here' }, 'only what is off');
+  assert.deepEqual(await pick('tools:read', 'offHere'), { root: ROOT, kind: 'tools', names: ['read_file'], scope: 'offHere' }, 'only what is on');
+  assert.deepEqual(await pick('tools:read', 'inherit'), { root: ROOT, kind: 'tools', names: ['search_in_files'], scope: 'inherit' }, 'only what is off');
   assert.deepEqual(await pick('tool:shell_execute', 'here'), { root: ROOT, kind: 'tools', names: ['shell_execute'], scope: 'here' });
   assert.deepEqual(await pick('tool:web_search', 'inherit'), { root: ROOT, kind: 'tools', names: ['web_search'], scope: 'inherit' });
   assert.deepEqual(await pick('skill:snotra-capabilities', 'inherit'), { root: ROOT, kind: 'skills', names: ['snotra-capabilities'], scope: 'inherit' });
@@ -664,7 +663,7 @@ test('a declined confirmation changes nothing and says so politely; an error is 
   assert.equal(note.getAttribute('role'), 'status');
   assert.equal(note.getAttribute('aria-live'), null, 'polite, not assertive');
   assert.equal(text(note), 'Nothing changed for shell_execute: switching it on was not confirmed.');
-  assert.equal(text(s.row('tool:shell_execute').querySelector('.ws-scope')), 'As everywhere', 'nothing changed');
+  assert.equal(text(s.row('tool:shell_execute').querySelector('.ws-state')), 'off', 'nothing changed');
   for (const fn of s.listeners.permissions) fn();
   await s.settle();
   assert.equal(text(s.row('tool:shell_execute').querySelector('.ws-row__note')), 'Nothing changed for shell_execute: switching it on was not confirmed.', 'kept across a redraw');
@@ -677,22 +676,22 @@ test('a declined confirmation changes nothing and says so politely; an error is 
 
   answer = Promise.reject(new Error('gone'));
   answer.catch(() => {});
-  menuButtonOf(s, 'skill:meeting-protocol').click();
-  menuItemsOf(s, 'skill:meeting-protocol')[0].click();
+  menuButtonOf(s, 'skill:snotra-capabilities').click();
+  menuItemsOf(s, 'skill:snotra-capabilities')[0].click();
   await s.settle();
-  assert.equal(text(s.row('skill:meeting-protocol').querySelector('.ws-row__note')), 'The change could not be made.');
+  assert.equal(text(s.row('skill:snotra-capabilities').querySelector('.ws-row__note')), 'The change could not be made.');
 
   // Opening the menu again clears what the row said.
-  menuButtonOf(s, 'skill:meeting-protocol').click();
-  assert.equal(text(s.row('skill:meeting-protocol').querySelector('.ws-row__note')), '');
+  menuButtonOf(s, 'skill:snotra-capabilities').click();
+  assert.equal(text(s.row('skill:snotra-capabilities').querySelector('.ws-row__note')), '');
 });
 
-test('the German menu says "Hier aus", "Nur hier an" and "Wie überall" (#1581)', async (t) => {
+test('the German menu says "Hier einschalten", "Hier ausschalten" and "Wie überall" (#1581)', async (t) => {
   const s = await openScopedPage(t, { data: partlyOn(), locale: 'de' });
   menuButtonOf(s, 'tools:read').click();
-  assert.deepEqual(menuItemsOf(s, 'tools:read').map((item) => item.querySelector('.ws-menu__label').textContent), ['Nur hier an', 'Hier aus']);
-  menuButtonOf(s, 'tool:web_search').click();
-  assert.equal(menuItemsOf(s, 'tool:web_search')[0].querySelector('.ws-menu__label').textContent, 'Wie überall');
+  assert.deepEqual(menuItemsOf(s, 'tools:read').map((item) => item.querySelector('.ws-menu__label').textContent), ['Hier einschalten', 'Hier ausschalten']);
+  menuButtonOf(s, 'skill:snotra-capabilities').click();
+  assert.equal(menuItemsOf(s, 'skill:snotra-capabilities')[0].querySelector('.ws-menu__label').textContent, 'Wie überall');
   assert.equal(menuButtonOf(s, 'tool:web_search').getAttribute('aria-label'), 'Wo Im Web suchen gilt: Hier aus');
 });
 
@@ -701,7 +700,7 @@ test('the German menu says "Hier aus", "Nur hier an" and "Wie überall" (#1581)'
 function settingSources({ knowledge = {}, python = {}, model = {}, readChats = 'off' } = {}) {
   const base = sources();
   const readChatsTool = {
-    off: { on: false, reason: 'switchedOff', scope: 'off' },
+    off: { on: false, reason: 'switchedOff', scope: 'offHere' },
     here: { on: true, reason: null, scope: 'here' },
   }[readChats];
   return sources({
@@ -763,7 +762,7 @@ const choicesOf = (s, id) => {
 const UNKNOWN_ROOT = 'Snotra does not know this workspace. Open it once, then try again.';
 const lastSetting = (s) => s.calls.filter(([kind]) => kind === 'setSetting').at(-1)?.[1];
 
-test('the folder\'s rules, AGENTS.md and memory get the row menu: Off here, On here only, As everywhere (#1582)', async (t) => {
+test('the folder\'s rules, AGENTS.md and memory: what was switched for the workspace before has its way back (#1582, #1696)', async (t) => {
   const data = settingSources({
     knowledge: {
       agents: { enabledHere: false, workspace: false, files: [] },
@@ -792,7 +791,7 @@ test('the folder\'s rules, AGENTS.md and memory get the row menu: Off here, On h
   assert.deepEqual(choicesOf(s, 'memory:workspace'), ['here'], 'off in the base kit');
   assert.equal(Boolean(menuButtonOf(s, 'memory:user')), false, 'your memory is the same everywhere');
   // The view counts rules, not the folder's switch.
-  assert.equal(text(s.cell('rules').querySelector('.ws-cell__says')), 'Only here: frontend 1 as everywhere');
+  assert.equal(text(s.cell('rules').querySelector('.ws-cell__says')), 'Only here: frontend Off here: AGENTS.md 1 as everywhere');
 });
 
 test('the rules of every folder off in the settings: this workspace can use its own, and go back (#1691)', async (t) => {
@@ -996,7 +995,7 @@ test('reading other workspaces\' chats is off until set here, and its menu switc
   for (const fn of s.listeners.permissions) fn();
   await s.settle();
   assert.equal(text(s.row('read-chats').querySelector('.ws-scope')), 'Only here');
-  assert.deepEqual(choicesOf(s, 'read-chats'), ['inherit', 'promote']);
+  assert.deepEqual(choicesOf(s, 'read-chats'), ['offHere'], 'granted to this workspace alone, never to every one (#1696)');
 });
 
 test('the German page: Standardmodell, Regeln dieses Raums, a different interpreter (#1582)', async (t) => {
@@ -1006,7 +1005,7 @@ test('the German page: Standardmodell, Regeln dieses Raums, a different interpre
   menuButtonOf(s, 'python').click();
   assert.equal(menuItemsOf(s, 'python')[0].querySelector('.ws-menu__label').textContent, 'Hier einen anderen Interpreter nutzen …');
   menuButtonOf(s, 'agents:workspace-agents').click();
-  assert.equal(menuItemsOf(s, 'agents:workspace-agents')[0].querySelector('.ws-menu__label').textContent, 'Hier aus');
+  assert.equal(menuItemsOf(s, 'agents:workspace-agents')[0].querySelector('.ws-menu__label').textContent, 'Hier ausschalten');
 });
 
 // ── Environment variables (#1560) ─────────────────────────────────────────
@@ -1025,7 +1024,7 @@ function envSources({ own = [], base = [] } = {}) {
 
 const lastEnv = (s, kind = 'setEnv') => s.calls.filter(([name]) => name === kind).at(-1)?.[1];
 
-test('Commands lists the environment variables: this workspace\'s with its menu, those for all workspaces with the way to the settings (#1560)', async (t) => {
+test('Commands lists the environment variables: this workspace\'s with its menu, those for all workspaces with the way to the global list (#1560)', async (t) => {
   const data = envSources({
     own: [{ name: 'CACHE_DIR', value: './cache' }, { name: 'LANG', value: 'de_DE.UTF-8' }],
     base: [{ name: 'LANG', value: 'en_US.UTF-8' }, { name: 'NO_COLOR', value: '1' }],
@@ -1049,7 +1048,7 @@ test('Commands lists the environment variables: this workspace\'s with its menu,
   assert.equal(text(baseLang.querySelector('.ws-state')), 'replaced here');
   assert.equal(Boolean(baseLang.querySelector('.ws-row__menu-btn')), false, 'no edit menu for the base kit');
   baseLang.querySelector('.ws-row__open').click();
-  assert.deepEqual(s.settings.at(-1), { panel: 'sandbox', focus: 'environment' });
+  assert.deepEqual(s.settings.at(-1), { menu: 'kit.global.shell', list: { kind: 'commands', source: 'user', name: '' } });
   assert.equal(text(s.row('env-everywhere:NO_COLOR').querySelector('.ws-state')), 'set');
 
   assert.deepEqual(choicesOf(s, 'env-here:CACHE_DIR'), ['edit', 'remove', 'promote']);
@@ -1058,7 +1057,7 @@ test('Commands lists the environment variables: this workspace\'s with its menu,
   assert.deepEqual(descs, [
     'Change its name or value for this workspace',
     'The value for all workspaces applies here again',
-    'Move it into the base kit, in place of the value every workspace has now.',
+    'Make it global, in place of the value every workspace has now.',
   ]);
   menuItemsOf(s, 'env-here:LANG')[1].click();
   await s.settle();
@@ -1197,43 +1196,6 @@ const addButton = (s, action) => {
 };
 const addItems = (s, action) => [...addButton(s, action).parentElement.querySelectorAll('.ws-menu [role^="menuitem"]')];
 
-test('a tool on only here goes into the base kit: switched on there first, then as everywhere (#1583)', async (t) => {
-  const s = await openScopedPage(t, {
-    extra: {
-      getUIPrefs: () => ({ disabledTools: ['write_file', 'web_search'] }),
-      setUIPrefs: (patch) => ({ ...patch }),
-    },
-  });
-  menuButtonOf(s, 'tools:write').click();
-  const promote = menuItemsOf(s, 'tools:write').at(-1);
-  assert.deepEqual(wordsOf(promote), ['Make available everywhere', 'Switch it on for every workspace.']);
-  promote.click();
-  await s.settle();
-  assert.deepEqual(lastCall(s, 'setUIPrefs'), [{ disabledTools: ['web_search'] }], 'only this tool leaves the off-list');
-  assert.deepEqual(lastCall(s, 'setScope'),
-    [{ root: ROOT, kind: 'tools', names: ['write_file'], scope: 'inherit' }]);
-  assert.equal(s.document.activeElement === menuButtonOf(s, 'tools:write'), true, 'the keyboard stays on the row');
-});
-
-test('an execution tool whose switch is not confirmed stays only here and says so (#1583)', async (t) => {
-  const base = scopedSources();
-  const data = { ...base, config: { ...base.config, tools: base.config.tools.map((tool) => (tool.group === 'exec' ? { ...tool, on: true, reason: null, scope: 'here' } : tool)) } };
-  const s = await setup(t, {
-    data,
-    extra: {
-      getUIPrefs: () => ({ disabledTools: [] }),
-      setUIPrefs: (patch) => ({ ...patch, notConfirmed: ['shellExecutionEnabled'] }),
-    },
-  });
-  await s.openFolder();
-  await s.openPage();
-  await pick(s, 'tool:shell_execute', 'promote');
-  assert.deepEqual(lastCall(s, 'setUIPrefs'), [{ disabledTools: [], shellExecutionEnabled: true }]);
-  assert.equal(s.calls.some(([kind]) => kind === 'setScope'), false, 'only what went into the base kit follows it');
-  assert.equal(text(s.row('tool:shell_execute').querySelector('.ws-row__note')),
-    'Nothing changed for shell_execute: switching it on was not confirmed.');
-});
-
 test('an MCP server on only here is switched on for every workspace with all else as stored (#1583)', async (t) => {
   const base = scopedSources();
   const data = {
@@ -1330,20 +1292,23 @@ test('Web, Images and Commands lead to where their tools are set up; what is off
   for (const kind of ['web', 'image', 'shell']) {
     const button = s.openKind(kind).querySelector('.ws-group__add[data-add="set-up"]');
     assert.equal(text(button), 'Set up…');
-    assert.equal(button.hasAttribute('aria-haspopup'), false, 'it leaves for the settings');
+    assert.equal(button.hasAttribute('aria-haspopup'), false, 'it leaves the page');
     button.click();
     targets[kind] = s.settings.at(-1);
   }
-  assert.equal(new Set(Object.values(targets).map((target) => target.target)).size, 3, 'each to its own place');
-  assert.equal(Object.values(targets).every((target) => target.panel === 'tools'), true);
+  assert.deepEqual(targets, {
+    web: { menu: 'settings.models', panel: 'models', target: 'heading-web-search' },
+    image: { menu: 'settings.models', panel: 'models', target: 'heading-image-generation' },
+    shell: { menu: 'kit.global.shell', list: { kind: 'commands', source: 'user', name: '' } },
+  }, 'the keys in the settings, what every workspace shares in the global list (#1696)');
 
-  await pick(s, 'tool:run_python', 'here');
+  await pick(s, 'tool:shell_execute', 'here');
   assert.deepEqual(s.calls.filter(([kind]) => kind === 'setScope').at(-1)[1],
-    { root: ROOT, kind: 'tools', names: ['run_python'], scope: 'here' });
-  assert.equal(s.document.activeElement === menuButtonOf(s, 'tool:run_python'), true, 'the keyboard stays on the row');
+    { root: ROOT, kind: 'tools', names: ['shell_execute'], scope: 'here' });
+  assert.equal(s.document.activeElement === menuButtonOf(s, 'tool:shell_execute'), true, 'the keyboard stays on the row');
 });
 
-test('Add MCP server… and Add skill… offer what is left out here; a group with nothing to add only leads to the settings (#1583)', async (t) => {
+test('Add MCP server… and Add skill… offer what is left out here; a group with nothing to add only leads to the global list (#1583)', async (t) => {
   const s = await openScopedPage(t);
   addButton(s, 'mcp').click();
   assert.deepEqual(addItems(s, 'mcp').map((item) => item.dataset.choice), ['add:mcp:atlassian', 'settings']);
@@ -1365,7 +1330,7 @@ test('Add MCP server… and Add skill… offer what is left out here; a group wi
   assert.deepEqual(only.map((item) => item.dataset.choice), ['settings']);
   assert.equal(only[0].classList.contains('ws-menu__item--separated'), false);
   only[0].click();
-  assert.deepEqual(s.settings.at(-1), { panel: 'tools', target: 'heading-mcp-servers' });
+  assert.deepEqual(s.settings.at(-1), { menu: 'kit.global.mcp', list: { kind: 'mcp', source: 'user', name: '' } });
 });
 
 test('Add folder… asks main for a folder to read or to write in this workspace (#1583)', async (t) => {

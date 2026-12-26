@@ -203,6 +203,7 @@ async function setup(t, {
   };
   return {
     dom,
+    api,
     document,
     tree,
     dialog,
@@ -254,8 +255,9 @@ function kindOfRow(id) {
   if (/^tool:(web_search|fetch_url)$/.test(id)) return 'web';
   if (/^tool:(generate_image|view_image)$/.test(id)) return 'image';
   if (id === 'read-chats' || id === 'tool:search_chats') return 'chats';
-  if (/^(rules:|rule:(workspace|user):)/.test(id)) return 'rules';
-  if (/^(mcp|skill|memory|agents)/.test(id)) return /^(mcp|skill|memory|agents)/.exec(id)[1];
+  // `AGENTS.md` stands among the rules (#1696).
+  if (/^(agents|rules:|rule:(workspace|user):)/.test(id)) return 'rules';
+  if (/^(mcp|skill|memory)/.test(id)) return /^(mcp|skill|memory)/.exec(id)[1];
   return 'settings';
 }
 

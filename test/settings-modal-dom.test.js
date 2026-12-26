@@ -42,20 +42,14 @@ async function mountSettings({ providers, modalDeps, platformCapabilities = { se
   appStore.lastFocusBeforeModal = null;
 
   const api = {
-    getUIPrefs: async () => ({ baseSystemPrompt: '', appLocale: 'de', disabledTools: [] }),
-    getToolCatalog: async () => ({ tools: [] }),
-    getSkillCatalog: async () => ({ skills: [], activeSkills: [] }),
-    getPythonState: async () => ({ enabled: false }),
-    getShellState: async () => ({ enabled: false }),
-    // The shape main answers with (settings-handlers.js): `hasApiKey`.
-    getWebSearchState: async () => ({ available: true, hasApiKey: false }),
+    getUIPrefs: async () => ({ appLocale: 'de' }),
+    getWebSearchState: async () => ({ available: true, keys: { tavily: false, perplexity: false } }),
+    getImageGenerationState: async () => ({ available: true, hasApiKey: false, model: 'gpt-image-2' }),
     getAppVersion: async () => '1.5.3',
     cancelModelListing: async () => {},
     listModels: async () => ({ models: [] }),
     commitSettings: async () => ({ ok: true }),
-    reloadSkills: async () => ({ skills: [] }),
     setWebSearchApiKey: async () => ({ ok: true }),
-    onSkillsChanged: () => {},
     ...overrides,
   };
 
@@ -1089,9 +1083,9 @@ test('geoeffnet startet der Dialog auf dem Modell-Tab', async (t) => {
   assert.equal(document.getElementById('modal-settings').classList.contains('hidden'), false);
   assert.equal(tabFor('models').getAttribute('aria-selected'), 'true');
   assert.equal(panelFor('models').hidden, false);
-  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Modelle');
+  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Modelle und Schlüssel');
   // Alle uebrigen Panels sind wirklich weg, nicht nur unsichtbar.
-  for (const key of ['security', 'sandbox', 'tools', 'memory', 'general']) {
+  for (const key of ['remote', 'general']) {
     assert.equal(panelFor(key).hidden, true, `Panel ${key} muesste versteckt sein`);
   }
 });
@@ -1101,13 +1095,8 @@ test('ein Klick auf einen Tab schaltet Panel, aria-selected und Ueberschrift um'
   t.after(dom.cleanup);
 
   for (const [key, heading] of [
-    ['workspaces', 'Alle Arbeitsräume › Übersicht'],
-    ['security', 'Alle Arbeitsräume › Autonomie'],
-    ['sandbox', 'Alle Arbeitsräume › Sicherheit'],
-    ['memory', 'Alle Arbeitsräume › Wissen'],
-    ['tools', 'Einrichtung'],
     ['general', 'Allgemein'],
-    ['models', 'Modelle'],
+    ['models', 'Modelle und Schlüssel'],
   ]) {
     tabFor(key).click();
     await flush();
@@ -1140,75 +1129,56 @@ test('a section picked while the dialog is still loading stays picked (#469)', a
   assert.equal(document.getElementById('modal-settings').classList.contains('hidden'), false);
   assert.equal(panelFor('models').hidden, false);
 
-  tabFor('security').click();
-  tabFor('security').focus();
+  tabFor('general').click();
+  tabFor('general').focus();
   release();
   await opening;
   await flush();
 
-  assert.equal(panelFor('security').hidden, false, 'the dialog went back to Models');
-  assert.equal(tabFor('security').getAttribute('aria-selected'), 'true');
-  assert.equal(document.activeElement, tabFor('security'), 'the focus was taken away');
+  assert.equal(panelFor('general').hidden, false, 'the dialog went back to Models');
+  assert.equal(tabFor('general').getAttribute('aria-selected'), 'true');
+  assert.equal(document.activeElement === tabFor('general'), true, 'the focus was taken away');
 });
 
-// #1694: the links to the skills — the pill's popover, a skill in the token
-// breakdown — name the place from the contracts, as every caller does.
-async function openAtSkills(t, skillName) {
-  const { SKILLS_PLACE } = require('../src/shared/contracts/chat-configuration.js');
-  const { dom, modal } = await mountSettings({ getSkillCatalog: async () => ({ skills: TWO_SKILLS, activeSkills: [] }) });
-  t.after(dom.cleanup);
-  modal.closeSettingsModal();
-  await modal.openSettingsModal({ panel: SKILLS_PLACE.panel, target: SKILLS_PLACE.target, skillName });
-  await flush();
-  assert.equal(panelFor('memory').hidden, false, 'the knowledge page is open');
-  assert.equal(panelFor('models').hidden, true, 'and not Models');
-  assert.equal(tabFor('memory').getAttribute('aria-selected'), 'true');
-}
-
-test('a link to the skills opens the knowledge page at them (#1694)', async (t) => {
-  await openAtSkills(t);
-  assert.equal(document.activeElement?.id, 'knowledge-section-skills');
-});
-
-test('a link to one skill puts the focus on its switch (#1694)', async (t) => {
-  await openAtSkills(t, TWO_SKILLS[1].name);
-  assert.equal(document.activeElement?.dataset.skillName, TWO_SKILLS[1].name);
-});
-
-test('a link to a skill that is gone still ends at the skills (#1694)', async (t) => {
-  await openAtSkills(t, 'gone');
-  assert.equal(document.activeElement?.id, 'knowledge-section-skills');
-});
-
-test('every settings place a link can name is in the dialog (#1694)', async (t) => {
-  const { SKILLS_PLACE, TOOL_OFFER_REASONS, TOOL_SETUPS, toolSettingsPlace } = require('../src/shared/contracts');
-  const { dom } = await mountSettings();
+test('every settings place a link can name is in the dialog, and one of them opens there (#1694, #1696)', async (t) => {
+  const { PLACES, TOOL_OFFER_REASONS, TOOL_SETUPS, toolSettingsPlace } = require('../src/shared/contracts');
+  const { dom, modal } = await mountSettings();
   t.after(dom.cleanup);
   const places = [
-    SKILLS_PLACE,
-    toolSettingsPlace({ reason: TOOL_OFFER_REASONS.SWITCHED_OFF }),
-    // No setting brings a shell to a system without one: that has no place.
-    ...Object.values(TOOL_SETUPS).map((setup) => toolSettingsPlace({ reason: TOOL_OFFER_REASONS.NOT_CONFIGURED, setup })).filter(Boolean),
-  ];
+    ...Object.values(PLACES),
+    ...Object.values(TOOL_SETUPS).map((setup) => toolSettingsPlace({ reason: TOOL_OFFER_REASONS.NOT_CONFIGURED, setup })),
+  ].filter((place) => place?.panel);
   for (const place of places) {
     assert.ok(tabFor(place.panel), `no page "${place.panel}"`);
-    if (place.target) {
-      assert.ok(panelFor(place.panel).querySelector(`#${place.target}`), `no "${place.target}" on "${place.panel}"`);
-    }
+    if (place.target) assert.ok(panelFor(place.panel).querySelector(`#${place.target}`), `no "${place.target}" on "${place.panel}"`);
   }
+  modal.closeSettingsModal();
+  await modal.openSettingsModal(PLACES.WEB_SEARCH_KEYS);
+  await flush();
+  assert.equal(document.activeElement?.id, 'heading-web-search');
+});
+
+test('the dialog is about the app itself: models and keys, remote access, general (#1696)', async (t) => {
+  const { dom, modal } = await mountSettings();
+  t.after(dom.cleanup);
+  assert.deepEqual([...document.querySelectorAll('.settings-nav-item[role="tab"]')].map((tab) => tab.dataset.settingsPanel), ['models', 'remote', 'general']);
+  modal.closeSettingsModal();
+  await modal.openSettingsModal({ panel: 'security' });
+  await flush();
+  assert.equal(panelFor('models').hidden, false, 'a page that is gone ends on the first one');
 });
 
 test('nur der aktive Tab liegt in der Tabreihenfolge (Roving Tabindex)', async (t) => {
   const { dom } = await mountSettings();
   t.after(dom.cleanup);
 
-  tabFor('memory').click();
+  tabFor('general').click();
   await flush();
 
   const tabs = [...document.querySelectorAll('.settings-nav-item[role="tab"]')];
   assert.deepEqual(
     tabs.map((tab) => tab.tabIndex),
-    tabs.map((tab) => (tab.dataset.settingsPanel === 'memory' ? 0 : -1))
+    tabs.map((tab) => (tab.dataset.settingsPanel === 'general' ? 0 : -1))
   );
 });
 
@@ -1229,6 +1199,11 @@ test('arrow keys move to the next and previous tab, wrapping around (#378)', asy
   const { dom } = await mountSettings();
   t.after(dom.cleanup);
 
+  // With remote access on show there are three; hidden, it is skipped.
+  pressOnTab('models', 'ArrowDown');
+  await flush();
+  assert.equal(selectedTabKey(), 'general');
+  tabFor('remote').hidden = false;
   const order = [...document.querySelectorAll('.settings-nav-item[role="tab"]')].map((tab) => tab.dataset.settingsPanel);
   const last = order[order.length - 1];
 
@@ -1259,7 +1234,7 @@ test('Home and End jump to the first and last tab (#378)', async (t) => {
 
   const order = [...document.querySelectorAll('.settings-nav-item[role="tab"]')].map((tab) => tab.dataset.settingsPanel);
 
-  pressOnTab('memory', 'End');
+  pressOnTab('models', 'End');
   await flush();
   assert.equal(selectedTabKey(), order[order.length - 1]);
   assert.equal(document.activeElement, tabFor(order[order.length - 1]));
@@ -1330,56 +1305,6 @@ test('nach Schliessen und Wiederoeffnen steht der Dialog wieder auf Modelle', as
   assert.equal(panelFor('general').hidden, true);
 });
 
-// --- Skills ohne Obergrenze (Issue #137) ------------------------------------
-// Frueher hat der Dialog ab dem neunten Haken abgewinkt (MAX_ACTIVE_SKILLS = 8)
-// und einen Hinweis eingeblendet. Der Test haelt fest, dass jetzt beliebig
-// viele Skills gleichzeitig angehen und auch alle gespeichert werden.
-const MANY_SKILLS = Array.from({ length: 12 }, (_, i) => ({
-  name: `skill-${i + 1}`,
-  description: `Skill Nummer ${i + 1}`,
-  source: 'user-agents',
-  status: 'available',
-  path: `/tmp/.agents/skills/skill-${i + 1}`,
-  detail: '',
-  builtin: false,
-}));
-
-test('mehr als acht Skills lassen sich gleichzeitig aktivieren und speichern', async (t) => {
-  let committed = null;
-  const { dom } = await mountSettings({
-    getSkillCatalog: async () => ({ skills: MANY_SKILLS, activeSkills: [] }),
-    commitSettings: async (payload) => {
-      committed = payload;
-      return { ok: true };
-    },
-  });
-  t.after(dom.cleanup);
-
-  tabFor('memory').click();
-  await flush();
-
-  const boxes = [...document.querySelectorAll('#settings-skill-list input[data-skill-name]')];
-  assert.equal(boxes.length, MANY_SKILLS.length, 'alle Skills stehen in der Liste');
-
-  for (const box of boxes) box.click();
-  await flush();
-
-  assert.deepEqual(
-    boxes.filter((box) => !box.checked).map((box) => box.dataset.skillName),
-    [],
-    'kein Haken darf zurueckspringen'
-  );
-
-  document.getElementById('btn-settings-save').click();
-  await flush();
-
-  assert.deepEqual(
-    committed?.uiPrefs?.activeSkills,
-    MANY_SKILLS.map((skill) => skill.name),
-    'alle angehakten Skills landen in den Einstellungen'
-  );
-});
-
 test('die Fokusfalle greift fuer jeden Unterdialog, nicht nur den Modell-Dialog', () => {
   // Absichtlich am Quelltext und nicht am DOM: happy-dom hat kein Layout,
   // `offsetParent` ist dort immer null, und genau danach filtert die
@@ -1410,25 +1335,7 @@ test('die Fussleiste sagt je Bereich, ob Aenderungen sofort wirken', async (t) =
 
   assert.match(hint(), /erst mit Übernehmen/, 'Modelle sammeln bis „Übernehmen“');
 
-  // Security (#448, #449) writes on the click — a hint at "Apply" would
-  // simply be wrong there.
-  tabFor('security').click();
-  await flush();
-  assert.match(hint(), /wirken sofort/);
-  // MCP is no section of its own any more; its servers sit on Tool setup (#767).
-  assert.equal(tabFor('mcp'), null, 'the MCP tab is gone (#767)');
-  assert.equal(panelFor('mcp'), null, 'the MCP panel is gone (#767)');
-
-  // Memory is immediate throughout since #297; tools and general are split.
-  assert.equal(document.getElementById('tab-settings-permissions'), null, 'the Permissions tab is gone (#449)');
-  tabFor('memory').click();
-  await flush();
-  assert.match(hint(), /wirken sofort/);
-
-  tabFor('tools').click();
-  await flush();
-  assert.match(hint(), /Schlüssel wird mit seinem Knopf gespeichert, MCP-Server sofort; Interpreter und Bildmodell mit Übernehmen/);
-
+  assert.match(hint(), /Suchschlüssel werden mit ihrem Knopf gespeichert/);
   tabFor('general').click();
   await flush();
   assert.match(hint(), /Schalter, Erscheinungsbild und Sprache wirken sofort/);
@@ -1558,7 +1465,7 @@ test('die Sprache wird sofort gespeichert und umgeschaltet (#297)', async (t) =>
   await flush();
 
   assert.deepEqual(patches, [{ appLocale: 'en' }]);
-  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Models');
+  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Models and keys');
   // The confirmation speaks the language that was just chosen.
   assert.equal(document.getElementById('status-app-locale').textContent, 'Saved');
 });
@@ -1573,7 +1480,7 @@ test('scheitert das Speichern der Sprache, springt die Auswahl zurueck (#297)', 
   await flush();
 
   assert.equal(checkedValue('app-locale'), 'de');
-  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Modelle');
+  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Modelle und Schlüssel');
   const status = document.getElementById('status-app-locale');
   assert.equal(status.textContent, 'Nicht gespeichert');
   assert.ok(status.classList.contains('is-error'));
@@ -1582,9 +1489,8 @@ test('scheitert das Speichern der Sprache, springt die Auswahl zurueck (#297)', 
 for (const [id, key] of [
   ['input-environment-info', 'environmentInfoEnabled'],
   ['input-chat-recap', 'chatRecapEnabled'],
-  ['input-project-instructions', 'projectInstructionsEnabled'],
-  ['input-python-enabled', 'pythonExecutionEnabled'],
-  ['input-shell-enabled', 'shellExecutionEnabled'],
+  ['input-approval-notifications', 'approvalNotificationsEnabled'],
+  ['input-auto-update-check', 'autoUpdateCheckEnabled'],
 ]) {
   test(`der Schalter ${id} speichert sofort (#297)`, async (t) => {
     const patches = [];
@@ -1622,24 +1528,24 @@ test('ein Schalter, den der Speicher nicht annimmt, springt zurueck (#297)', asy
 });
 
 test('nach einem Fehlschlag steht der Schalter auf dem geladenen Wert (#297)', async (t) => {
-  // Not on the one the markup happened to carry: the dialog loaded "on", so
+  // Not on the one the markup happened to carry: the dialog loaded "off", so
   // that is where a rejected flip has to land.
   const { dom } = await mountSettings({
-    getUIPrefs: async () => ({ baseSystemPrompt: '', appLocale: 'de', disabledTools: [], pythonExecutionEnabled: true }),
+    getUIPrefs: async () => ({ appLocale: 'de', chatRecapEnabled: false }),
     setUIPrefs: async () => { throw new Error('disk full'); },
   });
   t.after(dom.cleanup);
-  const input = document.getElementById('input-python-enabled');
-  assert.equal(input.checked, true, 'geladen: an');
+  const input = document.getElementById('input-chat-recap');
+  assert.equal(input.checked, false, 'geladen: aus');
 
   input.click();
   await flush();
 
-  assert.equal(input.checked, true);
-  assert.equal(document.getElementById('status-python-enabled').textContent, 'Nicht gespeichert');
+  assert.equal(input.checked, false);
+  assert.equal(document.getElementById('status-chat-recap').textContent, 'Nicht gespeichert');
 });
 
-test('„Uebernehmen" schickt die Sofort-Einstellungen nicht noch einmal mit (#297)', async (t) => {
+test('Apply sends what waits for it on its pages, and nothing else (#297, #1696)', async (t) => {
   let gesendet = null;
   const { dom } = await mountSettings({
     commitSettings: async (payload) => { gesendet = payload; return { ok: true }; },
@@ -1649,18 +1555,10 @@ test('„Uebernehmen" schickt die Sofort-Einstellungen nicht noch einmal mit (#2
   document.getElementById('btn-settings-save').click();
   await flush();
 
-  for (const key of [
-    'appLocale',
-    'environmentInfoEnabled',
-    'projectInstructionsEnabled',
-    'pythonExecutionEnabled',
-    'shellExecutionEnabled',
-    'memorySelfEnabled',
-    'memoryWorkspaceEnabled',
-    'memoryUserEnabled',
-  ]) {
-    assert.equal(key in gesendet.uiPrefs, false, `${key} must not travel with Apply`);
-  }
+  // Nor what is in the kit since #1696: the system prompt, the skills, the interpreter.
+  assert.deepEqual(Object.keys(gesendet.uiPrefs).sort(), [
+    'commentAuthor', 'delegateModelChoice', 'delegatePresetId', 'imageModel', 'maxToolRounds', 'skillSuggestionMode',
+  ]);
 });
 
 // --- Apply and the open sequence (CR-B14-06) ---------------------------------
@@ -1681,11 +1579,6 @@ function watchUnhandledRejections(t) {
   return seen;
 }
 
-const SYSTEM_SKILLS = [
-  { name: 'pdf', description: 'PDF', source: 'system', status: 'active', path: '/sys/pdf', detail: '', builtin: true },
-  { name: 'xlsx', description: 'Excel', source: 'system', status: 'active', path: '/sys/xlsx', detail: '', builtin: true },
-];
-
 const applyButton = () => document.getElementById('btn-settings-save');
 const footerError = () => document.getElementById('modal-save-error');
 
@@ -1693,34 +1586,34 @@ test('Apply stays disabled until the whole open sequence has finished (CR-B14-06
   let pending = null;
   const commits = [];
   const { dom, modal } = await mountSettings({
-    getSkillCatalog: () => (pending ? pending.promise : Promise.resolve({ skills: SYSTEM_SKILLS })),
+    getImageGenerationState: () => (pending ? pending.promise : Promise.resolve({ available: true, hasApiKey: true, model: 'gpt-image-2' })),
     commitSettings: async (payload) => { commits.push(payload); return { ok: true }; },
   });
   t.after(dom.cleanup);
   modal.closeSettingsModal();
 
-  // The skill catalogue comes last; until then the dialog is only half there.
+  // The image model comes last; until then the dialog is only half there.
   pending = gate();
   const opening = modal.openSettingsModal();
   await flush();
-  assert.equal(applyButton().disabled, true, 'enabled before the catalogue arrived');
+  assert.equal(applyButton().disabled, true, 'enabled before the image model arrived');
   applyButton().click();
   await flush();
   assert.equal(commits.length, 0, 'Apply during loading sent something');
 
-  pending.release({ skills: SYSTEM_SKILLS });
+  pending.release({ available: true, hasApiKey: true, model: 'gpt-image-2' });
   await opening;
   await flush();
   assert.equal(applyButton().disabled, false);
   applyButton().click();
   await flush();
-  assert.deepEqual(commits.map((c) => c.uiPrefs.activeSkills), [['pdf', 'xlsx']]);
+  assert.equal(commits.length, 1);
 });
 
-test('without a skill catalogue Apply leaves the selection alone instead of sending none (CR-B14-06)', async (t) => {
+test('without the state of the image model Apply leaves the stored one alone (CR-B14-06)', async (t) => {
   let sent = null;
   const { dom } = await mountSettings({
-    getSkillCatalog: async () => { throw new Error('scan failed'); },
+    getImageGenerationState: async () => { throw new Error('no answer'); },
     commitSettings: async (payload) => { sent = payload; return { ok: true }; },
   });
   t.after(dom.cleanup);
@@ -1729,7 +1622,7 @@ test('without a skill catalogue Apply leaves the selection alone instead of send
   await flush();
 
   assert.ok(sent, 'the rest is still saved');
-  assert.equal('activeSkills' in sent.uiPrefs, false, 'an empty list would switch every skill off');
+  assert.equal('imageModel' in sent.uiPrefs, false, 'an empty one would forget the choice');
 });
 
 test('after a failed load Apply stays disabled and sends nothing (CR-B14-06)', async (t) => {
@@ -1759,7 +1652,7 @@ test('unreadable preferences keep Apply off instead of writing defaults over the
   const { dom } = await mountSettings({
     getUIPrefs: async () => {
       if (fail) throw new Error('disk error');
-      return { baseSystemPrompt: 'Be brief.', appLocale: 'de', disabledTools: [], maxToolRounds: 30 };
+      return { commentAuthor: 'Mia', appLocale: 'de', maxToolRounds: 30 };
     },
     commitSettings: async (payload) => { commits.push(payload); return { ok: true }; },
   });
@@ -1772,7 +1665,7 @@ test('unreadable preferences keep Apply off instead of writing defaults over the
   assert.equal(applyButton().disabled, true);
   applyButton().click();
   await flush();
-  assert.equal(commits.length, 0, 'the stored system prompt and round limit would be gone');
+  assert.equal(commits.length, 0, 'the stored name and round limit would be gone');
 });
 
 test('each opening starts from fresh drafts (CR-B14-06)', async (t) => {
@@ -1802,39 +1695,30 @@ test('each opening starts from fresh drafts (CR-B14-06)', async (t) => {
 
 for (const [where, gatedKey] of [
   ['while the model state loads', 'refreshLLMState'],
-  ['in the middle of the sequence', 'getPythonState'],
+  ['in the middle of the sequence', 'getWebSearchState'],
 ]) {
-  test(`a close ${where} opens no sub-panel on the hidden dialog (CR-B14-06)`, async (t) => {
+  test(`a close ${where} ends it: nothing more is read or shown (CR-B14-06)`, async (t) => {
     let pending = null;
-    const opened = [];
-    const spyPanel = (name) => ({
-      open: async () => { opened.push(name); },
-      refresh: async () => { opened.push(name); },
-      close() {},
-    });
+    const reads = [];
     const waitIfGated = (key, value) => () => (pending && gatedKey === key ? pending.promise : Promise.resolve(value));
     const { dom, modal } = await mountSettings({
-      getPythonState: waitIfGated('getPythonState', { enabled: false }),
-      modalDeps: {
-        refreshLLMState: waitIfGated('refreshLLMState', undefined),
-        toolPermissionsPanel: spyPanel('permissions'),
-        mcpPanel: spyPanel('mcp'),
-        memoryPanel: spyPanel('memory'),
-      },
+      getWebSearchState: waitIfGated('getWebSearchState', { available: true, keys: {} }),
+      getImageGenerationState: async () => { reads.push('image model'); return { available: true }; },
+      modalDeps: { refreshLLMState: waitIfGated('refreshLLMState', undefined) },
     });
     t.after(dom.cleanup);
     modal.closeSettingsModal();
-    opened.length = 0;
+    reads.length = 0;
 
     pending = gate();
     const opening = modal.openSettingsModal();
     await flush();
     modal.closeSettingsModal();
-    pending.release({ enabled: false });
+    pending.release({ available: true, keys: {} });
     await opening;
     await flush();
 
-    assert.deepEqual(opened, []);
+    assert.deepEqual(reads, []);
     assert.ok(document.getElementById('modal-settings').classList.contains('hidden'));
     assert.equal(applyButton().disabled, true);
   });
@@ -1977,170 +1861,6 @@ test('"Add model" still opens on the provider choice and returns to its button (
   assert.ok(document.activeElement === add);
 });
 
-const TWO_SKILLS = [
-  { name: 'pdf', description: 'PDF', source: 'user-agents', status: 'active', path: '/s/pdf', detail: '', builtin: false },
-  { name: 'xlsx', description: 'Excel', source: 'user-agents', status: 'active', path: '/s/xlsx', detail: '', builtin: false },
-];
-const skillBox = (name) => document.querySelector(`#settings-skill-list input[data-skill-name="${name}"]`);
-
-test('a skill list redraw by the file watcher keeps the focus on the same skill (CR-B14-07)', async (t) => {
-  let onChanged = null;
-  const { dom } = await mountSettings({
-    getSkillCatalog: async () => ({ skills: TWO_SKILLS }),
-    onSkillsChanged: (callback) => { onChanged = callback; },
-  });
-  t.after(dom.cleanup);
-  tabFor('memory').click();
-
-  const before = skillBox('xlsx');
-  before.focus();
-  // Its description is open, too.
-  before.closest('li').querySelector('.settings-skill-item__summary').click();
-  onChanged();
-  await flush();
-  replayFrame();
-
-  assert.ok(skillBox('xlsx') !== before, 'the list was redrawn');
-  assert.ok(document.activeElement === skillBox('xlsx'));
-  const summary = skillBox('xlsx').closest('li').querySelector('.settings-skill-item__summary');
-  assert.equal(summary.getAttribute('aria-expanded'), 'true', 'the open description stays open');
-});
-
-test('"Reload skills" gives the focus back to its button after the busy state (CR-B14-07)', async (t) => {
-  const { dom } = await mountSettings({
-    getSkillCatalog: async () => ({ skills: TWO_SKILLS }),
-    reloadSkills: async () => ({ skills: TWO_SKILLS }),
-  });
-  t.after(dom.cleanup);
-  tabFor('memory').click();
-  const reload = document.getElementById('btn-reload-skills');
-
-  reload.focus();
-  reload.click();
-  // Disabled while it runs: Chromium drops the focus here.
-  replayFrame();
-  assert.ok(document.activeElement === document.body);
-  await flush();
-  replayFrame();
-
-  assert.equal(reload.disabled, false);
-  assert.ok(document.activeElement === reload);
-});
-
-// --- "Make global" (#764) ---------------------------------------------------
-
-const FOLDER_SKILL = { name: 'notes', description: 'Notes', source: 'workspace-agents', status: 'available', path: '/w/.agents/skills/notes', detail: '' };
-const makeGlobalButton = () => document.querySelector('#settings-skill-list button[data-skill-make-global]');
-
-test('"Make global" sits only under a usable skill of the open folder, named for screen readers', async (t) => {
-  const { dom } = await mountSettings({
-    getSkillCatalog: async () => ({ skills: [
-      FOLDER_SKILL,
-      { ...FOLDER_SKILL, name: 'broken', status: 'invalid', detail: 'Kaputt' },
-      ...TWO_SKILLS,
-    ] }),
-    makeSkillGlobal: async () => ({ cancelled: true }),
-  });
-  t.after(dom.cleanup);
-  tabFor('memory').click();
-
-  const buttons = [...document.querySelectorAll('#settings-skill-list button[data-skill-make-global]')];
-  assert.deepEqual(buttons.map((button) => button.dataset.skillMakeGlobal), ['notes']);
-  assert.equal(buttons[0].textContent, 'Global machen…');
-  assert.equal(buttons[0].getAttribute('aria-label'), '„notes“ global machen…');
-  assert.equal(buttons[0].type, 'button');
-});
-
-test('"Make global" moves the skill to its new group and puts the focus on its row', async (t) => {
-  let moved = false;
-  const asked = [];
-  const catalog = () => ({ skills: [moved ? { ...FOLDER_SKILL, source: 'user-snotra', path: '/h/.snotra/skills/notes' } : FOLDER_SKILL] });
-  const { dom } = await mountSettings({
-    getSkillCatalog: async () => catalog(),
-    reloadSkills: async () => catalog(),
-    makeSkillGlobal: async (name) => { asked.push(name); moved = true; return { ok: true }; },
-  });
-  t.after(dom.cleanup);
-  tabFor('memory').click();
-  document.querySelector('#settings-skill-list .settings-skill-item__summary').click();
-
-  makeGlobalButton().click();
-  await flush();
-  replayFrame();
-
-  assert.deepEqual(asked, ['notes']);
-  assert.equal(makeGlobalButton(), null, 'a global skill has no button');
-  const heading = document.querySelector('#settings-skill-list .settings-skill-group');
-  assert.match(heading.textContent, /\.snotra\/skills/);
-  const summary = document.querySelector('#settings-skill-list li[data-skill-item="notes"] .settings-skill-item__summary');
-  assert.ok(document.activeElement === summary, 'the focus is on the moved skill');
-  assert.equal(summary.getAttribute('aria-expanded'), 'true', 'it stays open');
-});
-
-test('a skill list redraw keeps the focus on "Make global" (#764)', async (t) => {
-  let onChanged = null;
-  const { dom } = await mountSettings({
-    getSkillCatalog: async () => ({ skills: [FOLDER_SKILL] }),
-    onSkillsChanged: (callback) => { onChanged = callback; },
-    makeSkillGlobal: async () => ({ cancelled: true }),
-  });
-  t.after(dom.cleanup);
-  tabFor('memory').click();
-  document.querySelector('#settings-skill-list .settings-skill-item__summary').click();
-
-  const before = makeGlobalButton();
-  before.focus();
-  onChanged();
-  await flush();
-  replayFrame();
-
-  assert.ok(makeGlobalButton() !== before, 'the list was redrawn');
-  assert.ok(document.activeElement === makeGlobalButton());
-});
-
-test('a redraw while the move is asked about keeps "Make global" off (#764)', async (t) => {
-  let onChanged = null;
-  let answer = null;
-  const { dom } = await mountSettings({
-    getSkillCatalog: async () => ({ skills: [FOLDER_SKILL] }),
-    onSkillsChanged: (callback) => { onChanged = callback; },
-    makeSkillGlobal: () => new Promise((resolve) => { answer = resolve; }),
-  });
-  t.after(dom.cleanup);
-  tabFor('memory').click();
-  document.querySelector('#settings-skill-list .settings-skill-item__summary').click();
-
-  makeGlobalButton().click();
-  onChanged();
-  await flush();
-  assert.equal(makeGlobalButton().disabled, true, 'a fresh button does not ask a second time');
-  answer({ cancelled: true });
-  await flush();
-});
-
-test('a cancelled "Make global" leaves the list alone and the focus on the button', async (t) => {
-  let reloads = 0;
-  const { dom } = await mountSettings({
-    getSkillCatalog: async () => ({ skills: [FOLDER_SKILL] }),
-    reloadSkills: async () => { reloads += 1; return { skills: [FOLDER_SKILL] }; },
-    makeSkillGlobal: async () => ({ cancelled: true }),
-  });
-  t.after(dom.cleanup);
-  tabFor('memory').click();
-  document.querySelector('#settings-skill-list .settings-skill-item__summary').click();
-
-  const button = makeGlobalButton();
-  button.focus();
-  button.click();
-  await flush();
-  replayFrame();
-
-  assert.equal(reloads, 0);
-  assert.ok(makeGlobalButton() === button);
-  assert.equal(button.disabled, false);
-  assert.ok(document.activeElement === button);
-});
-
 // --- WCAG details of the model list (CR-B14-08) -----------------------------
 
 test('a model row title carries no lang, it holds translated and user-given names (CR-B14-08)', async (t) => {
@@ -2163,105 +1883,6 @@ test('the duplicate message lands in the announced status region (CR-B14-08)', a
 });
 
 // --- Smaller findings of block B14 (CR-B14-09) ------------------------------
-
-test('"Reload skills" keeps an unsaved untick; a new skill takes its saved state (CR-B14-09, 6)', async (t) => {
-  const docx = { name: 'docx', description: 'Word', source: 'user-agents', status: 'active', path: '/s/docx', detail: '', builtin: false };
-  let sent = null;
-  const { dom } = await mountSettings({
-    getSkillCatalog: async () => ({ skills: TWO_SKILLS }),
-    reloadSkills: async () => ({ skills: [...TWO_SKILLS, docx] }),
-    commitSettings: async (payload) => { sent = payload; return { ok: true }; },
-  });
-  t.after(dom.cleanup);
-  tabFor('memory').click();
-
-  skillBox('xlsx').click();
-  assert.equal(skillBox('xlsx').checked, false);
-  document.getElementById('btn-reload-skills').click();
-  await flush();
-
-  assert.equal(skillBox('xlsx').checked, false, 'the untick was undone');
-  assert.equal(skillBox('pdf').checked, true);
-  assert.equal(skillBox('docx').checked, true, 'a new skill shows what is saved for it');
-  applyButton().click();
-  await flush();
-  assert.deepEqual(sent.uiPrefs.activeSkills, ['pdf', 'docx']);
-});
-
-test('two tool switches in quick succession both land (CR-B14-09, 7)', async (t) => {
-  // A store that answers a moment later, like IPC does. `inFlight` and `writes`
-  // are what the test waits for: the state itself, not a stretch of time.
-  const store = { baseSystemPrompt: '', appLocale: 'de', disabledTools: ['run_python', 'shell_execute'] };
-  let inFlight = 0;
-  let writes = 0;
-  const later = async (value) => {
-    inFlight += 1;
-    await new Promise((resolve) => { setTimeout(resolve, 5); });
-    inFlight -= 1;
-    return structuredClone(value);
-  };
-  const { dom } = await mountSettings({
-    getUIPrefs: () => later(store),
-    setUIPrefs: async (patch) => {
-      await later(null);
-      Object.assign(store, patch);
-      writes += 1;
-      return structuredClone(store);
-    },
-    // The switches find their tool in the catalogue, by what it runs (#1008).
-    getToolCatalog: async () => ({
-      tools: [
-        { name: 'run_python', shortDescription: '', riskClass: 'execute', execution: 'python' },
-        { name: 'shell_execute', shortDescription: '', riskClass: 'execute', execution: 'shell' },
-      ],
-    }),
-  });
-  t.after(dom.cleanup);
-
-  // Switching execution on also clears the tool's old tick-off (#449): two
-  // read-modify-writes of the same list, overlapping.
-  document.getElementById('input-python-enabled').click();
-  document.getElementById('input-shell-enabled').click();
-  await until(() => writes >= 2 && inFlight === 0, 'both switches written');
-
-  assert.deepEqual(store.disabledTools, [], 'one switch undid the other');
-});
-
-test('a language change keeps a typed web search key that is not saved yet (CR-B14-09, 8)', async (t) => {
-  const { dom } = await mountSettings({
-    setUIPrefs: async (patch) => ({ appLocale: 'de', ...patch }),
-  });
-  t.after(dom.cleanup);
-  const key = document.getElementById('input-web-search-key');
-
-  key.value = 'tvly-typed';
-  key.dispatchEvent(new Event('input', { bubbles: true }));
-  pick('app-locale', 'en');
-  await flush();
-
-  assert.equal(key.value, 'tvly-typed');
-  assert.equal(document.getElementById('settings-web-search-status').textContent,
-    'No Tavily key stored — web_search is not offered to the model.');
-});
-
-test('an unreadable web search state says so instead of "no key" (CR-B14-09, 8)', async (t) => {
-  const { dom } = await mountSettings({
-    getWebSearchState: async () => { throw new Error('IPC closed'); },
-    setUIPrefs: async (patch) => ({ appLocale: 'de', ...patch }),
-  });
-  t.after(dom.cleanup);
-  const status = document.getElementById('settings-web-search-status');
-
-  assert.equal(status.textContent,
-    'Der Stand der Websuche ließ sich nicht lesen — ob ein Schlüssel hinterlegt ist, ist unbekannt.');
-  assert.ok(status.classList.contains('error'));
-  assert.equal(document.getElementById('btn-web-search-clear').disabled, false, 'a stored key can still be removed');
-
-  // And it stays said in the new language.
-  pick('app-locale', 'en');
-  await flush();
-  assert.equal(status.textContent, 'The web search state could not be read — whether a key is stored is unknown.');
-});
 
 test('a double click on a trash icon deletes one row, not two (CR-B14-09, 9)', async (t) => {
   await mountWithRows(t, [storedRow('a', 'A', 'm1'), storedRow('b', 'B', 'm2'), storedRow('c', 'C', 'm3')]);
@@ -2307,37 +1928,12 @@ test('the version label speaks the catalogue and survives a language change (CR-
   assert.equal(label.textContent, 'Version 1.13.2', 'the markup key took the known version away');
 });
 
-test('a language change does not fetch a tool catalogue nothing redraws (CR-B14-09, 12)', async (t) => {
-  let fetched = 0;
-  const { dom, modal } = await mountSettings({
-    getToolCatalog: async () => { fetched += 1; return { tools: [] }; },
-    setUIPrefs: async (patch) => ({ appLocale: 'de', ...patch }),
-  });
+test('the dialog says whether it is open: a place of the kit closes it first (#1696)', async (t) => {
+  const { dom, modal } = await mountSettings();
   t.after(dom.cleanup);
-  const before = fetched;
-
-  pick('app-locale', 'en');
-  await flush();
-
-  assert.equal(fetched, before);
-  // The program dialog is shared with the workspace page since #1583.
-  assert.deepEqual(Object.keys(modal).sort(), ['closeSettingsModal', 'openSettingsModal', 'programAllowanceDialog'],
-    'nothing unused is handed out');
-});
-
-test('a failed Python or shell check says so instead of "not in this installation" (#1002)', async (t) => {
-  const { dom } = await mountSettings({
-    getPythonState: async () => { throw new Error('detect broke'); },
-    getShellState: async () => { throw new Error('detect broke'); },
-  });
-  t.after(dom.cleanup);
-  const python = dom.document.getElementById('settings-python-status');
-  const shell = dom.document.getElementById('settings-shell-status');
-  await until(() => python.textContent && shell.textContent, 'both status lines');
-  assert.match(python.textContent, /konnte nicht nach Python suchen/);
-  assert.match(shell.textContent, /konnte nicht nach einer Shell suchen/);
-  assert.ok(python.classList.contains('error'));
-  assert.ok(shell.classList.contains('error'));
+  assert.equal(modal.isOpen(), true);
+  modal.closeSettingsModal();
+  assert.equal(modal.isOpen(), false);
 });
 
 // Both notices read encrypted storage from the platform register (#1156) —
@@ -2354,11 +1950,10 @@ test('without encrypted storage the model and web search notices show (#1156)', 
   assert.equal(warning.classList.contains('hidden'), false);
   assert.equal(warning.textContent,
     'Verschlüsselter Speicher ist auf diesem System nicht verfügbar. Ein Key kann nicht sicher gespeichert werden.');
-  await until(() => dom.document.getElementById('settings-web-search-status').textContent !== '', 'web search status');
-  const status = dom.document.getElementById('settings-web-search-status');
+  const status = dom.document.getElementById('web-search-status-tavily');
   assert.equal(status.textContent,
     'Verschlüsselter Speicher ist auf diesem System nicht verfügbar — ein Schlüssel kann nicht sicher abgelegt werden.');
-  assert.equal(dom.document.getElementById('btn-web-search-save').disabled, true);
+  assert.equal(dom.document.querySelector('[data-action="save:tavily"]').disabled, true);
 });
 
 test('with encrypted storage neither notice shows (#1156)', async (t) => {
@@ -2366,68 +1961,14 @@ test('with encrypted storage neither notice shows (#1156)', async (t) => {
   t.after(() => dom.cleanup());
   assert.equal(dom.document.getElementById('modal-encryption-warning').classList.contains('hidden'), true);
   await flush();
-  assert.doesNotMatch(dom.document.getElementById('settings-web-search-status').textContent, /Verschlüsselter Speicher/);
-  assert.equal(dom.document.getElementById('btn-web-search-save').disabled, false);
-});
-
-test('the web search card shows the chosen provider, its key state and the other provider\'s key (#1470)', async (t) => {
-  const calls = [];
-  const { dom } = await mountSettings({
-    getWebSearchState: async () => ({ available: true, hasApiKey: false, provider: 'perplexity', keys: { tavily: true, perplexity: false } }),
-    setWebSearchProvider: async (provider) => {
-      calls.push(['provider', provider]);
-      return { ok: true, provider, keys: { tavily: true, perplexity: false } };
-    },
-    setWebSearchApiKey: async (key, provider) => {
-      calls.push(['key', key, provider]);
-      return { ok: true, hasApiKey: true, provider, keys: { tavily: true, perplexity: true } };
-    },
-  });
-  t.after(dom.cleanup);
-  const status = document.getElementById('settings-web-search-status');
-  await until(() => status.textContent.includes('Perplexity'), 'perplexity status');
-
-  assert.equal(checkedValue('web-search-provider'), 'perplexity');
-  assert.equal(document.getElementById('label-web-search-key').textContent, 'Perplexity-API-Schlüssel');
-  assert.equal(document.getElementById('input-web-search-key').placeholder, 'pplx-…');
-  assert.match(status.textContent, /Kein Perplexity-Schlüssel hinterlegt/);
-  assert.match(status.textContent, /Ein Tavily-Schlüssel ist hinterlegt/);
-
-  // A key goes to the chosen provider.
-  const key = document.getElementById('input-web-search-key');
-  key.value = 'pplx-new';
-  document.getElementById('btn-web-search-save').click();
-  await until(() => calls.some((call) => call[0] === 'key'), 'key saved');
-  assert.deepEqual(calls.at(-1), ['key', 'pplx-new', 'perplexity']);
-  await until(() => /Ein Perplexity-Schlüssel ist hinterlegt/.test(status.textContent), 'present');
-
-  // Switching back asks main, then shows Tavily's stored key.
-  pick('web-search-provider', 'tavily');
-  await until(() => calls.some((call) => call[0] === 'provider'), 'provider switched');
-  assert.deepEqual(calls.at(-1), ['provider', 'tavily']);
-  await until(() => /web_search fragt Tavily/.test(status.textContent), 'tavily present');
-  assert.equal(document.getElementById('input-web-search-key').placeholder, '••••••••  (gespeichert)');
-});
-
-test('a provider switch that fails keeps the previous provider and says so (#1470)', async (t) => {
-  const { dom } = await mountSettings({
-    getWebSearchState: async () => ({ available: true, hasApiKey: true, provider: 'tavily', keys: { tavily: true, perplexity: false } }),
-    setWebSearchProvider: async () => ({ ok: false }),
-  });
-  t.after(dom.cleanup);
-  const status = document.getElementById('settings-web-search-status');
-  await until(() => /Tavily/.test(status.textContent), 'tavily status');
-
-  pick('web-search-provider', 'perplexity');
-  await until(() => status.classList.contains('error'), 'error shown');
-  assert.equal(status.textContent, 'Der Suchdienst ließ sich nicht umstellen.');
-  assert.equal(checkedValue('web-search-provider'), 'tavily');
+  assert.doesNotMatch(dom.document.getElementById('web-search-status-tavily').textContent, /Verschlüsselter Speicher/);
+  assert.equal(dom.document.querySelector('[data-action="save:tavily"]').disabled, false);
 });
 
 test('the model for delegated tasks offers the entries switched on and is saved with Apply (#1477)', async (t) => {
   let sent = null;
   const { dom, appStore } = await mountSettings({
-    getUIPrefs: async () => ({ baseSystemPrompt: '', appLocale: 'de', disabledTools: [], delegatePresetId: 'mini', delegateModelChoice: false }),
+    getUIPrefs: async () => ({ appLocale: 'de', delegatePresetId: 'mini', delegateModelChoice: false }),
     commitSettings: async (payload) => { sent = payload; return { ok: true }; },
   });
   t.after(dom.cleanup);
@@ -2469,58 +2010,4 @@ test('the model for delegated tasks offers the entries switched on and is saved 
   await flush();
   assert.equal(sent.uiPrefs.delegatePresetId, 'big');
   assert.equal(sent.uiPrefs.delegateModelChoice, true);
-});
-
-test('a skill the open Arbeitsraum leaves out or adds says so under its tick (#1581)', async (t) => {
-  const skills = [
-    { name: 'meeting-protocol', description: 'Protokolle', source: 'user-snotra', status: 'active', path: '/u/.snotra/skills/meeting-protocol', detail: '', builtin: false },
-    { name: 'mr-review', description: 'Reviews', source: 'user-snotra', status: 'available', path: '/u/.snotra/skills/mr-review', detail: '', builtin: false },
-    { name: 'frontend', description: 'Ordner-Skill', source: 'workspace-agents', status: 'active', path: '/w/.agents/skills/frontend', detail: '', builtin: false },
-  ];
-  const { dom, appStore } = await mountSettings({
-    getSkillCatalog: async () => ({ skills }),
-    getChatConfiguration: async () => ({
-      workspaceOpen: true,
-      tools: [],
-      mcpServers: [],
-      skills: [
-        { name: 'meeting-protocol', source: 'user-snotra', state: 'off', scope: 'offHere' },
-        { name: 'mr-review', source: 'user-snotra', state: 'on', scope: 'here' },
-        { name: 'frontend', source: 'workspace-agents', state: 'on', scope: 'here' },
-      ],
-    }),
-  });
-  t.after(dom.cleanup);
-  appStore.rootPath = '/Users/u/kundenportal';
-  t.after(() => { appStore.rootPath = null; });
-  await dom.reopenSettings();
-  tabFor('memory').click();
-  await flush();
-  const hintOf = (name) => document.querySelector(`#settings-skill-list li[data-skill-item="${name}"] .settings-scope-hint`);
-  assert.equal(hintOf('meeting-protocol')?.textContent, 'Hier aus in kundenportal');
-  assert.equal(hintOf('mr-review')?.textContent, 'Nur hier in kundenportal');
-  assert.equal(hintOf('frontend'), null, 'a folder skill belongs to its folder anyway');
-  const box = (name) => document.querySelector(`#settings-skill-list input[data-skill-name="${name}"]`);
-  assert.equal(box('meeting-protocol').checked, true, 'the tick stays the base kit');
-  assert.equal(box('mr-review').checked, false);
-});
-
-test('Settings › Setup says when the open Arbeitsraum runs Python with an interpreter of its own (#1582)', async (t) => {
-  const { dom, appStore } = await mountSettings({
-    getPythonState: async () => ({
-      available: true, found: true, enabled: true, source: 'workspace',
-      command: '/Users/u/kundenportal/.venv/bin/python', version: 'Python 3.12.4', pathSource: 'system',
-    }),
-  });
-  t.after(dom.cleanup);
-  appStore.rootPath = '/Users/u/kundenportal';
-  t.after(() => { appStore.rootPath = null; });
-  await dom.reopenSettings();
-  const python = dom.document.getElementById('settings-python-status');
-  await until(() => python.textContent, 'the status line');
-  assert.match(python.textContent, /^Eigener Interpreter dieses Arbeitsraums: \/Users\/u\/kundenportal\/\.venv\/bin\/python/);
-  const field = dom.document.getElementById('input-python-interpreter');
-  const hint = dom.document.getElementById(field.getAttribute('aria-describedby'));
-  assert.equal(hint?.textContent, 'kundenportal nutzt einen eigenen Interpreter: /Users/u/kundenportal/.venv/bin/python');
-  assert.match(hint.title, /egal was in diesem Feld steht/);
 });

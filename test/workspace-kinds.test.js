@@ -14,11 +14,11 @@ const { FURNISHING_KINDS, WORKSPACE_KINDS, furnishingKindOfTool, isNamedTool, wo
 
 test('every furnishing kind belongs to exactly one kind, in the order of the graphic', () => {
   assert.deepEqual(WORKSPACE_KINDS.map((kind) => kind.id),
-    ['memory', 'rules', 'skill', 'agents', 'files', 'shell', 'web', 'mcp', 'image', 'chats', 'settings']);
+    ['memory', 'rules', 'skill', 'files', 'shell', 'web', 'mcp', 'image', 'chats', 'settings']);
   const symbols = WORKSPACE_KINDS.flatMap((kind) => kind.symbols);
   assert.deepEqual([...symbols].sort(), [...Object.values(FURNISHING_KINDS)].sort());
   assert.equal(new Set(symbols).size, symbols.length);
-  for (const [symbol, kind] of [['program', 'shell'], ['host', 'shell'], ['env', 'shell'], ['folder', 'files'], ['phone', 'settings']]) {
+  for (const [symbol, kind] of [['agents', 'rules'], ['program', 'shell'], ['host', 'shell'], ['env', 'shell'], ['folder', 'files'], ['phone', 'settings']]) {
     assert.equal(workspaceKindOf(symbol), kind);
   }
   assert.equal(workspaceKindOf('sofa'), null);

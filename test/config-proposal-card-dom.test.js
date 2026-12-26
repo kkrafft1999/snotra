@@ -40,7 +40,7 @@ function dto(requestId, config = {}) {
       descriptionKey: 'tools.short.fetch_url',
       description: 'stale text from main',
       riskClasses: ['external'],
-      settingsMenu: 'settings.security',
+      settingsMenu: 'kit.web',
       ...config,
     },
   };
@@ -104,7 +104,7 @@ test('a tool proposal: the catalogue\'s sentence, its risk, the reason folded aw
   assert.equal(text(why.querySelector('.chat-approval-card__why-text')), 'To read the page you linked.');
   const buttons = [...el.querySelectorAll('.chat-approval-card__actions button')];
   assert.deepEqual(buttons.map(text), ['Switch on', 'Decline']);
-  assert.match(text(el.querySelector('.chat-approval-card__status')), /New chats keep your settings — to keep it on: Settings › All workspaces › Autonomy\. Esc declines\./);
+  assert.match(text(el.querySelector('.chat-approval-card__status')), /New chats keep your settings — to keep it on: Kit › Web\. Esc declines\./);
 
   buttons[0].click();
   await settle();
@@ -121,13 +121,13 @@ test('a folder skill: its description labelled as its author\'s, its origin name
   const page = await mount();
   page.request(dto('p2', {
     kind: 'skill', name: 'pdf-export', descriptionKey: undefined, description: 'Turns Markdown into a PDF.',
-    descriptionIsData: true, origin: 'folder', riskClasses: undefined, settingsMenu: 'settings.skills', reason: '',
+    descriptionIsData: true, origin: 'folder', riskClasses: undefined, settingsMenu: 'kit.skill', reason: '',
   }));
   const el = card('p2');
   assert.equal(text(el.querySelector('.chat-approval-card__headline')), 'pdf-export From the skill’s author: “Turns Markdown into a PDF.”');
   assert.deepEqual(meta(el), ['Folder skill', 'this chat only']);
   assert.equal(el.querySelector('.chat-approval-card__why'), null, 'no reason, no fold');
-  assert.match(text(el.querySelector('.chat-approval-card__status')), /Settings › All workspaces › Knowledge/);
+  assert.match(text(el.querySelector('.chat-approval-card__status')), /to keep it on: Kit › Skills\./);
 }));
 
 test('switching off: its own words, and Escape keeps it on', withDom(async () => {

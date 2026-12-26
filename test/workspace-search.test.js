@@ -37,15 +37,15 @@ function sources(patch = {}) {
       tools: [
         scoped('read_file', 'everywhere', { group: 'read' }),
         scoped('write_file', 'everywhere', { group: 'write' }),
-        scoped('delete_item', 'off', { group: 'write' }),
-        scoped('shell_execute', 'off', { group: 'exec' }),
+        scoped('delete_item', 'offHere', { group: 'write' }),
+        scoped('shell_execute', 'offHere', { group: 'exec' }),
         scoped('run_python', 'offHere', { group: 'exec', execution: 'python' }),
-        scoped('web_search', 'off', { group: 'web' }),
+        scoped('web_search', 'offHere', { group: 'web' }),
         scoped('fetch_url', 'everywhere', { group: 'web' }),
         scoped('generate_image', 'everywhere', { group: 'image', on: false, reason: 'notConfigured', setup: 'imageGeneration' }),
-        scoped('view_image', 'here', { group: 'image' }),
+        scoped('view_image', 'everywhere', { group: 'image' }),
         scoped('search_chats', 'everywhere', { group: 'read' }),
-        scoped('read_chats', 'off', { group: 'read', otherWorkspaces: true }),
+        scoped('read_chats', 'offHere', { group: 'read', otherWorkspaces: true }),
       ],
       mcpServers: [
         { id: 'tracker', available: false, scope: 'offHere' },
@@ -165,10 +165,9 @@ test('Return does what the row\'s own menu does, for every sort of row', async (
   const s = await setup(t);
   const says = (id) => { const { action, item } = s.entry(id); return [action, item?.choice ?? null, item?.names ?? item?.value ?? null]; };
   // A switch: the menu's own item, name for name.
-  assert.deepEqual(says('tool:web_search'), ['switch', 'here', ['web_search']]);
-  assert.deepEqual(says('tool:run_python'), ['switch', 'inherit', ['run_python']]);
+  assert.deepEqual(says('tool:web_search'), ['switch', 'inherit', ['web_search']]);
+  assert.deepEqual(says('tool:run_python'), ['switch', 'here', ['run_python']], 'what runs commands is granted (#1696)');
   assert.deepEqual(says('tool:shell_execute'), ['switch', 'here', ['shell_execute']]);
-  assert.deepEqual(says('skill:xlsx'), ['switch', 'here', ['xlsx']]);
   assert.deepEqual(says('mcp:tracker'), ['switch', 'follow', ['tracker']]);
   assert.deepEqual(says('read-chats'), ['switch', 'here', ['read_chats']]);
   assert.deepEqual(says('rules:workspace'), ['switch', 'inherit', null]);
@@ -176,8 +175,8 @@ test('Return does what the row\'s own menu does, for every sort of row', async (
   assert.deepEqual(says('sandbox'), ['switch', 'sandbox-on', true]);
   assert.deepEqual(says('mode=ask-all'), ['switch', 'mode:ask-all', 'ask-all']);
   assert.deepEqual(says('model=p2'), ['switch', 'model:p2', 'p2']);
-  // A group that is partly on: only the tools that are off.
-  assert.deepEqual(says('tools:write'), ['switch', 'here', ['delete_item']]);
+  // A group that is partly on: both ways are on its row.
+  assert.deepEqual(says('tools:write'), ['show', null, null]);
   // The item is the one of the row, not a copy that could drift.
   for (const entry of s.index.filter((candidate) => candidate.type !== 'add' && candidate.item)) {
     assert.equal(entry.row.menu.items.includes(entry.item) || entry.row.readOnlyItem === entry.item, true, entry.id);
@@ -189,6 +188,7 @@ test('Return does what the row\'s own menu does, for every sort of row', async (
   // Something is missing, or switched somewhere else: there.
   assert.deepEqual(says('tool:generate_image'), ['link', null, null]);
   assert.deepEqual(says('rule:user:writing'), ['link', null, null]);
+  assert.deepEqual(says('skill:xlsx'), ['link', null, null], 'global skills are used as a whole');
   assert.deepEqual(says('mcp:broken'), ['show', null, null]);
   assert.deepEqual(says('mode'), ['show', null, null]);
   // What was not allowed yet goes through the dialog that allows it.
@@ -197,23 +197,24 @@ test('Return does what the row\'s own menu does, for every sort of row', async (
 
 test('it says beforehand where the system asks', async (t) => {
   const s = await setup(t);
-  assert.deepEqual(s.index.filter((entry) => entry.asks).map((entry) => entry.id), ['tool:shell_execute', 'mode=auto']);
+  assert.deepEqual(s.index.filter((entry) => entry.asks).map((entry) => entry.id), ['tool:shell_execute', 'tool:run_python', 'mode=auto']);
 });
 
 test('what is on is switched off only where that can be taken back in one step', async (t) => {
   const s = await setup(t);
   const off = Object.fromEntries(s.index.filter((entry) => entry.off).map((entry) => [entry.id, entry.off.choice]));
   assert.deepEqual(off, {
-    'skill:mail-cli': 'offHere', 'agents:workspace-agents': 'offHere', 'tools:read': 'offHere', 'tool:fetch_url': 'offHere', 'tool:view_image': 'inherit', 'tool:search_chats': 'offHere',
+    'agents:workspace-agents': 'offHere', 'tools:read': 'offHere', 'tool:fetch_url': 'offHere', 'tool:view_image': 'offHere', 'tool:search_chats': 'offHere',
   });
 });
 
-test('a group with some tools left out and some added leads to its row instead of deciding', async (t) => {
+test('a group that is off here as a whole is switched on as a whole', async (t) => {
   const data = sources();
   data.config.tools.find((tool) => tool.name === 'write_file').scope = 'offHere';
+  data.config.tools.find((tool) => tool.name === 'write_file').on = false;
   const s = await setup(t, { data });
-  assert.equal(s.entry('tools:write').item, null);
-  assert.notEqual(s.entry('tools:write').action, 'switch');
+  const { action, item } = s.entry('tools:write');
+  assert.deepEqual([action, item.choice, item.names], ['switch', 'inherit', ['write_file', 'delete_item']]);
 });
 
 test('a part that could not be read has no entries, and the rest is still found', async (t) => {

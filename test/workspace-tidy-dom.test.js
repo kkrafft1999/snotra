@@ -13,13 +13,19 @@ const { ROOT, GLAB, sources, setup, text } = require('./helpers/workspace-page.j
 
 const HOST = 'gitlab.example.com';
 const FOLDER = '/Users/u/Templates/Styleguide';
-const KEYS = [`host:${HOST}`, `folder:${FOLDER}`, 'server:atlassian', 'skill:meeting-protocol', 'tool:generate_image'];
+const KEYS = [`host:${HOST}`, `folder:${FOLDER}`, 'server:atlassian', 'skill:meeting-protocol'];
 
 /** What `KEYS` name, all of it *Only here*; `away` is what was put away since. */
-function data(away = new Set(), { credentials = [] } = {}) {
+function data(away = new Set(), { credentials = [], granted = [] } = {}) {
   const out = sources();
   const scope = (key, item, on) => ({ ...item, scope: away.has(key) ? 'off' : on });
-  out.config.tools = out.config.tools.map((tool) => scope(`tool:${tool.name}`, tool, tool.name === 'generate_image' ? 'here' : 'everywhere'));
+  // What runs commands and other workspaces' chats are off until a workspace has them (#1696).
+  const needsGrant = new Set(['shell_execute', 'read_chats']);
+  out.config.tools = out.config.tools.map((tool) => {
+    if (!needsGrant.has(tool.name)) return { ...tool, scope: 'everywhere' };
+    const on = granted.includes(tool.name) && !away.has(`tool:${tool.name}`);
+    return { ...tool, on, reason: on ? null : 'switchedOff', scope: on ? 'here' : 'offHere' };
+  });
   out.config.skills = out.config.skills.map((skill) => (skill.source === 'user-snotra' ? { ...scope('skill:meeting-protocol', skill, 'here'), state: 'on' } : skill));
   out.config.mcpServers = [
     { id: 'gitlab', available: false, scope: 'offHere' },
@@ -32,19 +38,19 @@ function data(away = new Set(), { credentials = [] } = {}) {
   return out;
 }
 
-async function open(t, { unused = KEYS, counted = 20, answers = {}, alone = false, credentials, files, locale } = {}) {
+async function open(t, { unused = KEYS, counted = 20, answers = {}, alone = false, credentials, granted, files, locale } = {}) {
   const away = new Set();
   const settled = new Set();
   let s = null;
   const change = (keys, on) => {
     for (const key of keys) { if (on) away.add(key); else away.delete(key); }
-    const next = data(away, { credentials });
+    const next = data(away, { credentials, granted });
     if (files) next.files = files;
     s.setData(next);
     return { ok: true };
   };
   const scopeKey = { mcpServers: 'server', skills: 'skill', tools: 'tool' };
-  const first = data(away, { credentials });
+  const first = data(away, { credentials, granted });
   if (files) first.files = files;
   s = await setup(t, {
     data: first,
@@ -92,7 +98,7 @@ test('too few chats, or everything used: no offer, and nothing says why', async 
 test('the offer names what was not used, all ticked, and puts nothing away by itself', async (t) => {
   const s = await open(t);
   assert.equal(text(s.$('.ws-tidy__title')), 'Not used here in the last 20 chats');
-  assert.deepEqual(s.chips().sort(), ['Atlassian', 'Create images', 'Styleguide', HOST, 'meeting-protocol'].sort());
+  assert.deepEqual(s.chips().sort(), ['Atlassian', 'Styleguide', HOST, 'meeting-protocol'].sort());
   assert.equal(s.all('.ws-tidy__chip input').every((box) => box.checked), true);
   assert.match(text(s.$('.ws-tidy__note')), /asks you again, also with Undo\. An MCP server/);
   assert.equal(s.all('.ws-tidy__chip').find((chip) => text(chip) === 'Styleguide').title, FOLDER);
@@ -107,12 +113,23 @@ test('Put away makes the calls of the rows\' own menus, says so and gives the ke
   assert.deepEqual(s.did('removeWorkspaceToolHost'), [[HOST, ROOT]]);
   assert.deepEqual(s.did('removeReadFolder'), [[FOLDER, { scope: 'workspace', root: ROOT }]]);
   assert.deepEqual(s.did('setScope').map(([request]) => [request.kind, request.names, request.scope]).sort(), [
-    ['mcpServers', ['atlassian'], 'follow'], ['skills', ['meeting-protocol'], 'inherit'], ['tools', ['generate_image'], 'inherit'],
+    ['mcpServers', ['atlassian'], 'follow'], ['skills', ['meeting-protocol'], 'inherit'],
   ].sort(), 'a server by follow, which keeps what was chosen about reading');
   assert.equal(s.focus(), 'tidy:undo');
-  assert.match(s.said(), /^Put away: .+ and 2 more\.$/);
+  assert.match(s.said(), /^Put away: .+ and 1 more\.$/);
   assert.equal(s.$('.ws-tidy__chips') === null, true);
   assert.deepEqual([...s.settled].sort(), [...KEYS].sort());
+});
+
+test('the shell and other workspaces\' chats, granted here and not used, are offered as well (#1696)', async (t) => {
+  const granted = ['shell_execute', 'read_chats'];
+  const s = await open(t, { granted, unused: granted.map((name) => `tool:${name}`) });
+  assert.deepEqual(s.chips(), ['Run commands', 'Read chats of other workspaces']);
+  await s.click('put-away');
+  assert.deepEqual(s.did('setScope').flatMap(([request]) => request.names).sort(), [...granted].sort());
+  assert.deepEqual([...s.away].sort(), ['tool:read_chats', 'tool:shell_execute']);
+  await s.click('undo');
+  assert.equal(s.away.size, 0);
 });
 
 test('what is unticked stays and is not asked about again; nothing ticked, nothing to put away', async (t) => {
@@ -134,7 +151,7 @@ test('Undo brings everything back the way it was granted, and the offer with it'
   await s.click('undo');
   assert.deepEqual(s.did('addSandboxHosts'), [[{ hosts: [HOST], scope: 'workspace', root: ROOT }]]);
   assert.deepEqual(s.did('restoreReadFolders'), [[{ root: ROOT, paths: [FOLDER] }]]);
-  assert.equal(s.did('setScope').slice(3).every(([request]) => request.scope === 'here'), true);
+  assert.equal(s.did('setScope').slice(2).every(([request]) => request.scope === 'here'), true);
   assert.equal(s.away.size, 0);
   assert.equal(s.chips().length, KEYS.length);
   assert.equal(s.focus(), 'tidy:put-away');

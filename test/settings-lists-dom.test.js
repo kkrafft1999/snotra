@@ -1,11 +1,19 @@
 'use strict';
 
-// The preview's two lists of the settings (#1691): this workspace's and the
-// global ones, through the real host and views, with main as a stand-in.
+// The preview's two lists of *Autonomy & safety* (#1691, #1696): this
+// workspace's and the global one, through the real host and views, with main as
+// a stand-in. What the sentence on the mode says is in autonomy-view.test.js.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { importRenderer, setupRendererDom } = require('./helpers/dom.js');
+
+const { describeSecurityOverview } = require('../src/application/permissions/security-overview');
+
+const grant = (id, more = {}) => ({
+  id, chatId: 'chat-a', chatTitle: 'Release notes', current: true, tool: 'write_file_text', classes: ['write'], grantedAt: Date.UTC(2026, 8, 29, 12, 30),
+  scope: { key: 'approval.sessionScope.targets', params: { tool: 'write_file_text', paths: `docs/${id}.md`, effectKeys: [] } }, ...more,
+});
 
 const RULES = [
   { id: 'c1', effect: 'allow', scope: 'workspace', root: '/ws', tool: 'shell_execute', riskClass: null, pathPattern: '**', command: 'npm test', cwd: 'web', networkDomains: ['seeds.example.org'] },
@@ -30,7 +38,6 @@ async function mount(t, source, { prepare = null } = {}) {
     overview: {
       platformCapabilities: { executionSandbox: true, secureStorage: true },
       sandbox: { status: 'ok', isolated: true },
-      newWorkspaceSandbox: true,
       workspaces: [{ root: '/ws', sandboxOff: false }],
       global: {},
     },
@@ -65,7 +72,14 @@ async function mount(t, source, { prepare = null } = {}) {
     setWorkspaceMode: note('mode', (mode) => { s.permissions = { ...s.permissions, workspaceMode: mode }; }),
     setWorkspaceSetting: note('setting', ({ value }) => { s.model = { ...s.model, workspace: value }; }),
     setWorkspaceSandbox: note('sandbox', (on) => { s.overview = { ...s.overview, workspaces: [{ root: '/ws', sandboxOff: !on }] }; }),
-    setNewWorkspaceSandbox: note('newSandbox', (on) => { s.overview = { ...s.overview, newWorkspaceSandbox: on }; }),
+    getSecurityOverview: async () => describeSecurityOverview({
+      root: '/ws', mode: s.permissions.workspaceMode, tools: [{ name: 'read_file_text', shortDescription: '', riskClasses: ['read'], available: true, disabled: false, mcpServer: null }],
+      execution: { sandbox: { status: 'isolated', isolated: true, reason: '', platform: 'darwin' }, programAllowances: [] },
+    }),
+    revokeToolSessionGrant: note('revoke', (id) => { s.permissions = { ...s.permissions, sessionGrants: s.permissions.sessionGrants.filter((entry) => entry.id !== id) }; }),
+    clearToolSessionGrants: note('revokeAll', () => { s.permissions = { ...s.permissions, sessionGrants: [] }; }),
+    resetSandboxEverywhere: note('resetSandbox'),
+    resetAllToolPermissions: note('resetAll'),
     addToolPermissionRule: note('add'),
     removeToolPermissionRule: note('remove', (id) => {
       const without = (rules) => rules.filter((rule) => rule.id !== id);
@@ -89,6 +103,7 @@ async function mount(t, source, { prepare = null } = {}) {
   s.$$ = (selector) => [...document.querySelectorAll(selector)];
   s.names = () => s.$$('.rule-entry__name').map((node) => node.textContent);
   s.row = (name) => s.$$('.rule-entry').find((node) => node.querySelector('.rule-entry__name').textContent === name);
+  s.titles = () => s.$$('.rule-section__title').map((node) => node.textContent);
   s.words = (name) => s.row(name).querySelector('.rule-entry__desc')?.textContent;
   s.settle = async () => {
     for (let i = 0; i < 10; i += 1) await new Promise((resolve) => { setTimeout(resolve, 2); });
@@ -99,14 +114,73 @@ async function mount(t, source, { prepare = null } = {}) {
   return s;
 }
 
+const ALSO = 'Global allowances and blocks hold here as well';
+
 test('the settings of the workspace: its values with a control each, then what is allowed and blocked', async (t) => {
   const s = await mount(t, 'workspace');
-  assert.equal(s.$('.memory-view__title').textContent, 'Settings of this workspace');
-  assert.deepEqual(s.names(), ['Default mode', 'Default model', 'Sandbox', 'Phone access', 'npm test', 'All calls of the class “Change”', 'Tool read_file_text']);
+  assert.equal(s.$('.memory-view__title').textContent, 'Autonomy & safety in this workspace');
+  assert.deepEqual(s.titles(), ['Switches for this workspace', 'Allowances and blocks of this workspace']);
+  assert.deepEqual(s.names(), ['Default mode', 'Default model', 'Sandbox', 'Phone access', ALSO, 'npm test', 'All calls of the class “Change”', 'Tool read_file_text']);
   assert.equal(s.words('npm test'), 'Allowed · in web · reaches seeds.example.org', 'a remembered command says which one it is');
   assert.equal(s.words('All calls of the class “Change”'), 'Blocked · docs/**');
   assert.equal(s.words('Tool read_file_text'), 'Allowed · all paths');
   assert.equal(s.row('Sandbox').querySelector('.ws-state').textContent, 'on, isolated');
+});
+
+test('what the mode means here is one sentence, and In detail a line for each kind of call (#1696)', async (t) => {
+  const s = await mount(t, 'workspace');
+  const sentence = () => s.$('.autonomy__sentence');
+  assert.match(sentence().textContent, /^In this workspace, Snotra reads without asking/);
+  assert.equal(s.$('.autonomy__rows') === null, true);
+  const toggle = () => sentence().querySelector('button');
+  assert.deepEqual([toggle().textContent, toggle().getAttribute('aria-expanded')], ['In detail', 'false']);
+  toggle().focus();
+  await s.click(toggle());
+  assert.deepEqual([toggle().textContent, toggle().getAttribute('aria-expanded')], ['Show less', 'true']);
+  assert.equal(document.activeElement === toggle(), true, 'the keyboard stays');
+  assert.equal(s.$$('.autonomy__row').length, 6);
+  assert.match(s.$('.autonomy__row').textContent, /^ReadRuns/);
+  await s.click(s.$('.default-mode input[value="ask-all"]'));
+  assert.match(s.$('.autonomy__row').textContent, /^ReadAsks/, 'another mode, unfolded still');
+  await s.click(toggle());
+  assert.equal(s.$('.autonomy__rows') === null, true);
+});
+
+test('the global allowances and blocks are one line with a lock, and the way to them', async (t) => {
+  const s = await mount(t, 'workspace');
+  assert.equal(s.words(ALSO), '1 rule');
+  assert.equal(s.row(ALSO).querySelector('input, .memory-item__forget') === null, true);
+  await s.click(s.row(ALSO).querySelector('.rule-entry__link'));
+  assert.equal(s.$('.memory-view__title').textContent, 'Autonomy & safety in every workspace');
+  const none = await mount(t, 'workspace', { prepare: (state) => { state.permissions.globalRules = []; } });
+  assert.equal(none.names().includes(ALSO), false);
+});
+
+test('what was allowed for one chat: by chat, revoked one by one or all at once (#447, #1696)', async (t) => {
+  const s = await mount(t, 'workspace', { prepare: (state) => {
+    state.permissions.sessionGrants = [grant('bg', { chatId: 'chat-b', chatTitle: 'Tree filter', current: false }), grant('one'), grant('two')];
+  } });
+  assert.equal(s.titles().at(-1), 'Session allowances');
+  const grants = () => s.$$('.rule-entry').slice(-s.permissions.sessionGrants.length);
+  assert.match(grants()[0].textContent, /docs\/one\.md.*Release notes · open chat · .*granted at /i, 'the open chat first');
+  assert.match(grants()[2].textContent, /docs\/bg\.md.*Tree filter · running in the background/);
+  await s.click(grants()[0].querySelector('[aria-label^="Revoke: "]'));
+  assert.deepEqual(s.calls, [['revoke', 'one']]);
+  assert.match(s.$('.memory-view__notice').textContent, /next identical call asks again/);
+  await s.click(s.$('[data-focus-key="grants:all"]'));
+  assert.deepEqual(s.calls.at(-1), ['revokeAll']);
+  assert.equal(s.titles().includes('Session allowances'), false, 'nothing left, nothing said');
+  assert.match(s.$('.memory-view__notice').textContent, /All session allowances revoked/);
+  const single = await mount(t, 'workspace', { prepare: (state) => { state.permissions.sessionGrants = [grant('one')]; } });
+  assert.equal(single.$('[data-focus-key="grants:all"]') === null, true, 'for one there is no all');
+});
+
+test('below it stands what the sandbox always does; settings that were not signed are said on top', async (t) => {
+  const s = await mount(t, 'workspace', { prepare: (state) => { state.permissions.integrity = 'invalid'; } });
+  assert.match(s.$('.list-notes').textContent, /What the sandbox always does.*Always closed.*Always open.*Not covered.*On this computer/);
+  assert.notEqual(s.$('.memory-view__blocked')?.textContent ?? '', '');
+  const without = await mount(t, 'workspace', { prepare: (state) => { state.overview.platformCapabilities.executionSandbox = false; } });
+  assert.doesNotMatch(without.$('.list-notes').textContent, /Always closed/);
 });
 
 test('the mode is picked in its row; declined in the system dialog it stays as it was', async (t) => {
@@ -148,7 +222,7 @@ test('a model that is gone says so on top; without any there is the way to set o
   assert.equal(s.$('.list-choice__select').value, 'gone');
   const none = await mount(t, 'workspace', { prepare: (state) => { state.model = { base: null, workspace: null }; state.llm = { providers: [], presets: [] }; } });
   await none.click(none.row('Default model').querySelector('.rule-entry__link'));
-  assert.deepEqual(none.settings, [{ panel: 'models' }]);
+  assert.deepEqual(none.settings, [{ menu: 'settings.models', panel: 'models' }]);
 });
 
 test('sandbox and phone are switches; off, the sandbox says what that means', async (t) => {
@@ -209,14 +283,24 @@ test('a rule is added where the list stands, and the keyboard comes back', async
   }
 });
 
-test('the global settings: the sandbox of new workspaces, and the rules of every one, asked about before they go', async (t) => {
+test('the global list: the rules of every workspace, asked about before they go, and the ways to start over (#1696)', async (t) => {
   const s = await mount(t, 'user');
-  assert.deepEqual(s.names(), ['Sandbox in new workspaces', 'All calls of the class “Read”']);
-  await s.click(s.$('.ds-switch'));
-  assert.deepEqual(s.calls.pop(), ['newSandbox', false]);
+  assert.deepEqual(s.names(), ['All calls of the class “Read”', 'Reset the sandbox everywhere', 'Reset all permissions']);
+  assert.equal(s.$('.memory-view__page input') === null, true, 'nothing to switch here');
   await s.click(s.row('All calls of the class “Read”').querySelector('.memory-item__forget'));
   assert.equal(s.calls.length, 0);
   await s.click(s.$('.rule-entry__ask button'));
   assert.deepEqual(s.calls.pop(), ['remove', 'g1']);
   assert.equal(s.$('.rule-section__empty').textContent, 'None yet.');
+
+  const reset = (name) => s.click(s.row(name).querySelector('.rule-entry__link'));
+  s.refuse = true;
+  await reset('Reset all permissions');
+  assert.equal(s.$('.memory-view__notice').textContent.includes('Reset.'), false, 'the system dialog was closed: nothing was reset');
+  assert.equal(s.$('.memory-view__notice').classList.contains('is-error'), false);
+  s.refuse = false;
+  await reset('Reset the sandbox everywhere');
+  assert.equal(s.$('.memory-view__notice').textContent, 'Reset.');
+  await reset('Reset all permissions');
+  assert.deepEqual(s.calls.map(([name]) => name), ['resetAll', 'resetSandbox', 'resetAll']);
 });

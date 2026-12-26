@@ -204,14 +204,14 @@ test('a cancelled system dialog keeps the dialog open; a changed file shows what
   assert.equal(ui.calls.filter((call) => call[0] === 'accept').at(-1)[1].hash, 'c'.repeat(64));
 });
 
-test('"Set up…" leaves the dialog for the place in the settings', async (t) => {
+test('"Set up…" leaves the dialog for the global list', async (t) => {
   const ui = await setup(t);
   await ui.prompt.check(ROOT);
   const button = ui.document.querySelector('.setup-list-row__action');
-  assert.equal(button.getAttribute('aria-label'), 'Set up GitLab in the settings');
+  assert.equal(button.getAttribute('aria-label'), 'Set up GitLab');
   button.click();
   assert.equal(Boolean(ui.dialog()), false);
-  assert.deepEqual(ui.settings, [{ panel: 'tools', target: 'heading-mcp-servers' }]);
+  assert.deepEqual(ui.settings, [{ menu: 'kit.global.mcp', list: { kind: 'mcp', source: 'user', name: '' } }]);
 });
 
 test('a list that cannot be used says why and grants nothing', async (t) => {

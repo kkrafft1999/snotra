@@ -17,7 +17,8 @@ function scoped({ tools = {}, skills = {}, servers = {}, patch = {} } = {}) {
   const data = sources(patch);
   const scopeOf = (item, given) => given[item.name || item.id] || (item.on ?? (item.state === 'on' || item.enabled) ? 'everywhere' : 'off');
   data.config.tools = data.config.tools.map((tool) => {
-    const scope = scopeOf(tool, tools);
+    // Nothing is off for every workspace any more (#1696): a tool that is off is off here.
+    const scope = tools[tool.name] || (tool.on || tool.reason === 'notConfigured' ? 'everywhere' : 'offHere');
     return { ...tool, scope, on: tool.reason === 'notConfigured' ? false : scope === 'everywhere' || scope === 'here' };
   });
   data.config.skills = data.config.skills.map((skill) => {
@@ -70,7 +71,7 @@ function withField(s) {
 /** Main answers a change by carrying it out, as the real one does. */
 const carryOut = (state) => (request, { setData }) => {
   const list = { tools: 'tools', skills: 'skills', mcpServers: 'servers' }[request.kind];
-  for (const name of request.names) state[list] = { ...state[list], [name]: request.scope === 'inherit' ? undefined : request.scope };
+  for (const name of request.names) state[list] = { ...state[list], [name]: request.scope === 'inherit' ? 'everywhere' : request.scope };
   setData(scoped(state));
   return { ok: true, root: request.root };
 };
@@ -105,26 +106,26 @@ test('⌘J again keeps the field and marks what is typed; without a folder there
 test('Return switches the first hit on here, with the call of the row\'s own menu, and says so', async (t) => {
   const state = {};
   const s = await openField(t, { setScope: carryOut(state) });
-  s.type('minutes');
-  assert.equal(s.names()[0], 'meeting-protocol');
+  s.type('draw');
+  assert.equal(s.names()[0], 'Create images');
   assert.equal(text(s.chosen().querySelector('.btn-primary')), 'Switch on here');
   const event = await s.enter();
   assert.equal(event.defaultPrevented, true);
-  assert.deepEqual(s.sent('setScope'), [{ root: ROOT, kind: 'skills', names: ['meeting-protocol'], scope: 'here' }]);
-  assert.equal(text(s.chosen().querySelector('.ws-hit__said')), 'meeting-protocol is on here now.');
-  assert.equal(s.said(), 'meeting-protocol is on here now.');
-  assert.match(text(s.chosen()), /On here/);
+  assert.deepEqual(s.sent('setScope'), [{ root: ROOT, kind: 'tools', names: ['generate_image'], scope: 'inherit' }]);
+  assert.equal(text(s.chosen().querySelector('.ws-hit__said')), 'Create images is on here now.');
+  assert.equal(s.said(), 'Create images is on here now.');
+  assert.match(text(s.chosen()), /On, as everywhere/);
   assert.equal(s.inField(), true, 'the next word can be typed at once');
 
   // The same as on the page: the menu of the row makes the same request.
   const [fromField] = s.sent('setScope');
   s.setData(scoped());
-  for (const fn of s.listeners.skills) fn({});
+  for (const fn of s.listeners.permissions) fn({});
   await s.settle();
   s.$('.ws-find__all').click();
   await s.settle();
-  s.row('skill:meeting-protocol').querySelector('.ws-row__menu-btn').click();
-  s.row('skill:meeting-protocol').querySelector('.ws-menu [data-choice="here"]').click();
+  s.row('tool:generate_image').querySelector('.ws-row__menu-btn').click();
+  s.row('tool:generate_image').querySelector('.ws-menu [data-choice="inherit"]').click();
   await s.settle();
   assert.deepEqual(s.sent('setScope').at(-1), fromField);
 });
@@ -136,7 +137,7 @@ test('what is on already says so; Return changes nothing, a second one after swi
   await s.enter();
   assert.deepEqual(s.sent('setScope'), []);
   assert.equal(text(s.chosen().querySelector('.ws-hit__said')), 'Already on. Nothing changed.');
-  s.type('minutes');
+  s.type('draw');
   await s.enter();
   await s.enter();
   assert.equal(s.sent('setScope').length, 1);
@@ -145,15 +146,15 @@ test('what is on already says so; Return changes nothing, a second one after swi
 test('Undo takes the change back to exactly what it was', async (t) => {
   const state = {};
   const s = await openField(t, { setScope: carryOut(state) });
-  s.type('minutes');
+  s.type('draw');
   await s.enter();
   const undo = [...s.chosen().querySelectorAll('button')].find((button) => text(button) === 'Undo');
-  assert.equal(undo.getAttribute('aria-label'), 'Undo: meeting-protocol');
+  assert.equal(undo.getAttribute('aria-label'), 'Undo: Create images');
   undo.focus();
   undo.click();
   await s.settle();
-  assert.deepEqual(s.sent('setScope').at(-1), { root: ROOT, kind: 'skills', names: ['meeting-protocol'], scope: 'inherit' });
-  assert.equal(s.said(), 'Undone: meeting-protocol.');
+  assert.deepEqual(s.sent('setScope').at(-1), { root: ROOT, kind: 'tools', names: ['generate_image'], scope: 'offHere' });
+  assert.equal(s.said(), 'Undone: Create images.');
   assert.equal(text(s.chosen().querySelector('.btn-primary')), 'Switch on here', 'it can be switched on again');
   assert.equal(s.$('.ws-find').contains(s.document.activeElement), true, 'the keyboard is not lost with the button');
 });
@@ -161,13 +162,13 @@ test('Undo takes the change back to exactly what it was', async (t) => {
 test('what was changed stands under the empty field, each with its Undo', async (t) => {
   const state = {};
   const s = await openField(t, { setScope: carryOut(state) });
-  s.type('minutes');
+  s.type('draw');
   await s.enter();
   s.press('Escape');
   assert.equal(s.shown(), true, 'the first Escape empties the field');
   assert.equal(s.input().value, '');
   assert.equal(text(s.$('.ws-find__label')), 'Just changed');
-  assert.deepEqual(s.names(), ['meeting-protocol']);
+  assert.deepEqual(s.names(), ['Create images']);
   await s.enter();
   assert.equal(s.sent('setScope').length, 1, 'Return acts on hits only');
   s.press('Escape');
@@ -178,7 +179,7 @@ test('what was changed stands under the empty field, each with its Undo', async 
 test('the system\'s question is announced; a no leaves everything as it was', async (t) => {
   // As main answers a no to one of its own questions: nothing failed, nothing was stored.
   const s = await openField(t, {
-    data: scoped({ tools: { shell_execute: 'off' } }), setScope: ({ root, names }) => ({ ok: true, root, notConfirmed: names }),
+    data: scoped({ tools: { shell_execute: 'offHere' } }), setScope: ({ root, names }) => ({ ok: true, root, notConfirmed: names }),
   });
   s.type('commands');
   assert.equal(s.names()[0], 'Run commands');
@@ -194,7 +195,7 @@ test('a refusal is said under the hit, a call that throws as well', async (t) =>
   const s = await openField(t, { setScope: () => answer() });
   const { t: translate } = await importRenderer('i18n.js');
   t.mock.method(console, 'warn', () => {});
-  s.type('minutes');
+  s.type('draw');
   await s.enter();
   assert.equal(text(s.chosen().querySelector('.ws-hit__said')), translate('permissions.error.notConfirmed'));
   answer = () => { throw new Error('gone'); };
@@ -206,7 +207,7 @@ test('a refusal is said under the hit, a call that throws as well', async (t) =>
 test('while one change is under way, another Return does nothing', async (t) => {
   let done;
   const s = await openField(t, { setScope: () => new Promise((resolve) => { done = resolve; }) });
-  s.type('minutes');
+  s.type('draw');
   await s.enter();
   await s.enter();
   assert.equal(s.chosen().querySelector('.btn-primary').getAttribute('aria-disabled'), 'true');
@@ -217,7 +218,7 @@ test('while one change is under way, another Return does nothing', async (t) => 
 
 test('a held Return, a word still being composed and a Return with a modifier switch nothing on', async (t) => {
   const s = await openField(t);
-  s.type('minutes');
+  s.type('draw');
   s.press('Enter', { repeat: true });
   s.press('Enter', { isComposing: true });
   s.press('Enter', { shiftKey: true });
@@ -285,6 +286,15 @@ test('a tool without its key leads to where the key goes in', async (t) => {
   assert.deepEqual(s.sent('setScope'), []);
 });
 
+test('a global skill that is not used leads to its list: it is added there for every workspace (#1696)', async (t) => {
+  const s = await openField(t);
+  s.type('minutes');
+  assert.equal(s.names()[0], 'meeting-protocol');
+  await s.enter();
+  assert.deepEqual(s.settings, [{ menu: 'kit.global.skill', list: { kind: 'skills', source: 'user', name: '' } }]);
+  assert.deepEqual(s.sent('setScope'), []);
+});
+
 test('a kind is shown on the page, opened', async (t) => {
   const s = await openField(t);
   s.type('procedures');
@@ -325,7 +335,7 @@ test('an address written out goes into the host dialog; what was added stands on
 
 test('another workspace starts with an empty field', async (t) => {
   const s = await openField(t, { setScope: carryOut({}) });
-  s.type('minutes');
+  s.type('draw');
   await s.enter();
   s.appStore.rootPath = OTHER;
   await s.dialog.refresh();
@@ -375,7 +385,7 @@ test('taking a change back: for every sort of item the way it came from', async 
   const scope = (own, choice, scopeNow, names = ['a', 'b']) => itemThatUndoes(
     { scope: scopeNow, menu: { kind: 'tools', items: [{ choice, names }, ...(own ? [{ choice: 'inherit', names }] : [])] } }, { choice, names },
   );
-  assert.deepEqual(scope(false, 'here', 'off'), { choice: 'inherit', names: ['a', 'b'] });
+  assert.deepEqual(scope(false, 'here', 'offHere'), { choice: 'inherit', names: ['a', 'b'] });
   assert.deepEqual(scope(false, 'offHere', 'everywhere'), { choice: 'inherit', names: ['a', 'b'] });
   assert.deepEqual(scope(true, 'inherit', 'offHere'), { choice: 'offHere', names: ['a', 'b'] });
   assert.deepEqual(scope(true, 'inherit', 'here'), { choice: 'here', names: ['a', 'b'] });

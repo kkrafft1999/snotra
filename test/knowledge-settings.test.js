@@ -1,5 +1,5 @@
-// Settings › All workspaces › Knowledge (#1278): the journal of the agent's changes with Undo,
-// the state main hands the page, and the page drawing it.
+// The knowledge as main hands it to the kit's lists (#1278): the journal of the
+// agent's changes with Undo, and the files the lists read, write and switch.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,7 +14,6 @@ const { createRulesAdapter } = require('../src/main/adapters/rules-adapter');
 const { createProjectInstructionsAdapter } = require('../src/main/adapters/project-instructions-adapter');
 const { createMemoryAdapter } = require('../src/main/adapters/memory-adapter');
 const { REQUEST_CHANNELS: REQ } = require('../src/shared/ipc-channels');
-const { importRenderer, setupRendererDom } = require('./helpers/dom.js');
 const { removeDir } = require('./helpers/temp-dir');
 
 async function tmp() {
@@ -149,7 +148,10 @@ test('a workspace\'s own knowledge switches decide what counts; `enabled` stays 
   assert.deepEqual([state.agents.enabled, state.agents.enabledHere, state.agents.workspace], [true, false, false]);
   assert.deepEqual(state.agents.files, [], 'AGENTS.md is off in this workspace');
   const user = state.rules.find((level) => level.level === 'user');
-  assert.equal('workspace' in user, false, 'the user level stays global');
+  assert.deepEqual([user.enabled, user.enabledHere, user.workspace], [true, true, null], 'the global level as it is everywhere');
+  setPrefs({ workspaceScopes: { [root]: { settings: { rulesUserEnabled: false } } } });
+  const without = (await call(REQ.KNOWLEDGE_GET_STATE)).rules.find((level) => level.level === 'user');
+  assert.deepEqual([without.enabled, without.enabledHere, without.workspace], [true, false, false], 'left out here as a whole (#1696)');
 });
 
 test('the state carries the review\'s hints, and a dismissed one stays dismissed in the UI preferences (#1279)', async () => {
@@ -170,100 +172,6 @@ test('the state carries the review\'s hints, and a dismissed one stays dismissed
   assert.deepEqual(prefs().dismissedKnowledgeHints, [episode.key]);
   assert.equal((await call(REQ.KNOWLEDGE_GET_STATE)).hints.some((hint) => hint.key === episode.key), false, 'still dismissed');
   assert.equal((await call(REQ.KNOWLEDGE_DISMISS_HINT, { key: 'made-up' })).ok, false, 'only a key the review gives');
-});
-
-test('the page draws the rules, AGENTS.md with its warning, and the journal with Undo', async (t) => {
-  const dom = setupRendererDom();
-  t.after(dom.cleanup);
-  const { initKnowledgePanel } = await importRenderer('components', 'KnowledgePanel.js');
-  const undone = [];
-  const state = {
-    workspaceRoot: '/w',
-    rules: [
-      { level: 'workspace', enabled: true, available: true, dir: '.agents/rules', inSubfolders: 2, overLimit: 0, invalid: [], files: [
-        { source: 'workspace', name: 'commit-messages', path: '.agents/rules/commit-messages.md', description: 'When you write a commit message', always: true, descriptionDerived: false, chars: 54, truncated: false, shadowed: false, key: 'k', on: true, overBudget: false, givenWay: false, covert: [] },
-      ] },
-      { level: 'user', enabled: true, available: true, dir: '~/.snotra/rules', inSubfolders: 0, overLimit: 0, invalid: [], files: [] },
-    ],
-    agents: { enabled: true, files: [{ source: 'workspace-agents', path: 'AGENTS.md', inFolder: true, chars: 40, truncated: false, givenWay: false, covert: ['addressed'] }] },
-    memoryCovert: [],
-    journal: [{ id: 'j1', at: '2026-10-31T10:00:00.000Z', source: 'remember', kind: 'rules', path: '.agents/rules/x.md', before: '', after: '- When x, y.', undoable: true }],
-  };
-  const panel = initKnowledgePanel({ api: {
-    getKnowledgeState: async () => state,
-    undoKnowledgeChange: async (id) => { undone.push(id); return { ok: true, state: { ...state, journal: [] } }; },
-  } });
-  await panel.refresh();
-  const doc = dom.document;
-  assert.match(doc.getElementById('settings-knowledge-rules').textContent, /commit-messages.*Always/);
-  assert.match(doc.getElementById('settings-knowledge-rules').textContent, /in subfolders: 2 files/);
-  assert.match(doc.getElementById('settings-knowledge-rules').textContent, /No rules files yet/);
-  assert.match(doc.getElementById('settings-knowledge-agents').textContent, /it may hide instructions from you/);
-  const undo = [...doc.querySelectorAll('#settings-knowledge-journal button')].find((b) => b.textContent === 'Undo');
-  undo.click();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(undone, ['j1']);
-  assert.match(doc.getElementById('settings-knowledge-journal').textContent, /has not changed a knowledge file yet/);
-});
-
-test('Settings › All workspaces › Knowledge says where the open workspace sets its rules and AGENTS.md itself (#1582)', async (t) => {
-  const dom = setupRendererDom();
-  t.after(dom.cleanup);
-  const { initKnowledgePanel } = await importRenderer('components', 'KnowledgePanel.js');
-  const file = { source: 'workspace', name: 'commit-messages', path: '.agents/rules/commit-messages.md', description: 'x', always: false, descriptionDerived: false, chars: 5, truncated: false, shadowed: false, key: 'k', on: true, overBudget: false, givenWay: false, covert: [] };
-  const state = {
-    workspaceRoot: '/work/customer-portal',
-    rules: [
-      { level: 'workspace', enabled: true, enabledHere: false, workspace: false, available: true, dir: '.agents/rules', inSubfolders: 0, overLimit: 0, invalid: [], files: [file] },
-      { level: 'user', enabled: true, enabledHere: true, available: true, dir: '~/.snotra/rules', inSubfolders: 0, overLimit: 0, invalid: [], files: [] },
-    ],
-    agents: { enabled: true, enabledHere: false, workspace: false, files: [] },
-    memoryCovert: [],
-    journal: [],
-  };
-  const panel = initKnowledgePanel({ api: { getKnowledgeState: async () => state } });
-  await panel.refresh();
-  const doc = dom.document;
-  const rules = doc.getElementById('settings-knowledge-rules');
-  const hints = [...rules.querySelectorAll('.settings-scope-hint')];
-  assert.equal(hints.length, 1, 'only the folder level');
-  assert.equal(hints[0].textContent, 'Off here in customer-portal');
-  assert.equal(rules.querySelector('.knowledge-row').classList.contains('knowledge-row--off'), true, 'its files are not used here');
-  const agents = doc.getElementById('settings-knowledge-agents');
-  assert.equal(agents.querySelector('.settings-scope-hint')?.textContent, 'Off here in customer-portal');
-  assert.equal(agents.querySelector('.settings-empty-hint'), null, 'not "No AGENTS.md found": nothing was looked for');
-});
-
-test('project rules have no switch for all of them; switched off before, a button brings them back (#1691)', async (t) => {
-  const dom = setupRendererDom();
-  t.after(dom.cleanup);
-  const { initKnowledgePanel } = await importRenderer('components', 'KnowledgePanel.js');
-  const stateWith = (enabled) => ({
-    workspaceRoot: '/w',
-    rules: [
-      { level: 'workspace', enabled, available: true, dir: '.agents/rules', inSubfolders: 0, overLimit: 0, invalid: [], files: [] },
-      { level: 'user', enabled: true, available: true, dir: '~/.snotra/rules', inSubfolders: 0, overLimit: 0, invalid: [], files: [] },
-    ],
-    agents: { enabled: true, files: [] },
-    memoryCovert: [],
-    journal: [],
-  });
-  const calls = [];
-  const panel = initKnowledgePanel({ api: {
-    getKnowledgeState: async () => stateWith(false),
-    setRuleSwitch: async (request) => { calls.push(request); return { ok: true, state: stateWith(true) }; },
-  } });
-  await panel.refresh();
-  const rules = dom.document.getElementById('settings-knowledge-rules');
-  const switches = () => [...rules.querySelectorAll('.knowledge-level__head .ds-switch')].map((node) => node.getAttribute('aria-label'));
-  assert.deepEqual(switches(), ['Send the rules: Global · every folder']);
-  assert.match(rules.textContent, /The rules of all projects are switched off\./);
-  rules.querySelector('.knowledge-level__off button').click();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(calls, [{ level: 'workspace', enabled: true }]);
-  assert.equal(rules.querySelector('.knowledge-level__off'), null, 'the line goes with the state');
-  assert.equal(dom.document.activeElement === rules.querySelector('.knowledge-level__title'), true, 'the keyboard is not lost');
-  assert.deepEqual(switches(), ['Send the rules: Global · every folder']);
 });
 
 test('the preview reads and writes knowledge files by what they are (#1691)', async (t) => {
@@ -379,16 +287,9 @@ test('the preview lists skills, writes a new one and trashes one, never a built-
   assert.equal((await call(REQ.KNOWLEDGE_DELETE_SKILL, { source: 'system', name: 'snotra-help' })).ok, false);
 });
 
-test('the preview lists the AGENTS.md files, switches one, makes and trashes one (#1691)', async () => {
-  const { root, home, call, trashed, prefs, setPrefs } = await setup();
+test('the lists of the rules have the AGENTS.md files: one is switched, made and trashed (#1691, #1696)', async () => {
+  const { home, call, trashed, prefs, setPrefs } = await setup();
   const own = path.join(home, '.snotra', 'AGENTS.md');
-  const user = await call(REQ.KNOWLEDGE_READ_FILE, { kind: 'instructions', source: 'user' });
-  assert.equal(user.location, `~${path.sep}${path.join('.snotra', 'AGENTS.md')}`, 'where a new one would lie');
-  const folderList = await call(REQ.KNOWLEDGE_READ_FILE, { kind: 'instructions', source: 'workspace' });
-  assert.match(folderList.location, /AGENTS\.md$/);
-  // The preview tells a list from a file by the path, so the two never share one.
-  assert.notEqual(folderList.path, path.join(root, 'AGENTS.md'));
-  assert.notEqual(user.path, own);
 
   assert.equal((await call(REQ.KNOWLEDGE_NEW_INSTRUCTIONS, { level: 'user' })).ok, true);
   assert.equal((await call(REQ.KNOWLEDGE_NEW_INSTRUCTIONS, { level: 'user' })).ok, false, 'never written over');
@@ -419,7 +320,7 @@ test('the preview lists the AGENTS.md files, switches one, makes and trashes one
 
 test('a list of what the workspace may reach is named, never read or written (#1691)', async () => {
   const { root, call } = await setup();
-  for (const [kind, source] of [['folders', 'workspace'], ['folders', 'user'], ['commands', 'workspace'], ['commands', 'user'], ['web', 'workspace'], ['mcp', 'user'], ['images', 'view'], ['chats', 'others']]) {
+  for (const [kind, source] of [['folders', 'workspace'], ['folders', 'user'], ['commands', 'workspace'], ['commands', 'user'], ['web', 'workspace'], ['mcp', 'user'], ['images', 'workspace'], ['chats', 'workspace'], ['settings', 'user']]) {
     const found = await call(REQ.KNOWLEDGE_READ_FILE, { kind, source });
     assert.deepEqual([found.content, found.location], ['', ''], `${kind} ${source}`);
     assert.equal((await call(REQ.KNOWLEDGE_WRITE_FILE, { file: { kind, source }, content: 'x' })).reason, 'missing');
