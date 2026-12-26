@@ -240,16 +240,11 @@ test('Sensible Pfadmuster: kein „..“, kein Alles-Muster, keine Duplikate', a
   assert.match(validateSensitivePattern('personal/**', ['personal/**']).error, /already exists/);
 });
 
-test('Integritätswarnung und Reset-Umfang sind benannt', async () => {
-  const { integrityWarning, resetActions } = await load();
+test('what is wrong with the stored rules is said', async () => {
+  const { integrityWarning } = await load();
   assert.match(integrityWarning('invalid'), /damaged or altered.*blocks remain in force/);
   assert.match(integrityWarning('unsigned'), /Auto.*permanent allowances/);
   assert.equal(integrityWarning('ok'), '');
-  // Session allowances left the reset list for a list of their own (#447).
-  assert.deepEqual(resetActions().map((a) => a.key), ['workspace', 'all']);
-  assert.equal(resetActions()[1].confirm, true);
-  assert.match(resetActions()[1].description, /“Smart” as the default mode/);
-  assert.match(resetActions()[1].description, /program allowances/);
 });
 
 test('session approvals are grouped by chat, the open chat first, in both languages (#447)', async () => {

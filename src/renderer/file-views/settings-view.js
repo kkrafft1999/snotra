@@ -13,9 +13,8 @@ import { alsoHere } from './room-switches.js';
 import { settingRows } from '../utils/workspace-page-view.js';
 import { applyMenuItem } from '../utils/workspace-changes.js';
 import { autonomyRows, autonomySentence } from '../utils/autonomy-view.js';
-import { describeSandboxStatus } from '../utils/sandbox-status-view.js';
+import { describeSandboxStatus, describeSystemLine } from '../utils/sandbox-status-view.js';
 import { integrityWarning, revealed, riskClassLabel, sessionGrantGroups } from '../utils/tool-approval-view.js';
-import { describeSystemLine } from '../utils/tool-security-view.js';
 import { workspaceStateBadge } from '../components/WorkspacePage.js';
 import { openWorkspaceRuleDialog } from '../components/WorkspaceRuleDialog.js';
 

@@ -35,7 +35,7 @@ function el(tag, className, text) {
 
 /**
  * The dialog that adds or edits a program allowance (#408) — opened from
- * Settings › Tools › Security (#1119), where the list lives.
+ * the kit's list *Commands* (#1696), where the allowances stand.
  *
  * "Applies to" chooses the scope: the workspace the page shows, preselected,
  * or every workspace, the deliberate choice. Without a workspace to offer

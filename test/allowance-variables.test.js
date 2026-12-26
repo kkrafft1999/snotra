@@ -196,14 +196,12 @@ test('the native confirmation names each variable with its value (en/de)', () =>
     /läuft es mit GOFLAGS=-mod=mod, TMPDIR=~\/project\/\.agents\/tmp\./);
 });
 
-test('the settings row and the card show name and value (en/de)', async () => {
+test('the card shows name and value (en/de)', async () => {
   const load = (file) => import(pathToFileURL(path.join(__dirname, '..', 'src', 'renderer', file)).href);
   const { setLocale } = await load('i18n.js');
-  const { describeAllowanceRow, describeAllowanceOnCard } = await load('utils/program-allowance-view.js');
+  const { describeAllowanceOnCard } = await load('utils/program-allowance-view.js');
   try {
     setLocale('en');
-    const row = describeAllowanceRow(entry([{ name: 'TMPDIR', value: './.agents/tmp' }]));
-    assert.deepEqual(row.facts.at(-1), { label: 'Variables', values: ['TMPDIR=./.agents/tmp'], mono: true });
     const isolation = {
       isolated: true,
       domains: ['gitlab.com'],
@@ -214,7 +212,6 @@ test('the settings row and the card show name and value (en/de)', async () => {
     setLocale('de');
     assert.equal(describeAllowanceOnCard(isolation, { homeDir: '/home/u' }).text,
       'ihre Domains stehen unter Netzwerk. Es läuft mit TMPDIR=~/p/.agents/tmp.');
-    assert.equal(describeAllowanceRow(entry([{ name: 'TMPDIR', value: './tmp' }])).facts.at(-1).label, 'Variablen');
   } finally {
     setLocale('en');
   }

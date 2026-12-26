@@ -46,3 +46,18 @@ export function describeSandboxStatus(sandbox, enabled, { workspaceDisabled = fa
     : REASON_KEYS[sandbox.reason] || REASON_KEYS.start;
   return { text: t(key, { packages: missing, detail }), isWarning: true };
 }
+
+/**
+ * The line "On this computer" under "What the sandbox always does": the
+ * system and whether its sandbox works.
+ */
+export function describeSystemLine(overview) {
+  if (overview?.platformCapabilities?.executionSandbox === false || overview?.sandbox?.reason === 'platform') return t('toolSecurity.system.windows');
+  const sandbox = overview?.sandbox;
+  if (overview?.platform === 'darwin' && (!sandbox || sandbox.isolated !== false || sandbox.status === 'unknown' || sandbox.status === 'testing')) {
+    return t('toolSecurity.system.mac');
+  }
+  if (!sandbox || sandbox.status === 'unknown' || sandbox.status === 'testing') return t('toolSecurity.system.pending');
+  if (sandbox.isolated === true) return overview?.platform === 'darwin' ? t('toolSecurity.system.mac') : t('toolSecurity.system.linux');
+  return describeSandboxStatus(sandbox, true)?.text || '';
+}

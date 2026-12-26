@@ -1,14 +1,12 @@
-// The words of the kinds a workspace is sorted by (#1681): the workspace page
-// and *All workspaces at a glance* name them from here. The three kinds that
-// *Settings › Knowledge* shows as well take their names from its headings, so
-// the two cannot drift apart.
+// The words of the kinds a workspace is sorted by (#1681): the kit in the
+// sidebar, its lists and the dialog with everything name them from here.
 
 import contracts from '../generated/contracts.js';
 import { t } from '../i18n.js';
 
 const { TOOL_PERMISSION_MODES, isNamedTool } = contracts;
 
-/** The kinds with a heading in *Settings › Knowledge*, by its message key. */
+/** The kinds of knowledge, by the message key they had before the others. */
 const KNOWLEDGE_KEYS = Object.freeze({ memory: 'facts', rules: 'rules', skill: 'skills' });
 
 /** What asks before it runs in *Smart*, and what can leave the computer, as in the graphic. */

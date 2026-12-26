@@ -417,19 +417,16 @@ test('own secrets: an allowance\'s token is withheld from every other tool resul
   assert.equal(secrets.includes(Buffer.from(TOKEN).toString('hex')), true);
 });
 
-test('interface: the settings row and the card name the variable (en/de)', async () => {
+test('interface: the card names the variable (en/de)', async () => {
   const load = (file) => import(pathToFileURL(path.join(__dirname, '..', 'src', 'renderer', file)).href);
   const { setLocale } = await load('i18n.js');
-  const { describeAllowanceRow, describeAllowanceOnCard } = await load('utils/program-allowance-view.js');
+  const { describeAllowanceOnCard } = await load('utils/program-allowance-view.js');
   try {
     setLocale('en');
-    const row = describeAllowanceRow(gh([{ name: 'GH_TOKEN', id: ID_A }]));
-    assert.deepEqual(row.facts.at(-1), { label: 'Credentials', values: ['GH_TOKEN'], mono: true, tag: 'encrypted' });
     const isolation = { isolated: true, domains: ['api.github.com'], allowance: { program: 'gh', path: GH, writePaths: [], trustd: false, credentials: ['GH_TOKEN'] } };
     assert.equal(describeAllowanceOnCard(isolation).text, 'its domains are listed under Network. It gets GH_TOKEN from the allowance.');
     setLocale('de');
     assert.equal(describeAllowanceOnCard(isolation).text, 'ihre Domains stehen unter Netzwerk. Es bekommt GH_TOKEN aus der Freigabe.');
-    assert.deepEqual(describeAllowanceRow(gh([{ name: 'GH_TOKEN', id: ID_A }])).facts.at(-1).label, 'Zugangsdaten');
   } finally {
     setLocale('en');
   }

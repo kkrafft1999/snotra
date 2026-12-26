@@ -834,13 +834,6 @@ export function ruleEffectOptions() {
   ];
 }
 
-export function ruleScopeOptions() {
-  return [
-    { value: PERMISSION_RULE_SCOPES.WORKSPACE, label: t('permissions.rule.scope.workspace') },
-    { value: PERMISSION_RULE_SCOPES.GLOBAL, label: t('permissions.rule.scope.global') },
-  ];
-}
-
 /** Klassen, die als Regelgegenstand wählbar sind – bei Erlauben nur read/write. */
 export function ruleClassOptions(effect) {
   const classes = effect === PERMISSION_RULE_EFFECTS.ALLOW ? PERSISTENT_ALLOW_CLASSES : TOOL_RISK_CLASS_ORDER;
@@ -975,23 +968,11 @@ export function sessionGrantGroups(grants, { formatTime = (ms) => new Date(ms).t
   return [...groups.values()].sort((a, b) => Number(b.current) - Number(a.current));
 }
 
-/** Sichtbarer Umfang der Reset-Aktionen (Konzept §7). */
-export function resetActions() {
-  return [
-    { key: 'workspace', label: t('permissions.reset.workspace'), description: t('permissions.reset.workspace.desc') },
-    { key: 'all', label: t('permissions.reset.all'), description: t('permissions.reset.all.desc'), confirm: true },
-  ];
-}
-
 export function integrityWarning(integrity) {
   if (integrity === 'invalid') return t('permissions.integrity.invalid');
   if (integrity === 'unsigned') return t('permissions.integrity.unsigned');
   if (integrity === 'unreadable') return t('permissions.integrity.unreadable');
   return '';
-}
-
-export function legacyWriteMigrationHint() {
-  return t('permissions.legacyWriteHint');
 }
 
 /**

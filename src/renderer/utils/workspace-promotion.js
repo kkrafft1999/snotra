@@ -112,7 +112,7 @@ async function switchServersOn(api, ids) {
   return { ok: true };
 }
 
-/** The base kit's selection plus the skills: what *Settings › Knowledge* would store with them ticked. */
+/** The selection of global skills plus these. */
 async function switchSkillsOn(api, names) {
   const catalog = await api.getSkillCatalog();
   // An unreadable catalogue is not an empty selection (CR-B14-06): nothing is written then.

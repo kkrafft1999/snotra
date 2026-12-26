@@ -7286,7 +7286,7 @@ button.chat-msg-attachment:hover {
   color: var(--ds-error);
 }
 
-/* "Not isolated" lines in Settings › Tools (#396): a warning, not an error. */
+/* "Not isolated" lines (#396): a warning, not an error. */
 .modal-hint.warning {
   color: var(--ds-warning);
 }
@@ -11926,8 +11926,8 @@ select.modal-input {
 }
 
 /* ── Tool-Berechtigungen (Issue #67) ─────────────────────────────────────────
- * Modus-Pille in der Chat-Leiste, Freigabe-Karte im Chat und die Verwaltung in
- * Einstellungen › Tools. Nur Tokens aus tokens.css; keine eigenen Farbwerte. */
+ * The mode pill in the chat's bar and the approval card in the chat. Only
+ * tokens from tokens.css, no colour values of its own. */
 
 /* Modus-Pille: UI-Schrift statt Mono, weil dort ein deutsches Wort steht. */
 .chat-model-pill.chat-tool-mode-pill {
@@ -13757,7 +13757,7 @@ select.modal-input {
   overflow: auto;
 }
 
-/* ── Einstellungen › MCP › Server importieren (Issue #110) ───────────────
+/* ── The dialog that imports MCP servers (#110) ───────────────
    Variante B: Das Eingabefeld bleibt oben stehen, die Vorschau waechst
    darunter mit. Fehler im Block zeigen sich dadurch sofort am Feld, statt
    erst nach einem Schrittwechsel. */
@@ -14591,7 +14591,7 @@ select.modal-input {
   font-size: 0.92em;
 }
 
-/* The link to Settings › Security under the mode menu (#449). */
+/* The link to the kit's list under the mode menu (#449, #1696). */
 .chat-tool-mode-more {
   padding: 8px 12px 6px;
   border-top: 1px solid var(--ds-grey-divider);

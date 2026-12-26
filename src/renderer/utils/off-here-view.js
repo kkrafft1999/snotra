@@ -26,11 +26,6 @@ const SCOPE_KIND_OF = Object.freeze({
 
 const offHereOf = (dto) => (dto?.checkpoint === 'config' && dto.config?.here === true && SCOPE_KIND_OF[dto.config.kind] ? dto.config : null);
 
-/** Is this the card about the workspace, and not the one about the chat (#774)? */
-export function isOffHereCard(dto) {
-  return offHereOf(dto) !== null;
-}
-
 /**
  * *asks first* and *goes online*, by what the thing may do and the mode this
  * chat runs in. A skill is text: what it needs asks for itself.
