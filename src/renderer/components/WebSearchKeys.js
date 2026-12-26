@@ -48,7 +48,8 @@ export function initWebSearchKeys({ api, root, canStore }) {
     status.id = `web-search-status-${id}`;
     status.setAttribute('role', 'status');
     input.setAttribute('aria-describedby', status.id);
-    const actions = el('div', 'settings-web-search-actions');
+    const line = el('div', 'web-search-key__line');
+    line.append(input);
     const save = el('button', 'btn-secondary', t('settings.webSearch.save'));
     save.type = 'button';
     save.dataset.action = `save:${id}`;
@@ -63,7 +64,7 @@ export function initWebSearchKeys({ api, root, canStore }) {
         root.querySelector(`#${input.id}`)?.focus();
       }
     });
-    actions.append(save);
+    line.append(save);
     // With the state unknown removing stays possible: a key that is not there costs nothing to remove.
     if (has || !keys) {
       const clear = el('button', 'btn-secondary', t('settings.webSearch.clear'));
@@ -71,12 +72,12 @@ export function initWebSearchKeys({ api, root, canStore }) {
       clear.dataset.action = `clear:${id}`;
       clear.setAttribute('aria-label', `${t('settings.webSearch.clear')}: ${name}`);
       clear.addEventListener('click', () => store(id, ''));
-      actions.append(clear);
+      line.append(clear);
     }
     const words = said[id] ?? standing(has);
     status.textContent = words.text;
     status.classList.toggle('error', words.error);
-    box.append(label, input, actions, status);
+    box.append(label, line, status);
     return box;
   }
 

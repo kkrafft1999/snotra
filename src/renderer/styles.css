@@ -13746,11 +13746,17 @@ select.modal-input {
 }
 
 /* Websuche-Karte in den Tool-Einstellungen (Issue #63). */
-.settings-web-search-actions {
+/* A key per provider: the field and what can be done with it on one line. */
+.web-search-key__line {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin-top: 10px;
+}
+
+.web-search-key__line .modal-input {
+  flex: 1 1 16em;
+  width: auto;
 }
 
 /* Prices for the cost estimate (#949), under the model list. */

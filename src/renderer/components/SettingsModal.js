@@ -1317,11 +1317,10 @@ export function initSettingsModal(deps) {
     }));
     selectImageModel.value = imageModelDraft;
     selectImageModel.disabled = !hasKey;
-    const place = t('settings.nav.models');
     if (imageGenerationStateUnknown) {
       setImageGenerationStatus(t('settings.imageGeneration.status.loadFailed'), true);
     } else if (!hasKey) {
-      setImageGenerationStatus(t('settings.imageGeneration.status.missing', { place }));
+      setImageGenerationStatus(t('settings.imageGeneration.status.missing'));
     } else if (imageModelListing) {
       setImageGenerationStatus(t('settings.imageGeneration.status.loading'));
     } else if (imageModelListError) {
@@ -1330,7 +1329,7 @@ export function initSettingsModal(deps) {
         true,
       );
     } else {
-      setImageGenerationStatus(t('settings.imageGeneration.status.present', { place }));
+      setImageGenerationStatus(t('settings.imageGeneration.status.present'));
     }
   }
 
@@ -1401,7 +1400,10 @@ export function initSettingsModal(deps) {
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
       tab.tabIndex = on ? 0 : -1;
     });
-    activePanelKey = SETTINGS_NAV_KEYS.includes(panelKey) ? panelKey : 'models';
+    const shown = SETTINGS_NAV_KEYS.includes(panelKey) ? panelKey : 'models';
+    // The pages share one scroller: another page begins at its top.
+    if (shown !== activePanelKey) document.querySelector('.settings-dialog__panel-wrap')?.scrollTo?.(0, 0);
+    activePanelKey = shown;
     settingsPanelHeadingEl.textContent = settingsPageName(activePanelKey);
     panelHelpButton.dataset.manualHelp = `panel.${activePanelKey}`;
     settingsHelp.refresh();
