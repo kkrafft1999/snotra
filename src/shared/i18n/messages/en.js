@@ -883,8 +883,6 @@ module.exports = {
   'settings.nav.sandbox.desc': 'Sandbox and what runs may reach',
   'settings.nav.tools': 'Setup',
   'settings.nav.tools.desc': 'Interpreter, keys, MCP servers',
-  'settings.nav.skills': 'Skills',
-  'settings.nav.skills.desc': 'Ways of working for the model',
   'settings.nav.memory': 'Knowledge',
   'settings.nav.memory.desc': 'Skills, rules, memory, AGENTS.md',
   'settings.knowledge.lead': 'What Snotra reads in every chat: procedures it fetches when they fit, rules in their situation, facts and AGENTS.md always.',

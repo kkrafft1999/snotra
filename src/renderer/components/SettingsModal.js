@@ -2078,11 +2078,7 @@ export function initSettingsModal(deps) {
     line.classList.remove('hidden');
   }
 
-  function activateSettingsPanel(requestedKey) {
-    // The skills moved onto the knowledge page (#1278): the old key opens it
-    // at its procedures.
-    const panelKey = requestedKey === 'skills' ? 'memory' : requestedKey;
-    if (requestedKey === 'skills') requestAnimationFrame(() => document.getElementById('knowledge-section-skills')?.scrollIntoView({ block: 'start' }));
+  function activateSettingsPanel(panelKey) {
     document.querySelectorAll('.settings-panel').forEach((p) => {
       const on = p.id === `panel-settings-${panelKey}`;
       p.classList.toggle('settings-panel--active', on);
@@ -2291,7 +2287,7 @@ export function initSettingsModal(deps) {
   }
 
   /**
-   * @param {{ panel?: string, skillName?: string }} [request]
+   * @param {{ panel?: string, target?: string|null, skillName?: string }} [request]
    *   Optionaler Sprung an eine bestimmte Stelle — heute aus der
    *   Token-Aufschlüsselung im Composer zum Schalter eines Skills (Issue #174).
    *   Der Knopf im Chat haengt direkt als Click-Handler dran und liefert ein

@@ -1151,6 +1151,53 @@ test('a section picked while the dialog is still loading stays picked (#469)', a
   assert.equal(document.activeElement, tabFor('security'), 'the focus was taken away');
 });
 
+// #1694: the links to the skills — the pill's popover, a skill in the token
+// breakdown — name the place from the contracts, as every caller does.
+async function openAtSkills(t, skillName) {
+  const { SKILLS_PLACE } = require('../src/shared/contracts/chat-configuration.js');
+  const { dom, modal } = await mountSettings({ getSkillCatalog: async () => ({ skills: TWO_SKILLS, activeSkills: [] }) });
+  t.after(dom.cleanup);
+  modal.closeSettingsModal();
+  await modal.openSettingsModal({ panel: SKILLS_PLACE.panel, target: SKILLS_PLACE.target, skillName });
+  await flush();
+  assert.equal(panelFor('memory').hidden, false, 'the knowledge page is open');
+  assert.equal(panelFor('models').hidden, true, 'and not Models');
+  assert.equal(tabFor('memory').getAttribute('aria-selected'), 'true');
+}
+
+test('a link to the skills opens the knowledge page at them (#1694)', async (t) => {
+  await openAtSkills(t);
+  assert.equal(document.activeElement?.id, 'knowledge-section-skills');
+});
+
+test('a link to one skill puts the focus on its switch (#1694)', async (t) => {
+  await openAtSkills(t, TWO_SKILLS[1].name);
+  assert.equal(document.activeElement?.dataset.skillName, TWO_SKILLS[1].name);
+});
+
+test('a link to a skill that is gone still ends at the skills (#1694)', async (t) => {
+  await openAtSkills(t, 'gone');
+  assert.equal(document.activeElement?.id, 'knowledge-section-skills');
+});
+
+test('every settings place a link can name is in the dialog (#1694)', async (t) => {
+  const { SKILLS_PLACE, TOOL_OFFER_REASONS, TOOL_SETUPS, toolSettingsPlace } = require('../src/shared/contracts');
+  const { dom } = await mountSettings();
+  t.after(dom.cleanup);
+  const places = [
+    SKILLS_PLACE,
+    toolSettingsPlace({ reason: TOOL_OFFER_REASONS.SWITCHED_OFF }),
+    // No setting brings a shell to a system without one: that has no place.
+    ...Object.values(TOOL_SETUPS).map((setup) => toolSettingsPlace({ reason: TOOL_OFFER_REASONS.NOT_CONFIGURED, setup })).filter(Boolean),
+  ];
+  for (const place of places) {
+    assert.ok(tabFor(place.panel), `no page "${place.panel}"`);
+    if (place.target) {
+      assert.ok(panelFor(place.panel).querySelector(`#${place.target}`), `no "${place.target}" on "${place.panel}"`);
+    }
+  }
+});
+
 test('nur der aktive Tab liegt in der Tabreihenfolge (Roving Tabindex)', async (t) => {
   const { dom } = await mountSettings();
   t.after(dom.cleanup);
