@@ -233,7 +233,7 @@ export function initWorkspaceWelcome({
         leaveOut: (entry) => collect(selection.leaveOut(entry)),
         stateOf: (entry) => selection.stateOf(entry),
       },
-      placeholderKey: 'workspaceWelcome.find.placeholder',
+      placeholder: () => t('workspaceWelcome.find.placeholder'),
       limit: MAX_FIELD_HITS,
     });
     finder.setAlone(true);
@@ -263,7 +263,11 @@ export function initWorkspaceWelcome({
     parts.kicker.textContent = `${t(due ? 'workspaceWelcome.kicker.new' : 'workspaceWelcome.kicker')} · ${tildePath(root, getHomeDir())}`;
     const any = !selection.isEmpty();
     parts.title.textContent = t(any ? 'workspaceWelcome.title' : 'workspaceWelcome.title.ready', { name });
-    parts.lead.textContent = t(any ? 'workspaceWelcome.lead' : 'workspaceWelcome.none');
+    // Whose switches it took over (#1696): said, since nobody chose them here.
+    parts.lead.textContent = [
+      t(any ? 'workspaceWelcome.lead' : 'workspaceWelcome.none'),
+      ...(shown.startedLike ? [t('workspaceWelcome.startedLike', { name: shown.startedLike })] : []),
+    ].join(' ');
     parts.kit.textContent = t('workspaceWelcome.there', { names: namesOf(describeThere(shown.there)) });
     parts.rows.setAttribute('aria-label', t('workspaceWelcome.rows'));
     parts.status.replaceChildren(...(copied.length > 0

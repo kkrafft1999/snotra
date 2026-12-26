@@ -242,7 +242,9 @@ function createWorkspaceArrival({
     const root = openRoot(data.root);
     if (!root) return createSettingsError(createMessage('permissions.error.noWorkspace'));
     const due = await isDue(root);
-    const base = { ...createSettingsOk(), root, name: path.basename(root) || root, due };
+    const fresh = (await uiPrefsStore.readUIPrefs()).workspaceKit?.fresh;
+    const startedLike = fresh?.root === root ? path.basename(fresh.like) || fresh.like : '';
+    const base = { ...createSettingsOk(), root, name: path.basename(root) || root, due, ...(startedLike ? { startedLike } : {}) };
     if (data.onlyDue === true && !due) return base;
     const [{ suggestions, config, agents }, similar] = await Promise.all([look(root), listSimilar(root).catch(() => {
       // Without them the welcome just has no *Set up like…*.

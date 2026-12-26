@@ -71,7 +71,11 @@ function createWebSearchSettings({ webSearchStore, fetchImpl, onChanged = () => 
 
   /** Re-reads the store; answers whether the chosen provider has a key. */
   async function refresh() {
-    state = await webSearchStore.getWebSearchState();
+    const stored = await webSearchStore.getWebSearchState();
+    // Nobody picks a provider for every workspace any more (#1696): without a
+    // key of its own the stored one gives way to the one that has one.
+    const ready = stored.keys[stored.provider] === true ? null : Object.keys(stored.keys).find((id) => stored.keys[id] === true);
+    state = ready ? { ...stored, provider: ready } : stored;
     return webSearch.isConfigured();
   }
 

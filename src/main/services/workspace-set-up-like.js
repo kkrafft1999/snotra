@@ -30,6 +30,7 @@ const { isPathInside } = require('../../shared/runtime/path-inside');
 const { PERMISSION_RULE_EFFECTS, TOOL_PERMISSION_MODES } = require('../../shared/contracts/tool-permissions');
 const { WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS, EXECUTION_TOOL_PREFS, readOnlyServerIn, readOnlyServersIn } = require('../../shared/contracts/workspace-scopes');
 const { WORKSPACE_SETTING_KEYS } = require('../../shared/contracts/workspace-settings');
+const { isUntouched } = require('../../shared/contracts/workspace-kit');
 const { CONFIRMATION_ACTIONS, setupListSubject } = require('../../application/permissions/user-confirmation');
 const { normalizeSetupGrants } = require('../../application/permissions/tool-policy-rules');
 const { setupListDialog } = require('./tool-permission-dialogs');
@@ -180,8 +181,10 @@ function createWorkspaceSetUpLike({
     ]);
     /** @type {any} */
     const theirs = prefs?.workspaceScopes?.[from] || {};
+    // What the folder only took over on opening is no choice of its own (#1696): it gives way to the copy.
+    const untouched = isUntouched(prefs, root);
     /** @type {any} */
-    const ours = prefs?.workspaceScopes?.[root] || {};
+    const ours = (!untouched && prefs?.workspaceScopes?.[root]) || {};
     /** @type {LikeRow[]} */
     const rows = [];
     const known = {
@@ -322,6 +325,21 @@ function createWorkspaceSetUpLike({
   }
 
   /**
+   * A folder that still has just what it took over on opening loses that
+   * before the copy: otherwise it would end up like two workspaces at once.
+   *
+   * @param {string} root
+   */
+  async function startAnew(root) {
+    if (!isUntouched(await uiPrefsStore.readUIPrefs(), root)) return;
+    await uiPrefsStore.updateUIPrefs((prefs) => {
+      if (!isUntouched(prefs, root)) return prefs;
+      const { [root]: _inherited, ...others } = prefs.workspaceScopes || {};
+      return { ...prefs, workspaceScopes: others };
+    });
+  }
+
+  /**
    * Copies what the user ticked.
    *
    * @param {() => void} notify
@@ -375,6 +393,7 @@ function createWorkspaceSetUpLike({
       if (!stored.ok) return createSettingsError(stored.error);
     }
 
+    await startAnew(root);
     /** @type {string[]} */
     const failed = [];
     /**

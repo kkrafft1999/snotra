@@ -53,6 +53,7 @@ export function segmentedChoice({ id, label, labelHidden = false, about, options
   words.className = 'rule-entry__desc list-choice__about';
   words.id = `${id}-about`;
   words.textContent = about;
+  words.hidden = !about;
   const group = document.createElement('div');
   group.className = 'ds-segmented';
   group.setAttribute('role', 'radiogroup');

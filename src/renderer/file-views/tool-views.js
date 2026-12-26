@@ -63,13 +63,11 @@ function setupItem(context, { key, name, description, place }) {
   };
 }
 
-/** What the choice of the provider means here, and which key is missing. */
-function providerWords({ base, workspace, effective, keys }) {
+/** Which key is missing for the choice of the provider. */
+function providerWords({ effective, keys }) {
   const name = (id) => WEB_SEARCH_PROVIDER_NAMES[id];
   const words = [];
   if (keys[effective] !== true) words.push(t('fileView.web.provider.missing', { provider: name(effective) }));
-  else if (workspace) words.push(t('fileView.web.provider.here', { provider: name(base) }));
-  else words.push(t('fileView.web.provider.everywhere'));
   for (const id of Object.keys(WEB_SEARCH_PROVIDER_NAMES)) {
     if (id !== effective && keys[id] !== true) words.push(t('fileView.web.provider.noKey', { provider: name(id) }));
   }
@@ -77,10 +75,9 @@ function providerWords({ base, workspace, effective, keys }) {
 }
 
 /**
- * The provider the search asks in this workspace, in the search's own row. The
- * keys are the settings' and hold for every workspace, so one without a key
- * cannot be chosen here. The one of every workspace is no choice of its own:
- * picking it follows the settings again.
+ * The provider the search asks in this workspace, in the search's own row
+ * (#1696). The keys hold for every workspace, so one without a key cannot be
+ * chosen here.
  */
 function providerChoice({ api, workspaceRoot, openSettings }, view, act) {
   const box = segmentedChoice({
@@ -91,7 +88,7 @@ function providerChoice({ api, workspaceRoot, openSettings }, view, act) {
       value: id, text: name, lang: APP_LOCALES.EN, checked: id === view.effective, disabled: view.keys[id] !== true && id !== view.effective,
     })),
     choose: (id) => act(() => api.setWorkspaceSetting({
-      root: workspaceRoot, key: WORKSPACE_SETTING_KEYS.WEB_SEARCH_PROVIDER, value: id === view.base ? null : id,
+      root: workspaceRoot, key: WORKSPACE_SETTING_KEYS.WEB_SEARCH_PROVIDER, value: id,
     })),
   });
   const keys = document.createElement('button');
