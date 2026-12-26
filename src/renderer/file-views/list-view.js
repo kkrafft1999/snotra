@@ -102,7 +102,7 @@ export function plainRow(item, act) {
  * @property {string} [description]
  * @property {string} [alert]  what is wrong with it: said with the sidebar's sign, and first in its section
  * @property {string[]} [lines]  what else there is to say, a line each
- * @property {boolean} [compact]  one line: the name, the `description` and the `note` beside it, no icon;
+ * @property {boolean} [compact]  one line: the name, the `description` and the `note` beside it, a small `icon` before it;
  *   what is too long for the line has one of its own; with `lines` it is a row of two
  * @property {string} [note]  a word on where a compact item stands, never cut off
  * @property {boolean|null} [on]  null: nothing to switch, the item has its `icon`
@@ -299,6 +299,12 @@ export function createListView(spec) {
           name.title = item.name;
         }
         const head = el('div', 'rule-entry__head');
+        if (item.compact && item.icon) {
+          const sign = el('span', 'rule-entry__sign');
+          sign.innerHTML = item.icon;
+          sign.setAttribute('aria-hidden', 'true');
+          words.append(sign);
+        }
         head.append(name);
         if (item.compact) head.append(detailOf(item));
         words.append(head);

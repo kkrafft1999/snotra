@@ -57,7 +57,7 @@ Jede Liste hat dieselbe Reihenfolge:
 2. **Was nur diesem Raum gehört,** ohne Schalter: Was dort steht, gilt. Willst du es nicht mehr, nimmst du es mit dem Papierkorb am Ende der Zeile heraus.
 3. ***Letzte Änderungen*** — bei *Gedächtnis*, *Regeln* und *Skills*: was Snotra dort geändert hat, mit *Rückgängig*.
 
-Was global ist, steht in der Liste als eine Zeile, die sagt, wie viel es ist. *Ansehen* öffnet die globale Liste. Ein Schloss statt eines Schalters heißt, dass es immer gilt.
+Was global ist, steht in der Liste als eine Zeile, die sagt, wie viel es ist; bei *Befehle* haben Variablen, Programme und Hosts je eine eigene. *Ansehen* öffnet die globale Liste. Ein Schloss statt eines Schalters heißt, dass es immer gilt.
 
 ## Ordner und Befehle in der Vorschau
 

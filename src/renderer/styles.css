@@ -20843,6 +20843,29 @@ code.ws-hit__name {
   justify-content: flex-start;
 }
 
+/* The line on what is global has no bin that gives it its height; where it
+ * wraps, it does so under its name, not under the sign. */
+.rule-entry--compact:has(.rule-entry__sign) {
+  padding: 9px 0;
+}
+
+.rule-entry__words:has(> .rule-entry__sign) {
+  position: relative;
+  padding-inline-start: 25px;
+}
+
+.rule-entry__sign {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 0;
+  display: flex;
+  color: var(--text-secondary);
+}
+
+.rule-entry--compact .rule-entry__head .rule-entry__link {
+  margin-inline-start: auto;
+}
+
 .rule-entry__detail {
   display: flex;
   min-width: 0;

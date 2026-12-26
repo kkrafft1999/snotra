@@ -252,12 +252,15 @@ async function commandList(context, reach, global) {
     const { items, add } = await read(context, reach, global);
     // Without a sandbox there is nothing to give more room to: only what is kept already is shown.
     const open = key === 'environment' || sandboxed(overview);
+    // What is allowed in every workspace holds here as well: one line in the part it belongs to, and the way to it (#1696).
+    const everywhere = global ? 0 : list(overview.global?.[key]).length;
+    const also = alsoHere(context, KNOWLEDGE_REF_KINDS.COMMANDS, everywhere ? [tPlural(`fileView.global.commands.count.${key}`, everywhere)] : [], { part: key });
     return {
       key,
       title: t(`fileView.commands.section.${key}`),
       // The hosts hold for every run, whatever a program was allowed: said where they are listed.
       about: key === 'hosts' ? t(global ? 'fileView.commands.section.hosts.about-user' : 'fileView.commands.section.hosts.about') : '',
-      items,
+      items: also ? [also, ...items] : items,
       empty: open ? t(`fileView.commands.empty.${key}`) : '',
       add: open && add ? {
         label: t(`fileView.commands.add.${key}`),
@@ -268,16 +271,11 @@ async function commandList(context, reach, global) {
       } : null,
     };
   }));
-  // What is allowed in every workspace holds here as well: one line, and the way to it (#1696).
-  const counts = global ? [] : Object.keys(GRANT_SECTIONS)
-    .map((key) => [key, list(overview.global?.[key]).length])
-    .filter(([, count]) => count > 0)
-    .map(([key, count]) => tPlural(`fileView.global.commands.count.${key}`, count));
   return {
     sections: [{
       key: 'switches',
       title: global ? '' : t('fileView.global.switches'),
-      items: [...runners, alsoHere(context, KNOWLEDGE_REF_KINDS.COMMANDS, counts)].filter(Boolean),
+      items: runners.filter(Boolean),
     }, ...grants],
     canCreate: false,
   };

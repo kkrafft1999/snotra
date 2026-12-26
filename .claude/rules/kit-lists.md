@@ -23,7 +23,8 @@ it the kinds, one line each. A kind opens its one list in the preview.
    and MCP servers have one each. Never two switches for the same thing, and
    never a global list a second time in the workspace: one line says how many
    there are, *View* leads there. What always holds — grants, blocks, protected
-   files — has a lock instead of a switch.
+   files — has a lock instead of a switch, and stands in the part it is about:
+   the global programs above the workspace's own, not among the switches.
 4. **What is in a list holds.** An own rule, skill or grant has no switch. It is
    taken out: *No longer use*, or the trash. What only lies there stands below
    under *Not used*, with *Add*.

@@ -109,9 +109,21 @@ test('what is global holds here too: one line with a lock, its number and the wa
   assert.equal(s.$('.memory-view__title').textContent, 'Files in every workspace');
 
   const commands = await mount(t, 'commands', 'workspace', { prepare: (state) => { commandTools(state); state.overview.global.programs = [{ path: '/bin/x' }, { path: '/bin/y' }]; } });
-  assert.equal(commands.row('Global grants hold here as well').querySelector('.rule-entry__desc').textContent, '1 variable · 2 programs · 1 host');
+  const said = (name) => {
+    const line = commands.row(name);
+    assert.equal(line.querySelector('.rule-entry__sign svg') !== null, true, 'the lock');
+    let title = line.closest('ul').previousElementSibling;
+    while (!title.matches('.rule-section__title')) title = title.previousElementSibling;
+    return [title.textContent, line.querySelector('.rule-entry__detail').textContent];
+  };
+  assert.deepEqual(said('Global variables hold here as well'), ['Environment variables', '1 variable']);
+  assert.deepEqual(said('Global grants hold here as well'), ['Programs with an allowance of their own', '2 programs'], 'each stands in the part it is about');
+  assert.deepEqual(said('Global hosts hold here as well'), ['Network for all commands', '1 host']);
+  commands.row('Global grants hold here as well').querySelector('.rule-entry__link').click();
+  await commands.settle();
+  assert.equal(commands.$('.memory-view__title').textContent, 'Global commands');
   const none = await mount(t, 'commands', 'workspace', { prepare: (state) => { commandTools(state); state.overview.global = {}; } });
-  assert.equal(none.names().includes('Global grants hold here as well'), false, 'nothing global, nothing to say');
+  assert.deepEqual(none.names().filter((name) => /^Global /.test(name)), [], 'nothing global, nothing to say');
 });
 
 const patternDialog = () => document.querySelector('.host-dialog');
@@ -262,7 +274,7 @@ test('the commands of this workspace: Python and the shell on top, then variable
   assert.deepEqual(s.$$('.rule-section__about').map((node) => [node.previousElementSibling.textContent, node.textContent]), [
     ['Network for all commands', 'Every command and every Python script in this workspace reaches these hosts without asking.'],
   ], 'how far the hosts reach stands where they are listed');
-  assert.deepEqual(s.names(), ['Python', 'Shell', 'Global grants hold here as well', 'ZONE', 'seeds.example.org'], 'what is global is one line');
+  assert.deepEqual(s.names(), ['Python', 'Shell', 'Global variables hold here as well', 'ZONE', 'Global hosts hold here as well', 'seeds.example.org'], 'what is global is one line, above what is its own');
   assert.match(s.row('Shell').textContent, /zsh/);
   assert.match(s.row('ZONE').textContent, /7b/);
   assert.match(s.$('.rule-section__empty').textContent, /^None yet\. Programs/);
@@ -397,12 +409,16 @@ test('a missing Python is said once, in the workspace that uses it', async (t) =
 
 test('a change made elsewhere is followed; without a sandbox only variables can be added', async (t) => {
   const s = await mount(t, 'commands', 'workspace', { prepare: (state) => { commandTools(state); state.overview.platformCapabilities.executionSandbox = false; state.overview.workspaces[0].hosts = []; } });
-  assert.deepEqual(titles(s), ['Switches for this workspace', 'Environment variables']);
+  assert.deepEqual(titles(s), ['Switches for this workspace', 'Environment variables', 'Network for all commands'], 'the hosts for the global one that is kept');
   assert.deepEqual(adds(s), ['Add variable']);
   s.overview.workspaces[0].environment = [];
   s.changed();
   await s.settle();
-  assert.deepEqual(s.names(), ['Python', 'Shell', 'Global grants hold here as well']);
+  assert.deepEqual(s.names(), ['Python', 'Shell', 'Global variables hold here as well', 'Global hosts hold here as well']);
+  s.overview.global = {};
+  s.changed();
+  await s.settle();
+  assert.deepEqual(titles(s), ['Switches for this workspace', 'Environment variables']);
 });
 
 test('the sidebar\'s sign stands at the kind whose list holds the reason (#1696)', async (t) => {

@@ -57,7 +57,7 @@ Every list has the same order:
 2. **What belongs to this workspace alone,** without a switch: what stands there holds. When you no longer want it, take it out with the bin at its end.
 3. ***Last changes*** — in *Memory*, *Rules* and *Skills*: what Snotra changed there, with *Undo*.
 
-What is global stands in the list as one line that says how much there is. *View* opens the global list. A lock instead of a switch means that it always holds.
+What is global stands in the list as one line that says how much there is; under *Commands*, the variables, the programs and the hosts have one each. *View* opens the global list. A lock instead of a switch means that it always holds.
 
 ## Folders and commands in the preview
 

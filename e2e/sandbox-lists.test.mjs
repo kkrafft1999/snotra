@@ -144,7 +144,7 @@ test('the sandbox in the kit: its switch, what a workspace may reach, every work
     assert.equal((await kitRows(page)).some((row) => row.name === 'pypi.org:443'), false, 'the host of the other workspace');
     await answerWith('yes');
     await clickOn(page, focusKey('tool:workspace:gitlab.example.com:22:0'));
-    await waitForRow(page, 'Global grants hold here as well', (row) => /1 host/.test(row.text));
+    await waitForRow(page, 'Global hosts hold here as well', (row) => /1 host/.test(row.text));
     assert.equal((await dialogs()).length, 1, 'every workspace is asked about by the system');
     await openKitList(page, 'shell', 'user');
     await waitForRow(page, 'gitlab.example.com:22');

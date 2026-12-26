@@ -101,13 +101,16 @@ export function useGlobalSkills(context, { on, count }) {
  *
  * @param {string} kind  the list they stand in
  * @param {string[]} counts  what there is, in words
+ * @param {{ part?: string }} [where]  the part of the list it is about, where
+ *   each has a line of its own: as compact as the entries it stands above
  */
-export function alsoHere(context, kind, counts) {
+export function alsoHere(context, kind, counts, { part = '' } = {}) {
   if (counts.length === 0) return null;
   return {
-    key: `also:${kind}`,
-    name: t(`fileView.global.also.${kind}`),
+    key: `also:${part || kind}`,
+    name: t(`fileView.global.also.${part || kind}`),
     plainName: true,
+    compact: part !== '',
     description: counts.join(' · '),
     on: null,
     icon: LOCK_ICON,
