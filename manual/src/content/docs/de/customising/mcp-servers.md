@@ -26,10 +26,12 @@ Ein MCP-Server ist fremder Code. [seit 1.36] Unter macOS und Linux läuft ein lo
 
 ## Einen Server hinzufügen
 
-1. Öffne *Einstellungen › Einrichtung* und klick unter *MCP-Server* auf *Server hinzufügen*.
+1. [seit 1.43] Klick in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *MCP-Server* und wähl *Global* für einen Server, den jeder Arbeitsraum nutzen darf, oder *Dieser Raum* für einen, den nur der offene Ordner nutzt. Klick dann auf *Server einrichten*.
 2. Wähl unter *Verbindung* *Lokaler Prozess (stdio)* oder *Entfernt (HTTP)* und füll das Formular aus; die Felder sind unten erklärt.
 3. Klick auf *Speichern*. [seit 1.27.1] Bei einem lokalen Server fragt ein Dialog deines Betriebssystems *Darf Snotra dieses Programm starten?* und zeigt die Befehlszeile, das Arbeitsverzeichnis und die Namen der Umgebungsvariablen — nie ihre Werte. [seit 1.36] Er nennt auch die Hosts und Ordner, die der Server in der Sandbox erreichen darf. Wähl *Programm erlauben*; *Abbrechen* speichert nichts.
 4. Klick auf *Verbindung testen*. Das verbindet einmal und zeigt die Tools, die der Server anbietet — oder den Fehler, mit dem, was der Server mitgeschickt hat.
+
+Ein globaler Server ist sofort in jedem Arbeitsraum an. Wo du ihn nicht willst, [schaltest du ihn dort aus](#einen-server-nur-in-einem-arbeitsraum-nutzen).
 
 ![Der Dialog eines MCP-Servers: Kennung github, Anzeigename GitHub, die Verbindung auf „Lokaler Prozess (stdio)“, Kommando npx, Argumente „-y @modelcontextprotocol/server-github“, ein leeres Arbeitsverzeichnis, der Knopf „Variable hinzufügen“ und unten „Server entfernen“, „Verbindung testen“, „Abbrechen“ und „Speichern“.](screenshots/mcp-server.webp)
 
@@ -52,11 +54,11 @@ Header gehen nur an die Adresse, die du eingetragen hast. Schickt der Server Sno
 
 ## Wo ein lokaler Server läuft
 
-[seit 1.36] Unter macOS und Linux läuft ein lokaler Server in der [Sandbox](../../safety/sandbox/), ähnlich wie ein Shell-Befehl — aber mit einem eigenen Netz. Er erreicht nur die Hosts aus seinem Dialog, schreibt nur in einen eigenen Ordner und in die Ordner, die du hinzufügst, und kann nicht lesen, was die Sandbox verschlossen hält: deine SSH-Schlüssel, deine Cloud-Zugangsdaten, Snotras eigenen Speicher. Er läuft unbeaufsichtigt und fragt deshalb nie: Ein Host, der nicht auf seiner Liste steht, wird abgelehnt, und seine Zeile sagt es.
+[seit 1.36] Unter macOS und Linux läuft ein lokaler Server in der [Sandbox](../../safety/sandbox/), ähnlich wie ein Shell-Befehl — aber mit einem eigenen Netz. Er erreicht nur die Hosts aus seinem Dialog, schreibt nur in einen eigenen Ordner und in die Ordner, die du hinzufügst, und kann nicht lesen, was die Sandbox verschlossen hält: deine SSH-Schlüssel, deine Cloud-Zugangsdaten, Snotras eigenen Speicher. Er läuft unbeaufsichtigt und fragt deshalb nie: Ein Host, der nicht auf seiner Liste steht, wird abgelehnt, und sein Eintrag in der Liste der Server sagt es.
 
-Jede Zeile der Liste sagt, wo ihr Server läuft: *Isoliert* oder *Nicht isoliert* mit dem Grund.
+Ein Server, der nicht isoliert ist, sagt das in der Liste, mit dem Grund.
 
-![Die Liste der MCP-Server: GitHub mit der Pille „Isoliert“ und einem Schild; Postgres, mit docker gestartet, mit der Pille „Nicht isoliert · läuft in einem Container“ und einem durchgestrichenen Schild; Legacy tool mit „Nicht isoliert · für diesen Server ausgeschaltet“. Jede Zeile hat ihren Status, „Bearbeiten“ und einen Schalter.](screenshots/mcp-servers.webp)
+![Die Liste der globalen MCP-Server: GitHub, mit npx gestartet; Postgres, mit docker gestartet, mit der Pille „Nicht isoliert · läuft in einem Container“ und einem durchgestrichenen Schild; Legacy tool mit „Nicht isoliert · für diesen Server ausgeschaltet“.](screenshots/mcp-servers.webp)
 
 Im Abschnitt *Sandbox* des Dialogs steht, was der Server erreichen darf:
 
@@ -64,18 +66,18 @@ Im Abschnitt *Sandbox* des Dialogs steht, was der Server erreichen darf:
 
 - **Erlaubte Hosts.** Die Paket-Registry des Starters kommt von selbst dazu — `registry.npmjs.org` für `npx`, PyPI für `uvx` —, damit der Server geladen und gestartet werden kann. Trag jeden Host ein, mit dem der Server selbst spricht, etwa `api.github.com`; ein Muster wie `*.atlassian.net` deckt seine Subdomains ab. Ganz ohne Host hat der Server kein Netz.
 - **Weitere Ordner.** Der Server schreibt in seinen eigenen Ordner, in dem seine Downloads und Caches liegen. Mit *Ordner hinzufügen…* darf er in einen weiteren schreiben, ausgewählt im Ordnerdialog deines Systems; dein Home-Ordner, das Wurzelverzeichnis und Snotras eigener Speicher werden abgelehnt, wie bei einem [Programm](../../safety/sandbox/).
-- **In der Sandbox ausführen.** Schalte das nur für einen Server aus, der darin nicht funktioniert, und erst, wenn du seine Herkunft geprüft hast. Er läuft dann mit deinen vollen Rechten, und seine Zeile sagt *Nicht isoliert*.
+- **In der Sandbox ausführen.** Schalte das nur für einen Server aus, der darin nicht funktioniert, und erst, wenn du seine Herkunft geprüft hast. Er läuft dann mit deinen vollen Rechten, und die Liste sagt *Nicht isoliert*.
 
 Ein neuer Host oder Ordner und das Ausschalten der Sandbox fragen beim Speichern im Dialog deines Betriebssystems nach, der die Hosts und Ordner nennt. Einen entfernen oder die Sandbox wieder einschalten fragt nie.
 
-Manche Server sind nie isoliert, und ihre Zeile sagt warum:
+Manche Server sind nie isoliert, und die Liste sagt warum:
 
 - Ein Server, der mit `docker` oder `podman` startet, läuft in einem Container, den die Sandbox nicht einschließen kann — *läuft in einem Container*.
 - Unter Windows gibt es noch keine Sandbox, und unter Linux braucht sie ihre Pakete — *keine Sandbox auf diesem System*.
 
 ## Die Adresse eines entfernten Servers ändern
 
-Speicherst du eine neue *Server-URL* — oder stellst einen Server zwischen *Lokaler Prozess* und *Entfernt* um —, **schaltet Snotra den Server aus und vergisst seine Tool-Liste**. Der Dialog sagt das, bevor du speicherst. Was du für die alte Adresse erlaubt hast, gilt nicht für eine neue. Klick auf *Verbindung testen*, um zu sehen, was die neue Adresse anbietet, und schalte den Server dann in der Liste ein.
+Speicherst du eine neue *Server-URL* — oder stellst einen Server zwischen *Lokaler Prozess* und *Entfernt* um —, vergisst Snotra seine Tool-Liste und **nimmt einen globalen Server außer Benutzung**. Der Dialog sagt das, bevor du speicherst. Was du für die alte Adresse erlaubt hast, gilt nicht für eine neue. Klick auf *Verbindung testen*, um zu sehen, was die neue Adresse anbietet. Ein globaler Server steht dann unter *Ausstattung › Global › MCP-Server* im Teil *Eingerichtet, nicht in jedem Raum*; *Hinzufügen* nimmt ihn wieder in Benutzung.
 
 ## Wann Snotra vor dem Speichern noch einmal fragt
 
@@ -83,14 +85,15 @@ Speicherst du eine neue *Server-URL* — oder stellst einen Server zwischen *Lok
 
 ## Aus einer anderen App importieren
 
-Nutzt du MCP-Server schon in Claude Desktop, Claude Code oder Cursor, klick auf *Importieren* und füg deren `mcpServers`-Block ein. Snotra zeigt, was es erkannt hat: jeden Server mit seinem Startbefehl oder seiner Adresse, die Werte, die es geheim hält, noch nicht ausgefüllte Platzhalter und Server, die einen deiner ersetzen würden. [seit 1.25] Einträge mit einer `url` werden als entfernte Server übernommen, samt ihrer `headers`; ein Wert wie `${GITHUB_TOKEN}` zählt als Platzhalter, weil Snotra ihn nicht ausfüllt. Einträge, die nicht funktionieren können — etwa ein *HTTP+SSE*-Server —, stehen mit Grund darunter. Nimm heraus, was du nicht willst, und importiere dann.
+Nutzt du MCP-Server schon in Claude Desktop, Claude Code oder Cursor, klick unter *Ausstattung › Global › MCP-Server* auf *Server importieren* und füg deren `mcpServers`-Block ein. Snotra zeigt, was es erkannt hat: jeden Server mit seinem Startbefehl oder seiner Adresse, die Werte, die es geheim hält, noch nicht ausgefüllte Platzhalter und Server, die einen deiner ersetzen würden. [seit 1.25] Einträge mit einer `url` werden als entfernte Server übernommen, samt ihrer `headers`; ein Wert wie `${GITHUB_TOKEN}` zählt als Platzhalter, weil Snotra ihn nicht ausfüllt. Einträge, die nicht funktionieren können — etwa ein *HTTP+SSE*-Server —, stehen mit Grund darunter. Nimm heraus, was du nicht willst, und importiere dann.
 
-Importierte Server starten **ausgeschaltet**. [seit 1.27.1] Jeder lokale fragt trotzdem im Dialog deines Betriebssystems, bevor er gespeichert wird, einer nach dem anderen; einer, bei dem du abbrichst, steht mit Grund hinter *Nicht übernommen*. Snotra liest nur, was du einfügst, nie die Konfigurationsdateien einer anderen App.
+Importierte Server sind eingerichtet, aber **noch nicht in Benutzung**: Sie stehen unter *Eingerichtet, nicht in jedem Raum*, bis du auf *Hinzufügen* klickst. [seit 1.27.1] Jeder lokale fragt trotzdem im Dialog deines Betriebssystems, bevor er gespeichert wird, einer nach dem anderen; einer, bei dem du abbrichst, steht mit Grund hinter *Nicht übernommen*. Snotra liest nur, was du einfügst, nie die Konfigurationsdateien einer anderen App.
 
 ## Was dann passiert
 
-- Die Tools des Servers erscheinen unter *Einstellungen › Alle Arbeitsräume › Autonomie* in der Zeile *Externe Dienste*, nach Server gruppiert. Jedes lässt sich einzeln ausschalten, und jede Gruppe sagt, wie es ihrem Server geht: verbunden mit seiner Zahl an Tools ([seit 1.27.2] und wie viele Tokens sie in jeder Anfrage ungefähr belegen), noch nicht verbunden, ausgeschaltet oder mit Grund gescheitert.
-- [seit 1.27.5] Sind **mehr als 14 MCP-Tools** eingeschaltet, kostet die vollständige Beschreibung jedes einzelnen in jeder Nachricht mehr Tokens, als sie bringt. Snotra schickt dann je Tool eine Zeile, und das Modell lädt die vollständige Beschreibung der Tools, die es für die Aufgabe braucht — im Chat steht dann *Beschreibungen der MCP-Tools geladen*. Die Token-Angabe in den Einstellungen ist das, was die vollständigen Beschreibungen belegen würden. Das spart nur Tokens: Das Modell kann jedes eingeschaltete Tool laden. Soll es ein Tool nicht bekommen, schalte das Tool aus.
+- *… Werkzeuge anzeigen* unter dem Server listet, was er mitbringt. Unter *Ausstattung › Global › MCP-Server* legst du fest, welche Werkzeuge er überhaupt anbietet: Was du dort ausschaltest, ist in jedem Arbeitsraum aus. Unter *Ausstattung › MCP-Server* gelten dieselben Schalter nur für diesen Raum.
+- Die Liste sagt, wie es einem Server geht: *Verbunden*, noch nicht verbunden oder gescheitert, mit dem Grund und einem Warndreieck neben *MCP-Server* in der Ausstattung. *Server neu laden* am Ende der globalen Liste verbindet sie neu.
+- [seit 1.27.5] Sind **mehr als 14 MCP-Tools** eingeschaltet, kostet die vollständige Beschreibung jedes einzelnen in jeder Nachricht mehr Tokens, als sie bringt. Snotra schickt dann je Tool eine Zeile, und das Modell lädt die vollständige Beschreibung der Tools, die es für die Aufgabe braucht — im Chat steht dann *Beschreibungen der MCP-Tools geladen*. Das spart nur Tokens: Das Modell kann jedes eingeschaltete Tool laden. Soll es ein Tool nicht bekommen, schalte das Tool aus.
 - Im Chat zeigt ein Tool, woher es kommt: `mcp__github__create_issue`. Ein Tool eines entfernten Servers sieht genauso aus und verhält sich genauso wie das eines lokalen.
 - Ein MCP-Tool zählt immer als Programmausführung **und** externer Dienst, in *Intelligent* fragt Snotra also vor jedem Aufruf. Ein Server, der ein Tool als zerstörerisch kennzeichnet, macht es noch strenger: Das Tool zählt dann zusätzlich als *Überschreiben ohne Rückweg*.
 - Ein Server wird erst verbunden, wenn er gebraucht wird. Er merkt sich die Tools, die er zuletzt gemeldet hat, damit du eines ausschalten kannst, bevor es dem Modell überhaupt angeboten wird.
@@ -100,23 +103,22 @@ Ein Server, der nicht startet, nicht erreichbar ist oder abstürzt, legt den Cha
 
 ## Einen Server nur in einem Arbeitsraum nutzen
 
-[seit 1.41] Der Schalter neben einem Server ist die Grundausstattung: An heißt, in jedem Arbeitsraum verfügbar. Ein einzelner Arbeitsraum kann in seiner [Ausstattung](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt) davon abweichen, in der Zeile des Servers unter *MCP-Server*:
+[seit 1.43] Unter *Global* richtest du Server ein. Ob ein Arbeitsraum einen nutzt, schaltest du in ihm, unter *Ausstattung › MCP-Server*:
 
-- ***Wie überall*** — der Schalter entscheidet, in diesem Arbeitsraum wie in jedem anderen.
-- ***Nur hier*** — in den Einstellungen ausgeschaltet, in diesem einen Arbeitsraum verfügbar. Ein Server, den du für ein Projekt brauchst, bleibt allen anderen fern.
-- ***Hier aus*** — überall an, in diesem einen Arbeitsraum weggelassen, mit allen seinen Tools. [seit 1.43] Braucht die Arbeit ihn, [fragt Snotra dich auf einer Karte](../../workspace/workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist).
-- [seit 1.43] ***Nur lesen*** — an, aber nur mit seinen lesenden Tools. Die übrigen sind in diesem einen Arbeitsraum aus, und ebenso jedes Tool, das der Server später dazubekommt und das etwas ändern könnte. Siehe [Einen MCP-Server hier nur lesen lassen](../../workspace/workspace-page/#einen-mcp-server-hier-nur-lesen-lassen).
+- **Der Schalter davor** — in diesem Arbeitsraum an oder aus, mit allen seinen Tools. Jeder andere Raum behält seine eigene Wahl. Braucht die Arbeit einen Server, der aus ist, [fragt Snotra dich auf einer Karte](../../workspace/workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist).
+- ***Nur lesen* oder *Lesen & schreiben*** am Ende der Zeile — ob nur seine lesenden Tools bleiben. Siehe [Einen MCP-Server hier nur lesen lassen](../../workspace/workspace-page/#einen-mcp-server-hier-nur-lesen-lassen).
+- ***MCP-Server dieses Raums*** — Server, die nur dieser Arbeitsraum nutzt. *Server einrichten* nimmt dort einen dazu, und er bleibt allen anderen fern. Die Weltkugel, *Für jeden Raum erlauben*, macht ihn global.
 
-[seit 1.43] Am schnellsten geht es über die [Ausstattung in der Seitenleiste](../../workspace/workspace-page/#web-mcp-server-bilder-und-chats-in-der-vorschau): *MCP-Server dieses Raums* hat je Server einen Schalter für diesen Arbeitsraum, *Globale MCP-Server* den für alle.
+In der globalen Liste nimmt das Haus, *Nur in diesem Raum erlauben*, einen Server allen anderen Räumen weg. Der Papierkorb fragt, was du meinst: *Nicht mehr benutzen* lässt ihn eingerichtet, *Entfernen* löscht ihn samt Befehl oder Adresse und Zugangsdaten.
 
-Je Arbeitsraum unterscheidet sich nur die Verfügbarkeit: Befehl, Adresse, Umgebungsvariablen und Header richtest du einmal ein, und sie bleiben überall gleich. Wechselst du in einen anderen Arbeitsraum, wird ein Server getrennt, der dort nicht verfügbar ist — es sei denn, ein Chat in einem Arbeitsraum, der ihn nutzt, läuft noch. Unter *Einstellungen › Einrichtung* sagt ein Server, den der offene Arbeitsraum dazunimmt oder weglässt, das unter seinem Namen — etwa *Hier aus in gartenplaner*.
+Je Arbeitsraum unterscheidet sich nur die Verfügbarkeit: Befehl, Adresse, Umgebungsvariablen und Header richtest du einmal ein, und sie bleiben überall gleich. Wechselst du in einen anderen Arbeitsraum, wird ein Server getrennt, den der nicht nutzt — es sei denn, ein Chat in einem Arbeitsraum, der ihn nutzt, läuft noch.
 
 ## Wenn es nicht klappt
 
 - ***Nicht gespeichert: Du hast den Start des Programms nicht erlaubt.*** — du hast im Dialog deines Betriebssystems *Abbrechen* gewählt. Prüf das Kommando, speichere dann noch einmal und wähl *Programm erlauben*.
-- **Die Zeile sagt *Die Sandbox hat eine Verbindung zu … abgelehnt.*** [seit 1.36] — der Server wollte einen Host erreichen, der nicht auf seiner Liste steht. Braucht er ihn, klick auf *Host erlauben…*: Der Dialog öffnet sich mit dem Host in der Liste, und *Speichern* fragt nach deiner Bestätigung.
-- **Die Zeile sagt *Die Sandbox hat den Zugriff auf … abgelehnt.*** — der Server wollte außerhalb dessen lesen oder schreiben, was die Sandbox ihm erlaubt. Ein Ordner, in den er schreiben muss, gehört unter *Weitere Ordner*; ein geschützter Ort wie `~/.ssh` bleibt zu.
-- **Ein Server, der vor 1.36 lief, startet nicht mehr.** Er läuft jetzt in der Sandbox. Schau zuerst in seiner Zeile nach einem abgelehnten Host oder Ordner; nur wenn er darin gar nicht funktioniert, schalte in seinem Dialog *In der Sandbox ausführen* aus.
+- **Die Liste sagt *Die Sandbox hat eine Verbindung zu … abgelehnt.*** [seit 1.36] — der Server wollte einen Host erreichen, der nicht auf seiner Liste steht. Braucht er ihn, klick auf *Host erlauben…*: Der Dialog öffnet sich mit dem Host in der Liste, und *Speichern* fragt nach deiner Bestätigung.
+- **Die Liste sagt *Die Sandbox hat den Zugriff auf … abgelehnt.*** — der Server wollte außerhalb dessen lesen oder schreiben, was die Sandbox ihm erlaubt. Ein Ordner, in den er schreiben muss, gehört unter *Weitere Ordner*; ein geschützter Ort wie `~/.ssh` bleibt zu.
+- **Ein Server, der vor 1.36 lief, startet nicht mehr.** Er läuft jetzt in der Sandbox. Schau zuerst an seinem Eintrag nach einem abgelehnten Host oder Ordner; nur wenn er darin gar nicht funktioniert, schalte in seinem Dialog *In der Sandbox ausführen* aus.
 - ***… konnte nicht gestartet werden …*** — das Kommando eines lokalen Servers wird nicht gefunden oder endet sofort. *Verbindung testen* zeigt, was der Server ausgegeben hat; oft fehlt das Programm hinter dem Kommando (Node.js, Docker) oder ein Token.
 - ***… nicht autorisiert (401) …*** — das Token in den Headern fehlt, ist falsch oder abgelaufen. Gib es unter *Header* neu ein.
 - ***… verlangt eine Anmeldung (OAuth) …*** — der Dienst will eine OAuth-Anmeldung, die Snotra noch nicht unterstützt. Such in seiner Dokumentation nach einem API-Schlüssel oder einem persönlichen Token.
@@ -127,4 +129,4 @@ Je Arbeitsraum unterscheidet sich nur die Verfügbarkeit: Befehl, Adresse, Umgeb
 - ***Den Host … gibt es nicht*** oder ***… war nicht rechtzeitig erreichbar*** — prüf die Adresse und ob der Dienst nur über ein VPN erreichbar ist.
 - ***Die Server-URL muss https verwenden …*** — einfaches `http://` geht nur auf deinem eigenen Rechner, weil ein Token darüber unterwegs mitgelesen werden könnte.
 - ***„Verbindung testen“ prüft die gespeicherte Konfiguration …*** Klick auf *Speichern* und teste dann.
-- **Ein Tool fehlt.** Tool-Namen, die zusammen mit der Kennung des Servers länger als 64 Zeichen sind, bleiben draußen; die Liste unter den Servern nennt sie. Eine kürzere Kennung hilft.
+- **Ein Tool fehlt.** Tool-Namen, die zusammen mit der Kennung des Servers länger als 64 Zeichen sind, bleiben draußen; eine Zeile unter der globalen Liste nennt sie. Eine kürzere Kennung hilft.

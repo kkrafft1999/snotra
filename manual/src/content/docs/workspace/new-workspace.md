@@ -5,7 +5,7 @@ sidebar:
   order: 10
 ---
 
-[since 1.42] A folder you open for the first time becomes a workspace right away: everything you use in every folder — your *base kit* — works there without any setup. The welcome in the middle says so, and suggests what fits this folder in addition. One look and one click are enough. [since 1.43]
+[since 1.42] A folder you open for the first time becomes a workspace right away: everything that is [global](../workspace-page/) works there without any setup. The welcome in the middle says so, and suggests what fits this folder in addition. One look and one click are enough. [since 1.43]
 
 ![The welcome of the workspace garden-planner in the middle of the window: its sign with a pencil to change it, the line New workspace with the path, and the title How Snotra would set up garden-planner. Two rows follow: Work with Word files, ticked, with the reason Skill docx, 2 Word files in the folder; and Read garden-photos, not ticked, because AGENTS.md points there and it is outside this folder. Below, a line with what is already there, the field Anything missing? with the button See everything, and the buttons Enter with one thing, Just start and Set up like….](screenshots/workspace-welcome.webp)
 
@@ -19,6 +19,16 @@ sidebar:
 Nothing changes before you enter, and nothing here is a must. *Just start*, a file in the tree or a question in the chat take you past the welcome at any time; what is missing you can add later.
 
 The sign in front of the title is the workspace's own. Click it to pick another one: see [Choose another sign](../workspace-page/#choose-another-sign).
+
+## What a new workspace starts with
+
+[since 1.43] A new workspace starts with the switches of the one you used last: whether it uses the global memory, rules and skills, which tools and MCP servers are on, which provider it searches with. The welcome names it: *The switches are the ones of garden-2026.*
+
+Three things don't come along, however the last workspace was set:
+
+- **Python and the shell are off.** Snotra [asks for them on a card](../workspace-page/#when-snotra-needs-something-that-is-off-here) when the work needs them.
+- **The chats of other workspaces are off**, in the same way.
+- **The sandbox is on.** You can only switch it off afterwards, in the workspace's kit.
 
 ## Changed your mind?
 
@@ -58,12 +68,12 @@ It is a copy. What you change later in one workspace does not reach the other.
 
 ## What happens
 
-- What comes along applies to this workspace only. Every other workspace stays as it is.
-- The welcome comes once per folder. To see it again, open the [workspace's kit](../workspace-page/) and click *Show welcome* — the suggestions then fit what the folder has by now.
+- What comes along applies to this workspace only, and you change it any time under *This workspace* in the [kit](../workspace-page/#use-the-kit-in-the-sidebar). Every other workspace stays as it is.
+- The welcome comes once per folder. To see it again, open the [complete view of the kit](../workspace-page/#what-the-view-shows) and click *Show welcome* — the suggestions then fit what the folder has by now.
 - A folder that brings a [setup list](../setup-list/) shows that instead. A folder you moved can [bring its setup along](../moved-folder/).
 
 ## If it doesn't work
 
-- **No welcome appears.** The folder is not new to Snotra: it was in the list of recent folders, has chats, or something is already set up for it. *Show welcome* in the workspace's kit brings it up.
+- **No welcome appears.** The folder is not new to Snotra: it was in the list of recent folders, has chats, or something is already set up for it. *Show welcome* in the complete view of the kit brings it up.
 - **There is no *Set up like…*.** No other workspace has anything of its own yet, or its folder is gone. A folder that is gone is not copied but [carried over](../moved-folder/).
 - **A skill is not suggested.** Snotra goes by the skill's name — `docx`, `company-word-template` — and suggests only one that is off here. Any other skill you find with the field *Anything missing?*.

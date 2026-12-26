@@ -17,8 +17,8 @@ Einen Ordner, in dem `.agents/workspace.json` liegt. Ein Ordner ohne diese Datei
 
 1. Öffne den Ordner. Bittet seine Einrichtungsliste um etwas, das du noch nicht beantwortet hast, zeigt Snotra sie in einem Dialog über dem Fenster.
 2. Lies die Liste von oben:
-   - ***Zu gewähren*** — was ein Haken gibt: eine Verbindung für Befehle und Python, ein Programm mit den Hosts, die es erreichen darf, einen Ordner außerhalb zum Lesen oder Schreiben, ein Werkzeug, einen MCP-Server oder einen Skill, *nur hier* eingeschaltet, einen Standardmodus. Jede Zeile zeigt den Grund der Liste in Anführungszeichen und was die Freigabe erlaubt. Ordner außerhalb des offenen werden nie für dich angehakt.
-   - ***Braucht dich*** — was kein Haken geben kann: ein Programm, das auf diesem Computer nicht installiert ist, ein MCP-Server, der hier nicht eingerichtet ist, ein Werkzeug, das einen Schlüssel braucht. *Einrichten …* öffnet die Stelle in den Einstellungen und schließt den Dialog.
+   - ***Zu gewähren*** — was ein Haken gibt: eine Verbindung für Befehle und Python, ein Programm mit den Hosts, die es erreichen darf, einen Ordner außerhalb zum Lesen oder Schreiben, ein Werkzeug, einen MCP-Server oder einen Skill, für diesen Arbeitsraum eingeschaltet, einen Standardmodus. Jede Zeile zeigt den Grund der Liste in Anführungszeichen und was die Freigabe erlaubt. Ordner außerhalb des offenen werden nie für dich angehakt.
+   - ***Braucht dich*** — was kein Haken geben kann: ein Programm, das auf diesem Computer nicht installiert ist, ein MCP-Server, der hier nicht eingerichtet ist, ein Werkzeug, das einen Schlüssel braucht. *Einrichten …* öffnet die Stelle, an der du das tust, und schließt den Dialog.
    - ***Nicht übernommen*** — worum keine Liste bitten darf. Es steht da, damit nichts wortlos wegfällt.
    - ***… sind schon da*** — was der Arbeitsraum schon hat. Klick auf die Zeile, um es zu sehen.
 3. Hake an, was dieser Arbeitsraum haben soll, und nimm den Haken weg, wo du es nicht willst.
@@ -32,7 +32,7 @@ Einen Ordner, in dem `.agents/workspace.json` liegt. Ein Ordner ohne diese Datei
 - Was du nicht angehakt hast, erfragt die Liste nicht noch einmal. Eine Karte im Chat fragt, wenn ein Befehl es braucht — wie in jedem Ordner ohne Liste.
 - Ändert sich die Liste — etwa nach einem `git pull` —, kommt der Dialog mit nur dem Neuen wieder: einem Eintrag, der dazukam, oder einem, der mehr will als vorher, etwa einen weiteren Host für ein Programm. Weniger als vorher fragt nichts.
 - Die [Ausstattung](../workspace-page/) sagt, woraus und wann der Arbeitsraum eingerichtet wurde und wie viele Anfragen du nicht gewährt hast. *Liste zeigen …* öffnet den Dialog wieder mit jeder offenen Anfrage, sodass du eine noch gewähren kannst. Nach einer Änderung steht dort *Ansehen …*.
-- Eine Freigabe entfernst du in der Ausstattung, wie jede andere.
+- Eine Freigabe entfernst du in der Ausstattung, wie jede andere: Hosts und Programme unter *Befehle*, Ordner unter *Dateien*.
 
 ## Eine Freigabe in die Liste aufnehmen
 
@@ -54,7 +54,6 @@ Manches entscheidest du, was auch immer eine Liste sagt. Es steht unter *Nicht �
 
 - die [Sandbox](../../safety/sandbox/) ausschalten,
 - *Auto* als Standardmodus,
-- den Arbeitsraum für dein Handy öffnen,
 - Umgebungsvariablen und Zugangsdaten,
 - wie ein MCP-Server startet — sein Befehl, seine Argumente, seine Schlüssel,
 - Ordner, Pfad, Skript oder Zertifikatsprüfung eines Programms,
@@ -89,7 +88,7 @@ Snotra führt nie etwas aus, um eine Liste zu lesen, und ein Chat kann sie nicht
 | `id` | `ws_` und Hex-Ziffern. Daran erkennt Snotra einen verschobenen Arbeitsraum |
 | `name`, `purpose` | Stehen oben im Dialog |
 | `needs.tools` | Namen eingebauter Werkzeuge |
-| `needs.mcpServers` | MCP-Server unter dem Namen, den sie in den Einstellungen haben |
+| `needs.mcpServers` | MCP-Server unter dem Namen, den sie unter *Ausstattung › Global › MCP-Server* haben |
 | `needs.skills` | Namen von Skills |
 | `needs.hosts` | Hosts, die Befehle und Python erreichen dürfen, wie auf einer Verbindungskarte: `api.example.com`, `*.example.com`, mit oder ohne Port |
 | `needs.programs` | Ein Programm über seinen Namen — auf jedem Computer gesucht, nie ein Pfad — und die Hosts, die es erreichen darf |

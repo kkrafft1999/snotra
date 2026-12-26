@@ -7,7 +7,7 @@ sidebar:
 
 [since 1.43] Every folder you open becomes a workspace. The list of workspaces shows them all, with where you stopped in each, so you find your way back without opening one after the other.
 
-![The list of workspaces over the window. On the left the search and New workspace…, below it three workspaces under Last 7 days, each with its sign, its name, a sentence such as "You planned the summer sowings for bed 3." and the time, and older ones under their month. On the right the preview of the first one: its sign and name, the sentence and the last question, below them its kit with every kind from Memory to Settings, in blue what only this workspace has, and the buttons Continue, Change kit and Remove from list.](screenshots/workspace-list.webp)
+![The list of workspaces over the window. On the left the search and New workspace…, below it three workspaces under Last 7 days, each with its sign, its name, a sentence such as "You planned the summer sowings for bed 3." and the time, and older ones under their month. On the right the preview of the first one: its sign and name, the sentence and the last question, below them its kit with every kind from Memory to Autonomy & safety, in blue what only this workspace has, and the buttons Continue, Change kit and Remove from list.](screenshots/workspace-list.webp)
 
 ## What you need
 
@@ -46,7 +46,7 @@ The bar stays when you hide the sidebar. To do without it, choose *View › Togg
 - **What needs you comes first.** Under *Now* stand the workspaces where Snotra waits for your answer, then those where it is working. The others follow by the time you were last there.
 - **The line under the name says where you stopped:** one sentence about your last question there and its answer. Where there is no sentence, your last question stands in quotation marks, or the chat's title if you only wrote a word or two, such as *yes*.
 - **The preview shows the whole kit:** everything Snotra can work with here, from its memory to earlier chats. *As everywhere* is what every workspace has. Blue is what only this one has, or what is off here: *8 of its own* next to *Skills* means eight more than elsewhere. Point at a line to see the names.
-- ***Change kit* opens the [whole kit](../workspace-page/)** with every single entry, and there you change it. If another workspace is open, this one opens first.
+- ***Change kit* opens the [complete view of the kit](../workspace-page/#what-the-view-shows)** with every single entry, and there you change it. If another workspace is open, this one opens first.
 - **The search looks at more than the name:** also at the path, the sentence, your last question and the names of everything the workspace has of its own. *gitlab* finds the workspaces with that server. If the reason is not in the name, the line says what was found.
 - **Something is missing.** *1 missing* means that something set up for this workspace does not work on this computer. Choose *Change kit* to see what.
 - **Up to 100 workspaces** stay in the list. After that, the one you opened longest ago leaves it.

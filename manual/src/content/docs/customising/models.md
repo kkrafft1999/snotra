@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-*Settings › Models* holds every model Snotra can chat with: cloud models with your own key and models on your own computer or on a server of your organisation, side by side. You pick one per chat.
+*Settings › Models and keys* holds every model Snotra can chat with, under *Preferred models*: cloud models with your own key and models on your own computer or on a server of your organisation, side by side. You pick one per chat.
 
 The first one is set up in [Connect a model](../../getting-started/connect-a-model/). This page is about keeping several.
 
@@ -15,7 +15,7 @@ For each model either a key from its provider or the address of a server that ru
 
 ## The list
 
-![Settings › Models with three entries — OpenAI · gpt-5-mini, OpenAI · gpt-5 and LM Studio · qwen3-coder with its server address — each with a pencil, a switch and a bin, and the button "Add model" at the top.](screenshots/models-list.webp)
+![Settings › Models and keys with three entries — OpenAI · gpt-5-mini, OpenAI · gpt-5 and LM Studio · qwen3-coder with its server address — each with a pencil, a switch and a bin, and the button "Add model" at the top.](screenshots/models-list.webp)
 
 Every row is one entry: a provider with one model. Each row has
 
@@ -24,6 +24,8 @@ Every row is one entry: a provider with one model. Each row has
 - a **bin** to remove it.
 
 Changes take effect when you click *Apply* at the bottom of the settings.
+
+[since 1.43] Below the list the page holds the model for [delegated tasks](../../chatting/delegate-tasks/#choose-the-model-for-tasks), your own [prices](../../chatting/chat-cost/#prices-of-your-own), the [keys for the web search](../built-in-tools/#web-search) and the [image model](../built-in-tools/#image-generation). Which model new chats of a workspace start with, you choose in its [kit](../../workspace/workspace-page/#choose-the-model-new-chats-start-with).
 
 ## The providers
 

@@ -45,7 +45,7 @@ You don't have to write the file yourself: ask Snotra to remember a rule — *re
    - *Confirm removal* names the rules file and shows what goes, struck through: the one rule, or for a whole file its description and every rule in it.
 3. Choose *Change* or *Remove* — or *Deny*, and nothing is written.
 
-The card appears in every mode, *Auto* included. Every change and removal is listed under *Settings › All workspaces › Knowledge › Last changes*, where *Undo* puts the file back — a removed file included.
+The card appears in every mode, *Auto* included. Every change and removal is listed under *Last changes* at the end of *Kit › Rules*, or of *Kit › Global › Rules* for your own, where *Undo* puts the file back — a removed file included.
 
 [since 1.36.1] Snotra can also edit a rules file under `~/.snotra/rules/` directly with its file tools — for a larger rewrite, say. Each such write shows a card too, in every mode, with the file and what it will hold. Commands cannot write there at all.
 
@@ -56,24 +56,24 @@ The card appears in every mode, *Auto* included. Every change and removal is lis
 - A file without a description still counts: Snotra takes its first heading, or its first line, as the description. A description that says *when* works better than one that says *what*.
 - Each list item is one rule. A date at the start of a line — `- 2026-10-31 — …` — says how old it is.
 - Rules files are also read from `~/.agents/rules/`, where other tools keep theirs. A file of the same name in `~/.snotra/rules/` takes precedence.
-- [since 1.30] *Settings › All workspaces › Knowledge* marks rules that read like an episode, that are nearly the same as another rule or a memory entry, or that are older than 180 days, and two files of a level whose names differ only slightly (`commit`, `commits`). The rules of a file with hints sit behind *1 entry with a hint* on its row; *Merge…* moves the rules of one file into the other, without the ones it already has, and removes the emptied file. Files in `~/.agents/rules/` belong to the other tools and are not changed. See [Hints on entries](../memory/#hints-on-entries).
+- [since 1.30] The list of rules in the [kit](#see-and-change-rules-in-the-kit) marks rules that read like an episode, that are nearly the same as another rule or a memory entry, or that are older than 180 days, and two files of a level whose names differ only slightly (`commit`, `commits`). The rules of a file with hints sit behind *1 entry with a hint* on its row; *Merge…* moves the rules of one file into the other, without the ones it already has, and removes the emptied file. Files in `~/.agents/rules/` belong to the other tools and are not changed. See [Hints on entries](../memory/#hints-on-entries).
 
 ### When rules disagree
 
 What you say in the chat wins over every rule. Between two rules, the one with the more specific condition wins, then the newer one. When a rule of the project and one of your own say different things in the same situation, Snotra tells you and asks — it does not pick one quietly. A project's rules can come with a repository you cloned; they never outweigh what you say.
 
-## See and switch off rules
+## See and change rules in the kit
 
-*Settings › All workspaces › Knowledge › Rules* shows the rules files of both levels — *Project* for the open folder, *Global · every folder* for your own — each with its description, its path and how many characters it holds.
+[since 1.43] Click *Rules* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar). Under *This workspace* stand the rules of the folder, under *Global* your own, each with its sentence and with [`AGENTS.md`](../project-instructions/) first. What stands in the list holds; there is no switch per rule.
 
-- The switch on a file's row, *Use the rules file commit-messages*, leaves out that one file without deleting it. The switch next to *Global · every folder* leaves out all of your own at once.
-- [since 1.43] The rules of a project have no switch for all of them together; switch off or delete the files you don't want. If you had switched off *Project* before, its rules stay off, and the card says *The rules of all projects are switched off* with a button *Switch on again*. Until you click it, one workspace can use its own rules all the same: choose *On here only* in the ⋯ menu of *Rules of this workspace*, under *Rules* in its [kit](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only).
-- *Open* opens the file in your editor. [since 1.43] To change it inside Snotra, click *Rules* in the [kit in the sidebar](../../workspace/workspace-page/#use-the-kit-in-the-sidebar), then *Rules of this workspace* or *Global rules*. The preview lists them, each with its sentence and its switch; a click on a name opens the file, *Add rule* writes a new one, and the bin moves one to the trash (with *Undo*). A global rule you switch off there is off in every workspace.
-- *New rules file* asks for the *Name* and *When does it apply?*, with a box for *Applies in every turn (always)*, then writes the file with that description and opens it in your editor.
+- **Do without your own rules in one workspace.** Switch off *Use the global rules* there: all of them, with your own `AGENTS.md`. A single one cannot be switched off for one workspace. Take it out of *Global*, and put it into the workspaces that want it.
+- **Edit.** Click a name; the file opens in the preview.
+- **Add.** *Add rule* asks for the *Name* and *When does it apply?*, then opens the new file. For a rule that always holds, add `always: true` at the top.
+- **Take out.** The bin asks: *Stop using it* leaves the file where it is, below under *Not used*, and *Add* brings it back; *Move to the trash* puts it into your system's trash, with *Undo*.
 
-The labels on a row say what Snotra does with the file: *Always*; *Description derived* when the file has no description of its own; *Shortened* when it is over 20,000 characters; *Over the always budget — fetched when it applies* and *Gave way to the knowledge budget* when there was not room for all of it; *Shadowed by ~/.snotra/rules* for a file in `~/.agents/rules/` that has a namesake in `~/.snotra/rules/`. Files that are not read are named under their level: in subfolders, past the limit of 50, or with a name that is no rule name. A project rules file that looks as if it hides something from you carries the note *Check this file: it may hide instructions from you*.
+A line under the sentence says what Snotra does with a file that it cannot take as it is: *Shortened* when it is over 20,000 characters; *Over the always budget — fetched when it applies* and *Gave way to the knowledge budget* when there was not room for all of it; *Shadowed by ~/.snotra/rules* for a file in `~/.agents/rules/` that has a namesake in `~/.snotra/rules/`. Files that are not read are named below the list: in subfolders, past the limit of 50, or with a name that is no rule name. A rules file of the folder that looks as if it hides something from you carries the note *Check this file: it may hide instructions from you*.
 
-Switches and new files take effect with the next message.
+At the end stand the *Last changes* Snotra made to these files, with *Undo*. Everything here takes effect with the next message.
 
 ## Limits
 

@@ -5,7 +5,7 @@ sidebar:
   order: 10
 ---
 
-[seit 1.42] Ein Ordner, den du zum ersten Mal öffnest, ist sofort ein Arbeitsraum: Alles, was du in jedem Ordner nutzt — deine *Grundausstattung* —, geht dort ohne Einrichtung. Die Begrüßung in der Mitte sagt das und schlägt vor, was zu diesem Ordner zusätzlich passt. Ein Blick und ein Klick genügen. [seit 1.43]
+[seit 1.42] Ein Ordner, den du zum ersten Mal öffnest, ist sofort ein Arbeitsraum: Alles, was [global](../workspace-page/) ist, geht dort ohne Einrichtung. Die Begrüßung in der Mitte sagt das und schlägt vor, was zu diesem Ordner zusätzlich passt. Ein Blick und ein Klick genügen. [seit 1.43]
 
 ![Die Begrüßung des Arbeitsraums gartenplaner in der Mitte des Fensters: sein Zeichen mit einem Stift zum Ändern, die Zeile „Neuer Arbeitsraum“ mit dem Pfad und der Titel „So würde Snotra gartenplaner einrichten“. Darunter zwei Zeilen: „Mit Word-Dateien arbeiten“, angehakt, mit dem Grund „Der Skill docx. 2 Word-Dateien im Ordner“, und „gartenfotos lesen“, nicht angehakt, weil AGENTS.md dorthin verweist und der Ordner außerhalb dieses Ordners liegt. Es folgen eine Zeile mit dem, was schon da ist, das Feld „Fehlt noch etwas?“ mit dem Knopf „Alles ansehen“ und die Knöpfe „Mit einem Ding eintreten“, „Einfach loslegen“ und „Einrichten wie …“.](screenshots/workspace-welcome.webp)
 
@@ -19,6 +19,16 @@ sidebar:
 Vor dem Eintreten ändert sich nichts, und nichts davon musst du tun. Mit *Einfach loslegen*, einer Datei im Baum oder einer Frage im Chat kommst du jederzeit an der Begrüßung vorbei; was fehlt, ergänzt du später.
 
 Das Zeichen vor dem Titel gehört zum Arbeitsraum. Klick darauf, um ein anderes zu wählen: siehe [Ein anderes Zeichen wählen](../workspace-page/#ein-anderes-zeichen-wählen).
+
+## Womit ein neuer Arbeitsraum beginnt
+
+[seit 1.43] Ein neuer Arbeitsraum beginnt mit den Schaltern des Raums, den du zuletzt benutzt hast: ob er das globale Gedächtnis, die globalen Regeln und Skills mitnutzt, welche Werkzeuge und MCP-Server an sind, mit welchem Anbieter er sucht. Die Begrüßung nennt ihn: *Die Schalter sind die von garten-2026.*
+
+Drei Dinge kommen nicht mit, egal wie der letzte Raum eingestellt war:
+
+- **Python und die Shell sind aus.** Snotra [fragt auf einer Karte danach](../workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist), wenn die Arbeit sie braucht.
+- **Die Chats anderer Arbeitsräume sind aus**, genauso.
+- **Die Sandbox ist an.** Ausschalten kannst du sie erst danach, in der Ausstattung.
 
 ## Anders überlegt?
 
@@ -58,12 +68,12 @@ Es ist eine Kopie. Was du später in einem der beiden änderst, ändert den ande
 
 ## Was passiert
 
-- Was mitkommt, gilt nur in diesem Arbeitsraum. Jeder andere bleibt, wie er ist.
-- Die Begrüßung kommt einmal je Ordner. Willst du sie noch einmal sehen, öffne die [Ausstattung](../workspace-page/) und klick auf *Begrüßung zeigen* — die Vorschläge passen dann zu dem, was der Ordner inzwischen hat.
+- Was mitkommt, gilt nur in diesem Arbeitsraum, und du änderst es jederzeit unter *Dieser Raum* in der [Ausstattung](../workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen). Jeder andere bleibt, wie er ist.
+- Die Begrüßung kommt einmal je Ordner. Willst du sie noch einmal sehen, öffne die [Gesamtansicht der Ausstattung](../workspace-page/#was-die-ansicht-zeigt) und klick auf *Begrüßung zeigen* — die Vorschläge passen dann zu dem, was der Ordner inzwischen hat.
 - Ein Ordner mit [Einrichtungsliste](../setup-list/) zeigt stattdessen die Liste. Ein Ordner, den du verschoben hast, kann [seine Einrichtung mitnehmen](../moved-folder/).
 
 ## Wenn es nicht klappt
 
-- **Es kommt keine Begrüßung.** Der Ordner ist für Snotra nicht neu: Er stand in der Liste der letzten Ordner, hat Chats, oder es ist schon etwas für ihn eingerichtet. *Begrüßung zeigen* in der Ausstattung holt sie.
+- **Es kommt keine Begrüßung.** Der Ordner ist für Snotra nicht neu: Er stand in der Liste der letzten Ordner, hat Chats, oder es ist schon etwas für ihn eingerichtet. *Begrüßung zeigen* in der Gesamtansicht der Ausstattung holt sie.
 - **Es gibt kein *Einrichten wie …*.** Kein anderer Arbeitsraum hat bisher etwas Eigenes, oder sein Ordner ist nicht mehr da. Einen Ordner, den es nicht mehr gibt, kopierst du nicht, sondern [nimmst seine Einrichtung mit](../moved-folder/).
 - **Ein Skill wird nicht vorgeschlagen.** Snotra geht nach dem Namen des Skills — `docx`, `firmen-word-vorlage` — und schlägt nur einen vor, der hier aus ist. Jeden anderen Skill findest du über das Feld *Fehlt noch etwas?*.

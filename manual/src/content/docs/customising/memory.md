@@ -52,37 +52,38 @@ Both are ordinary Markdown files: you can read and edit them in any editor. The 
 
 ## See and change what it keeps
 
-[since 1.43] The quickest way is the [kit in the sidebar](../../workspace/workspace-page/#use-the-kit-in-the-sidebar). Click *Memory*, then *Memory of this workspace* or *Global memory*: the preview shows the entries, with the file’s full path above them.
+[since 1.43] Click *Memory* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar): under *This workspace* stands what Snotra knows in this folder, under *Global* what it knows everywhere, each with the file's full path above it.
+
+![The memory of a workspace in the preview: on top the switches for this workspace, "Use the global memory" and "Snotra may remember things on its own", below them the entries of the folder garden-planner in .agents/memory.md, each with its date and a bin, one marked "remembered on its own".](screenshots/memory-settings.webp)
 
 - **Change an entry:** click its text. `Enter` saves, `Esc` discards; a click anywhere else saves too. The date stays.
 - **Add one:** click *Add an entry* below the list.
 - **Delete one:** click the bin. *Undo* under the list brings it back, as long as nothing else was changed.
 - **See the file itself:** choose *Markdown* at the top right. *Edit* lets you change the whole text; *Entries* leads back to the list.
 
-While Snotra is working on an answer, the entries can only be read. If the file changed in the meantime, your change goes into what stands there now.
+What Snotra remembered by itself says *remembered on its own*. While it is working on an answer, the entries can only be read. If the file changed in the meantime, your change goes into what stands there now.
 
-*Settings › All workspaces › Knowledge* shows both levels with every entry, its date, and whether Snotra remembered it on its own.
+### Switches for a workspace
 
-![Settings › All workspaces › Knowledge › Facts: the switch "Snotra may remember things on its own", the project memory of the folder garden-planner in .agents/memory.md with three entries — one marked "remembered on its own", with the hint "Reads like a rule" under it — each with a bin, and the count of characters used.](screenshots/memory-settings.webp)
+[since 1.43] On top of the memory of a workspace stand two switches. They hold for this workspace only:
 
-- The bin next to an entry deletes it.
-- *Send along* switches a level off without deleting it. The switch of the project level holds for every folder; to do without the memory of one folder only, delete its entries. [since 1.41] While the switch is off, one workspace can still use its own memory: choose *On here only* in the ⋯ menu of *Memory of this workspace* in its [kit](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only).
-- ***Snotra may remember things on its own*** — Snotra also keeps by itself what looks important for later, always with an approval and visible in the tool log. Switch it off, and Snotra remembers only what you ask for.
+- ***Use the global memory*** — switched off, only the entries of this workspace hold here, and Snotra writes nothing into the global memory from here.
+- ***Snotra may remember things on its own*** — Snotra also keeps by itself what looks important for later, in either memory, always with an approval and visible in the tool log. Switch it off, and Snotra remembers only what you ask for.
 
-Changes in this section take effect at once.
+There is no switch for a single entry: what stands in the list holds, and what you don't want, you delete.
 
 ### Hints on entries
 
-[since 1.30] *Settings › All workspaces › Knowledge* points out entries that may need a look — without asking a model, and without changing anything on its own. A hint sits under its entry, with what you can do about it:
+[since 1.30] The list points out entries that may need a look — without asking a model, and without changing anything on its own. A hint sits under its entry, with what you can do about it:
 
-![Settings › All workspaces › Knowledge › Facts: under the entry "Whenever you water the beds, use the rain barrel first" the hint "Reads like a rule" with Move to rules… and Dismiss; under "Today the south bed flooded" the hint "Reads like an episode" with Remove, Dismiss and +1 more.](screenshots/memory-hints.webp)
+![Two hints in the memory of a workspace: under the entry "Whenever you water the beds, use the rain barrel first" the hint "Reads like a rule" with Move to rules… and Dismiss; under "Today the south bed flooded" the hint "Reads like an episode" with Remove, Dismiss and +1 more.](screenshots/memory-hints.webp)
 
 | Hint | What you can do |
 | --- | --- |
 | *Reads like a rule* — *always*, *never*, *whenever*, *must* … | *Move to rules…* asks for the level and the rules file, writes the rule there and takes the entry out of memory. See [Give Snotra rules](../rules/). |
 | *Reads like a procedure* — steps, *first … then …* | *Create a skill…* asks for the skill's name and what it is for, writes it to `.agents/skills/` (or `~/.snotra/skills/` for the global memory) and takes the entry out of memory. An existing skill of that name is never written over. |
 | *Reads like an episode* — *today*, *right now*, something that happened once | *Remove*. A reason (*because …*) or a decision does not count as an episode. |
-| *Nearly the same as another entry* — at least 80 % of the words in common, in memory or a rules file of the same level; or *also kept globally* | *Remove* or *Edit*, which opens the file in your editor. |
+| *Nearly the same as another entry* — at least 80 % of the words in common, in memory or a rules file of the same level; or *also kept globally* | *Remove* or *Edit*. |
 | *Noted on … — still true?* — more than 180 days old | *Remove* or *Edit*. An entry without a date never gets this hint. |
 | *Close to the limit* — 80 % of a level's 8,000 characters used | Ask Snotra in the chat to *review my memory*. |
 
@@ -90,17 +91,17 @@ The hints know every language Snotra speaks, whatever language the interface is 
 
 ### Undo a change
 
-[since 1.30] *Settings › All workspaces › Knowledge › Last changes* lists the last 50 changes Snotra made to a file it reads in every chat — memory, rules files, `AGENTS.md`, skills. Each shows when it was made, how — *Remembered*, *File tool*, *Command*, or *Settings* for an action taken on a hint — and the file, with the old text above the new one.
+[since 1.43] At the end of *Memory*, *Rules* and *Skills* stand the *Last changes* Snotra made to the files of that list — `AGENTS.md` under *Rules*. Each shows when it was made, how — *Remembered*, *File tool*, *Command*, or *You, from a hint* — and what stood there before.
 
 *Undo* puts back what the file held before that change. When the file has changed again since, or the earlier version was too large to keep, nothing is undone and Snotra says so: open the file and change it by hand. What you edit yourself in an editor is not listed.
 
 ## What happens
 
-The memory goes to the provider with every request, up to 8,000 characters per level; *Settings › All workspaces › Knowledge* shows how much is used. Because a repository can bring a project memory along, the model reads it as notes kept in the folder, not as something you said.
+The memory goes to the provider with every request, up to 8,000 characters per level; from 80 % on, the list says how much is used. Because a repository can bring a project memory along, the model reads it as notes kept in the folder, not as something you said.
 
 [since 1.30] The project memory is checked like the project's `AGENTS.md`: a memory that reads as if it hides something from you is marked in the breakdown behind the token count — see [Project instructions](../project-instructions/#instructions-from-a-folder-you-did-not-write). Your personal memory is not checked; it holds what you said.
 
-Only you delete: the model can add to the memory, and replace an entry with a better one on a card that shows both, but not just remove anything from it — that is what the bin in *Settings › All workspaces › Knowledge* is for.
+Only you delete: the model can add to the memory, and replace an entry with a better one on a card that shows both, but not just remove anything from it — that is what the bin in *Kit › Memory* is for.
 
 [since 1.30] When you ask Snotra to remember something for *Only you* while the open folder brings its own `AGENTS.md` or rules files, the card adds *This folder brings its own instructions: …*. A wish to keep something for every folder can come from a folder's instructions rather than from you; check that it is yours.
 
@@ -108,4 +109,5 @@ Only you delete: the model can add to the memory, and replace an entry with a be
 
 - **Never store passwords, keys or credentials.** The memory goes to the provider with every request. If one slips in anyway, Snotra masks it before sending.
 - **The project level is missing.** No folder is open; open one, or remember it globally.
+- **Snotra does not know something you told it globally.** *Use the global memory* is off in this workspace.
 - **An entry shows as cut off.** A level holds more than 8,000 characters; only the beginning is sent. Delete what is no longer needed.

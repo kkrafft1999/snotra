@@ -13,8 +13,8 @@ The Snotra window has up to four columns side by side: the file tree, the previe
 
 | Column | What it holds |
 | --- | --- |
-| **Sidebar** | [since 1.43] The workspace's [kit](../workspace-page/#use-the-kit-in-the-sidebar) as one line you can open, and the file tree. See [Work in the file tree](../file-tree/). [since 1.43] At the foot of the workspace bar at the left edge stand [send feedback](../../troubleshooting/send-feedback/), usage and cost, and the [settings](../../customising/settings/); without the bar they stand at the foot of the sidebar. |
-| **Middle column** | The preview of the file you picked, or the welcome page. See [Look at a file](../preview/). |
+| **Sidebar** | [since 1.43] The [kit](../workspace-page/#use-the-kit-in-the-sidebar) as one line you can open — what Snotra can use in this workspace and globally —, and the file tree. See [Work in the file tree](../file-tree/). [since 1.43] At the foot of the workspace bar at the left edge stand [send feedback](../../troubleshooting/send-feedback/), usage and cost, and the [settings](../../customising/settings/); without the bar they stand at the foot of the sidebar. |
+| **Middle column** | The preview of the file you picked, a list of the kit, or the welcome page. See [Look at a file](../preview/). |
 | **Chat** | The conversation, with the input field at the bottom. See [Write a message](../../chatting/write-a-message/). |
 | **History** | Your earlier chats. See [Continue an earlier chat](../../chatting/chat-history/). |
 
@@ -40,7 +40,7 @@ To change a column's width, drag the line between two columns. With the keyboard
 - **You land in a chat you left:** after a restart Snotra brings back the folder's most recent chat, and the middle column stays closed so that the conversation has the room.
 - **You used the switch:** once you have shown or hidden the middle column with its switch, that choice wins, also at the next start.
 
-The README is shown, not selected; the tree stays as it was. Without any folder open, the middle column holds the welcome page.
+The README is shown, not selected; the tree stays as it was. Without any folder open, the middle column holds the welcome page, and the kit shows what is *Global*.
 
 ## Create a README
 

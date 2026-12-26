@@ -52,37 +52,38 @@ Beide sind gewöhnliche Markdown-Dateien: Du kannst sie in jedem Editor lesen un
 
 ## Sehen und ändern, was es behält
 
-[seit 1.43] Am schnellsten geht es über die [Ausstattung in der Seitenleiste](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen). Klick auf *Gedächtnis* und dann auf *Gedächtnis dieses Raums* oder *Globales Gedächtnis*: Die Vorschau zeigt die Einträge, darüber den vollständigen Pfad der Datei.
+[seit 1.43] Klick in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *Gedächtnis*: Unter *Dieser Raum* steht, was Snotra in diesem Ordner weiß, unter *Global*, was es überall weiß, jeweils mit dem vollständigen Pfad der Datei darüber.
+
+![Das Gedächtnis eines Arbeitsraums in der Vorschau: oben die Schalter für diesen Raum, „Globales Gedächtnis mitnutzen“ und „Snotra darf sich von selbst etwas merken“, darunter die Einträge des Ordners gartenplaner in .agents/memory.md, jeder mit Datum und Papierkorb, einer als „selbst gemerkt“ markiert.](screenshots/memory-settings.webp)
 
 - **Einen Eintrag ändern:** Klick auf seinen Text. `Enter` speichert, `Esc` verwirft; auch ein Klick daneben speichert. Das Datum bleibt.
 - **Einen hinzufügen:** Klick unter der Liste auf *Eintrag hinzufügen*.
 - **Einen löschen:** Klick auf den Papierkorb. *Rückgängig* unter der Liste holt ihn zurück, solange nichts anderes geändert wurde.
 - **Die Datei selbst sehen:** Wähl oben rechts *Markdown*. Mit *Bearbeiten* änderst du den ganzen Text; *Einträge* führt zur Liste zurück.
 
-Während Snotra an einer Antwort arbeitet, lassen sich die Einträge nur lesen. Hat sich die Datei inzwischen geändert, kommt deine Änderung zu dem dazu, was jetzt dort steht.
+Was Snotra sich von sich aus gemerkt hat, trägt *selbst gemerkt*. Während es an einer Antwort arbeitet, lassen sich die Einträge nur lesen. Hat sich die Datei inzwischen geändert, kommt deine Änderung zu dem dazu, was jetzt dort steht.
 
-*Einstellungen › Alle Arbeitsräume › Wissen* zeigt beide Ebenen mit jedem Eintrag, seinem Datum und ob Snotra ihn sich selbst gemerkt hat.
+### Schalter für einen Arbeitsraum
 
-![Einstellungen › Alle Arbeitsräume › Wissen › Fakten: der Schalter „Snotra darf sich von selbst etwas merken“, das Projektgedächtnis des Ordners gartenplaner in .agents/memory.md mit drei Einträgen — einer als „selbst gemerkt“ markiert —, jeder mit Papierkorb, und die Zahl der genutzten Zeichen.](screenshots/memory-settings.webp)
+[seit 1.43] Über dem Gedächtnis eines Raums stehen zwei Schalter. Sie gelten nur für diesen Arbeitsraum:
 
-- Der Papierkorb neben einem Eintrag löscht ihn.
-- *Mitschicken* schaltet eine Ebene ab, ohne sie zu löschen. Der Schalter der Projekt-Ebene gilt für jeden Ordner; willst du nur auf das Gedächtnis eines Ordners verzichten, lösch seine Einträge. [seit 1.41] Ist der Schalter aus, kann ein einzelner Arbeitsraum sein Gedächtnis trotzdem nutzen: Wähl *Nur hier an* im ⋯-Menü von *Gedächtnis dieses Raums* in seiner [Ausstattung](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt).
-- ***Snotra darf sich von selbst etwas merken*** — Snotra behält auch von sich aus, was für später wichtig aussieht, immer mit Freigabe und sichtbar im Tool-Protokoll. Schalte es aus, und Snotra merkt sich nur, worum du bittest.
+- ***Globales Gedächtnis mitnutzen*** — ausgeschaltet gelten hier nur die Einträge dieses Raums, und Snotra schreibt von hier aus nichts ins globale Gedächtnis.
+- ***Snotra darf sich von selbst etwas merken*** — Snotra behält auch von sich aus, was für später wichtig aussieht, in beiden Gedächtnissen, immer mit Freigabe und sichtbar im Tool-Protokoll. Schalte es aus, und Snotra merkt sich nur, worum du bittest.
 
-Änderungen in diesem Bereich wirken sofort.
+Einen Schalter für einen einzelnen Eintrag gibt es nicht: Was in der Liste steht, gilt, und was du nicht willst, löschst du.
 
 ### Hinweise an Einträgen
 
-[seit 1.30] *Einstellungen › Alle Arbeitsräume › Wissen* weist auf Einträge hin, die einen Blick brauchen könnten — ohne ein Modell zu fragen und ohne von sich aus etwas zu ändern. Ein Hinweis steht unter seinem Eintrag, mit dem, was du damit tun kannst:
+[seit 1.30] Die Liste weist auf Einträge hin, die einen Blick brauchen könnten — ohne ein Modell zu fragen und ohne von sich aus etwas zu ändern. Ein Hinweis steht unter seinem Eintrag, mit dem, was du damit tun kannst:
 
-![Einstellungen › Alle Arbeitsräume › Wissen › Fakten: unter dem Eintrag „Immer wenn du die Beete gießt, nimm zuerst die Regentonne“ der Hinweis „Liest sich wie eine Regel“ mit In Regeln verschieben… und Ausblenden; unter „Heute ist das Südbeet überflutet“ der Hinweis „Liest sich wie eine Episode“ mit Entfernen, Ausblenden und +1 weitere.](screenshots/memory-hints.webp)
+![Zwei Hinweise im Gedächtnis eines Arbeitsraums: unter dem Eintrag „Immer wenn du die Beete gießt, nimm zuerst die Regentonne“ der Hinweis „Liest sich wie eine Regel“ mit In Regeln verschieben… und Ausblenden; unter „Heute ist das Südbeet überflutet“ der Hinweis „Liest sich wie eine Episode“ mit Entfernen, Ausblenden und +1 weitere.](screenshots/memory-hints.webp)
 
 | Hinweis | Was du tun kannst |
 | --- | --- |
 | *Liest sich wie eine Regel* — *immer*, *nie*, *immer wenn*, *muss* … | *In Regeln verschieben…* fragt nach Ebene und Regeldatei, schreibt die Regel dorthin und nimmt den Eintrag aus dem Gedächtnis. Siehe [Snotra Regeln geben](../rules/). |
 | *Liest sich wie ein Ablauf* — Schritte, *zuerst … dann …* | *Skill erstellen…* fragt nach dem Namen des Skills und wofür er da ist, schreibt ihn nach `.agents/skills/` (beim globalen Gedächtnis nach `~/.snotra/skills/`) und nimmt den Eintrag aus dem Gedächtnis. Einen vorhandenen Skill gleichen Namens überschreibt er nie. |
 | *Liest sich wie eine Episode* — *heute*, *gerade*, etwas, das einmal passiert ist | *Entfernen*. Eine Begründung (*weil …*) oder eine Entscheidung zählt nicht als Episode. |
-| *Fast derselbe Eintrag wie …* — mindestens 80 % gleiche Wörter, im Gedächtnis oder in einer Regeldatei derselben Ebene; oder *steht auch global* | *Entfernen* oder *Bearbeiten*, das die Datei in deinem Editor öffnet. |
+| *Fast derselbe Eintrag wie …* — mindestens 80 % gleiche Wörter, im Gedächtnis oder in einer Regeldatei derselben Ebene; oder *steht auch global* | *Entfernen* oder *Bearbeiten*. |
 | *Notiert am … — stimmt das noch?* — älter als 180 Tage | *Entfernen* oder *Bearbeiten*. Ein Eintrag ohne Datum bekommt diesen Hinweis nie. |
 | *Fast voll* — 80 % der 8.000 Zeichen einer Ebene belegt | Bitte Snotra im Chat: *sieh mein Gedächtnis durch*. |
 
@@ -90,17 +91,17 @@ Die Hinweise kennen jede Sprache, die Snotra spricht, egal in welcher Sprache di
 
 ### Eine Änderung rückgängig machen
 
-[seit 1.30] *Einstellungen › Alle Arbeitsräume › Wissen › Letzte Änderungen* listet die letzten 50 Änderungen, die Snotra an einer Datei vorgenommen hat, die es in jedem Chat liest — Gedächtnis, Regeldateien, `AGENTS.md`, Skills. Jede zeigt, wann sie gemacht wurde, wie — *Gemerkt*, *Datei-Tool*, *Befehl* oder *Einstellungen* für eine Aktion an einem Hinweis — und die Datei, mit dem alten Text über dem neuen.
+[seit 1.43] Am Ende von *Gedächtnis*, *Regeln* und *Skills* steht unter *Letzte Änderungen*, was Snotra an den Dateien dieser Liste geändert hat — an der `AGENTS.md` unter *Regeln*. Jede Änderung zeigt, wann sie gemacht wurde, wie — *Gemerkt*, *Datei-Tool*, *Befehl* oder *Du, über einen Hinweis* — und was vorher dort stand.
 
 *Rückgängig* stellt wieder her, was die Datei vor dieser Änderung enthielt. Hat sich die Datei seitdem noch einmal geändert oder war die frühere Fassung zu groß zum Aufbewahren, wird nichts zurückgenommen, und Snotra sagt das: Öffne die Datei und ändere sie von Hand. Was du selbst in einem Editor änderst, steht nicht in der Liste.
 
 ## Was dann passiert
 
-Das Gedächtnis geht mit jeder Anfrage an den Anbieter, bis zu 8.000 Zeichen pro Ebene; *Einstellungen › Alle Arbeitsräume › Wissen* zeigt, wie viel genutzt ist. Weil ein Repository ein Projektgedächtnis mitbringen kann, liest das Modell es als Notizen, die im Ordner geführt werden, nicht als etwas, das du gesagt hast.
+Das Gedächtnis geht mit jeder Anfrage an den Anbieter, bis zu 8.000 Zeichen pro Ebene; ab 80 % sagt die Liste, wie viel genutzt ist. Weil ein Repository ein Projektgedächtnis mitbringen kann, liest das Modell es als Notizen, die im Ordner geführt werden, nicht als etwas, das du gesagt hast.
 
 [seit 1.30] Das Projektgedächtnis wird wie die `AGENTS.md` des Projekts geprüft: Ein Gedächtnis, das so klingt, als verschweige es dir etwas, ist in der Aufschlüsselung hinter der Token-Anzeige markiert — siehe [Projektanweisungen](../project-instructions/#anweisungen-aus-einem-ordner-den-du-nicht-geschrieben-hast). Dein persönliches Gedächtnis wird nicht geprüft; es enthält, was du gesagt hast.
 
-Löschen kannst nur du: Das Modell kann dem Gedächtnis etwas hinzufügen und einen Eintrag durch einen besseren ersetzen, auf einer Karte, die beide zeigt, aber nichts einfach daraus entfernen — dafür ist der Papierkorb unter *Einstellungen › Alle Arbeitsräume › Wissen* da.
+Löschen kannst nur du: Das Modell kann dem Gedächtnis etwas hinzufügen und einen Eintrag durch einen besseren ersetzen, auf einer Karte, die beide zeigt, aber nichts einfach daraus entfernen — dafür ist der Papierkorb unter *Ausstattung › Gedächtnis* da.
 
 [seit 1.30] Bittest du Snotra, sich etwas für *Nur du* zu merken, während der geöffnete Ordner eine eigene `AGENTS.md` oder Regeldateien mitbringt, ergänzt die Karte *Dieser Ordner bringt eigene Anweisungen mit: …*. Der Wunsch, etwas für jeden Ordner zu behalten, kann aus den Anweisungen eines Ordners kommen statt von dir; prüf, dass er von dir ist.
 
@@ -108,4 +109,5 @@ Löschen kannst nur du: Das Modell kann dem Gedächtnis etwas hinzufügen und ei
 
 - **Speichere nie Passwörter, Schlüssel oder Zugangsdaten.** Das Gedächtnis geht mit jeder Anfrage an den Anbieter. Rutscht doch eines hinein, maskiert Snotra es vor dem Senden.
 - **Die Projektebene fehlt.** Es ist kein Ordner geöffnet; öffne einen oder merk es dir global.
+- **Snotra weiß etwas nicht, das du ihm global gesagt hast.** *Globales Gedächtnis mitnutzen* ist in diesem Arbeitsraum aus.
 - **Ein Eintrag wird als gekürzt angezeigt.** Eine Ebene hat mehr als 8.000 Zeichen; nur der Anfang wird geschickt. Lösch, was nicht mehr gebraucht wird.

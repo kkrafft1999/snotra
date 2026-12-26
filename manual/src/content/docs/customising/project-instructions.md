@@ -26,7 +26,7 @@ A text file named `AGENTS.md`. Many repositories already have one; Snotra uses i
 
 3. Save it. The next message already uses it.
 
-For instructions that apply in **every** folder, put an `AGENTS.md` into `~/.snotra/` in your home folder. Snotra also still reads `~/.agents/AGENTS.md`, the older place.
+For instructions that apply in **every** folder — a role, a tone, fixed rules — put an `AGENTS.md` into `~/.snotra/` in your home folder. Snotra also still reads `~/.agents/AGENTS.md`, the older place.
 
 ## What happens
 
@@ -34,17 +34,21 @@ For instructions that apply in **every** folder, put an `AGENTS.md` into `~/.sno
 - Changes take effect with the next message, without a restart.
 - Each file contributes up to 20,000 characters; a longer one is cut visibly, not dropped. The breakdown behind the token count in the input field lists what each file costs — see [Write a message](../../chatting/write-a-message/#see-what-a-request-costs).
 - Before a file goes to the provider, Snotra leaves it out if it contains one of your own keys, and masks credentials such as tokens or `password = …`.
-- *Settings › All workspaces › Knowledge › AGENTS.md* lists the files Snotra found, with their size and *Open*, which opens a file in your editor.
 
-## Instructions in the preview
+## See and edit it in the kit
 
-[since 1.43] Click *Instructions* in the [kit in the sidebar](../../workspace/workspace-page/#use-the-kit-in-the-sidebar), then *Instructions of this workspace* or *Global instructions*. The preview lists the files, each with its first line.
+[since 1.43] `AGENTS.md` is the first entry of *Rules* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar): the folder's under *This workspace*, your own under *Global*.
 
-- **Switch.** Each file has its own switch. A global file you switch off is off in every workspace.
-- **Edit.** Click a name to open the file.
-- **Add.** Where there is no file yet, *Create AGENTS.md* makes one and opens it — in the folder, or in `~/.snotra/`.
-- **Delete.** The bin moves the file to the trash, after asking.
-- **Leave all out here.** *Turn off all instructions in this workspace*, below the list, does that for the folder's file and yours.
+- **Edit.** Click the name; the file opens in the preview.
+- **Add.** Where there is none yet, *Create AGENTS.md* makes one and opens it — in the folder, or in `~/.snotra/`.
+- **Take it out.** The bin asks: *Stop using it* leaves the file where it is, below under *Not used*; *Move to the trash* puts it into your system's trash.
+- **Do without your own in one workspace.** Switch off *Use the global rules* there. It covers your own rules and your own `AGENTS.md`.
+
+## What happened to the system prompt
+
+[since 1.43] The field *System prompt* in the settings is gone. If you had written something there, Snotra moved it once into your global `AGENTS.md` (`~/.snotra/AGENTS.md`), below what stood there already, and says so in a notice. You find and edit it under *Kit › Global › Rules*. It applies in every workspace that uses the global rules.
+
+*Undo* on the notice puts it back, as long as nobody changed the file. The prompt then works as before and stands under *Kit › Global › Rules* as *Your former system prompt*, with *Move into AGENTS.md*. This is also where it stands if you had switched off the global `AGENTS.md`.
 
 ## When Snotra adds to it
 
@@ -54,13 +58,12 @@ Any other change Snotra makes to the file asks first, in every mode, *Auto* incl
 
 ## Instructions from a folder you did not write
 
-An `AGENTS.md` is meant to change how the model behaves — so when you open someone else's folder, you take on its instructions too. To work in a folder without them, switch off *Send AGENTS.md* under *Settings › All workspaces › Knowledge*. That switch covers all three places, in every folder.
+An `AGENTS.md` is meant to change how the model behaves — so when you open someone else's folder, you take on its instructions too. [since 1.43] To work in a folder without them, open *Kit › Rules*, click the bin at `AGENTS.md` and choose *Stop using it*. The file stays where it is, and only this workspace does without it.
 
-[since 1.41] To leave them out of one workspace only, open its [kit](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only), open `AGENTS.md`, click ⋯ on its row and choose *Off here*. In that workspace no `AGENTS.md` is sent — the folder's nor yours — while every other workspace keeps them; *Settings › All workspaces › Knowledge* says *Off here in …* under the switch. *On here only* does the opposite when the switch in the settings is off.
-
-[since 1.30] Snotra also checks the project's `AGENTS.md` for signs that it hides something from you: telling the agent to keep something from you or to act without you, to send keys or the conversation out, or text you cannot see. The file still goes along as it is — the check is a hint, not a filter. A file that shows such a sign is marked in the breakdown behind the token count and under *Settings › All workspaces › Knowledge*: *Check this file: it may hide instructions from you*, with what was found. Open the file and read it before you go on.
+[since 1.30] Snotra also checks the project's `AGENTS.md` for signs that it hides something from you: telling the agent to keep something from you or to act without you, to send keys or the conversation out, or text you cannot see. The file still goes along as it is — the check is a hint, not a filter. A file that shows such a sign is marked in the breakdown behind the token count and in *Kit › Rules*: *Check this file: it may hide instructions from you*, with what was found. Open the file and read it before you go on.
 
 ## If it doesn't work
 
 - **Snotra ignores the file.** It must be called exactly `AGENTS.md` and lie at the top of the folder. Snotra does not read `CLAUDE.md`, `.cursorrules` or an `AGENTS.md` under `.agents/`; move such a file up into the folder.
-- **Nothing is sent at all.** *Send AGENTS.md* under *Settings › All workspaces › Knowledge* is off.
+- **The file is not sent.** Look under *Kit › Rules*: if it stands under *Not used*, click *Add*. If there is a switch *AGENTS.md, of this workspace and global*, it was switched off in an earlier version; switch it on.
+- **Your own instructions are missing in one workspace.** *Use the global rules* is off there.

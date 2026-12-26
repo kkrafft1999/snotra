@@ -13,8 +13,8 @@ Das Snotra-Fenster hat bis zu vier Spalten nebeneinander: den Dateibaum, die Vor
 
 | Spalte | Was darin steht |
 | --- | --- |
-| **Seitenleiste** | [seit 1.43] Die [Ausstattung](../workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) des Arbeitsraums als schmaler Streifen, den du öffnen kannst, und der Dateibaum. Siehe [Im Dateibaum arbeiten](../file-tree/). [seit 1.43] Unten in der Arbeitsraum-Leiste am linken Rand stehen [Feedback senden](../../troubleshooting/send-feedback/), Verbrauch und Kosten und die [Einstellungen](../../customising/settings/); ohne die Leiste stehen sie unten in der Seitenleiste. |
-| **Mittlere Spalte** | Die Vorschau der Datei, die du gewählt hast, oder die Willkommensseite. Siehe [Eine Datei ansehen](../preview/). |
+| **Seitenleiste** | [seit 1.43] Die [Ausstattung](../workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) als Zeile, die du öffnen kannst — was Snotra in diesem Raum und global nutzen kann —, und der Dateibaum. Siehe [Im Dateibaum arbeiten](../file-tree/). [seit 1.43] Unten in der Arbeitsraum-Leiste am linken Rand stehen [Feedback senden](../../troubleshooting/send-feedback/), Verbrauch und Kosten und die [Einstellungen](../../customising/settings/); ohne die Leiste stehen sie unten in der Seitenleiste. |
+| **Mittlere Spalte** | Die Vorschau der Datei, die du gewählt hast, eine Liste der Ausstattung oder die Willkommensseite. Siehe [Eine Datei ansehen](../preview/). |
 | **Chat** | Das Gespräch, unten mit dem Eingabefeld. Siehe [Eine Nachricht schreiben](../../chatting/write-a-message/). |
 | **Verlauf** | Deine früheren Chats. Siehe [Einen früheren Chat fortsetzen](../../chatting/chat-history/). |
 
@@ -40,7 +40,7 @@ Die Breite einer Spalte änderst du, indem du die Linie zwischen zwei Spalten zi
 - **Du landest in einem Chat, den du verlassen hast:** Nach einem Neustart holt Snotra den jüngsten Chat des Ordners zurück, und die mittlere Spalte bleibt zu, damit das Gespräch den Platz hat.
 - **Du hast den Schalter benutzt:** Sobald du die mittlere Spalte mit ihrem Schalter ein- oder ausgeblendet hast, gilt diese Wahl, auch beim nächsten Start.
 
-Die README wird angezeigt, nicht ausgewählt; der Baum bleibt, wie er war. Ist gar kein Ordner geöffnet, steht in der mittleren Spalte die Willkommensseite.
+Die README wird angezeigt, nicht ausgewählt; der Baum bleibt, wie er war. Ist gar kein Ordner geöffnet, steht in der mittleren Spalte die Willkommensseite, und die Ausstattung zeigt, was *Global* ist.
 
 ## Eine README erstellen
 
