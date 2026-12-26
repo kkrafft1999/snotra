@@ -12,6 +12,8 @@ sidebar:
 - ***Global*** hält, was für jeden Arbeitsraum da ist. Du siehst es, ergänzt es, änderst es und entfernst es; ein An und Aus gibt es dort nicht. Was in einer Liste steht, gilt in jedem Raum, der es mitnutzt, und was du hinzufügst, ist sofort in allen an.
 - ***Dieser Raum*** hält die Schalter für den offenen Ordner und das, was nur ihm gehört.
 
+![Die Ausstattung in der Seitenleiste und die Liste, die sie in der Vorschau geöffnet hat. Oben in der Ausstattung der Schalter Dieser Raum | Global, der auf Dieser Raum steht, und das Feld Was brauchst du hier?; darunter die Fächer, von Gedächtnis, Regeln und Skills unter Wissen über Dateien, Befehle, das aus ist, Web, MCP-Server, Bilder und Frühere Chats unter Werkzeuge & Daten bis zu Autonomie & Sicherheit am Ende. Gewählt ist Gedächtnis. Seine Liste daneben hat die Schalter Globales Gedächtnis mitnutzen und Snotra darf sich von selbst etwas merken, beide an; unter Gedächtnis dieses Raums einen Eintrag mit Datum und Papierkorb und Eintrag hinzufügen; und unter Letzte Änderungen diesen Eintrag mit Rückgängig.](screenshots/kit-switch.webp)
+
 In den [Einstellungen](../../customising/settings/) geht es nur noch um die App selbst.
 
 ## Was du brauchst
@@ -214,7 +216,7 @@ Snotra prüft ihn sofort: Der Eintrag zeigt den Pfad mit seiner Version oder ein
 2. Gib den Namen ein, etwa `CACHE_DIR`, und den Wert, etwa `./.cache/build`. Ein Wert, der mit `./` beginnt, meint diesen Ordner; ein Ordner, den er nennt, wird vor dem Lauf angelegt.
 3. Klick auf *Speichern* und bestätige im Dialog des Systems, der die Variable mit ihrem Wert nennt.
 
-![Der Dialog Umgebungsvariable hinzufügen: die Zeile, dass sie für jeden Befehl und jeden Python-Lauf in garden-planner gilt und andere Arbeitsräume ihre behalten, das Feld Name mit CACHE_DIR, das Feld Wert mit ./.cache/build, der Hinweis, dass ./ den Projektordner meint und nichts ersetzt wird, und die Knöpfe Abbrechen und Speichern.](screenshots/workspace-environment.webp)
+![Der Dialog Umgebungsvariable hinzufügen: die Zeile, dass sie für jeden Befehl und jeden Python-Lauf in gartenplaner gilt und andere Arbeitsräume ihre behalten, das Feld Name mit CACHE_DIR, das Feld Wert mit ./.cache/build, der Hinweis, dass ./ den Projektordner meint und nichts ersetzt wird, und die Knöpfe Abbrechen und Speichern.](screenshots/workspace-environment.webp)
 
 Ein Klick auf den Namen einer Variablen ändert sie. Variablen für jeden Arbeitsraum stehen unter *Ausstattung › Global › Befehle* und gelten hier auch. Setzen beide denselben Namen, bekommt der Lauf den Wert dieses Arbeitsraums: Sein Eintrag sagt *ersetzt den üblichen Wert*, der globale *hier ersetzt*. Eine Variable an einer [Programmfreigabe](../../safety/sandbox/#ein-programm-auf-einen-pfad-lenken) geht für Läufe dieses Programms weiter beiden vor.
 
@@ -272,13 +274,13 @@ Ein blasses gehört in dieser Kombination schon einem anderen Arbeitsraum. Wähl
 
 Die Gesamtansicht zeigt die ganze Ausstattung eines Arbeitsraums auf einmal, in einem Dialog über dem Fenster. Um sie zu öffnen, klick auf die vier Quadrate oben in der Leiste am linken Rand, wähl den Arbeitsraum in der Liste und klick auf *Ausstattung ändern*.
 
-![Die Ausstattung des Demoprojekts in ihrem Dialog: in der Kopfzeile Zeichen, Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, mit dem Knopf Zeigen; darunter zwei Spalten, Wissen und Werkzeuge & Daten, mit einem Fach und einem gezeichneten Gegenstand für jede Art. Befehle trägt die blauen Worte Nur hier: 2 Programme, 1 Host, Bilder Hier aus: Bilder erzeugen in gestricheltem Rand. Unter beiden eine Zeile mit Modus, Modell und Sandbox. Unten der Knopf Schließen.](screenshots/workspace-page.webp)
+![Die Ausstattung des Demoprojekts in ihrem Dialog: in der Kopfzeile Zeichen, Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, mit dem Knopf Zeigen; darunter die Zeile Was hier anders ist, die zusammenfasst, was aus ist und was es nur hier gibt. Dann zwei Spalten, Wissen und Werkzeuge & Daten, mit einem Fach und einem gezeichneten Gegenstand für jede Art. Befehle trägt die blauen Worte Nur hier: Befehle ausführen, 2 Programme, 1 Host, und glab: nicht installiert; Bilder Hier aus: Bilder erzeugen in gestricheltem Rand. Die Spalten gehen weiter unten weiter; unten der Knopf Schließen.](screenshots/workspace-page.webp)
 
 - **Oben** steht eine Zeile für alles, was eingerichtet ist, aber nicht funktioniert — ein Programm, das auf diesem Computer nicht mehr installiert ist, ein MCP-Server, der nicht erreichbar war. *Zeigen* und *Einstellung öffnen* führen dorthin. Bringt der Ordner eine [Einrichtungsliste](../setup-list/) mit, sagt eine Zeile, wann der Arbeitsraum aus ihr eingerichtet wurde oder wie viele ihrer Anfragen neu sind.
 - **Darunter** hat jedes Fach seinen festen Platz. *Nur hier: …* in Blau nennt, was dieser Arbeitsraum für sich hat, *Hier aus: …* mit gestricheltem Rand, was er weglässt, *Liest hier nur: …* die MCP-Server, die auf *Nur lesen* stehen. *12 wie überall* zählt den Rest.
 - **Klick auf ein Fach**, um jeden einzelnen Eintrag mit seinem Zustand zu sehen, und auf ⋯ am Ende einer Zeile, um sie zu ändern: *Hier einschalten*, *Hier ausschalten*, *Entfernen*, *Überall verfügbar machen*. Ein Pfeil statt ⋯ führt zur globalen Liste, in der der Eintrag steht.
 
-![Das geöffnete Fach Web: oben Alle Fächer, dann das Fernrohr, der Name, die Hinweise fragt vorher und geht ins Netz und der Knopf Einrichten …. Darunter die Zeilen Im Web suchen, Schlüssel fehlt, und Webseiten lesen. Das Menü der ersten Zeile ist unter ihrem ⋯-Knopf offen: Hier ausschalten.](screenshots/workspace-row-menu.webp)
+![Das geöffnete Fach Web: oben Alle Fächer, dann das Fernrohr, der Name, die Hinweise fragt vorher und geht ins Netz und der Knopf Einrichten …. Darunter die Zeilen Im Web suchen, Schlüssel fehlt, Suchanbieter und Webseiten lesen, an. Das Menü der ersten Zeile ist unter ihrem ⋯-Knopf offen: Hier ausschalten.](screenshots/workspace-row-menu.webp)
 
 Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen den Fächern, und `Enter` öffnet eines. `Esc` schließt den Dialog.
 

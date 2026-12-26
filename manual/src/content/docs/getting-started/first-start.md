@@ -7,7 +7,7 @@ sidebar:
 
 On its first start Snotra Agent has neither a folder to work in nor a language model to work with. The window shows both gaps.
 
-![The Snotra window on the first start: on the left the sidebar with "No folder open", in the middle the welcome page "Where shall we start?" with the button "Open folder" and four quick-start suggestions, on the right an empty chat with the hint to set up a language model above the input field.](screenshots/first-run.webp)
+![The Snotra window on the first start: on the left the sidebar with "No folder open" and the line "Global kit", in the middle the welcome page "Where shall we start?" with the button "Open folder" and four quick-start suggestions, on the right an empty chat with the hint to set up a language model above the input field.](screenshots/first-run.webp)
 
 ## What you see
 

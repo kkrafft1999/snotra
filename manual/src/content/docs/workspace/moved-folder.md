@@ -7,7 +7,7 @@ sidebar:
 
 [since 1.42] What you set up for a workspace is kept on this computer under the folder's path. When you move or rename the folder, that setup can move with it: the hosts, programs and folders you granted, the sandbox setting, the default mode and rules, environment variables, the workspace's own tools, skills and settings, and its chats.
 
-![The dialog Carry over the setup of garden-planner? over the window, under the line Moved workspace. It says this folder carries the id of the workspace at a path ending in garden-2026, and that the folder there is gone. Comes along · 4: Connection to api.open-meteo.com; Program curl with api.open-meteo.com; Read a path ending in garden-photos; Always ask as the default mode. At the bottom the note that a copy of a folder carries the same id, and the buttons Not now and Carry over.](screenshots/workspace-moved.webp)
+![The dialog Carry over the setup of garden-planner? over the window, under the line Moved workspace. It says this folder carries the id of the workspace at a path ending in garden-2026, and that the folder there is gone. Comes along · 5: Connection to api.open-meteo.com; Program curl with api.open-meteo.com; Read a path ending in garden-photos; Always ask as the default mode; and its own tools, skills and settings, here the shell. At the bottom the note that a copy of a folder carries the same id, and the buttons Not now and Carry over.](screenshots/workspace-moved.webp)
 
 ## What you need
 

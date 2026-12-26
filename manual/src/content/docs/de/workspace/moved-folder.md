@@ -7,7 +7,7 @@ sidebar:
 
 [seit 1.42] Was du für einen Arbeitsraum einrichtest, bleibt auf diesem Computer und hängt am Pfad des Ordners. Verschiebst du den Ordner oder benennst ihn um, kann die Einrichtung mitziehen: die Hosts, Programme und Ordner, die du gewährt hast, die Sandbox-Einstellung, Standardmodus und Regeln, Umgebungsvariablen, eigene Werkzeuge, Skills und Einstellungen des Arbeitsraums und seine Chats.
 
-![Der Dialog „Einrichtung von gartenplaner mitnehmen?“ über dem Fenster, unter der Zeile „Verschobener Arbeitsraum“. Er sagt, dass dieser Ordner die ID des Arbeitsraums unter einem Pfad mit der Endung garten-2026 trägt und es den Ordner dort nicht mehr gibt. „Kommt mit · 4“: Verbindung zu api.open-meteo.com; Programm curl mit api.open-meteo.com; ein Pfad mit der Endung gartenfotos zum Lesen; „Immer fragen“ als Standardmodus. Unten der Hinweis, dass eine Kopie eines Ordners dieselbe ID trägt, und die Knöpfe „Nicht jetzt“ und „Mitnehmen“.](screenshots/workspace-moved.webp)
+![Der Dialog „Einrichtung von gartenplaner mitnehmen?“ über dem Fenster, unter der Zeile „Verschobener Arbeitsraum“. Er sagt, dass dieser Ordner die ID des Arbeitsraums unter einem Pfad mit der Endung garten-2026 trägt und es den Ordner dort nicht mehr gibt. „Kommt mit · 5“: Verbindung zu api.open-meteo.com; Programm curl mit api.open-meteo.com; ein Pfad mit der Endung gartenfotos zum Lesen; „Immer fragen“ als Standardmodus; dazu eigene Werkzeuge, Skills und Einstellungen, hier die Shell. Unten der Hinweis, dass eine Kopie eines Ordners dieselbe ID trägt, und die Knöpfe „Nicht jetzt“ und „Mitnehmen“.](screenshots/workspace-moved.webp)
 
 ## Was du brauchst
 

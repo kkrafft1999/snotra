@@ -27,7 +27,7 @@ To switch later, [since 1.43] click the four squares on top of the bar at the le
 - The **chat** on the right greets you with the name of the folder. From now on it works inside this folder.
 - Snotra remembers the folder and opens it again on the next start.
 
-![The Snotra window with a folder open: the file tree of a project on the left, its README in the middle, and on the right a chat in which Snotra has read the README and summarised the project.](screenshots/overview.webp)
+![The Snotra window with a folder open: the kit as one line and the file tree of a project on the left, its README in the middle, and on the right a chat in which Snotra has read the README and summarised the project.](screenshots/overview.webp)
 
 ## Start the first chat
 

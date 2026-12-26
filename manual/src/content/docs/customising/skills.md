@@ -30,7 +30,7 @@ The three system skills let Snotra answer questions about itself (`snotra-capabi
 2. Choose *This workspace* for a skill of the open folder, *Global* for one of your own.
 3. Under *Not used*, click *Add* next to the skill.
 
-![The list of skills of a workspace in the preview: on top the switch "Use the global skills", below it the skills of this workspace, and under "Not used" the skill sowing-advice from the folder's .agents/skills with the button "Add"; at the end "Reload skills".](screenshots/skills-settings.webp)
+![The list of skills of a workspace in the preview: on top the switch "Use the global skills", below it the skills of this workspace, none yet, and under "Not used" the skill sowing-advice from the folder's .agents/skills with the button "Add"; at the end "Reload skills".](screenshots/skills-settings.webp)
 
 A skill of the folder is never on by itself: it is someone else's content, so adding it is your decision — and it applies to that folder only. Adding a `review` skill in one project does not switch on a `review` skill in the next.
 
@@ -76,7 +76,7 @@ A suggestion is never switched on by itself.
 
 [since 1.20] In the chat bar, next to the model and the mode, a pill counts the skills that are on in this chat: *3 skills*, or *No skills*. Click it to see the whole picture:
 
-![The popover of the pill "3 skills": under Skills the three system skills on and sowing-advice from the folder off; under Tools run_python and shell_execute switched off with a "Switch on" button each, web_search and generate_image with "Set up", and "19 switched on" folded; below, links to the kit: Skills, and Autonomy & safety.](screenshots/chat-config.webp)
+![The popover of the pill "3 skills": under Skills the three system skills on and sowing-advice from the folder off; under Tools run_python, shell_execute and read_chats switched off with a "Switch on" button each, web_search and generate_image with "Set up"; below, links to the kit: Skills, and Autonomy & safety.](screenshots/chat-config.webp)
 
 - **Skills** — every skill, those that are on first, each with where it comes from. A skill you called with `/name`, or switched on a card for this chat, is marked *this chat only*.
 - **Tools** — what is missing comes first, with the reason, such as *switched off* or *no search service key*. *Switch on* opens the list of the kit that switches it, *Set up* the place where something is missing. The tools that are on are summed up in one line; click it to see them by group.
@@ -90,7 +90,7 @@ The model sees the same list. When something fails or a capability seems to be m
 
 [since 1.21] When a skill that is not used would help with what you asked, the model can suggest switching it on — for this chat only. Snotra then shows a card in the chat:
 
-![A card titled "Switch on for this chat": the tool fetch_url with its description from Snotra, below it "External services · this chat only", a folded line "The model's reason", the buttons "Switch on" and "Decline", and the note that new chats keep your settings.](screenshots/config-proposal.webp)
+![A card titled "Switch on for this chat": the skill sowing-advice with its author's description, below it "Folder skill · this chat only", a folded line "The model's reason", the buttons "Switch on" and "Decline", and the note that new chats keep your settings and that Kit › Skills keeps it on.](screenshots/config-proposal.webp)
 
 ### What the card shows
 

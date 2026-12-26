@@ -7,7 +7,7 @@ sidebar:
 
 Das Snotra-Fenster hat bis zu vier Spalten nebeneinander: den Dateibaum, die Vorschau, den Chat und den Chat-Verlauf. Welche davon du siehst, entscheidest du.
 
-![Das Snotra-Fenster: links der Dateibaum eines Projekts, in der Mitte seine README, rechts ein Chat, in dem Snotra die README gelesen und das Projekt zusammengefasst hat.](screenshots/overview.webp)
+![Das Snotra-Fenster: links die Ausstattung als eine Zeile und der Dateibaum eines Projekts, in der Mitte seine README, rechts ein Chat, in dem Snotra die README gelesen und das Projekt zusammengefasst hat.](screenshots/overview.webp)
 
 ## Die vier Spalten
 

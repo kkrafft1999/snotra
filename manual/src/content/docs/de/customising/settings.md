@@ -29,7 +29,7 @@ In den Einstellungen geht es um die App selbst: mit welchen Modellen und Schlüs
 
 ## Der Bereich Allgemein
 
-![Einstellungen › Allgemein: das Feld Name für Kommentare, der Schalter „Umgebungsinformationen mitschicken“ und die Wahl zwischen Hell, Dunkel und System.](screenshots/settings-general.webp)
+![Einstellungen › Allgemein: das Feld Name für Kommentare, die Schalter „Umgebungsinformationen mitschicken“ und „Nach jeder Antwort einen Satz schreiben lassen“, die Wahl zwischen Hell, Dunkel und System und die Sprache der Oberfläche.](screenshots/settings-general.webp)
 
 - ***Name für Kommentare*** — [seit 1.32] der Name, mit dem jeder Kommentar in einer PDF- oder Markdown-Datei unterschrieben wird, neben dem Datum. Standardmäßig leer: Dann nimmt Snotra den vollen Namen deines Benutzerkontos, den das Feld grau anzeigt. Siehe [Eine Markdown-Datei kommentieren](../../workspace/comment-on-markdown/).
 - ***Umgebungsinformationen mitschicken*** — nennt dem Modell den vollständigen Pfad des geöffneten Ordners (der deinen Benutzernamen enthält), ob es ein Git-Repository ist, deine Plattform, die Shell und das heutige Datum. Ohne das rät das Modell die Plattform für Befehle und datiert „letzte Woche“ nach seinem Trainingsstand. Standardmäßig an.

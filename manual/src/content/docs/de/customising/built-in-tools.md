@@ -50,7 +50,7 @@ Snotra installiert nie selbst Pakete; der Interpreter, den du wählst, entscheid
 1. Geh unter *Einstellungen › Modelle und Schlüssel* zu *Schlüssel für die Websuche*, trag den Schlüssel bei seinem Dienst ein und klick auf *Schlüssel speichern*.
 2. [seit 1.43] Hast du Schlüssel für beide, wählst du je Arbeitsraum, welchen er fragt: *Ausstattung › Web › Suchanbieter*.
 
-![Der Teil Schlüssel für die Websuche in den Einstellungen: je ein Feld für den Tavily-API-Schlüssel und den Perplexity-API-Schlüssel, mit Schlüssel speichern, und darunter, ob ein Schlüssel hinterlegt ist](screenshots/web-search.webp)
+![Der Teil Schlüssel für die Websuche in den Einstellungen: je ein Feld für den Tavily-API-Schlüssel und den Perplexity-API-Schlüssel, mit Schlüssel speichern. Für Tavily ist einer hinterlegt, als Punkte gezeigt, daneben Schlüssel entfernen; für Perplexity keiner.](screenshots/web-search.webp)
 
 Bis du wählst, fragt ein Arbeitsraum den Dienst, für den es einen Schlüssel gibt; bei Schlüsseln für beide Tavily oder den, den du vor 1.43 in den Einstellungen gewählt hattest. `web_search` fragt immer den gewählten Dienst; ohne Schlüssel für ihn wird das Tool nicht angeboten.
 

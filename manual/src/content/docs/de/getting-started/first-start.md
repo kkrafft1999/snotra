@@ -19,7 +19,7 @@ Fenster und Menüleiste wechseln sofort die Sprache, ohne Neustart. Im selben Be
 
 ## Was du siehst
 
-![Das Snotra-Fenster beim ersten Start: links die Seitenleiste mit „Kein Ordner geöffnet“, in der Mitte die Willkommensseite „Womit fangen wir an?“ mit dem Knopf „Ordner öffnen“ und vier Schnellstart-Vorschlägen, rechts ein leerer Chat mit dem Hinweis, ein Sprachmodell einzurichten, über dem Eingabefeld.](screenshots/first-run.webp)
+![Das Snotra-Fenster beim ersten Start: links die Seitenleiste mit „Kein Ordner geöffnet“ und der Zeile „Globale Ausstattung“, in der Mitte die Willkommensseite „Womit fangen wir an?“ mit dem Knopf „Ordner öffnen“ und vier Schnellstart-Vorschlägen, rechts ein leerer Chat mit dem Hinweis, ein Sprachmodell einzurichten, über dem Eingabefeld.](screenshots/first-run.webp)
 
 - **Links in der Seitenleiste** steht *Kein Ordner geöffnet*. Hier erscheint später der Dateibaum deines Ordners.
 - **In der Mitte fragt die Willkommensseite** *Womit fangen wir an?*, mit dem Knopf *Ordner öffnen* und vier Schnellstart-Vorschlägen.

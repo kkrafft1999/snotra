@@ -30,7 +30,7 @@ Mit den drei System-Skills beantwortet Snotra Fragen zu sich selbst (`snotra-cap
 2. Wähl *Dieser Raum* für einen Skill des offenen Ordners, *Global* für einen deiner eigenen.
 3. Klick unter *Nicht benutzt* neben dem Skill auf *Hinzufügen*.
 
-![Die Liste der Skills eines Arbeitsraums in der Vorschau: oben der Schalter „Globale Skills mitnutzen“, darunter die Skills dieses Raums und unter „Nicht benutzt“ der Skill aussaat-tipps aus dem Ordner .agents/skills mit dem Knopf „Hinzufügen“; am Ende „Skills neu laden“.](screenshots/skills-settings.webp)
+![Die Liste der Skills eines Arbeitsraums in der Vorschau: oben der Schalter „Globale Skills mitnutzen“, darunter die Skills dieses Raums, noch keine, und unter „Nicht benutzt“ der Skill aussaat-tipps aus dem Ordner .agents/skills mit dem Knopf „Hinzufügen“; am Ende „Skills neu laden“.](screenshots/skills-settings.webp)
 
 Ein Skill des Ordners ist nie von selbst an: Er ist fremder Inhalt, ihn hinzuzufügen ist also deine Entscheidung — und es gilt nur für diesen Ordner. Fügst du in einem Projekt einen `review`-Skill hinzu, ist damit im nächsten kein `review`-Skill eingeschaltet.
 
@@ -76,7 +76,7 @@ Ein Vorschlag wird nie von selbst eingeschaltet.
 
 [seit 1.20] In der Chat-Leiste, neben Modell und Modus, zählt eine Pille die Skills, die in diesem Chat eingeschaltet sind: *3 Skills* oder *Keine Skills*. Ein Klick darauf zeigt das ganze Bild:
 
-![Das Popover der Pille „3 Skills“: unter Skills die drei System-Skills an und aussaat-tipps aus dem Ordner aus; unter Tools run_python und shell_execute ausgeschaltet mit je einem Knopf „Einschalten“, web_search und generate_image mit „Einrichten“, darunter zugeklappt „19 eingeschaltet“; ganz unten Links in die Ausstattung: Skills und Autonomie & Sicherheit.](screenshots/chat-config.webp)
+![Das Popover der Pille „3 Skills“: unter Skills die drei System-Skills an und aussaat-tipps aus dem Ordner aus; unter Tools run_python, shell_execute und read_chats ausgeschaltet mit je einem Knopf „Einschalten“, web_search und generate_image mit „Einrichten“; ganz unten Links in die Ausstattung: Skills und Autonomie & Sicherheit.](screenshots/chat-config.webp)
 
 - **Skills** – jeder Skill, die eingeschalteten zuerst, jeweils mit seiner Herkunft. Ein Skill, den du mit `/name` aufgerufen oder auf einer Karte für diesen Chat eingeschaltet hast, trägt die Marke *nur dieser Chat*.
 - **Tools** – was fehlt, steht oben, mit dem Grund, etwa *ausgeschaltet* oder *kein Suchdienst-Schlüssel*. *Einschalten* öffnet die Liste der Ausstattung, die es schaltet, *Einrichten* die Stelle, an der etwas fehlt. Die eingeschalteten Tools sind in einer Zeile zusammengefasst; ein Klick darauf zeigt sie nach Gruppen.
@@ -90,7 +90,7 @@ Das Modell sieht dieselbe Liste. Scheitert etwas oder scheint eine Fähigkeit zu
 
 [seit 1.21] Würde ein Skill, der nicht benutzt wird, bei deiner Anfrage helfen, kann das Modell vorschlagen, ihn einzuschalten – nur für diesen Chat. Snotra zeigt dann eine Karte im Chat:
 
-![Eine Karte mit dem Titel „Für diesen Chat einschalten“: das Tool fetch_url mit seiner Beschreibung von Snotra, darunter „Externe Dienste · nur dieser Chat“, eine zugeklappte Zeile „Begründung des Modells“, die Knöpfe „Einschalten“ und „Ablehnen“ und der Hinweis, dass neue Chats deine Einstellungen behalten.](screenshots/config-proposal.webp)
+![Eine Karte mit dem Titel „Für diesen Chat einschalten“: der Skill aussaat-tipps mit der Beschreibung seines Autors, darunter „Ordner-Skill · nur dieser Chat“, eine zugeklappte Zeile „Begründung des Modells“, die Knöpfe „Einschalten“ und „Ablehnen“ und der Hinweis, dass neue Chats deine Einstellungen behalten und du ihn unter Ausstattung › Skills dauerhaft einschaltest.](screenshots/config-proposal.webp)
 
 ### Was die Karte zeigt
 

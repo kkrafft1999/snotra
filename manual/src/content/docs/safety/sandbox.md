@@ -38,7 +38,7 @@ While the sandbox of a workspace is off, the allowances of its programs and host
 
 The *Not isolated* link on a card and the box *The sandbox blocked …* under an answer open *Autonomy & safety*.
 
-![Settings › All workspaces › Security, the base kit: under New workspaces the switch "Sandbox on in new workspaces", below it "Programs with more room" with curl and "Hosts open everywhere" with gitlab.example.com:22.](screenshots/tool-security.webp)
+![The list Global commands in the preview: on top the Python version, below it Environment variables, none yet; Programs with an allowance of their own with curl and the network it may reach, registry.npmjs.org; and Network for all commands with gitlab.example.com:22. The program and the host each have a house and a bin at their end, each part its own Add line.](screenshots/tool-security.webp)
 
 ## What the sandbox allows
 
@@ -58,7 +58,7 @@ What it does not do: it does not stop a run from *reading* your other files, and
 
 **In the kit.** [since 1.43] Open *Kit › Autonomy & safety*. Under the switch *Sandbox* stands a shield: a plain blue one while the sandbox is on, a struck-through amber one while it is off. While it is off, *Sandbox off here* stands beside *Autonomy & safety* in the kit as well.
 
-![The kit in the sidebar with the kind Settings open: the rows Default mode, Default model and Sandbox, which has a blue shield and the words "on, isolated".](screenshots/sandbox-setting.webp)
+![The entry Sandbox in the list Autonomy & safety: its switch is on, below it "Commands and Python run isolated." and a blue shield with the words "on, isolated".](screenshots/sandbox-setting.webp)
 
 ## When the sandbox blocks something
 

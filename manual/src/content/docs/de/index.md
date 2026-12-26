@@ -7,7 +7,7 @@ Snotra Agent ist ein Open-Source-Desktop-Agent rund um deinen Ordner. Du öffnes
 
 Snotra Agent ist die Desktop-App der Plattform Snotra AI. [seit 1.17] Bis Version 1.16 hieß die App selbst Snotra AI; Einstellungen und Chats wurden unverändert übernommen.
 
-![Das Snotra-Fenster: links der Dateibaum eines Projekts, in der Mitte seine README, rechts ein Chat, in dem Snotra die README gelesen und das Projekt zusammengefasst hat.](screenshots/overview.webp)
+![Das Snotra-Fenster: links die Ausstattung als eine Zeile und der Dateibaum eines Projekts, in der Mitte seine README, rechts ein Chat, in dem Snotra die README gelesen und das Projekt zusammengefasst hat.](screenshots/overview.webp)
 
 Dieses Handbuch erklärt, wie du damit arbeitest: wie du anfängst, wie du mit Dateien und Chats umgehst, wie Snotra entscheidet, was es selbstständig tun darf, und wie du es an deine Bedürfnisse anpasst. Welche Version es beschreibt, steht oben auf jeder Seite neben dem Titel.
 

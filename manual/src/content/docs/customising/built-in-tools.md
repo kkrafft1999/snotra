@@ -50,7 +50,7 @@ Snotra never installs packages by itself; the interpreter you choose decides whi
 1. Under *Settings › Models and keys*, go to *Keys for the web search*, enter the key at its provider and click *Save key*.
 2. [since 1.43] With keys for both, choose per workspace which one it asks: *Kit › Web › Search provider*.
 
-![The part Keys for the web search in the settings: a field each for the Tavily API key and the Perplexity API key, with Save key, and below each whether a key is stored](screenshots/web-search.webp)
+![The part Keys for the web search in the settings: a field each for the Tavily API key and the Perplexity API key, with Save key. For Tavily a key is stored, shown as dots, with Remove key next to it; for Perplexity none is.](screenshots/web-search.webp)
 
 Until you choose, a workspace asks the provider that has a key; with keys for both, Tavily, or the one you had picked in the settings before 1.43. `web_search` always asks the provider that is chosen; without a key for it, the tool is not offered.
 

@@ -38,7 +38,7 @@ Solange die Sandbox eines Arbeitsraums aus ist, ruhen die Freigaben seiner Progr
 
 Der Link *Nicht isoliert* auf einer Karte und der Kasten *Die Sandbox hat … blockiert* unter einer Antwort öffnen *Autonomie & Sicherheit*.
 
-![Einstellungen › Alle Arbeitsräume › Sicherheit, die Grundausstattung: unter Neue Arbeitsräume der Schalter „Sandbox in neuen Arbeitsräumen an“, darunter „Programme mit mehr Spielraum“ mit curl und „Überall offene Hosts“ mit gitlab.example.com:22.](screenshots/tool-security.webp)
+![Die Liste Globale Befehle in der Vorschau: oben die Python-Version, darunter Umgebungsvariablen, noch keine; Programme mit eigener Freigabe mit curl und dem Netz, das es erreicht, registry.npmjs.org; und Netzwerk für alle Befehle mit gitlab.example.com:22. Das Programm und der Host haben am Ende je ein Haus und einen Papierkorb, jeder Teil seine eigene Zeile zum Hinzufügen.](screenshots/tool-security.webp)
 
 ## Was die Sandbox erlaubt
 
@@ -58,7 +58,7 @@ Was sie nicht tut: Sie hält einen Lauf nicht davon ab, deine anderen Dateien zu
 
 **In der Ausstattung.** [seit 1.43] Öffne *Ausstattung › Autonomie & Sicherheit*. Unter dem Schalter *Sandbox* steht ein Schild: ein schlichtes blaues, solange die Sandbox an ist, ein durchgestrichenes in Bernstein, solange sie aus ist. Solange sie aus ist, steht *Sandbox hier aus* auch neben *Autonomie & Sicherheit* in der Ausstattung.
 
-![Die Ausstattung in der Seitenleiste mit dem geöffneten Fach Einstellungen: die Zeilen Standardmodus, Standardmodell und Sandbox, die ein blaues Schild und die Worte „an, isoliert“ trägt.](screenshots/sandbox-setting.webp)
+![Der Eintrag Sandbox in der Liste Autonomie & Sicherheit: Sein Schalter ist an, darunter „Befehle und Python laufen isoliert.“ und ein blaues Schild mit den Worten „an, isoliert“.](screenshots/sandbox-setting.webp)
 
 ## Wenn die Sandbox etwas blockiert
 

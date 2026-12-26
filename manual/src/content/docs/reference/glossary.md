@@ -69,7 +69,7 @@ The facts Snotra keeps for later chats — things that are true, such as *the be
 
 How often Snotra asks you: *Smart*, *Always ask* or *Auto*. It belongs to the chat. See [Choose a mode](../../safety/choose-a-mode/).
 
-![The mode menu above the chat input: Smart, Always ask and Auto, each with a short description, "Always ask" selected. Below, the checkbox "“Always ask” for new chats in garden-planner too" and the link "What runs here and what asks".](screenshots/mode-menu.webp)
+![The mode menu above the chat input: Smart, Always ask and Auto, each with a short description, "Always ask" selected and tagged "Default in garden-planner". Below, the link "What runs here and what asks".](screenshots/mode-menu.webp)
 
 ### Model
 

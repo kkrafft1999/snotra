@@ -27,7 +27,7 @@ Später wechselst du [seit 1.43] mit einem Klick auf die vier Quadrate oben in d
 - Der **Chat** rechts begrüßt dich mit dem Namen des Ordners. Ab jetzt arbeitet er in diesem Ordner.
 - Snotra merkt sich den Ordner und öffnet ihn beim nächsten Start wieder.
 
-![Das Snotra-Fenster mit geöffnetem Ordner: links der Dateibaum eines Projekts, in der Mitte seine README, rechts ein Chat, in dem Snotra die README gelesen und das Projekt zusammengefasst hat.](screenshots/overview.webp)
+![Das Snotra-Fenster mit geöffnetem Ordner: links die Ausstattung als eine Zeile und der Dateibaum eines Projekts, in der Mitte seine README, rechts ein Chat, in dem Snotra die README gelesen und das Projekt zusammengefasst hat.](screenshots/overview.webp)
 
 ## Den ersten Chat beginnen
 

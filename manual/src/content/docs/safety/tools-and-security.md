@@ -11,7 +11,7 @@ What a tool call may do depends on three things: whether the tool is on in this 
 
 In the kit, click *Autonomy & safety*. The link *What runs here and what asks* at the bottom of the mode menu in the chat leads there as well. Until 1.42 this was the page *Autonomy* in the settings.
 
-![Settings › All workspaces › Autonomy for the folder garden-planner: at the top a summary — reads without asking, asks before changing a file, asks before every command (in the sandbox), asks before using the web or MCP — a line with about how many tokens of context the tools that are on take, and the line that its default mode, its sandbox and its own rules are set in the workspace's kit, with the button Change kit. Below, the rows Read (Runs), Read sensitive data, Change and Overwrite with no way back (each Asks).](screenshots/tools-and-security.webp)
+![The list Autonomy & safety of a workspace in the preview: under Default mode the choice between Smart, Always ask and Auto, with Smart chosen, and the sentence that Snotra reads without asking and asks before changing a file, before every command (in the sandbox) and before it uses the web or MCP. In detail is unfolded: Read (Runs), then Read sensitive data, Change, Overwrite with no way back, Execute and External services (each Asks), each with the reason.](screenshots/tools-and-security.webp)
 
 ## What it shows
 

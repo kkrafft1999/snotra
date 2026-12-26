@@ -12,6 +12,8 @@ sidebar:
 - ***Global*** holds what is there for every workspace. You see it, add to it, change it and remove it; there is no on and off. What stands in a list holds in every workspace that uses it, and what you add is on in every one at once.
 - ***This workspace*** holds the switches for the open folder, and what belongs to it alone.
 
+![The kit in the sidebar and the list it opened in the preview. On top of the kit the switch This workspace | Global, set to This workspace, and the field What do you need here?; below it the kinds, from Memory, Rules and Skills under Knowledge to Files, Commands, which is off, Web, MCP servers, Images and Earlier chats under Tools & data, and Autonomy & safety at the end. Memory is chosen. Its list beside it has the switches Use the global memory and Snotra may remember things on its own, both on; under Memory of this workspace one entry with its date and a bin, and Add an entry; and under Last changes that entry with Undo.](screenshots/kit-switch.webp)
+
 The [settings](../../customising/settings/) are only about the app itself.
 
 ## What you need
@@ -272,13 +274,13 @@ A faded one belongs to another workspace in the same combination. Choose a diffe
 
 The complete view shows the whole kit of a workspace at once, in a dialog over the window. To open it, click the four squares on top of the bar at the left edge, choose the workspace in the list and click *Change kit*.
 
-![The kit of the demo project in its dialog: in the header the workspace's sign, the folder's name and path and the close button; on top the line that glab is not installed on this computer, with the button Show; below it two columns, Knowledge and Tools & data, with a compartment and a drawn object for each kind. Commands has the blue words Only here: 2 programs, 1 host, Images has Off here: Create images in a dashed edge. Under both a row with the mode, the model and the sandbox. At the bottom the button Close.](screenshots/workspace-page.webp)
+![The kit of the demo project in its dialog: in the header the workspace's sign, the folder's name and path and the close button; on top the line that glab is not installed on this computer, with the button Show; below it the line What is different here, which sums up what is off and what is only here. Then two columns, Knowledge and Tools & data, with a compartment and a drawn object for each kind. Commands has the blue words Only here: Run commands, 2 programs, 1 host, and glab: not installed; Images has Off here: Create images in a dashed edge. The columns go on further down; at the bottom the button Close.](screenshots/workspace-page.webp)
 
 - **On top** stands one line per thing that is set up but does not work — a program that is no longer installed on this computer, an MCP server that could not be reached. *Show* and *Open setting* lead to it. When the folder brings a [setup list](../setup-list/), a line says when the workspace was set up from it, or how many of its requests are new.
 - **Below it** every kind has its compartment, always at the same place. *Only here: …* in blue names what this workspace has of its own, *Off here: …* with a dashed edge what it leaves out, *Only reads here: …* the MCP servers set to *Read only*. *12 as everywhere* counts the rest.
 - **Click a compartment** to see every single entry with its state, and ⋯ at the end of a row to change it: *Switch on here*, *Switch off here*, *Remove*, *Make available everywhere*. An arrow instead of ⋯ leads to the global list the entry stands in.
 
-![The kind Web, opened: on top All kinds, then the telescope, the name, the marks asks first and goes online and the button Set up…. Below them the rows Search the web, key missing, and Read web pages. The menu of the first row is open under its ⋯ button: Switch off here.](screenshots/workspace-row-menu.webp)
+![The kind Web, opened: on top All kinds, then the telescope, the name, the marks asks first and goes online and the button Set up…. Below them the rows Search the web, key missing, Search provider, and Read web pages, on. The menu of the first row is open under its ⋯ button: Switch off here.](screenshots/workspace-row-menu.webp)
 
 With the keyboard: `Tab` moves to a compartment, the arrow keys move between them, and `Enter` opens one. `Esc` closes the dialog.
 

@@ -76,7 +76,7 @@ There is no switch for a single entry: what stands in the list holds, and what y
 
 [since 1.30] The list points out entries that may need a look — without asking a model, and without changing anything on its own. A hint sits under its entry, with what you can do about it:
 
-![Two hints in the memory of a workspace: under the entry "Whenever you water the beds, use the rain barrel first" the hint "Reads like a rule" with Move to rules… and Dismiss; under "Today the south bed flooded" the hint "Reads like an episode" with Remove, Dismiss and +1 more.](screenshots/memory-hints.webp)
+![Two hints in the memory of a workspace: under the entry "Whenever you water the beds, use the rain barrel first" the hint "Reads like a rule" with Move to rules… and Dismiss; under "Today the south bed flooded" the hint "Reads like an episode — only true now, or it happened once" with Remove, Dismiss and +1 more.](screenshots/memory-hints.webp)
 
 | Hint | What you can do |
 | --- | --- |

@@ -29,7 +29,7 @@ The settings are about the app itself: the models and keys it works with, how it
 
 ## The section General
 
-![Settings › General: the field Name for comments, the switch "Send environment information", and the choice between Light, Dark and System.](screenshots/settings-general.webp)
+![Settings › General: the field Name for comments, the switches "Send environment information" and "Have a sentence written after each answer", the choice between Light, Dark and System, and the interface language.](screenshots/settings-general.webp)
 
 - ***Name for comments*** — [since 1.32] the name every comment you add to a PDF or a Markdown file is signed with, next to the date. Empty by default: then Snotra uses the full name of your user account, which the field shows in grey. See [Comment on a Markdown file](../../workspace/comment-on-markdown/).
 - ***Send environment information*** — tells the model the full path of the open folder (which contains your user name), whether it is a Git repository, your platform, the shell and today's date. Without it the model guesses the platform for commands and dates "last week" by when it was trained. On by default.

@@ -58,7 +58,7 @@ Header gehen nur an die Adresse, die du eingetragen hast. Schickt der Server Sno
 
 Ein Server, der nicht isoliert ist, sagt das in der Liste, mit dem Grund.
 
-![Die Liste der globalen MCP-Server: GitHub, mit npx gestartet; Postgres, mit docker gestartet, mit der Pille „Nicht isoliert · läuft in einem Container“ und einem durchgestrichenen Schild; Legacy tool mit „Nicht isoliert · für diesen Server ausgeschaltet“.](screenshots/mcp-servers.webp)
+![Die Liste der globalen MCP-Server, jeder mit dem Befehl, der ihn startet: GitHub mit npx; Legacy tool mit der Pille „Nicht isoliert · für diesen Server ausgeschaltet“ und einem durchgestrichenen Schild; Postgres mit docker und der Pille „Nicht isoliert · läuft in einem Container“. Jeder hat am Ende ein Haus und einen Papierkorb; darunter „Server einrichten“, „Server importieren“ und „Server neu laden“.](screenshots/mcp-servers.webp)
 
 Im Abschnitt *Sandbox* des Dialogs steht, was der Server erreichen darf:
 

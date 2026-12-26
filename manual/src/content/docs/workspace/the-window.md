@@ -7,7 +7,7 @@ sidebar:
 
 The Snotra window has up to four columns side by side: the file tree, the preview, the chat and the chat history. You decide which of them you see.
 
-![The Snotra window: the file tree of a project on the left, its README in the middle, and a chat on the right in which Snotra has read the README and summarised the project.](screenshots/overview.webp)
+![The Snotra window: the kit as one line and the file tree of a project on the left, its README in the middle, and a chat on the right in which Snotra has read the README and summarised the project.](screenshots/overview.webp)
 
 ## The four columns
 

@@ -11,7 +11,7 @@ Was ein Tool-Aufruf darf, hängt an drei Dingen: ob das Tool in diesem Arbeitsra
 
 Klick in der Ausstattung auf *Autonomie & Sicherheit*. Auch der Link *Was hier läuft und was fragt* unten im Modus-Menü des Chats führt dorthin. Bis 1.42 war das die Seite *Autonomie* in den Einstellungen.
 
-![Einstellungen › Alle Arbeitsräume › Autonomie für den Ordner gartenplaner: oben eine Zusammenfassung — liest ohne Rückfrage, fragt vor jeder Dateiänderung, fragt vor jedem Befehl (in der Sandbox), fragt, bevor Web oder MCP genutzt werden —, eine Zeile, wie viele Tokens Kontext die eingeschalteten Tools ungefähr belegen, und die Zeile, dass sein Standardmodus, seine Sandbox und seine eigenen Regeln in der Ausstattung eingestellt werden, mit dem Knopf Ausstattung ändern. Darunter die Zeilen Lesen (Läuft), Sensible Daten lesen, Ändern und Überschreiben ohne Rückweg (jeweils Fragt).](screenshots/tools-and-security.webp)
+![Die Liste Autonomie & Sicherheit eines Arbeitsraums in der Vorschau: unter Standardmodus die Wahl zwischen Intelligent, Immer fragen und Auto, gewählt ist Intelligent, und der Satz, dass Snotra ohne Rückfrage liest und vor jeder Dateiänderung, vor jedem Befehl (in der Sandbox) und vor Web oder MCP fragt. Im Einzelnen ist aufgeklappt: Lesen (Läuft), dann Sensible Daten lesen, Ändern, Überschreiben ohne Rückweg, Ausführen und Externe Dienste (jeweils Fragt), jede Zeile mit dem Grund.](screenshots/tools-and-security.webp)
 
 ## Was sie zeigt
 

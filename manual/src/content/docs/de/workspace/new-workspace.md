@@ -7,7 +7,7 @@ sidebar:
 
 [seit 1.42] Ein Ordner, den du zum ersten Mal öffnest, ist sofort ein Arbeitsraum: Alles, was [global](../workspace-page/) ist, geht dort ohne Einrichtung. Die Begrüßung in der Mitte sagt das und schlägt vor, was zu diesem Ordner zusätzlich passt. Ein Blick und ein Klick genügen. [seit 1.43]
 
-![Die Begrüßung des Arbeitsraums gartenplaner in der Mitte des Fensters: sein Zeichen mit einem Stift zum Ändern, die Zeile „Neuer Arbeitsraum“ mit dem Pfad und der Titel „So würde Snotra gartenplaner einrichten“. Darunter zwei Zeilen: „Mit Word-Dateien arbeiten“, angehakt, mit dem Grund „Der Skill docx. 2 Word-Dateien im Ordner“, und „gartenfotos lesen“, nicht angehakt, weil AGENTS.md dorthin verweist und der Ordner außerhalb dieses Ordners liegt. Es folgen eine Zeile mit dem, was schon da ist, das Feld „Fehlt noch etwas?“ mit dem Knopf „Alles ansehen“ und die Knöpfe „Mit einem Ding eintreten“, „Einfach loslegen“ und „Einrichten wie …“.](screenshots/workspace-welcome.webp)
+![Die Begrüßung des Arbeitsraums gartenplaner in der Mitte des Fensters: sein Zeichen mit einem Stift zum Ändern, die Zeile „Neuer Arbeitsraum“ mit dem Pfad, der Titel „So würde Snotra gartenplaner einrichten“ und der Satz, dass die Schalter die von garten-2026 sind. Darunter zwei Zeilen: „Mit Word-Dateien arbeiten“, angehakt, mit dem Grund „Der Skill docx. 2 Word-Dateien im Ordner“, und „gartenfotos lesen“, nicht angehakt, weil AGENTS.md dorthin verweist und der Ordner außerhalb dieses Ordners liegt. Es folgen eine Zeile mit dem, was schon da ist, eine mit dem, was hier aus ist, Im Web suchen, das Feld „Fehlt noch etwas?“ mit dem Knopf „Alles ansehen“ und die Knöpfe „Mit einem Ding eintreten“, „Einfach loslegen“ und „Einrichten wie …“.](screenshots/workspace-welcome.webp)
 
 ## Schritte
 
@@ -55,7 +55,7 @@ Die Vorschläge kommen aus festen Regeln, nicht vom Modell: Sie kosten nichts, u
 
 Hat ein anderer deiner Arbeitsräume etwas Eigenes, steht *Einrichten wie …* neben den Knöpfen der Begrüßung.
 
-![Der Dialog „gartenplaner einrichten wie garten-2026?“. „Kommt mit · 2“: web_search hier weglassen und „Immer fragen“ als Standardmodus, beide angehakt. „Zu gewähren · 3“, nichts angehakt: Verbindung zu api.open-meteo.com, Programm curl mit api.open-meteo.com, ein Pfad mit der Endung gartenfotos zum Lesen, außerhalb dieses Ordners. „Nicht kopiert · 1“: Sandbox aus, die du je Arbeitsraum selbst ausschaltest. Unten der Hinweis, dass es eine Kopie ist, und die Knöpfe „Abbrechen“ und „2 übernehmen“.](screenshots/set-up-like.webp)
+![Der Dialog „gartenplaner einrichten wie garten-2026?“. „Kommt mit · 3“: shell_execute hier einschalten, wofür das System eigens nachfragt, web_search hier weglassen und „Immer fragen“ als Standardmodus, alle angehakt. „Zu gewähren · 3“, nichts angehakt: Verbindung zu api.open-meteo.com, Programm curl mit api.open-meteo.com, ein Pfad mit der Endung gartenfotos zum Lesen, außerhalb dieses Ordners. „Nicht kopiert · 1“: Sandbox aus, die du je Arbeitsraum selbst ausschaltest. Unten der Hinweis, dass es eine Kopie ist, und die Knöpfe „Abbrechen“ und „3 übernehmen“.](screenshots/set-up-like.webp)
 
 1. Klick auf *Einrichten wie …* und wähl den Arbeitsraum.
 2. Geh die Liste durch:

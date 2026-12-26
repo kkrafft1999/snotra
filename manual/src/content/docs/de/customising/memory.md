@@ -76,7 +76,7 @@ Einen Schalter für einen einzelnen Eintrag gibt es nicht: Was in der Liste steh
 
 [seit 1.30] Die Liste weist auf Einträge hin, die einen Blick brauchen könnten — ohne ein Modell zu fragen und ohne von sich aus etwas zu ändern. Ein Hinweis steht unter seinem Eintrag, mit dem, was du damit tun kannst:
 
-![Zwei Hinweise im Gedächtnis eines Arbeitsraums: unter dem Eintrag „Immer wenn du die Beete gießt, nimm zuerst die Regentonne“ der Hinweis „Liest sich wie eine Regel“ mit In Regeln verschieben… und Ausblenden; unter „Heute ist das Südbeet überflutet“ der Hinweis „Liest sich wie eine Episode“ mit Entfernen, Ausblenden und +1 weitere.](screenshots/memory-hints.webp)
+![Zwei Hinweise im Gedächtnis eines Arbeitsraums: unter dem Eintrag „Immer wenn du die Beete gießt, nimm zuerst die Regentonne“ der Hinweis „Liest sich wie eine Regel“ mit In Regeln verschieben… und Ausblenden; unter „Heute ist das Südbeet überflutet“ der Hinweis „Liest sich wie eine Episode — gilt nur jetzt oder ist einmal passiert“ mit Entfernen, Ausblenden und +1 weitere.](screenshots/memory-hints.webp)
 
 | Hinweis | Was du tun kannst |
 | --- | --- |

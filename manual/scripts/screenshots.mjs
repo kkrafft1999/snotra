@@ -51,6 +51,7 @@ if (missing.length > 0) {
 const { default: sharp } = await import('sharp');
 const { startFakeModel } = await import('../../e2e/helpers/fake-model.mjs');
 const { launchApp, makeTempDir, openWorkspaceKind, openWorkspaceList, openWorkspacePage, poll, prepareUserData, switchWorkspace } = await import('../../e2e/helpers/app.mjs');
+const { clickOn, focusKey, openKitList } = await import('../../e2e/helpers/kit.mjs');
 const { routeOpenAiImages } = await import('../../e2e/helpers/fake-images.mjs');
 const { usageFolderNames, writeUsageHistory } = await import('../../e2e/helpers/usage-fixture.mjs');
 const { startFakeRealtime, routeRealtime, feedMicrophone, speechLikeWav } = await import('../../e2e/helpers/fake-realtime.mjs');
@@ -84,6 +85,17 @@ const DEMO_PARENT = process.platform === 'win32' ? path.join(os.tmpdir(), 'demo'
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Brings the window to the size of WINDOW, or to another `width` for a motif that needs a wider column. */
+async function sizeWindow(app, page, { width = WINDOW.width, height = WINDOW.height } = {}) {
+  await app.evaluate(({ BrowserWindow }, size) => {
+    const window = BrowserWindow.getAllWindows()[0];
+    window.unmaximize();
+    window.setContentSize(size.width, size.height);
+  }, { width, height });
+  await poll(() => page.evaluate((size) => window.innerWidth === size.width && window.innerHeight === size.height, { width, height }),
+    { what: `window at ${width}×${height}` });
+}
+
 /** Types a message into the composer and sends it. */
 async function send(page, text) {
   await page.evaluate((value) => {
@@ -114,14 +126,15 @@ const shown = (page, id) => page.evaluate((elementId) => {
  * legibly.
  */
 function clipAround(page, selectors, margin = 24) {
-  return page.evaluate(({ list, pad, width, height }) => {
+  return page.evaluate(({ list, pad }) => {
+    const { innerWidth: width, innerHeight: height } = window;
     const boxes = list.map((selector) => document.querySelector(selector).getBoundingClientRect());
     const left = Math.max(0, Math.min(...boxes.map((b) => b.left)) - pad);
     const top = Math.max(0, Math.min(...boxes.map((b) => b.top)) - pad);
     const right = Math.min(width, Math.max(...boxes.map((b) => b.right)) + pad);
     const bottom = Math.min(height, Math.max(...boxes.map((b) => b.bottom)) + pad);
     return { x: left, y: top, width: right - left, height: bottom - top };
-  }, { list: [selectors].flat(), pad: margin, width: WINDOW.width, height: WINDOW.height });
+  }, { list: [selectors].flat(), pad: margin });
 }
 
 /**
@@ -467,7 +480,7 @@ ${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`
 `;
 }
 
-/** Opens the settings on one of their sections: models, security, tools, skills, memory, general. */
+/** Opens the settings on one of their sections: `models` or `general`. */
 async function openSettingsPanel(app, page, panel) {
   await openSettings(app, page);
   await page.click(`.settings-nav-item[data-settings-panel="${panel}"]`);
@@ -475,8 +488,74 @@ async function openSettingsPanel(app, page, panel) {
     ?.getAttribute('aria-selected') === 'true', panel), { what: `settings section ${panel}` });
 }
 
+/**
+ * *Name for comments* shows the name of the user account in grey, which is the
+ * name of whoever runs this script; the pictures show the one the comments in
+ * the other motifs are signed with.
+ */
+async function showExampleAccountName(page) {
+  // The account's name comes a moment after the dialog and would replace this one.
+  await poll(() => page.evaluate(() => {
+    const field = document.getElementById('input-comment-author');
+    const there = field.placeholder === 'Ada Lovelace';
+    field.placeholder = 'Ada Lovelace';
+    return there;
+  }), { what: 'the example name in the field', intervalMs: 400 });
+}
+
 /** The page of a settings section, next to the navigation. */
 const SETTINGS_PANEL = '#modal-settings .settings-dialog__panel-wrap';
+
+/**
+ * The columns for a motif that shows a list of the kit (#1696): the preview
+ * wide enough for its rows, the sidebar for both words of its switch.
+ */
+const KIT_LAYOUT = { chatPanelWidth: 340, sidebarWidth: 280 };
+
+/** Leaves neither a focus ring nor a hover state in the picture. */
+async function settle(page) {
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(0, 0);
+  await pause(200);
+}
+
+/** Opens a list of the kit in the preview, ready to be shot. */
+async function showKitList(page, kind, level = 'workspace') {
+  await openKitList(page, kind, level);
+  await settle(page);
+}
+
+/** Answers every system dialog with "yes", as the reader does who confirms it. */
+const confirmEverything = (app) => app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
+
+/** Calls what the window may ask of main, and stops where main says no. */
+async function callApp(page, name, ...args) {
+  const answer = await page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
+  if (answer?.ok === false) throw new Error(`${name} failed: ${JSON.stringify(answer.error ?? answer)}`);
+  return answer;
+}
+
+/** The servers of the motifs about MCP, in the profile before the app starts. None of them is ever started. */
+const writeMcpServers = (userDataDir, servers) => writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({ servers }), 'utf8');
+
+/** The one local server the motifs about the dialog show; the registry comes with npx, the API is the one host of its own (#1272). */
+const GITHUB_SERVER = {
+  id: 'github',
+  label: 'GitHub',
+  command: 'npx',
+  args: ['-y', '@modelcontextprotocol/server-github'],
+  enabled: true,
+  sandbox: { enabled: true, hosts: ['api.github.com'], folders: [] },
+};
+
+/** Opens a server's dialog by its name in the list of global MCP servers. */
+async function openMcpServer(page, id) {
+  await openKitList(page, 'mcp', 'user');
+  const name = focusKey(`name:mcp:${id}`);
+  await poll(() => page.evaluate((selector) => Boolean(document.querySelector(selector)), name), { what: `the server ${id} in the list` });
+  await clickOn(page, name);
+  await poll(() => shown(page, 'mcp-server-overlay'), { what: 'MCP server dialog' });
+}
 
 /** A model list for the motifs about models: two OpenAI models and a local one. */
 function threeModels(config) {
@@ -523,6 +602,20 @@ description: Rat, was als Nächstes gesät wird und in welches Beet, aus pflanze
   },
 };
 
+/** Gives the demo project a memory of its own. */
+async function writeDemoMemory(workspace, text) {
+  await mkdir(path.join(workspace, '.agents'), { recursive: true });
+  await writeFile(path.join(workspace, '.agents', 'memory.md'), text, 'utf8');
+}
+
+/** Puts that skill into the demo project, where it lies unused until it is added. */
+async function writeDemoSkill({ workspace, locale }) {
+  const { name, file } = DEMO_SKILL[locale];
+  const folder = path.join(workspace, '.agents', 'skills', name);
+  await mkdir(folder, { recursive: true });
+  await writeFile(path.join(folder, 'SKILL.md'), file, 'utf8');
+}
+
 /** The project memory of the demo project, per language. */
 /** A project memory whose entries earn hints (#1279): one reads like a rule, one is an old episode. */
 const DEMO_MEMORY_HINTS = {
@@ -545,13 +638,13 @@ const DEMO_MEMORY = {
 
 - 2026-09-28 — The beds are measured in centimetres, not in metres.
 - 2026-10-02 — Sowing dates in plants.csv are month-day, without a year.
-- 2026-10-05 (remembered on its own) — Tomatoes always go into the south bed.
+- 2026-10-05 (remembered on its own) — Tomatoes grow best in the south bed.
 `,
   de: `# Gedächtnis · Projekt
 
 - 2026-09-28 — Die Beete sind in Zentimetern gemessen, nicht in Metern.
 - 2026-10-02 — Die Saattermine in pflanzen.csv sind Monat-Tag, ohne Jahr.
-- 2026-10-05 (selbst gemerkt) — Tomaten kommen immer ins Südbeet.
+- 2026-10-05 (selbst gemerkt) — Tomaten wachsen im Südbeet am besten.
 `,
 };
 
@@ -605,7 +698,8 @@ async function offerUpdate(app, page, overrides = {}) {
  * `profile: 'fresh'` starts the app the way it is after installing: no folder,
  * no model of its own, only the language set. Every other motif starts on the
  * demo project with the fake model. `prefs` go into ui-preferences.json, for a
- * motif that needs a tool switched on. `mainPreload` is loaded into the main
+ * motif that needs a tool switched on: `shellExecutionEnabled` is what a
+ * profile from before #1696 holds, and the app moves it into the workspace. `mainPreload` is loaded into the main
  * process before the app's own code, for a state the app only reads while it
  * starts.
  */
@@ -649,6 +743,17 @@ async function openDemoWorkspacePage(app, page, { prepare = null, kind = null } 
     && Boolean(document.querySelector('.ws-cell[data-kind="image"] .ws-scope[data-scope="offHere"]'))), { what: 'the workspace page with its gap and the image tools off here' });
   if (kind) await openWorkspaceKind(page, kind);
 }
+
+/**
+ * Scrolls the kind that is open on the workspace page to the top of its
+ * dialog: past what is missing on this computer, with room below for a menu.
+ */
+const kindToTop = (page) => page.evaluate(() => {
+  const kind = document.querySelector('.ws-kind');
+  let scroller = kind.parentElement;
+  while (scroller.scrollHeight <= scroller.clientHeight || getComputedStyle(scroller).overflowY === 'visible') scroller = scroller.parentElement;
+  scroller.scrollTop += kind.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16;
+});
 
 const MOTIFS = {
   /** The first start: no folder, no usable model, the hint above the composer. */
@@ -791,27 +896,30 @@ const MOTIFS = {
     },
   },
 
-  /** The model suggests switching on a tool for this chat (#774). */
+  /** The model suggests a skill of the folder that is not used here, for this chat (#774). */
   'config-proposal': {
-    prefs: { chatPanelWidth: WIDE_CHAT, disabledTools: ['fetch_url'] },
+    prefs: { chatPanelWidth: WIDE_CHAT },
     text: {
       en: {
-        title: 'Frost dates for the beds',
-        question: 'Read the frost calendar at example.org/frost and tell me when to plant out the tomatoes.',
-        reason: 'To read the frost calendar you linked.',
+        title: 'What to sow in the south bed',
+        question: 'What can I still sow in the south bed this month?',
+        reason: 'It knows which plant suits which bed and when to sow it.',
       },
       de: {
-        title: 'Frosttermine für die Beete',
-        question: 'Lies den Frostkalender auf example.org/frost und sag mir, wann die Tomaten raus dürfen.',
-        reason: 'Um den Frostkalender zu lesen, den du verlinkt hast.',
+        title: 'Was ins Südbeet kommt',
+        question: 'Was kann ich diesen Monat noch ins Südbeet säen?',
+        reason: 'Er weiß, welche Pflanze in welches Beet passt und wann sie gesät wird.',
       },
     },
-    async setUp({ page, model, text }) {
+    prepare: writeDemoSkill,
+    async setUp({ page, model, text, locale }) {
+      await poll(() => page.evaluate(() => /skill/i.test(document.getElementById('chat-config-label')?.textContent ?? '')),
+        { what: 'the pill counting skills' });
       model.queueAnswer({
         match: text.question,
         toolCalls: [{
           name: 'propose_config_change',
-          arguments: { kind: 'tool', name: 'fetch_url', enable: true, reason: text.reason },
+          arguments: { kind: 'skill', name: DEMO_SKILL[locale].name, enable: true, reason: text.reason },
         }],
       });
       await send(page, text.question);
@@ -866,11 +974,7 @@ const MOTIFS = {
    */
   'chat-config': {
     prefs: { chatPanelWidth: WIDE_CHAT },
-    async prepare({ workspace, locale }) {
-      const skill = DEMO_SKILL[locale];
-      await mkdir(path.join(workspace, '.agents', 'skills', skill.name), { recursive: true });
-      await writeFile(path.join(workspace, '.agents', 'skills', skill.name, 'SKILL.md'), skill.file, 'utf8');
-    },
+    prepare: writeDemoSkill,
     async setUp({ page, locale }) {
       await poll(() => shown(page, 'chat-config-wrap'), { what: 'skills pill' });
       await page.click('#btn-chat-config');
@@ -883,74 +987,20 @@ const MOTIFS = {
   },
 
   /**
-   * Settings › Tools › Security (#1119): the demo project open with a program
-   * and two hosts of its own, a second folder with the sandbox off, a third
-   * one that is gone, and a program and a host for all workspaces.
-   */
-  /**
-   * Settings › All workspaces › Security (#1119, #1583): the base kit — the
-   * default for new workspaces, a program and a host for every workspace.
-   * A workspace's own sandbox is on its page since #1583.
+   * Kit › Global › Commands (#1119, #1696): a program and a host for every
+   * workspace, with the parts for the Python version and the variables.
    */
   'tool-security': {
-    prefs: { shellExecutionEnabled: true },
+    prefs: KIT_LAYOUT,
     async setUp({ app, page }) {
-      // The system dialogs that confirm each allowance answer "yes".
-      await app.evaluate(({ dialog }) => {
-        dialog.showMessageBox = async () => ({ response: 0 });
-      });
-      const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
-      await call('setProgramAllowance', { program: 'curl', domains: ['registry.npmjs.org'], writePaths: [], trustd: false, scope: 'global' });
-      await call('addSandboxHosts', { hosts: ['gitlab.example.com:22'], scope: 'global' });
-      await openSettingsPanel(app, page, 'sandbox');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('#settings-sandbox-detail [data-focus^="program-edit:*:"]'))),
-        { what: 'the program for every workspace' });
-      // No focus ring on the tab the click left it on.
-      await page.evaluate(() => document.activeElement?.blur());
-      return clipAround(page, SETTINGS_PANEL, 0);
-    },
-  },
-
-  /**
-   * Settings › All workspaces › Overview (#1583): the base kit and three
-   * workspaces — the open one leaving the web out and keeping a host of its
-   * own, another adding nothing but leaving commands out, a third whose
-   * folder is gone.
-   */
-  'settings-workspaces-overview': {
-    prefs: { shellExecutionEnabled: true },
-    text: {
-      en: { other: 'invoice-tool', gone: 'old-project' },
-      de: { other: 'rechnungs-tool', gone: 'altes-projekt' },
-    },
-    async prepare({ userDataDir, workspace, locale }) {
-      const names = locale === 'de' ? ['rechnungs-tool', 'altes-projekt'] : ['invoice-tool', 'old-project'];
-      const others = names.map((name) => path.join(path.dirname(workspace), name));
-      for (const folder of others) {
-        await mkdir(folder, { recursive: true });
-        await writeFile(path.join(folder, 'README.md'), '# Example\n', 'utf8');
-      }
-      await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: [workspace, ...others] }), 'utf8');
-    },
-    async setUp({ app, page, text, workspace }) {
-      await app.evaluate(({ dialog }) => {
-        dialog.showMessageBox = async () => ({ response: 0 });
-      });
-      const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
-      const other = path.join(path.dirname(workspace), text.other);
-      const gone = path.join(path.dirname(workspace), text.gone);
-      await call('setWorkspaceScope', { root: workspace, kind: 'tools', names: ['web_search', 'fetch_url'], scope: 'offHere' });
-      await call('setWorkspaceScope', { root: other, kind: 'tools', names: ['shell_execute'], scope: 'offHere' });
-      await call('addSandboxHosts', { hosts: ['huggingface.co:443'], scope: 'workspace', root: workspace });
-      await call('addSandboxHosts', { hosts: ['gitlab.example.com:22'], scope: 'global' });
-      await call('addSandboxHosts', { hosts: ['pypi.org:443'], scope: 'workspace', root: gone });
-      await rm(gone, { recursive: true, force: true });
-      await openSettingsPanel(app, page, 'workspaces');
-      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-workspaces-overview thead th').length === 5
-        && Boolean(document.querySelector('#settings-workspaces-overview .wso-col--missing'))), { what: 'the base kit and three workspaces' });
-      await page.evaluate(() => document.activeElement?.blur());
-      await page.mouse.move(0, 0);
-      return clipAround(page, SETTINGS_PANEL, 0);
+      await confirmEverything(app);
+      await callApp(page, 'setProgramAllowance', { program: 'curl', domains: ['registry.npmjs.org'], writePaths: [], trustd: false, scope: 'global' });
+      await callApp(page, 'addSandboxHosts', { hosts: ['gitlab.example.com:22'], scope: 'global' });
+      await showKitList(page, 'shell', 'user');
+      await poll(() => page.evaluate(() => /curl/.test(document.querySelector('#file-preview .memory-view').textContent)
+        && /gitlab\.example\.com:22/.test(document.querySelector('#file-preview .memory-view').textContent)),
+      { what: 'the program and the host in the list' });
+      return clipPreview(page);
     },
   },
 
@@ -978,17 +1028,14 @@ const MOTIFS = {
         root,
       });
       if (!saved?.ok) throw new Error(`gh could not be given an allowance: ${JSON.stringify(saved?.error)}`);
-      // A workspace's own program is edited on its page since #1583.
-      await openWorkspacePage(page);
-      await openWorkspaceKind(page, 'shell');
-      await poll(() => page.evaluate(() => Boolean([...document.querySelectorAll('#modal-workspace .ws-row')]
-        .find((node) => /^gh\b/.test(node.querySelector('.ws-row__name')?.textContent || '')))), { what: 'the gh row' });
-      await page.evaluate(() => {
-        const row = [...document.querySelectorAll('#modal-workspace .ws-row')]
-          .find((node) => /^gh\b/.test(node.querySelector('.ws-row__name')?.textContent || ''));
-        row.querySelector('.ws-row__menu-btn').click();
-        row.querySelector('[data-choice="edit"]').click();
+      // Its name in the workspace's list of commands opens the dialog (#1696).
+      await openKitList(page, 'shell');
+      const nameOfGh = () => page.evaluate(() => {
+        const name = [...document.querySelectorAll('#file-preview .rule-entry__name')].find((node) => node.textContent.trim() === 'gh');
+        name?.click();
+        return Boolean(name);
       });
+      await poll(nameOfGh, { what: 'gh in the list of commands' });
       await poll(() => page.evaluate(() => !document.getElementById('program-allowance-overlay').classList.contains('hidden')),
         { what: 'the program dialog' });
       // #1558: an allowance opens as an overview, so the row this motif is
@@ -1006,48 +1053,47 @@ const MOTIFS = {
     },
   },
 
-  /** Settings › All workspaces › Autonomy for the demo project, shell commands on. */
+  /**
+   * *Autonomy & safety* of the demo project (#1696), *In detail* unfolded: the
+   * default mode, the sentence and a line per kind of call, shell commands on.
+   */
   'tools-and-security': {
-    prefs: { shellExecutionEnabled: true },
-    async setUp({ app, page }) {
-      await openSettings(app, page);
-      await page.click('#tab-settings-security');
-      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-security-rows .settings-security-row').length === 6),
-        { what: 'six rows' });
-      // The shell is found after the start; the page follows once main says so.
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.settings-security-row[data-risk-class="execute"] .settings-security-pill--asks'))),
-        { what: 'shell detected', timeoutMs: 30000 });
-      // The page itself, next to the navigation: the whole dialog would shrink
-      // its text below what a page shows legibly.
-      return clipAround(page, '#modal-settings .settings-dialog__panel-wrap', 0);
+    prefs: { ...KIT_LAYOUT, shellExecutionEnabled: true },
+    async setUp({ page }) {
+      await openKitList(page, 'settings');
+      await clickOn(page, focusKey('autonomy'));
+      // The shell is found after the start; the list follows once main says so.
+      await poll(() => page.evaluate(() => document.querySelectorAll('#file-preview .autonomy__row').length === 6
+        && document.querySelectorAll('#file-preview .autonomy__state--asks').length === 5),
+      { what: 'six rows, the shell detected', timeoutMs: 30000 });
+      await settle(page);
+      // To the end of the rows: what follows is the next picture's subject.
+      return page.evaluate(() => {
+        const column = document.getElementById('file-preview').getBoundingClientRect();
+        const rows = document.querySelector('#file-preview .autonomy__rows').getBoundingClientRect();
+        return { x: column.left, y: column.top, width: column.width, height: Math.min(column.bottom, rows.bottom + 12) - column.top };
+      });
     },
   },
 
-  /** The row Sandbox with its shield, in the kit in the sidebar, while shell commands are on. */
+  /** The switch *Sandbox* with its shield in *Autonomy & safety* (#1696), while shell commands are on. */
   'sandbox-setting': {
-    prefs: { shellExecutionEnabled: true },
+    prefs: { ...KIT_LAYOUT, shellExecutionEnabled: true },
     async setUp({ page }) {
-      // Off and on again, the kit reads its state anew: the check of the
-      // sandbox may answer after the kit was opened.
-      const state = () => page.evaluate(() => document.querySelector('#kit-panel [data-row="sandbox"] .ws-state')?.textContent ?? '');
-      const toggle = () => page.evaluate(() => document.getElementById('btn-kit-toggle').click());
+      // The check of the sandbox may answer after the list was read: opened
+      // again, it reads its state anew.
       await poll(async () => {
-        if (await page.evaluate(() => document.getElementById('btn-kit-toggle').getAttribute('aria-expanded') === 'true')) await toggle();
+        await openKitList(page, 'web');
+        await openKitList(page, 'settings');
         await pause(400);
-        await toggle();
-        await pause(600);
-        await page.evaluate(() => {
-          const kind = document.querySelector('.kit-kind[data-kind="settings"] .kit-kind__open');
-          if (kind?.getAttribute('aria-expanded') !== 'true') kind?.click();
-        });
-        await pause(400);
-        return /isol/.test(await state());
+        return page.evaluate((selector) => /isol/.test(document.querySelector(selector)?.closest('.rule-entry').querySelector('.ws-state')?.textContent ?? ''),
+          focusKey('switch:sandbox'));
       }, { what: 'the isolated sandbox', timeoutMs: 60000 });
-      await page.evaluate(() => {
-        document.activeElement?.blur();
-        document.querySelector('#kit-panel [data-row="sandbox"]').scrollIntoView({ block: 'end' });
-      });
-      return clipAround(page, '.kit-kind[data-kind="settings"]', 16);
+      await settle(page);
+      return page.evaluate((selector) => {
+        const row = document.querySelector(selector).closest('.rule-entry').getBoundingClientRect();
+        return { x: row.left - 16, y: row.top - 8, width: row.width + 32, height: row.height + 16 };
+      }, focusKey('switch:sandbox'));
     },
   },
 
@@ -1185,7 +1231,8 @@ const MOTIFS = {
   'distil-chat': {
     // The history column is folded away so the chat column can take the half
     // of the window the resizer allows it: with both labels in the header
-    // (#1517) a German chat column needs every pixel of it.
+    // (#1517) a German chat column needs every pixel of it — and, with the bar
+    // of the workspaces beside it (#1680), a window that is a little wider.
     prefs: { chatPanelWidth: 680, chatHistoryVisible: false },
     text: {
       en: {
@@ -1203,7 +1250,8 @@ const MOTIFS = {
         fact: 'Die Beete in diesem Garten sind in Zentimetern gemessen.',
       },
     },
-    async setUp({ page, model, text }) {
+    async setUp({ app, page, model, text }) {
+      await sizeWindow(app, page, { width: 1400 });
       model.queueAnswer({ match: text.question, text: text.answer });
       await send(page, text.question);
       await waitForRunEnd(page);
@@ -1339,9 +1387,9 @@ const MOTIFS = {
    * The workspace page (#1579) in its dialog (#1640), opened from the pill in
    * the composer: the demo project with `git` for this workspace, `curl` for
    * every workspace and a program that is gone from this computer, so that
-   * *What is missing* has a line. Tools unfolded, as the page opens, with the
-   * image tools left out of this workspace (#1581), so that all three scope
-   * chips show. The whole dialog, with a strip of the window behind it.
+   * *What is missing* has a line, and with the image tools left out of this
+   * workspace (#1581), so that the compartments show what is only here and what
+   * is off here. The whole dialog, with a strip of the window behind it.
    */
   'workspace-page': {
     prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
@@ -1667,7 +1715,7 @@ const MOTIFS = {
 
   /**
    * The row menu on the workspace page (#1581): *Web* opened, the web search,
-   * on in every workspace, with *Off here* offered, focused as after opening
+   * on in every workspace, with *Switch off here* offered, focused as after opening
    * it with the keyboard.
    */
   'workspace-row-menu': {
@@ -1773,6 +1821,7 @@ const MOTIFS = {
     prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
     async setUp({ app, page }) {
       await openDemoWorkspacePage(app, page, { kind: 'files' });
+      await kindToTop(page);
       await page.focus('.ws-group__add[data-add="folder"]');
       await page.keyboard.press('ArrowDown');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-group__add[data-add="folder"]')
@@ -1811,15 +1860,16 @@ const MOTIFS = {
         const area = document.querySelector('.ws-kind').getBoundingClientRect();
         const box = document.querySelector(selector).getBoundingClientRect();
         const menu = document.querySelector(`${selector} .ws-menu`).getBoundingClientRect();
-        const top = Math.min(box.top, menu.top) - 12;
-        const bottom = Math.max(box.bottom, menu.bottom) + 16;
+        // Close around the row and its menu: the rows next to them stay out.
+        const top = Math.min(box.top, menu.top);
+        const bottom = Math.max(box.bottom, menu.bottom) + 3;
         return { x: area.left - 12, y: top, width: area.width + 24, height: bottom - top };
       }, row);
     },
   },
 
   /**
-   * The default model of a workspace (#1582): *Settings* opened, the
+   * The default model of a workspace (#1582): *Autonomy & safety* opened, the
    * workspace starting new chats with gpt-5, its menu open with the models
    * that are set up and *As everywhere*, the keyboard on the one picked.
    */
@@ -1837,6 +1887,7 @@ const MOTIFS = {
       });
       await openWorkspaceKind(page, 'settings');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="model"] .ws-row__menu-btn'))), { what: 'the default model row' });
+      await kindToTop(page);
       await page.focus('.ws-row[data-row="model"] .ws-row__menu-btn');
       await page.keyboard.press('Enter');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="model"] .ws-menu'))), { what: 'the model menu open' });
@@ -2748,6 +2799,7 @@ const MOTIFS = {
       await poll(() => page.evaluate(() => document.querySelector('#choice-app-theme input[value="system"]').checked
         && !document.getElementById('status-app-theme').classList.contains('is-visible')),
       { what: 'System picked, "Saved" faded', timeoutMs: 15000 });
+      await showExampleAccountName(page);
       await page.mouse.move(0, 0);
       return clipAround(page, SETTINGS_PANEL, 0);
     },
@@ -2815,190 +2867,160 @@ const MOTIFS = {
     },
   },
 
-  /** Settings › Knowledge › Procedures: the system skills and a skill of the folder, not yet ticked. */
+  /** *Skills* of the demo project (#1696): the switch over the global ones, and the folder's skill, not used yet. */
   'skills-settings': {
-    async prepare({ workspace, locale }) {
-      const skill = DEMO_SKILL[locale];
-      await mkdir(path.join(workspace, '.agents', 'skills', skill.name), { recursive: true });
-      await writeFile(path.join(workspace, '.agents', 'skills', skill.name, 'SKILL.md'), skill.file, 'utf8');
-    },
-    async setUp({ app, page, locale }) {
-      await openSettingsPanel(app, page, 'memory');
-      await poll(() => page.evaluate((name) => document.getElementById('knowledge-section-skills')?.textContent.includes(name),
-        DEMO_SKILL[locale].name), { what: 'the folder skill in the list' });
-      await page.evaluate(() => {
-        const heading = [...document.querySelectorAll('#knowledge-section-skills h3, #knowledge-section-skills h4, #knowledge-section-skills [class*="heading"]')]
-          .find((node) => /Available skills|Verfügbare Skills/.test(node.textContent));
-        heading?.scrollIntoView({ block: 'start' });
-      });
-      await page.mouse.move(0, 0);
-      await pause(200);
-      return clipAround(page, SETTINGS_PANEL, 0);
+    prefs: KIT_LAYOUT,
+    prepare: writeDemoSkill,
+    async setUp({ page, locale }) {
+      await showKitList(page, 'skill');
+      await poll(() => page.evaluate((name) => document.querySelector('#file-preview .memory-view').textContent.includes(name), DEMO_SKILL[locale].name),
+        { what: 'the folder skill in the list' });
+      return clipPreview(page);
     },
   },
 
-  /** Settings › Knowledge › Facts with three entries in the project memory. */
+  /** *Memory* of the demo project (#1696): its two switches and three entries. */
   'memory-settings': {
-    async prepare({ workspace, locale }) {
-      await mkdir(path.join(workspace, '.agents'), { recursive: true });
-      await writeFile(path.join(workspace, '.agents', 'memory.md'), DEMO_MEMORY[locale], 'utf8');
-    },
-    async setUp({ app, page, locale }) {
-      await openSettingsPanel(app, page, 'memory');
-      await poll(() => page.evaluate((text) => document.getElementById('panel-settings-memory')?.textContent.includes(text),
-        locale === 'de' ? 'Südbeet' : 'south bed'), { what: 'the entries of the project memory' });
-      await page.evaluate(() => document.getElementById('knowledge-section-facts').scrollIntoView({ block: 'start' }));
-      await page.mouse.move(0, 0);
-      await pause(200);
-      return clipAround(page, SETTINGS_PANEL, 0);
-    },
-  },
-
-  /** Settings › Knowledge › Facts with the review's hints (#1279): a rule, and an episode with "+1 more". */
-  'memory-hints': {
-    async prepare({ workspace, locale }) {
-      await mkdir(path.join(workspace, '.agents'), { recursive: true });
-      await writeFile(path.join(workspace, '.agents', 'memory.md'), DEMO_MEMORY_HINTS[locale], 'utf8');
-    },
-    async setUp({ app, page, locale }) {
-      await openSettingsPanel(app, page, 'memory');
-      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-memory-scopes .knowledge-hint').length >= 2),
-        { what: 'the hints under the entries' });
-      await page.evaluate(() => document.querySelector('#settings-memory-scopes .memory-card[data-scope="workspace"]').scrollIntoView({ block: 'start' }));
-      await page.mouse.move(0, 0);
-      await pause(200);
-      return clipAround(page, '#settings-memory-scopes .memory-card[data-scope="workspace"]', 12);
-    },
-  },
-
-  /** The dialog of an MCP server, opened from Settings › Tool setup. */
-  'mcp-server': {
-    async prepare({ userDataDir }) {
-      // Never started: the dialog is drawn from the configuration alone.
-      await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
-        servers: [{
-          id: 'github',
-          label: 'GitHub',
-          command: 'npx',
-          args: ['-y', '@modelcontextprotocol/server-github'],
-          enabled: false,
-          // The registry comes with npx; the API is the one host of its own (#1272).
-          sandbox: { enabled: true, hosts: ['api.github.com'], folders: [] },
-        }],
-      }), 'utf8');
-    },
-    async setUp({ app, page }) {
-      await openSettingsPanel(app, page, 'tools');
-      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-mcp-list .mcp-row').length > 0),
-        { what: 'MCP server row' });
-      await page.evaluate(() => document.querySelector('#settings-mcp-list .mcp-row .btn-compact').click());
-      await poll(() => shown(page, 'mcp-server-overlay'), { what: 'MCP server dialog' });
-      await pause(200);
-      await page.mouse.move(0, 0);
-      return clipAround(page, '#dialog-mcp-server', 24);
+    prefs: KIT_LAYOUT,
+    prepare: ({ workspace, locale }) => writeDemoMemory(workspace, DEMO_MEMORY[locale]),
+    async setUp({ page }) {
+      await showKitList(page, 'memory');
+      await poll(() => page.evaluate(() => document.querySelectorAll('#file-preview .memory-entry').length === 3), { what: 'three entries' });
+      return clipPreview(page);
     },
   },
 
   /**
-   * Settings › Tools › Setup, the web search card (#1470): Perplexity chosen
-   * without a key of its own, a Tavily key still stored next to it.
+   * The kit in the sidebar with its switch *This workspace | Global* (#1696),
+   * and beside it the list *Memory* of the demo project: two switches, one
+   * entry of its own and the last change. The chat is left out.
    */
+  'kit-switch': {
+    prefs: KIT_LAYOUT,
+    async prepare({ userDataDir, workspace, locale }) {
+      const text = DEMO_MEMORY[locale].split('\n').filter((line) => !/2026-10-0/.test(line)).join('\n');
+      await writeDemoMemory(workspace, text);
+      const file = path.join(workspace, '.agents', 'memory.md');
+      const added = text.split('\n').find((line) => line.startsWith('- ')).replace(/^.*? — /, '');
+      await writeFile(path.join(userDataDir, 'knowledge-journal.json'), JSON.stringify({
+        version: 1,
+        entries: [{
+          id: 'kit-switch', at: '2026-09-28T08:12:00.000Z', source: 'remember', kind: 'memory',
+          path: '.agents/memory.md', file, previous: `${text.split('\n')[0]}\n`, existed: true, left: 'x', added, removed: '',
+        }],
+      }), 'utf8');
+    },
+    async setUp({ page }) {
+      await showKitList(page, 'memory');
+      await poll(() => page.evaluate(() => document.querySelectorAll('#file-preview .memory-entry').length === 1
+        && Boolean(document.querySelector('#file-preview [data-focus-key^="action:"], #file-preview .rule-entry .memory-view__link'))),
+      { what: 'the entry and the last change' });
+      return page.evaluate(() => {
+        const sidebar = document.getElementById('sidebar').getBoundingClientRect();
+        const preview = document.getElementById('file-preview').getBoundingClientRect();
+        const bottom = Math.max(...['#kit-panel .kit-kind', '#file-preview .rule-entry']
+          .map((rows) => [...document.querySelectorAll(rows)].at(-1).getBoundingClientRect().bottom));
+        return { x: sidebar.left, y: preview.top, width: preview.right - sidebar.left, height: bottom + 16 - preview.top };
+      });
+    },
+  },
+
+  /** The review's hints in that list (#1279): a rule, and an episode with "+1 more". */
+  'memory-hints': {
+    prefs: KIT_LAYOUT,
+    prepare: ({ workspace, locale }) => writeDemoMemory(workspace, DEMO_MEMORY_HINTS[locale]),
+    async setUp({ page }) {
+      await showKitList(page, 'memory');
+      await poll(() => page.evaluate(() => document.querySelectorAll('#file-preview .knowledge-hint').length >= 2),
+        { what: 'the hints under the entries' });
+      return page.evaluate(() => {
+        const rows = [...document.querySelectorAll('#file-preview .memory-entry')].map((node) => node.getBoundingClientRect());
+        const left = Math.min(...rows.map((box) => box.left));
+        const right = Math.max(...rows.map((box) => box.right));
+        const top = rows[0].top;
+        return { x: left - 16, y: top - 4, width: right - left + 32, height: rows.at(-1).bottom - top + 12 };
+      });
+    },
+  },
+
+  /** The dialog of an MCP server, opened by its name in Kit › Global › MCP servers. */
+  'mcp-server': {
+    prefs: KIT_LAYOUT,
+    prepare: ({ userDataDir }) => writeMcpServers(userDataDir, [GITHUB_SERVER]),
+    async setUp({ page }) {
+      await openMcpServer(page, 'github');
+      await settle(page);
+      return clipAround(page, '#dialog-mcp-server', 24);
+    },
+  },
+
+  /** Settings › Models and keys, the keys for the web search (#1470, #1696): one stored, one not. */
   'web-search': {
     async prepare({ userDataDir }) {
       // Only whether a key is there is drawn; nothing is decrypted.
       await writeFile(path.join(userDataDir, 'web-search-config.json'), JSON.stringify({
-        provider: 'perplexity',
+        provider: 'tavily',
         keys: { tavily: 'c3RvcmVk' },
       }), 'utf8');
     },
     async setUp({ app, page }) {
-      await openSettingsPanel(app, page, 'tools');
-      await poll(() => page.evaluate(() => /Perplexity/.test(document.getElementById('settings-web-search-status')?.textContent ?? '')),
-        { what: 'the web search status' });
+      await openSettingsPanel(app, page, 'models');
+      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-web-search-keys input').length === 2),
+        { what: 'a field for each search provider' });
       await page.evaluate(() => document.getElementById('settings-web-search-card').scrollIntoView({ block: 'center' }));
-      await pause(200);
-      await page.mouse.move(0, 0);
+      await settle(page);
       return clipAround(page, '#settings-web-search-card', 16);
     },
   },
 
-  /** The list of MCP servers (#1272): each local row says whether it runs in the sandbox. */
+  /** Kit › Global › MCP servers (#1272, #1696): each local one that is not isolated says so. */
   'mcp-servers': {
-    async prepare({ userDataDir }) {
-      // Never started: where each one runs is read from its settings.
-      await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
-        servers: [
-          { id: 'github', label: 'GitHub', command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'], enabled: false },
-          { id: 'postgres', label: 'Postgres', command: 'docker', args: ['run', '-i', '--rm', 'mcp/postgres'], enabled: false },
-          {
-            id: 'legacy', label: 'Legacy tool', command: '/usr/local/bin/legacy-mcp', args: [], enabled: false,
-            sandbox: { enabled: false, hosts: [], folders: [] },
-          },
-        ],
-      }), 'utf8');
-    },
-    async setUp({ app, page }) {
-      await openSettingsPanel(app, page, 'tools');
-      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-mcp-list .mcp-isolation').length >= 3),
-        { what: 'the isolation of each MCP server row' });
-      await page.evaluate(() => document.getElementById('settings-mcp-list').scrollIntoView({ block: 'center' }));
-      await pause(200);
-      await page.mouse.move(0, 0);
-      return clipAround(page, '#settings-mcp-list', 12);
+    prefs: KIT_LAYOUT,
+    prepare: ({ userDataDir }) => writeMcpServers(userDataDir, [
+      GITHUB_SERVER,
+      { id: 'postgres', label: 'Postgres', command: 'docker', args: ['run', '-i', '--rm', 'mcp/postgres'], enabled: true },
+      {
+        id: 'legacy', label: 'Legacy tool', command: '/usr/local/bin/legacy-mcp', args: [], enabled: true,
+        sandbox: { enabled: false, hosts: [], folders: [] },
+      },
+    ]),
+    async setUp({ page }) {
+      await showKitList(page, 'mcp', 'user');
+      await poll(() => page.evaluate(() => document.querySelectorAll('#file-preview .rule-entry').length === 3
+        && document.querySelectorAll('#file-preview .mcp-isolation').length === 2),
+      { what: 'three servers, two of them not isolated' });
+      return clipPreview(page);
     },
   },
 
   /** The Sandbox section of a local server's dialog (#1272): the switch, the hosts, the folders. */
   'mcp-server-sandbox': {
-    async prepare({ userDataDir }) {
-      await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
-        servers: [{
-          id: 'github',
-          label: 'GitHub',
-          command: 'npx',
-          args: ['-y', '@modelcontextprotocol/server-github'],
-          enabled: false,
-          sandbox: { enabled: true, hosts: ['api.github.com'], folders: [] },
-        }],
-      }), 'utf8');
-    },
-    async setUp({ app, page }) {
-      await openSettingsPanel(app, page, 'tools');
-      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-mcp-list .mcp-row').length > 0),
-        { what: 'MCP server row' });
-      await page.evaluate(() => document.querySelector('#settings-mcp-list .mcp-row .btn-compact').click());
-      await poll(() => shown(page, 'mcp-server-overlay'), { what: 'MCP server dialog' });
+    prefs: KIT_LAYOUT,
+    prepare: ({ userDataDir }) => writeMcpServers(userDataDir, [GITHUB_SERVER]),
+    async setUp({ page }) {
+      await openMcpServer(page, 'github');
       await page.evaluate(() => document.getElementById('mcp-sandbox').scrollIntoView({ block: 'center' }));
-      await pause(200);
-      await page.mouse.move(0, 0);
+      await settle(page);
       return clipAround(page, '#mcp-sandbox', 12);
     },
   },
 
   /** The dialog of a remote MCP server (#341): address and headers instead of a command. */
   'mcp-server-remote': {
-    async prepare({ userDataDir }) {
-      // Never connected. The header is stored as a secret; the dialog only
-      // shows that one is there, so it is drawn without decrypting anything.
-      await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
-        servers: [{
-          id: 'wiki',
-          label: 'Wiki',
-          transport: 'http',
-          url: 'https://mcp.example.com/mcp',
-          headers: { Authorization: { enc: 'c3RvcmVk' } },
-          enabled: false,
-        }],
-      }), 'utf8');
-    },
-    async setUp({ app, page }) {
-      await openSettingsPanel(app, page, 'tools');
-      await poll(() => page.evaluate(() => document.querySelectorAll('#settings-mcp-list .mcp-row').length > 0),
-        { what: 'MCP server row' });
-      await page.evaluate(() => document.querySelector('#settings-mcp-list .mcp-row .btn-compact').click());
-      await poll(() => shown(page, 'mcp-server-overlay'), { what: 'MCP server dialog' });
-      await pause(200);
-      await page.mouse.move(0, 0);
+    prefs: KIT_LAYOUT,
+    // Never connected. The header is stored as a secret; the dialog only
+    // shows that one is there, so it is drawn without decrypting anything.
+    prepare: ({ userDataDir }) => writeMcpServers(userDataDir, [{
+      id: 'wiki',
+      label: 'Wiki',
+      transport: 'http',
+      url: 'https://mcp.example.com/mcp',
+      headers: { Authorization: { enc: 'c3RvcmVk' } },
+      enabled: true,
+    }]),
+    async setUp({ page }) {
+      await openMcpServer(page, 'wiki');
+      await settle(page);
       return clipAround(page, '#dialog-mcp-server', 24);
     },
   },
@@ -3009,6 +3031,7 @@ const MOTIFS = {
       await openSettingsPanel(app, page, 'general');
       await poll(() => page.evaluate(() => /\d+\.\d+\.\d+/.test(document.getElementById('settings-version-label')?.textContent ?? '')),
         { what: 'the version in the settings' });
+      await showExampleAccountName(page);
       await page.mouse.move(0, 0);
       return clipAround(page, '#modal-settings .settings-dialog', 0);
     },
@@ -3096,7 +3119,7 @@ const MOTIFS = {
     async setUp({ app, page }) {
       await openSettingsPanel(app, page, 'models');
       await poll(() => shown(page, 'modal-encryption-warning'), { what: 'the warning about encrypted storage' });
-      await page.mouse.move(0, 0);
+      await settle(page);
       // The top of the dialog — the warning, the model under it and the whole
       // navigation — without the empty half of the panel.
       return page.evaluate(() => {
@@ -3305,13 +3328,7 @@ async function shootMotif(name, motif, locale, model) {
     await app.evaluate(({ app: electronApp }) => electronApp.hide());
   }
   try {
-    await app.evaluate(({ BrowserWindow }, { width, height }) => {
-      const window = BrowserWindow.getAllWindows()[0];
-      window.unmaximize();
-      window.setContentSize(width, height);
-    }, WINDOW);
-    await poll(() => page.evaluate(({ width, height }) => window.innerWidth === width && window.innerHeight === height, WINDOW),
-      { what: `window at ${WINDOW.width}×${WINDOW.height}` });
+    await sizeWindow(app, page);
     if (fresh) {
       await poll(() => shown(page, 'welcome'), { what: 'welcome page' });
     } else {

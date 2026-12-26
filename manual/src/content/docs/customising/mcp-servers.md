@@ -58,7 +58,7 @@ Headers go only to the address you entered. If the server sends Snotra on to ano
 
 A server that is not isolated says so in the list, with the reason.
 
-![The list of global MCP servers: GitHub, started with npx; Postgres, started with docker, with the pill "Not isolated · runs in a container" and a struck-through shield; Legacy tool with "Not isolated · switched off for this server".](screenshots/mcp-servers.webp)
+![The list of global MCP servers, each with the command that starts it: GitHub with npx; Legacy tool with the pill "Not isolated · switched off for this server" and a struck-through shield; Postgres with docker and the pill "Not isolated · runs in a container". Each has a house and a bin at its end; below them "Set up a server", "Import servers" and "Reload the servers".](screenshots/mcp-servers.webp)
 
 The section *Sandbox* of the dialog holds what the server may reach:
 

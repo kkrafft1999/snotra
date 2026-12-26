@@ -7,7 +7,7 @@ sidebar:
 
 [since 1.42] A folder you open for the first time becomes a workspace right away: everything that is [global](../workspace-page/) works there without any setup. The welcome in the middle says so, and suggests what fits this folder in addition. One look and one click are enough. [since 1.43]
 
-![The welcome of the workspace garden-planner in the middle of the window: its sign with a pencil to change it, the line New workspace with the path, and the title How Snotra would set up garden-planner. Two rows follow: Work with Word files, ticked, with the reason Skill docx, 2 Word files in the folder; and Read garden-photos, not ticked, because AGENTS.md points there and it is outside this folder. Below, a line with what is already there, the field Anything missing? with the button See everything, and the buttons Enter with one thing, Just start and Set up like….](screenshots/workspace-welcome.webp)
+![The welcome of the workspace garden-planner in the middle of the window: its sign with a pencil to change it, the line New workspace with the path, the title How Snotra would set up garden-planner, and the sentence that the switches are the ones of garden-2026. Two rows follow: Work with Word files, ticked, with the reason Skill docx, 2 Word files in the folder; and Read garden-photos, not ticked, because AGENTS.md points there and it is outside this folder. Below, a line with what is already there and one with what is off here, Search the web, the field Anything missing? with the button See everything, and the buttons Enter with one thing, Just start and Set up like….](screenshots/workspace-welcome.webp)
 
 ## Steps
 
@@ -55,7 +55,7 @@ The suggestions come from fixed rules, not from the model: they cost nothing, an
 
 When another workspace of yours has something of its own, *Set up like…* stands next to the buttons of the welcome.
 
-![The dialog Set up garden-planner like garden-2026? Comes over · 2: Leave out web_search here and Always ask as the default mode, both ticked. To grant · 3, none ticked: Connection to api.open-meteo.com, Program curl with api.open-meteo.com, Read a path ending in garden-photos, outside this folder. Not copied · 1: Sandbox off, which you switch off per workspace yourself. At the bottom the note that this is a copy, and the buttons Cancel and Take over 2.](screenshots/set-up-like.webp)
+![The dialog Set up garden-planner like garden-2026? Comes over · 3: Switch on shell_execute here, which the system asks about separately, Leave out web_search here and Always ask as the default mode, all ticked. To grant · 3, none ticked: Connection to api.open-meteo.com, Program curl with api.open-meteo.com, Read a path ending in garden-photos, outside this folder. Not copied · 1: Sandbox off, which you switch off per workspace yourself. At the bottom the note that this is a copy, and the buttons Cancel and Take over 3.](screenshots/set-up-like.webp)
 
 1. Click *Set up like…* and pick the workspace.
 2. Go through the list:
