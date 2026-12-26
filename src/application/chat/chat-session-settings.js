@@ -12,8 +12,10 @@
  *
  *  - **Modell**: Der zuletzt gesetzte Eintrag gilt weiter. Er liegt als
  *    `defaultPresetId` in der LLM-Konfiguration und wird nur durch eine
- *    ausdrückliche Wahl (Pille, Einstellungen) fortgeschrieben, nicht durch das
- *    Öffnen eines alten Chats.
+ *    ausdrückliche Wahl in der Pille fortgeschrieben, nicht durch das Öffnen
+ *    eines alten Chats.
+ *    Saving the settings dialog leaves it alone as well (#1693), unless that
+ *    entry was removed there.
  *    A workspace can have a default model of its own (#1582): a new chat in
  *    it starts there instead, as long as the entry exists and is set up. A
  *    choice in the chat still wins and does not change that default.
