@@ -559,11 +559,21 @@ function createSettingsService({
           return config;
         }
         // The chat can only run on a usable entry. When the chosen one is
-        // not and another is, the first usable one takes over (#670).
+        // not and another is, the first usable one takes over (#670) — as the
+        // default for new chats too, if that was the one it replaces: the
+        // first working model next to a fresh profile's entry without a key.
         if (!usableIds.has(activePresetId)) {
           const firstUsable = entries.find((pr) => usableIds.has(pr.id));
-          if (firstUsable) activePresetId = firstUsable.id;
+          if (firstUsable) {
+            if (draft.defaultPresetId === activePresetId) draft.defaultPresetId = firstUsable.id;
+            activePresetId = firstUsable.id;
+          }
         }
+        // Otherwise the default stays (#1693). The active entry is only what
+        // the chat on screen runs on — its workspace's own default, or a chat
+        // from the history — and nothing the dialog lets anyone choose. A
+        // default that is gone from the list hands over to it.
+        if (!draft.defaultPresetId || !seen.has(draft.defaultPresetId)) draft.defaultPresetId = activePresetId;
 
         const providerIdsInUse = new Set(entries.map((pr) => pr.providerId));
         draft.providers = draft.providers || {};
@@ -579,7 +589,6 @@ function createSettingsService({
         draft.version = LLM_CONFIG_VERSION;
         draft.presets = entries;
         draft.activePresetId = activePresetId;
-        draft.defaultPresetId = activePresetId;
         const target = llmConfigStore.resolveChatModelTarget(draft);
         draft.activeProvider = target.providerId;
         const activeEntryPid = target.providerId;
@@ -615,8 +624,8 @@ function createSettingsService({
       return createSettingsError(createMessage('settings.error.uiNotSaved.rolledBack'));
     }
 
-    // The dialog chooses explicitly as well: the chat on screen takes the
-    // entry, not only the next new one (#211).
+    // The chat on screen runs on this entry from here on, so it keeps it
+    // (#211): its own one may have been removed in the dialog.
     await chatSessionSettings?.rememberPreset(activePresetId);
     // The OpenAI key may have come or gone; the image tool follows it (#85).
     await imageGenerationSettings?.refresh().catch(() => { /* the tool is re-checked at its next use */ });

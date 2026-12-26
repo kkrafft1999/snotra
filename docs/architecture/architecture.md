@@ -1481,7 +1481,9 @@ Two deliberately different rules for a new chat:
 
 - **Model**: the entry last explicitly chosen continues to apply. It sits as
   `defaultPresetId` in the LLM configuration and is only advanced by a real
-  choice (pill, settings) — restoring an old chat sets only `activePresetId`. If
+  choice in the pill — restoring an old chat sets only `activePresetId`, and
+  saving the settings dialog leaves the default alone unless that entry was
+  removed there or the first working model joins a fresh profile (#1693). If
   the field is missing in an older configuration, `readLLMConfig` fills it in once
   from `activePresetId`; without this step the default would wander along on the
   first chat switch.

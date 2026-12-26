@@ -537,7 +537,7 @@ const chatStream = initChatStream({
   // Sprung von einer Skill-Zeile der Token-Aufschlüsselung zu ihrem Schalter
   // (Issue #174). settingsModal entsteht weiter unten — der Aufruf passiert
   // erst zur Laufzeit.
-  openSkillSettings: (skillName) => settingsModal.openSettingsModal({ panel: 'skills', skillName }),
+  openSkillSettings: (skillName) => settingsModal.openSettingsModal({ ...contracts.SKILLS_PLACE, skillName }),
   // From the cost popover to the price of a model (#949).
   openPriceSettings: (model) => settingsModal.openSettingsModal({ panel: 'models', target: 'heading-model-prices', priceModel: model }),
   activateChatSession,

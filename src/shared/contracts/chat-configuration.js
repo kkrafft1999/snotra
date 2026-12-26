@@ -106,8 +106,12 @@ const SETUP_PLACES = Object.freeze({
 
 /** @type {SettingsPlace} */
 const SWITCHED_OFF_PLACE = Object.freeze({ menu: 'settings.security', panel: 'security', target: null });
-/** @type {SettingsPlace} */
-const SKILLS_PLACE = Object.freeze({ menu: 'settings.skills', panel: 'skills', target: null });
+/**
+ * The skills are a section of the knowledge page since #1278.
+ *
+ * @type {SettingsPlace}
+ */
+const SKILLS_PLACE = Object.freeze({ menu: 'settings.skills', panel: 'memory', target: 'knowledge-section-skills' });
 
 /**
  * The settings page that changes a tool's state, or `null` when no setting

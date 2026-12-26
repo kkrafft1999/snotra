@@ -239,6 +239,7 @@ export function initChatConfigIndicator({ api, appStore, onOpenSettings }) {
       const button = el('button', 'chat-config-link');
       button.type = 'button';
       button.dataset.panel = link.panel;
+      if (link.target) button.dataset.target = link.target;
       button.textContent = t(link.key, { place: link.place });
       footer.append(button);
     }
