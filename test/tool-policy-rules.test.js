@@ -19,7 +19,6 @@ const LOOSE = {
   unsandboxedWorkspaces: ['/ws'],
   workspaceModes: { '/ws': 'auto', '/other': 'ask-all' },
   globalHosts: ['api.github.com'],
-  newWorkspaceSandboxOff: true,
   autoChats: ['chat-1'],
 };
 
@@ -36,7 +35,6 @@ test('a failed check keeps only what tightens (#419, #413, #980)', () => {
   assert.deepEqual(kept.unsandboxedWorkspaces, []);
   assert.deepEqual(kept.workspaceModes, { '/other': 'ask-all' });
   assert.deepEqual(kept.globalHosts, []);
-  assert.equal(kept.newWorkspaceSandboxOff, false);
   assert.deepEqual(kept.autoChats, []);
   assert.equal(failSafePayload({ ...LOOSE, mode: 'ask-all' }).mode, 'ask-all', '"Always ask" only tightens');
 });

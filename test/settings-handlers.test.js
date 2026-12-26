@@ -442,7 +442,7 @@ test('commitSettings speichert die übrigen Einstellungen trotz unvollständigem
   const { ipcMain, storage } = await setupHandlers(t);
   const res = await ipcMain.invoke(REQ.SETTINGS_COMMIT_SETTINGS, {
     presets: [{ id: 'p1', providerId: 'openai', model: 'gpt-4o' }],
-    uiPrefs: { baseSystemPrompt: 'Sei knapp.', appLocale: 'en', pythonExecutionEnabled: true },
+    uiPrefs: { commentAuthor: 'Mara Winter', appLocale: 'en', pythonExecutionEnabled: true },
   });
 
   assert.equal(res.ok, false);
@@ -451,7 +451,7 @@ test('commitSettings speichert die übrigen Einstellungen trotz unvollständigem
   assert.equal(res.uiPrefsSaved, true);
 
   const prefs = await storage.readUIPrefs();
-  assert.equal(prefs.baseSystemPrompt, 'Sei knapp.');
+  assert.equal(prefs.commentAuthor, 'Mara Winter');
   assert.equal(prefs.appLocale, 'en');
   assert.equal(prefs.pythonExecutionEnabled, true);
 
@@ -463,7 +463,7 @@ test('commitSettings speichert die übrigen Einstellungen auch bei leerer Präfe
   const { ipcMain, storage } = await setupHandlers(t);
   const res = await ipcMain.invoke(REQ.SETTINGS_COMMIT_SETTINGS, {
     presets: [],
-    uiPrefs: { baseSystemPrompt: 'Antworte auf Deutsch.', disabledTools: ['run_python'] },
+    uiPrefs: { commentAuthor: 'Mara Winter', disabledTools: ['run_python'] },
   });
 
   assert.equal(res.ok, false);
@@ -472,7 +472,7 @@ test('commitSettings speichert die übrigen Einstellungen auch bei leerer Präfe
   assert.equal(res.uiPrefsSaved, true);
 
   const prefs = await storage.readUIPrefs();
-  assert.equal(prefs.baseSystemPrompt, 'Antworte auf Deutsch.');
+  assert.equal(prefs.commentAuthor, 'Mara Winter');
   assert.deepEqual(prefs.disabledTools, ['run_python']);
 });
 
@@ -483,7 +483,7 @@ test('commitSettings meldet einen gescheiterten UI-Schreibversuch auch im Ablehn
   };
   const res = await ipcMain.invoke(REQ.SETTINGS_COMMIT_SETTINGS, {
     presets: [],
-    uiPrefs: { baseSystemPrompt: 'egal' },
+    uiPrefs: { commentAuthor: 'egal' },
   });
 
   assert.equal(res.ok, false);
@@ -718,13 +718,13 @@ test('first run: an untouched entry without a key saves on its own and stays act
   const res = await ipcMain.invoke(REQ.SETTINGS_COMMIT_SETTINGS, {
     presets: [{ id: 'default', providerId: 'openai', model: 'gpt-4o', menuVisible: true }],
     activePresetId: 'default',
-    uiPrefs: { baseSystemPrompt: 'Be brief.' },
+    uiPrefs: { commentAuthor: 'Mara Winter' },
   });
   assert.deepEqual(res, { ok: true });
   const config = await storage.readLLMConfig();
   assert.equal(config.activePresetId, 'default');
   assert.equal(config.presets[0].model, 'gpt-4o');
-  assert.equal((await storage.readUIPrefs()).baseSystemPrompt, 'Be brief.');
+  assert.equal((await storage.readUIPrefs()).commentAuthor, 'Mara Winter');
 });
 
 test('an entry that was complete still may not lose its access (#670)', async (t) => {
@@ -1270,7 +1270,7 @@ test('switching shell_execute on asks in a native dialog; cancel is the default 
   assert.equal(prompts[0].defaultId, 1);
   assert.equal(prompts[0].cancelId, 1);
   assert.match(prompts[0].detail, /runs in the sandbox/);
-  assert.match(prompts[0].detail, /Settings › All workspaces › Autonomy/);
+  assert.match(prompts[0].detail, /Kit › Commands/);
 });
 
 test('cancelled, the switch stays off and the answer names it as not confirmed (#1104)', async (t) => {
@@ -1304,11 +1304,11 @@ test('commitSettings asks for an execution tool in its preferences as well (#110
   await ipcMain.invoke(REQ.SETTINGS_COMMIT_SETTINGS, {
     presets: [{ id: 'p1', providerId: 'openai', model: 'gpt-4o' }],
     activePresetId: 'p1',
-    uiPrefs: { baseSystemPrompt: 'Sei knapp.', shellExecutionEnabled: true },
+    uiPrefs: { commentAuthor: 'Mara Winter', shellExecutionEnabled: true },
   });
   assert.equal(prompts.length, 1);
   const stored = await storage.readUIPrefs();
-  assert.equal(stored.baseSystemPrompt, 'Sei knapp.');
+  assert.equal(stored.commentAuthor, 'Mara Winter');
   assert.equal(stored.shellExecutionEnabled, false);
 });
 
@@ -1327,7 +1327,7 @@ test('on Windows the prompt says there is no sandbox, in the language of the int
   await ipcMain.invoke(REQ.SETTINGS_SET_UI_PREFS, { pythonExecutionEnabled: true });
   assert.equal(prompts[0].message, 'run_python einschalten?');
   assert.match(prompts[0].detail, /keine Sandbox/);
-  assert.match(prompts[0].detail, /Einstellungen › Alle Arbeitsräume › Autonomie/);
+  assert.match(prompts[0].detail, /Ausstattung › Befehle/);
   assert.deepEqual(prompts[0].buttons, ['Einschalten', 'Abbrechen']);
 });
 

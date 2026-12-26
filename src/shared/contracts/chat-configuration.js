@@ -6,7 +6,6 @@
  * same reason and point to the same place.
  */
 
-const { parseQualifiedMcpToolName } = require('./mcp');
 const { PLACES, kitPlace, placeOfTool } = require('./places');
 const { SKILL_SOURCES } = require('./skills');
 const { isRecord } = require('../runtime/is-record');
@@ -113,7 +112,7 @@ const SETUP_PLACES = Object.freeze({
  * @returns {import('./places').Place|null}
  */
 function toolSettingsPlace({ name = '', mcpServer = null, reason = null, setup = null } = {}) {
-  if (reason === TOOL_OFFER_REASONS.SWITCHED_OFF) return placeOfTool({ name, mcp: Boolean(mcpServer) || Boolean(parseQualifiedMcpToolName(name)) });
+  if (reason === TOOL_OFFER_REASONS.SWITCHED_OFF) return placeOfTool({ name, mcp: Boolean(mcpServer) });
   if (reason === TOOL_OFFER_REASONS.NOT_CONFIGURED) return (setup && SETUP_PLACES[setup]) || null;
   return null;
 }

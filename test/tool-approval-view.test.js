@@ -248,7 +248,7 @@ test('Integritätswarnung und Reset-Umfang sind benannt', async () => {
   // Session allowances left the reset list for a list of their own (#447).
   assert.deepEqual(resetActions().map((a) => a.key), ['workspace', 'all']);
   assert.equal(resetActions()[1].confirm, true);
-  assert.match(resetActions()[1].description, /“Smart” mode/);
+  assert.match(resetActions()[1].description, /“Smart” as the default mode/);
   assert.match(resetActions()[1].description, /program allowances/);
 });
 

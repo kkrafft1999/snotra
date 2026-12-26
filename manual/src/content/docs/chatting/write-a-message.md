@@ -30,7 +30,7 @@ The image appears above the input line with a preview, its size and a button to 
 Whether an image goes along depends on the provider, not only on the model:
 
 - *OpenAI* — yes.
-- *OpenAI-compatible* — only when *Allow image attachments* is switched on for the entry under *Settings › Models*. Otherwise Snotra says that image attachments are switched off for this connection.
+- *OpenAI-compatible* — only when *Allow image attachments* is switched on for the entry under *Settings › Models and keys*. Otherwise Snotra says that image attachments are switched off for this connection.
 - *Anthropic (Claude)* [since 1.27] — yes.
 - *Google (Gemini)* [since 1.27] — yes, as PNG, JPEG or WebP. Gemini does not take GIF; Snotra says so instead of pasting.
 - *Ollama* [since 1.27] — yes, when the model understands images, such as `gemma3`, `qwen2.5vl` or `llava`.
@@ -50,7 +50,7 @@ The image is part of the chat and comes back when you open it again from the his
 
 While you dictate, the pills next to the microphone and the token counter make room for the recording; they come back when you stop. Sending the message ends the recording, and what was dictated goes with it. The shortcut is also in the menu, *Edit › Voice Input*.
 
-Dictation uses OpenAI's speech recognition: the recording goes to OpenAI, which is also what the microphone's tooltip says. It needs an OpenAI key under *Settings › Models*, even when the chat runs on another provider; OpenAI bills it by the minute. A recording stops by itself after five minutes; half a minute before, the line next to the microphone says so.
+Dictation uses OpenAI's speech recognition: the recording goes to OpenAI, which is also what the microphone's tooltip says. It needs an OpenAI key under *Settings › Models and keys*, even when the chat runs on another provider; OpenAI bills it by the minute. A recording stops by itself after five minutes; half a minute before, the line next to the microphone says so.
 
 If the live text can't be had — a network that blocks the connection, say — the recording goes on without it, and the text comes when you stop. How to tell, and what to do: [When dictation doesn't work](../../troubleshooting/voice-input/).
 

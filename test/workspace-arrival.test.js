@@ -94,14 +94,6 @@ test('a folder with a list, a chat, a grant or an earlier visit is not welcomed'
   assert.equal(await due(scoped.service), false);
 });
 
-test('new folders starting without the sandbox (#1119) are still new', async (t) => {
-  const { service, root, set } = await setup(t);
-  set({ policy: { unsandboxedWorkspaces: [root], newWorkspaceSandboxOff: true } });
-  assert.equal(await due(service), true);
-  set({ policy: { newWorkspaceSandboxOff: false } });
-  assert.equal(await due(service), false, 'switched off by hand: that is a setting of its own');
-});
-
 test('AGENTS.md suggests only folders that are there, outside, and may be kept', async (t) => {
   const { home, root, service } = await setup(t, { place: 'work/proposal' });
   for (const dir of ['Templates', 'work/shared', 'secret', 'work/proposal/inside']) await fs.mkdir(path.join(home, dir), { recursive: true });

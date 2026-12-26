@@ -126,7 +126,7 @@ test('restoring a chat sets the entry but leaves the default; an unusable entry 
 
 test('a save without entries refuses the model part and still writes the preferences', async () => {
   const { service } = setup();
-  const result = await service.commitSettings({ presets: [], uiPrefs: { baseSystemPrompt: 'Be brief.' } });
+  const result = await service.commitSettings({ presets: [], uiPrefs: { commentAuthor: 'Mara Winter' } });
   assert.equal(result.ok, false);
   assert.equal(result.uiPrefsSaved, true);
 });
@@ -215,7 +215,7 @@ test('when the preferences cannot be written the model part is rolled back', asy
   const result = await service.commitSettings({
     presets: [{ id: 'p2', providerId: 'ollama', model: 'llama3' }],
     activePresetId: 'p2',
-    uiPrefs: { baseSystemPrompt: 'Be brief.' },
+    uiPrefs: { commentAuthor: 'Mara Winter' },
   });
   assert.equal(result.ok, false);
   assert.equal(result.error.key, 'settings.error.uiNotSaved.rolledBack');

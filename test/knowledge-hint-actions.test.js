@@ -83,12 +83,13 @@ test('Remove on a rules entry takes only its own copy, never its twin', async ()
   assert.ok(await hintOf('looksLikeEpisode'), 'the remaining copy still reads like an episode');
 });
 
-test('Edit opens the file the entry is in; a hint never offers what it does not have', async () => {
-  const { root, call, hintOf, opened } = await setup({ memory: '- 2025-01-01 — The beds are measured in centimetres.\n' });
+test('Edit is the list\'s own; a hint never offers what it does not have', async () => {
+  const { call, hintOf, opened } = await setup({ memory: '- 2025-01-01 — The beds are measured in centimetres.\n' });
   const hint = await hintOf('notedAWhileAgo');
   assert.deepEqual(hint.actions, ['remove', 'edit']);
-  assert.equal((await call(REQ.KNOWLEDGE_HINT_ACTION, { ref: hint.ref, action: 'edit' })).ok, true);
-  assert.deepEqual(opened, [path.join(root, '.agents', 'memory.md')]);
+  // The entry opens where it stands (#1696): main has nothing to do for it.
+  assert.equal((await call(REQ.KNOWLEDGE_HINT_ACTION, { ref: hint.ref, action: 'edit' })).ok, false);
+  assert.deepEqual(opened, []);
   assert.equal((await call(REQ.KNOWLEDGE_HINT_ACTION, { ref: hint.ref, action: 'merge' })).ok, false);
   assert.equal((await call(REQ.KNOWLEDGE_HINT_ACTION, { ref: 'made-up', action: 'remove' })).ok, false);
 });

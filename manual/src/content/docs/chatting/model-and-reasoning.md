@@ -9,7 +9,7 @@ Every chat has its own model. You switch it in the chat at any time, and for mod
 
 ## What you need
 
-At least one model under *Settings › Models* — see [Connect a model](../../getting-started/connect-a-model/). Every entry whose switch is on there appears in the chat's menu.
+At least one model under *Settings › Models and keys* — see [Connect a model](../../getting-started/connect-a-model/). Every entry whose switch is on there appears in the chat's menu.
 
 ## Steps
 
@@ -43,7 +43,7 @@ At least one model under *Settings › Models* — see [Connect a model](../../g
 
 Older models of these providers — Claude 3.5, Gemini 2.0 and earlier, Ollama models that do not think — show no levels and keep working without.
 
-An *OpenAI-compatible* server cannot say whether it takes a level, so you tell Snotra: switch on *Offer reasoning levels* for the entry under *Settings › Models* — see [Connect a server with an OpenAI-compatible interface](../../customising/models/#connect-a-server-with-an-openai-compatible-interface). Leave it off for a server that does not know the field; some turn the whole request down when it comes along.
+An *OpenAI-compatible* server cannot say whether it takes a level, so you tell Snotra: switch on *Offer reasoning levels* for the entry under *Settings › Models and keys* — see [Connect a server with an OpenAI-compatible interface](../../customising/models/#connect-a-server-with-an-openai-compatible-interface). Leave it off for a server that does not know the field; some turn the whole request down when it comes along.
 
 With Claude, Gemini and Ollama the model's thoughts appear in the chat as *Intermediate steps (model)* while it works, the same way as with OpenAI. A higher level means a longer think, so the answer takes longer and costs more tokens.
 
@@ -51,12 +51,12 @@ With Claude, Gemini and Ollama the model's thoughts appear in the chat as *Inter
 
 - The next message goes to the chosen model, at the chosen level.
 - Model and level stay with the chat. A chat from the history comes back with its own, also after a restart.
-- A new chat starts with the model you chose last, at `medium` — or, for a model without `medium`, at the level in the *Starts at* column above. [since 1.41] A workspace can name its own model for new chats under *Default model* in its [kit](../../workspace/workspace-page/#choose-the-model-new-chats-start-with); a choice in the chat still wins.
+- A new chat starts with the model you chose last, at `medium` — or, for a model without `medium`, at the level in the *Starts at* column above. [since 1.41] A workspace can name its own model for new chats under *Default model* in *Kit › Autonomy & safety*; a choice in the chat still wins.
 - The pill names the model and the level. When space is short, the model name is shortened; the level always stays readable. Only when two entries have the same model — the same local model on two servers, say — does it add the name of the entry.
 
 ## If it doesn't work
 
-- **A model is missing from the menu.** Its switch under *Settings › Models* is off, or it is not in the list yet.
+- **A model is missing from the menu.** Its switch under *Settings › Models and keys* is off, or it is not in the list yet.
 - **The chat explains that the level is not available.** OpenAI decides which levels a model takes. The message names the levels it does take, where OpenAI says so; choose one of them.
 - **The chat says the server did not take the level.** On an *OpenAI-compatible* entry the server decides. Choose another level, or switch off *Offer reasoning levels* for the entry if the server takes none.
 - **A model shows no levels.** It is older than the models in the table, or Snotra does not know that it can think. It keeps working without a level. On an *OpenAI-compatible* entry, *Offer reasoning levels* is off.

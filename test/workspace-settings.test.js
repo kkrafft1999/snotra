@@ -103,8 +103,9 @@ test('a request is checked field by field; null or an empty text means "As every
   assert.equal(normalizeWorkspaceSettingRequest({ root: A, key: 'disabledTools', value: [] }), null);
   assert.equal(normalizeWorkspaceSettingRequest({ root: A, key: 'memoryWorkspaceEnabled', value: 'yes' }), null);
   assert.equal(normalizeWorkspaceSettingRequest({ key: 'memoryWorkspaceEnabled', value: true }), null);
-  assert.deepEqual(normalizeWorkspaceSettingRequest({ root: A, key: 'memoryUserEnabled', value: false }), null,
-    'the user-level switches stay global');
+  // Whether a workspace uses the global memory is its own switch (#1696).
+  assert.deepEqual(normalizeWorkspaceSettingRequest({ root: A, key: 'memoryUserEnabled', value: false }),
+    { root: A, key: 'memoryUserEnabled', value: false });
   assert.deepEqual(normalizeWorkspaceSettingRequest({ root: A, key: 'rulesWorkspaceEnabled', value: false }),
     { root: A, key: 'rulesWorkspaceEnabled', value: false });
   assert.deepEqual(normalizeWorkspaceSettingRequest({ root: A, key: 'pythonInterpreterPath', value: '  ' }),
@@ -286,7 +287,7 @@ test('read_chats is blocked in a workspace without the connection, and a card ca
   assert.equal(workspaceBlockedToolNames(prefs, B).includes('read_chats'), true);
   assert.equal(isToolOffHere(prefs, B, 'read_chats'), true, 'refused with the workspace page as the way to change it');
   assert.equal(toolScope(prefs, A, 'read_chats'), 'here');
-  assert.equal(toolScope(prefs, B, 'read_chats'), 'off');
+  assert.equal(toolScope(prefs, B, 'read_chats'), 'offHere', 'Snotra can ask for it here (#1696)');
 
   // Switched on in the base kit, it is connected everywhere — except where left out.
   const everywhere = normalizeUiPrefs({ ...prefs, disabledTools: [], workspaceScopes: { [B]: { tools: { on: [], off: ['read_chats'] } } } });
@@ -331,7 +332,7 @@ test('the search provider: a known one with a key; the page hears base kit, own 
   const webSearch = { provider: 'tavily', keys: { tavily: true, perplexity: false } };
   const { store, service, calls } = await setupService(t, { webSearch });
   const set = (value) => service.setSetting({ root: A, key: 'webSearchProvider', value });
-  assert.equal(errorText(await set('perplexity')), 'There is no key for Perplexity. Store one under Settings › Setup first.');
+  assert.equal(errorText(await set('perplexity')), 'There is no key for Perplexity. Store one under Settings › Models and keys first.');
   assert.equal((await store.readUIPrefs()).workspaceScopes, undefined);
 
   webSearch.keys.perplexity = true;

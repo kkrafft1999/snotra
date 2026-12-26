@@ -36,8 +36,7 @@ const { isWebSearchProvider } = require('../../shared/contracts/web-search');
  * @typedef {{ provider: string, keys: Record<string, boolean> }} WebSearchProviderState
  * @typedef {{ refresh: () => Promise<boolean>,
  *   getState?: () => Promise<WebSearchProviderState>,
- *   setApiKey: (plaintext: string, provider?: string) => Promise<{ ok: boolean, error?: Message|string, hasApiKey?: boolean } & Partial<WebSearchProviderState>>,
- *   setProvider?: (provider: string) => Promise<{ ok: boolean } & WebSearchProviderState> }} SettingsWebSearch
+ *   setApiKey: (plaintext: string, provider?: string) => Promise<{ ok: boolean, error?: Message|string, hasApiKey?: boolean } & Partial<WebSearchProviderState>> }} SettingsWebSearch
  * @typedef {Pick<ReturnType<typeof import('../services/image-generation-settings').createImageGenerationSettings>,
  *   'refresh' | 'listModels'>} SettingsImageGeneration
  * @typedef {Pick<ReturnType<typeof import('../services/mcp-settings').createMcpSettings>,
@@ -398,17 +397,6 @@ function registerSettingsHandlers({
       hasApiKey: result.hasApiKey === true,
       ...(result.provider ? { provider: result.provider, keys: result.keys } : {}),
     };
-  });
-
-  // The provider web_search asks (#1470). The keys stay where they are.
-  ipcMain.handle(REQ.SETTINGS_SET_WEB_SEARCH_PROVIDER, async (_event, provider) => {
-    if (!webSearchSettings || typeof webSearchSettings.setProvider !== 'function') {
-      return createSettingsError(createMessage('settings.error.webSearch.unavailable'));
-    }
-    if (!isWebSearchProvider(provider)) return createSettingsError(createMessage('settings.webSearch.saveFailed'));
-    const result = await webSearchSettings.setProvider(provider);
-    if (!result?.ok) return createSettingsError(createMessage('settings.webSearch.saveFailed'));
-    return { ...createSettingsOk(), provider: result.provider, keys: result.keys };
   });
 
   // Python-Ausfuehrung (Issue #86). Der Renderer erfaehrt, ob ein Interpreter

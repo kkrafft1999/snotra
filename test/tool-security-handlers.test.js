@@ -124,7 +124,6 @@ test('the overview lists the open workspace first, then every one with a sandbox
   assert.equal(old.missing, true, 'a folder that is gone says so');
   assert.deepEqual(old.hosts, ['huggingface.co:443']);
   assert.deepEqual(overview.global, { programs: [], hosts: ['gitlab.example.com:22'], readFolders: [], environment: [] });
-  assert.equal(overview.newWorkspaceSandbox, true);
   assert.equal(overview.activeRoot, OPEN);
 });
 
@@ -276,7 +275,7 @@ test('a host for every workspace: only what a card could offer, confirmed in its
   assert.equal(cancelled.code, 'cancelled');
   assert.equal(dialogCalls[0].message, 'Keep these hosts open in every workspace?');
   assert.match(dialogCalls[0].detail, /in every folder — also folders you open later — may connect to:\n\ngitlab\.example\.com:22/);
-  assert.match(dialogCalls[0].detail, /under Settings › All workspaces › Security/);
+  assert.match(dialogCalls[0].detail, /under Kit › Global › Commands/);
   assert.deepEqual((await toolPolicyStore.read()).globalHosts, []);
 });
 
@@ -293,23 +292,6 @@ test('hosts confirmed for every workspace or one workspace land in that scope; c
   assert.equal((await call(REQ.TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST, sender, 'gitlab.example.com:22')).ok, true);
   assert.equal(dialogCalls.length, 2);
   assert.deepEqual((await toolPolicyStore.read()).globalHosts, []);
-});
-
-// ── New workspaces ──────────────────────────────────────────────────────────
-
-test('new workspaces without the sandbox: asked first; the folders known by then keep their setting', async (t) => {
-  const { call, toolPolicyStore, dialogCalls } = await setup(t, { knownWorkspaces: [OTHER] });
-  const sender = makeSender();
-  const res = await call(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, sender, false);
-  assert.equal(res.ok, true);
-  assert.equal(dialogCalls[0].message, 'Start new workspaces without sandbox?');
-  assert.match(dialogCalls[0].detail, /Workspaces you already have keep their setting/);
-  assert.equal((await toolPolicyStore.noteWorkspaceOpened(OTHER)).changed, false, 'a recent folder is no new one');
-  assert.equal((await toolPolicyStore.noteWorkspaceOpened(OPEN)).changed, false, 'nor the open one');
-  assert.equal((await toolPolicyStore.noteWorkspaceOpened('/Users/u/brand-new')).changed, true);
-  // Back on asks nothing.
-  assert.equal((await call(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, sender, true)).ok, true);
-  assert.equal(dialogCalls.length, 1);
 });
 
 // ── Resets ──────────────────────────────────────────────────────────────────

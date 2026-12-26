@@ -1,56 +1,56 @@
 ---
 title: See and change what Snotra may do
-description: Settings › All workspaces › Autonomy shows, for the open folder, which tools Snotra has, when it asks, and where it may act — and lets you change it.
+description: The list Autonomy & safety in the kit says what Snotra does on its own in a workspace and what it asks about, and holds your allowances and blocks. Tools are switched next to it.
 sidebar:
   order: 4
 ---
 
-One page in the settings shows everything that decides a tool call in the open folder: which tools Snotra has, whether it asks first, and where or what exactly it may touch. It is worked out from the same rules that decide every call, so it cannot show something different from what happens.
+What a tool call may do depends on three things: whether the tool is on in this workspace, the [mode](../choose-a-mode/) of the chat, and your allowances and blocks. [since 1.43] All of it is in the [kit](../../workspace/workspace-page/). In the workspace you switch things; under *Global* you look after what holds in every workspace.
 
-## Open the page
+## Open the list
 
-Open the settings — *Snotra Agent › Settings…* on macOS, *View › Settings…* on Windows and Linux, or `Cmd+,` / `Ctrl+,` — and choose *Autonomy* under *All workspaces*. [since 1.26] Until 1.25 this page was called *Tools & security*. The link at the bottom of the mode menu in the chat leads there as well.
-
-[since 1.42] The page holds what applies in every workspace. What one workspace has of its own — its default mode, its sandbox and the rules only for it — is set in its [kit](../../workspace/workspace-page/). The sandbox, the programs with more room and the hosts kept open for every workspace have a page of their own next to it, *Settings › All workspaces › Security*: see [Run commands in the sandbox](../sandbox/#set-up-the-sandbox).
+In the kit, click *Autonomy & safety*. The link *What runs here and what asks* at the bottom of the mode menu in the chat leads there as well. Until 1.42 this was the page *Autonomy* in the settings.
 
 ![Settings › All workspaces › Autonomy for the folder garden-planner: at the top a summary — reads without asking, asks before changing a file, asks before every command (in the sandbox), asks before using the web or MCP — a line with about how many tokens of context the tools that are on take, and the line that its default mode, its sandbox and its own rules are set in the workspace's kit, with the button Change kit. Below, the rows Read (Runs), Read sensitive data, Change and Overwrite with no way back (each Asks).](screenshots/tools-and-security.webp)
 
 ## What it shows
 
-- **At the top**, the folder it applies to and one sentence that sums up what Snotra does there. [since 1.42] Below it, a line says that the folder's default mode, its sandbox and the rules only for it are set in the workspace's kit; *Change kit* opens it. How the default mode works is on [Choose a mode](../choose-a-mode/#the-folders-default-mode).
-- [since 1.27.2] **What the tools cost.** Under that sentence, one line says about how many tokens of context the tools that are on take in every request. Each row adds the figure for its tools to its count, and each tool shows its own figure next to its switch — also while it is off, so you see what switching it on would add. The figures are estimates from the length of each tool's description and parameters; the exact count depends on the model. An MCP tool that is only known by name shows *tokens unknown* until its server has connected.
-- **Six rows**, one per risk class — *Read*, *Read sensitive data*, *Change*, *Overwrite with no way back*, *Execute*, *External services*. Each says how many tools it has, why it behaves as it does, and whether its calls *Run*, *Ask* or are *Off*.
-- **An opened row** answers three questions: May Snotra do this (the tools, each with its switch)? Does it ask first (the mode, your allowances, remembered commands, session allowances)? And where or what exactly (the folders, the sensitive patterns, your blocks, what leaves your computer)? [since 1.26] In the row *Execute*, the third question is one line with the state of the sandbox in the open folder — *Isolated in the sandbox* with how many programs and hosts have more room, or *Not isolated* in amber. [since 1.42] Its button *Change kit* leads to where the sandbox of the folder is set.
-- [since 1.42] **What only this workspace has.** A rule or a remembered command that applies only in the open workspace is listed in its row as well, tagged *only this workspace*. Instead of a trash button it has *On its page*, which opens the workspace's kit at that entry.
-- **At the bottom**, the *Session allowances* still in force and *Reset all permissions*.
+- ***Default mode*** — the mode new chats start with here. Below it, one sentence says what Snotra does on its own and what it asks about. *In detail* unfolds a line for each of the six [risk classes](../why-snotra-asks/#six-kinds-of-risk): whether its calls *Run*, *Ask* or are *Off*, why, and what your allowances and blocks change. It comes from the same rules that decide every call, so it cannot show something different from what happens.
+- ***Default model*** — the model new chats start with here.
+- ***Sandbox*** — whether commands and Python run isolated: see [Run commands in the sandbox](../sandbox/).
+- ***Global allowances and blocks hold here as well*** — a line with a lock that counts them; *View* shows them.
+- ***Allowances and blocks of this workspace*** — remembered commands stand here too.
+- ***Session allowances*** — what you allowed for one chat, as long as it holds.
+- ***What the sandbox always does*** — what stays closed, what stays open, and how the sandbox stands on this computer.
 
-Everything on this page takes effect at once. Anything that loosens protection is confirmed in a dialog of the operating system first.
+Every change takes effect at once. What loosens protection is confirmed in a dialog of the operating system first.
 
 ## Switch a tool on or off
 
-Open the row and use the tool's switch. Two tools are off until you switch them on, both in the row *Execute*: *Allow shell commands* and *Allow Python execution*. Read what they can do first: [Run commands in the sandbox](../sandbox/).
+[since 1.43] A tool is switched for one workspace, in the list of its kind in the kit:
 
-Every tool that is on sends its description with each request, whether the model uses it or not. To keep the context small — for a local model with a small context window, say — switch off the tools you don't need. [since 1.27.2] The figure next to each switch shows what you save.
+| Kind | What you switch there |
+| --- | --- |
+| *Files* | The tools that read, change and search files, by group, under *How Snotra works with files* |
+| *Commands* | *Shell* and *Python* |
+| *Web* | *Search the web* and *Read web pages* |
+| *MCP servers* | Each server, and whether it may only read |
+| *Images* | *Create images* and *View images* |
+| *Earlier chats* | *Search chats of this workspace* and *Read chats of other workspaces* |
 
-### As everywhere, only here, off here
+A new workspace starts with the switches of the one you used last. *Shell*, *Python* and *Read chats of other workspaces* are the exception: they are always off until you switch them on. Read what commands can do first: [Run commands in the sandbox](../sandbox/).
 
-[since 1.41] These switches are the base kit: they apply in every workspace. A single workspace can differ from them in its [kit](../../workspace/workspace-page/#set-what-applies-in-this-workspace-only):
+If Snotra needs something that is off here, it asks on a card in the chat: *Switch on here* or *Continue without*. Without an answer, nothing is switched on.
 
-- ***As everywhere*** — the switch decides, in this workspace as in every other.
-- ***Only here*** — off here, but switched on for that one workspace.
-- ***Off here*** — on here, but left out of that one workspace. A call to it is refused there. [since 1.43] Snotra can [ask you for it on a card](../../workspace/workspace-page/#when-snotra-needs-something-that-is-off-here); only your click switches it on.
-- [since 1.43] ***Only reads here*** — an MCP server that keeps only its reading tools in that one workspace. See [Let an MCP server only read here](../../workspace/workspace-page/#let-an-mcp-server-only-read-here).
-
-Where the open workspace differs, the tool's row says so under its switch — *Off here in garden-planner*, say, or *Only here in garden-planner*. The switch itself still shows the base kit.
+Every tool that is on sends its description with each request, whether the model uses it or not. To keep the context small — for a local model with a small context window, say — switch off the tools you don't need.
 
 ## Set environment variables for every run
 
-[since 1.41] Some projects need a variable in every command — a `LANG`, a `GOFLAGS`, a build's `CACHE_DIR`. Written in front of the command — `LANG=C make test` — it makes the line more than the program, and a [program with more room](../sandbox/#give-one-program-more-room) loses its allowance. Set it once instead, and every `shell_execute` and `run_python` run starts with it.
+[since 1.41] Some projects need a variable in every command — a `LANG`, a `GOFLAGS`, a build's `CACHE_DIR`. Written in front of the command — `LANG=C make test` — it makes the line more than the program, and a [program with an allowance](../sandbox/#give-one-program-more-room) loses it. Set the variable once instead, and every `shell_execute` and `run_python` run starts with it.
 
-- **For one workspace:** in its [kit](../../workspace/workspace-page/#set-environment-variables-for-this-workspace), under *Commands › Environment variables*.
-- **For all workspaces:** in *Settings › All workspaces › Security*, click *Add variable…* under *Environment variables*. Type the name and the value and click *Save*; the operating system asks you to confirm it.
-
-[since 1.42] The settings list only the variables for all workspaces. A workspace's own are in its kit, where those for all workspaces are listed as well, marked *As everywhere*.
+1. Click *Add variable* under *Environment variables* — in *Kit › Commands* for this workspace, in *Kit › Global › Commands* for every one.
+2. Type the name and the value and click *Save*.
+3. The operating system asks you to confirm it.
 
 What a run gets, when the same name is set in more than one place:
 
@@ -58,7 +58,7 @@ What a run gets, when the same name is set in more than one place:
 2. the workspace's own value;
 3. the value for all workspaces.
 
-A value that starts with `./` means the project folder, and a folder it names is created before the run, as on an allowance. Nothing is expanded: `$HOME` stays as written. The values are not secret — they show in the settings, in the workspace's kit and on every approval card under *Environment*. A run picks them up for the folder it was started in; opening another folder while it waits or runs does not change them.
+A value that starts with `./` means the project folder, and a folder it names is created before the run, as on an allowance. Nothing is expanded: `$HOME` stays as written. The values are not secret — they show in the kit and on every approval card under *Environment*. A run picks them up for the folder it was started in; opening another folder while it waits or runs does not change them.
 
 Names that decide how a program starts — `PATH`, `HOME`, the proxy settings, `LD_…`, `DYLD_…` — are refused, as on an allowance. So are names that make programs load code from where they point, or run a program they name: set here, they would reach every program with more room, with its token. That covers `NODE_OPTIONS`, `EDITOR`, `PAGER` and `GH_PAGER`, and four whole families with a few harmless names left open:
 
@@ -71,37 +71,36 @@ Names that decide how a program starts — `PATH`, `HOME`, the proxy settings, `
 
 Put such a variable on the one program's allowance instead.
 
-## Block something
+## Block or allow something for good
 
-1. Open the row, for example *Change*, and click *Add a block…*. The form opens in place, with the risk class already chosen.
-2. Choose whether it covers one tool or the whole risk class. [since 1.42] A block added here applies in every workspace.
-3. Enter a path pattern: `*` stays inside one folder, `**` also crosses subfolders. `docs/**` covers everything under `docs`.
-4. Click *Create rule*.
+1. In *Kit › Autonomy & safety*, click *Add rule*. For a rule in every workspace, do it in *Kit › Global › Autonomy & safety*.
+2. Under *Effect*, choose *Block* or *Allow*.
+3. Under *Subject*, choose a whole *Risk class* or *A single tool*, and below it which one.
+4. Under *Path pattern*, say where it applies: `*` stays inside one folder, `**` also crosses subfolders. `docs/**` covers everything under `docs`; empty means all paths.
+5. Click *Create rule*.
 
-A block wins over everything, in every mode, *Auto* included. Deleting one again is confirmed in a system dialog.
+**A block** wins over everything, in every mode, *Auto* included.
 
-[since 1.42] A block or an allowance for one workspace only is added in its [kit](../../workspace/workspace-page/), under *Settings › Allowances and blocks* there, with *Add rule…*, and removed there with *Remove* in the row's ⋯ menu. This page lists it in its row, tagged *only this workspace*, with *On its page* instead of a trash button.
+**An allowance** is possible for reading and changing only: calls that match it no longer ask in *Smart*. The operating system asks you to confirm it with *Create allowance*. Everything else — sensitive files, overwriting with no way back, commands, external services — can only be allowed per call or, where the card offers it, for a session. A single command is remembered from its card instead: see [Answer an approval request](../approve-a-request/).
 
-## Allow something for good
+The bin in a rule's row removes it. Removing a block is confirmed in a system dialog.
 
-In the rows *Read* and *Change*, *Allow for good…* opens the same form for an allowance: calls that match it no longer ask in *Smart* — [since 1.42] in every workspace; one for a single workspace is added in its kit, as a block is. The operating system asks you to confirm it with *Create allowance*. Everything else — sensitive files, overwriting with no way back, commands, external services — can only be allowed per call or, where the card offers it, for a session. A single command is remembered from its card instead: see [Answer an approval request](../approve-a-request/).
+## Protect more files
 
-## Mark more files as sensitive
+[since 1.43] *Kit › Global › Files* lists under *Protected files* what counts as sensitive in every workspace. Snotra asks before it reads one of them, except in *Auto*. *Always protected* are `.env*`, `*.pem`, `*.key`, `id_*`, `credentials*`, `secrets*`, `*.p12`, `*.pfx`, `.netrc`, `.npmrc`, `.pypirc` and the folders `.ssh/`, `.aws/`, `.gnupg/`, `.kube/`.
 
-The row *Read sensitive data* lists the built-in patterns — `.env*`, `*.pem`, `*.key`, `id_*`, `credentials*`, `secrets*`, `*.p12`, `*.pfx`, `.netrc`, `.npmrc`, `.pypirc` and the folders `.ssh/`, `.aws/`, `.gnupg/`, `.kube/`. Under *Your own patterns*, type a pattern such as `personal/**` into *New sensitive path pattern* and click *Add*. Removing one of your patterns asks in a system dialog, because the files it covers can then reach the model without asking.
+For files of your own, click *Protect more files*, type a pattern such as `personal/**` and click *Add*. Removing one of your patterns asks in a system dialog, because the files it covers can then reach the model without asking.
 
 ## Revoke an allowance or reset
 
-- ***Session allowances*** lists every *Allow for this session* still in force, grouped by chat, with what it covers and when you gave it. Revoke them one by one or with *Revoke all*.
-- ***Hosts kept open*** [since 1.22] — every host a connection card kept open *For this workspace* — are counted on the closed row *Execute*. [since 1.42] They are listed and closed in the folder's kit, under *Commands*, and so are the programs that have more room: see [Run commands in the sandbox](../sandbox/#keep-a-host-open).
-- **What one workspace has of its own** [since 1.42] is removed in its [kit](../../workspace/workspace-page/#remove-something-or-make-it-available-everywhere): its rules, hosts and program allowances one by one, with *Remove* in the row's ⋯ menu; its sandbox and its default mode are set back there under *Settings*. *Reset workspace rules* no longer exists.
-- ***Reset all permissions*** deletes every rule, your own sensitive patterns, every program allowance, every host kept open and every session allowance, switches the sandbox back on everywhere — for new workspaces as well — and restores *Smart*, also as the default of every folder. It always asks in a system dialog that lists the protection that goes.
+- ***Session allowances***, in *Kit › Autonomy & safety*, lists every *Allow for this session* still in force, with its chat, what it covers and when you gave it. *Revoke* ends one, *Revoke all* ends them all.
+- **Something you allowed for good** goes with the bin in its row: rules under *Autonomy & safety*, programs and hosts under *Commands*, folders under *Files* — in the workspace's kit or under *Global*.
+- ***Reset all permissions***, in *Kit › Global › Autonomy & safety*, deletes every rule, your own protected files, every program allowance, host, folder and environment variable you set up, and every session allowance; it switches the sandbox back on in every workspace, and makes *Smart* the default mode of each again. It always asks in a system dialog that lists the protection that goes.
 
 ## If it doesn't work
 
-- **The page says *No workspace open*.** It shows what applies in every folder until you open one. Rules for one workspace are added in its kit, which needs an open folder.
-- **A rule has *On its page* instead of a trash button.** [since 1.42] It applies only in the open workspace. Click *On its page* and remove it there.
-- **A row says *Off*.** No tool of that kind is switched on, or a block covers every path.
+- **A line under *In detail* says *Off*.** No tool of that kind is on here, or a block covers every path.
+- **There is no list for the workspace.** No folder is open. The kit then shows only what is global.
 - **A variable you set does not reach a program.** A program allowance sets the same name itself and wins for that program, or the run was started in another workspace. The approval card lists what the run starts with.
 - **The dialog refuses a variable name.** It decides how a program starts or makes it load code — see [Set environment variables for every run](#set-environment-variables-for-every-run).
-- **The page says the permissions file was damaged or altered.** Snotra then runs in *Smart*, or in *Always ask* if that was set; allowances are discarded, blocks stay in force. Set up what you need again.
+- **The list says the permissions file was damaged or altered.** Snotra then runs in *Smart*, or in *Always ask* if that was set; allowances are discarded, blocks stay in force. Set up what you need again.

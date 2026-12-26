@@ -82,7 +82,6 @@ test('migration: allowances stored before #1119 apply in every workspace, and th
   assert.deepEqual(state.programAllowances.map((entry) => entry.path), [GH.path, TODO.path]);
   assert.deepEqual(state.workspaceProgramAllowances, {});
   assert.deepEqual(state.globalHosts, []);
-  assert.equal(state.newWorkspaceSandboxOff, false);
   // Nothing that worked stops working: every folder still gets them …
   assert.deepEqual((await store.readProgramAllowances(WS)).map((entry) => entry.path), [GH.path, TODO.path]);
   assert.deepEqual((await store.readProgramAllowances(OTHER)).map((entry) => entry.path), [GH.path, TODO.path]);
@@ -257,63 +256,11 @@ test('global hosts: without safeStorage none can be kept', async (t) => {
 
 // ── New workspaces ──────────────────────────────────────────────────────────
 
-test('new workspaces: the sandbox starts on, and opening a folder writes nothing', async (t) => {
+test('a new workspace has the sandbox on, also next to one that has it off (#1696)', async (t) => {
   const { store } = await makeStore(t);
-  const before = (await store.read()).policyVersion;
-  const noted = await store.noteWorkspaceOpened(WS);
-  assert.equal(noted.changed, false);
-  assert.equal((await store.read()).policyVersion, before);
+  await store.setWorkspaceSandbox(OTHER, false);
+  assert.equal(await store.isWorkspaceSandboxDisabled(OTHER), true);
   assert.equal(await store.isWorkspaceSandboxDisabled(WS), false);
-});
-
-test('new workspaces: with the default off, a folder seen for the first time starts without the sandbox', async (t) => {
-  const { store } = await makeStore(t);
-  const off = await store.setNewWorkspaceSandbox(false, { knownRoots: [OTHER] });
-  assert.equal(off.ok, true);
-  assert.equal(off.newWorkspaceSandboxOff, true);
-  // A folder that was there before keeps its setting …
-  assert.equal((await store.noteWorkspaceOpened(OTHER)).changed, false);
-  assert.equal(await store.isWorkspaceSandboxDisabled(OTHER), false);
-  // … a new one starts without the sandbox, written out so it shows in the settings.
-  assert.equal((await store.noteWorkspaceOpened(WS)).changed, true);
-  assert.equal(await store.isWorkspaceSandboxDisabled(WS), true);
-  // Switched back on by hand, it stays on the next time it is opened.
-  await store.setWorkspaceSandbox(WS, true);
-  assert.equal((await store.noteWorkspaceOpened(WS)).changed, false);
-  assert.equal(await store.isWorkspaceSandboxDisabled(WS), false);
-});
-
-test('new workspaces: the default back on keeps what folders started with', async (t) => {
-  const { store } = await makeStore(t);
-  await store.setNewWorkspaceSandbox(false);
-  await store.noteWorkspaceOpened(WS);
-  const on = await store.setNewWorkspaceSandbox(true);
-  assert.equal(on.newWorkspaceSandboxOff, false);
-  assert.equal(await store.isWorkspaceSandboxDisabled(WS), true, 'existing workspaces keep their setting');
-  assert.equal((await store.noteWorkspaceOpened(OTHER)).changed, false);
-  assert.equal(await store.isWorkspaceSandboxDisabled(OTHER), false);
-});
-
-test('new workspaces: off needs a receipt and safeStorage; a failed signature turns it back on', async (t) => {
-  const receipts = createConfirmationReceipts();
-  const { store } = await makeStore(t, { receipts });
-  const refused = await store.setNewWorkspaceSandbox(false);
-  assert.equal(refused.ok, false);
-  assert.equal(refused.error.key, 'permissions.error.notConfirmed');
-  const receipt = receipts.issue({ action: CONFIRMATION_ACTIONS.NEW_WORKSPACE_SANDBOX_OFF, subject: '' });
-  assert.equal((await store.setNewWorkspaceSandbox(false, { confirmation: receipt })).ok, true);
-
-  const { store: locked } = await makeStore(t, { available: false });
-  assert.equal((await locked.setNewWorkspaceSandbox(false)).ok, false);
-
-  const { dir, store: tampered } = await makeStore(t);
-  await tampered.setNewWorkspaceSandbox(false);
-  const filePath = path.join(dir, POLICY_FILENAME);
-  const file = JSON.parse(await fs.readFile(filePath, 'utf8'));
-  file.payload.knownWorkspaces = ['/somewhere/else'];
-  await fs.writeFile(filePath, JSON.stringify(file), 'utf8');
-  assert.equal((await tampered.read()).newWorkspaceSandboxOff, false);
-  assert.equal((await tampered.noteWorkspaceOpened(WS)).changed, false, 'a broken file starts nothing without the sandbox');
 });
 
 // ── Resets ──────────────────────────────────────────────────────────────────
@@ -336,14 +283,13 @@ test('reset sandbox for a workspace: on again, its programs and hosts gone, the 
   assert.equal(reset.workspaceModes[WS], 'ask-all', 'the default mode is not the sandbox\'s');
 });
 
-test('reset the sandbox everywhere: every workspace on, every allowance gone, the default on', async (t) => {
+test('reset the sandbox everywhere: every workspace on, every allowance gone', async (t) => {
   const { store } = await makeStore(t);
   await store.setWorkspaceSandbox(WS, false);
   await store.setProgramAllowance(GH, { root: OTHER });
   await store.setProgramAllowance(TODO);
   await store.addWorkspaceHosts(WS, ['huggingface.co:443']);
   await store.addGlobalHosts(['gitlab.example.com:22']);
-  await store.setNewWorkspaceSandbox(false);
   await store.setMode('ask-all');
   const reset = await store.resetSandboxEverywhere();
   assert.equal(reset.ok, true);
@@ -352,6 +298,5 @@ test('reset the sandbox everywhere: every workspace on, every allowance gone, th
   assert.deepEqual(reset.workspaceProgramAllowances, {});
   assert.deepEqual(reset.workspaceHosts, {});
   assert.deepEqual(reset.globalHosts, []);
-  assert.equal(reset.newWorkspaceSandboxOff, false);
   assert.equal(reset.mode, 'ask-all', 'the rest of the rules is not the sandbox\'s');
 });

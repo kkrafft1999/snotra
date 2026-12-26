@@ -52,7 +52,7 @@ function makeEngine({ parent, task = [text('done')], mode = 'auto', rules = [], 
         return { output: '{"ok":true}', progressEvents: [] };
       },
     },
-    preferences: { async read() { return { disabledTools: ['web_search'], workspaceScopes: { [ROOT]: { tools: { on: ['web_search'], off: [] }, mcpServers: { on: ['tickets'], off: [] } } } }; } },
+    preferences: { async read() { return { shellExecutionEnabled: true, pythonExecutionEnabled: true, disabledTools: ['web_search'], workspaceScopes: { [ROOT]: { tools: { on: ['web_search'], off: [] }, mcpServers: { on: ['tickets'], off: [] } } } }; } },
     workspacePaths: { resolveRoot: (raw) => (raw ? path.resolve(raw) : null), resolveSelection: () => null, basename: (p) => path.basename(p) },
     toolPolicy: {
       async read() {

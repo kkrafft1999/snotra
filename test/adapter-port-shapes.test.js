@@ -19,7 +19,7 @@ const LLM_CONFIG_STORE_KEYS = [
   'writeLLMConfig',
 ];
 
-const UI_PREFS_STORE_KEYS = ['readUIPrefs', 'updateUIPrefs'];
+const UI_PREFS_STORE_KEYS = ['moveKitIntoWorkspaces', 'readUIPrefs', 'updateUIPrefs'];
 
 const CHAT_HISTORY_STORE_KEYS = [
   'MAX_CHAT_SESSIONS',

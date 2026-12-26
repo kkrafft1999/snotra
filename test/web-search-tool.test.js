@@ -106,15 +106,15 @@ test('web_search: englischer Satz, zitierte Seite in der Oberflaechensprache', a
     search: () => ({
       ok: false,
       code: 'UNAUTHORIZED',
-      error: 'The Tavily key was rejected. Ask the user to check it under "{menu:settings.tools}".',
+      error: 'The Tavily key was rejected. Ask the user to check it under "{menu:settings.models}".',
     }),
   });
 
   const english = JSON.parse(await run(registry, { query: 'x' }, { locale: 'en' }));
-  assert.equal(english.error, 'The Tavily key was rejected. Ask the user to check it under "Settings › Setup".');
+  assert.equal(english.error, 'The Tavily key was rejected. Ask the user to check it under "Settings › Models and keys".');
 
   const german = JSON.parse(await run(registry, { query: 'x' }, { locale: 'de' }));
-  assert.equal(german.error, 'The Tavily key was rejected. Ask the user to check it under "Einstellungen › Einrichtung".');
+  assert.equal(german.error, 'The Tavily key was rejected. Ask the user to check it under "Einstellungen › Modelle und Schlüssel".');
 });
 
 test('web_search bleibt ohne Freigabe der Policy stehen', async () => {

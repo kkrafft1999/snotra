@@ -26,9 +26,9 @@ With the key, Snotra reads what it stored before: the models keep their keys, th
 
 ## When encrypted storage is not available
 
-If the system offers no encrypted storage — a Linux desktop without a keyring, or a *Deny* on macOS — Snotra does not fall back to storing keys in plain text. It says so instead, in red at the top of *Settings › Models*:
+If the system offers no encrypted storage — a Linux desktop without a keyring, or a *Deny* on macOS — Snotra does not fall back to storing keys in plain text. It says so instead, in red at the top of *Settings › Models and keys*:
 
-![Settings › Models with the line in red: "Encrypted storage is not available on this system. A key cannot be stored safely." Below it the list of preferred models with one entry.](screenshots/storage-unavailable.webp)
+![Settings › Models and keys with the line in red: "Encrypted storage is not available on this system. A key cannot be stored safely." Below it the list of preferred models with one entry.](screenshots/storage-unavailable.webp)
 
 What still works and what does not:
 
@@ -64,7 +64,7 @@ What happens then: as soon as a save goes through, the banner disappears and the
 
 ## If it doesn't work
 
-- **The models say *enter the key again*.** The stored key can no longer be decrypted — after a move to another computer, for example, or after the keychain item was deleted. Enter the key once more with the pencil of the entry under *Settings › Models*.
+- **The models say *enter the key again*.** The stored key can no longer be decrypted — after a move to another computer, for example, or after the keychain item was deleted. Enter the key once more with the pencil of the entry under *Settings › Models and keys*.
 - **macOS asks at every start.** You chose *Allow* instead of *Always Allow*. Choose *Always Allow* the next time.
 - **The history is back, but some chats are missing.** Those are the chats of a start without the storage; they were not saved, so the encrypted history was not overwritten.
 - **The history stays empty although the storage works.** The history could not be decrypted with this key — after a move to another computer, for example. Snotra does not overwrite it: it keeps it as `chat-history.undecryptable-…` in the [profile folder](../logs-and-reports/#the-profile-folder) and starts a new one.

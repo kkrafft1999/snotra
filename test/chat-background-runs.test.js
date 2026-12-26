@@ -94,7 +94,7 @@ function makeEngine({ llm, tools = makeToolPort(), toolPolicy = null, approvals 
   return createChatEngine({
     llm,
     tools,
-    preferences: { async read() { return {}; } },
+    preferences: { async read() { return { shellExecutionEnabled: true, pythonExecutionEnabled: true }; } },
     workspacePaths: makeWorkspacePaths(),
     toolPolicy,
     approvals,

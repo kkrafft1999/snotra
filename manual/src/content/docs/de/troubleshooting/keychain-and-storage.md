@@ -26,9 +26,9 @@ Mit dem Schlüssel liest Snotra, was es vorher gespeichert hat: Die Modelle beha
 
 ## Wenn kein verschlüsselter Speicher verfügbar ist
 
-Bietet das System keinen verschlüsselten Speicher — ein Linux-Desktop ohne Schlüsselring oder ein *Ablehnen* unter macOS —, legt Snotra Keys nicht ersatzweise im Klartext ab. Es sagt es stattdessen, in Rot oben unter *Einstellungen › Modelle*:
+Bietet das System keinen verschlüsselten Speicher — ein Linux-Desktop ohne Schlüsselring oder ein *Ablehnen* unter macOS —, legt Snotra Keys nicht ersatzweise im Klartext ab. Es sagt es stattdessen, in Rot oben unter *Einstellungen › Modelle und Schlüssel*:
 
-![Einstellungen › Modelle mit der roten Zeile: „Verschlüsselter Speicher ist auf diesem System nicht verfügbar. Ein Key kann nicht sicher gespeichert werden.“ Darunter die Liste der präferierten Modelle mit einem Eintrag.](screenshots/storage-unavailable.webp)
+![Einstellungen › Modelle und Schlüssel mit der roten Zeile: „Verschlüsselter Speicher ist auf diesem System nicht verfügbar. Ein Key kann nicht sicher gespeichert werden.“ Darunter die Liste der präferierten Modelle mit einem Eintrag.](screenshots/storage-unavailable.webp)
 
 Was weiter geht und was nicht:
 
@@ -64,7 +64,7 @@ Was dann passiert: Sobald ein Speichern klappt, verschwindet das Banner, und der
 
 ## Wenn es nicht klappt
 
-- **Bei den Modellen steht *Key neu eingeben*.** Der gespeicherte Key lässt sich nicht mehr entschlüsseln — etwa nach einem Umzug auf einen anderen Rechner oder nachdem das Schlüsselbund-Objekt gelöscht wurde. Gib den Key mit dem Stift des Eintrags unter *Einstellungen › Modelle* noch einmal ein.
+- **Bei den Modellen steht *Key neu eingeben*.** Der gespeicherte Key lässt sich nicht mehr entschlüsseln — etwa nach einem Umzug auf einen anderen Rechner oder nachdem das Schlüsselbund-Objekt gelöscht wurde. Gib den Key mit dem Stift des Eintrags unter *Einstellungen › Modelle und Schlüssel* noch einmal ein.
 - **macOS fragt bei jedem Start.** Du hast *Erlauben* statt *Immer erlauben* gewählt. Wähl beim nächsten Mal *Immer erlauben*.
 - **Der Verlauf ist zurück, aber einzelne Chats fehlen.** Das sind die Chats eines Starts ohne Speicher; sie wurden nicht gespeichert, damit der verschlüsselte Verlauf nicht überschrieben wird.
 - **Der Verlauf bleibt leer, obwohl der Speicher geht.** Der Verlauf ließ sich mit diesem Schlüssel nicht entschlüsseln — etwa nach einem Umzug auf einen anderen Rechner. Snotra überschreibt ihn nicht: Es legt ihn als `chat-history.undecryptable-…` im [Profilordner](../logs-and-reports/#der-profilordner) ab und beginnt einen neuen.

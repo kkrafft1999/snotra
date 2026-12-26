@@ -7,7 +7,7 @@ sidebar:
 
 Das Diktat kennt zwei Wege, aus Sprache Text zu machen [seit 1.20]. Normalerweise erscheint der Text, während du sprichst: Das ist die **Live-Transkription** von OpenAI. Ist sie nicht erreichbar oder bricht sie ab, nimmt Snotra weiter auf und lässt den Rest beim Stoppen in einem Stück von **Whisper** transkribieren, ebenfalls von OpenAI — so, wie das Diktat bisher funktioniert hat. So oder so landet der Text im Eingabefeld; auf dem zweiten Weg siehst du ihn nur erst am Ende.
 
-Beide Wege brauchen einen OpenAI-Schlüssel unter *Einstellungen › Modelle*. Ohne ihn gibt es gar kein Diktat.
+Beide Wege brauchen einen OpenAI-Schlüssel unter *Einstellungen › Modelle und Schlüssel*. Ohne ihn gibt es gar kein Diktat.
 
 ## Was du brauchst
 
@@ -30,7 +30,7 @@ Der Grund steht in der Klammer von *Kein Live-Text (…)*.
 
 | Der Grund | Was er bedeutet | Was du tun kannst |
 | --- | --- | --- |
-| *OpenAI-Spracherkennung nicht erreichbar. Prüf den OpenAI-Key und die Netzwerkverbindung.* | Die Live-Verbindung ist nicht zustande gekommen oder abgebrochen. Meist lässt eine Firewall, ein Proxy oder ein VPN normale Anfragen an OpenAI durch, die Live-Verbindung aber nicht (eine WebSocket-Verbindung zu `api.openai.com`). Ein Schlüssel, den OpenAI ablehnt, sieht von hier aus genauso aus. | Nichts Dringendes — der Fallback fängt es auf. Für den Live-Text: Prüf den Schlüssel unter *Einstellungen › Modelle*, versuch es ohne VPN oder bitte die Leute, die das Netzwerk betreuen, WebSocket-Verbindungen zu `api.openai.com` zu erlauben. |
+| *OpenAI-Spracherkennung nicht erreichbar. Prüf den OpenAI-Key und die Netzwerkverbindung.* | Die Live-Verbindung ist nicht zustande gekommen oder abgebrochen. Meist lässt eine Firewall, ein Proxy oder ein VPN normale Anfragen an OpenAI durch, die Live-Verbindung aber nicht (eine WebSocket-Verbindung zu `api.openai.com`). Ein Schlüssel, den OpenAI ablehnt, sieht von hier aus genauso aus. | Nichts Dringendes — der Fallback fängt es auf. Für den Live-Text: Prüf den Schlüssel unter *Einstellungen › Modelle und Schlüssel*, versuch es ohne VPN oder bitte die Leute, die das Netzwerk betreuen, WebSocket-Verbindungen zu `api.openai.com` zu erlauben. |
 | Ein englischer Satz von OpenAI, etwa *… does not exist or you do not have access to it* | Dein OpenAI-Konto darf das Live-Modell, `gpt-live-transcribe`, noch nicht nutzen. Bei OpenAI brauchen manche Modelle eine verifizierte Organisation. | Prüf die Organisation und ihre Limits in deinem OpenAI-Konto. Bis dahin transkribiert der Fallback jede Aufnahme. |
 | *Rate limit reached*, *insufficient_quota* | Wie im Chat: zu viele Anfragen oder kein Guthaben mehr. | Siehe [Wenn das Modell einen Fehler meldet](../provider-errors/). |
 

@@ -223,7 +223,7 @@ function createBenchEngine({
   return createChatEngine({
     llm,
     tools,
-    preferences: { read: async () => ({ baseSystemPrompt: '', disabledTools: [] }) },
+    preferences: { read: async () => ({ baseSystemPrompt: '', disabledTools: [], shellExecutionEnabled: true, pythonExecutionEnabled: true }) },
     workspacePaths: createNodeWorkspacePathAdapter({ path }),
     // The app's default mode: reads run, writes and commands ask.
     toolPolicy: {

@@ -79,7 +79,7 @@ function makeEngine(script, { tools = makeTools(), approvals = null, toolPolicy 
   const engine = createChatEngine({
     llm,
     tools,
-    preferences: { async read() { return {}; } },
+    preferences: { async read() { return { shellExecutionEnabled: true, pythonExecutionEnabled: true }; } },
     workspacePaths: {
       resolveRoot: (raw) => (typeof raw === 'string' && raw ? path.resolve(raw) : null),
       resolveSelection: () => null,

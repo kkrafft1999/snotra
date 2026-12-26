@@ -24,7 +24,7 @@ function makeData(overrides = {}) {
       normalizeWorkspaceRoot: (root) => root,
       sessionMatchesWorkspace: (session, root) => session.workspaceRoot === root,
     },
-    uiPrefsStore: { readUIPrefs: async () => ({ disabledTools: ['read_file', 'shell_execute'], appLocale: 'en' }) },
+    uiPrefsStore: { readUIPrefs: async () => ({ disabledTools: ['read_file'], pythonExecutionEnabled: true, appLocale: 'en' }) },
     toolRegistry: {
       listRiskCatalog: () => [
         { name: 'read_file', riskClasses: ['read'] },
@@ -61,7 +61,7 @@ test('describeWorkspaceChats lists the chats of one folder with their stored mod
   ]);
 });
 
-test('describeTools marks what Settings › Tools switched off and adds remembered MCP tools (#464)', async () => {
+test('describeTools says what the open workspace has off, and adds remembered MCP tools (#464, #1696)', async () => {
   const { data } = makeData();
   const tools = await data.describeTools();
   const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
@@ -70,6 +70,17 @@ test('describeTools marks what Settings › Tools switched off and adds remember
   const remembered = tools.find((tool) => tool.name !== 'read_file' && tool.name !== 'write_file');
   assert.ok(remembered, 'the remembered MCP tool is listed');
   assert.equal(remembered.disabled, false);
+});
+
+test('describeTools follows the open workspace: its own switches, its own servers (#1696)', async () => {
+  const workspaceScopes = { '/ws': { tools: { on: ['shell_execute'], off: ['write_file'] }, mcpServers: { on: [], off: ['gh'] } } };
+  const { data } = makeData({
+    uiPrefsStore: { readUIPrefs: async () => ({ appLocale: 'en', workspaceScopes }) },
+    toolRegistry: { listRiskCatalog: () => ['write_file', 'shell_execute', 'run_python'].map((name) => ({ name, riskClasses: ['execute'] })) },
+    getActiveWorkspaceRoot: () => '/ws',
+  });
+  const off = (await data.describeTools()).filter((tool) => tool.disabled).map((tool) => tool.name);
+  assert.deepEqual(off, ['write_file', 'run_python', 'mcp__gh__issues']);
 });
 
 test('describeTools does without MCP servers when their file cannot be read', async () => {
@@ -95,7 +106,7 @@ test('describeExecutionTools detects nothing when no execution tool is offered',
   assert.equal(detections.length, 0);
 });
 
-test('describeTools adds what each schema costs, with the active tokenizer; a remembered MCP tool is not known yet (#1219)', async () => {
+test('what the tools of a server cost, with the active tokenizer; one that never connected is missing (#1219)', async () => {
   const { estimateToolDefinitionTokens } = require('../src/shared/contracts/context-breakdown');
   const schemaOf = (name) => ({ type: 'function', function: { name, description: `${name} does it.`, parameters: { type: 'object' } } });
   const profiles = [];
@@ -114,17 +125,8 @@ test('describeTools adds what each schema costs, with the active tokenizer; a re
     },
     tokenizerProfile: async () => { profiles.push('asked'); return 'o200k'; },
   });
-  const tools = await data.describeTools();
-  const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
-  assert.equal(byName.read_file.contextTokens, estimateToolDefinitionTokens(schemaOf('read_file'), 'o200k'));
-  // Switched off, it still shows what switching it on would cost.
-  assert.equal(byName.read_file.disabled, true);
-  assert.equal(byName.write_file.contextTokens, estimateToolDefinitionTokens(schemaOf('write_file'), 'o200k'));
-  const remembered = tools.find((tool) => tool.mcpServerId === 'gh');
-  assert.equal(remembered.contextTokens, null);
-  assert.ok(profiles.length > 0);
-
   const perServer = await data.describeMcpContextCosts();
+  assert.ok(profiles.length > 0);
   assert.deepEqual([...perServer], [[
     'jira',
     estimateToolDefinitionTokens(schemaOf('mcp__jira__search'), 'o200k') + estimateToolDefinitionTokens(schemaOf('mcp__jira__get'), 'o200k'),
@@ -137,23 +139,9 @@ test('without a tokenizer the estimate falls back to the default profile, and a 
   const { data } = makeData({
     toolRegistry: {
       listRiskCatalog: () => [{ name: 'read_file', riskClasses: ['read'] }],
-      listToolSchemas: () => [{ name: 'read_file', mcpServerId: null, schema }],
+      listToolSchemas: () => [{ name: 'read_file', mcpServerId: 'docs', schema }],
     },
     tokenizerProfile: async () => { throw new Error('no provider'); },
   });
-  const [tool] = await data.describeTools();
-  assert.equal(tool.contextTokens, estimateToolDefinitionTokens(schema));
-});
-
-test('where a search can go names the providers single workspaces chose as well (#1691)', async () => {
-  const scopes = { '/a': { settings: { webSearchProvider: 'perplexity' } }, '/b': { settings: { webSearchProvider: 'tavily' } } };
-  const named = async (workspaceScopes) => {
-    const { data } = makeData({
-      uiPrefsStore: { readUIPrefs: async () => ({ appLocale: 'en', workspaceScopes }) },
-      toolRegistry: { listRiskCatalog: () => [{ name: 'web_search', riskClasses: ['external'], externalService: 'web-search', serviceName: 'Tavily' }] },
-    });
-    return (await data.describeTools()).find((tool) => tool.name === 'web_search').serviceName;
-  };
-  assert.equal(await named(undefined), 'Tavily');
-  assert.equal(await named(scopes), 'Tavily / Perplexity');
+  assert.equal((await data.describeMcpContextCosts()).get('docs'), estimateToolDefinitionTokens(schema));
 });

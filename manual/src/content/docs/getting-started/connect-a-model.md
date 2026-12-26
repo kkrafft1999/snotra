@@ -17,7 +17,7 @@ One of these:
 ## Open the model settings
 
 1. Open the settings: *Snotra Agent › Settings…* on macOS, *View › Settings…* on Windows and Linux, or `Cmd+,` / `Ctrl+,`.
-2. The settings open on *Models*. The list *Preferred models* holds every model Snotra offers you in the chat.
+2. The settings open on *Models and keys*. The list *Preferred models* holds every model Snotra offers you in the chat.
 
 On the first start the list already holds one entry: *OpenAI · gpt-5-mini*, still without a key.
 

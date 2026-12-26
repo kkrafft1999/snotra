@@ -25,16 +25,16 @@ Der Verlauf zeigt dieselbe Schätzung neben der Uhrzeit jedes Chats, siehe [Eine
 - **Jede Token-Art hat ihren eigenen Preis.** Aus dem Prompt-Cache zu lesen ist günstiger als normale Eingabe, in ihn zu schreiben kann mehr kosten. Reasoning wird als Ausgabe abgerechnet.
 - **Ein Modell auf deinem Rechner kostet nichts.** Ollama, LM Studio und andere Server unter einer lokalen Adresse zeigen *0,00 $*: Es gibt keine API-Rechnung.
 - **Ein unbekanntes Modell zeigt einen Strich.** Kennt die Tabelle keinen Preis für ein Modell, steht bei seinen Kosten *–*, nie *0,00 $*. Eine Summe, die solche Anfragen auslässt, endet auf *+*, zum Beispiel *~0,42 $+*.
-- **Die Hilfsanfragen des Chats zählen mit.** [seit 1.28] Die kurze Anfrage, die dem Chat seinen Titel gibt, und die, die einen Skill vorschlägt, solange *Vorschläge im Chat* auf *Das Modell fragen* steht, werden wie jede andere Anfrage bepreist und dem Chat zugerechnet, zu dem sie gehören, mit dem Modell, das sie beantwortet hat. [seit 1.43] Das gilt auch für die Anfrage nach jeder Antwort für den [Satz dazu, wo du aufgehört hast](../../workspace/switch-workspace/#der-satz-dazu-wo-du-aufgehört-hast). Eine Anfrage, die der Anbieter berechnet hat, die aber nichts Brauchbares ergab, zählt ebenfalls.
+- **Die Hilfsanfragen des Chats zählen mit.** [seit 1.28] Die kurze Anfrage, die dem Chat seinen Titel gibt, und die, die einen Skill vorschlägt, solange *Skill-Vorschläge im Chat* auf *Das Modell fragen* steht, werden wie jede andere Anfrage bepreist und dem Chat zugerechnet, zu dem sie gehören, mit dem Modell, das sie beantwortet hat. [seit 1.43] Das gilt auch für die Anfrage nach jeder Antwort für den [Satz dazu, wo du aufgehört hast](../../workspace/switch-workspace/#der-satz-dazu-wo-du-aufgehört-hast). Eine Anfrage, die der Anbieter berechnet hat, die aber nichts Brauchbares ergab, zählt ebenfalls.
 - **Nicht enthalten** sind Bildgenerierung und Spracheingabe. Batch-, Priority- und Long-Context-Aufschläge sowie regionale Preise werden nicht abgebildet; es gilt der Listenpreis der Tabelle.
 
 Die Kosten ersetzen nicht die Rechnung deines Anbieters. Rundung, Rabatte und Preisänderungen können den tatsächlichen Betrag abweichen lassen.
 
 ## Eigene Preise
 
-*Einstellungen › Modelle* listet unter *Preise für die Kostenschätzung* jedes Modell deiner Liste mit dem Preis, den Snotra verwendet, und seiner Herkunft: *Preistabelle*, *Dein Preis*, *Lokal – kostenlos* oder *Kein Preis bekannt*.
+*Einstellungen › Modelle und Schlüssel* listet unter *Preise für die Kostenschätzung* jedes Modell deiner Liste mit dem Preis, den Snotra verwendet, und seiner Herkunft: *Preistabelle*, *Dein Preis*, *Lokal – kostenlos* oder *Kein Preis bekannt*.
 
-1. Öffne *Einstellungen › Modelle* und scroll zu *Preise für die Kostenschätzung*.
+1. Öffne *Einstellungen › Modelle und Schlüssel* und scroll zu *Preise für die Kostenschätzung*.
 2. Klick neben dem Modell auf *Preis festlegen* – oder in der Kostenfläche des Chats auf *Preis festlegen*, das führt an dieselbe Stelle.
 3. Gib den Preis in US-Dollar pro Million Token für *Eingabe* und *Ausgabe* ein. *Cache lesen* und *Cache schreiben* sind optional; leer kosten sie so viel wie die Eingabe.
 4. Klick auf *Preis speichern*.

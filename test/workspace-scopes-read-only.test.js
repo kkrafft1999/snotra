@@ -14,7 +14,8 @@ const SERVERS = [{ id: 'jira', enabled: true }, { id: 'wiki', enabled: false }];
 const NAMES = ['get_issue', 'jira_search', 'create_issue', 'get_and_delete', 'frobnicate'].map((name) => `mcp__jira__${name}`);
 const set = (scopes, choice, options, names = ['jira'], root = A, kind = 'mcpServers') => S.applyWorkspaceScope(scopes, root, kind, names, choice, options);
 const off = (workspaceScopes, { root = A, prefs = {}, names = NAMES, overrides = null } = {}) => (
-  S.chatDisabledToolNames({ workspaceScopes, ...prefs }, root, overrides, { mcpServers: SERVERS, toolNames: names }).map((name) => name.replace('mcp__jira__', '')).sort()
+  // Python and the shell are on here: a workspace without them has two more off (#1696).
+  S.chatDisabledToolNames({ shellExecutionEnabled: true, pythonExecutionEnabled: true, workspaceScopes, ...prefs }, root, overrides, { mcpServers: SERVERS, toolNames: names }).map((name) => name.replace('mcp__jira__', '')).sort()
 );
 const WRITING = ['create_issue', 'frobnicate', 'get_and_delete'];
 

@@ -27,7 +27,7 @@ The mode decides how often Snotra asks you. Every chat has its own, and you swit
 
 Going back to *Smart* or on to *Always ask* never asks — making Snotra more careful needs no confirmation.
 
-![The mode menu above the chat input: Smart, Always ask and Auto, each with a short description, "Always ask" selected and tagged "Default in garden-planner". Below, the link "All permissions in Settings › All workspaces › Autonomy".](screenshots/mode-menu.webp)
+![The mode menu above the chat input: Smart, Always ask and Auto, each with a short description, "Always ask" selected and tagged "Default in garden-planner". Below, the link "What runs here and what asks".](screenshots/mode-menu.webp)
 
 ## The folder's default mode
 
@@ -35,7 +35,7 @@ Going back to *Smart* or on to *Always ask* never asks — making Snotra more ca
 
 - The menu marks the default with *Default in ‹folder›*.
 - Opening an older chat from the history does not change the default; only picking a mode does.
-- [since 1.42] You can also set the default without opening a chat: in the folder's [kit](../../workspace/workspace-page/#choose-the-mode-and-the-sandbox-here), with ⋯ on the row *Default mode* under *Settings*. *Auto* is confirmed there in a system dialog that names the folder, with *Make “Auto” the default*.
+- [since 1.43] You can also set the default without opening a chat: under *Default mode* in *Kit › Autonomy & safety*. *Auto* is confirmed there in a system dialog that names the folder, with *Make “Auto” the default*.
 
 The default is stored with your permissions, not in the folder. A repository you download cannot make itself *Auto*.
 
@@ -43,7 +43,7 @@ The default is stored with your permissions, not in the folder. A repository you
 
 - The pill shows the new mode, and every tool call from then on follows it.
 - A chat from the history comes back with its own mode.
-- After a restart a chat comes back with the folder's default. A chat that is on *Auto* while the folder's default is something else — because you changed the default in the settings afterwards — runs on the default until you open it again from the history.
+- After a restart a chat comes back with the folder's default. A chat that is on *Auto* while the folder's default is something else — because you changed the default in the kit afterwards — runs on the default until you open it again from the history.
 
 ## If it doesn't work
 

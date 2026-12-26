@@ -31,7 +31,6 @@ const {
  *   getWebSearchApiKey: (provider?: string) => Promise<string|null>,
  *   getWebSearchState: () => Promise<WebSearchState>,
  *   setWebSearchApiKey: (plaintext: unknown, provider?: string) => Promise<{ ok: boolean, error?: import('../../shared/contracts/message').Message, hasApiKey?: boolean }>,
- *   setWebSearchProvider: (provider: unknown) => Promise<{ ok: boolean, provider: string }>,
  * }} deps.webSearchStore
  * @param {typeof fetch} [deps.fetchImpl]
  * @param {() => void} [deps.onChanged]  a key or the provider changed: open views refresh
@@ -101,13 +100,6 @@ function createWebSearchSettings({ webSearchStore, fetchImpl, onChanged = () => 
       const now = await getState();
       onChanged();
       return { ...result, ...now };
-    },
-    /** @param {string} provider */
-    async setProvider(provider) {
-      const result = await webSearchStore.setWebSearchProvider(provider);
-      const now = await getState();
-      onChanged();
-      return { ok: result?.ok === true, ...now };
     },
   };
 }

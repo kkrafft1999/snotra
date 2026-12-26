@@ -23,13 +23,13 @@ A chat in which Snotra asked, did not ask, or refused something. The tool log in
 ## Why did Snotra not ask?
 
 - In *Smart*, reading inside the open folder runs without asking.
-- An allowance applies: one for this session, one for good, or a remembered command. *Settings › All workspaces › Autonomy* lists them, and revokes them: [See and change what Snotra may do](../../safety/tools-and-security/#revoke-an-allowance-or-reset). [since 1.42] One that applies only in the open workspace is removed in its [kit](../../workspace/workspace-page/).
+- An allowance applies: one for this session, one for good, or a remembered command. [since 1.43] *Kit › Autonomy & safety* lists them, and there you revoke them: [See and change what Snotra may do](../../safety/tools-and-security/#revoke-an-allowance-or-reset).
 - The chat is in *Auto*, or the folder has *Auto* as its default. The mode pill in the chat input shows it: [Choose a mode](../../safety/choose-a-mode/).
 
 ## Why was a call refused without a card?
 
-- **A block covers it.** A block wins in every mode. The row of the risk class under *Settings › All workspaces › Autonomy* lists your blocks.
-- **The tool is switched off.** Shell commands and Python are off until you switch them on, in the row *Execute*.
+- **A block covers it.** A block wins in every mode. *Kit › Autonomy & safety* lists the blocks of the workspace, *Kit › Global › Autonomy & safety* those for every one.
+- **The tool is off in this workspace**, and you chose *Continue without* when Snotra asked for it. Switch it on in the kit: [Switch a tool on or off](../../safety/tools-and-security/#switch-a-tool-on-or-off).
 - **The target is never offered:** your home folder as a whole, the root of a disk, Snotra's own storage, and for writing places with credentials such as `~/.ssh`.
 - **You denied the same call before** in this run. Asking unchanged ends the run; the denial stands.
 
@@ -51,5 +51,5 @@ In this folder, commands and Python would run without the sandbox and without as
 
 ## If it doesn't work
 
-- **The permissions file was damaged or altered.** *Settings › All workspaces › Autonomy* says so. Snotra then runs in *Smart*, or in *Always ask* if that was set; allowances are discarded, blocks stay in force. Set up what you need again.
-- **You want to start from scratch.** *Reset all permissions*, at the bottom of *Settings › All workspaces › Autonomy*. [since 1.42] What one workspace has of its own is removed in its [kit](../../workspace/workspace-page/#remove-something-or-make-it-available-everywhere); *Reset workspace rules* no longer exists.
+- **The permissions file was damaged or altered.** *Kit › Autonomy & safety* says so. Snotra then runs in *Smart*, or in *Always ask* if that was set; allowances are discarded, blocks stay in force. Set up what you need again.
+- **You want to start from scratch.** Choose *Reset all permissions* under *Kit › Global › Autonomy & safety*. What only one workspace has is removed in its own lists, with the bin in the row.

@@ -215,10 +215,10 @@ test('the native dialogs speak the interface language and name the page the rule
   assert.deepEqual(dialogCalls[2].buttons, ['Delete block', 'Cancel']);
 });
 
-test('the German allowance dialog points to Einstellungen › Alle Arbeitsräume › Autonomie, where the rules live (#353, #449)', async (t) => {
+test('the German allowance dialog points to Ausstattung › Global › Autonomie & Sicherheit, where the rules live (#353, #449)', async (t) => {
   const { invoke, dialogCalls } = await setup(t, { dialogResponse: 1 });
   await invoke(REQ.TOOL_PERMISSIONS_ADD_RULE, makeSender(), { effect: 'allow', riskClass: 'read' });
-  assert.match(dialogCalls[0].detail, /Modus „Intelligent“, bis du sie unter Einstellungen › Alle Arbeitsräume › Autonomie löschst\.$/);
+  assert.match(dialogCalls[0].detail, /Modus „Intelligent“, bis du sie unter Ausstattung › Global › Autonomie & Sicherheit löschst\.$/);
 });
 
 test('sensible Pfadmuster, Reset-Reichweiten und Sitzungsfreigaben löschen', async (t) => {
@@ -464,7 +464,7 @@ test('a new allowance needs the native confirmation, which names every right; ca
   assert.match(dialogCalls[0].detail, /• it may reach graph\.microsoft\.com, login\.microsoftonline\.com/);
   assert.match(dialogCalls[0].detail, /• it may write in ~\/Library\/Application Support\/ms-todo/);
   assert.match(dialogCalls[0].detail, /• it may check certificates through macOS\. That opens system services outside the sandbox/);
-  assert.match(dialogCalls[0].detail, /under Settings › All workspaces › Security/);
+  assert.match(dialogCalls[0].detail, /under Kit › Global › Commands/);
   assert.deepEqual(dialogCalls[0].buttons, ['Allow', 'Cancel']);
   assert.equal(dialogCalls[0].cancelId, 1, 'Cancel is the default');
   assert.deepEqual(await toolPolicyStore.readProgramAllowances(), []);

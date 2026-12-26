@@ -47,11 +47,11 @@ test('Menüpfade im System-Skill folgen der Sprache, im Ordner-Skill nicht', asy
   const systemDir = path.join(root, 'system-skills');
   const home = path.join(root, 'home');
   await writeSkill(systemDir, 'snotra-capabilities', {
-    description: 'Switched off under {menu:settings.tools}',
-    body: 'The user can enable it under `{menu:settings.tools}`.',
+    description: 'Switched off under {menu:kit.shell}',
+    body: 'The user can enable it under `{menu:kit.shell}`.',
   });
   await writeSkill(path.join(home, '.agents', 'skills'), 'fremd', {
-    body: 'Fremder Text mit {menu:settings.tools} darin.',
+    body: 'Fremder Text mit {menu:kit.shell} darin.',
   });
   const service = makeService({ systemSkillsDir: systemDir, home });
 
@@ -59,15 +59,15 @@ test('Menüpfade im System-Skill folgen der Sprache, im Ordner-Skill nicht', asy
   const german = await service.getActiveSkills({ locale: 'de', activeSkills: ['snotra-capabilities', 'fremd'] });
   const bodyOf = (list, name) => list.find((skill) => skill.name === name).body;
 
-  assert.match(bodyOf(english, 'snotra-capabilities'), /`Settings › Setup`/);
-  assert.match(bodyOf(german, 'snotra-capabilities'), /`Einstellungen › Einrichtung`/);
+  assert.match(bodyOf(english, 'snotra-capabilities'), /`Kit › Commands`/);
+  assert.match(bodyOf(german, 'snotra-capabilities'), /`Ausstattung › Befehle`/);
   // Der Ordner-Skill bleibt Wort für Wort, wie er auf der Platte liegt.
-  assert.match(bodyOf(german, 'fremd'), /\{menu:settings\.tools\}/);
+  assert.match(bodyOf(german, 'fremd'), /\{menu:kit\.shell\}/);
 
   // Auch die Kurzbeschreibung im Katalog spricht die Sprache der Oberfläche.
   const catalog = await service.listCatalog({ locale: 'de' });
   const entry = catalog.skills.find((skill) => skill.name === 'snotra-capabilities');
-  assert.equal(entry.description, 'Switched off under Einstellungen › Einrichtung');
+  assert.equal(entry.description, 'Switched off under Ausstattung › Befehle');
 });
 
 test('findet System-Skills auch ohne geöffneten Ordner', async (t) => {

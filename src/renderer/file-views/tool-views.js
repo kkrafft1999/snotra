@@ -10,12 +10,10 @@ import { toolName } from '../utils/workspace-kind-words.js';
 import { followPermissions, readReach, segmentedChoice, toolSwitchItem } from './reach-items.js';
 
 const {
-  APP_LOCALES, KNOWLEDGE_LIST_TOOLS, KNOWLEDGE_REF_KINDS, TOOL_OFFER_REASONS, WEB_SEARCH_PROVIDER_NAMES, WORKSPACE_SETTING_KEYS,
+  APP_LOCALES, PLACES, KNOWLEDGE_LIST_TOOLS, KNOWLEDGE_REF_KINDS, TOOL_OFFER_REASONS, WEB_SEARCH_PROVIDER_NAMES, WORKSPACE_SETTING_KEYS,
 } = contracts;
 const { WEB, IMAGES, CHATS } = KNOWLEDGE_REF_KINDS;
 
-const WEB_SEARCH_PLACE = { panel: 'tools', target: 'heading-web-search' };
-const IMAGE_PLACE = { panel: 'tools', target: 'heading-image-generation' };
 
 /** As many chats as are worth a look here; the history has them all. */
 const MAX_CHATS = 30;
@@ -55,7 +53,7 @@ function setupItem(context, { key, name, description, place }) {
       label: t('workspacePage.tools.setUp'),
       always: true,
       async run() {
-        context.openSettings?.({ ...place });
+        context.openSettings?.(place);
         return { ok: true };
       },
     }],
@@ -95,7 +93,7 @@ function providerChoice({ api, workspaceRoot, openSettings }, view, act) {
   keys.className = 'memory-view__link web-provider__keys';
   keys.dataset.focusKey = 'provider-keys';
   keys.textContent = t('fileView.web.provider.keys');
-  keys.addEventListener('click', () => openSettings?.({ ...WEB_SEARCH_PLACE }));
+  keys.addEventListener('click', () => openSettings?.(PLACES.WEB_SEARCH_KEYS));
   box.append(keys);
   return box;
 }
@@ -105,7 +103,7 @@ async function imageSetup(context) {
   if (!state || state.available === false) return null;
   const key = t(state.hasApiKey ? 'fileView.grant.keySet' : 'fileView.grant.keyMissing');
   return setupItem(context, {
-    key: 'image-model', name: t('fileView.images.model'), description: [state.model, key].filter(Boolean).join(' · '), place: IMAGE_PLACE,
+    key: 'image-model', name: t('fileView.images.model'), description: [state.model, key].filter(Boolean).join(' · '), place: PLACES.IMAGE_MODEL,
   });
 }
 

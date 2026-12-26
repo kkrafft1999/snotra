@@ -53,13 +53,14 @@ test('the single key of an older version is read as the Tavily key, and rewritte
   assert.equal(await storage.getWebSearchApiKey('perplexity'), 'pplx-new');
 });
 
-test('each provider keeps its own key; switching chooses which one web_search uses', async (t) => {
-  const { storage, readFile } = await setup(t);
+test('each provider keeps its own key; the one a file names is used', async (t) => {
+  const { storage, file, readFile } = await setup(t);
   await storage.setWebSearchApiKey('tvly-a', 'tavily');
   await storage.setWebSearchApiKey('pplx-b', 'perplexity');
   assert.equal(await storage.getWebSearchApiKey(), 'tvly-a');
 
-  assert.deepEqual(await storage.setWebSearchProvider('perplexity'), { ok: true, provider: 'perplexity' });
+  // Up to 1.42 one provider was chosen for every workspace.
+  await fs.writeFile(file, JSON.stringify({ ...(await readFile()), provider: 'perplexity' }), 'utf8');
   assert.equal(await storage.getWebSearchProvider(), 'perplexity');
   assert.equal(await storage.getWebSearchApiKey(), 'pplx-b');
   assert.equal((await readFile()).provider, 'perplexity');
@@ -73,17 +74,11 @@ test('each provider keeps its own key; switching chooses which one web_search us
   // Removing one key leaves the other.
   assert.deepEqual(await storage.setWebSearchApiKey('', 'perplexity'), { ok: true, hasApiKey: false });
   assert.deepEqual(await storage.getWebSearchState(), { provider: 'perplexity', keys: { tavily: true, perplexity: false } });
-
-  // Back to the default: the file does not name it.
-  await storage.setWebSearchProvider('tavily');
-  assert.equal('provider' in (await readFile()), false);
 });
 
-test('an unknown provider is refused and changes nothing', async (t) => {
+test('a key for an unknown provider goes to the chosen one', async (t) => {
   const { storage } = await setup(t);
-  assert.deepEqual(await storage.setWebSearchProvider('bing'), { ok: false, provider: 'tavily' });
   await storage.setWebSearchApiKey('x-key', 'bing');
-  // An unknown provider name falls back to the chosen one.
   assert.equal(await storage.getWebSearchApiKey('tavily'), 'x-key');
 });
 

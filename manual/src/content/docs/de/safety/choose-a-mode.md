@@ -27,7 +27,7 @@ Der Modus entscheidet, wie oft Snotra dich fragt. Jeder Chat hat seinen eigenen,
 
 Zurück zu *Intelligent* oder weiter zu *Immer fragen* fragt nie nach — wer Snotra vorsichtiger macht, muss nichts bestätigen.
 
-![Das Modus-Menü über dem Chat-Eingabefeld: Intelligent, Immer fragen und Auto, jeweils mit einer kurzen Beschreibung, „Immer fragen“ ausgewählt und mit „Standard in gartenplaner“ markiert. Darunter der Link „Alle Berechtigungen unter Einstellungen › Alle Arbeitsräume › Autonomie“.](screenshots/mode-menu.webp)
+![Das Modus-Menü über dem Chat-Eingabefeld: Intelligent, Immer fragen und Auto, jeweils mit einer kurzen Beschreibung, „Immer fragen“ ausgewählt und mit „Standard in gartenplaner“ markiert. Darunter der Link „Was hier läuft und was fragt“.](screenshots/mode-menu.webp)
 
 ## Der Standardmodus des Ordners
 
@@ -35,7 +35,7 @@ Zurück zu *Intelligent* oder weiter zu *Immer fragen* fragt nie nach — wer Sn
 
 - Das Menü markiert den Standard mit *Standard in ‹Ordner›*.
 - Einen älteren Chat aus dem Verlauf zu öffnen ändert den Standard nicht; das tut nur die Wahl eines Modus.
-- [seit 1.42] Du kannst den Standard auch ohne Chat festlegen: in der [Ausstattung](../../workspace/workspace-page/#modus-und-sandbox-hier-festlegen) des Ordners, mit ⋯ in der Zeile *Standardmodus* unter *Einstellungen*. *Auto* bestätigst du dort in einem Systemdialog, der den Ordner nennt, mit *„Auto“ als Standard*.
+- [seit 1.43] Du kannst den Standard auch ohne Chat festlegen: unter *Standardmodus* in *Ausstattung › Autonomie & Sicherheit*. *Auto* bestätigst du dort in einem Systemdialog, der den Ordner nennt, mit *„Auto“ als Standard*.
 
 Der Standard liegt bei deinen Berechtigungen, nicht im Ordner. Ein Repository, das du herunterlädst, kann sich nicht selbst auf *Auto* stellen.
 
@@ -43,7 +43,7 @@ Der Standard liegt bei deinen Berechtigungen, nicht im Ordner. Ein Repository, d
 
 - Die Pille zeigt den neuen Modus, und jeder Tool-Aufruf richtet sich ab jetzt danach.
 - Ein Chat aus dem Verlauf kommt mit seinem eigenen Modus zurück.
-- Nach einem Neustart kommt ein Chat mit dem Standard des Ordners zurück. Ein Chat auf *Auto*, dessen Ordner inzwischen einen anderen Standard hat — weil du ihn danach in den Einstellungen geändert hast —, läuft auf diesem Standard, bis du ihn wieder aus dem Verlauf öffnest.
+- Nach einem Neustart kommt ein Chat mit dem Standard des Ordners zurück. Ein Chat auf *Auto*, dessen Ordner inzwischen einen anderen Standard hat — weil du ihn danach in der Ausstattung geändert hast —, läuft auf diesem Standard, bis du ihn wieder aus dem Verlauf öffnest.
 
 ## Wenn es nicht klappt
 

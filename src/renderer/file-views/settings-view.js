@@ -19,7 +19,7 @@ import { describeSystemLine } from '../utils/tool-security-view.js';
 import { workspaceStateBadge } from '../components/WorkspacePage.js';
 import { openWorkspaceRuleDialog } from '../components/WorkspaceRuleDialog.js';
 
-const { APP_LOCALES, KNOWLEDGE_REF_KINDS, PERMISSION_RULE_EFFECTS, PERMISSION_RULE_SCOPES, isCommandRule } = contracts;
+const { APP_LOCALES, PLACES, KNOWLEDGE_REF_KINDS, PERMISSION_RULE_EFFECTS, PERMISSION_RULE_SCOPES, isCommandRule } = contracts;
 
 const line = (paths) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">${paths}</svg>`;
 const MODE_ICON = line('<path d="M4 17a9 9 0 1 1 16 0"/><path d="m12 14 4-5"/><circle cx="12" cy="14.500" r="1"/>');
@@ -30,8 +30,6 @@ const CHAT_ICON = line('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a
 const RESET_ICON = line('<path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500"/><path d="M4 4v4.500h4.500"/>');
 const BLOCK_ICON = line('<circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/>');
 
-const MODELS_PLACE = { panel: 'models' };
-const REMOTE_PLACE = { panel: 'remote' };
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -48,7 +46,7 @@ const setUpLink = (context, label, place) => ({
   label,
   always: true,
   async run() {
-    context.openSettings?.({ ...place });
+    context.openSettings?.(place);
     return { ok: true };
   },
 });
@@ -150,7 +148,7 @@ function modelItem(context, row) {
     description: gone ? '' : t('fileView.settings.model.about'),
     alert: gone ? row.description : '',
     extra: any ? ({ act }) => modelSelect(context, row, act) : null,
-    links: any ? [] : [setUpLink(context, t('fileView.settings.model.setUp'), MODELS_PLACE)],
+    links: any ? [] : [setUpLink(context, t('fileView.settings.model.setUp'), PLACES.MODELS)],
   };
 }
 
@@ -185,7 +183,7 @@ function phoneItem(context, row) {
     disabled: !flip,
     switchLabel: t('fileView.settings.phone.switch'),
     toggle: () => applied(context, row, flip),
-    links: row.link ? [setUpLink(context, t('fileView.settings.phone.setUp'), REMOTE_PLACE)] : [],
+    links: row.link ? [setUpLink(context, t('fileView.settings.phone.setUp'), PLACES.REMOTE)] : [],
   };
 }
 

@@ -87,7 +87,7 @@ test('createApplication exposes lifecycle API only', async (t) => {
   assert.deepEqual(
     Object.keys(app).sort(),
     ['confirmUpdateStarted', 'dispose', 'getAppLocale', 'getShowHiddenFiles', 'getValidatedLastFolder', 'initToolRuntimes',
-      'runUpdateCheck', 'whenWritesSettled'].sort(),
+      'prepareWorkspaceKit', 'runUpdateCheck', 'whenWritesSettled'].sort(),
   );
   assert.equal(typeof app.runUpdateCheck, 'function');
   // Called once the window is open, so a waiting update helper keeps the new version (#1003).

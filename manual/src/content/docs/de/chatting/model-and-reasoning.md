@@ -9,7 +9,7 @@ Jeder Chat hat sein eigenes Modell. Du wechselst es jederzeit im Chat, und bei M
 
 ## Was du brauchst
 
-Mindestens ein Modell unter *Einstellungen › Modelle* — siehe [Ein Modell anbinden](../../getting-started/connect-a-model/). Jeder Eintrag, dessen Schalter dort an ist, erscheint im Menü des Chats.
+Mindestens ein Modell unter *Einstellungen › Modelle und Schlüssel* — siehe [Ein Modell anbinden](../../getting-started/connect-a-model/). Jeder Eintrag, dessen Schalter dort an ist, erscheint im Menü des Chats.
 
 ## Schritte
 
@@ -43,7 +43,7 @@ Mindestens ein Modell unter *Einstellungen › Modelle* — siehe [Ein Modell an
 
 Ältere Modelle dieser Anbieter — Claude 3.5, Gemini 2.0 und früher, Ollama-Modelle, die nicht nachdenken — zeigen keine Stufen und funktionieren ohne weiter.
 
-Ein *OpenAI-kompatibler* Server kann nicht sagen, ob er eine Stufe annimmt, also sagst du es Snotra: Schalte für den Eintrag unter *Einstellungen › Modelle* *Reasoning-Level anbieten* ein — siehe [Einen Server mit OpenAI-kompatibler Schnittstelle anbinden](../../customising/models/#einen-server-mit-openai-kompatibler-schnittstelle-anbinden). Lass es bei einem Server aus, der das Feld nicht kennt; manche lehnen sonst die ganze Anfrage ab.
+Ein *OpenAI-kompatibler* Server kann nicht sagen, ob er eine Stufe annimmt, also sagst du es Snotra: Schalte für den Eintrag unter *Einstellungen › Modelle und Schlüssel* *Reasoning-Level anbieten* ein — siehe [Einen Server mit OpenAI-kompatibler Schnittstelle anbinden](../../customising/models/#einen-server-mit-openai-kompatibler-schnittstelle-anbinden). Lass es bei einem Server aus, der das Feld nicht kennt; manche lehnen sonst die ganze Anfrage ab.
 
 Bei Claude, Gemini und Ollama erscheinen die Gedanken des Modells im Chat als *Zwischenschritte (Modell)*, während es arbeitet, genau wie bei OpenAI. Eine höhere Stufe heißt längeres Nachdenken: Die Antwort dauert länger und kostet mehr Tokens.
 
@@ -51,12 +51,12 @@ Bei Claude, Gemini und Ollama erscheinen die Gedanken des Modells im Chat als *Z
 
 - Die nächste Nachricht geht an das gewählte Modell, mit der gewählten Stufe.
 - Modell und Stufe bleiben beim Chat. Ein Chat aus dem Verlauf kommt mit seinen eigenen zurück, auch nach einem Neustart.
-- Ein neuer Chat startet mit dem Modell, das du zuletzt gewählt hast, mit `medium` — oder, bei einem Modell ohne `medium`, mit der Stufe aus der Spalte *Startet mit* oben. [seit 1.41] Ein Arbeitsraum kann unter *Standardmodell* in seiner [Ausstattung](../../workspace/workspace-page/#das-startmodell-neuer-chats-festlegen) ein eigenes Modell für neue Chats festlegen; eine Wahl im Chat geht weiter vor.
+- Ein neuer Chat startet mit dem Modell, das du zuletzt gewählt hast, mit `medium` — oder, bei einem Modell ohne `medium`, mit der Stufe aus der Spalte *Startet mit* oben. [seit 1.41] Ein Arbeitsraum kann unter *Standardmodell* in *Ausstattung › Autonomie & Sicherheit* ein eigenes Modell für neue Chats festlegen; eine Wahl im Chat geht weiter vor.
 - Die Pille nennt Modell und Stufe. Wird es eng, wird der Modellname gekürzt; die Stufe bleibt immer lesbar. Erst wenn zwei Einträge dasselbe Modell haben — dasselbe lokale Modell auf zwei Servern zum Beispiel —, kommt der Name des Eintrags dazu.
 
 ## Wenn es nicht klappt
 
-- **Ein Modell fehlt im Menü.** Sein Schalter unter *Einstellungen › Modelle* ist aus, oder es steht noch nicht in der Liste.
+- **Ein Modell fehlt im Menü.** Sein Schalter unter *Einstellungen › Modelle und Schlüssel* ist aus, oder es steht noch nicht in der Liste.
 - **Der Chat erklärt, dass die Stufe nicht geht.** Welche Stufen ein Modell nimmt, entscheidet OpenAI. Die Meldung nennt die Stufen, die es nimmt, wo OpenAI sie angibt; wähle eine davon.
 - **Der Chat sagt, der Server habe die Stufe nicht angenommen.** Bei einem *OpenAI-kompatiblen* Eintrag entscheidet der Server. Wähle eine andere Stufe, oder schalte *Reasoning-Level anbieten* für den Eintrag aus, wenn der Server keine nimmt.
 - **Ein Modell zeigt keine Stufen.** Es ist älter als die Modelle in der Tabelle, oder Snotra weiß nicht, dass es nachdenken kann. Es funktioniert ohne Stufe weiter. Bei einem *OpenAI-kompatiblen* Eintrag ist *Reasoning-Level anbieten* aus.

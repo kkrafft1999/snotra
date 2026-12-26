@@ -102,6 +102,8 @@ function toolResult(llm) {
 
 test('the model is offered the effective set of the run\'s folder', async () => {
   const prefs = {
+    shellExecutionEnabled: true,
+    pythonExecutionEnabled: true,
     disabledTools: ['web_search'],
     workspaceScopes: { [A]: { tools: { on: ['web_search'], off: ['edit_file'] } } },
   };

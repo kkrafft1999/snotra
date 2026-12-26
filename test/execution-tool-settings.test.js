@@ -33,26 +33,15 @@ function setup({ prefs = {}, available = true } = {}) {
     readUIPrefs: async () => prefs,
     enabledPref: 'shellExecutionEnabled',
     setup: 'shell',
-    switchSetup: 'shell-switch',
   });
   return { runner, settings, calls };
 }
 
-test('the tool is off until the switch is read as on (#102)', async () => {
-  const { runner, settings } = setup({ prefs: { shellExecutionEnabled: true } });
-  assert.equal(runner.isAvailable(), false);
-  assert.equal(runner.setupNeeded(), 'shell-switch');
-
+test('available means the runtime is there: whether a workspace has it on is not decided here (#1696)', async () => {
+  const { runner, settings } = setup();
   await settings.refresh();
-
   assert.equal(runner.isAvailable(), true);
   assert.equal(runner.setupNeeded(), 'shell');
-});
-
-test('only `true` switches it on', async () => {
-  const { runner, settings } = setup({ prefs: { shellExecutionEnabled: 'yes' } });
-  await settings.refresh();
-  assert.equal(runner.isAvailable(), false);
 });
 
 test('switched on but without a runtime, the runtime is what is missing (#773)', async () => {
@@ -88,18 +77,8 @@ test('the sandbox asks the interpreter run_python would use, and python3 without
   assert.equal(pythonCommandForSandbox({ describe: () => ({ found: false, command: '/broken/python' }) }), 'python3');
 });
 
-test('on for one workspace only, the runner runs but the base kit still says off (#1581)', async () => {
-  const { runner, settings } = setup({ prefs: { shellExecutionEnabled: false, workspaceScopes: { '/work/a': { tools: { on: ['shell_execute'] } } } } });
+test('on in one workspace is enough for the self-test of the sandbox (#1581)', async () => {
+  const { settings, calls } = setup({ prefs: { workspaceScopes: { '/work/a': { tools: { on: ['shell_execute'] } } } } });
   await settings.refresh();
-  assert.equal(runner.isAvailable(), true, 'the engine decides per folder');
-  assert.equal(runner.isAvailableInBaseKit(), false, 'Settings › Security shows the global switch');
-});
-
-test('the base kit follows the global switch and the runtime (#1581)', async () => {
-  const on = setup({ prefs: { shellExecutionEnabled: true } });
-  await on.settings.refresh();
-  assert.equal(on.runner.isAvailableInBaseKit(), true);
-  const missing = setup({ prefs: { shellExecutionEnabled: true }, available: false });
-  await missing.settings.refresh();
-  assert.equal(missing.runner.isAvailableInBaseKit(), false);
+  assert.equal(calls.sandboxDetect, 1);
 });

@@ -733,7 +733,7 @@ test('engine zeigt Schreib-Tools unabhaengig vom alten Schreibschalter (Issue #6
   const { engine, calls } = makeEngine([assistantText('ok')], {
     tools,
     // Altwert aus v1.3.1 hat keine Wirkung mehr.
-    preferences: { async read() { return { allowWorkspaceWrite: false }; } },
+    preferences: { async read() { return { shellExecutionEnabled: true, pythonExecutionEnabled: true, allowWorkspaceWrite: false }; } },
   });
 
   await engine.send({
@@ -764,7 +764,7 @@ test('engine passes disabled tools to registry and execution context', async () 
     tools,
     preferences: {
       async read() {
-        return { allowWorkspaceWrite: false, disabledTools: ['web_search', 'search_in_files'] };
+        return { shellExecutionEnabled: true, pythonExecutionEnabled: true, allowWorkspaceWrite: false, disabledTools: ['web_search', 'search_in_files'] };
       },
     },
   });

@@ -144,7 +144,7 @@ test('refused: a missing file, a description too long, team, ~/.agents never, an
   assert.match((await port.describe({ ...user, topic: 'legacy', remove: true })).refusal, /no rules file "legacy"/, '~/.agents is not a home the writer knows');
   assert.match((await port.describe({ ...user, topic: 'github-ssh', remove: true, description: 'x' })).refusal, /takes only its topic/);
   assert.match((await port.describe({ ...user, replaces: 'Use ssh.github.com on port 443.', description: 'x' })).refusal, /replaces alone/);
-  assert.match((await port.describe({ ...user, replaces: 'x', replacesIn: 'memory' })).refusal, /Settings › All workspaces › Knowledge/);
+  assert.match((await port.describe({ ...user, replaces: 'x', replacesIn: 'memory' })).refusal, /the user edits memory and AGENTS\.md in the kit/);
   await assert.rejects(port.write({ ...user, topic: 'missing', description: 'x' }), /no rules file/);
   assert.equal(await read(path.join(home, '.agents', 'rules', 'legacy.md')), '- old\n');
 });
@@ -257,7 +257,7 @@ async function run({ setup, calls, answer, mode = 'auto', rules = [] }) {
   const engine = createChatEngine({
     llm,
     tools: setup.tools,
-    preferences: { async read() { return {}; } },
+    preferences: { async read() { return { shellExecutionEnabled: true, pythonExecutionEnabled: true }; } },
     workspacePaths: { resolveRoot: (raw) => (typeof raw === 'string' && raw ? path.resolve(raw) : null), resolveSelection: () => null, basename: (p) => path.basename(p) },
     toolPolicy: { async read() { return { mode, rules, sensitivePathPatterns: [], policyVersion: '1:ok' }; } },
     approvals,
@@ -424,7 +424,7 @@ test('the card of a removal names what goes, every entry of a whole file, the wa
   assert.equal(entry.actions.once.destructive, true);
   const entryState = rememberState(entry.remember.card, 'rule', 'user');
   assert.deepEqual(entryState.rows.at(-1), { term: 'Removes', value: 'Never change ~/.ssh/config.', old: true });
-  assert.match(entryState.notes.at(-1), /undo this under Settings › .*Knowledge/);
+  assert.match(entryState.notes.at(-1), /undo this in the kit.*“Last changes”/);
   const file = buildApprovalCardView(rememberDto({
     operation: 'remove-file',
     ruleFile: { description: 'When git talks to github.com', always: true, entries: ['Use port 443.', 'Never change ~/.ssh/config.'] },

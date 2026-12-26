@@ -1161,20 +1161,6 @@ function createStorageService({
     return { ok: true, hasApiKey: !!enc };
   }
 
-  /**
-   * Chooses the provider web_search asks. The keys stay as they are.
-   * @param {unknown} provider
-   */
-  async function setWebSearchProvider(provider) {
-    if (!isWebSearchProvider(provider)) return { ok: false, provider: await getWebSearchProvider() };
-    const outcome = await updateWebSearchConfig(async (state) => {
-      state.provider = provider;
-      return null;
-    });
-    if (outcome) return { ok: false, provider: await getWebSearchProvider() };
-    return { ok: true, provider };
-  }
-
 
   // --- MCP-Server (Issue #108) ---------------------------------------------
   //
@@ -2065,7 +2051,6 @@ function createStorageService({
     getWebSearchState,
     getWebSearchProvider,
     setWebSearchApiKey,
-    setWebSearchProvider,
     readMcpServers,
     getMcpServersForRuntime,
     getMcpSecretValues,

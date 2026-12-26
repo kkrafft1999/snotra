@@ -15,6 +15,10 @@ Eine Textdatei oben in einem Ordner, in der du aufschreibst, wie dort gearbeitet
 
 Die Firma oder der Server, die ein Modell betreibt: OpenAI oder ein OpenAI-kompatibler Server deiner Wahl. Der Text eines Chats geht an ihn. Siehe [Ein Modell anbinden](../../getting-started/connect-a-model/).
 
+### Ausstattung
+
+[seit 1.42] Womit Snotra arbeiten kann, in der Spalte über dem Dateibaum: Gedächtnis, Regeln, Skills, Dateien, Befehle, das Web, MCP-Server, Bilder und frühere Chats, dazu *Autonomie & Sicherheit*. [seit 1.43] Der Schalter oben wechselt zwischen *Dieser Raum*, wo du Dinge ein- und ausschaltest, und *Global*, wo du pflegst, was jeder Arbeitsraum nutzen kann. Siehe [Sehen, was ein Arbeitsraum hat](../../workspace/workspace-page/).
+
 ### Auto
 
 Einer der drei [Modi](#modus). Snotra fragt nichts; die Ordnergrenze, deine Sperren und der Schutz seiner eigenen Schlüssel bleiben in Kraft. Das Einschalten bestätigst du in einem Systemdialog.
@@ -39,7 +43,7 @@ Der eine Projektordner, in dem Snotra arbeitet. Er erscheint als Dateibaum links
 
 ### Global
 
-Gilt in jedem Ordner, im Gegensatz zum geöffneten: Globales Gedächtnis, globale Anweisungen und Skills liegen in `~/.snotra/`. Siehe [Herausfinden, wo Snotra seine Dateien ablegt](../files-and-folders/).
+Gilt in jedem Ordner, im Gegensatz zum geöffneten. [seit 1.43] Gepflegt wird es in der [Ausstattung](#ausstattung) unter *Global*; das globale Gedächtnis, die globalen Regeln und Skills liegen in `~/.snotra/`. Siehe [Herausfinden, wo Snotra seine Dateien ablegt](../files-and-folders/).
 
 ### Immer fragen
 
@@ -65,7 +69,7 @@ Das Sprachmodell, das in einem Chat antwortet, angeboten von einem [Anbieter](#a
 
 Wie oft Snotra dich fragt: *Intelligent*, *Immer fragen* oder *Auto*. Er gehört zum Chat. Siehe [Einen Modus wählen](../../safety/choose-a-mode/).
 
-![Das Modus-Menü über dem Chat-Eingabefeld: Intelligent, Immer fragen und Auto, jeweils mit einer kurzen Beschreibung, „Immer fragen“ ausgewählt. Darunter das Kästchen „„Immer fragen“ auch für neue Chats in gartenplaner“ und der Link „Alle Berechtigungen unter Einstellungen › Alle Arbeitsräume › Autonomie“.](screenshots/mode-menu.webp)
+![Das Modus-Menü über dem Chat-Eingabefeld: Intelligent, Immer fragen und Auto, jeweils mit einer kurzen Beschreibung, „Immer fragen“ ausgewählt. Darunter das Kästchen „„Immer fragen“ auch für neue Chats in gartenplaner“ und der Link „Was hier läuft und was fragt“.](screenshots/mode-menu.webp)
 
 ### Reasoning-Stufe
 
@@ -93,7 +97,7 @@ Ein Ja von einer Freigabekarte, das für den Rest eines Chats gilt — genau die
 
 ### Skill
 
-Ein Ordner mit einer `SKILL.md`, die dem Modell sagt, wie es eine Art von Aufgabe erledigt. Skills schaltest du unter *Einstellungen › Alle Arbeitsräume › Wissen* ein. Siehe [Skills nutzen](../../customising/skills/).
+Ein Ordner mit einer `SKILL.md`, die dem Modell sagt, wie es eine Art von Aufgabe erledigt. Die [Ausstattung](#ausstattung) listet die Skills eines Arbeitsraums und die globalen unter *Skills*. Siehe [Skills nutzen](../../customising/skills/).
 
 ### Sperre
 
@@ -105,7 +109,7 @@ Der Modus, in dem ein neuer Chat für einen Ordner beginnt: der Modus, den du do
 
 ### System-Prompt
 
-Deine eigenen Anweisungen für jeden Chat, unter *Einstellungen › Allgemein*. Standardmäßig leer. Siehe [Dich in den Einstellungen zurechtfinden](../../customising/settings/).
+Der Text, den ein Modell vor dem Gespräch bekommt. [seit 1.43] Dein eigener Teil davon ist die globale [`AGENTS.md`](#agentsmd), unter *Ausstattung › Global › Regeln*; das Feld in den Einstellungen gibt es nicht mehr, sein Text ist dorthin umgezogen. Siehe [Snotra Regeln geben](../../customising/rules/).
 
 ### Token
 
@@ -133,4 +137,4 @@ Die mittlere Spalte, die eine Datei zeigt — formatiertes Markdown, Code, ein B
 
 ### Wissen
 
-[seit 1.30] Was Snotra in jedem Chat außer deinen Nachrichten liest: Fakten im [Gedächtnis](#gedächtnis), [Regeln](#regel), Abläufe als [Skills](#skill) und `AGENTS.md`. Zusammen zu sehen unter *Einstellungen › Alle Arbeitsräume › Wissen*. Siehe [Snotra etwas merken lassen](../../customising/memory/).
+[seit 1.30] Was Snotra in jedem Chat außer deinen Nachrichten liest: Fakten im [Gedächtnis](#gedächtnis), [Regeln](#regel), Abläufe als [Skills](#skill) und `AGENTS.md`. Die [Ausstattung](#ausstattung) listet es unter *Gedächtnis*, *Regeln* und *Skills*. Siehe [Snotra etwas merken lassen](../../customising/memory/).

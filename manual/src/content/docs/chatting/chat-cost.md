@@ -25,16 +25,16 @@ The history shows the same estimate next to each chat's time; see [Continue an e
 - **Each kind of token has its own price.** Reading from the prompt cache is cheaper than plain input, and writing to it can cost more. Reasoning is billed as output.
 - **A model on your computer costs nothing.** Ollama, LM Studio and other servers at a local address show *$0.00*: there is no API bill.
 - **An unknown model shows a dash.** If the table has no price for a model, its cost shows *–*, never *$0.00*. A sum that leaves such requests out ends in *+*, for example *~$0.42+*.
-- **The chat's own helper requests count.** [since 1.28] The short request that gives the chat its title, and the one that suggests a skill while *Suggestions in the chat* is set to *Ask the model*, are priced like any other request and added to the chat they belong to, on the model that served them. [since 1.43] So is the one for the [sentence about where you stopped](../../workspace/switch-workspace/#the-sentence-about-where-you-stopped), after each answer. A request the provider billed but that gave no usable result counts as well.
+- **The chat's own helper requests count.** [since 1.28] The short request that gives the chat its title, and the one that suggests a skill while *Skill suggestions in the chat* is set to *Ask the model*, are priced like any other request and added to the chat they belong to, on the model that served them. [since 1.43] So is the one for the [sentence about where you stopped](../../workspace/switch-workspace/#the-sentence-about-where-you-stopped), after each answer. A request the provider billed but that gave no usable result counts as well.
 - **What is not included:** image generation and voice input. Batch, priority and long-context surcharges and regional prices are not modelled; the table's list price applies.
 
 The cost is not a replacement for your provider's bill. Rounding, discounts and price changes can make the actual amount differ.
 
 ## Prices of your own
 
-*Settings › Models* lists every model of your list under *Prices for the cost estimate*, with the price Snotra uses and where it comes from: *Price table*, *Your price*, *Local — free* or *No price known*.
+*Settings › Models and keys* lists every model of your list under *Prices for the cost estimate*, with the price Snotra uses and where it comes from: *Price table*, *Your price*, *Local — free* or *No price known*.
 
-1. Open *Settings › Models* and scroll to *Prices for the cost estimate*.
+1. Open *Settings › Models and keys* and scroll to *Prices for the cost estimate*.
 2. Click *Set price* next to the model — or *Set a price* in the chat's cost panel, which leads to the same place.
 3. Enter the price in US dollars per million tokens for *Input* and *Output*. *Cache read* and *Cache write* are optional; left empty, they cost what input costs.
 4. Click *Save price*.

@@ -67,7 +67,7 @@ When a task is done, Snotra hands its answer to the model, and the model answers
 
 [since 1.36] A task runs on the chat's model unless you choose another one. Most of what gets handed over — searching a folder, reading a dozen files, summing up pages — needs no top model, and the sub-agent's rounds are where the cost goes.
 
-1. Open *Settings › Models*.
+1. Open *Settings › Models and keys*.
 2. Under *Delegated tasks*, pick a model in *Model*. The list holds *Same as the chat* and the entries switched on under *Preferred models* above.
 3. If you want the chat's model to decide per task — a small model for plain reading, a stronger one where a task needs judgement — switch on *Let the chat pick another model per task*. It picks only from the entries switched on above.
 4. Click *Apply*.
@@ -93,6 +93,6 @@ A sub-agent never has more rights than the chat it came from:
 
 ## If it doesn't work
 
-- **The model never hands anything over.** It decides by itself, and for short questions it does the work directly — that is cheaper. Ask for it in your message, or check that `delegate_task` is on under *Settings › All workspaces › Autonomy*, see [The built-in tools](../../customising/built-in-tools/).
+- **The model never hands anything over.** It decides by itself, and for short questions it does the work directly — that is cheaper. Ask for it in your message, or check that `delegate_task` is on in this workspace: under *Kit › Files*, it belongs to *Other tools*. See [The built-in tools](../../customising/built-in-tools/).
 - **A task shows *Failed*.** The card says why, for example when the model service could not be reached or the task ran out of steps. The model sees the same reason and usually says how it went on.
 - **A task waits and nothing happens.** If its pill says *Needs you*, click *Go to approval ↓*: a step of the task waits for your answer. If it says *Waiting*, three other tasks are still running; it starts when one of them ends.

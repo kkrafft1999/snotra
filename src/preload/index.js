@@ -600,7 +600,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Since #1470 a key belongs to a provider; without one, to the chosen provider.
   setWebSearchApiKey: (apiKey, provider) =>
     ipcRenderer.invoke(REQ.SETTINGS_SET_WEB_SEARCH_API_KEY, String(apiKey ?? ''), typeof provider === 'string' ? provider : undefined),
-  setWebSearchProvider: (provider) => ipcRenderer.invoke(REQ.SETTINGS_SET_WEB_SEARCH_PROVIDER, String(provider ?? '')),
   // Image generation (#85): the OpenAI key stays in main as well; the
   // renderer learns whether there is one and which image models it reaches.
   getImageGenerationState: () => ipcRenderer.invoke(REQ.SETTINGS_GET_IMAGE_GENERATION_STATE),

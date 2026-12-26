@@ -23,11 +23,11 @@ Einen Chat, in dem eine Nachricht mit einem Fehler endete.
 
 | Was im Kasten steht | Was es bedeutet | Was du tust |
 | --- | --- | --- |
-| *Incorrect API key provided*, *Invalid API key*, HTTP 401 | Der Anbieter nimmt den Key nicht an. | Leg beim Anbieter einen neuen Key an und trag ihn unter *Einstellungen › Modelle* ein, mit dem Stift des Eintrags. |
+| *Incorrect API key provided*, *Invalid API key*, HTTP 401 | Der Anbieter nimmt den Key nicht an. | Leg beim Anbieter einen neuen Key an und trag ihn unter *Einstellungen › Modelle und Schlüssel* ein, mit dem Stift des Eintrags. |
 | *You exceeded your current quota*, *insufficient_quota* | Dein Konto hat kein Guthaben mehr oder keine Zahlungsart. | Prüf die Abrechnung in deinem Konto beim Anbieter. |
 | *Rate limit reached*, HTTP 429 | Zu viele Anfragen oder Tokens in kurzer Zeit. | Warte eine Minute und schick erneut. Ein langer Chat schickt jedes Mal mehr mit; ein neuer Chat hilft. |
-| *The model … does not exist or you do not have access to it*, HTTP 404 | Der Modellname ist falsch, oder dein Konto darf das Modell noch nicht nutzen. | Prüf den Namen unter *Einstellungen › Modelle*; bei OpenAI brauchen manche Modelle eine verifizierte Organisation. |
-| *Kein API-Key für … hinterlegt.* | Der Eintrag hat keinen Key. | Trag einen unter *Einstellungen › Modelle* ein. |
+| *The model … does not exist or you do not have access to it*, HTTP 404 | Der Modellname ist falsch, oder dein Konto darf das Modell noch nicht nutzen. | Prüf den Namen unter *Einstellungen › Modelle und Schlüssel*; bei OpenAI brauchen manche Modelle eine verifizierte Organisation. |
+| *Kein API-Key für … hinterlegt.* | Der Eintrag hat keinen Key. | Trag einen unter *Einstellungen › Modelle und Schlüssel* ein. |
 | *Verbindung zu … fehlgeschlagen.* mit *ECONNREFUSED* | Unter der Adresse lauscht nichts — meist ein lokaler Server, der nicht läuft. | Starte LM Studio, Ollama oder deinen Server und prüf die *Server-URL*. |
 | *Verbindung zu … fehlgeschlagen.* mit *ENOTFOUND* oder *ETIMEDOUT* | Die Adresse ist nicht erreichbar: kein Netz, ein Tippfehler, ein Proxy oder ein VPN dazwischen. | Prüf die Verbindung und die Adresse. |
 | *Zeitüberschreitung nach … s.* | Der Anbieter hat zu lange nicht geantwortet. | Versuch es erneut; passiert es immer wieder, ist der Anbieter oder das Netz langsam. |
@@ -38,7 +38,7 @@ Einen Chat, in dem eine Nachricht mit einem Fehler endete.
 
 Manche Kästen haben mit dem Anbieter nichts zu tun:
 
-- ***Die Antwort wurde abgeschnitten: Das Modell hat seine Ausgabegrenze erreicht.*** Bitte Snotra weiterzumachen oder in kleineren Teilen zu antworten. Geschah es mitten in einem Tool-Aufruf, bitte um kleinere Schritte — eine Datei nach der anderen. Bei einem OpenAI-kompatiblen Server nennt die Meldung zusätzlich *Max. Ausgabe-Tokens*: Die eigene Grenze des Servers ist oft klein, und sie unter [*Einstellungen › Modelle*](../../customising/models/) zu erhöhen, behebt es dauerhaft.
+- ***Die Antwort wurde abgeschnitten: Das Modell hat seine Ausgabegrenze erreicht.*** Bitte Snotra weiterzumachen oder in kleineren Teilen zu antworten. Geschah es mitten in einem Tool-Aufruf, bitte um kleinere Schritte — eine Datei nach der anderen. Bei einem OpenAI-kompatiblen Server nennt die Meldung zusätzlich *Max. Ausgabe-Tokens*: Die eigene Grenze des Servers ist oft klein, und sie unter [*Einstellungen › Modelle und Schlüssel*](../../customising/models/) zu erhöhen, behebt es dauerhaft.
 - ***Zu viele Tool-Runden (aktuell 14).*** Das Modell hat öfter hintereinander Tools aufgerufen als erlaubt. Stell eine engere Frage, oder erhöhe *Max. Tool-Runden* unter [*Einstellungen › Allgemein*](../../customising/settings/).
 - ***Die Verbindung endete, bevor die Antwort vollständig war.*** Anbieter oder Netz haben abgebrochen. Schick die Nachricht noch einmal.
 - ***Die Antwort ist nicht angekommen.*** Frag noch einmal.

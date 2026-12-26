@@ -43,15 +43,19 @@ The mode a new chat starts in for one folder: the mode you picked last in a chat
 
 ### Global
 
-Valid in every folder, as opposed to the open one: global memory, instructions and skills live in `~/.snotra/`. See [Find where Snotra keeps its files](../files-and-folders/).
+Valid in every folder, as opposed to the open one. [since 1.43] You look after it in the [kit](#kit) under *Global*; the global memory, rules and skills live in `~/.snotra/`. See [Find where Snotra keeps its files](../files-and-folders/).
 
 ### History
 
 The list of your earlier chats, on the right of the window. See [Continue an earlier chat](../../chatting/chat-history/).
 
+### Kit
+
+[since 1.42] What Snotra has to work with, in the column above the file tree: memory, rules, skills, files, commands, the web, MCP servers, images and earlier chats, and *Autonomy & safety*. [since 1.43] The switch on top changes between *This workspace*, where you switch things on and off, and *Global*, where you look after what every workspace can use. See [See what a workspace has](../../workspace/workspace-page/).
+
 ### Knowledge
 
-[since 1.30] What Snotra reads in every chat besides your messages: facts in the [memory](#memory), [rules](#rule), procedures as [skills](#skill), and `AGENTS.md`. Shown together under *Settings › All workspaces › Knowledge*. See [Let Snotra remember](../../customising/memory/).
+[since 1.30] What Snotra reads in every chat besides your messages: facts in the [memory](#memory), [rules](#rule), procedures as [skills](#skill), and `AGENTS.md`. The [kit](#kit) lists it under *Memory*, *Rules* and *Skills*. See [Let Snotra remember](../../customising/memory/).
 
 ### MCP server
 
@@ -65,7 +69,7 @@ The facts Snotra keeps for later chats — things that are true, such as *the be
 
 How often Snotra asks you: *Smart*, *Always ask* or *Auto*. It belongs to the chat. See [Choose a mode](../../safety/choose-a-mode/).
 
-![The mode menu above the chat input: Smart, Always ask and Auto, each with a short description, "Always ask" selected. Below, the checkbox "“Always ask” for new chats in garden-planner too" and the link "All permissions in Settings › All workspaces › Autonomy".](screenshots/mode-menu.webp)
+![The mode menu above the chat input: Smart, Always ask and Auto, each with a short description, "Always ask" selected. Below, the checkbox "“Always ask” for new chats in garden-planner too" and the link "What runs here and what asks".](screenshots/mode-menu.webp)
 
 ### Model
 
@@ -109,7 +113,7 @@ A yes from an approval card that holds for the rest of one chat — exactly this
 
 ### Skill
 
-A folder with a `SKILL.md` that tells the model how to do a kind of task. You switch skills on under *Settings › All workspaces › Knowledge*. See [Use skills](../../customising/skills/).
+A folder with a `SKILL.md` that tells the model how to do a kind of task. The [kit](#kit) lists the skills of a workspace, and the global ones, under *Skills*. See [Use skills](../../customising/skills/).
 
 ### Smart
 
@@ -117,7 +121,7 @@ One of the three [modes](#mode), and the default: reading in the open folder run
 
 ### System prompt
 
-Your own instructions for every chat, under *Settings › General*. Empty by default. See [Find your way around the settings](../../customising/settings/).
+The text a model gets ahead of the conversation. [since 1.43] Your own part of it is the global [`AGENTS.md`](#agentsmd), under *Kit › Global › Rules*; the field in the settings is gone, and its text was moved there. See [Give Snotra rules](../../customising/rules/).
 
 ### Token
 

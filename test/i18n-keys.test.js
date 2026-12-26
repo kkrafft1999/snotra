@@ -291,16 +291,16 @@ test('an unknown key yields the key, not German', () => {
 });
 
 test('singular and plural follow the counter', () => {
-  assert.equal(translatePlural('en', 'settings.memory.entries', 1), '1 entry');
-  assert.equal(translatePlural('en', 'settings.memory.entries', 3), '3 entries');
-  assert.equal(translatePlural('de', 'settings.memory.entries', 1), '1 Eintrag');
-  assert.equal(translatePlural('de', 'settings.memory.entries', 0), '0 Einträge');
+  assert.equal(translatePlural('en', 'fileView.global.memory.count', 1), '1 entry');
+  assert.equal(translatePlural('en', 'fileView.global.memory.count', 3), '3 entries');
+  assert.equal(translatePlural('de', 'fileView.global.memory.count', 1), '1 Eintrag');
+  assert.equal(translatePlural('de', 'fileView.global.memory.count', 0), '0 Einträge');
 });
 
 test('the bound translator speaks its language', () => {
   const t = createTranslator('de');
   assert.equal(t.locale, 'de');
   assert.equal(t('settings.title'), 'Einstellungen');
-  assert.equal(t.plural('settings.memory.entries', 2), '2 Einträge');
+  assert.equal(t.plural('fileView.global.memory.count', 2), '2 Einträge');
   assert.equal(createTranslator('en')('settings.title'), 'Settings');
 });

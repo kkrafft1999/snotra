@@ -67,7 +67,7 @@ Ist eine Aufgabe fertig, übergibt Snotra ihre Antwort dem Modell, und das Model
 
 [seit 1.36] Eine Aufgabe läuft auf dem Modell des Chats, solange du kein anderes wählst. Das meiste, was abgegeben wird – einen Ordner durchsuchen, ein Dutzend Dateien lesen, Seiten zusammenfassen –, braucht kein Spitzenmodell, und in den Runden des Sub-Agenten entstehen die Kosten.
 
-1. Öffne *Einstellungen › Modelle*.
+1. Öffne *Einstellungen › Modelle und Schlüssel*.
 2. Wähle unter *Delegierte Aufgaben* bei *Modell* ein Modell. Die Liste enthält *Wie der Chat* und die Einträge, die oben unter *Präferierte Modelle* eingeschaltet sind.
 3. Soll das Modell des Chats pro Aufgabe entscheiden – ein kleines Modell fürs bloße Lesen, ein stärkeres, wo eine Aufgabe Urteilsvermögen braucht –, schalte *Der Chat darf pro Aufgabe ein anderes Modell wählen* ein. Es wählt nur unter den oben eingeschalteten Einträgen.
 4. Klick auf *Übernehmen*.
@@ -93,6 +93,6 @@ Ein Sub-Agent hat nie mehr Rechte als der Chat, aus dem er kommt:
 
 ## Wenn es nicht klappt
 
-- **Das Modell gibt nie etwas ab.** Es entscheidet selbst, und bei kurzen Fragen erledigt es die Arbeit direkt – das ist günstiger. Bitte in deiner Nachricht darum, oder prüfe unter *Einstellungen › Alle Arbeitsräume › Autonomie*, ob `delegate_task` eingeschaltet ist, siehe [Die eingebauten Tools](../../customising/built-in-tools/).
+- **Das Modell gibt nie etwas ab.** Es entscheidet selbst, und bei kurzen Fragen erledigt es die Arbeit direkt – das ist günstiger. Bitte in deiner Nachricht darum, oder prüfe, ob `delegate_task` in diesem Arbeitsraum an ist: Unter *Ausstattung › Dateien* gehört es zu *Weitere Werkzeuge*. Siehe [Die eingebauten Tools](../../customising/built-in-tools/).
 - **Eine Aufgabe zeigt *Fehlgeschlagen*.** Die Karte sagt, warum – etwa wenn der Modelldienst nicht erreichbar war oder die Aufgabe keine Schritte mehr übrig hatte. Das Modell sieht denselben Grund und sagt meist, wie es weitergemacht hat.
 - **Eine Aufgabe wartet, und nichts passiert.** Steht in ihrer Pill *Wartet auf dich*, klick auf *Zur Freigabe ↓*: Ein Schritt der Aufgabe wartet auf deine Antwort. Steht dort *Wartet*, laufen noch drei andere Aufgaben; sie startet, sobald eine davon fertig ist.

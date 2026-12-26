@@ -96,15 +96,19 @@ test('a request is checked field by field', () => {
 
 // --- Effective sets ---------------------------------------------------------------
 
-test('effective tools: base kit minus what the workspace adds, plus what it leaves out', () => {
+/** Python and the shell on, so that the lists below are about the other tools. */
+const RUNNING = { shellExecutionEnabled: true, pythonExecutionEnabled: true };
+
+test('effective tools: what is off for everyone minus what the workspace adds, plus what it leaves out', () => {
   const prefs = {
+    ...RUNNING,
     disabledTools: ['web_search', 'read_chats'],
     workspaceScopes: { [A]: { tools: { on: ['web_search'], off: ['find_files'] } } },
   };
   assert.deepEqual(effectiveDisabledToolNames(prefs, A).sort(), ['find_files', 'read_chats']);
   assert.deepEqual(effectiveDisabledToolNames(prefs, B).sort(), ['read_chats', 'web_search']);
   assert.deepEqual(effectiveDisabledToolNames(prefs, null).sort(), ['read_chats', 'web_search']);
-  assert.deepEqual(effectiveDisabledToolNames({}, A), [], 'nothing stored, nothing off');
+  assert.deepEqual(effectiveDisabledToolNames({}, A), ['shell_execute', 'run_python'], 'nothing stored: only what runs commands is off');
 });
 
 test('an execution tool on only in one workspace stays off everywhere else, and no card brings it back', () => {
@@ -112,8 +116,7 @@ test('an execution tool on only in one workspace stays off everywhere else, and 
   assert.equal(effectiveDisabledToolNames(prefs, A).includes('shell_execute'), false);
   assert.equal(effectiveDisabledToolNames(prefs, B).includes('shell_execute'), true);
   assert.equal(chatDisabledToolNames(prefs, B, { tools: { on: ['shell_execute'] } }).includes('shell_execute'), true);
-  // Without any workspace adding it, the runner is off and it is "not set up", not "switched off".
-  assert.equal(effectiveDisabledToolNames({}, B).includes('shell_execute'), false);
+  assert.equal(effectiveDisabledToolNames({}, B).includes('shell_execute'), true, 'off until a workspace switches it on (#1696)');
   // With the global switch on it is part of the base kit like any other tool.
   const global = { shellExecutionEnabled: true, workspaceScopes: { [A]: { tools: { off: ['shell_execute'] } } } };
   assert.equal(effectiveDisabledToolNames(global, A).includes('shell_execute'), true);
@@ -121,7 +124,7 @@ test('an execution tool on only in one workspace stays off everywhere else, and 
 });
 
 test('a chat card switches inside the workspace\'s set, never past what the workspace blocks', () => {
-  const prefs = { disabledTools: ['web_search'], workspaceScopes: { [A]: { tools: { off: ['find_files'] } } } };
+  const prefs = { ...RUNNING, disabledTools: ['web_search'], workspaceScopes: { [A]: { tools: { off: ['find_files'] } } } };
   const off = chatDisabledToolNames(prefs, A, { tools: { on: ['web_search', 'find_files'], off: ['read_chats'] } });
   assert.deepEqual(off.sort(), ['find_files', 'read_chats']);
 });
@@ -134,7 +137,7 @@ test('MCP servers: on by their switch, added or left out per workspace; their to
   assert.equal(isMcpServerAvailable(servers[1], scopes, A), true);
   assert.equal(isMcpServerAvailable(servers[1], scopes, B), false);
   const toolNames = ['mcp__github__issues', 'mcp__jira__search', 'read_file_text'];
-  const prefs = { workspaceScopes: scopes };
+  const prefs = { ...RUNNING, workspaceScopes: scopes };
   assert.deepEqual(effectiveDisabledToolNames(prefs, A, { mcpServers: servers, toolNames }), ['mcp__github__issues']);
   assert.deepEqual(effectiveDisabledToolNames(prefs, B, { mcpServers: servers, toolNames }), ['mcp__jira__search']);
   assert.deepEqual(workspaceBlockedToolNames(prefs, A, { mcpServers: servers, toolNames }), ['mcp__github__issues']);
@@ -158,9 +161,10 @@ test('every item says where it applies: everywhere, here, off here, or off', () 
   assert.equal(toolScope(prefs, A, 'read_chats'), ITEM_SCOPES.HERE);
   assert.equal(toolScope(prefs, A, 'web_search'), ITEM_SCOPES.OFF_HERE);
   assert.equal(toolScope(prefs, A, 'find_files'), ITEM_SCOPES.EVERYWHERE);
-  assert.equal(toolScope(prefs, B, 'read_chats'), ITEM_SCOPES.OFF);
+  // Granted, and not here: the workspace can switch it on, and Snotra can ask for it (#1696).
+  assert.equal(toolScope(prefs, B, 'read_chats'), ITEM_SCOPES.OFF_HERE);
   assert.equal(toolScope(prefs, A, 'web_search', { essential: true }), ITEM_SCOPES.EVERYWHERE);
-  assert.equal(toolScope({}, A, 'shell_execute'), ITEM_SCOPES.OFF, 'an execution tool needs its switch as well');
+  assert.equal(toolScope({}, A, 'shell_execute'), ITEM_SCOPES.OFF_HERE);
   assert.equal(mcpServerScope({ id: 'jira', enabled: false }, prefs.workspaceScopes, A), ITEM_SCOPES.HERE);
   assert.equal(mcpServerScope({ id: 'github', enabled: true }, prefs.workspaceScopes, A), ITEM_SCOPES.OFF_HERE);
   assert.equal(mcpServerScope({ id: 'github', enabled: true }, prefs.workspaceScopes, B), ITEM_SCOPES.EVERYWHERE);

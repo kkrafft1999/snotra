@@ -15,7 +15,7 @@ Diese Seite ist der Überblick. Jede Zeile verweist auf die Seite, die es erklä
 | --- | --- | --- |
 | Lesen | Listet Ordner auf, findet Dateien nach Namen, durchsucht ihren Text, liest sie, gliedert Code und liest den Text von PDF-, Word-, Excel- und PowerPoint-Dateien | [Die eingebauten Tools einrichten](../../customising/built-in-tools/) |
 | Ändern | Legt Dateien im geöffneten Ordner an und bearbeitet sie; bevor eine Datei als Ganzes ersetzt wird, wandert eine Kopie in den Papierkorb | [Sehen, was Snotra geändert hat](../../chatting/review-changes/) |
-| Ausführen | Führt Shell-Befehle und Python-Code aus — aus, bis du es einschaltest, und unter macOS und Linux in einer Sandbox abgeschottet | [Befehle in der Sandbox ausführen](../../safety/sandbox/) |
+| Ausführen | Führt Shell-Befehle und Python-Code aus — in jedem Arbeitsraum erst, wenn du es dort einschaltest, und unter macOS und Linux in einer Sandbox abgeschottet | [Befehle in der Sandbox ausführen](../../safety/sandbox/) |
 | Das Web | Sucht im Web (mit einem Tavily- oder Perplexity-Schlüssel) und ruft eine einzelne Seite ab | [Die eingebauten Tools einrichten](../../customising/built-in-tools/#websuche) |
 | Bilder | Zeichnet ein Bild mit deinem OpenAI-Schlüssel und speichert es im Ordner; liest Screenshots, die du in eine Nachricht einfügst, und sieht sich [seit 1.36] Bilder im Ordner selbst an, wenn das Modell Bilder versteht | [Ein Bild erzeugen](../../chatting/generate-images/), [Eine Nachricht schreiben](../../chatting/write-a-message/), [Snotra ein Bild ansehen lassen](../../chatting/look-at-images/) |
 | Diktieren | Macht aus Sprache Text im Nachrichtenfeld, mit Zugang zu OpenAI | [Eine Nachricht schreiben](../../chatting/write-a-message/) |
@@ -37,11 +37,11 @@ Was ein Chat von sich aus darf, hängt von seinem Modus und von der Risikoklasse
 - **Keine Office-Dateien oder PDFs schreiben.** Snotra liest ihren Text, aber kein Tool legt sie an oder ändert sie.
 - **Nichts außerhalb des geöffneten Ordners ungefragt.** Ein Pfad außerhalb wird in jedem Modus auf einer Karte erfragt; dein Benutzerordner als Ganzes, die Wurzel eines Laufwerks und Snotras eigener Speicher werden nie angeboten.
 - **Keine Befehle, die weiterlaufen.** Jeder Befehl und jeder Python-Aufruf läuft einmal und endet: Zwischen zwei Aufrufen bleibt nichts erhalten, nichts wartet auf eine Eingabe, und was ein Befehl im Hintergrund startet, endet mit ihm — [seit 1.26] auch unter Windows. Übrig bleiben kann ein Programm, das sich absichtlich ablöst (ein Daemon, unter macOS oder unter Linux ohne Sandbox), und unter Windows eines, das Windows für den Befehl startet, etwa eine geplante Aufgabe, ein Dienst oder eine Office-Anwendung, die der Befehl steuert. Lässt Windows Snotra den Hintergrund nicht beenden — weil deine Organisation PowerShell einschränkt oder gar keine PowerShell da ist —, läuft der Befehl trotzdem, und seine Ausgabe sagt es.
-- **Keine Änderung an den eigenen Einstellungen.** Das Modell kann vorschlagen, einen Skill oder ein Tool für den Chat einzuschalten, aber erst dein Klick auf diese Karte tut es — Modus, Schlüssel und dauerhafte Einstellungen bleiben bei dir.
+- **Keine Änderung an den eigenen Einstellungen.** Das Modell kann vorschlagen, etwas einzuschalten — für den Chat oder [seit 1.43], was im Arbeitsraum aus ist, für diesen Arbeitsraum —, aber erst dein Klick auf die Karte tut es. Modus, Schlüssel und Einstellungen bleiben bei dir.
 
 ## Ohne geöffneten Ordner
 
-Du kannst chatten, ohne einen Ordner zu öffnen, aber das Modell hat dann keine Tools, um etwas zu ändern oder auszuführen. Es kann weiterhin die Ordner der eingeschalteten Skills lesen, im Web suchen, eine Seite abrufen, MCP-Server nutzen und in diesem Handbuch nachschlagen. Ein Skill hat keinen Platz für seine Daten, bis ein Ordner geöffnet ist.
+Du kannst chatten, ohne einen Ordner zu öffnen, aber das Modell hat dann keine Tools, um etwas zu ändern oder auszuführen. Es kann weiterhin die Ordner der eingeschalteten Skills lesen, im Web suchen, eine Seite abrufen, MCP-Server nutzen und in diesem Handbuch nachschlagen. Ein Skill hat keinen Platz für seine Daten, bis ein Ordner geöffnet ist. [seit 1.43] An ist, was im zuletzt genutzten Arbeitsraum an war, und die [Ausstattung](../../workspace/workspace-page/) zeigt nur, was global ist.
 
 ## Grenzen
 

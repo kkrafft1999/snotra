@@ -430,7 +430,7 @@ test('a run that would not be isolated: red pill "Not isolated" and the reason i
       + 'The command runs with your rights and is not limited to the project folder.',
   );
   assert.match(windows.warning, /^Windows has no sandbox yet\. The program runs with your rights/);
-  assert.match(ubuntu.warning, /settings say why/);
+  assert.match(ubuntu.warning, /the kit says why/);
 });
 
 test('without a sandbox wired the card stays as it was (#329)', async () => {
