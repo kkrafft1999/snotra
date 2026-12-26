@@ -55,7 +55,7 @@ Die Vorschläge kommen aus festen Regeln, nicht vom Modell: Sie kosten nichts, u
 
 Hat ein anderer deiner Arbeitsräume etwas Eigenes, steht *Einrichten wie …* neben den Knöpfen der Begrüßung.
 
-![Der Dialog „gartenplaner einrichten wie garten-2026?“. „Kommt mit · 3“: shell_execute hier einschalten, wofür das System eigens nachfragt, web_search hier weglassen und „Immer fragen“ als Standardmodus, alle angehakt. „Zu gewähren · 3“, nichts angehakt: Verbindung zu api.open-meteo.com, Programm curl mit api.open-meteo.com, ein Pfad mit der Endung gartenfotos zum Lesen, außerhalb dieses Ordners. „Nicht kopiert · 1“: Sandbox aus, die du je Arbeitsraum selbst ausschaltest. Unten der Hinweis, dass es eine Kopie ist, und die Knöpfe „Abbrechen“ und „3 übernehmen“.](screenshots/set-up-like.webp)
+![Der Dialog „gartenplaner einrichten wie garten-2026?“. „Kommt mit · 3“: Befehle ausführen hier einschalten, wofür das System eigens nachfragt, Im Web suchen hier weglassen und „Immer fragen“ als Standardmodus, alle angehakt. „Zu gewähren · 3“, nichts angehakt: Verbindung zu api.open-meteo.com, Programm curl mit api.open-meteo.com, ein Pfad mit der Endung gartenfotos zum Lesen, außerhalb dieses Ordners. „Nicht kopiert · 1“: Sandbox aus, die du je Arbeitsraum selbst ausschaltest. Unten der Hinweis, dass es eine Kopie ist, und die Knöpfe „Abbrechen“ und „3 übernehmen“.](screenshots/set-up-like.webp)
 
 1. Klick auf *Einrichten wie …* und wähl den Arbeitsraum.
 2. Geh die Liste durch:

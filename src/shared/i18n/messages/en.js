@@ -4603,6 +4603,7 @@ module.exports = {
   'workspaceLike.dialog.note': 'A copy: later changes in one workspace don’t reach the other.',
   'workspaceLike.dialog.nothing': 'This workspace already has everything that can be copied.',
   'workspaceLike.dialog.cancel': 'Cancel',
+  'workspaceLike.on.tool': 'Switch on “{name}” here',
   'workspaceLike.off.tool': 'Leave out “{name}” here',
   'workspaceLike.off.mcp': 'Leave out the MCP server {name} here',
   'workspaceLike.off.skill': 'Leave out the skill {name} here',

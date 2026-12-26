@@ -70,7 +70,7 @@ function describeRow(row, homeDir) {
       if (row.readOnly && row.on === undefined) return { label: segmentsOf('workspaceLike.readOnly', {}, { name: row.name }), detail: '' };
       return {
         label: row.kind === 'tool'
-          ? row.on ? segmentsOf('setupList.dialog.grant.tool', { name: row.name }) : segmentsOf('workspaceLike.off.tool', {}, { name: toolName(row.name) || row.name })
+          ? segmentsOf(`workspaceLike.${row.on ? 'on' : 'off'}.tool`, {}, { name: toolName(row.name) || row.name })
           : segmentsOf(row.on ? `setupList.dialog.grant.${row.kind}` : `workspaceLike.off.${row.kind}`, {}, { name: row.name }),
         detail: row.execution ? t('workspaceLike.execution') : row.readOnly && row.on ? t('workspaceLike.readOnly.detail') : '',
       };

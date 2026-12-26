@@ -68,7 +68,7 @@ test('three groups: what comes over ticked, grants not, the rest without a tick'
   assert.deepEqual(texts('.set-up-like-dialog h2'), ['Set up proposal-new like proposal-old?']);
   assert.deepEqual(texts('.set-up-like-dialog h3'), ['Comes over · 5', 'To grant · 3', 'Not copied · 2']);
   assert.deepEqual(texts('.set-up-like-dialog .setup-list-row__name'), [
-    'Switch on shell_execute here', 'Leave out the skill pdf here', 'Python interpreter ./.venv/bin/python', 'Rules of the folder off', '2 rules that block',
+    'Switch on “Run commands” here', 'Leave out the skill pdf here', 'Python interpreter ./.venv/bin/python', 'Rules of the folder off', '2 rules that block',
     'Connection to api.example.com', 'Program glab with 2 hosts', 'Read and write ~/shared', 'Sandbox off', '1 rule that allows',
   ]);
   const boxes = [...dialog().querySelectorAll('input')];

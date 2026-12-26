@@ -55,7 +55,7 @@ The suggestions come from fixed rules, not from the model: they cost nothing, an
 
 When another workspace of yours has something of its own, *Set up like…* stands next to the buttons of the welcome.
 
-![The dialog Set up garden-planner like garden-2026? Comes over · 3: Switch on shell_execute here, which the system asks about separately, Leave out web_search here and Always ask as the default mode, all ticked. To grant · 3, none ticked: Connection to api.open-meteo.com, Program curl with api.open-meteo.com, Read a path ending in garden-photos, outside this folder. Not copied · 1: Sandbox off, which you switch off per workspace yourself. At the bottom the note that this is a copy, and the buttons Cancel and Take over 3.](screenshots/set-up-like.webp)
+![The dialog Set up garden-planner like garden-2026? Comes over · 3: Switch on "Run commands" here, which the system asks about separately, Leave out "Search the web" here and Always ask as the default mode, all ticked. To grant · 3, none ticked: Connection to api.open-meteo.com, Program curl with api.open-meteo.com, Read a path ending in garden-photos, outside this folder. Not copied · 1: Sandbox off, which you switch off per workspace yourself. At the bottom the note that this is a copy, and the buttons Cancel and Take over 3.](screenshots/set-up-like.webp)
 
 1. Click *Set up like…* and pick the workspace.
 2. Go through the list:
