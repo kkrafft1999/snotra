@@ -18,8 +18,7 @@ In the kit, click *Autonomy & safety*. The link *What runs here and what asks* a
 - ***Default mode*** — the mode new chats start with here. Below it, one sentence says what Snotra does on its own and what it asks about. *In detail* unfolds a line for each of the six [risk classes](../why-snotra-asks/#six-kinds-of-risk): whether its calls *Run*, *Ask* or are *Off*, why, and what your allowances and blocks change. It comes from the same rules that decide every call, so it cannot show something different from what happens.
 - ***Default model*** — the model new chats start with here.
 - ***Sandbox*** — whether commands and Python run isolated: see [Run commands in the sandbox](../sandbox/).
-- ***Global allowances and blocks hold here as well*** — a line with a lock that counts them; *View* shows them.
-- ***Allowances and blocks of this workspace*** — remembered commands stand here too.
+- ***Allowances and blocks of this workspace*** — remembered commands stand here too. Where there are global ones, the first line has a lock and counts them: *Global allowances and blocks hold here as well*. *View* shows them.
 - ***Session allowances*** — what you allowed for one chat, as long as it holds.
 - ***What the sandbox always does*** — what stays closed, what stays open, and how the sandbox stands on this computer.
 

@@ -262,11 +262,14 @@ function ruleSection(context, permissions, global) {
   const { api, workspaceRoot } = context;
   const rules = list(global ? permissions.globalRules : permissions.workspaceRules);
   const own = global ? '-user' : '';
+  const everywhere = global ? 0 : list(permissions.globalRules).length;
+  const also = alsoHere(context, KNOWLEDGE_REF_KINDS.SETTINGS, everywhere ? [tPlural('fileView.global.settings.count', everywhere)] : []);
+  const items = rules.map((rule) => ruleItem(context, rule, global));
   return {
     key: 'rules',
     title: t(global ? 'workspacePage.group.permissionRules' : 'fileView.settings.rules.own'),
     about: t(`fileView.settings.rules.about${own}`),
-    items: rules.map((rule) => ruleItem(context, rule, global)),
+    items: also ? [also, ...items] : items,
     empty: t(`fileView.settings.rules.empty${own}`),
     add: {
       label: t('fileView.settings.rules.add'),
@@ -386,11 +389,9 @@ export const settingsView = createListView({
     const note = integrityWarning(permissions.integrity) || null;
     if (global) return { sections: [ruleSection(context, permissions, true), resetSection(context)], canCreate: false, note };
     const items = await valueItems(context, { permissions, overview });
-    const everywhere = list(permissions.globalRules).length;
-    const also = alsoHere(context, KNOWLEDGE_REF_KINDS.SETTINGS, everywhere ? [tPlural('fileView.global.settings.count', everywhere)] : []);
     return {
       sections: [
-        { key: 'switches', title: t('fileView.global.switches'), items: also ? [...items, also] : items },
+        { key: 'switches', title: t('fileView.global.switches'), items },
         ruleSection(context, permissions, false),
         ...grantSection(context, permissions),
       ],

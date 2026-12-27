@@ -18,8 +18,7 @@ Klick in der Ausstattung auf *Autonomie & Sicherheit*. Auch der Link *Was hier l
 - ***Standardmodus*** — der Modus, mit dem neue Chats hier beginnen. Darunter sagt ein Satz, was Snotra allein tut und wovor es fragt. *Im Einzelnen* klappt eine Zeile für jede der sechs [Risikoklassen](../why-snotra-asks/#sechs-arten-von-risiko) auf: ob ihre Aufrufe laufen, fragen oder aus sind (*Läuft*, *Fragt*, *Aus*), warum, und was deine Freigaben und Sperren daran ändern. Sie kommt aus denselben Regeln, die jeden Aufruf entscheiden, kann also nichts anderes zeigen als das, was passiert.
 - ***Standardmodell*** — das Modell, mit dem neue Chats hier beginnen.
 - ***Sandbox*** — ob Befehle und Python isoliert laufen: siehe [Befehle in der Sandbox ausführen](../sandbox/).
-- ***Globale Freigaben und Sperren gelten hier auch*** — eine Zeile mit einem Schloss, die sie zählt; *Ansehen* zeigt sie.
-- ***Freigaben und Sperren dieses Raums*** — auch gemerkte Befehle stehen hier.
+- ***Freigaben und Sperren dieses Raums*** — auch gemerkte Befehle stehen hier. Gibt es globale, hat die erste Zeile ein Schloss und zählt sie: *Globale Freigaben und Sperren gelten hier auch*. *Ansehen* zeigt sie.
 - ***Sitzungsfreigaben*** — was du für einen Chat erlaubt hast, solange es gilt.
 - ***Was die Sandbox immer tut*** — was geschlossen bleibt, was offen bleibt und wie es auf diesem Computer um die Sandbox steht.
 

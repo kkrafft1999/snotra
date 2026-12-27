@@ -119,8 +119,10 @@ const ALSO = 'Global allowances and blocks hold here as well';
 test('the settings of the workspace: its values with a control each, then what is allowed and blocked', async (t) => {
   const s = await mount(t, 'workspace');
   assert.equal(s.$('.memory-view__title').textContent, 'Autonomy & safety in this workspace');
-  assert.deepEqual(s.titles(), ['Switches for this workspace', 'Allowances and blocks of this workspace']);
-  assert.deepEqual(s.names(), ['Default mode', 'Default model', 'Sandbox', 'Phone access', ALSO, 'npm test', 'All calls of the class “Change”', 'Tool read_file_text']);
+  assert.deepEqual(s.$$('.rule-section__title, .rule-entry__name').map((node) => node.textContent), [
+    'Switches for this workspace', 'Default mode', 'Default model', 'Sandbox', 'Phone access',
+    'Allowances and blocks of this workspace', ALSO, 'npm test', 'All calls of the class “Change”', 'Tool read_file_text',
+  ], 'what is global stands with what is its own, not among the switches');
   assert.equal(s.words('npm test'), 'Allowed · in web · reaches seeds.example.org', 'a remembered command says which one it is');
   assert.equal(s.words('All calls of the class “Change”'), 'Blocked · docs/**');
   assert.equal(s.words('Tool read_file_text'), 'Allowed · all paths');

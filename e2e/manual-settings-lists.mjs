@@ -36,7 +36,11 @@ const resize = async (width, height) => {
   await rest();
 };
 const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
-const open = async (source) => { await click(`[data-row="settings:${source}"] .ws-row__file`); await rest(500); };
+const open = async (source) => {
+  await click(`[name="kit-level"][value="${source}"]`);
+  await click('.kit-kind[data-kind="settings"] .kit-kind__open');
+  await rest(500);
+};
 const said = () => page.evaluate(() => [...document.querySelectorAll('.rule-entry')].map((row) => row.textContent.replace(/\s+/g, ' ')));
 const wide = () => page.evaluate(() => {
   const view = document.querySelector('.memory-view');
@@ -50,8 +54,7 @@ try {
   await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   await poll(() => page.evaluate(() => Boolean(document.querySelector('#btn-kit-toggle'))), { what: 'the kit' });
   await click('#btn-kit-toggle');
-  await poll(() => page.evaluate(() => document.querySelectorAll('.kit-kind').length === 11), { what: 'the kinds' });
-  await click('.kit-kind[data-kind="settings"] .kit-kind__open');
+  await poll(() => page.evaluate(() => document.querySelectorAll('.kit-kind').length > 5), { what: 'the kinds' });
   await open('workspace');
   await both('here-start');
   console.log('here:', await said());
@@ -97,9 +100,13 @@ try {
   console.log('global:', await said());
   await click('.rule-entry .memory-item__forget');
   await shoot('global-ask');
+  // The one just removed again, so the workspace has a line about it.
+  await call('addToolPermissionRule', { effect: 'deny', scope: 'global', riskClass: 'delete', pathPattern: '' });
   await resize(900, 640);
   await open('workspace');
   await shoot('narrow');
+  await page.evaluate(() => document.querySelector('[data-focus-key="add:rules"]').scrollIntoView({ block: 'end' }));
+  await shoot('narrow-rules');
   console.log('narrow, beyond the edge:', await wide());
 } finally {
   console.log(problems.length ? problems : 'no errors');
