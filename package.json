@@ -122,13 +122,13 @@
     "undici": "^8.13.1"
   },
   "devDependencies": {
-    "@electron-forge/cli": "^8.0.1",
-    "@electron-forge/maker-deb": "^8.0.1",
-    "@electron-forge/plugin-fuses": "^8.0.1",
+    "@electron-forge/cli": "^8.1.2",
+    "@electron-forge/maker-deb": "^8.1.2",
+    "@electron-forge/plugin-fuses": "^8.1.2",
     "@electron/asar": "^4.3.4",
     "@electron/fuses": "^2.1.3",
     "@electron/notarize": "^3.1.2",
-    "@electron/osx-sign": "^2.7.2",
+    "@electron/osx-sign": "^2.7.3",
     "@fontsource/inter": "^5.3.1",
     "@reforged/maker-appimage": "^6.0.0",
     "axe-core": "^4.14.1",
@@ -139,9 +139,9 @@
     "jsqr": "^1.4.0",
     "marked": "^18.3.0",
     "pdfjs-dist": "^6.5.438",
-    "playwright-core": "^1.65.2",
+    "playwright-core": "^1.66.1",
     "prismjs": "^1.30.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@reforged/maker-appimage": {
