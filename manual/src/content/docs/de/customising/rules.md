@@ -45,7 +45,7 @@ Du musst die Datei nicht selbst schreiben: Bitte Snotra, sich eine Regel zu merk
    - *Entfernen bestätigen* nennt die Regeldatei und zeigt durchgestrichen, was wegfällt: die eine Regel oder bei einer ganzen Datei ihre Beschreibung und jede Regel darin.
 3. Wähl *Ändern* oder *Entfernen* — oder *Ablehnen*, dann wird nichts geschrieben.
 
-Die Karte kommt in jedem Modus, auch in *Auto*. Was du hier entfernst, ist sofort weg und landet nicht im Papierkorb. Lies die Karte also, bevor du bestätigst.
+Die Karte kommt in jedem Modus, auch in *Auto*. [seit 1.43] Eine ganze Regeldatei kommt in den Papierkorb deines Systems; von dort kannst du sie zurückholen. Nimmt der Papierkorb sie nicht an, bleibt die Datei, wo sie ist, und Snotra sagt es dir. Eine einzelne Regel ist sofort weg. Lies die Karte also, bevor du bestätigst.
 
 [seit 1.36.1] Snotra kann eine Regeldatei unter `~/.snotra/rules/` auch direkt mit seinen Datei-Tools bearbeiten — etwa für eine größere Überarbeitung. Auch dann zeigt jedes Schreiben eine Karte, in jedem Modus, mit der Datei und dem, was sie danach enthält. Befehle können dort gar nicht schreiben.
 

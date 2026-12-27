@@ -14,7 +14,7 @@
  * @property {string} [topic]  rule: the rules file's name
  * @property {string} [description]  rule: required for a new file, optional new one for an existing file
  * @property {boolean} [always]  rule: `always` of a new file; for an existing one, changed only when given (#1495)
- * @property {boolean} [remove]  rule: remove the whole rules file named by `topic` (#1495)
+ * @property {boolean} [remove]  rule: move the whole rules file named by `topic` to the trash (#1495, #1696)
  * @property {string} origin  `requested` | `self`
  * @property {string} [replaces]  the exact text of an entry at the same level, removed after the write —
  *   for a rule without `text`, the one entry of a rules file that is removed (#1495)
@@ -47,7 +47,7 @@
  * @typedef {Object} KnowledgeWriterPort
  * @property {(request: KnowledgeWriteRequest) => Promise<KnowledgeDescription>} describe
  * @property {(request: KnowledgeWriteRequest) => Promise<{ kind: string, scope: string, file: string, text: string,
- *   operation?: string, removed?: number, replaced?: { removed: number, error?: string } }>} write
+ *   operation?: string, removed?: number, trashed?: boolean, replaced?: { removed: number, error?: string } }>} write
  */
 
 module.exports = {};

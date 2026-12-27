@@ -45,7 +45,7 @@ You don't have to write the file yourself: ask Snotra to remember a rule — *re
    - *Confirm removal* names the rules file and shows what goes, struck through: the one rule, or for a whole file its description and every rule in it.
 3. Choose *Change* or *Remove* — or *Deny*, and nothing is written.
 
-The card appears in every mode, *Auto* included. What you remove here is gone at once and does not go to the trash, so read the card before you confirm.
+The card appears in every mode, *Auto* included. [since 1.43] A whole rules file goes to your system's trash; you can bring it back from there. If the trash cannot take it, the file stays where it is and Snotra says so. A single rule is gone at once, so read the card before you confirm.
 
 [since 1.36.1] Snotra can also edit a rules file under `~/.snotra/rules/` directly with its file tools — for a larger rewrite, say. Each such write shows a card too, in every mode, with the file and what it will hold. Commands cannot write there at all.
 

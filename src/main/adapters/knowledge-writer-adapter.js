@@ -18,8 +18,8 @@
  *   entries remain and the result says so — a duplicate, never a loss.
  * - A rules file of the user or the folder can also be **changed without a
  *   new entry** (#1495): its `description` and `always` alone, an entry
- *   removed (`replaces` without `text`), or the whole file removed
- *   (`remove`). Never in `~/.agents/`, never `AGENTS.md`.
+ *   removed (`replaces` without `text`), or the whole file moved to the
+ *   trash (`remove`). Never in `~/.agents/`, never `AGENTS.md`.
  *
  * The folder's files are written contained, like `AGENTS.md` and memory (#534).
  */
@@ -61,9 +61,11 @@ const { GLOBAL_MEMORY_UNUSED } = require('./memory-adapter');
  * @param {() => string|undefined} [deps.getLocale]
  * @param {import('../../application/ports/knowledge-journal-port').KnowledgeJournalPort|null} [deps.journal]
  *   where every write is recorded, for *Undo* in the settings (#1278)
+ * @param {((absPath: string) => Promise<void>)|null} [deps.moveToTrash]
+ *   where a removed rules file goes (#1696); without a trash none is removed
  * @returns {import('../../application/ports/knowledge-writer-port').KnowledgeWriterPort}
  */
-function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowed, isGlobalMemoryUsed, getLocale = () => undefined, journal = null }) {
+function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowed, isGlobalMemoryUsed, getLocale = () => undefined, journal = null, moveToTrash = null }) {
   const textFiles = createEmbeddedTextFiles({ fs, path });
   /** @type {Map<string, Promise<unknown>>} */
   const queues = new Map();
@@ -240,6 +242,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
         return 'Removing a rules file takes only its topic — no text, replaces, description or always. Nothing was removed.';
       }
       if (!isValidRuleName(request.topic)) return 'Name the rules file to remove in topic.';
+      if (!moveToTrash) return 'There is no trash to move the rules file to. Nothing was removed.';
       return '';
     }
     if (operation === KNOWLEDGE_OPERATIONS.REMOVE_ENTRY) {
@@ -293,12 +296,14 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
   }
 
   /**
-   * Removes a rules file — contained like every write: a file that leads out
-   * of the open folder is refused (#1495).
+   * Moves a rules file to the trash — contained like every write: a file that
+   * leads out of the open folder is refused (#1495). Never deleted for good: no
+   * list offers a way back for what goes from the chat (#1696).
    *
    * @param {{ file: string, root: string|null, path: string }} target
    */
-  async function removeFile(target) {
+  async function trashFile(target) {
+    if (!moveToTrash) throw new Error('There is no trash to move the rules file to. Nothing was removed.');
     if (target.root) {
       const realRoot = await fs.realpath(target.root);
       const real = await fs.realpath(target.file);
@@ -306,7 +311,11 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
     }
     const stat = await fs.lstat(target.file);
     if (!stat.isFile() && !stat.isSymbolicLink()) throw new Error(`"${target.path}" is not a regular file; nothing was removed.`);
-    await fs.unlink(target.file);
+    try {
+      await moveToTrash(target.file);
+    } catch (error) {
+      throw new Error(`"${target.path}" could not be moved to the trash (${error?.message || 'no reason given'}). Nothing was removed.`);
+    }
   }
 
   /** @param {import('../../application/ports/knowledge-writer-port').KnowledgeWriteRequest} request */
@@ -471,8 +480,9 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
         result.text = wanted;
         result.removed = removal.removed;
       } else {
-        await removeFile(target);
+        await trashFile(target);
         await note(target, current, null, source);
+        result.trashed = true;
       }
     });
     return result;

@@ -470,7 +470,7 @@ function createCore({
     // heissen, wie der Nutzer sie sieht (#294).
     getLocale: getAppLocale,
   });
-  const knowledge = createKnowledge({ fs, path, os, userDataPath, memory, getLocale: getAppLocale, uiPrefsStore, notices, ...memorySwitches });
+  const knowledge = createKnowledge({ fs, path, os, userDataPath, memory, getLocale: getAppLocale, uiPrefsStore, notices, trashItem, ...memorySwitches });
   const { projectInstructions, rules } = knowledge;
 
   // The vendored pdf.js (#346), read by the preview and by extract_document_text (#42).

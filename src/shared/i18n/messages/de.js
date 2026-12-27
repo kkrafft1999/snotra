@@ -2699,6 +2699,7 @@ module.exports = {
   'approval.remember.file': 'Regeldatei',
   'approval.remember.removes': 'Entfernt',
   'approval.remember.moreEntries': '… und {count} weitere Einträge',
+  'approval.remember.toTrash': 'Die Datei kommt in den Papierkorb.',
   'approval.remember.always.turnOn': 'aus → an: {reach}',
   'approval.remember.always.turnOff': 'an → aus: wird nur noch geholt, wenn sie greift',
   'approval.verb.read': 'lesen',

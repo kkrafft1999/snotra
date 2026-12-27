@@ -446,7 +446,9 @@ the port it returns, so `npm run typecheck` fails when the two disagree — see
   `describe` tells the card beforehand what will happen: the target, the rules
   file as it is, the entry `replaces` would remove, the targets the pills
   switch to, and what the open folder brings; a request it cannot write is
-  refused there, before anyone is asked
+  refused there, before anyone is asked. A whole rules file it removes goes to
+  the trash (`trashItem` of the core, #1696), never away for good: where there
+  is no trash, or it refuses, the file stays
 - `knowledge-files-port` — snapshots of the knowledge files around a shell or
   Python command (#1319): `main/adapters/knowledge-files-adapter.js` reads
   `AGENTS.md`, `.agents/memory.md`, `.agents/rules/**`, `.agents/skills/**` and

@@ -1078,6 +1078,8 @@ function ruleChangeState(card, operation) {
       rows.push({ term: t('approval.remember.removes'), value: card.ruleFile.text, old: true });
     }
   }
+  // What goes with the file is not gone for good; one entry of it is (#1696).
+  if (operation === 'remove-file') notes.push(t('approval.remember.toTrash'));
   if (operation === 'adjust' && scope === 'user') {
     const brings = folderBringsNote(card.folderInstructions);
     if (brings) notes.push(brings);

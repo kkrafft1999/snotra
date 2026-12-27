@@ -202,7 +202,7 @@ overridden at the next disagreement.
 | Home | User | Agent |
 | --- | --- | --- |
 | Memory, both levels | edits the file or removes entries in *Settings › Knowledge* | `remember` `kind: fact` |
-| Rules files, project and `~/.snotra` | edits the files, creates them from *Settings › Knowledge* | `remember` `kind: rule` — adds entries, changes `description` and `always`, removes an entry or the whole file (#1495); the file tools, with a card for every write |
+| Rules files, project and `~/.snotra` | edits the files, creates them from *Settings › Knowledge* | `remember` `kind: rule` — adds entries, changes `description` and `always`, removes an entry, or moves the whole file to the trash (#1495, #1696); the file tools, with a card for every write |
 | Skills, project and `~/.snotra` | edits the files | `remember` `kind: instruction` (whole versions, text only); the file tools, with a card for every write |
 | `AGENTS.md` in the open folder | edits the file | `remember` with `scope: team`, into a section of its own |
 | `~/.snotra/AGENTS.md`, `~/.snotra/memory.md` | edits the files | the file tools, with a card for every write (#1495); memory also `remember` `kind: fact` |
@@ -412,7 +412,7 @@ needs it — a topic or a name, never a path.
 | `topic` | `rule`: the rules file's name; `instruction`: the skill's name. A new file is created when it does not exist |
 | `description` | required when a new rules file or skill is created; for an existing one an optional new description, shown on the card as old → new. At most 200 characters for a rules file |
 | `always` | `rule` only. For a new file whether it goes along with every turn; for an existing file it changes the setting only when given, shown on the card as old → new (#1495) |
-| `remove` | `rule` only, with `topic` and nothing else: removes the whole rules file (#1495) |
+| `remove` | `rule` only, with `topic` and nothing else: moves the whole rules file to the trash (#1495, #1696) |
 | `origin` | `requested` or `self`, truthfully (#553); the switch for unprompted remembering applies to every kind. An entry proposed in a review or a distillation the user asked for counts as `requested` |
 | `replaces` | optional: the exact text of an existing entry at the same level — a memory line or a list item in the body of a rules file, never a frontmatter line or a heading — removed once the new entry is written. Across kinds, so a memory entry can become a rule |
 | `replaces_in` | optional: where that entry is — `memory` or a rules file's topic. Without it the text must be unambiguous: matches in more than one file are refused; identical copies in one file are removed together |
@@ -450,7 +450,9 @@ through the settings. `kind: rule` without `text`, at the levels `user`
 - **One entry:** `replaces` with the entry's exact text, and `replaces_in` or
   `topic` when it is ambiguous. Only list items of rules files — a memory line
   or a line of `AGENTS.md` is not removed from the chat.
-- **The whole file:** `topic` and `remove: true`, nothing else.
+- **The whole file:** `topic` and `remove: true`, nothing else. It goes to the
+  system's trash, and the card says so (#1696); where the trash does not take
+  it, the file stays and the call fails.
 
 Each goes through the same card, in every permission mode — *Auto* included,
 at both levels — and into the undo list. Refused: a file that does not exist,
@@ -480,7 +482,7 @@ not approve it, and no persistent allow rule covers it. It shows:
   nothing to re-sort — but the file, who reads it, when it applies, and what
   goes: the entry, struck through, or for a whole file every entry. The
   button says *Change* or *Remove*, the latter in the destructive style, and
-  the card points to the undo list;
+  for a whole file the card says that it goes to the trash (#1696);
 - when the target section or file is switched off: that the entry will not
   take effect until it is switched on — written all the same;
 - a warning when a tool result anywhere in this chat has been flagged by the
@@ -661,6 +663,10 @@ The agent does not start a review on its own. When memory is close to the
 limit it may mention once that a review would help.
 
 ### Undo
+
+> **Superseded on 2026-12-26 (#1696).** The list is gone. *Undo* stands right
+> where someone deleted an entry or followed a hint; a rules file removed from
+> the chat goes to the trash.
 
 *Settings › Knowledge* lists the agent's recent changes to knowledge files —
 date, kind, file, old → new — with *Undo*. The previous versions are kept in

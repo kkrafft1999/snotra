@@ -84,12 +84,12 @@ always `kind: "rule"`, its `topic`, no `text`:
   The way to fix a rule that fired in the wrong situation; do not send the
   user to the kit for it.
 - **Remove one entry:** `replaces` with the entry's exact text.
-- **Remove the whole file:** `remove: true`, nothing else.
+- **Remove the whole file:** `remove: true`, nothing else. It goes to the
+  system's trash; tell the user so.
 
-Each shows a card in every mode, and the user can undo it at the end of its
-list, under **{menu:kit.rules}**. A fact in memory or a line in `AGENTS.md` is
-not removed from the chat; point the user to **{menu:kit.memory}** and
-**{menu:kit.rules}** for that.
+Each shows a card in every mode. An entry you remove or change has no undo.
+A fact in memory or a line in `AGENTS.md` is not removed from the chat; point
+the user to **{menu:kit.memory}** and **{menu:kit.rules}** for that.
 
 **On request only — never offered by you, not even at the end of a run:**
 

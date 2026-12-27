@@ -2692,6 +2692,7 @@ module.exports = {
   'approval.remember.file': 'Rules file',
   'approval.remember.removes': 'Removes',
   'approval.remember.moreEntries': '… and {count} more entries',
+  'approval.remember.toTrash': 'The file goes to the trash.',
   'approval.remember.always.turnOn': 'off → on: {reach}',
   'approval.remember.always.turnOff': 'on → off: fetched only when it applies',
   'approval.verb.read': 'read',

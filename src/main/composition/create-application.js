@@ -113,8 +113,9 @@ function createApplication({
     receipts: { issue: confirmationReceipts.issue },
   });
 
-  // One trash for the tree's Delete… and the tools' recovery copies: on macOS
-  // it moves into ~/.Trash itself where the trash API refuses (#712).
+  // One trash for the tree's Delete…, the tools' recovery copies and a removed
+  // rules file: on macOS it moves into ~/.Trash itself where the trash API
+  // refuses (#712).
   const moveToTrash = shell && typeof shell.trashItem === 'function'
     ? createMoveToTrash({ trashItem: (target) => shell.trashItem(target), homedir: () => withHomeDir(baseOs).homedir() })
     : null;

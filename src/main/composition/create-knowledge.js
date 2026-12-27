@@ -27,8 +27,9 @@ const { createSystemPromptMove } = require('../services/system-prompt-move');
  * @param {(workspaceRoot: string|null) => Promise<boolean>} [deps.isGlobalMemoryUsed]
  * @param {import('../ports/ui-prefs-store-port').UiPrefsStorePort} deps.uiPrefsStore
  * @param {ReturnType<typeof import('../services/app-notices').createAppNotices>|null} [deps.notices]
+ * @param {((absPath: string) => Promise<void>)|null} [deps.trashItem]
  */
-function createKnowledge({ fs, path, os, userDataPath, memory, getLocale, isSelfMemoryAllowed, isGlobalMemoryUsed, uiPrefsStore, notices = null }) {
+function createKnowledge({ fs, path, os, userDataPath, memory, getLocale, isSelfMemoryAllowed, isGlobalMemoryUsed, uiPrefsStore, notices = null, trashItem = null }) {
   const journal = createKnowledgeJournal({
     fs,
     path,
@@ -41,7 +42,7 @@ function createKnowledge({ fs, path, os, userDataPath, memory, getLocale, isSelf
     projectInstructions: createProjectInstructionsAdapter({ fs, path, os }),
     rules: createRulesAdapter({ fs, path, os }),
     knowledgeFiles: createKnowledgeFilesAdapter({ fs, path, homeDir: os.homedir(), journal }),
-    knowledgeWriter: createKnowledgeWriterAdapter({ fs, path, os, memory, getLocale, isSelfMemoryAllowed, isGlobalMemoryUsed, journal }),
+    knowledgeWriter: createKnowledgeWriterAdapter({ fs, path, os, memory, getLocale, isSelfMemoryAllowed, isGlobalMemoryUsed, journal, moveToTrash: trashItem }),
   };
 }
 

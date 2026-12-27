@@ -2342,7 +2342,7 @@ function createWorkspaceToolRegistry({
           body: { type: 'string', maxLength: MAX_SKILL_BODY_CHARS, description: 'instruction: the whole skill as it should read — it replaces the version before it.' },
           description: { type: 'string', maxLength: RULE_LIMITS.DESCRIPTION_CHARS, description: 'rule: when the file applies; required for a new file, changes an existing one.' },
           always: { type: 'boolean', description: 'rule: it applies in every turn; for an existing file, give it only to change it.' },
-          remove: { type: 'boolean', description: 'rule, without text: removes the whole rules file named by topic.' },
+          remove: { type: 'boolean', description: 'rule, without text: moves the whole rules file named by topic to the trash.' },
           origin: {
             type: 'string',
             enum: ['requested', 'self'],
@@ -2377,6 +2377,8 @@ function createWorkspaceToolRegistry({
               file: saved.file,
               changed: saved.operation,
               ...(saved.text ? { removed_entry: saved.text } : {}),
+              // Where a removed file is now, so that the answer can say it (#1696).
+              ...(saved.trashed ? { moved_to: 'trash' } : {}),
             });
           }
           const hints = knowledgeHints({ kind: request.kind, text: request.text }).map((id) => KNOWLEDGE_HINT_SENTENCES[id]);

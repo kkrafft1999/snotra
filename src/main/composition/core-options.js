@@ -36,8 +36,9 @@
  * @property {import('../../application/ports/event-push-port').EventPushPort} [eventPush]
  *   Without one, every push is dropped.
  * @property {((absPath: string) => Promise<void>) | null} [trashItem]
- *   Moves a file to the trash, for the recovery copies of the file tools.
- *   Without it, they keep none.
+ *   Moves a file to the trash: the recovery copies of the file tools, and a
+ *   rules file removed from the chat. Without it, the tools keep no copy and
+ *   no rules file is removed.
  * @property {import('../../shared/contracts/platform-capabilities').PlatformCapabilities} [platformCapabilities]
  *   What this platform can do (#1149); by default resolved for this process.
  * @property {string} [defaultProviderId]
