@@ -11525,9 +11525,9 @@ select.modal-input {
 }
 
 /* "Auto" while an execution tool would run without sandbox (#357, #396): the
-   warning amber, the struck-through outline shield and the words "not
-   isolated" — never the colour alone. The same state as the "Not isolated"
-   badge on the approval card. */
+   warning amber and the struck-through outline shield — never the colour
+   alone. The words are in the tooltip, the accessible name and the menu. The
+   same state as the "Not isolated" badge on the approval card. */
 .chat-tool-mode-wrap[data-mode='auto'][data-unisolated='true'] .chat-tool-mode-pill {
   border-color: var(--ds-warning);
   background: var(--ds-warning-bg);
@@ -11543,10 +11543,10 @@ select.modal-input {
   display: inline;
 }
 
-/* Only the model name gives way; the mode — short, and in "Auto" without
-   sandbox the warning — stays whole. Not even a fraction of a pixel: that
-   alone would put the ellipsis where the word ends. A bar too narrow for both
-   puts the pills on a row of their own instead (#396, #400). */
+/* Only the model name gives way; the mode is short and stays whole. Not even
+   a fraction of a pixel: that alone would put the ellipsis where the word
+   ends. A bar too narrow for both puts the pills on a row of their own
+   instead (#396, #400). */
 .chat-tool-mode-wrap {
   flex-shrink: 0;
 }

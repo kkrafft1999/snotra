@@ -45,7 +45,7 @@ While the card waited, something it was based on changed: the chat, the folder, 
 
 *Auto* and remembered commands need the system's encrypted storage, so that nobody can change your permissions behind your back. Without it — on a Linux desktop without a keyring, for example — *Smart* and *Always ask* work as usual. See [Keychain questions and encrypted storage](../keychain-and-storage/).
 
-## Why does the pill read *Auto · not isolated*?
+## Why is the *Auto* pill amber, with its shield struck through?
 
 In this folder, commands and Python would run without the sandbox and without asking: you switched the sandbox off for the folder, or the system has none, as on Windows. The mode menu says which.
 

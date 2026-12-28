@@ -264,7 +264,7 @@ test('mode pill: warns only in "Auto" with an execution tool that would run unis
   assert.equal(describeAutoIsolationWarning(null), '');
 });
 
-test('mode pill: the warning is spelled out on the pill and in the menu (#396)', async () => {
+test('mode pill: the label stays the mode, the menu spells the warning out (#396)', async () => {
   const { describeModePill } = await loadRenderer('tool-approval-view.js');
   const { setLocale } = await loadRenderer('../i18n.js');
   const unisolated = (reason) => ({ unisolated: true, tools: ['shell_execute'], reason });
@@ -279,7 +279,7 @@ test('mode pill: the warning is spelled out on the pill and in the menu (#396)',
   const off = describeModePill({ mode: 'auto', executionIsolation: unisolated('workspace') });
   assert.deepEqual(off, {
     mode: 'auto',
-    label: 'Auto · not isolated',
+    label: 'Auto',
     unisolated: true,
     heading: 'Not isolated',
     warning: 'No sandbox for shell_execute in this workspace, and every run happens without asking.',
@@ -292,7 +292,7 @@ test('mode pill: the warning is spelled out on the pill and in the menu (#396)',
   setLocale('de');
   try {
     const de = describeModePill({ mode: 'auto', executionIsolation: unisolated('workspace') });
-    assert.equal(de.label, 'Auto · nicht isoliert');
+    assert.equal(de.label, 'Auto');
     assert.equal(de.heading, 'Nicht isoliert');
     assert.equal(de.settingsLabel, 'Sandbox-Einstellung');
   } finally {

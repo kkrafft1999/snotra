@@ -47,6 +47,6 @@ The default is stored with your permissions, not in the folder. A repository you
 
 ## If it doesn't work
 
-- **The pill reads *Auto · not isolated*, in amber.** In this folder, commands or Python would run without the sandbox and without asking — because you switched the sandbox off for the folder, or because the system has none (Windows). The menu says which. See [Run commands in the sandbox](../sandbox/).
+- **The *Auto* pill is amber, its shield struck through.** In this folder, commands or Python would run without the sandbox and without asking — because you switched the sandbox off for the folder, or because the system has none (Windows). The menu says which. See [Run commands in the sandbox](../sandbox/).
 - ***Auto* cannot be chosen.** It needs the system's encrypted storage, to keep your permissions safe from tampering. Without it — on a Linux desktop without a keyring, for example — *Smart* and *Always ask* work as usual.
 - **A new chat does not start with the mode I picked.** The default belongs to the folder the chat was in. In another folder, or with no folder open, new chats start with that folder's default, or with *Smart*.

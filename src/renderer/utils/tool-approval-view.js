@@ -418,9 +418,11 @@ export function describeAutoIsolationWarning(state) {
 
 /**
  * Display model of the mode pill and the notice on top of its menu (#396).
- * The warning is never carried by colour alone: the label says "not
- * isolated", the menu says why and offers the way to the setting — except on
- * Windows, where there is no sandbox to switch on.
+ * The label is the mode and nothing else: amber and the struck-through shield
+ * carry the warning on the pill, never the colour alone. The words are in the
+ * tooltip and the accessible name, and in the menu, which says why and offers
+ * the way to the setting — except on Windows, where there is no sandbox to
+ * switch on.
  */
 export function describeModePill(state) {
   const mode = MODE_KEYS[state?.mode] ? state.mode : TOOL_PERMISSION_MODES.SMART;
@@ -429,7 +431,7 @@ export function describeModePill(state) {
   if (!warning) return { mode, label: name, unisolated: false, heading: '', warning: '', settingsLabel: '' };
   return {
     mode,
-    label: t('chat.toolMode.unisolated.label', { mode: name }),
+    label: name,
     unisolated: true,
     heading: t('approval.isolation.badge.off'),
     warning,

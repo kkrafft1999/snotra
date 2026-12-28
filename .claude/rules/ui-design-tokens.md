@@ -342,8 +342,8 @@ visibly from this one to mean anything at all.
 
 Each state carries the same colour everywhere it is shown:
 
-- the mode pill in "Auto" ("Auto · not isolated") and the notice on top of its
-  menu,
+- the mode pill in "Auto" — amber and the struck-through shield, without the
+  words — and the notice on top of its menu,
 - the "Not isolated" badge on the approval card,
 - the shield next to the folder name (#398),
 - the "Not isolated" lines in Settings › Tools & security,
@@ -358,12 +358,14 @@ Each state carries the same colour everywhere it is shown:
 Rules:
 
 - **Never the colour alone:** the words "not isolated" and the struck-through
-  shield go with it; the counter says what is happening to the history next to
-  its two figures. A composer bar too narrow for the words puts the pills on a
-  row of their own (#400) instead of dropping them. Where even that is not
-  enough — the counter's words in a 260 px chat column — the words go and the
-  two figures carry the state, since `9,3 K / 10 K` is a reading, not an
-  accent; the button keeps the full sentence as its accessible name.
+  shield go with it. Two places carry the shield without the words: the one
+  next to the folder name, and since 2026-12-28 the mode pill (user decision:
+  the words made it long and said nothing the shield does not). Their tooltip
+  and accessible name keep the full sentence, and so does the pill's menu. The
+  counter says what is happening to the history next to its two figures; once
+  the composer bar wraps (#400) the words go and the two figures carry the
+  state, since `9,3 K / 10 K` is a reading, not an accent; the button keeps the
+  full sentence as its accessible name.
 - **Nothing else is amber** — no general caution, no validation hint, no
   accent. An action that failed stays red, even when it concerns the sandbox
   (the switch could not be flipped, say). A third meaning needs the case these

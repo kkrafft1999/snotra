@@ -131,7 +131,7 @@ Wenn die Sandbox in einem Projekt etwas Berechtigtes verhindert — in ein Nachb
 2. Klick in der Zeile *Sandbox* auf ⋯ und wähle *Hier ausschalten …*.
 3. Das Betriebssystem fragt: *In diesem Arbeitsraum ohne Sandbox ausführen?* und nennt den Ordner. Bestätige mit *Ohne Sandbox ausführen*.
 
-Das gilt nur für diesen einen Ordner, nie für alle, und es liegt bei deinen Berechtigungen, nicht im Ordner. Ab dann sagt jede Karte in diesem Ordner *Nicht isoliert*, auch das Modell erfährt es, und in *Auto* zeigt die Modus-Pille *Auto · nicht isoliert*. Die Zeile *Sandbox* sagt *Sandbox aus*, und das Schild neben dem Ordnernamen ist durchgestrichen, in Bernstein. Wieder einschalten — *Hier einschalten* im selben Menü — fragt nichts.
+Das gilt nur für diesen einen Ordner, nie für alle, und es liegt bei deinen Berechtigungen, nicht im Ordner. Ab dann sagt jede Karte in diesem Ordner *Nicht isoliert*, auch das Modell erfährt es, und in *Auto* wird die Modus-Pille bernsteinfarben, mit durchgestrichenem Schild. Die Zeile *Sandbox* sagt *Sandbox aus*, und das Schild neben dem Ordnernamen ist durchgestrichen, in Bernstein. Wieder einschalten — *Hier einschalten* im selben Menü — fragt nichts.
 
 ## Neue Ordner ohne Sandbox starten
 

@@ -668,7 +668,6 @@ module.exports = {
   'chat.toolMode.unisolated.workspace': 'No sandbox for {tools} in this workspace, and every run happens without asking.',
   'chat.toolMode.unisolated.and': ' and ',
   'chat.toolMode.unisolated.system': 'No sandbox for {tools} on this system, and every run happens without asking.',
-  'chat.toolMode.unisolated.label': '{mode} · not isolated',
   'chat.toolMode.changed': 'Permission mode: {mode}',
   'chat.toolMode.unchanged': 'Mode unchanged.',
   'chat.toolMode.failed': 'The mode could not be changed.',

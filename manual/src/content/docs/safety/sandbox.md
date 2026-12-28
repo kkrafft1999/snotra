@@ -131,7 +131,7 @@ When the sandbox gets in the way of something legitimate in one project — writ
 2. Click ⋯ on the row *Sandbox* and choose *Switch off here…*.
 3. The operating system asks: *Run without sandbox in this workspace?*, naming the folder. Confirm with *Run without sandbox*.
 
-It applies to that one folder only, never to all of them, and it is stored with your permissions, not in the folder. From then on every card in the folder says *Not isolated*, the model is told so as well, and in *Auto* the mode pill reads *Auto · not isolated*. The row *Sandbox* says *Sandbox off*, and the shield next to the folder name is struck through, in amber. Switching it back on — *Switch on here* in the same menu — asks nothing.
+It applies to that one folder only, never to all of them, and it is stored with your permissions, not in the folder. From then on every card in the folder says *Not isolated*, the model is told so as well, and in *Auto* the mode pill turns amber, with its shield struck through. The row *Sandbox* says *Sandbox off*, and the shield next to the folder name is struck through, in amber. Switching it back on — *Switch on here* in the same menu — asks nothing.
 
 ## Start new folders without the sandbox
 
