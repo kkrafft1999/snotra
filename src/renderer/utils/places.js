@@ -15,5 +15,5 @@ export function menuName(menu) {
 /** @param {import('../../shared/contracts/places').Place} place */
 export const placeName = (place) => menuName(place.menu);
 
-/** "Models and keys": a page of the settings, by itself. */
+/** "Models": a page of the settings, by itself. */
 export const settingsPageName = (panel) => t(`settings.nav.${panel}`);

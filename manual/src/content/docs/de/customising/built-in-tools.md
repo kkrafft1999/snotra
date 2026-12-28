@@ -47,7 +47,7 @@ Snotra installiert nie selbst Pakete; der Interpreter, den du wählst, entscheid
 | Extra | eine Kurzantwort neben den Treffern | — |
 | Deine Suchanfragen | verarbeitet Tavily | Perplexity darf sie aufbewahren und zur Verbesserung seiner Produkte nutzen |
 
-1. Geh unter *Einstellungen › Modelle und Schlüssel* zu *Schlüssel für die Websuche*, trag den Schlüssel bei seinem Dienst ein und klick auf *Schlüssel speichern*.
+1. [seit 1.43] Trag den Schlüssel unter *Einstellungen › Schlüssel* bei seinem Dienst ein und klick auf *Schlüssel speichern*.
 2. [seit 1.43] Hast du Schlüssel für beide, wählst du je Arbeitsraum, welchen er fragt: *Ausstattung › Web › Suchanbieter*.
 
 ![Der Teil Schlüssel für die Websuche in den Einstellungen: je ein Feld für den Tavily-API-Schlüssel und den Perplexity-API-Schlüssel, mit Schlüssel speichern. Für Tavily ist einer hinterlegt, als Punkte gezeigt, daneben Schlüssel entfernen; für Perplexity keiner.](screenshots/web-search.webp)
@@ -60,12 +60,12 @@ Die Suchanfrage verlässt deinen Rechner, deshalb fragt Snotra in *Intelligent* 
 
 ## Bilderzeugung
 
-`generate_image` zeichnet mit deinem OpenAI-Schlüssel — siehe [Ein Bild erzeugen](../../chatting/generate-images/). Unter *Einstellungen › Modelle und Schlüssel › Bilderzeugung* wählst du, welches Bildmodell von OpenAI zeichnet, und klickst dann auf *Übernehmen*. Ob Snotra in einem Arbeitsraum Bilder erzeugen und ansehen darf, schaltest du unter *Ausstattung › Bilder*.
+`generate_image` zeichnet mit deinem OpenAI-Schlüssel — siehe [Ein Bild erzeugen](../../chatting/generate-images/). Unter *Einstellungen › Modelle › Bilderzeugung* wählst du, welches Bildmodell von OpenAI zeichnet, und klickst dann auf *Übernehmen*. Ob Snotra in einem Arbeitsraum Bilder erzeugen und ansehen darf, schaltest du unter *Ausstattung › Bilder*.
 
 ## Wenn es nicht klappt
 
 - ***Kein Python auf diesem Computer gefunden*, oder ein Pfad *lässt sich nicht starten*.** Installier Python 3, oder wähl mit *Anderen Interpreter wählen …* den richtigen Interpreter.
 - **Das Modell sucht nicht im Web.** Ohne Schlüssel für den gewählten Dienst wird `web_search` dem Modell gar nicht angeboten. Sieh unter *Ausstattung › Web* nach: Dort steht, welcher Schlüssel fehlt und ob die Suche in diesem Arbeitsraum an ist.
-- **Das Modell meldet, der Perplexity-Schlüssel sei abgelehnt worden.** Prüf den Schlüssel unter *Einstellungen › Modelle und Schlüssel*. Ein neues Perplexity-Konto braucht außerdem Guthaben, bevor sein Schlüssel funktioniert.
+- **Das Modell meldet, der Perplexity-Schlüssel sei abgelehnt worden.** Prüf den Schlüssel unter *Einstellungen › Schlüssel*. Ein neues Perplexity-Konto braucht außerdem Guthaben, bevor sein Schlüssel funktioniert.
 - **Das Modell meldet, Perplexity bremse die Suchen.** Zu viele Suchen in kurzer Zeit oder kein Guthaben mehr auf dem Konto; versuch es etwas später noch einmal oder lade das Konto auf.
 - **Ein Tool wird nie benutzt.** Klick auf die Skills-Pille in der Chat-Leiste: Ein fehlendes Tool steht dort oben, mit dem Grund und einem Knopf dorthin, wo du es änderst.

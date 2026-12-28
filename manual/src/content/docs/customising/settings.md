@@ -1,6 +1,6 @@
 ---
 title: Find your way around the settings
-description: The two pages of the settings, what takes effect at once and what on Apply, what the section General holds, and where the settings of earlier versions are now.
+description: The sections of the settings, what takes effect at once and what on Apply, what the section General holds, and where the settings of earlier versions are now.
 sidebar:
   order: 1
 ---
@@ -17,15 +17,17 @@ The settings are about the app itself: the models and keys it works with, how it
 
 | Section | What it holds |
 | --- | --- |
-| *Models and keys* | The [models](../models/) Snotra offers in the chat, the model for [delegated tasks](../../chatting/delegate-tasks/#choose-the-model-for-tasks), your own [prices](../../chatting/chat-cost/#prices-of-your-own), the [keys for the web search](../built-in-tools/#web-search) and the [image model](../built-in-tools/#image-generation). |
 | *General* | The look, the language and how Snotra reports back — see [below](#the-section-general). |
+| *Models* | The [models](../models/) Snotra offers in the chat, each with its key, the model for [delegated tasks](../../chatting/delegate-tasks/#choose-the-model-for-tasks), your own [prices](../../chatting/chat-cost/#prices-of-your-own) and the [image model](../built-in-tools/#image-generation). |
+| *Keys* | [since 1.43] The keys for services Snotra uses besides the models: those for the [web search](../built-in-tools/#web-search). |
 
 [since 1.19] The `?` next to the name of the section at the top opens this manual at the page about it — in the window described in [The manual inside Snotra](../../#the-manual-inside-snotra). The lists of the kit have one as well.
 
 ## When a change takes effect
 
-- In *Models and keys*, a search key is saved with its own button. Everything else takes effect when you click *Apply*; *Close* without *Apply* leaves it as it was.
 - In *General*, switches, the appearance and the language take effect at once, everything else with *Apply*.
+- In *Models*, a price of your own takes effect as soon as you save it. Everything else takes effect when you click *Apply*; *Close* without *Apply* leaves it as it was.
+- In *Keys*, a key takes effect as soon as you click *Save key*. One you typed and did not save is kept with *Apply*.
 
 ## The section General
 
@@ -51,7 +53,7 @@ The settings are about the app itself: the models and keys it works with, how it
 | *All workspaces › Autonomy* | *Kit › Autonomy & safety*; the switch of a tool is in its kind, such as *Kit › Web*. The protected files are under *Kit › Global › Files*. |
 | *All workspaces › Security* | The sandbox under *Kit › Autonomy & safety*; folders, programs, hosts and variables under *Files* and *Commands*, for this workspace and under *Global*. |
 | *All workspaces › Knowledge* | *Kit › Memory*, *Rules* (with `AGENTS.md`) and *Skills*, for this workspace and under *Global*. |
-| *Setup* | MCP servers under *Kit › Global › MCP servers*, the Python interpreter under *Kit › Global › Commands*. The keys for the web search and the image model stay in the settings, under *Models and keys*. |
+| *Setup* | MCP servers under *Kit › Global › MCP servers*, the Python interpreter under *Kit › Global › Commands*. The keys for the web search are in the settings under *Keys*, the image model under *Models*. |
 | *General › System prompt* | The global `AGENTS.md`, under *Kit › Global › Rules*. See [What happened to the system prompt](../project-instructions/#what-happened-to-the-system-prompt). |
 
 **What was on stays on.** Every workspace you had opened keeps exactly what was on there before. What was off for all of them is now off in each. A global skill you had switched off stands under *Kit › Global › Skills*, in the part *Not used*.

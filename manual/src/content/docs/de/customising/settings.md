@@ -1,6 +1,6 @@
 ---
 title: Dich in den Einstellungen zurechtfinden
-description: Die zwei Seiten der Einstellungen, was sofort wirkt und was erst mit Übernehmen, was im Bereich Allgemein steht und wo die Einstellungen früherer Versionen jetzt sind.
+description: Die Bereiche der Einstellungen, was sofort wirkt und was erst mit Übernehmen, was im Bereich Allgemein steht und wo die Einstellungen früherer Versionen jetzt sind.
 sidebar:
   order: 1
 ---
@@ -17,15 +17,17 @@ In den Einstellungen geht es um die App selbst: mit welchen Modellen und Schlüs
 
 | Bereich | Was darin steht |
 | --- | --- |
-| *Modelle und Schlüssel* | Die [Modelle](../models/), die Snotra im Chat anbietet, das Modell für [delegierte Aufgaben](../../chatting/delegate-tasks/#das-modell-für-aufgaben-wählen), deine eigenen [Preise](../../chatting/chat-cost/#eigene-preise), die [Schlüssel für die Websuche](../built-in-tools/#websuche) und das [Bildmodell](../built-in-tools/#bilderzeugung). |
 | *Allgemein* | Das Aussehen, die Sprache und wie Snotra sich meldet — siehe [unten](#der-bereich-allgemein). |
+| *Modelle* | Die [Modelle](../models/), die Snotra im Chat anbietet, jedes mit seinem Schlüssel, das Modell für [delegierte Aufgaben](../../chatting/delegate-tasks/#das-modell-für-aufgaben-wählen), deine eigenen [Preise](../../chatting/chat-cost/#eigene-preise) und das [Bildmodell](../built-in-tools/#bilderzeugung). |
+| *Schlüssel* | [seit 1.43] Die Schlüssel für Dienste, die Snotra neben den Modellen nutzt: die für die [Websuche](../built-in-tools/#websuche). |
 
 [seit 1.19] Das `?` oben neben dem Namen des Bereichs öffnet dieses Handbuch auf der Seite, um die es dort geht — in dem Fenster, das [Das Handbuch in Snotra](../../#das-handbuch-in-snotra) beschreibt. Die Listen der Ausstattung haben ebenfalls eines.
 
 ## Wann eine Änderung wirkt
 
-- In *Modelle und Schlüssel* wird ein Suchschlüssel mit seinem eigenen Knopf gespeichert. Alles andere wirkt, wenn du auf *Übernehmen* klickst; *Schließen* ohne *Übernehmen* lässt es, wie es war.
 - In *Allgemein* wirken Schalter, Erscheinungsbild und Sprache sofort, alles andere mit *Übernehmen*.
+- In *Modelle* wirkt ein eigener Preis, sobald du ihn speicherst. Alles andere wirkt, wenn du auf *Übernehmen* klickst; *Schließen* ohne *Übernehmen* lässt es, wie es war.
+- In *Schlüssel* gilt ein Schlüssel, sobald du auf *Schlüssel speichern* klickst. Einen, den du eingetippt und nicht gespeichert hast, behält *Übernehmen*.
 
 ## Der Bereich Allgemein
 
@@ -51,7 +53,7 @@ In den Einstellungen geht es um die App selbst: mit welchen Modellen und Schlüs
 | *Alle Arbeitsräume › Autonomie* | *Ausstattung › Autonomie & Sicherheit*; der Schalter eines Tools steht in seinem Fach, etwa *Ausstattung › Web*. Die geschützten Dateien stehen unter *Ausstattung › Global › Dateien*. |
 | *Alle Arbeitsräume › Sicherheit* | Die Sandbox unter *Ausstattung › Autonomie & Sicherheit*; Ordner, Programme, Hosts und Variablen unter *Dateien* und *Befehle*, für diesen Raum und unter *Global*. |
 | *Alle Arbeitsräume › Wissen* | *Ausstattung › Gedächtnis*, *Regeln* (mit `AGENTS.md`) und *Skills*, für diesen Raum und unter *Global*. |
-| *Einrichtung* | MCP-Server unter *Ausstattung › Global › MCP-Server*, der Python-Interpreter unter *Ausstattung › Global › Befehle*. Die Schlüssel für die Websuche und das Bildmodell bleiben in den Einstellungen, unter *Modelle und Schlüssel*. |
+| *Einrichtung* | MCP-Server unter *Ausstattung › Global › MCP-Server*, der Python-Interpreter unter *Ausstattung › Global › Befehle*. Die Schlüssel für die Websuche stehen in den Einstellungen unter *Schlüssel*, das Bildmodell unter *Modelle*. |
 | *Allgemein › System-Prompt* | Die globale `AGENTS.md`, unter *Ausstattung › Global › Regeln*. Siehe [Was aus dem System-Prompt geworden ist](../project-instructions/#was-aus-dem-system-prompt-geworden-ist). |
 
 **Was an war, bleibt an.** Jeder Arbeitsraum, den du schon geöffnet hattest, behält genau das, was dort an war. Was für alle aus war, ist jetzt in jedem von ihnen aus. Ein globaler Skill, den du ausgeschaltet hattest, steht unter *Ausstattung › Global › Skills* im Teil *Nicht benutzt*.

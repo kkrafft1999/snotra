@@ -9,7 +9,7 @@ Snotra kann aus einer Beschreibung ein Bild zeichnen — eine Illustration für 
 
 ## Was du brauchst
 
-- Einen OpenAI-Schlüssel unter *Einstellungen › Modelle und Schlüssel*. Snotra nutzt ihn für die Bilder, egal mit welchem Modell der Chat läuft. Siehe [Ein Modell anbinden](../../getting-started/connect-a-model/).
+- Einen OpenAI-Schlüssel unter *Einstellungen › Modelle*. Snotra nutzt ihn für die Bilder, egal mit welchem Modell der Chat läuft. Siehe [Ein Modell anbinden](../../getting-started/connect-a-model/).
 - Einen geöffneten Ordner; dort wird das Bild gespeichert.
 
 ## Schritte
@@ -28,7 +28,7 @@ Snotra kann aus einer Beschreibung ein Bild zeichnen — eine Illustration für 
 
 Die Beschreibung verlässt deinen Rechner, und OpenAI rechnet jedes Bild ab. Deshalb fragt Snotra in *Intelligent* vor jedem einzelnen Bild, und eine Antwort zeichnet höchstens vier.
 
-Welches Bildmodell von OpenAI zeichnet, stellst du unter *Einstellungen › Modelle und Schlüssel* im Abschnitt *Bilderzeugung* ein.
+Welches Bildmodell von OpenAI zeichnet, stellst du unter *Einstellungen › Modelle* im Abschnitt *Bilderzeugung* ein.
 
 ## Wenn es nicht klappt
 

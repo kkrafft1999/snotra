@@ -109,8 +109,8 @@ test('pill, popover and get_configuration report the same skills and tools', { t
     row.querySelector('.chat-config-action').click();
   });
   await poll(() => page.evaluate(() => document.activeElement?.id === 'heading-web-search'
-    && !document.getElementById('panel-settings-models').hidden), {
-    what: 'Models and keys open on the keys for the web search',
+    && !document.getElementById('panel-settings-keys').hidden), {
+    what: 'the page Keys opens on the keys for the web search',
     explain: async () => page.evaluate(() => `active: ${document.activeElement?.id || document.activeElement?.tagName}`),
   });
   const settingsClosed = () => poll(() => page.evaluate(() => document.getElementById('modal-settings').classList.contains('hidden')),

@@ -32,9 +32,9 @@ The cost is not a replacement for your provider's bill. Rounding, discounts and 
 
 ## Prices of your own
 
-*Settings › Models and keys* lists every model of your list under *Prices for the cost estimate*, with the price Snotra uses and where it comes from: *Price table*, *Your price*, *Local — free* or *No price known*.
+*Settings › Models* lists every model of your list under *Prices for the cost estimate*, with the price Snotra uses and where it comes from: *Price table*, *Your price*, *Local — free* or *No price known*.
 
-1. Open *Settings › Models and keys* and scroll to *Prices for the cost estimate*.
+1. Open *Settings › Models* and scroll to *Prices for the cost estimate*.
 2. Click *Set price* next to the model — or *Set a price* in the chat's cost panel, which leads to the same place.
 3. Enter the price in US dollars per million tokens for *Input* and *Output*. *Cache read* and *Cache write* are optional; left empty, they cost what input costs.
 4. Click *Save price*.

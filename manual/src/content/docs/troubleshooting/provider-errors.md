@@ -23,11 +23,11 @@ A chat in which a message ended in an error.
 
 | What the box says | What it means | What to do |
 | --- | --- | --- |
-| *Incorrect API key provided*, *Invalid API key*, HTTP 401 | The provider does not accept the key. | Create a new key with the provider and enter it under *Settings › Models and keys*, with the pencil of the entry. |
+| *Incorrect API key provided*, *Invalid API key*, HTTP 401 | The provider does not accept the key. | Create a new key with the provider and enter it under *Settings › Models*, with the pencil of the entry. |
 | *You exceeded your current quota*, *insufficient_quota* | Your account has no credit left, or no payment method. | Check billing in your account with the provider. |
 | *Rate limit reached*, HTTP 429 | Too many requests or tokens in a short time. | Wait a minute and send again. A long chat sends more each time; a new chat helps. |
-| *The model … does not exist or you do not have access to it*, HTTP 404 | The model name is wrong, or your account may not use that model yet. | Check the name under *Settings › Models and keys*; with OpenAI some models need a verified organisation. |
-| *No API key stored for …* | The entry has no key. | Enter one under *Settings › Models and keys*. |
+| *The model … does not exist or you do not have access to it*, HTTP 404 | The model name is wrong, or your account may not use that model yet. | Check the name under *Settings › Models*; with OpenAI some models need a verified organisation. |
+| *No API key stored for …* | The entry has no key. | Enter one under *Settings › Models*. |
 | *Connection to … failed.* with *ECONNREFUSED* | Nothing listens at that address — usually a local server that is not running. | Start LM Studio, Ollama or your server, and check the *Server URL*. |
 | *Connection to … failed.* with *ENOTFOUND* or *ETIMEDOUT* | The address cannot be reached: no network, a typo, a proxy or a VPN in the way. | Check the connection and the address. |
 | *Timed out after … s.* | The provider took too long to respond. | Try again; if it keeps happening, the provider or the network is slow. |
@@ -38,7 +38,7 @@ A chat in which a message ended in an error.
 
 Some boxes are not about the provider:
 
-- ***The answer was cut off: the model reached its output limit.*** Ask Snotra to carry on, or to answer in smaller parts. If it happened in the middle of a tool call, ask for smaller steps — one file at a time. With an OpenAI-compatible server the message also names *Max output tokens*: the server's own limit is often small, and raising it under [*Settings › Models and keys*](../../customising/models/) is the lasting fix.
+- ***The answer was cut off: the model reached its output limit.*** Ask Snotra to carry on, or to answer in smaller parts. If it happened in the middle of a tool call, ask for smaller steps — one file at a time. With an OpenAI-compatible server the message also names *Max output tokens*: the server's own limit is often small, and raising it under [*Settings › Models*](../../customising/models/) is the lasting fix.
 - ***Too many tool rounds (14 at the moment).*** The model called tools more often in a row than allowed. Ask a narrower question, or raise *Max. tool rounds* under [*Settings › General*](../../customising/settings/).
 - ***The connection ended before the answer was complete.*** The provider or the network broke off. Send the message again.
 - ***The answer did not come through.*** Ask again.

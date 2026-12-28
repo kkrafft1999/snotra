@@ -1,6 +1,7 @@
 // The keys of the web search in the settings (#63, #1470, #1696): one per
-// provider, saved at once. Which provider is asked is chosen in the kit of a
-// workspace, under *Web*; the keys hold for all of them.
+// provider, saved at once with its button, or with the dialog's Apply. Which
+// provider is asked is chosen in the kit of a workspace, under *Web*; the keys
+// hold for all of them.
 
 import contracts from '../generated/contracts.js';
 import { t, tMessage } from '../i18n.js';
@@ -23,7 +24,7 @@ function el(tag, className, text) {
  *   `canStore`: whether this system can keep a key safely
  */
 export function initWebSearchKeys({ api, root, canStore }) {
-  if (!root) return { load: async () => {}, redraw() {} };
+  if (!root) return { load: async () => {}, saveTyped: async () => '', redraw() {} };
   /** Which providers have a key; null while that is not known. @type {Record<string, boolean>|null} */
   let keys = null;
   /** What the last change of a provider's key has to say. @type {Record<string, { error: boolean, text: string }>} */
@@ -126,6 +127,21 @@ export function initWebSearchKeys({ api, root, canStore }) {
       said = {};
       for (const input of root.querySelectorAll('input')) input.value = '';
       draw();
+    },
+    /**
+     * Saves what is typed and was not saved with its button, for the dialog's
+     * Apply. @returns {Promise<string>} the id of the field whose key was
+     * refused, empty when all are kept
+     */
+    async saveTyped() {
+      for (const id of Object.keys(WEB_SEARCH_PROVIDER_NAMES)) {
+        const field = `input-web-search-key-${id}`;
+        const value = root.querySelector(`#${field}`)?.value.trim();
+        if (!value) continue;
+        await store(id, value);
+        if (said[id]) return field;
+      }
+      return '';
     },
     redraw: draw,
   };

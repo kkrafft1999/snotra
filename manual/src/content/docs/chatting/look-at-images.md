@@ -36,7 +36,7 @@ An image can contain text, and that text can be written to give the model orders
 
 ## If it doesn't work
 
-- **Snotra says it cannot look at images.** The chat's model does not understand images. Switch to one that does in the model menu under the message field, or, for your own server, switch on *Allow image attachments* in its settings under *Settings › Models and keys*.
+- **Snotra says it cannot look at images.** The chat's model does not understand images. Switch to one that does in the model menu under the message field, or, for your own server, switch on *Allow image attachments* in its settings under *Settings › Models*.
 - **The model misreads small text.** Ask it to look at the part that matters: *Look at the top 1500 pixels of the screenshot again.*
 - **"Not an image view_image can show".** The file is not PNG, JPEG, GIF or WebP by its content, whatever its name says.
 - **"Image too large".** Files over 10 MB are not read. Ask Snotra to make a smaller copy first, for example with Python.

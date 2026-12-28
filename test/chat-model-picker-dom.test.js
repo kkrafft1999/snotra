@@ -177,13 +177,13 @@ const unconfigured = () => ({
 
 for (const [platform, userAgent, locale, expected] of [
   ['macOS', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'en',
-    'Set up a language model to start chatting: Snotra Agent › Settings… (⌘,).'],
+    'Set up a language model to start chatting: Snotra Agent › Settings… (⌘,) › Models.'],
   ['Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'en',
-    'Set up a language model to start chatting: View › Settings… (Ctrl+,).'],
+    'Set up a language model to start chatting: View › Settings… (Ctrl+,) › Models.'],
   ['macOS', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'de',
-    'Richte ein Sprachmodell ein, um zu chatten: Snotra Agent › Einstellungen… (⌘,).'],
+    'Richte ein Sprachmodell ein, um zu chatten: Snotra Agent › Einstellungen… (⌘,) › Modelle.'],
   ['Linux', 'Mozilla/5.0 (X11; Linux x86_64)', 'de',
-    'Richte ein Sprachmodell ein, um zu chatten: Ansicht › Einstellungen… (Strg+,).'],
+    'Richte ein Sprachmodell ein, um zu chatten: Ansicht › Einstellungen… (Strg+,) › Modelle.'],
 ]) {
   test(`without a usable model the hint names the way to the settings on ${platform} (${locale})`, async () => {
     const { document } = await setup({ locale, userAgent, state: unconfigured() });

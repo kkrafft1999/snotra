@@ -49,8 +49,9 @@ test('every path reads in both languages, and the two differ', () => {
       assert.equal(value.includes('.'), false, `${name} (${locale}) still carries a raw key: ${value}`);
     }
   }
-  assert.equal(menuPath('en', 'settings.models'), 'Settings › Models and keys');
-  assert.equal(menuPath('de', 'settings.models'), 'Einstellungen › Modelle und Schlüssel');
+  assert.equal(menuPath('en', 'settings.models'), 'Settings › Models');
+  assert.equal(menuPath('de', 'settings.keys'), 'Einstellungen › Schlüssel');
+  assert.equal(menuPath('de', 'settings.models'), 'Einstellungen › Modelle');
   assert.equal(menuPath('en', 'kit.global.shell'), 'Kit › Global › Commands');
   assert.equal(menuPath('de', 'kit.global.shell'), 'Ausstattung › Global › Befehle');
   // Three levels deep, and the last step is a control rather than a page.

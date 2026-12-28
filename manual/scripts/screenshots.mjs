@@ -480,7 +480,7 @@ ${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`
 `;
 }
 
-/** Opens the settings on one of their sections: `models` or `general`. */
+/** Opens the settings on one of their sections: `general`, `models` or `keys`. */
 async function openSettingsPanel(app, page, panel) {
   await openSettings(app, page);
   await page.click(`.settings-nav-item[data-settings-panel="${panel}"]`);
@@ -730,7 +730,7 @@ const MOTIFS = {
   'connect-model': {
     profile: 'fresh',
     async setUp({ app, page }) {
-      await openSettings(app, page);
+      await openSettingsPanel(app, page, 'models');
       await page.click('[data-edit-preset-id]');
       await poll(() => shown(page, 'add-model-overlay'), { what: 'open edit-model dialog' });
       // A placeholder, shown as dots: the field is a password field.
@@ -2472,7 +2472,7 @@ const MOTIFS = {
     configure: threeModels,
     async setUp({ app, page, config }) {
       await storeOpenAiKey(page, config);
-      await openSettings(app, page);
+      await openSettingsPanel(app, page, 'models');
       await poll(() => page.evaluate(() => document.querySelectorAll('[data-edit-preset-id]').length === 3),
         { what: 'three entries' });
       await page.mouse.move(0, 0);
@@ -2488,7 +2488,7 @@ const MOTIFS = {
   /** "Add model" for an OpenAI-compatible server, filled in from the LM Studio template. */
   'add-compatible': {
     async setUp({ app, page }) {
-      await openSettings(app, page);
+      await openSettingsPanel(app, page, 'models');
       await page.click('#btn-open-add-model');
       await poll(() => shown(page, 'add-model-overlay'), { what: 'open add-model dialog' });
       await page.selectOption('#select-provider', 'openai-compatible');
@@ -2674,7 +2674,7 @@ const MOTIFS = {
     },
   },
 
-  /** Settings › Models and keys, the keys for the web search (#1470, #1696): one stored, one not. */
+  /** Settings › Keys, those for the web search (#1470, #1696): one stored, one not. */
   'web-search': {
     async prepare({ userDataDir }) {
       // Only whether a key is there is drawn; nothing is decrypted.
@@ -2684,7 +2684,7 @@ const MOTIFS = {
       }), 'utf8');
     },
     async setUp({ app, page }) {
-      await openSettingsPanel(app, page, 'models');
+      await openSettingsPanel(app, page, 'keys');
       await poll(() => page.evaluate(() => document.querySelectorAll('#settings-web-search-keys input').length === 2),
         { what: 'a field for each search provider' });
       await page.evaluate(() => document.getElementById('settings-web-search-card').scrollIntoView({ block: 'center' }));

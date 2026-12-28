@@ -36,9 +36,10 @@ const SETTINGS = 'settings.title';
  */
 const MENU_PATHS = Object.freeze({
   settings: [SETTINGS],
-  'settings.models': [SETTINGS, 'settings.nav.models'],
   'settings.general': [SETTINGS, 'settings.nav.general'],
   'settings.general.skillSuggestions': [SETTINGS, 'settings.nav.general', 'settings.skills.suggestion.label'],
+  'settings.models': [SETTINGS, 'settings.nav.models'],
+  'settings.keys': [SETTINGS, 'settings.nav.keys'],
   'settings.remote': [SETTINGS, 'settings.nav.remote'],
   kit: [KIT],
   ...Object.fromEntries(WORKSPACE_KINDS.map(({ id }) => [`kit.${id}`, [KIT, kindNameKey(id)]])),
@@ -65,7 +66,7 @@ function kitPlace(kindId, level = 'workspace') {
 /** The pages of the settings that something leads to. */
 const PLACES = Object.freeze({
   MODELS: page('models'),
-  WEB_SEARCH_KEYS: page('models', 'heading-web-search'),
+  WEB_SEARCH_KEYS: page('keys', 'heading-web-search'),
   IMAGE_MODEL: page('models', 'heading-image-generation'),
   REMOTE: page('remote'),
 });

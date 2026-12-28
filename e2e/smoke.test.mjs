@@ -1688,7 +1688,7 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
     pages: [...document.querySelectorAll('.settings-nav-item:not([hidden])')].map((tab) => tab.dataset.settingsPanel),
   }));
   // The settings are about the app itself; everything else is in the kit (#1696).
-  assert.deepEqual(tabs, { generalVisible: true, modelsHidden: true, heading: 'Allgemein', pages: ['models', 'general'] });
+  assert.deepEqual(tabs, { generalVisible: true, modelsHidden: true, heading: 'Allgemein', pages: ['general', 'models', 'keys'] });
   await page.keyboard.press('Escape');
   await poll(() => page.evaluate(() =>
     document.getElementById('modal-settings').classList.contains('hidden')),

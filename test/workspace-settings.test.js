@@ -332,7 +332,7 @@ test('the search provider: a known one with a key; the page hears base kit, own 
   const webSearch = { provider: 'tavily', keys: { tavily: true, perplexity: false } };
   const { store, service, calls } = await setupService(t, { webSearch });
   const set = (value) => service.setSetting({ root: A, key: 'webSearchProvider', value });
-  assert.equal(errorText(await set('perplexity')), 'There is no key for Perplexity. Store one under Settings › Models and keys first.');
+  assert.equal(errorText(await set('perplexity')), 'There is no key for Perplexity. Store one under Settings › Keys first.');
   assert.equal((await store.readUIPrefs()).workspaceScopes, undefined);
 
   webSearch.keys.perplexity = true;

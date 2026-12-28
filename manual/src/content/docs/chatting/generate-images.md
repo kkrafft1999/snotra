@@ -9,7 +9,7 @@ Snotra can draw an image from a description — an illustration for a README, a 
 
 ## What you need
 
-- An OpenAI key under *Settings › Models and keys*. Snotra uses it for the images, whichever model the chat runs on. See [Connect a model](../../getting-started/connect-a-model/).
+- An OpenAI key under *Settings › Models*. Snotra uses it for the images, whichever model the chat runs on. See [Connect a model](../../getting-started/connect-a-model/).
 - An open folder; the image is saved there.
 
 ## Steps
@@ -28,7 +28,7 @@ Snotra can draw an image from a description — an illustration for a README, a 
 
 The description leaves your computer, and OpenAI bills every image. That is why, in *Smart*, Snotra asks before every single image, and one answer draws at most four.
 
-Which of OpenAI's image models draws is set under *Settings › Models and keys*, in the section *Image generation*.
+Which of OpenAI's image models draws is set under *Settings › Models*, in the section *Image generation*.
 
 ## If it doesn't work
 

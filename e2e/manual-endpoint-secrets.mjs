@@ -52,6 +52,7 @@ const openSettings = async () => {
 
 const editFirstEntry = async () => {
   await poll(() => page.evaluate(() => !!document.querySelector('.settings-icon-edit')), { what: 'entry list' });
+  await page.evaluate(() => document.getElementById('tab-settings-models').click());
   await page.evaluate(() => document.querySelector('.settings-icon-edit').click());
   await poll(() => page.evaluate(() =>
     !document.getElementById('add-model-overlay').classList.contains('hidden')),

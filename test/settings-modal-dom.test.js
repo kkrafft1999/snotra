@@ -1076,16 +1076,16 @@ test('adding a current OpenAI model shows the reasoning fields and no hint (#724
 const tabFor = (key) => document.querySelector(`.settings-nav-item[data-settings-panel="${key}"]`);
 const panelFor = (key) => document.getElementById(`panel-settings-${key}`);
 
-test('geoeffnet startet der Dialog auf dem Modell-Tab', async (t) => {
+test('the dialog opens on General, the first section of the list', async (t) => {
   const { dom } = await mountSettings();
   t.after(dom.cleanup);
 
   assert.equal(document.getElementById('modal-settings').classList.contains('hidden'), false);
-  assert.equal(tabFor('models').getAttribute('aria-selected'), 'true');
-  assert.equal(panelFor('models').hidden, false);
-  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Modelle und Schlüssel');
+  assert.equal(tabFor('general').getAttribute('aria-selected'), 'true');
+  assert.equal(panelFor('general').hidden, false);
+  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Allgemein');
   // Alle uebrigen Panels sind wirklich weg, nicht nur unsichtbar.
-  for (const key of ['remote', 'general']) {
+  for (const key of ['models', 'keys', 'remote']) {
     assert.equal(panelFor(key).hidden, true, `Panel ${key} muesste versteckt sein`);
   }
 });
@@ -1095,8 +1095,9 @@ test('ein Klick auf einen Tab schaltet Panel, aria-selected und Ueberschrift um'
   t.after(dom.cleanup);
 
   for (const [key, heading] of [
+    ['models', 'Modelle'],
+    ['keys', 'Schlüssel'],
     ['general', 'Allgemein'],
-    ['models', 'Modelle und Schlüssel'],
   ]) {
     tabFor(key).click();
     await flush();
@@ -1127,17 +1128,17 @@ test('a section picked while the dialog is still loading stays picked (#469)', a
   await flush();
   // On screen and on its default section before loading is done.
   assert.equal(document.getElementById('modal-settings').classList.contains('hidden'), false);
-  assert.equal(panelFor('models').hidden, false);
+  assert.equal(panelFor('general').hidden, false);
 
-  tabFor('general').click();
-  tabFor('general').focus();
+  tabFor('models').click();
+  tabFor('models').focus();
   release();
   await opening;
   await flush();
 
-  assert.equal(panelFor('general').hidden, false, 'the dialog went back to Models');
-  assert.equal(tabFor('general').getAttribute('aria-selected'), 'true');
-  assert.equal(document.activeElement === tabFor('general'), true, 'the focus was taken away');
+  assert.equal(panelFor('models').hidden, false, 'the dialog went back to General');
+  assert.equal(tabFor('models').getAttribute('aria-selected'), 'true');
+  assert.equal(document.activeElement === tabFor('models'), true, 'the focus was taken away');
 });
 
 test('every settings place a link can name is in the dialog, and one of them opens there (#1694, #1696)', async (t) => {
@@ -1158,14 +1159,44 @@ test('every settings place a link can name is in the dialog, and one of them ope
   assert.equal(document.activeElement?.id, 'heading-web-search');
 });
 
-test('the dialog is about the app itself: models and keys, remote access, general (#1696)', async (t) => {
+test('the dialog is about the app itself: general first, models and keys apart, remote access (#1696)', async (t) => {
   const { dom, modal } = await mountSettings();
   t.after(dom.cleanup);
-  assert.deepEqual([...document.querySelectorAll('.settings-nav-item[role="tab"]')].map((tab) => tab.dataset.settingsPanel), ['models', 'remote', 'general']);
+  assert.deepEqual([...document.querySelectorAll('.settings-nav-item[role="tab"]')].map((tab) => tab.dataset.settingsPanel), ['general', 'models', 'keys', 'remote']);
+  // A model is set up with its own key; what else needs one is on a page of its own.
+  assert.deepEqual([...panelFor('keys').querySelectorAll('h3')].map((node) => node.id), ['heading-web-search']);
+  assert.deepEqual([...panelFor('models').querySelectorAll('h3')].map((node) => node.id),
+    ['heading-pref-models', 'heading-delegate-model', 'heading-model-prices', 'heading-image-generation']);
   modal.closeSettingsModal();
   await modal.openSettingsModal({ panel: 'security' });
   await flush();
-  assert.equal(panelFor('models').hidden, false, 'a page that is gone ends on the first one');
+  assert.equal(panelFor('general').hidden, false, 'a page that is gone ends on the first one');
+});
+
+test('Apply keeps a search key that was typed and not saved with its button', async (t) => {
+  const calls = [];
+  let answer = { ok: false, error: { key: 'settings.webSearch.saveFailed' } };
+  const { dom, modal } = await mountSettings({
+    setWebSearchApiKey: async (value, id) => { calls.push(['key', id, value]); return answer; },
+    commitSettings: async () => { calls.push(['commit']); return { ok: true }; },
+  });
+  t.after(dom.cleanup);
+  document.getElementById('input-web-search-key-perplexity').value = 'pplx-new';
+  tabFor('models').click();
+  document.getElementById('btn-settings-save').click();
+  await flush();
+  assert.deepEqual(calls, [['key', 'perplexity', 'pplx-new']], 'refused: nothing else is written');
+  assert.equal(modal.isOpen(), true);
+  assert.equal(panelFor('keys').hidden, false, 'the page that says why');
+  assert.equal(document.activeElement?.id, 'input-web-search-key-perplexity');
+  assert.equal(document.getElementById('web-search-status-perplexity').textContent, 'Der Schlüssel konnte nicht gespeichert werden.');
+  assert.equal(document.getElementById('btn-settings-save').disabled, false, 'it can be tried again');
+
+  answer = { ok: true, keys: { tavily: false, perplexity: true } };
+  document.getElementById('btn-settings-save').click();
+  await flush();
+  assert.deepEqual(calls.slice(1), [['key', 'perplexity', 'pplx-new'], ['commit']]);
+  assert.equal(modal.isOpen(), false);
 });
 
 test('nur der aktive Tab liegt in der Tabreihenfolge (Roving Tabindex)', async (t) => {
@@ -1199,8 +1230,8 @@ test('arrow keys move to the next and previous tab, wrapping around (#378)', asy
   const { dom } = await mountSettings();
   t.after(dom.cleanup);
 
-  // With remote access on show there are three; hidden, it is skipped.
-  pressOnTab('models', 'ArrowDown');
+  // Hidden, remote access at the end is skipped.
+  pressOnTab('keys', 'ArrowDown');
   await flush();
   assert.equal(selectedTabKey(), 'general');
   tabFor('remote').hidden = false;
@@ -1232,9 +1263,9 @@ test('Home and End jump to the first and last tab (#378)', async (t) => {
   const { dom } = await mountSettings();
   t.after(dom.cleanup);
 
-  const order = [...document.querySelectorAll('.settings-nav-item[role="tab"]')].map((tab) => tab.dataset.settingsPanel);
+  const order = [...document.querySelectorAll('.settings-nav-item[role="tab"]:not([hidden])')].map((tab) => tab.dataset.settingsPanel);
 
-  pressOnTab('models', 'End');
+  pressOnTab('general', 'End');
   await flush();
   assert.equal(selectedTabKey(), order[order.length - 1]);
   assert.equal(document.activeElement, tabFor(order[order.length - 1]));
@@ -1249,11 +1280,11 @@ test('arrows with a modifier and other keys leave the tabs alone (#378)', async 
   const { dom } = await mountSettings();
   t.after(dom.cleanup);
 
-  pressOnTab('models', 'ArrowDown', { altKey: true });
-  pressOnTab('models', 'a');
+  pressOnTab('general', 'ArrowDown', { altKey: true });
+  pressOnTab('general', 'a');
   await flush();
 
-  assert.equal(selectedTabKey(), 'models');
+  assert.equal(selectedTabKey(), 'general');
 });
 
 test('Escape on a focused tab still closes the dialog (#378)', async (t) => {
@@ -1291,18 +1322,18 @@ test('Escape schliesst den Dialog', async (t) => {
   assert.equal(modalSettings.getAttribute('aria-hidden'), 'true');
 });
 
-test('nach Schliessen und Wiederoeffnen steht der Dialog wieder auf Modelle', async (t) => {
+test('closed and opened again, the dialog is back on General', async (t) => {
   const { dom, modal } = await mountSettings();
   t.after(dom.cleanup);
 
-  tabFor('general').click();
+  tabFor('models').click();
   await flush();
   modal.closeSettingsModal();
   await modal.openSettingsModal();
   await flush();
 
-  assert.equal(tabFor('models').getAttribute('aria-selected'), 'true');
-  assert.equal(panelFor('general').hidden, true);
+  assert.equal(tabFor('general').getAttribute('aria-selected'), 'true');
+  assert.equal(panelFor('models').hidden, true);
 });
 
 test('die Fokusfalle greift fuer jeden Unterdialog, nicht nur den Modell-Dialog', () => {
@@ -1333,12 +1364,13 @@ test('die Fussleiste sagt je Bereich, ob Aenderungen sofort wirken', async (t) =
   t.after(dom.cleanup);
   const hint = () => document.getElementById('settings-apply-hint').textContent;
 
-  assert.match(hint(), /erst mit Übernehmen/, 'Modelle sammeln bis „Übernehmen“');
-
-  assert.match(hint(), /Suchschlüssel werden mit ihrem Knopf gespeichert/);
-  tabFor('general').click();
-  await flush();
   assert.match(hint(), /Schalter, Erscheinungsbild und Sprache wirken sofort/);
+  tabFor('models').click();
+  await flush();
+  assert.match(hint(), /Eigene Preise wirken sofort, alles andere erst mit Übernehmen/);
+  tabFor('keys').click();
+  await flush();
+  assert.match(hint(), /sofort mit Schlüssel speichern, sonst mit Übernehmen/);
 });
 
 test('der Dialog haengt am Menueeintrag statt an einem Knopf im Chat', async (t) => {
@@ -1465,7 +1497,7 @@ test('die Sprache wird sofort gespeichert und umgeschaltet (#297)', async (t) =>
   await flush();
 
   assert.deepEqual(patches, [{ appLocale: 'en' }]);
-  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Models and keys');
+  assert.equal(document.getElementById('settings-panel-heading').textContent, 'General');
   // The confirmation speaks the language that was just chosen.
   assert.equal(document.getElementById('status-app-locale').textContent, 'Saved');
 });
@@ -1480,7 +1512,7 @@ test('scheitert das Speichern der Sprache, springt die Auswahl zurueck (#297)', 
   await flush();
 
   assert.equal(checkedValue('app-locale'), 'de');
-  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Modelle und Schlüssel');
+  assert.equal(document.getElementById('settings-panel-heading').textContent, 'Allgemein');
   const status = document.getElementById('status-app-locale');
   assert.equal(status.textContent, 'Nicht gespeichert');
   assert.ok(status.classList.contains('is-error'));

@@ -41,7 +41,7 @@ function errorForStatus(status, body) {
   if (status === 401 || status === 403) {
     return {
       code: WEB_SEARCH_ERROR_CODES.UNAUTHORIZED,
-      error: 'The Tavily key was rejected. Ask the user to check it under "{menu:settings.models}".',
+      error: 'The Tavily key was rejected. Ask the user to check it under "{menu:settings.keys}".',
     };
   }
   if (status === 429) {
@@ -81,7 +81,7 @@ function createTavilyWebSearchAdapter({ readApiKey, hasApiKey, fetchImpl = fetch
         return {
           ok: false,
           code: WEB_SEARCH_ERROR_CODES.NO_API_KEY,
-          error: 'No Tavily key is stored for the web search ("{menu:settings.models}").',
+          error: 'No Tavily key is stored for the web search ("{menu:settings.keys}").',
         };
       }
 

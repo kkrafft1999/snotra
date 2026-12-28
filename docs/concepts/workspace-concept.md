@@ -292,7 +292,7 @@ so you can ask while you set up ("What is this workspace still missing?").
   workspace's page, and *All workspaces at a glance*. Since #1680 it is a
   searchable list with a sentence about where each one stopped and a preview (see
   [`workspace-experience/`](../ui-design/workspace-experience/README.md)).
-- **Settings shrink** to the app itself: *Models and keys* and *General*.
+- **Settings shrink** to the app itself: *General*, *Models* and *Keys*.
   Everything else is in the kit (#1696).
 
 > **Changed in #1690, #1691 and #1696.** The kit stands above the file tree, and

@@ -59,8 +59,9 @@ it the kinds, one line each. A kind opens its one list in the preview.
     and in the list at the entry (`alert` of an item), on top, saying what is
     wrong.
 
-**The settings dialog is about the app itself** — models and keys, how it looks,
-speaks and reports back. Nothing a workspace has is set there.
+**The settings dialog is about the app itself** — how it looks, speaks and
+reports back, the models, and the keys for everything besides them. Nothing a
+workspace has is set there.
 
 ## How to build one
 

@@ -29,6 +29,7 @@ async function openSettings(app, page) {
 }
 
 async function editOnlyEntry(page) {
+  await page.click('#tab-settings-models');
   await page.click('#pref-model-list .settings-icon-edit');
   await poll(() => shown(page, 'add-model-overlay'), { what: 'open edit-model dialog' });
   await poll(() => shown(page, 'provider-max-output-tokens-row'), { what: 'output limit row' });

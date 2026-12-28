@@ -889,9 +889,9 @@
           <h2 id="modal-settings-title" class="settings-dialog__title" data-i18n="settings.title">Settings</h2>
           <div class="settings-help-heading">
             <p id="modal-settings-desc" class="settings-dialog__subtitle">
-              <span data-i18n="settings.area">Section:</span> <span id="settings-panel-heading">Models</span>
+              <span data-i18n="settings.area">Section:</span> <span id="settings-panel-heading">General</span>
             </p>
-            <button type="button" class="settings-help" data-manual-help="panel.models" id="btn-settings-panel-help" aria-label="Help">?</button>
+            <button type="button" class="settings-help" data-manual-help="panel.general" id="btn-settings-panel-help" aria-label="Help">?</button>
           </div>
         </div>
         <button type="button" id="btn-settings-close" class="settings-dialog__icon-close" aria-label="Close settings" data-i18n-attr="aria-label:settings.close">
@@ -903,149 +903,27 @@
 
       <div class="settings-dialog__body">
         <nav class="settings-dialog__nav" role="tablist" aria-orientation="vertical" aria-label="Settings sections" data-i18n-attr="aria-label:settings.nav.label">
-          <button type="button" class="settings-nav-item" role="tab" aria-selected="true" aria-controls="panel-settings-models" id="tab-settings-models" data-settings-panel="models">
-            <span data-i18n="settings.nav.models">Models and keys</span>
-            <span class="settings-nav-item__desc" data-i18n="settings.nav.models.desc">Models, prices, search, images</span>
+          <button type="button" class="settings-nav-item" role="tab" aria-selected="true" aria-controls="panel-settings-general" id="tab-settings-general" data-settings-panel="general">
+            <span data-i18n="settings.nav.general">General</span>
+            <span class="settings-nav-item__desc" data-i18n="settings.nav.general.desc">Appearance, text, behaviour</span>
+          </button>
+          <button type="button" class="settings-nav-item" role="tab" aria-selected="false" aria-controls="panel-settings-models" id="tab-settings-models" data-settings-panel="models">
+            <span data-i18n="settings.nav.models">Models</span>
+            <span class="settings-nav-item__desc" data-i18n="settings.nav.models.desc">Chat, tasks, images, prices</span>
+          </button>
+          <button type="button" class="settings-nav-item" role="tab" aria-selected="false" aria-controls="panel-settings-keys" id="tab-settings-keys" data-settings-panel="keys">
+            <span data-i18n="settings.nav.keys">Keys</span>
+            <span class="settings-nav-item__desc" data-i18n="settings.nav.keys.desc">For the web search</span>
           </button>
           <!-- Hidden until developer mode is on or a phone is paired (#1213). -->
           <button type="button" class="settings-nav-item" role="tab" aria-selected="false" aria-controls="panel-settings-remote" id="tab-settings-remote" data-settings-panel="remote" hidden>
             <span><span data-i18n="settings.nav.remote">Remote access</span><span class="settings-nav-chip" id="settings-nav-remote-developer" data-i18n="settings.nav.developer" hidden>Developer</span></span>
             <span class="settings-nav-item__desc" data-i18n="settings.nav.remote.desc">Your chats on your iPhone</span>
           </button>
-          <button type="button" class="settings-nav-item" role="tab" aria-selected="false" aria-controls="panel-settings-general" id="tab-settings-general" data-settings-panel="general">
-            <span data-i18n="settings.nav.general">General</span>
-            <span class="settings-nav-item__desc" data-i18n="settings.nav.general.desc">Appearance, text, behaviour</span>
-          </button>
         </nav>
 
         <div class="settings-dialog__panel-wrap">
-          <section class="settings-panel settings-panel--active" id="panel-settings-models" role="tabpanel" aria-labelledby="tab-settings-models">
-            <p id="modal-encryption-warning" class="modal-warning hidden" data-i18n="settings.models.encryptionWarning">Encrypted storage is not available on this system. A key cannot be stored safely.</p>
-
-            <div class="settings-panel-models__head">
-              <div class="settings-help-heading">
-                <h3 class="settings-subsection-title" id="heading-pref-models" data-i18n="settings.models.heading">Preferred models</h3>
-                <button type="button" class="settings-help" data-manual-help="preferredModels" aria-label="Help">?</button>
-              </div>
-              <button type="button" id="btn-open-add-model" class="btn-secondary" aria-haspopup="dialog" aria-controls="dialog-add-model" data-i18n="settings.models.add">
-                Add model
-              </button>
-            </div>
-            <details class="settings-note">
-              <summary class="settings-note__summary"><span data-i18n="settings.models.note.summary">Saved combinations of provider, model and parameters.</span></summary>
-              <div class="settings-note__body" data-i18n-html="settings.models.note.body">
-                <p>
-                  The switch controls whether the entry is offered in the chat&rsquo;s <strong>model menu</strong>. You
-                  pick the one for a conversation there.
-                </p>
-                <p>
-                  The chosen model stays with the conversation: a chat from the history comes back with its own. A new
-                  chat starts with the one you picked last.
-                </p>
-              </div>
-            </details>
-
-            <ul id="pref-model-list" class="settings-pref-list" aria-labelledby="heading-pref-models"></ul>
-
-            <p id="pref-list-empty" class="settings-empty-hint hidden" data-i18n="settings.models.empty">No entries yet &ndash; open &ldquo;Add model&rdquo;.</p>
-
-            <!-- The model delegated tasks run on (#1477). -->
-            <div class="settings-tools-card delegate-model" id="settings-delegate-model-card">
-              <div class="settings-help-heading">
-                <h3 class="settings-subsection-title" id="heading-delegate-model" data-i18n="settings.delegateModel.heading">Delegated tasks</h3>
-                <button type="button" class="settings-help" data-manual-help="delegateModel" aria-label="Help">?</button>
-              </div>
-              <p class="modal-hint" id="delegate-model-hint" data-i18n="settings.delegateModel.hint">Tasks the chat hands to a sub-agent run on this model. A smaller one is often enough for searching and reading, and costs less.</p>
-              <div class="modal-field-group">
-                <label for="select-delegate-model" class="modal-field-label eyebrow-row" data-i18n="settings.delegateModel.label">Model</label>
-                <select id="select-delegate-model" class="modal-input" aria-describedby="delegate-model-hint"></select>
-              </div>
-              <div class="settings-switch-row">
-                <label for="input-delegate-model-choice" class="settings-switch-row__label" data-i18n="settings.delegateModel.choice">Let the chat pick another model per task</label>
-                <input type="checkbox" role="switch" class="ds-switch" id="input-delegate-model-choice" aria-describedby="delegate-model-choice-hint">
-              </div>
-              <p class="modal-hint" id="delegate-model-choice-hint" data-i18n="settings.delegateModel.choice.hint">Only from the models switched on above. Off: every task runs on the model chosen here.</p>
-            </div>
-
-            <div class="settings-tools-card model-prices" id="settings-model-prices-card">
-              <div class="settings-help-heading">
-                <h3 class="settings-subsection-title" id="heading-model-prices" data-i18n="settings.prices.heading">Prices for the cost estimate</h3>
-                <button type="button" class="settings-help" data-manual-help="modelPrices" aria-label="Help">?</button>
-              </div>
-              <details class="settings-note settings-note--tight">
-                <summary class="settings-note__summary"><span data-i18n="settings.prices.note.summary">Snotra estimates what a chat costs from a public price table.</span></summary>
-                <div class="settings-note__body" data-i18n-html="settings.prices.note.body">
-                  <p>
-                    The table comes from LiteLLM and ships with every release. Snotra only fetches a newer one when you
-                    press &ldquo;Update prices&rdquo; &mdash; from raw.githubusercontent.com, where LiteLLM keeps it on
-                    GitHub. A price of your own always wins over the table &mdash; for a
-                    discount, an Azure deployment or a model the table does not know.
-                  </p>
-                </div>
-              </details>
-              <div class="model-prices__table">
-                <p id="model-prices-table" class="model-prices__table-line"></p>
-                <button type="button" id="btn-model-prices-update" class="btn-secondary" title="Fetches the current table from raw.githubusercontent.com" data-i18n="settings.prices.update" data-i18n-attr="title:settings.prices.update.title">Update prices</button>
-              </div>
-              <p id="model-prices-status" class="modal-hint" role="status"></p>
-              <ul id="model-prices-list" class="model-prices__list" aria-labelledby="heading-model-prices"></ul>
-              <p id="model-prices-empty" class="settings-empty-hint hidden" data-i18n="settings.prices.empty">Add a model above to see its price.</p>
-            </div>
-
-            <!-- One key per provider (#1470), drawn by WebSearchKeys.js; which one is
-                 asked is chosen in a workspace's kit, under Web (#1696). -->
-            <div class="settings-tools-card" id="settings-web-search-card">
-              <div class="settings-help-heading">
-                <h3 class="settings-subsection-title" id="heading-web-search" data-i18n="settings.webSearch.heading">Keys for the web search</h3>
-                <button type="button" class="settings-help" data-manual-help="webSearch" aria-label="Help">?</button>
-              </div>
-              <details class="settings-note settings-note--tight">
-                <summary class="settings-note__summary">
-                  <span data-i18n-html="settings.webSearch.note.summary">One key is enough. Without one, Snotra cannot search the web.</span>
-                </summary>
-                <div class="settings-note__body" data-i18n-html="settings.webSearch.note.body">
-                  <p>You get a title, a URL and a short excerpt per hit. The query leaves your machine — which is why Snotra asks before every search in “Smart” mode. With keys for both, each workspace can choose which one it asks, in its kit under “Web”.</p><p><strong>Tavily</strong> also adds a short answer. You can get a key for free at <a href="https://app.tavily.com" target="_blank" rel="noopener noreferrer">app.tavily.com</a>.</p><p><strong>Perplexity</strong> needs a paid account (about $5 per 1,000 searches), key at <a href="https://www.perplexity.ai/account/api" target="_blank" rel="noopener noreferrer">perplexity.ai/account/api</a>. Perplexity may keep your queries and use them to improve its products — leave personal data out of them.</p>
-                </div>
-              </details>
-              <div id="settings-web-search-keys"></div>
-            </div>
-
-            <div class="settings-tools-card" id="settings-image-generation-card">
-              <div class="settings-help-heading">
-                <h3 class="settings-subsection-title" id="heading-image-generation" data-i18n="settings.imageGeneration.heading">Image generation</h3>
-                <button type="button" class="settings-help" data-manual-help="imageGeneration" aria-label="Help">?</button>
-              </div>
-              <details class="settings-note settings-note--tight">
-                <summary class="settings-note__summary">
-                  <span data-i18n-html="settings.imageGeneration.note.summary">Snotra draws with your <strong>OpenAI</strong> key. Whether it may, each workspace says in its kit under &ldquo;Images&rdquo;.</span>
-                </summary>
-                <div class="settings-note__body" data-i18n-html="settings.imageGeneration.note.body">
-                  <p>
-                    The image description leaves your machine, and OpenAI bills every image &mdash; which is why
-                    Snotra asks before every image in &ldquo;Smart&rdquo; mode, and one turn makes at most four.
-                    The image is saved in the open project folder.
-                  </p>
-                </div>
-              </details>
-              <div class="modal-field-group">
-                <label for="select-image-model" class="modal-field-label eyebrow-row" data-i18n="settings.imageGeneration.model.label">Image model</label>
-                <select id="select-image-model" class="modal-input" aria-describedby="settings-image-generation-status"></select>
-              </div>
-              <p id="settings-image-generation-status" class="modal-hint" role="status"></p>
-            </div>
-          </section>
-
-          <!-- Settings › Remote access (#1110): drawn by RemoteAccessSettings.js from main's pairing state. -->
-          <section class="settings-panel" id="panel-settings-remote" role="tabpanel" aria-labelledby="tab-settings-remote" hidden>
-            <p class="settings-form-hint" data-i18n="settings.remote.intro">Follow your chats from your iPhone when you are away from this computer, write in them and answer approvals. The chats stay here; the phone only shows them, end-to-end encrypted through a relay that cannot read them.</p>
-            <details class="settings-note ra-relay-note">
-              <summary class="settings-note__summary"><span data-i18n="settings.remote.relay.summary">What the relay can see — and what it can’t.</span></summary>
-              <div class="settings-note__body"><p data-i18n="settings.remote.relay.body">It sees that a connection exists, when each side is online, the size and time of each packet and both IP addresses — never what a chat says. Nothing connects and nothing goes to the relay until you pair a phone.</p></div>
-            </details>
-            <div id="settings-remote-body"></div>
-          </section>
-
-          <section class="settings-panel" id="panel-settings-general" role="tabpanel" aria-labelledby="tab-settings-general" hidden>
+          <section class="settings-panel settings-panel--active" id="panel-settings-general" role="tabpanel" aria-labelledby="tab-settings-general">
             <p class="settings-form-hint" data-i18n="settings.general.hint">
               How the app looks, speaks and reports back. What Snotra knows and may do is in the kit, next to your files.
             </p>
@@ -1235,12 +1113,142 @@
               </details>
             </div>
           </section>
+
+          <section class="settings-panel" id="panel-settings-models" role="tabpanel" aria-labelledby="tab-settings-models" hidden>
+            <p id="modal-encryption-warning" class="modal-warning hidden" data-i18n="settings.models.encryptionWarning">Encrypted storage is not available on this system. A key cannot be stored safely.</p>
+
+            <div class="settings-panel-models__head">
+              <div class="settings-help-heading">
+                <h3 class="settings-subsection-title" id="heading-pref-models" data-i18n="settings.models.heading">Preferred models</h3>
+                <button type="button" class="settings-help" data-manual-help="preferredModels" aria-label="Help">?</button>
+              </div>
+              <button type="button" id="btn-open-add-model" class="btn-secondary" aria-haspopup="dialog" aria-controls="dialog-add-model" data-i18n="settings.models.add">
+                Add model
+              </button>
+            </div>
+            <details class="settings-note">
+              <summary class="settings-note__summary"><span data-i18n="settings.models.note.summary">Saved combinations of provider, model and parameters.</span></summary>
+              <div class="settings-note__body" data-i18n-html="settings.models.note.body">
+                <p>
+                  The switch controls whether the entry is offered in the chat&rsquo;s <strong>model menu</strong>. You
+                  pick the one for a conversation there.
+                </p>
+                <p>
+                  The chosen model stays with the conversation: a chat from the history comes back with its own. A new
+                  chat starts with the one you picked last.
+                </p>
+              </div>
+            </details>
+
+            <ul id="pref-model-list" class="settings-pref-list" aria-labelledby="heading-pref-models"></ul>
+
+            <p id="pref-list-empty" class="settings-empty-hint hidden" data-i18n="settings.models.empty">No entries yet &ndash; open &ldquo;Add model&rdquo;.</p>
+
+            <!-- The model delegated tasks run on (#1477). -->
+            <div class="settings-tools-card delegate-model" id="settings-delegate-model-card">
+              <div class="settings-help-heading">
+                <h3 class="settings-subsection-title" id="heading-delegate-model" data-i18n="settings.delegateModel.heading">Delegated tasks</h3>
+                <button type="button" class="settings-help" data-manual-help="delegateModel" aria-label="Help">?</button>
+              </div>
+              <p class="modal-hint" id="delegate-model-hint" data-i18n="settings.delegateModel.hint">Tasks the chat hands to a sub-agent run on this model. A smaller one is often enough for searching and reading, and costs less.</p>
+              <div class="modal-field-group">
+                <label for="select-delegate-model" class="modal-field-label eyebrow-row" data-i18n="settings.delegateModel.label">Model</label>
+                <select id="select-delegate-model" class="modal-input" aria-describedby="delegate-model-hint"></select>
+              </div>
+              <div class="settings-switch-row">
+                <label for="input-delegate-model-choice" class="settings-switch-row__label" data-i18n="settings.delegateModel.choice">Let the chat pick another model per task</label>
+                <input type="checkbox" role="switch" class="ds-switch" id="input-delegate-model-choice" aria-describedby="delegate-model-choice-hint">
+              </div>
+              <p class="modal-hint" id="delegate-model-choice-hint" data-i18n="settings.delegateModel.choice.hint">Only from the models switched on above. Off: every task runs on the model chosen here.</p>
+            </div>
+
+            <div class="settings-tools-card model-prices" id="settings-model-prices-card">
+              <div class="settings-help-heading">
+                <h3 class="settings-subsection-title" id="heading-model-prices" data-i18n="settings.prices.heading">Prices for the cost estimate</h3>
+                <button type="button" class="settings-help" data-manual-help="modelPrices" aria-label="Help">?</button>
+              </div>
+              <details class="settings-note settings-note--tight">
+                <summary class="settings-note__summary"><span data-i18n="settings.prices.note.summary">Snotra estimates what a chat costs from a public price table.</span></summary>
+                <div class="settings-note__body" data-i18n-html="settings.prices.note.body">
+                  <p>
+                    The table comes from LiteLLM and ships with every release. Snotra only fetches a newer one when you
+                    press &ldquo;Update prices&rdquo; &mdash; from raw.githubusercontent.com, where LiteLLM keeps it on
+                    GitHub. A price of your own always wins over the table &mdash; for a
+                    discount, an Azure deployment or a model the table does not know.
+                  </p>
+                </div>
+              </details>
+              <div class="model-prices__table">
+                <p id="model-prices-table" class="model-prices__table-line"></p>
+                <button type="button" id="btn-model-prices-update" class="btn-secondary" title="Fetches the current table from raw.githubusercontent.com" data-i18n="settings.prices.update" data-i18n-attr="title:settings.prices.update.title">Update prices</button>
+              </div>
+              <p id="model-prices-status" class="modal-hint" role="status"></p>
+              <ul id="model-prices-list" class="model-prices__list" aria-labelledby="heading-model-prices"></ul>
+              <p id="model-prices-empty" class="settings-empty-hint hidden" data-i18n="settings.prices.empty">Add a model above to see its price.</p>
+            </div>
+
+            <div class="settings-tools-card" id="settings-image-generation-card">
+              <div class="settings-help-heading">
+                <h3 class="settings-subsection-title" id="heading-image-generation" data-i18n="settings.imageGeneration.heading">Image generation</h3>
+                <button type="button" class="settings-help" data-manual-help="imageGeneration" aria-label="Help">?</button>
+              </div>
+              <details class="settings-note settings-note--tight">
+                <summary class="settings-note__summary">
+                  <span data-i18n-html="settings.imageGeneration.note.summary">Snotra draws with your <strong>OpenAI</strong> key. Whether it may, each workspace says in its kit under &ldquo;Images&rdquo;.</span>
+                </summary>
+                <div class="settings-note__body" data-i18n-html="settings.imageGeneration.note.body">
+                  <p>
+                    The image description leaves your machine, and OpenAI bills every image &mdash; which is why
+                    Snotra asks before every image in &ldquo;Smart&rdquo; mode, and one turn makes at most four.
+                    The image is saved in the open project folder.
+                  </p>
+                </div>
+              </details>
+              <div class="modal-field-group">
+                <label for="select-image-model" class="modal-field-label eyebrow-row" data-i18n="settings.imageGeneration.model.label">Image model</label>
+                <select id="select-image-model" class="modal-input" aria-describedby="settings-image-generation-status"></select>
+              </div>
+              <p id="settings-image-generation-status" class="modal-hint" role="status"></p>
+            </div>
+          </section>
+
+          <!-- What Snotra uses besides the models; a model's own key is entered with the model. -->
+          <section class="settings-panel" id="panel-settings-keys" role="tabpanel" aria-labelledby="tab-settings-keys" hidden>
+            <p class="settings-form-hint" data-i18n="settings.keys.hint">For services Snotra uses besides the models. A model&rsquo;s own key is entered with the model, under &ldquo;Models&rdquo;.</p>
+            <!-- One key per provider (#1470), drawn by WebSearchKeys.js; which one is
+                 asked is chosen in a workspace's kit, under Web (#1696). -->
+            <div class="settings-tools-card" id="settings-web-search-card">
+              <div class="settings-help-heading">
+                <h3 class="settings-subsection-title" id="heading-web-search" data-i18n="settings.webSearch.heading">Keys for the web search</h3>
+                <button type="button" class="settings-help" data-manual-help="webSearch" aria-label="Help">?</button>
+              </div>
+              <details class="settings-note settings-note--tight">
+                <summary class="settings-note__summary">
+                  <span data-i18n-html="settings.webSearch.note.summary">One key is enough. Without one, Snotra cannot search the web.</span>
+                </summary>
+                <div class="settings-note__body" data-i18n-html="settings.webSearch.note.body">
+                  <p>You get a title, a URL and a short excerpt per hit. The query leaves your machine — which is why Snotra asks before every search in “Smart” mode. With keys for both, each workspace can choose which one it asks, in its kit under “Web”.</p><p><strong>Tavily</strong> also adds a short answer. You can get a key for free at <a href="https://app.tavily.com" target="_blank" rel="noopener noreferrer">app.tavily.com</a>.</p><p><strong>Perplexity</strong> needs a paid account (about $5 per 1,000 searches), key at <a href="https://www.perplexity.ai/account/api" target="_blank" rel="noopener noreferrer">perplexity.ai/account/api</a>. Perplexity may keep your queries and use them to improve its products — leave personal data out of them.</p>
+                </div>
+              </details>
+              <div id="settings-web-search-keys"></div>
+            </div>
+          </section>
+
+          <!-- Settings › Remote access (#1110): drawn by RemoteAccessSettings.js from main's pairing state. -->
+          <section class="settings-panel" id="panel-settings-remote" role="tabpanel" aria-labelledby="tab-settings-remote" hidden>
+            <p class="settings-form-hint" data-i18n="settings.remote.intro">Follow your chats from your iPhone when you are away from this computer, write in them and answer approvals. The chats stay here; the phone only shows them, end-to-end encrypted through a relay that cannot read them.</p>
+            <details class="settings-note ra-relay-note">
+              <summary class="settings-note__summary"><span data-i18n="settings.remote.relay.summary">What the relay can see — and what it can’t.</span></summary>
+              <div class="settings-note__body"><p data-i18n="settings.remote.relay.body">It sees that a connection exists, when each side is online, the size and time of each packet and both IP addresses — never what a chat says. Nothing connects and nothing goes to the relay until you pair a phone.</p></div>
+            </details>
+            <div id="settings-remote-body"></div>
+          </section>
         </div>
       </div>
 
       <div class="settings-dialog__hint-bar">
         <details class="settings-note settings-note--bar">
-          <summary class="settings-note__summary"><span id="settings-apply-hint" data-i18n-html="settings.applyHint.models">The search keys are saved with their button, everything else takes effect with <strong>Apply</strong>.</span></summary>
+          <summary class="settings-note__summary"><span id="settings-apply-hint" data-i18n-html="settings.applyHint.general">Switches, appearance and language take effect <strong>immediately</strong>; everything else on <strong>Apply</strong>.</span></summary>
           <div class="settings-note__body" data-i18n-html="settings.applyHint.body">
             <p>
               API keys are stored encrypted on this device and leave the app only in requests to the provider. That

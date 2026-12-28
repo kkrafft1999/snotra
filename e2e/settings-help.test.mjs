@@ -41,12 +41,12 @@ test('a ? in the settings and in a list of the kit opens the manual at its secti
 
   // The header's ? names the page of the open section, and follows it.
   const header = () => page.evaluate(() => document.getElementById('btn-settings-panel-help').getAttribute('aria-label'));
-  assert.match(await header(), /models|Modelle/i);
-  await page.evaluate(() => document.getElementById('tab-settings-general').click());
-  await poll(async () => /General|Allgemein/.test(await header()), { what: 'the header ? on General' });
+  assert.match(await header(), /General|Allgemein/);
+  await page.evaluate(() => document.getElementById('tab-settings-models').click());
+  await poll(async () => /models|Modelle/i.test(await header()), { what: 'the header ? on Models' });
 
   // The ? next to the keys for the web search: keyboard-reachable, named after its target.
-  await page.evaluate(() => document.getElementById('tab-settings-models').click());
+  await page.evaluate(() => document.getElementById('tab-settings-keys').click());
   const button = page.locator('[data-manual-help="webSearch"]');
   await button.scrollIntoViewIfNeeded();
   await poll(() => button.isVisible(), { what: 'the ? next to the keys for the web search' });

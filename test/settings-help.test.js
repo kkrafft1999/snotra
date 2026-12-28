@@ -129,14 +129,14 @@ test('a ? names its target and opens the manual there, in English and in German'
 test('the header button follows the open section, a page without a section opens at its top', () => {
   const { document, calls, controller } = mount();
   const button = document.getElementById('btn-settings-panel-help');
-  assert.equal(button.getAttribute('aria-label'), 'Help: Manage your models');
-  button.click();
-  assert.deepEqual(calls.at(-1), { slug: 'customising/models', fragment: '' });
-  button.dataset.manualHelp = 'panel.general';
-  controller.refresh();
   assert.equal(button.getAttribute('aria-label'), 'Help: The section General');
   button.click();
   assert.deepEqual(calls.at(-1), { slug: 'customising/settings', fragment: 'the-section-general' });
+  button.dataset.manualHelp = 'panel.models';
+  controller.refresh();
+  assert.equal(button.getAttribute('aria-label'), 'Help: Manage your models');
+  button.click();
+  assert.deepEqual(calls.at(-1), { slug: 'customising/models', fragment: '' });
 });
 
 test('an unknown key hides its button instead of showing a ? that leads nowhere', () => {

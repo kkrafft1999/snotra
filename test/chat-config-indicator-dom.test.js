@@ -147,7 +147,7 @@ test('missing tools first with their reason and the way to the setting; the rest
   // No setting finds a shell for you — so no button that pretends one does.
   assert.deepEqual(actions, ['Switch on', 'Set up', null]);
   assert.equal(missing[1].querySelector('.chat-config-action').getAttribute('aria-label'),
-    'Set up: web_search – in Settings › Models and keys');
+    'Set up: web_search – in Settings › Keys');
 
   const summary = document.querySelector('.chat-config-summary');
   assert.equal(summary.textContent, '3 switched on');
@@ -160,7 +160,7 @@ test('missing tools first with their reason and the way to the setting; the rest
     ['Read & search', 'Write', 'MCP: GitHub']);
 
   missing[1].querySelector('.chat-config-action').click();
-  assert.deepEqual(opened, [{ menu: 'settings.models', panel: 'models', target: 'heading-web-search' }]);
+  assert.deepEqual(opened, [{ menu: 'settings.keys', panel: 'keys', target: 'heading-web-search' }]);
   // The way to the setting closes the popover and hands the focus back first.
   assert.equal(byId('chat-config-popup').classList.contains('hidden'), true);
   assert.equal(document.activeElement, byId('btn-chat-config'));
@@ -317,7 +317,7 @@ test('an entry that sends no tools says so on the pill and in the popover (#1013
   assert.equal(popup.querySelector('.chat-config-summary'), null);
   assert.equal(popup.textContent.includes('web_search'), false);
   const link = [...popup.querySelectorAll('.chat-config-link')].find((b) => b.dataset.place === 'settings.models');
-  assert.equal(link.textContent, 'Change it in Settings › Models and keys');
+  assert.equal(link.textContent, 'Change it in Settings › Models');
   link.click();
   assert.deepEqual(opened.at(-1), { menu: 'settings.models', panel: 'models' });
 });

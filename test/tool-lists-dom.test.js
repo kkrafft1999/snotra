@@ -158,7 +158,7 @@ test('a provider without a key cannot be chosen, and says so', async (t) => {
   assert.deepEqual(providers(s), [['tavily', true, false], ['perplexity', false, true]]);
   assert.equal(aboutProvider(s), 'There is no key for Perplexity.');
   s.$('.web-provider__keys').click();
-  assert.deepEqual(s.settings, [{ menu: 'settings.models', panel: 'models', target: 'heading-web-search' }]);
+  assert.deepEqual(s.settings, [{ menu: 'settings.keys', panel: 'keys', target: 'heading-web-search' }]);
 });
 
 test('a provider whose key went stays chosen and says that the search does not work', async (t) => {

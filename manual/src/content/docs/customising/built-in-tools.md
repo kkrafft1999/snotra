@@ -47,7 +47,7 @@ Snotra never installs packages by itself; the interpreter you choose decides whi
 | Extra | a short answer next to the hits | — |
 | Your queries | handled by Tavily | Perplexity may keep them and use them to improve its products |
 
-1. Under *Settings › Models and keys*, go to *Keys for the web search*, enter the key at its provider and click *Save key*.
+1. [since 1.43] Under *Settings › Keys*, enter the key at its provider and click *Save key*.
 2. [since 1.43] With keys for both, choose per workspace which one it asks: *Kit › Web › Search provider*.
 
 ![The part Keys for the web search in the settings: a field each for the Tavily API key and the Perplexity API key, with Save key. For Tavily a key is stored, shown as dots, with Remove key next to it; for Perplexity none is.](screenshots/web-search.webp)
@@ -60,12 +60,12 @@ The search query leaves your computer, so in *Smart* Snotra asks before every se
 
 ## Image generation
 
-`generate_image` draws with your OpenAI key — see [Generate an image](../../chatting/generate-images/). Under *Settings › Models and keys › Image generation* you choose which of OpenAI's image models draws, then click *Apply*. Whether Snotra may create images in a workspace, and look at them, you switch under *Kit › Images*.
+`generate_image` draws with your OpenAI key — see [Generate an image](../../chatting/generate-images/). Under *Settings › Models › Image generation* you choose which of OpenAI's image models draws, then click *Apply*. Whether Snotra may create images in a workspace, and look at them, you switch under *Kit › Images*.
 
 ## If it doesn't work
 
 - ***No Python found on this computer*, or a path *cannot be started*.** Install Python 3, or choose the right interpreter with *Choose another interpreter…*.
 - **The model does not search the web.** Without a key for the chosen provider, `web_search` is not offered to the model at all. Look under *Kit › Web*: it says which key is missing, and whether the search is on in this workspace.
-- **The model says the Perplexity key was rejected.** Check the key under *Settings › Models and keys*. A new Perplexity account also needs credit before its key works.
+- **The model says the Perplexity key was rejected.** Check the key under *Settings › Keys*. A new Perplexity account also needs credit before its key works.
 - **The model says Perplexity is limiting the searches.** Too many searches in a short time, or no credit left on the account; try again a little later, or top up the account.
 - **A tool is never used.** Click the skills pill in the chat bar: a missing tool is listed first, with the reason and a button that leads to where you change it.

@@ -63,6 +63,7 @@ for (const lang of ['en', 'de']) {
       // choice; picking one before that is undone (#1594).
       await poll(() => page.evaluate(() => !document.getElementById('btn-settings-save').disabled),
         { what: 'settings loaded' });
+      await page.evaluate(() => document.getElementById('tab-settings-models').click());
       await page.evaluate(() => document.getElementById('btn-open-add-model').click());
       await poll(() => page.evaluate(() => !document.getElementById('add-model-overlay').classList.contains('hidden')),
         { what: 'open add-model dialog' });

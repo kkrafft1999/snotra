@@ -1,7 +1,7 @@
 // Looks at the kit with its switch *This workspace | Global* (#1696) in the
 // real app: every list of both levels, the switches over what is global, taking
 // something out, what runs and what asks, the hints, the
-// dialogs the lists open, the two pages of the settings, dark and narrow. No
+// dialogs the lists open, the pages of the settings, dark and narrow. No
 // test — for eyes.
 //
 //   node e2e/manual-global-kit.mjs [out dir] [en|de]
@@ -90,7 +90,7 @@ try {
   await click('[data-focus-key="add:0"]');
   await shoot('dialog-mcp-import');
   await page.keyboard.press('Escape');
-  for (const panel of ['models', 'general']) {
+  for (const panel of ['general', 'models', 'keys']) {
     await click('#btn-sidebar-settings');
     await click(`#tab-settings-${panel}`);
     await rest(500);

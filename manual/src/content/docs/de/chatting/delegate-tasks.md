@@ -67,7 +67,7 @@ Ist eine Aufgabe fertig, übergibt Snotra ihre Antwort dem Modell, und das Model
 
 [seit 1.36] Eine Aufgabe läuft auf dem Modell des Chats, solange du kein anderes wählst. Das meiste, was abgegeben wird – einen Ordner durchsuchen, ein Dutzend Dateien lesen, Seiten zusammenfassen –, braucht kein Spitzenmodell, und in den Runden des Sub-Agenten entstehen die Kosten.
 
-1. Öffne *Einstellungen › Modelle und Schlüssel*.
+1. Öffne *Einstellungen › Modelle*.
 2. Wähle unter *Delegierte Aufgaben* bei *Modell* ein Modell. Die Liste enthält *Wie der Chat* und die Einträge, die oben unter *Präferierte Modelle* eingeschaltet sind.
 3. Soll das Modell des Chats pro Aufgabe entscheiden – ein kleines Modell fürs bloße Lesen, ein stärkeres, wo eine Aufgabe Urteilsvermögen braucht –, schalte *Der Chat darf pro Aufgabe ein anderes Modell wählen* ein. Es wählt nur unter den oben eingeschalteten Einträgen.
 4. Klick auf *Übernehmen*.

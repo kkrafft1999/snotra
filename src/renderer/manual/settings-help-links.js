@@ -22,6 +22,10 @@ export const SETTINGS_HELP = Object.freeze({
     slug: 'customising/models',
     title: { en: 'Manage your models', de: 'Deine Modelle verwalten' },
   },
+  'panel.keys': {
+    slug: 'customising/built-in-tools',
+    section: { en: 'Web search', de: 'Websuche' },
+  },
   'panel.general': {
     slug: 'customising/settings',
     section: { en: 'The section General', de: 'Der Bereich Allgemein' },

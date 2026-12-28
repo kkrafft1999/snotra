@@ -52,8 +52,8 @@ test('first run: adding a model makes the chat usable next to the default entry'
   // takes precedence; the model added below needs no key, so the rest holds.
   const encryptionAvailable = (await page.evaluate(() => window.electronAPI.getLLMState())).platformCapabilities?.secureStorage === true;
   let expectedHint = process.platform === 'darwin'
-    ? 'Set up a language model to start chatting: Snotra Agent › Settings… (⌘,).'
-    : 'Set up a language model to start chatting: View › Settings… (Ctrl+,).';
+    ? 'Set up a language model to start chatting: Snotra Agent › Settings… (⌘,) › Models.'
+    : 'Set up a language model to start chatting: View › Settings… (Ctrl+,) › Models.';
   if (!encryptionAvailable) {
     expectedHint = 'Encrypted storage is not available. An API key cannot be stored safely here.';
     t.diagnostic('no encrypted storage here: the menu hint is covered by the DOM test');
@@ -73,6 +73,7 @@ test('first run: adding a model makes the chat usable next to the default entry'
   await poll(() => page.evaluate(() => !document.getElementById('btn-settings-save').disabled),
     { what: 'settings loaded' });
 
+  await page.click('#tab-settings-models');
   await page.click('#btn-open-add-model');
   await poll(() => page.evaluate(() =>
     !document.getElementById('add-model-overlay').classList.contains('hidden')),

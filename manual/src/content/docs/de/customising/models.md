@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-*Einstellungen › Modelle und Schlüssel* enthält unter *Präferierte Modelle* jedes Modell, mit dem Snotra chatten kann: Cloud-Modelle mit deinem eigenen Schlüssel und Modelle auf deinem Rechner oder auf einem Server deiner Organisation, nebeneinander. Pro Chat wählst du eines.
+*Einstellungen › Modelle* enthält unter *Präferierte Modelle* jedes Modell, mit dem Snotra chatten kann: Cloud-Modelle mit deinem eigenen Schlüssel und Modelle auf deinem Rechner oder auf einem Server deiner Organisation, nebeneinander. Pro Chat wählst du eines.
 
 Das erste richtest du unter [Ein Modell anbinden](../../getting-started/connect-a-model/) ein. Hier geht es darum, mehrere zu führen.
 
@@ -15,7 +15,7 @@ Für jedes Modell entweder einen Schlüssel seines Anbieters oder die Adresse ei
 
 ## Die Liste
 
-![Einstellungen › Modelle und Schlüssel mit drei Einträgen — OpenAI · gpt-5-mini, OpenAI · gpt-5 und LM Studio · qwen3-coder mit seiner Serveradresse —, jeder mit Stift, Schalter und Papierkorb, oben der Knopf „Modell hinzufügen“.](screenshots/models-list.webp)
+![Einstellungen › Modelle mit drei Einträgen — OpenAI · gpt-5-mini, OpenAI · gpt-5 und LM Studio · qwen3-coder mit seiner Serveradresse —, jeder mit Stift, Schalter und Papierkorb, oben der Knopf „Modell hinzufügen“.](screenshots/models-list.webp)
 
 Jede Zeile ist ein Eintrag: ein Anbieter mit einem Modell. Jede Zeile hat
 
@@ -25,7 +25,7 @@ Jede Zeile ist ein Eintrag: ein Anbieter mit einem Modell. Jede Zeile hat
 
 Änderungen wirken, wenn du unten in den Einstellungen auf *Übernehmen* klickst.
 
-[seit 1.43] Unter der Liste stehen das Modell für [delegierte Aufgaben](../../chatting/delegate-tasks/#das-modell-für-aufgaben-wählen), deine eigenen [Preise](../../chatting/chat-cost/#eigene-preise), die [Schlüssel für die Websuche](../built-in-tools/#websuche) und das [Bildmodell](../built-in-tools/#bilderzeugung). Mit welchem Modell neue Chats eines Arbeitsraums beginnen, wählst du in seiner [Ausstattung](../../workspace/workspace-page/#das-startmodell-neuer-chats-festlegen).
+[seit 1.43] Unter der Liste stehen das Modell für [delegierte Aufgaben](../../chatting/delegate-tasks/#das-modell-für-aufgaben-wählen), deine eigenen [Preise](../../chatting/chat-cost/#eigene-preise) und das [Bildmodell](../built-in-tools/#bilderzeugung). Mit welchem Modell neue Chats eines Arbeitsraums beginnen, wählst du in seiner [Ausstattung](../../workspace/workspace-page/#das-startmodell-neuer-chats-festlegen).
 
 ## Die Anbieter
 

@@ -185,7 +185,7 @@ test('for the model: states, reasons and the settings page in the interface lang
     name: 'find_files', reason: 'switched off by the user', settings: 'Ausstattung › Dateien',
   });
   assert.deepEqual(answer.tools_off.find((tool) => tool.name === 'web_search'), {
-    name: 'web_search', reason: 'no web search key is set up', settings: 'Einstellungen › Modelle und Schlüssel',
+    name: 'web_search', reason: 'no web search key is set up', settings: 'Einstellungen › Schlüssel',
   });
   assert.ok(answer.tools_on.includes('read_file_text'));
   assert.deepEqual(answer.tools_needing_a_folder, []);
@@ -262,7 +262,7 @@ test('prepareProposal: only a change the catalogue knows and allows becomes a ca
   assert.match((await prepare({ kind: 'tool', name: 'read_file_text', enable: true })).error, /is on in this chat already/);
   assert.match((await prepare({ kind: 'skill', name: 'release', enable: true })).error, /is on in this chat already/);
   assert.match((await prepare({ kind: 'skill', name: 'broken', enable: true })).error, /cannot be read/);
-  assert.match((await prepare({ kind: 'tool', name: 'web_search', enable: true })).error, /cannot be switched on from a chat: no web search key.*Settings › Models and keys/);
+  assert.match((await prepare({ kind: 'tool', name: 'web_search', enable: true })).error, /cannot be switched on from a chat: no web search key.*Settings › Keys/);
   assert.match((await prepare({ kind: 'tool', name: 'get_configuration', enable: false })).error, /cannot be switched from a chat/);
   assert.match((await prepare({ kind: 'tool', name: 'propose_config_change', enable: false })).error, /cannot be switched from a chat/);
   assert.match((await prepare({ kind: 'thing', name: 'x', enable: true })).error, /needs "kind"/);
@@ -350,7 +350,7 @@ test('each tool, MCP server and skill says where it applies in the described wor
   assert.equal(invoked.skills.find((entry) => entry.name === 'snotra-capabilities').state, 'off');
   // Off here and without its key: a card would promise something that does not work.
   const proposal = await service.prepareProposal({ workspaceRoot: root, proposal: { kind: 'tool', name: 'web_search', enable: true } });
-  assert.match(proposal.error, /switched off in this workspace, and it would not work there: no web search key.*Settings › Models and keys/);
+  assert.match(proposal.error, /switched off in this workspace, and it would not work there: no web search key.*Settings › Keys/);
   // A skill off here is a card about the workspace (#1684), without a word from its file.
   const skillProposal = await service.prepareProposal({
     workspaceRoot: root, proposal: { kind: 'skill', name: 'snotra-capabilities', enable: true, reason: 'It would help.' },

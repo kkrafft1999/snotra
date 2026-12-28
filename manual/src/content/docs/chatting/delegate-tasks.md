@@ -67,7 +67,7 @@ When a task is done, Snotra hands its answer to the model, and the model answers
 
 [since 1.36] A task runs on the chat's model unless you choose another one. Most of what gets handed over — searching a folder, reading a dozen files, summing up pages — needs no top model, and the sub-agent's rounds are where the cost goes.
 
-1. Open *Settings › Models and keys*.
+1. Open *Settings › Models*.
 2. Under *Delegated tasks*, pick a model in *Model*. The list holds *Same as the chat* and the entries switched on under *Preferred models* above.
 3. If you want the chat's model to decide per task — a small model for plain reading, a stronger one where a task needs judgement — switch on *Let the chat pick another model per task*. It picks only from the entries switched on above.
 4. Click *Apply*.

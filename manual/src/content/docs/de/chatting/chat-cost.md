@@ -32,9 +32,9 @@ Die Kosten ersetzen nicht die Rechnung deines Anbieters. Rundung, Rabatte und Pr
 
 ## Eigene Preise
 
-*Einstellungen › Modelle und Schlüssel* listet unter *Preise für die Kostenschätzung* jedes Modell deiner Liste mit dem Preis, den Snotra verwendet, und seiner Herkunft: *Preistabelle*, *Dein Preis*, *Lokal – kostenlos* oder *Kein Preis bekannt*.
+*Einstellungen › Modelle* listet unter *Preise für die Kostenschätzung* jedes Modell deiner Liste mit dem Preis, den Snotra verwendet, und seiner Herkunft: *Preistabelle*, *Dein Preis*, *Lokal – kostenlos* oder *Kein Preis bekannt*.
 
-1. Öffne *Einstellungen › Modelle und Schlüssel* und scroll zu *Preise für die Kostenschätzung*.
+1. Öffne *Einstellungen › Modelle* und scroll zu *Preise für die Kostenschätzung*.
 2. Klick neben dem Modell auf *Preis festlegen* – oder in der Kostenfläche des Chats auf *Preis festlegen*, das führt an dieselbe Stelle.
 3. Gib den Preis in US-Dollar pro Million Token für *Eingabe* und *Ausgabe* ein. *Cache lesen* und *Cache schreiben* sind optional; leer kosten sie so viel wie die Eingabe.
 4. Klick auf *Preis speichern*.

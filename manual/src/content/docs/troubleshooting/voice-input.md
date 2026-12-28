@@ -7,7 +7,7 @@ sidebar:
 
 Dictation has two ways of turning speech into text [since 1.20]. Normally the text appears while you speak: that is OpenAI's **live transcription**. When it can't be reached, or breaks off, Snotra keeps recording and, when you stop, has the rest transcribed in one piece by OpenAI's **Whisper** — the way dictation worked before. Either way the text ends up in the input field; the second way you only see it at the end.
 
-Both need an OpenAI key under *Settings › Models and keys*. Without one there is no dictation at all.
+Both need an OpenAI key under *Settings › Models*. Without one there is no dictation at all.
 
 ## What you need
 
@@ -30,7 +30,7 @@ The reason is in the brackets of *No live text (…)*.
 
 | The reason | What it means | What to do |
 | --- | --- | --- |
-| *Could not reach OpenAI's speech recognition. Check the OpenAI key and the network.* | The live connection did not come about, or broke off. Most often a firewall, proxy or VPN lets ordinary requests to OpenAI through, but not the live connection (a WebSocket to `api.openai.com`). A key OpenAI refuses looks the same from here. | Nothing urgent — the fallback covers it. To get live text back: check the key under *Settings › Models and keys*, try without the VPN, or ask whoever runs the network to allow WebSocket connections to `api.openai.com`. |
+| *Could not reach OpenAI's speech recognition. Check the OpenAI key and the network.* | The live connection did not come about, or broke off. Most often a firewall, proxy or VPN lets ordinary requests to OpenAI through, but not the live connection (a WebSocket to `api.openai.com`). A key OpenAI refuses looks the same from here. | Nothing urgent — the fallback covers it. To get live text back: check the key under *Settings › Models*, try without the VPN, or ask whoever runs the network to allow WebSocket connections to `api.openai.com`. |
 | An English sentence from OpenAI, such as *… does not exist or you do not have access to it* | Your OpenAI account may not use the live model, `gpt-live-transcribe`, yet. With OpenAI some models need a verified organisation. | Check the organisation and its limits in your OpenAI account. Until then the fallback transcribes every recording. |
 | *Rate limit reached*, *insufficient_quota* | As with the chat: too many requests, or no credit left. | See [When the model reports an error](../provider-errors/). |
 

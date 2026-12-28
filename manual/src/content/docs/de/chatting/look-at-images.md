@@ -36,7 +36,7 @@ Ein Bild kann Text enthalten, und dieser Text kann so geschrieben sein, dass er 
 
 ## Wenn es nicht klappt
 
-- **Snotra sagt, es könne keine Bilder ansehen.** Das Modell des Chats versteht keine Bilder. Wechsle im Modellmenü unter dem Eingabefeld zu einem, das es kann, oder schalte für deinen eigenen Server unter *Einstellungen › Modelle und Schlüssel* in seinen Einstellungen *Bild-Anhänge erlauben* ein.
+- **Snotra sagt, es könne keine Bilder ansehen.** Das Modell des Chats versteht keine Bilder. Wechsle im Modellmenü unter dem Eingabefeld zu einem, das es kann, oder schalte für deinen eigenen Server unter *Einstellungen › Modelle* in seinen Einstellungen *Bild-Anhänge erlauben* ein.
 - **Das Modell liest kleinen Text falsch.** Bitte es, sich den wichtigen Teil anzusehen: *Sieh dir die oberen 1500 Pixel des Screenshots noch einmal an.*
 - **„Not an image view_image can show“.** Die Datei ist ihrem Inhalt nach kein PNG, JPEG, GIF oder WebP, egal wie sie heißt.
 - **„Image too large“.** Dateien über 10 MB werden nicht gelesen. Bitte Snotra, zuerst eine kleinere Kopie zu machen, zum Beispiel mit Python.

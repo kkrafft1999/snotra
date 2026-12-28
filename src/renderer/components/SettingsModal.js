@@ -17,18 +17,21 @@ import { initWebSearchKeys } from './WebSearchKeys.js';
 
 /**
  * The hint in the footer depends on the page: pairing a phone (#1110) takes
- * effect at once, while models and general are split — their switches, the
- * search keys, the appearance and the language save at once, their text fields
- * and lists wait for Apply.
+ * effect at once, while the others are split — the switches, the appearance,
+ * the language, a price of one's own and a key saved with its button take
+ * effect at once, text fields and lists wait for Apply.
  */
 const APPLY_HINT_KEYS = {
-  models: 'settings.applyHint.models',
-  remote: 'settings.applyHint.immediate',
   general: 'settings.applyHint.general',
+  models: 'settings.applyHint.models',
+  keys: 'settings.applyHint.keys',
+  remote: 'settings.applyHint.immediate',
 };
 
 /** What is about the app itself (#1696); everything else is in the kit. */
-const SETTINGS_NAV_KEYS = ['models', 'remote', 'general'];
+const SETTINGS_NAV_KEYS = ['general', 'models', 'keys', 'remote'];
+/** The page the dialog opens on, and where a page that is gone leads. */
+const FIRST_PAGE = SETTINGS_NAV_KEYS[0];
 
 const {
   formatPresetSublabelFromView,
@@ -94,7 +97,7 @@ export function initSettingsModal(deps) {
   let settingsCredentialDraft = {};
   let popupPresetFieldValues = {};
   /** Which section is open — needed to relabel it after a language change. */
-  let activePanelKey = 'models';
+  let activePanelKey = FIRST_PAGE;
 
   function resetDrafts() {
     settingsDraftPresets = [];
@@ -141,7 +144,7 @@ export function initSettingsModal(deps) {
   initRemoteSectionVisibility({
     api,
     tab: document.getElementById('tab-settings-remote'),
-    leave: () => activateSettingsPanel('models'),
+    leave: () => activateSettingsPanel(FIRST_PAGE),
     isActive: () => activePanelKey === 'remote',
   });
   const panelHelpButton = document.getElementById('btn-settings-panel-help');
@@ -1347,7 +1350,7 @@ export function initSettingsModal(deps) {
 
   /**
    * Asks OpenAI which image models the key reaches — once per opening of the
-   * dialog, and only when the Tools section is shown: the request carries the
+   * dialog, and only when the page Models is shown: the request carries the
    * key, so nobody who never looks at the card pays for it.
    */
   function listImageModelsOnce() {
@@ -1400,7 +1403,7 @@ export function initSettingsModal(deps) {
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
       tab.tabIndex = on ? 0 : -1;
     });
-    const shown = SETTINGS_NAV_KEYS.includes(panelKey) ? panelKey : 'models';
+    const shown = SETTINGS_NAV_KEYS.includes(panelKey) ? panelKey : FIRST_PAGE;
     // The pages share one scroller: another page begins at its top.
     if (shown !== activePanelKey) document.querySelector('.settings-dialog__panel-wrap')?.scrollTo?.(0, 0);
     activePanelKey = shown;
@@ -1625,7 +1628,7 @@ export function initSettingsModal(deps) {
     // The section is chosen before the first wait, not after it: the dialog
     // is on screen from here, and a section picked while it is still loading
     // must not be switched back (#469).
-    activateSettingsPanel(jump && SETTINGS_NAV_KEYS.includes(jump.panel) ? jump.panel : 'models');
+    activateSettingsPanel(jump && SETTINGS_NAV_KEYS.includes(jump.panel) ? jump.panel : FIRST_PAGE);
     try {
       await refreshLLMState();
     } catch (err) {
@@ -2072,6 +2075,14 @@ export function initSettingsModal(deps) {
     settingsSaving = true;
     btnSettingsSave.disabled = true;
     try {
+      // A search key typed and not saved with its button is meant to be kept
+      // as well; one that is refused says so on its page, with nothing written.
+      const refused = await webSearchKeys.saveTyped();
+      if (generation !== openGeneration) return;
+      if (refused) {
+        navigateToSetting('keys', refused);
+        return;
+      }
       let res;
       try {
         res = await api.commitSettings({
