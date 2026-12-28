@@ -10,7 +10,8 @@ import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, sendChat, waitForEncryptionKey, waitForFolderChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, waitForFolderChat } from './helpers/app.mjs';
+import { openKit } from './helpers/kit.mjs';
 import { seedCountedChats } from './helpers/workspaces.mjs';
 
 const HOST = 'fonts.example.com:443';
@@ -50,8 +51,8 @@ test('the twentieth chat without a use makes the offer; Put away and Undo', { ti
   const asked = () => app.evaluate(() => globalThis.__asked.length);
   const call = (method, ...args) => page.evaluate(([name, list]) => window.electronAPI[name](...list), [method, args]);
   const focused = () => page.evaluate(() => document.activeElement?.dataset.focusKey ?? null);
-  const said = () => page.evaluate(() => document.querySelector('#modal-workspace .ws-find > [role="status"]').textContent);
-  const names = () => page.evaluate(() => [...document.querySelectorAll('#modal-workspace .ws-tidy__name')].map((el) => el.textContent));
+  const said = () => page.evaluate(() => document.querySelector('#kit-panel .ws-find > [role="status"]').textContent);
+  const names = () => page.evaluate(() => [...document.querySelectorAll('#kit-panel .ws-tidy__name')].map((el) => el.textContent));
 
   await waitForFolderChat(page);
   await waitForEncryptionKey(snotra);
@@ -89,25 +90,22 @@ test('the twentieth chat without a use makes the offer; Put away and Undo', { ti
     assert.equal(JSON.stringify(await call('getChatHistory')).includes('"idle"'), false);
   });
 
-  await openWorkspacePage(page);
+  await openKit(page);
   await poll(async () => (await names()).length === 3, { what: 'the offer', explain: names });
 
-  await t.test('the offer passes axe, folded and unfolded, light and dark', async () => {
-    for (const open of [false, true]) {
-      if (open) { await page.focus('[data-focus-key="tidy:start"]'); await page.keyboard.press('Enter'); }
-      for (const theme of ['light', 'dark']) {
-        await page.evaluate((value) => {
-          document.documentElement.dataset.theme = value;
-          void document.body.offsetHeight;
-          for (const animation of document.getAnimations()) if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish();
-        }, theme);
-        const found = await axeViolations(page, { context: '#modal-workspace' });
-        assert.equal(found.length, 0, describeViolations(found));
-      }
+  await t.test('the offer passes axe, light and dark, and fits the sidebar', async () => {
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+        void document.body.offsetHeight;
+        for (const animation of document.getAnimations()) if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish();
+      }, theme);
+      const found = await axeViolations(page, { context: '#kit-panel' });
+      assert.equal(found.length, 0, describeViolations(found));
     }
     await page.evaluate(() => { delete document.documentElement.dataset.theme; });
-    await page.keyboard.press('Enter');
-    assert.equal(await focused(), 'tidy:start');
+    assert.equal(await page.evaluate(() => { const offer = document.querySelector('.ws-page'); return offer.scrollWidth <= offer.clientWidth; }), true);
+    await page.focus('#kit-panel [data-focus-key="kind:settings"]');
   });
 
   await t.test('Put away by keyboard: without a question, and Undo has the keyboard', async () => {

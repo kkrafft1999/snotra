@@ -35,6 +35,7 @@ import { ROW_LOOKS, setupRow } from './SetupRow.js';
 import { createWorkspaceFinder } from './WorkspaceFinder.js';
 import { workspaceIcon, workspaceStateBadge } from './WorkspacePage.js';
 import { SIGN_LOOKS, workspaceSign } from './WorkspaceSign.js';
+import { createAddDialogs } from './WorkspaceAddDialogs.js';
 import { createSignPicker } from './WorkspaceSignPicker.js';
 import { createWayBack } from './WorkspaceWayBack.js';
 
@@ -59,14 +60,17 @@ const PANEL_MARGIN_PX = 16;
  * @param {(since: unknown) => Promise<boolean>} deps.present  brings the pane up with `host` in it; false when an
  *   editor kept it, or the pane showed something else since `since` (null: whatever it shows)
  * @param {() => void} deps.leave  the pane as it would have been without the welcome
- * @param {(target?: { kind: string, id: string|null }) => void} deps.openPage  the workspace page, at a row or an *Add …*
+ * @param {() => void} deps.openKit  all kinds, in the sidebar
+ * @param {(kind: string) => void} deps.openList  the list of a kind, in the pane the welcome stands in
+ * @param {{ open: Function, close?: Function }|null} [deps.allowanceDialog]  the program dialog (#408), for *Add program…*
  * @param {(link: object) => void} [deps.openSettings]
  * @param {() => void} [deps.onTaken]  what shows items and grants reads again
  * @param {ReturnType<import('../state/workspace-signs.js').createWorkspaceSigns>|null} [deps.signs]
  * @param {{ sidebarSlot: HTMLElement|null, wideSlot: HTMLElement|null, app: HTMLElement|null }} [deps.wayBack]
  */
 export function initWorkspaceWelcome({
-  api, host, getRoot, getHomeDir = () => '', ticket = () => null, present, leave, openPage, openSettings = () => {}, onTaken = () => {},
+  api, host, getRoot, getHomeDir = () => '', ticket = () => null, present, leave, openKit, openList, openSettings = () => {}, onTaken = () => {},
+  allowanceDialog = null,
   signs = null, wayBack = { sidebarSlot: null, wideSlot: null, app: null },
 }) {
   /** What main saw, while the welcome is on screen. */
@@ -82,6 +86,7 @@ export function initWorkspaceWelcome({
   let busy = false;
   let reading = 0;
   let picker = null;
+  const adds = createAddDialogs({ api, allowanceDialog });
   /** The welcome that was entered, for the way back. */
   let kept = null;
   const back = createWayBack({
@@ -124,7 +129,7 @@ export function initWorkspaceWelcome({
     parts.finder.refresh({ failure: !sources });
   }
 
-  /** Something changed elsewhere — on the page, in the settings: reads again, the ticks stay. */
+  /** Something changed elsewhere — in the kit, in the settings: reads again, the ticks stay. */
   async function refresh() {
     const of = shown;
     if (!of || busy || host.classList.contains('hidden')) return;
@@ -175,7 +180,7 @@ export function initWorkspaceWelcome({
     return answer?.due === true ? show(answer, since) : false;
   }
 
-  /** From the workspace page: again, whatever the folder has by now. */
+  /** From the kit: again, whatever the folder has by now. */
   async function open() {
     const root = getRoot();
     // Entered a moment ago: the same selection, not a second one beside it.
@@ -221,10 +226,10 @@ export function initWorkspaceWelcome({
     const finder = createWorkspaceFinder({
       getModel: () => model,
       change: async () => null,
-      onAdd: (entry) => openPage({ kind: entry.kind, id: `add:${entry.add.action}` }),
+      onAdd: addFromField,
       onLink: openSettings,
-      onShow: openPage,
-      onSeeAll: () => openPage(),
+      onShow: ({ kind }) => openList(kind),
+      onSeeAll: openKit,
       icon: workspaceIcon,
       badge: workspaceStateBadge,
       onQuery: () => bringHitsIntoView(),
@@ -235,8 +240,8 @@ export function initWorkspaceWelcome({
       },
       placeholder: () => t('workspaceWelcome.find.placeholder'),
       limit: MAX_FIELD_HITS,
+      alone: true,
     });
-    finder.setAlone(true);
 
     const status = el('p', 'ws-welcome__status');
     status.setAttribute('role', 'status');
@@ -341,6 +346,25 @@ export function initWorkspaceWelcome({
   function collect(row) {
     draw();
     return t(row.without ? 'workspaceWelcome.said.without' : 'workspaceWelcome.said.take', { name: wordsOf(row).name });
+  }
+
+  /** An *Add …* found in the field: it is there at once, not only once the workspace is entered. */
+  function addFromField(entry) {
+    const of = shown;
+    adds.open(entry, {
+      root: of.root,
+      model,
+      onClose({ saved, error: refused }) {
+        if (shown !== of || !parts) return;
+        if (refused) parts.finder.report(entry.id, refused);
+        else if (saved) {
+          parts.finder.empty();
+          onTaken();
+          follow();
+        }
+        parts.finder.focus();
+      },
+    });
   }
 
   /** The hits lie over what stands below the field: the pane scrolls — and nothing around it (#1639) — until they are in sight. */

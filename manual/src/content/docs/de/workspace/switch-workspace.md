@@ -1,13 +1,13 @@
 ---
 title: Einen Arbeitsraum finden und wechseln
-description: Eine Liste aller deiner Arbeitsräume, mit einem Satz dazu, wo du jeweils aufgehört hast. Durchsuch sie, sieh nach, wie ein Arbeitsraum ausgestattet ist, und mach weiter.
+description: Eine Liste aller deiner Arbeitsräume, mit einem Satz dazu, wo du jeweils aufgehört hast. Durchsuch sie, mach weiter, und wähl das Zeichen, an dem du einen Arbeitsraum erkennst.
 sidebar:
   order: 9
 ---
 
 [seit 1.43] Jeder Ordner, den du öffnest, wird zum Arbeitsraum. Die Liste der Arbeitsräume zeigt sie alle und dazu, wo du jeweils aufgehört hast. So findest du zurück, ohne einen nach dem anderen zu öffnen.
 
-![Die Liste der Arbeitsräume über dem Fenster. Links die Suche und „Neuer Arbeitsraum …“, darunter drei Arbeitsräume unter „Letzte 7 Tage“, jeder mit Zeichen, Name, einem Satz wie „Du hast die Sommeraussaat für Beet 3 geplant.“ und der Zeit, ältere unter ihrem Monat. Rechts die Vorschau des ersten: sein Zeichen und Name, der Satz und die letzte Frage, darunter seine Ausstattung mit allen Arten von Gedächtnis bis Autonomie & Sicherheit, in Blau das, was nur dieser Arbeitsraum hat, und die Knöpfe „Weitermachen“, „Ausstattung ändern“ und „Aus der Liste nehmen“.](screenshots/workspace-list.webp)
+![Die Liste der Arbeitsräume über dem Fenster. Links die Suche und „Neuer Arbeitsraum …“, darunter drei Arbeitsräume unter „Letzte 7 Tage“, jeder mit Zeichen, Name, einem Satz wie „Du hast die Sommeraussaat für Beet 3 geplant.“ und der Zeit, ältere unter ihrem Monat. Rechts die Vorschau des ersten: sein Zeichen und Name, der Satz und die letzte Frage und ganz unten „Weitermachen“ und „Aus der Liste nehmen“.](screenshots/workspace-list.webp)
 
 ## Was du brauchst
 
@@ -45,10 +45,9 @@ Die Leiste bleibt, wenn du die Seitenleiste ausblendest. Willst du auf sie verzi
 
 - **Was dich braucht, steht oben.** Unter *Jetzt* stehen die Arbeitsräume, in denen Snotra auf deine Antwort wartet, dann die, in denen es arbeitet. Die übrigen folgen danach, wann du zuletzt dort warst.
 - **Die Zeile unter dem Namen sagt, wo du aufgehört hast:** ein Satz zu deiner letzten Frage dort und ihrer Antwort. Gibt es keinen Satz, steht deine letzte Frage in Anführungszeichen da, oder der Titel des Chats, wenn du nur ein, zwei Wörter wie *ja* geschrieben hast.
-- **Die Vorschau zeigt die ganze Ausstattung:** alles, womit Snotra hier arbeiten kann, vom Gedächtnis bis zu früheren Chats. *Wie überall* ist, was jeder Arbeitsraum hat. Blau ist, was nur dieser hat oder was hier ausgeschaltet ist: *8 eigene* bei *Skills* heißt acht mehr als anderswo. Zeig auf eine Zeile, um die Namen zu sehen.
-- ***Ausstattung ändern* öffnet die [Gesamtansicht der Ausstattung](../workspace-page/#was-die-ansicht-zeigt)** mit jedem einzelnen Eintrag, und dort änderst du sie. Ist ein anderer Arbeitsraum geöffnet, öffnet sich dieser zuerst.
+- **Die Vorschau zeigt den gewählten Arbeitsraum** mit seinem Ordner, dem Satz und deiner letzten Frage in voller Länge. Womit er ausgestattet ist, siehst und änderst du, sobald er offen ist, in der [Ausstattung](../workspace-page/) in der Seitenleiste.
 - **Die Suche schaut nicht nur auf den Namen,** sondern auch auf den Pfad, den Satz, deine letzte Frage und die Namen von allem, was der Arbeitsraum Eigenes hat. *gitlab* findet die Arbeitsräume mit diesem Server. Steht der Grund nicht im Namen, sagt die Zeile, was gefunden wurde.
-- **Etwas fehlt.** *1 fehlt* heißt, dass etwas, das für diesen Arbeitsraum eingerichtet ist, auf diesem Computer nicht funktioniert. Was, siehst du über *Ausstattung ändern*.
+- **Etwas fehlt.** *1 fehlt* heißt, dass etwas, das für diesen Arbeitsraum eingerichtet ist, auf diesem Computer nicht funktioniert. Öffne ihn: Ein Warndreieck in seiner Ausstattung zeigt, wo.
 - **Bis zu 100 Arbeitsräume** bleiben in der Liste. Danach fällt der heraus, den du am längsten nicht geöffnet hast.
 
 ## Der Satz dazu, wo du aufgehört hast
@@ -61,6 +60,23 @@ Nach einer Antwort bittet Snotra das Modell um einen kurzen Satz dazu.
 - **Wann es keinen gibt:** bei einer Antwort, die du abgebrochen hast oder die fehlgeschlagen ist, bei einem Chat von vor 1.43 oder ohne Verbindung. Dann steht deine letzte Frage oder der Titel des Chats da.
 
 Wenn du darauf verzichten willst, schalt unter *Einstellungen › Allgemein* den Schalter *Nach jeder Antwort einen Satz schreiben lassen* aus. Dann wird nichts zusätzlich geschickt, und ein Chat zeigt ab der nächsten Frage diese Frage.
+
+## Ein anderes Zeichen wählen
+
+[seit 1.43] Jeder Arbeitsraum hat ein Zeichen: einen Gegenstand — einen Globus, ein Fahrrad, einen Anker — auf einer Form. Es steht in der Leiste am linken Rand, in der Titelleiste neben dem Namen des Ordners und in dieser Liste. So siehst du, in welchem Arbeitsraum du bist, bevor du seinen Namen liest. Snotra gibt einem Ordner sein Zeichen, wenn es ihn zum ersten Mal sieht, und keine zwei Arbeitsräume haben dasselbe.
+
+So wählst du ein anderes:
+
+1. Öffne die Liste und zeig auf den Arbeitsraum.
+2. Klick in der Vorschau auf das große Zeichen. Es trägt einen kleinen Stift.
+3. Wähl einen *Gegenstand*, eine *Form* oder beides. Das Zeichen ändert sich sofort, überall im Fenster.
+4. Schließ die Auswahl mit `Esc` oder einem Klick daneben.
+
+![Die Auswahl des Zeichens in der Vorschau der Liste: unter dem Zeichen und dem Namen des Arbeitsraums in einer Reihe die Formen Kreis, Bogen, Quadrat, Sechseck, Anhänger und Wappen, darunter 24 Gegenstände wie Pflanze, Globus, Fahne und Fahrrad, die aktuelle Form und der aktuelle Gegenstand in vollem Blau. Der Gegenstand eines anderen Arbeitsraums ist blass, und eine Zeile darunter sagt, dass blasse Zeichen schon ein anderer Arbeitsraum hat.](screenshots/workspace-sign.webp)
+
+Mit der Tastatur: `Tab` von der Suche zum Zeichen, `Enter` öffnet die Auswahl, `Tab` wechselt zwischen Formen und Gegenständen, und die Pfeiltasten wählen aus.
+
+Ein blasses gehört in dieser Kombination schon einem anderen Arbeitsraum. Wähl zuerst eine andere Form, dann ist der Gegenstand wieder frei.
 
 ## Wenn es nicht klappt
 

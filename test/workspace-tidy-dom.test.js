@@ -1,8 +1,7 @@
 'use strict';
 
-// Tidying up a workspace (#1686) on the real markup: what is different here
-// in at most eight lines, the offer, *Put away*, *Undo* and *Keep*, on the
-// page and under the field that stands alone.
+// Tidying up a workspace (#1686) on the real markup, below the kinds of the
+// kit: the offer, *Put away*, *Undo* and *Keep*.
 //
 // Nodes are compared as booleans, as in workspace-page-dom.test.js.
 
@@ -38,7 +37,7 @@ function data(away = new Set(), { credentials = [], granted = [] } = {}) {
   return out;
 }
 
-async function open(t, { unused = KEYS, counted = 20, answers = {}, alone = false, credentials, granted, files, locale } = {}) {
+async function open(t, { unused = KEYS, counted = 20, answers = {}, credentials, granted, files, locale } = {}) {
   const away = new Set();
   const settled = new Set();
   let s = null;
@@ -67,22 +66,19 @@ async function open(t, { unused = KEYS, counted = 20, answers = {}, alone = fals
     },
   });
   await s.openFolder();
-  if (alone) s.dialog.find();
-  else s.dialog.open();
-  await s.settle();
-  const $ = (selector) => s.document.querySelector(`#modal-workspace ${alone ? '.ws-find' : '.ws-page'} ${selector}`);
-  const all = (selector) => [...s.document.querySelectorAll(`#modal-workspace ${alone ? '.ws-find' : '.ws-page'} ${selector}`)];
+  await s.openPage();
+  const $ = (selector) => s.document.querySelector(`#kit-panel .ws-page ${selector}`);
+  const all = (selector) => [...s.document.querySelectorAll(`#kit-panel .ws-page ${selector}`)];
   return Object.assign(s, {
     $, all, away, settled,
     chips: () => all('.ws-tidy__name').map(text),
-    lines: () => all('.ws-tidy__line').map(text),
     button: (key) => $(`[data-focus-key="tidy:${key}"]`),
     async click(key) {
       $(`[data-focus-key="tidy:${key}"]`).click();
       for (let i = 0; i < 6; i += 1) await s.settle();
     },
     focus: () => s.document.activeElement?.dataset.focusKey,
-    said: () => text(s.document.querySelector('#modal-workspace .ws-find > [role="status"]')),
+    said: () => text(s.document.querySelector('#kit-panel .ws-find > [role="status"]')),
     did: (name) => s.calls.filter(([kind]) => kind === name).map(([, ...args]) => args),
   });
 }
@@ -91,7 +87,7 @@ test('too few chats, or everything used: no offer, and nothing says why', async 
   for (const options of [{ counted: 19 }, { unused: [] }, { unused: ['host:not-here.example.com', 'tool:write_file', 'nonsense'] }]) {
     const s = await open(t, options);
     assert.equal(s.$('.ws-tidy__offer') === null, true);
-    s.dialog.close({ returnFocus: false });
+    s.kitPanel.close();
   }
 });
 
@@ -196,7 +192,7 @@ test('a program is offered only when Undo could bring it back', async (t) => {
   const chips = async (options) => {
     const s = await open(t, { unused, ...options });
     const names = s.chips();
-    s.dialog.close({ returnFocus: false });
+    s.kitPanel.close();
     return names;
   };
   assert.deepEqual(await chips({ files: { [GLAB]: 'executable' } }), ['glab']);
@@ -204,57 +200,16 @@ test('a program is offered only when Undo could bring it back', async (t) => {
   assert.deepEqual(await chips({ files: { [GLAB]: 'executable' }, credentials: [{ name: 'GITLAB_TOKEN', id: 'abcdefgh' }] }), [], 'its credential would be gone');
 });
 
-test('the overview unfolds in place, names both halves and leads to the rows', async (t) => {
+test('under Global there is no offer: it is about this workspace', async (t) => {
   const s = await open(t);
-  const toggle = () => s.button('start');
-  assert.equal(toggle().getAttribute('aria-expanded'), 'false');
-  assert.match(text(toggle()), /^What is different here /);
-  toggle().focus();
-  await s.click('start');
-  assert.equal(toggle().getAttribute('aria-expanded'), 'true');
-  assert.equal(s.focus(), 'tidy:start');
-  assert.deepEqual(s.all('.ws-tidy__group-title').map(text), ['Different from everywhere', 'Added here']);
-  assert.ok(s.lines().length > 0 && s.lines().length <= 8);
-  s.all('.ws-tidy__line').at(-1).click();
+  assert.equal(s.$('.ws-tidy__offer') === null, false);
+  s.document.querySelector('#kit-panel input[name="kit-level"][value="user"]').click();
   await s.settle();
-  assert.equal(s.$('.ws-kind') !== null, true, 'its kind is open');
-  assert.equal(s.$('.ws-tidy') === null, true, 'and the overview steps aside');
-});
-
-test('under the field alone it is the same, and what is typed takes its place', async (t) => {
-  const s = await open(t, { alone: true });
-  assert.equal(s.chips().length, KEYS.length);
-  await s.click('put-away');
-  assert.equal(s.focus(), 'tidy:undo');
-  s.$('.ws-find__input').value = 'web';
-  s.$('.ws-find__input').dispatchEvent(new s.dom.window.Event('input', { bubbles: true }));
-  assert.equal(s.$('.ws-tidy') === null, true);
+  assert.equal(s.$('.ws-tidy__offer') === null, true);
 });
 
 test('German speaks to the user as du', async (t) => {
   const s = await open(t, { locale: 'de' });
   assert.equal(text(s.$('.ws-tidy__title')), 'In den letzten 20 Chats hier nicht benutzt');
   assert.match(text(s.$('.ws-tidy__note')), /fragt dich das System noch einmal/);
-});
-
-test('never more than eight lines, and nothing left out', async () => {
-  const { setLocale } = await importRenderer('i18n.js');
-  setLocale('en', { force: true });
-  const { describeDifferences, MAX_DIFFERENCES } = await importRenderer('utils', 'workspace-tidy-view.js');
-  const kind = (id, what) => ({ id, name: id, symbol: id, column: 'demand', cell: { what: { here: `${id}-added`, offHere: `${id}-off`, readOnly: '' }, here: 'x', readOnly: '', offHere: `Off here: ${id}-off`, ...what } });
-  const kinds = [
-    ...['memory', 'rules', 'skill', 'agents', 'files', 'shell', 'web', 'mcp', 'image', 'chats'].map((id) => kind(id)),
-    { id: 'settings', name: 'Settings', symbol: 'mode', column: 'settings', cell: { what: { here: '2 blocks' }, values: ['mode', 'model', 'sandbox'].map((id) => ({ id, symbol: id, label: id, text: `${id}-own`, differs: true })) } },
-  ];
-  const groups = describeDifferences(kinds);
-  const lines = groups.flatMap((group) => group.lines);
-  assert.ok(lines.length <= MAX_DIFFERENCES, `${lines.length} lines`);
-  const said = lines.map((line) => `${line.text} ${line.detail}`).join('\n');
-  for (const { id } of kinds.slice(0, 10)) {
-    assert.ok(said.includes(`${id}-off`), `${id} off`);
-    assert.ok(said.includes(id === 'agents' ? 'agents' : `${id}-added`), `${id} added`);
-  }
-  for (const part of ['mode-own', 'model-own', 'sandbox-own', '2 blocks']) assert.ok(said.includes(part), part);
-  const few = describeDifferences(kinds.slice(0, 1));
-  assert.deepEqual(few.flatMap((group) => group.lines.map((line) => line.text)), ['Off here: memory-off', 'memory-added'], 'little stays apart');
 });

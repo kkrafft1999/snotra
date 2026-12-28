@@ -35,7 +35,6 @@ import { initWorkspaceHeader } from './components/WorkspaceHeader.js';
 import { createWorkspacePage } from './components/WorkspacePage.js';
 import { createWorkspaceSigns } from './state/workspace-signs.js';
 import { initWorkspaceBar } from './components/WorkspaceBar.js';
-import { initWorkspaceDialog } from './components/WorkspaceDialog.js';
 import { initKitPanel } from './components/KitPanel.js';
 import { initSetupListPrompt } from './components/SetupListDialog.js';
 import { initWorkspaceMovePrompt } from './components/WorkspaceMoveDialog.js';
@@ -373,7 +372,6 @@ function openPlace({ list, ...page }) {
     return;
   }
   if (settingsModal.isOpen()) settingsModal.closeSettingsModal();
-  if (workspaceDialog.isOpen()) workspaceDialog.close({ returnFocus: false });
   const shown = appStore.rootPath ? list : contracts.listAtLevel(list, 'user');
   // What only a workspace has needs one that is open.
   if (shown) showKnowledge(shown, { focus: true });
@@ -628,8 +626,7 @@ const settingsModal = initSettingsModal({
   DEFAULT_MAX_TOOL_ROUNDS,
   onClosed: () => {
     void chatConfig.refresh();
-    // What was changed there shows on the workspace page at once (#1579).
-    workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the settings:', err));
+    // What was changed there shows in the kit at once (#1579).
     refreshKitPanel();
     workspaceWelcome.refresh().catch((err) => console.warn('[welcome] could not follow the settings:', err));
     // A server set up from its list stands there at once (#1691).
@@ -660,11 +657,10 @@ for (const type of ['dragover', 'drop']) {
 }
 
 // The signs the workspaces are recognised by (#1679), shared by the header,
-// the switcher and the workspace page.
+// the list and the bar of workspaces and the welcome.
 const workspaceSigns = createWorkspaceSigns({ api });
-// The workspace page (#1579): what the open folder has, in a dialog over the
-// window (#1640). Its rows lead to the settings, which open above it; the
-// pill in the composer opens it, and so does the folder menu.
+// What the open folder has (#1579), drawn into the kit above the file tree
+// (#1690) — the one place it is looked at and changed in.
 const workspacePage = createWorkspacePage({
   api,
   getRoot: () => appStore.rootPath || null,
@@ -674,16 +670,10 @@ const workspacePage = createWorkspacePage({
   allowanceDialog: programAllowanceDialog,
   // The folder's setup list, every request still open (#1584).
   openSetupList: (options) => setupListPrompt.open(options),
-  // The welcome with its suggestions, again (#1585): in the pane behind the dialog.
-  openWelcome: async () => {
-    if (await workspaceWelcome.open()) workspaceDialog.close({ returnFocus: false });
-  },
-  signs: workspaceSigns,
-  // A memory, a rule or a skill in the preview (#1691); behind the dialog nobody would see it.
-  openFile: (file) => {
-    if (workspaceDialog.isOpen()) workspaceDialog.close({ returnFocus: false });
-    showKnowledge(file);
-  },
+  // The welcome with its suggestions, again (#1585).
+  openWelcome: () => workspaceWelcome.open(),
+  // A memory, a rule or a skill in the preview (#1691).
+  openFile: (file) => showKnowledge(file),
   // A rule or skill open from a level's list keeps that list's row marked (#1691).
   shownFile: () => contracts.knowledgeRefKey(contracts.listOfRef(shownKnowledge)),
 });
@@ -698,22 +688,13 @@ function showKnowledge(ref, { focus = false } = {}) {
 }
 /** The knowledge file the preview shows, by its reference, or null (#1691). */
 let shownKnowledge = null;
-const workspaceDialog = initWorkspaceDialog({
-  page: workspacePage,
-  getRoot: () => appStore.rootPath || null,
-  // Opened from the welcome of a new workspace, it may have changed what stands there (#1683).
-  onClosed: () => {
-    refreshKitPanel();
-    workspaceWelcome.refresh().catch((err) => console.warn('[welcome] could not follow the workspace page:', err));
-  },
-});
-// The kit above the file tree (#1690): the same page, in the sidebar.
 const kitPanel = initKitPanel({
   api,
   page: workspacePage,
   getRoot: () => appStore.rootPath || null,
   getShown: () => shownKnowledge,
   openList: (list) => showKnowledge(list),
+  reveal: revealSidebar,
 });
 function refreshKitPanel() {
   kitPanel.refresh().catch((err) => console.warn('[kit panel] could not follow:', err?.message ?? err));
@@ -730,7 +711,6 @@ const setupListPrompt = initSetupListPrompt({
       .catch((err) => console.warn('[setup list] the permission state could not follow:', err?.message ?? err));
     Promise.resolve(chatConfig.refresh())
       .catch((err) => console.warn('[setup list] the chat configuration could not follow:', err?.message ?? err));
-    workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the setup list:', err));
     refreshKitPanel();
   },
 });
@@ -740,7 +720,6 @@ function refreshWorkspaceViews(source) {
   const views = {
     'the permission state': () => toolPermissions.refresh(),
     'the chat configuration': () => chatConfig.refresh(),
-    'the workspace page': () => workspaceDialog.refresh(),
     'the kit panel': () => kitPanel.refresh(),
     'the chat history': () => chatHistory.refreshIfOpen(),
     'the switcher': () => Promise.all([fileTree.refreshFolderHistory(), fileTree.refreshWelcomeRecent()]),
@@ -776,8 +755,10 @@ const workspaceWelcome = initWorkspaceWelcome({
     // What comes next is the first message.
     chatInput.focus({ preventScroll: true });
   },
-  openPage: (reveal) => workspaceDialog.open(reveal ? { reveal } : {}),
+  openKit: () => kitPanel.open(),
+  openList: (kind) => openPlace(contracts.kitPlace(kind)),
   openSettings: openPlace,
+  allowanceDialog: programAllowanceDialog,
   onTaken: () => refreshWorkspaceViews('welcome'),
   signs: workspaceSigns,
   wayBack: {
@@ -803,7 +784,6 @@ const workspaceHeader = initWorkspaceHeader({ signs: workspaceSigns });
 const fileTree = initFileTree({
   api,
   appStore,
-  workspaceDialog,
   kitPanel,
   // "ready" or "1 missing" for each workspace in the switcher (#1579).
   workspaceReadiness: createWorkspaceReadiness({ api }),
@@ -962,18 +942,15 @@ api.onFilterFiles?.(() => {
 });
 
 // Menu "View > Add to This Workspace…" or Cmd/Ctrl+J (#1682): the field that
-// finds everything the workspace can have. It stands in the sidebar (#1690),
-// and in a small dialog while that is hidden. Behind another dialog it does
-// nothing — the field would open out of sight — and without a folder there is
-// no workspace to add to, so the list of workspaces comes first.
+// finds everything the workspace can have, in the sidebar (#1690); a closed
+// one opens first. Behind a dialog it does nothing — the field would open out
+// of sight — and without a folder there is no workspace to add to, so the list
+// of workspaces comes first.
 api.onFindForWorkspace?.(() => {
-  const covering = [...document.querySelectorAll('.modal:not(.hidden), .add-model-overlay:not(.hidden)')];
-  if (covering.some((node) => node.id !== 'modal-workspace')) return;
+  if (document.querySelector('.modal:not(.hidden), .add-model-overlay:not(.hidden)')) return;
   // A new workspace has the field on its own screen (#1683).
-  if (covering.length === 0 && workspaceWelcome.find()) return;
-  const inSidebar = covering.length === 0 && !appRoot.classList.contains('app--no-sidebar');
-  if (inSidebar && kitPanel.find()) return;
-  if (!workspaceDialog.find()) fileTree.openWorkspaceList();
+  if (workspaceWelcome.find()) return;
+  if (!kitPanel.find()) fileTree.openWorkspaceList();
 });
 
 // Back and forward through the files the preview showed (#822): menu "View",

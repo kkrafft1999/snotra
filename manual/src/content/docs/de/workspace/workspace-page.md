@@ -12,7 +12,7 @@ sidebar:
 - ***Global*** hält, was für jeden Arbeitsraum da ist. Du siehst es, ergänzt es, änderst es und entfernst es; ein An und Aus gibt es dort nicht. Was in einer Liste steht, gilt in jedem Raum, der es mitnutzt, und was du hinzufügst, ist sofort in allen an.
 - ***Dieser Raum*** hält die Schalter für den offenen Ordner und das, was nur ihm gehört.
 
-![Die Ausstattung in der Seitenleiste und die Liste, die sie in der Vorschau geöffnet hat. Oben in der Ausstattung der Schalter Dieser Raum | Global, der auf Dieser Raum steht, und das Feld Was brauchst du hier?; darunter die Fächer, von Gedächtnis, Regeln und Skills unter Wissen über Dateien, Befehle, das aus ist, Web, MCP-Server, Bilder und Frühere Chats unter Werkzeuge & Daten bis zu Autonomie & Sicherheit am Ende. Gewählt ist Gedächtnis. Seine Liste daneben hat die Schalter Globales Gedächtnis mitnutzen und Snotra darf sich von selbst etwas merken, beide an; und unter Gedächtnis dieses Raums einen Eintrag mit Datum und Papierkorb und Eintrag hinzufügen.](screenshots/kit-switch.webp)
+![Die Ausstattung in der Seitenleiste und die Liste, die sie in der Vorschau geöffnet hat. Oben in der Ausstattung der Schalter Dieser Raum | Global, der auf Dieser Raum steht, und das Feld Was brauchst du hier?; darunter die Fächer, von Gedächtnis, Regeln und Skills unter Wissen über Dateien, Befehle, das aus ist, Web, MCP-Server, Bilder und Frühere Chats unter Werkzeuge & Daten bis zu Autonomie & Sicherheit; am Fuß Begrüßung zeigen. Gewählt ist Gedächtnis. Seine Liste daneben hat die Schalter Globales Gedächtnis mitnutzen und Snotra darf sich von selbst etwas merken, beide an; und unter Gedächtnis dieses Raums einen Eintrag mit Datum und Papierkorb und Eintrag hinzufügen.](screenshots/kit-switch.webp)
 
 In den [Einstellungen](../../customising/settings/) geht es nur noch um die App selbst.
 
@@ -97,7 +97,7 @@ Unter *Ausstattung › Global › Autonomie & Sicherheit* stehen die Freigaben u
 1. Öffne *Ausstattung › Autonomie & Sicherheit*.
 2. Wähl unter *Standardmodell* eines der Modelle, die du eingerichtet hast. *Das zuletzt gewählte* ist der erste Eintrag und der Weg zurück.
 
-![Das Standardmodell in der Gesamtansicht der Ausstattung: die Zeilen Standardmodus, Standardmodell mit gpt-5, und Sandbox, darunter Freigaben und Sperren. Das Menü der Zeile Standardmodell ist offen: gpt-5-mini und gpt-5 von OpenAI, gpt-5 abgehakt und fokussiert, qwen3-coder von LM Studio und Wie überall — neue Chats nehmen das zuletzt gewählte Modell.](screenshots/workspace-default-model.webp)
+![Die Einstellungen des Arbeitsraums in der Vorschau: Standardmodus mit Intelligent, Standardmodell mit gpt-5, in seiner Liste gewählt, und Sandbox, eingeschaltet, jeweils mit einem Satz unter dem Namen.](screenshots/workspace-default-model.webp)
 
 Ein Modell, das du im Chat wählst, geht weiter vor. Wird das Modell später entfernt oder ist nicht mehr eingerichtet, sagt der Eintrag das, und neue Chats nehmen das zuletzt gewählte Modell.
 
@@ -105,7 +105,7 @@ Ein Modell, das du im Chat wählst, geht weiter vor. Wird das Modell später ent
 
 [seit 1.43] Du musst nicht wissen, in welches Fach etwas gehört. Das Feld *Was brauchst du hier?* findet alles, was ein Arbeitsraum haben kann, mit den Worten, die du selbst benutzt: *Termine*, *Tabelle*, *Internet*.
 
-1. Drück `Cmd+J` / `Strg+J`, egal wo im Fenster — oder wähl *Ansicht › Dazuholen…* oder öffne die Ausstattung und klick in das Feld. Bei ausgeblendeter Seitenleiste öffnet sich das Feld allein in einem kleinen Dialog. In einem [neuen Arbeitsraum](../new-workspace/) führen die Tasten stattdessen in das Feld der Begrüßung.
+1. Drück `Cmd+J` / `Strg+J`, egal wo im Fenster — oder wähl *Ansicht › Dazuholen…* oder öffne die Ausstattung und klick in das Feld. Eine ausgeblendete Seitenleiste kommt dafür zurück. In einem [neuen Arbeitsraum](../new-workspace/) führen die Tasten stattdessen in das Feld der Begrüßung.
 2. Tipp, was du brauchst. Kleinschreibung, fehlende Umlaute und ein einzelner Vertipper machen nichts. Der beste Treffer steht oben und ist blau markiert; unter seinem Namen steht, in welches Fach er gehört und warum er gefunden wurde.
 3. Drück `Enter`. Der Treffer ist an, nur in diesem Arbeitsraum. Mit `↑` `↓` wählst du vorher einen anderen.
 4. Tipp das nächste Wort, oder drück `Esc`: Einmal leert das Feld, noch einmal schließt es.
@@ -118,13 +118,13 @@ Was `Enter` tut, steht auf dem Knopf des Treffers:
 | *Hier einstellen* | Mit diesem Modus oder Modell beginnen neue Chats in diesem Arbeitsraum. |
 | *Hinzufügen …* | Öffnet den Dialog, der einen Ordner, ein Programm, einen Host, eine Variable oder eine Regel hinzufügt. Ein ausgeschriebener Host wie `docs.example.com` steht dort schon drin. |
 | *Einrichten …* | Führt dorthin, wo noch etwas fehlt, etwa zum Schlüssel für die Websuche. |
-| *Zeigen* | Öffnet die Ausstattung an dieser Stelle. |
+| *Zeigen* | Öffnet die Liste, in der es steht. |
 
 `Enter` schaltet nie etwas aus. Was schon an ist, sagt das, und es ändert sich nichts. Um es in diesem Arbeitsraum wegzulassen, klick daneben auf *Hier ausschalten*.
 
-**Um eine Änderung zurückzunehmen**, klick am Treffer auf *Rückgängig*. Was du geändert hast, seit das Feld offen ist, steht auch darunter, solange es leer ist, unter *Gerade geändert*.
+**Um eine Änderung zurückzunehmen**, klick am Treffer auf *Rückgängig*.
 
-*Alles ansehen* macht aus dem kleinen Dialog die [Gesamtansicht](#was-die-ansicht-zeigt). Unter *Global* durchsucht das Feld, was global ist, und führt zu seiner Liste; geschaltet wird dort nichts.
+Die Tasten führen immer zu *Dieser Raum*. Unter *Global* durchsucht das Feld, was global ist, und führt zu seiner Liste; geschaltet wird dort nichts.
 
 ## Festlegen, was nur in diesem Arbeitsraum gilt
 
@@ -176,8 +176,6 @@ Ohne deinen Klick geht nichts an: nicht in *Auto*, nicht durch eine Regel und ni
 | *Server einrichten* | *MCP-Server* | Öffnet den [Dialog eines neuen Servers](../../customising/mcp-servers/#einen-server-hinzufügen). |
 | *Regel hinzufügen* | *Autonomie & Sicherheit* | Eine [Freigabe oder eine Sperre](#modus-und-sandbox-hier-festlegen). |
 
-![Das Fach Dateien in der Gesamtansicht der Ausstattung: In diesem Ordner mit dem Pfad des Ordners und den Zeilen Lesen & Suchen, Schreiben und Weitere Werkzeuge; darunter Außerhalb dieses Ordners, keine: Snotra fragt, bevor es über diesen Ordner hinausgreift, rechts daneben der Knopf Ordner hinzufügen …. Sein Menü ist offen, die Tastatur auf dem ersten Eintrag: Ordner zum Lesen …, Snotra liest darin, ohne zu fragen, und Ordner zum Schreiben …, Snotra liest und ändert Dateien darin, ohne zu fragen.](screenshots/workspace-add-menu.webp)
-
 Programme und Hosts lassen sich nur hinzufügen, wo Befehle in einer Sandbox laufen. Ohne sie gibt es nichts, dem man mehr Spielraum geben könnte.
 
 ## Etwas entfernen oder überall verfügbar machen
@@ -189,8 +187,6 @@ Programme und Hosts lassen sich nur hinzufügen, wo Befehle in einer Sandbox lau
 - **Das Haus** in einer globalen Liste ist der Rückweg: *Nur in diesem Raum erlauben*. Snotra fragt vorher, weil der Eintrag dann in keinem anderen Arbeitsraum mehr gilt. Dieser behält ihn so, wie er war.
 
 Was diesem Arbeitsraum gehört, holt *Rückgängig* zurück; bei dem, was in jedem Raum gilt, fragt Snotra vor dem Entfernen.
-
-![Das ⋯-Menü des Programms git in der Gesamtansicht der Ausstattung: Bearbeiten …, Hosts, Ordner, Schlüssel und Variablen ändern; Entfernen, Das Programm läuft wieder wie jedes andere in der Sandbox; und Überall verfügbar machen. Die Tastatur steht auf dem letzten. Hinter dem Menü das Programm curl, darunter Hosts, die Befehle erreichen, mit gitlab.example.com.](screenshots/workspace-promote.webp)
 
 Etwas global zu machen, braucht verschlüsselten Speicher, wie jede Berechtigung. Ohne ihn sagt Snotra das, und nichts wandert.
 
@@ -219,18 +215,13 @@ Snotra prüft ihn sofort: Der Eintrag zeigt den Pfad mit seiner Version oder ein
 
 Ein Klick auf den Namen einer Variablen ändert sie. Variablen für jeden Arbeitsraum stehen unter *Ausstattung › Global › Befehle* und gelten hier auch. Setzen beide denselben Namen, bekommt der Lauf den Wert dieses Arbeitsraums: Sein Eintrag sagt *ersetzt den üblichen Wert*, der globale *hier ersetzt*. Eine Variable an einer [Programmfreigabe](../../safety/sandbox/#ein-programm-auf-einen-pfad-lenken) geht für Läufe dieses Programms weiter beiden vor.
 
-![Die Umgebungsvariablen in der Gesamtansicht der Ausstattung: CACHE_DIR mit ./.cache/build, gesetzt, und LANG mit de_DE.UTF-8, ersetzt den üblichen Wert, beide Nur hier; darunter NO_COLOR mit 1, gesetzt, und LANG mit en_US.UTF-8, hier ersetzt, beide Wie überall.](screenshots/workspace-environment-rows.webp)
+![Die Umgebungsvariablen in der Liste Befehle: CACHE_DIR mit ./.cache/build und LANG mit de_DE.UTF-8, das den üblichen Wert ersetzt, jede auf einer Zeile mit Weltkugel und Papierkorb am Ende, und darunter Variable hinzufügen.](screenshots/workspace-environment-rows.webp)
 
 Jede Freigabekarte für einen Befehl oder Python nennt die Variablen unter *Umgebung*. Was abgelehnt wird und warum, steht unter [Umgebungsvariablen für jeden Lauf setzen](../../safety/tools-and-security/#umgebungsvariablen-für-jeden-lauf-setzen).
 
-## Sehen, was hier anders ist, und aufräumen
+## Wegräumen, was du nicht mehr benutzt
 
-[seit 1.43] In einem Arbeitsraum sammelt sich einiges an: ein Programm für einen Nachmittag, ein Server, den du einmal ausprobiert hast. *Was hier anders ist* fasst in höchstens acht Zeilen zusammen, was dieser Arbeitsraum anders hat als die übrigen. Es steht oben in der [Gesamtansicht](#was-die-ansicht-zeigt) und unter dem leeren Feld, das `Cmd+J` / `Strg+J` öffnet.
-
-1. Klick auf *Was hier anders ist*, um es aufzuklappen. *Anders als überall* nennt die Einstellungen und was hier aus ist oder nur liest, *Hier dazu* das, was dieser Arbeitsraum zusätzlich hat.
-2. Klick auf eine Zeile, um zu dieser Art zu kommen.
-
-Wurde etwas lange nicht benutzt, steht darunter ein Angebot: *In den letzten 20 Chats hier nicht benutzt*, mit allem, worum es geht.
+[seit 1.43] In einem Arbeitsraum sammelt sich einiges an: ein Programm für einen Nachmittag, ein Server, den du einmal ausprobiert hast. Wurde etwas lange nicht benutzt, steht unter den Fächern der Ausstattung ein Angebot: *In den letzten 20 Chats hier nicht benutzt*, mit allem, worum es geht.
 
 1. Nimm den Haken bei dem weg, was du behalten willst.
 2. Klick auf *Wegräumen*. Was nur hier an war, ist wieder aus, und ein erlaubtes Programm, ein Host oder ein Ordner ist hier nicht mehr erlaubt. Gelöscht wird nichts, und andere Arbeitsräume behalten, was sie haben.
@@ -238,7 +229,7 @@ Wurde etwas lange nicht benutzt, steht darunter ein Angebot: *In den letzten 20 
 
 *Behalten* lässt alles, wie es ist. Was du behalten oder abgewählt hast, taucht frühestens nach 20 weiteren Chats wieder auf. Von selbst räumt Snotra nie etwas weg.
 
-**Bevor du etwas wegräumst:** Ein Programm, ein Host, ein Ordner, Shell-Befehle und Python kommen erst zurück, wenn dich dein System noch einmal gefragt hat, auch bei *Rückgängig*. Lehnst du dort ab, bleibt es weggeräumt, und die Seite sagt das. *Rückgängig* steht da, bis du die Seite schließt. Danach fügst du es wie alles andere wieder hinzu.
+**Bevor du etwas wegräumst:** Ein Programm, ein Host, ein Ordner, Shell-Befehle und Python kommen erst zurück, wenn dich dein System noch einmal gefragt hat, auch bei *Rückgängig*. Lehnst du dort ab, bleibt es weggeräumt, und die Ausstattung sagt das. *Rückgängig* steht da, bis du sie zuklappst. Danach fügst du es wie alles andere wieder hinzu.
 
 ### Was als nicht benutzt zählt
 
@@ -253,47 +244,16 @@ Manches wird nie angeboten, weil Snotra es nicht sicher weiß oder nicht zurück
 - **Ein Programm mit hinterlegten Zugangsdaten**, deren Wert weg wäre, und eines, das nicht installiert ist.
 - **Was in jedem Arbeitsraum an ist**, und die Skills im Ordner selbst.
 
-## Ein anderes Zeichen wählen
-
-[seit 1.43] Jeder Arbeitsraum hat ein Zeichen: einen Gegenstand — einen Globus, ein Fahrrad, einen Anker — auf einer Form. Es steht in der Leiste am linken Rand, in der Titelleiste neben dem Namen des Ordners, in der [Liste der Arbeitsräume](../switch-workspace/) und im Kopf der Gesamtansicht. So siehst du, in welchem Arbeitsraum du bist, bevor du seinen Namen liest. Snotra gibt einem Ordner sein Zeichen, wenn es ihn zum ersten Mal sieht, und keine zwei Arbeitsräume haben dasselbe.
-
-So wählst du ein anderes:
-
-1. Klick auf das Zeichen im Kopf der [Gesamtansicht](#was-die-ansicht-zeigt). Es trägt einen kleinen Stift.
-2. Wähl einen *Gegenstand*, eine *Form* oder beides. Das Zeichen ändert sich sofort, überall im Fenster.
-3. Schließ die Auswahl mit `Esc` oder einem Klick daneben.
-
-![Die Auswahl des Zeichens, geöffnet im Kopf der Ausstattung: in einer Reihe die Formen Kreis, Bogen, Quadrat, Sechseck, Anhänger und Wappen, darunter 24 Gegenstände wie Pflanze, Globus, Fahne und Fahrrad, die aktuelle Form und der aktuelle Gegenstand in vollem Blau. Der Gegenstand eines anderen Arbeitsraums ist blass, und eine Zeile darunter sagt, dass blasse Zeichen schon ein anderer Arbeitsraum hat.](screenshots/workspace-sign.webp)
-
-Mit der Tastatur: `Enter` auf dem Zeichen öffnet die Auswahl, `Tab` wechselt zwischen Formen und Gegenständen, und die Pfeiltasten wählen aus.
-
-Ein blasses gehört in dieser Kombination schon einem anderen Arbeitsraum. Wähl zuerst eine andere Form, dann ist der Gegenstand wieder frei.
-
-## Was die Ansicht zeigt
-
-Die Gesamtansicht zeigt die ganze Ausstattung eines Arbeitsraums auf einmal, in einem Dialog über dem Fenster. Um sie zu öffnen, klick auf die vier Quadrate oben in der Leiste am linken Rand, wähl den Arbeitsraum in der Liste und klick auf *Ausstattung ändern*.
-
-![Die Ausstattung des Demoprojekts in ihrem Dialog: in der Kopfzeile Zeichen, Name und Pfad des Ordners und der Knopf zum Schließen; oben die Zeile, dass glab auf diesem Computer nicht installiert ist, mit dem Knopf Zeigen; darunter die Zeile Was hier anders ist, die zusammenfasst, was aus ist und was es nur hier gibt. Dann zwei Spalten, Wissen und Werkzeuge & Daten, mit einem Fach und einem gezeichneten Gegenstand für jede Art. Befehle trägt die blauen Worte Nur hier: Befehle ausführen, 2 Programme, 1 Host, und glab: nicht installiert; Bilder Hier aus: Bilder erzeugen in gestricheltem Rand. Die Spalten gehen weiter unten weiter; unten der Knopf Schließen.](screenshots/workspace-page.webp)
-
-- **Oben** steht eine Zeile für alles, was eingerichtet ist, aber nicht funktioniert — ein Programm, das auf diesem Computer nicht mehr installiert ist, ein MCP-Server, der nicht erreichbar war. *Zeigen* und *Einstellung öffnen* führen dorthin. Bringt der Ordner eine [Einrichtungsliste](../setup-list/) mit, sagt eine Zeile, wann der Arbeitsraum aus ihr eingerichtet wurde oder wie viele ihrer Anfragen neu sind.
-- **Darunter** hat jedes Fach seinen festen Platz. *Nur hier: …* in Blau nennt, was dieser Arbeitsraum für sich hat, *Hier aus: …* mit gestricheltem Rand, was er weglässt, *Liest hier nur: …* die MCP-Server, die auf *Nur lesen* stehen. *12 wie überall* zählt den Rest.
-- **Klick auf ein Fach**, um jeden einzelnen Eintrag mit seinem Zustand zu sehen, und auf ⋯ am Ende einer Zeile, um sie zu ändern: *Hier einschalten*, *Hier ausschalten*, *Entfernen*, *Überall verfügbar machen*. Ein Pfeil statt ⋯ führt zur globalen Liste, in der der Eintrag steht.
-
-![Das geöffnete Fach Web: oben Alle Fächer, dann das Fernrohr, der Name, die Hinweise fragt vorher und geht ins Netz und der Knopf Einrichten …. Darunter die Zeilen Im Web suchen, Schlüssel fehlt, Suchanbieter und Webseiten lesen, an. Das Menü der ersten Zeile ist unter ihrem ⋯-Knopf offen: Hier ausschalten.](screenshots/workspace-row-menu.webp)
-
-Mit der Tastatur: `Tab` springt zu einem Fach, die Pfeiltasten wechseln zwischen den Fächern, und `Enter` öffnet eines. `Esc` schließt den Dialog.
-
 ## Was passiert
 
 - Was du unter *Dieser Raum* änderst, gilt für den offenen Ordner, ab der nächsten Nachricht. Jeder andere Arbeitsraum bleibt, wie er ist.
-- Die [Liste der Arbeitsräume](../switch-workspace/) zählt für jeden Ordner, den du geöffnet hast, was nicht funktioniert: *bereit*, wenn es nichts ist, *1 fehlt*, wenn es eines ist.
-- *Begrüßung zeigen* am Fuß der Gesamtansicht holt die Begrüßung mit ihren Vorschlägen für diesen Ordner zurück: siehe [Einen neuen Arbeitsraum einrichten](../new-workspace/).
+- Die [Liste der Arbeitsräume](../switch-workspace/) zählt für jeden Ordner, den du geöffnet hast, was nicht funktioniert: *bereit*, wenn es nichts ist, *1 fehlt*, wenn es eines ist. Öffne den Arbeitsraum, und ein Warndreieck in seiner Ausstattung zeigt, wo.
+- *Begrüßung zeigen* am Fuß der Ausstattung holt die Begrüßung mit ihren Vorschlägen für diesen Ordner zurück: siehe [Einen neuen Arbeitsraum einrichten](../new-workspace/). Bringt der Ordner eine [Einrichtungsliste](../setup-list/) mit, sagt eine Zeile darüber, wann der Arbeitsraum aus ihr eingerichtet wurde oder wie viele ihrer Anfragen neu sind.
 - [seit 1.43] Kommst du von einer früheren Version, behält jeder bekannte Arbeitsraum genau das, was dort an war. Siehe [Wo die alten Einstellungen jetzt sind](../../customising/settings/#wo-die-alten-einstellungen-jetzt-sind).
 
 ## Wenn es nicht klappt
 
 - **Es wird nichts zum Wegräumen angeboten.** Entweder wurden in diesem Arbeitsraum seit 1.43 noch keine 20 Chats gezählt, oder alles, was infrage kommt, wurde benutzt. Siehe [Was als nicht benutzt zählt](#was-als-nicht-benutzt-zählt).
-- **In der Liste der Arbeitsräume steht kein *Ausstattung ändern*.** Der Ordner des gewählten Arbeitsraums fehlt. Wähl einen anderen, oder sag mit *Suchen …*, wo er jetzt liegt.
 - **Ein Programm sagt *Auf diesem Computer nicht installiert*, obwohl es da ist.** Die Freigabe nennt das Programm über seine Datei. Wurde es an anderer Stelle neu installiert — ein anderes Homebrew-Präfix, ein neuer Versionsordner —, entfern den Eintrag und füg das Programm neu hinzu.
 - **Es gibt kein *Programm hinzufügen* oder *Host hinzufügen*.** Befehle laufen auf diesem Computer nicht in einer Sandbox, oder noch nicht: siehe [die Sandbox](../../safety/sandbox/).
 - **Ein Schalter sagt *Früher ausgeschaltet*.** Die Regeln, das Gedächtnis oder die `AGENTS.md` dieses Arbeitsraums wurden in einer früheren Version ausgeschaltet. Sobald es wieder an ist, verschwindet dieser Schalter.

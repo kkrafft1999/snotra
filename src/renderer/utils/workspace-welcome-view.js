@@ -12,7 +12,7 @@ import { t, tPlural } from '../i18n.js';
 import { basenameOf } from './nativePath.js';
 import { tildePath } from './program-allowance-view.js';
 import { segmentsOf } from './setup-list-view.js';
-import { describeCell } from './workspace-kind-view.js';
+import { differencesOf } from './workspace-kind-view.js';
 import { ENTRY_TYPES } from './workspace-search.js';
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -35,24 +35,20 @@ export function describeThere(there) {
   return kit;
 }
 
-/** `AGENTS.md` stands among the rules; without it the cell is worded anew. */
+/** `AGENTS.md` stands among the rules, but it lies in the folder and is said with the base kit. */
 function withoutInstructions(kind) {
   if (kind.id !== 'rules') return kind;
-  const sections = kind.sections.map((section) => ({ ...section, rows: section.rows.filter((row) => row.symbol !== 'agents') }));
-  return { ...kind, cell: describeCell({ ...kind, sections }) };
+  return { ...kind, sections: kind.sections.map((section) => ({ ...section, rows: section.rows.filter((row) => row.symbol !== 'agents') })) };
 }
 
 /**
- * What is different here already, in the words of the workspace page: what
- * *Set up like …* copied, what was added on the page. `AGENTS.md` lies in the
- * folder and stands with the base kit.
+ * What is different here already: what *Set up like …* copied, what was added
+ * since.
  *
  * @param {object|null} model  `describeWorkspacePage()`
  */
 export function describeOwn(model) {
-  return list(model?.kinds).map(withoutInstructions).flatMap(({ cell }) => [
-    cell.here, cell.readOnly, cell.offHere, ...list(cell.values).filter((value) => value.differs).map((value) => `${value.label}: ${value.text}`),
-  ]).filter(Boolean);
+  return list(model?.kinds).map(withoutInstructions).flatMap(differencesOf);
 }
 
 /** One suggestion: what it is good for, its name, and what Snotra saw. */

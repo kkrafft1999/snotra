@@ -1,22 +1,19 @@
-// Tidying up a workspace (#1686): what is different here in at most eight
-// lines, and one finished offer to put away what the last chats had no use
-// for. The mockup is *Aufräumen* in `docs/ui-design/workspace-experience/`.
-//
-// It stands in both places a workspace is changed in: under the field while
-// that is alone (Cmd/Ctrl+J), and on top of the complete view.
+// Tidying up a workspace (#1686): one finished offer to put away what the last
+// chats had no use for, below the kinds of the kit. The mockup is *Aufräumen*
+// in `docs/ui-design/workspace-experience/`. What is different here is said by
+// the kinds themselves; the overview of it went with the complete view (#1677).
 //
 // - Nothing is put away without a click, and nothing asks for one: too few
 //   chats, or everything used, and there is no offer at all.
-// - What was put away stays named below the click with *Undo* until the page
+// - What was put away stays named below the click with *Undo* until the kit
 //   closes. The keyboard goes there, and what happened is said once.
 // - No date anywhere: how many chats it is about is all that is known.
 
 import { t, tMessage, tPlural } from '../i18n.js';
 import { bringBack, putAway } from '../utils/workspace-changes.js';
-import { describeDifferences, describeUnused, namesOf } from '../utils/workspace-tidy-view.js';
+import { describeUnused, namesOf } from '../utils/workspace-tidy-view.js';
 import { symbolAs } from './WorkspaceKinds.js';
 
-const LINE_SYMBOL_PX = 26;
 const CHIP_SYMBOL_PX = 20;
 
 let built = 0;
@@ -37,14 +34,10 @@ function el(tag, className, text) {
  * @param {() => Promise<void>} deps.reload  reads the workspace again and draws
  * @param {() => void} deps.redraw
  * @param {(key: string) => void} deps.focus  the keyboard to a `data-focus-key`
- * @param {(target: { kind: string, id: string|null }) => void} deps.onShow
  * @param {(text: string) => void} deps.say  reads a sentence out
- * @param {(name: string, size?: number) => HTMLElement} deps.icon
  */
-export function createWorkspaceTidy({ api, getRoot, getModel, getUnused, reload, redraw, focus, onShow, say, icon }) {
+export function createWorkspaceTidy({ api, getRoot, getModel, getUnused, reload, redraw, focus, say }) {
   const id = `ws-tidy-${++built}`;
-  /** The overview is unfolded. */
-  let open = false;
   /** The things the user took out of the offer. */
   const spared = new Set();
   /** The offer as it stood at the click: it does not melt away while main works. */
@@ -65,58 +58,6 @@ export function createWorkspaceTidy({ api, getRoot, getModel, getUnused, reload,
       Promise.resolve(run()).catch((err) => console.warn('[workspace page] tidying up failed:', err?.message ?? err));
     });
     return node;
-  }
-
-  // ── What is different here ──────────────────────────────────────────────
-
-  function lineNode(line) {
-    const item = el('li', '');
-    const go = button('ws-tidy__line', undefined, `line:${line.id}`, () => onShow({ kind: line.kind, id: line.row }));
-    const words = el('span', 'ws-tidy__words');
-    words.append(el('span', 'ws-tidy__text', line.text), ' ', el('span', 'ws-tidy__detail', line.detail));
-    const symbol = symbolAs(line.symbol, line.look, LINE_SYMBOL_PX);
-    symbol.setAttribute('aria-hidden', 'true');
-    go.append(symbol, words);
-    item.append(go);
-    return item;
-  }
-
-  /** The line that unfolds the overview; null where nothing is different. */
-  function differencesNode({ alone, onSame }) {
-    const groups = describeDifferences(getModel().kinds);
-    if (groups.length === 0 && !alone) return null;
-    const box = el('div', 'ws-tidy__differences');
-    const toggle = button('ws-find__start', undefined, 'start', () => {
-      if (groups.length === 0) return onSame();
-      open = !open;
-      return redraw();
-    });
-    const words = el('span', 'ws-find__start-words');
-    const summary = groups.flatMap((group) => group.lines.map((line) => line.text)).join(' · ');
-    words.append(el('span', 'ws-find__start-title', t(groups.length ? 'workspaceSearch.differs' : 'workspaceSearch.same')));
-    if (!open || groups.length === 0) words.append(' ', el('span', 'ws-find__start-text', summary || t('workspaceSearch.same.detail')));
-    const arrow = icon('back', 14);
-    arrow.classList.add('ws-find__start-arrow');
-    toggle.append(words, arrow);
-    box.append(toggle);
-    if (groups.length === 0) return box;
-    toggle.setAttribute('aria-expanded', String(open));
-    if (!open) return box;
-    const list = el('div', 'ws-tidy__list');
-    list.id = `${id}-list`;
-    toggle.setAttribute('aria-controls', list.id);
-    for (const group of groups) {
-      const part = el('div', 'ws-tidy__group');
-      const heading = el('h4', 'ws-tidy__group-title', group.title);
-      heading.id = `${id}-${group.id}`;
-      const lines = el('ul', 'ws-tidy__lines');
-      lines.setAttribute('aria-labelledby', heading.id);
-      lines.append(...group.lines.map(lineNode));
-      part.append(heading, lines);
-      list.append(part);
-    }
-    box.append(list);
-    return box;
   }
 
   // ── The offer ───────────────────────────────────────────────────────────
@@ -280,30 +221,17 @@ export function createWorkspaceTidy({ api, getRoot, getModel, getUnused, reload,
   }
 
   return {
-    /**
-     * Everything there is to say, or null for nothing.
-     *
-     * @param {{ alone?: boolean, onSame?: () => void }} [options]  `alone`: under the field that stands
-     *   alone, which also says when nothing is different; `onSame` is where that line leads
-     */
-    node({ alone = false, onSame = () => {} } = {}) {
+    /** The offer, or what came of it; null for nothing. */
+    node() {
       if (!getModel()) return null;
-      const differences = differencesNode({ alone, onSame });
-      let offer = null;
-      if (outcome) offer = outcomeNode();
-      else {
-        const now = offerNow();
-        if (now) offer = offerNode(now);
-      }
-      if (!differences && !offer) return null;
+      const offer = offerNow();
+      if (!outcome && !offer) return null;
       const box = el('div', 'ws-tidy');
-      box.classList.toggle('ws-tidy--alone', alone);
-      box.append(...[differences, offer].filter(Boolean));
+      box.append(outcome ? outcomeNode() : offerNode(offer));
       return box;
     },
     /** Another workspace: nothing of it is about that one. */
     reset() {
-      open = false;
       working = null;
       outcome = null;
       refused = '';

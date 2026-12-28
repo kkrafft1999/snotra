@@ -123,17 +123,16 @@ function createWorkspaceListService({
 
   /**
    * The part that takes longer, asked for once the list is on screen: what
-   * each folder has of its own, what is off in every one, and the last
-   * questions still missing. The rooms come along, so that one answer is one state.
+   * each folder has of its own, for the search, and the last questions still
+   * missing. The rooms come along, so that one answer is one state.
    */
   async function details() {
     const before = await list();
-    const [ownThings, offEverywhere] = await Promise.all([
+    const [ownThings] = await Promise.all([
       own.describe(before.rooms.map(({ root, missing }) => ({ root, missing }))),
-      own.offEverywhere(),
       chatHistory.fillLastQuestions(before.rooms.flatMap((room) => (room.pending && room.chat ? [room.chat.id] : []))),
     ]);
-    return { ...(await list()), own: ownThings, offEverywhere };
+    return { ...(await list()), own: ownThings };
   }
 
   /**

@@ -32,7 +32,7 @@ async function setup(t, { count = 12, patches = {}, visible = true, persist = un
   const workspaces = initWorkspaceList({
     api: {
       listWorkspaces: async () => { state.reads += 1; return { ok: true, rooms: rooms() }; },
-      getWorkspaceDetails: async () => ({ ok: true, rooms: rooms(), own: {}, offEverywhere: [] }),
+      getWorkspaceDetails: async () => ({ ok: true, rooms: rooms(), own: {} }),
       onChatProgress: (listener) => { listeners.push(listener); },
     },
     getOpenRoot: () => state.open,

@@ -20,7 +20,7 @@ Das Snotra-Fenster hat bis zu vier Spalten nebeneinander: den Dateibaum, die Vor
 
 [seit 1.43] Links neben den Spalten steht eine schmale Leiste mit den Zeichen deiner Arbeitsräume: Ein Klick [wechselt in einen anderen](../switch-workspace/#mit-einem-klick-wechseln).
 
-Die Titelleiste nennt in jedem Layout zuerst den geöffneten Ordner, und auch der Fenstertitel trägt ihn — so zeigen Dock, Fenstermenü und App-Umschalter, welcher Ordner das ist. [seit 1.43] Vor dem Namen steht das [Zeichen des Arbeitsraums](../workspace-page/#ein-anderes-zeichen-wählen), an dem du Ordner auf einen Blick unterscheidest.
+Die Titelleiste nennt in jedem Layout zuerst den geöffneten Ordner, und auch der Fenstertitel trägt ihn — so zeigen Dock, Fenstermenü und App-Umschalter, welcher Ordner das ist. [seit 1.43] Vor dem Namen steht das [Zeichen des Arbeitsraums](../switch-workspace/#ein-anderes-zeichen-wählen), an dem du Ordner auf einen Blick unterscheidest.
 
 ## Eine Spalte ein- und ausblenden
 

@@ -187,7 +187,7 @@ test('the strip above the files asks for the open folder alone, and main says wh
   const kit = await openKit();
   assert.deepEqual(kit, { ok: true, root: open, own: [{ kind: 'agents' }], offEverywhere: kit.offEverywhere });
   const all = await details();
-  assert.deepEqual([kit.own, kit.offEverywhere], [all.own[open], all.offEverywhere], 'the same as in the list');
+  assert.deepEqual(kit.own, all.own[open], 'the same as in the list');
 });
 
 test('what a workspace has of its own comes from its files, the settings and the permissions, without a value', async (t) => {

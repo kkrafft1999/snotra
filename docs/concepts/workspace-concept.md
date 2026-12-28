@@ -69,7 +69,7 @@ Inside the folder Snotra only ever reads instructions — `AGENTS.md` and
 | - | -------- | -------- |
 | 1 | Where a workspace's setup lives | **What it needs** in the folder, **what it may** with the user |
 | 2 | How global and workspace combine | **Look after things globally, switch them in the workspace** (since #1696; before, a base kit with switches of its own); no tri-state, no named profiles |
-| 3 | Where the workspace lives in the window | A **workspace page** — in the centre pane until 1.41, in a **dialog** over the window since #1640 (user decision of 2026-12-21) |
+| 3 | Where the workspace lives in the window | A **workspace page** — in the centre pane until 1.41, in a **dialog** over the window from #1640 on (user decision of 2026-12-21), and since #1677 only as the **kit in the sidebar** (user decision of 2026-12-28) |
 | 4 | The German name | **Arbeitsraum**, short **Raum**; *Ordner* stays for the folder on disk |
 | 5 | What happens on first open | A **welcome with suggestions**, always skippable |
 | 6 | What else becomes per workspace | **All four**: Python interpreter, default model, knowledge switches, reading other workspaces' chats |
@@ -290,8 +290,7 @@ so you can ask while you set up ("What is this workspace still missing?").
   path and whether it is *ready*, has something *missing*, or its *folder is
   missing* (with *Find …*). Below: *Open a folder as a workspace …*, the open
   workspace's page, and *All workspaces at a glance*. Since #1680 it is a
-  searchable list with a sentence about where each one stopped and a preview of
-  what it has of its own (see
+  searchable list with a sentence about where each one stopped and a preview (see
   [`workspace-experience/`](../ui-design/workspace-experience/README.md)).
 - **Settings shrink** to the app itself: *Models and keys* and *General*.
   Everything else is in the kit (#1696).
@@ -299,8 +298,15 @@ so you can ask while you set up ("What is this workspace still missing?").
 > **Changed in #1690, #1691 and #1696.** The kit stands above the file tree, and
 > each kind opens its list in the preview, next to the chat; how such a list is
 > built is in [`kit-lists.md`](../../.claude/rules/kit-lists.md). A switch on
-> top, *This workspace | Global*, says whose kit is shown. The dialog stays as
-> the view of everything at once.
+> top, *This workspace | Global*, says whose kit is shown.
+
+> **Changed in #1677 (2026-12-28).** The dialog is gone, and so are the kit in
+> the preview of the list of workspaces and the button *Change kit* there: a
+> workspace is set up only once one is in it, and its lists are the place for
+> that. What only the dialog had moved: the choice of a sign to the preview of
+> the list, the offer to put away what was not used, the setup list and the
+> welcome to the foot of the kit. The overview *What is different here* was
+> dropped. ⌘J brings a hidden sidebar back instead of opening a small dialog.
 
 **Turned down:** Settings with a *This workspace | All workspaces* switch on
 every page — the least to build, but the workspace stays split over four pages
@@ -325,7 +331,7 @@ once:
 - *Set up like …* — copies another workspace's own items; grants are not
   copied silently but come up one by one.
 - Buttons: *Take over N suggestions*, *Set up myself …*, *Just start*. The
-  welcome can be brought back from the workspace page.
+  welcome can be brought back from the foot of the kit.
 
 > **Settled in #1585 (2026-12-21).** The welcome takes the whole centre pane
 > (variant A of two mockups, the other a strip above the README), in place of

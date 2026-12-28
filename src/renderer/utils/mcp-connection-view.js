@@ -6,7 +6,7 @@ const { MCP_CONNECTION_STATES, MCP_TRANSPORTS } = contracts;
 
 /**
  * The connection state of one MCP server, in words: the lists of the kit and
- * its complete view say the same about a server.
+ * the field that finds everything say the same about a server.
  */
 export function describeConnection(server, connection) {
   if (!server?.enabled) return { kind: 'off', text: t('settings.mcp.state.off') };

@@ -3,10 +3,9 @@
 // here only. The mockup is *Dazuholen …* in
 // `docs/ui-design/workspace-experience/setup.html`.
 //
-// It stands on the workspace page and, by ⌘J / Ctrl+J, alone in a small
-// dialog; both are the same field on the same page (`WorkspacePage.js`). It
-// knows neither main nor the page: whoever builds it in hands it the model
-// and does what it is asked for — so a new workspace (#1683) can use it too.
+// It stands in the kit (`WorkspacePage.js`), where ⌘J / Ctrl+J leads, and on
+// the welcome of a new workspace (#1683). It knows neither main nor the page:
+// whoever builds it in hands it the model and does what it is asked for.
 //
 //  - **Return never switches off.** It switches on what is off, and says so
 //    where something is on already. Off and *Undo* are buttons.
@@ -60,10 +59,9 @@ let built = 0;
  * @param {(entry: object) => void} deps.onAdd  opens what adds one; `added()` says what came of it
  * @param {(link: object) => void} deps.onLink  to a setting
  * @param {(target: { kind: string, id: string|null }) => void} deps.onShow  to a row on the page, or to a kind
- * @param {() => void} deps.onSeeAll  the complete view
+ * @param {() => void} deps.onSeeAll  to all kinds
  * @param {(name: string, size?: number) => HTMLElement} deps.icon  the page's signs
  * @param {(kind: string, text: string) => HTMLElement} deps.badge  a state as the page shows it
- * @param {() => Node|null} [deps.start]  what stands under the empty field; nothing without it
  * @param {(query: string) => void} [deps.onQuery]  the field was filled or emptied
  * @param {object|null} [deps.collect]  a new workspace (#1683): what is chosen is collected and
  *   only changed once the workspace is entered
@@ -72,13 +70,14 @@ let built = 0;
  * @param {(entry: object) => 'take'|'without'|null} deps.collect.stateOf  how it stands on the list
  * @param {() => string} [deps.placeholder]  what the empty field says
  * @param {number} [deps.limit]  hits that are shown
+ * @param {boolean} [deps.alone]  the kinds do not stand below it: then it has *See everything*
  */
 export function createWorkspaceFinder({
-  getModel, change, onAdd, onLink, onShow, onSeeAll, icon, badge, start = () => null, onQuery = () => {},
-  collect = null, placeholder = () => t('workspaceSearch.placeholder'), limit = MAX_HITS,
+  getModel, change, onAdd, onLink, onShow, onSeeAll, icon, badge, onQuery = () => {},
+  collect = null, placeholder = () => t('workspaceSearch.placeholder'), limit = MAX_HITS, alone = false,
 }) {
   const id = `ws-find-${++built}`;
-  /** Where nothing was typed: what was changed since the field was opened, the latest first. */
+  /** What was changed since the field was opened, each with the way back. */
   const changes = new Map();
   /** A short word under a hit: what came of it. */
   const words = new Map();
@@ -94,7 +93,7 @@ export function createWorkspaceFinder({
   let failed = false;
   let announceTimer = null;
 
-  const node = el('div', 'ws-find');
+  const node = el('div', `ws-find${alone ? ' ws-find--alone' : ''}`);
   node.setAttribute('role', 'search');
   const bar = el('div', 'ws-find__bar');
   const lead = el('span', 'ws-find__lead');
@@ -116,6 +115,7 @@ export function createWorkspaceFinder({
   clear.innerHTML = CROSS;
   const all = el('button', 'btn-secondary ws-find__all');
   all.type = 'button';
+  all.hidden = !alone;
   const hint = el('p', '');
   hint.id = `${id}-hint`;
   hint.hidden = true;
@@ -163,8 +163,7 @@ export function createWorkspaceFinder({
 
   /** The hits on screen, each with its entry as it is now. */
   function shown() {
-    const list = query() ? hits : [...changes.keys()].reverse().map((entryId) => ({ id: entryId, marks: new Set(), because: null, typed: null }));
-    return list.map((hit) => ({ ...hit, entry: entryOf(hit.id) })).filter((hit) => hit.entry);
+    return (query() ? hits : []).map((hit) => ({ ...hit, entry: entryOf(hit.id) })).filter((hit) => hit.entry);
   }
 
   const chosen = () => (query() ? shown()[selected] || null : null);
@@ -302,10 +301,10 @@ export function createWorkspaceFinder({
     return box;
   }
 
-  function listNode(list, label) {
+  function listNode(list) {
     const items = el('ul', 'ws-hits');
-    items.setAttribute('aria-label', label);
-    items.append(...list.map((hit, at) => hitNode(hit, Boolean(query()) && at === selected)));
+    items.setAttribute('aria-label', t('workspaceSearch.hits'));
+    items.append(...list.map((hit, at) => hitNode(hit, at === selected)));
     return items;
   }
 
@@ -322,12 +321,8 @@ export function createWorkspaceFinder({
       if (failed) content.push(el('p', 'ws-find__wait ws-find__wait--failed', t('workspaceSearch.failed')));
       else if (typed) content.push(el('p', 'ws-find__wait', t('workspaceSearch.loading')));
     } else if (typed) {
-      content.push(list.length ? listNode(list, t('workspaceSearch.hits')) : noneNode());
+      content.push(list.length ? listNode(list) : noneNode());
       if (list.length && more > 0) content.push(el('p', 'ws-find__more', tPlural('workspaceSearch.more', more)));
-    } else {
-      const first = start();
-      if (first && list.length) content.push(el('h3', 'ws-find__label', t('workspaceSearch.changed')), listNode(list, t('workspaceSearch.changed')));
-      if (first) content.push(first);
     }
     panel.replaceChildren(...content);
     panel.hidden = content.length === 0;
@@ -589,16 +584,6 @@ export function createWorkspaceFinder({
       draw();
     },
     applyLabels,
-    /** What stands in front of the field instead of the magnifying glass. */
-    setLead(content) {
-      if (content) lead.replaceChildren(content);
-      else lead.innerHTML = GLASS;
-    },
-    /** *See everything* is only needed where the complete view is not below. */
-    setAlone(alone) {
-      node.classList.toggle('ws-find--alone', alone);
-      all.hidden = !alone;
-    },
     unmount() {
       clearTimeout(announceTimer);
     },

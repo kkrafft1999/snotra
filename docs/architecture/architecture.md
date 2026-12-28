@@ -1804,8 +1804,8 @@ These are the topics that did move out:
 | Which skills and tools a chat has — the composer pill (`CHAT_GET_CONFIGURATION`) and the model's `get_configuration` (#773) | `application/chat/chat-configuration-service.js`, `ipc/chat-configuration-handlers.js`; why a tool is not offered: `whyNotOffered` in `tools/workspace-tool-registry.js` |
 | The model's proposal to switch a skill or tool for one chat (`propose_config_change`, #774): checked behind the port, asked on a card (approval checkpoint `config`), kept in the chat's row | engine: `proposeConfigChange` / `refreshCapabilities` in `application/chat/chat-engine.js`, port `application/ports/config-proposal-port.js`; check: `prepareProposal` in `application/chat/chat-configuration-service.js`; storage: `configOverridesFor` in `application/chat/chat-session-settings.js`; arithmetic: `contracts/chat-configuration.js`; card: `renderer/utils/config-proposal-view.js` |
 | The model asks for something that is off in this workspace (#1684): a card in the chat, and only a click in the window lifts the block | check: `offHereCard` in `application/chat/chat-configuration-service.js`; who may ask: `LIFT_ASKED_BY` in `application/chat/chat-engine.js`, which goes on in `goOnWithLifted`; the click: `main/services/workspace-lift.js`, called by `respondToApproval` in `main/services/tool-permission-service.js`, over `main/services/workspace-scope-service.js`; which answers count: `main/adapters/tool-approval-adapter.js` (`windowOnly`); card: `renderer/utils/off-here-view.js`, `renderer/components/OffHereCard.js`; rules: [`security-concept.md`](../security/security-concept.md) |
-| An MCP server that only reads in a workspace (#1685) | the rule on the name: `contracts/mcp-tool-reading.js`; the arithmetic: `mcpReadOnly` in `contracts/workspace-scopes.js`; what is offered and refused: `runDisabledNames` and `takeInNewTools` in `application/chat/chat-engine.js`, and once more right before the call in `main/services/mcp-service.js`; the third answer of an approval: `main/services/workspace-read-only-answer.js`; the control: `renderer/utils/mcp-reach-view.js`, drawn by `renderer/components/WorkspacePage.js`; rules: [`security-concept.md`](../security/security-concept.md) |
-| What a workspace has not used lately, and putting it away (#1686) | the names, the bounds and the rule: `contracts/chat-use.js`; counted by `application/chat/chat-use-counter.js` in `application/chat/chat-engine.js`; kept by `main/services/chat-history-service.js` (`addUse`, `unusedIn`, `settleUnused`); the page: `renderer/utils/workspace-tidy-view.js`, `renderer/components/WorkspaceTidy.js`, the calls in `renderer/utils/workspace-changes.js` (`putAway`, `bringBack`); *Undo* for folders: `main/services/removed-read-folders.js`; rules: [`security-concept.md`](../security/security-concept.md) |
+| An MCP server that only reads in a workspace (#1685) | the rule on the name: `contracts/mcp-tool-reading.js`; the arithmetic: `mcpReadOnly` in `contracts/workspace-scopes.js`; what is offered and refused: `runDisabledNames` and `takeInNewTools` in `application/chat/chat-engine.js`, and once more right before the call in `main/services/mcp-service.js`; the third answer of an approval: `main/services/workspace-read-only-answer.js`; the control: `renderer/utils/mcp-reach-view.js`, drawn by `renderer/file-views/mcp-view.js` and `renderer/components/McpReach.js`; rules: [`security-concept.md`](../security/security-concept.md) |
+| What a workspace has not used lately, and putting it away (#1686) | the names, the bounds and the rule: `contracts/chat-use.js`; counted by `application/chat/chat-use-counter.js` in `application/chat/chat-engine.js`; kept by `main/services/chat-history-service.js` (`addUse`, `unusedIn`, `settleUnused`); the offer in the kit: `renderer/utils/workspace-tidy-view.js`, `renderer/components/WorkspaceTidy.js`, the calls in `renderer/utils/workspace-changes.js` (`putAway`, `bringBack`); *Undo* for folders: `main/services/removed-read-folders.js`; rules: [`security-concept.md`](../security/security-concept.md) |
 | The update check after the start and from the menu | `createUpdateCheck` in `adapters/update-adapter.js` |
 | A chat whose "Auto" the policy store refuses runs at "Smart" (#419) | `applyModeOrDefault` in `application/chat/chat-session-settings.js` |
 | MCP servers: the saved ones taken over into the service, the test of one server (reload, connect, mask), the start-up move of deselected tools (#449) | `services/mcp-settings.js` |
@@ -2370,17 +2370,23 @@ everything that measures `#app` — the column widths first of all — measures 
 room without it. An HTML page in the preview is drawn over the window; it steps
 back while the bar's drawer is open, as it does for a dialog.
 
-**The kit above the file tree (#1690)** is the workspace page once more, not a second
-one: `renderer/components/KitPanel.js` mounts it with a `panel` option, in which the
-kinds are a list that unfolds in place. Rows, menus, the search and every request to
-main are the page's, so a choice made here takes the same way, with the same system
-questions. Closed, nothing is mounted; the strip then needs only what the open folder
-has of its own, which `workspaces:openKit` answers for the active folder — the request
-carries no path. The panel is closed or open (`#sidebar[data-kit]`): one of kit and tree
-has the height, the other is one line, and nothing of it is remembered. How many symbols
-fit the closed line is worked out without the DOM in `renderer/utils/kit-panel-view.js`;
-their quick tooltip is `renderer/utils/hover-tip.js`. The
-menu of a row is a popover there, because the sidebar clips what leaves it.
+**The kit above the file tree (#1690)** is where a workspace is looked at and set up,
+and the only place: `renderer/components/KitPanel.js` mounts the workspace page
+(`WorkspacePage.js`) while it is open. The page is the field that finds everything and
+the kinds, a line each; a kind opens its list in the preview (#1696, `file-views/`), and
+every change there and from the field takes the same way to main, with the same system
+questions. At its foot stands what comes up now and then: what was not used lately
+(#1686), the setup list, the welcome. Until 2026-12-28 the page also opened in a dialog
+over the window, with every row of every kind; the user had it removed, since a workspace
+is set up only once one is in it (#1677). Closed, nothing is mounted; the strip then
+needs only what the open folder has of its own, which `workspaces:openKit` answers for
+the active folder — the request carries no path. The panel is closed or open
+(`#sidebar[data-kit]`): one of kit and tree has the height, the other is one line, and
+nothing of it is remembered. How many symbols fit the closed line is worked out without
+the DOM in `renderer/utils/kit-panel-view.js`; their quick tooltip is
+`renderer/utils/hover-tip.js`. What the field adds opens a dialog of
+`renderer/components/WorkspaceAddDialogs.js`, which the welcome of a new workspace
+shares.
 
 **Knowledge files in the preview (#1691).** The name of a memory, a rule, an
 `AGENTS.md` or an own skill opens the file in the content pane. Half of them lie in the
@@ -3496,9 +3502,9 @@ The colour of a box is the kind of information — fact, rule, procedure,
 project instruction, conversation, data from tools, app text — and its column
 says when it is loaded. The workspace page sorts by the same two questions
 (`src/shared/contracts/workspace-kinds.js`, #1681). The field *What do you need
-here?* (Cmd/Ctrl+J, #1682) searches the rows of that page in the renderer — no
+here?* (Cmd/Ctrl+J, #1682) searches what that page read, in the renderer — no
 source of its own, no request to a model — and changes a workspace through the
-same calls as the menus of the rows (`renderer/utils/workspace-changes.js`), so
+same calls as the lists of the kit (`renderer/utils/workspace-changes.js`), so
 no confirmation of main can be passed by. The welcome of a new workspace
 (`renderer/components/WorkspaceWelcome.js`, #1683) has the same field, but
 collects: what is ticked or picked waits in `renderer/utils/workspace-selection.js`

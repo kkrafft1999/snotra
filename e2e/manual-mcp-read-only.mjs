@@ -12,7 +12,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, sendChat, waitForEncryptionKey, waitForFolderChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, waitForFolderChat } from './helpers/app.mjs';
+import { openKitList } from './helpers/kit.mjs';
 
 const out = path.resolve(process.argv[2] || 'out/mcp-read-only');
 const locale = process.argv[3] === 'en' ? 'en' : 'de';
@@ -87,11 +88,8 @@ try {
 
   for (const id of ['drawings', 'weather', 'fresh', 'wiki']) await call('setWorkspaceScope', { root: activeRoot, kind: 'mcpServers', names: [id], scope: 'readOnly' });
   await call('setWorkspaceScope', { root: activeRoot, kind: 'tools', names: ['mcp__desk__desk_run_report'], scope: 'reads' });
-  await openWorkspacePage(page);
+  await openKitList(page, 'mcp');
   await wait(800);
-  await both('page');
-  await page.evaluate(() => document.querySelector('.ws-cell__open[data-kind="mcp"]').click());
-  await wait(300);
   await both('servers');
   await page.evaluate(() => document.querySelector('[data-focus-key="reach-tools:mcp:desk"]').click());
   await wait(200);
@@ -104,21 +102,18 @@ try {
   await wait(200);
   await shoot('narrow-tools');
   await page.evaluate(() => document.querySelector('[data-focus-key="reach-tools:mcp:desk"]').click());
-  await page.evaluate(() => document.querySelector('[data-row="mcp:desk"]').scrollIntoView({ block: 'start' }));
+  await page.evaluate(() => document.querySelector('[data-focus-key="switch:mcp:desk"]').scrollIntoView({ block: 'start' }));
   await shoot('narrow');
   await size(1360, 860);
-  // By keyboard: into the control, along it, and to the tools.
-  await page.evaluate(() => document.querySelector('[data-focus-key="reach:mcp:wiki:read"]').focus());
-  await page.keyboard.press('ArrowRight');
+  // By keyboard: from reading to writing, and on to the tools.
+  await page.evaluate(() => document.querySelector('[data-focus-key="access:mcp:wiki"]').focus());
+  await page.keyboard.press('Space');
   await wait(700);
-  console.log('focus after →', await page.evaluate(() => document.activeElement?.dataset.focusKey), await page.evaluate(() => document.activeElement?.checked));
+  console.log('focus after Space', await page.evaluate(() => document.activeElement?.dataset.focusKey), await page.evaluate(() => document.activeElement?.checked));
   await shoot('focus');
   await page.keyboard.press('Tab');
   console.log('then Tab', await page.evaluate(() => document.activeElement?.dataset.focusKey));
   await shoot('focus-tools');
-  await page.evaluate(() => document.getElementById('modal-workspace-close').click());
-  // Alone only where the sidebar is hidden (#1690).
-  await page.evaluate(() => document.getElementById('btn-toggle-sidebar').click());
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
   await poll(() => page.evaluate(() => document.activeElement?.classList.contains('ws-find__input')), { what: 'the field' });
   await page.keyboard.type(locale === 'de' ? 'desk nur lesen' : 'desk read only');

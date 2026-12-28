@@ -12,10 +12,9 @@
 // of the workspace leads back to *This workspace*, and the switch follows what
 // the preview shows.
 //
-// Below it is the workspace page (`WorkspacePage.js`) in its plain form,
-// mounted while the panel is open: the kinds, each opening its list in the
-// preview. The words beside them are the ones of the workspace list
-// (`roomKit`). Every start begins with the panel closed.
+// Below it is the workspace page (`WorkspacePage.js`), mounted while the panel
+// is open: the field, and the kinds, each opening its list in the preview.
+// Every start begins with the panel closed.
 
 import contracts from '../generated/contracts.js';
 import { onLocaleChange, t, tPlural } from '../i18n.js';
@@ -48,12 +47,13 @@ function el(tag, className, text) {
 /**
  * @param {object} deps
  * @param {object} deps.api
- * @param {{ mount: Function }} deps.page  `createWorkspacePage(...)`, the dialog's own
+ * @param {{ mount: Function }} deps.page  `createWorkspacePage(...)`
  * @param {() => string|null} deps.getRoot  the open folder
  * @param {() => object|null} [deps.getShown]  the knowledge reference the preview shows, or null
  * @param {(ref: object) => void} [deps.openList]  shows a list in the preview
+ * @param {() => void} [deps.reveal]  brings the sidebar back where it is hidden
  */
-export function initKitPanel({ api, page, getRoot, getShown = () => null, openList = () => {} }) {
+export function initKitPanel({ api, page, getRoot, getShown = () => null, openList = () => {}, reveal = () => {} }) {
   const byId = (id) => document.getElementById(id);
   const sidebar = byId('sidebar');
   const panel = byId('kit-panel');
@@ -281,8 +281,9 @@ export function initKitPanel({ api, page, getRoot, getShown = () => null, openLi
     readKit().catch((err) => console.warn('[kit panel] could not follow:', err?.message ?? err));
   }
 
-  /** Opens it; `kind` opens there with it. */
+  /** Opens it, with the sidebar where that is hidden; `kind` opens there with it. */
   function open({ kind = null } = {}) {
+    reveal();
     if (!isOpen()) {
       opened = true;
       // Reopened while closing: the page is still there.
@@ -291,12 +292,12 @@ export function initKitPanel({ api, page, getRoot, getShown = () => null, openLi
       body.hidden = false;
       if (!instance) {
         body.append(levelSwitch);
-        instance = page.mount(body, { labelHost: body, panel: { kit: () => kit, level, onRead } });
+        instance = page.mount(body, { kit: () => kit, level, onRead });
       }
       render();
       followShown();
     }
-    if (kind) instance?.reveal({ kind });
+    if (kind) instance?.reveal(kind);
     return true;
   }
 
@@ -320,14 +321,16 @@ export function initKitPanel({ api, page, getRoot, getShown = () => null, openLi
   }
 
   /**
-   * *What do you need here?* (⌘J): opens the panel on the field. Escape leads
-   * back to where the keyboard was. False without a folder.
+   * *What do you need here?* (⌘J): opens the panel on the field, which then is
+   * about this workspace, whatever level was on show. Escape leads
+   * back to where the keyboard was. Without a folder it opens nothing: false.
    */
   function find() {
     if (!getRoot()) return false;
     const from = document.activeElement;
     if (!panel.contains(from) || !isOpen()) visit = { from, opened: !isOpen() };
     open();
+    setLevel(LEVELS.WORKSPACE);
     instance?.find();
     return true;
   }

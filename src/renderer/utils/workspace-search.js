@@ -352,19 +352,16 @@ export function buildSearchIndex(model) {
 const ADD_SYMBOLS = Object.freeze({ environment: 'env', folder: 'folder', program: 'program', host: 'host', mcp: 'mcp', skill: 'skill' });
 
 /**
- * The *Add …* of a list. Its menu offers what is off here as well — those are
- * rows and found as such; what is left leads to where new ones come from.
+ * The *Add …* of a list: what it adds, one entry for each choice it gives.
  */
 function addEntries(add, base, kindWords) {
-  // *Set up…* belongs to the tools beside it, which lead there themselves.
-  if (add.link) return [];
   const symbol = ADD_SYMBOLS[add.action] || null;
   const make = (id, name, description, item) => indexed({
     ...base, id, type: ENTRY_TYPES.ADD, row: null, symbol, icon: symbol ? null : 'plus', name, code: false, description,
     action: item?.link ? ENTRY_ACTIONS.LINK : ENTRY_ACTIONS.ADD, item, add, link: item?.link || null, off: null, asks: false,
   }, { name, words: everydayWords(`add.${add.action}`), kindWords, description, handicap: symbol ? 0 : HANDICAP.permission });
   if (!add.menu) return [make(`add:${add.action}`, add.label, '', null)];
-  return add.menu.filter((item) => !item.row).map((item) => make(`add:${add.action}:${item.choice}`, item.label, item.description, item));
+  return add.menu.map((item) => make(`add:${add.action}:${item.choice}`, item.label, item.description, item));
 }
 
 // ── The search ──────────────────────────────────────────────────────────

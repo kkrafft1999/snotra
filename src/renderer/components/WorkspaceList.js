@@ -2,12 +2,16 @@
  * The list of workspaces (#1680), opened from the bar at the
  * left edge; it took the place of the sidebar's folder menu. Left the search
  * and the rooms — what runs or waits for the user first, then by time —,
- * right a preview of the chosen one: where it stopped and what it is
- * furnished with. After the look *Zeichen* in docs/ui-design/workspace-experience/.
+ * right a preview of the chosen one: where it stopped. After the look
+ * *Zeichen* in docs/ui-design/workspace-experience/.
  *
  *  - **It is on screen at once.** The rooms known from before are drawn
- *    first and read again behind them; what a room has of its own comes in a
- *    second answer.
+ *    first and read again behind them; what a room has of its own, which the
+ *    search looks through, comes in a second answer.
+ *  - **It is for choosing.** What a room is furnished with is neither shown
+ *    nor changed here: that is done in the room (`KitPanel.js`). Its sign is
+ *    what one recognises it by in this list, so another one is chosen here
+ *    (#1679), in the preview.
  *  - **The keyboard stays in the search.** Up and Down choose a room from
  *    there (`aria-activedescendant`), Enter opens it. The list itself is one
  *    stop of the Tab key further on; there Delete takes a room off the list.
@@ -24,12 +28,13 @@
 import { getLocale, onLocaleChange, t, tPlural } from '../i18n.js';
 import { basenameOf, parentDirOf } from '../utils/nativePath.js';
 import { tildePath } from '../utils/program-allowance-view.js';
-import { groupRooms, matchRoom, ownItemWords, roomKit, roomLine, roomStateText, roomTime } from '../utils/workspace-list-view.js';
+import { groupRooms, matchRoom, ownItemWords, roomLine, roomStateText, roomTime } from '../utils/workspace-list-view.js';
 import { SIGN_LOOKS, furnishingSymbol, roomSign } from './WorkspaceSign.js';
-import { workspaceStateBadge } from './WorkspacePage.js';
+import { workspaceIcon, workspaceStateBadge } from './WorkspacePage.js';
+import { createSignPicker } from './WorkspaceSignPicker.js';
 import contracts from '../generated/contracts.js';
 
-const { CHAT_PROGRESS_TYPES, WORKSPACE_KIND_COLUMNS, WORKSPACE_ROOM_STATES } = contracts;
+const { CHAT_PROGRESS_TYPES, WORKSPACE_ROOM_STATES } = contracts;
 
 /** Up to this many rooms every one is drawn large. */
 const FEW_ROOMS = 7;
@@ -78,14 +83,13 @@ function el(tag, className, text) {
  * @param {() => Promise<unknown>} deps.pickFolder  *New workspace…*
  * @param {((root: string) => Promise<unknown>)|null} [deps.findFolder]  *Find…* for one that has gone
  * @param {(answer: { paths?: string[] }) => void} [deps.onRemoved]  main's answer after a room left the list
- * @param {{ open: (options: object) => boolean }|null} [deps.workspaceDialog]
  * @param {{ read: (roots: string[]) => Promise<Map<string, number>|null> }|null} [deps.readiness]
  * @param {ReturnType<typeof import('../state/workspace-signs.js').createWorkspaceSigns>|null} [deps.signs]
  * @param {() => string} [deps.getHomeDir]
  */
 export function initWorkspaceList({
   api, getOpenRoot, getCurrentChatId, openFolder, openChat, pickFolder, findFolder = null, onRemoved = () => {},
-  workspaceDialog = null, readiness = null, signs = null, getHomeDir = () => '',
+  readiness = null, signs = null, getHomeDir = () => '',
 }) {
   const modal = document.getElementById('modal-workspaces');
   const dialog = modal?.querySelector('.rooms-dialog');
@@ -119,6 +123,8 @@ export function initWorkspaceList({
   /** Where the pointer set out, and when it last moved. */
   let way = null;
   let loaded = false;
+  /** The choice of another sign while it is open, with the room it is for (#1679). */
+  let picker = null;
   /** Who shows the rooms beside the list: the bar. */
   const watchers = new Set();
   /** Says where the focus goes when the list closes. */
@@ -169,7 +175,6 @@ export function initWorkspaceList({
     const things = ask('what the workspaces have of their own', () => api.getWorkspaceDetails()).then((more) => {
       if (mine !== detailsTicket || !more) return;
       ownItems = more.own || {};
-      offEverywhere = more.offEverywhere || [];
       wordOwn();
       // The rooms come along with their last questions, unless read again since.
       if (seen === readTicket) rooms = more.rooms;
@@ -185,8 +190,6 @@ export function initWorkspaceList({
 
   /** The items as main sent them, to word them again in another language. */
   let ownItems = {};
-  /** The kinds that are off in every workspace. */
-  let offEverywhere = [];
   function wordOwn() {
     own = new Map(Object.entries(ownItems).map(([root, items]) => [root, items.map((item) => ownItemWords(item, tPlural))]));
   }
@@ -400,17 +403,6 @@ export function initWorkspaceList({
 
   const go = (room) => enter(room).catch((err) => console.warn('[workspace list] the workspace could not be opened:', err?.message ?? err));
 
-  /** The workspace page, where the kit is changed; it is about the open folder, so that comes first. */
-  async function openPage(room) {
-    close({ returnFocus: false });
-    if (room.root !== getOpenRoot() && !(await openFolder(room.root))) return;
-    if (room.root === getOpenRoot()) workspaceDialog.open({ returnTo: focusTarget() });
-  }
-
-  const changeKit = (room) => {
-    openPage(room).catch((err) => console.warn('[workspace list] the workspace page could not be opened:', err?.message ?? err));
-  };
-
   /**
    * Takes a room off the list; its folder, chats and setup stay as they are.
    * `withGrants`, for one whose folder is gone: what programs, hosts and
@@ -448,47 +440,6 @@ export function initWorkspaceList({
 
   // ── The preview ───────────────────────────────────────────────────────────
 
-  /** One kind: its symbol, its name, and what the room has of it. */
-  function kitRow(kind) {
-    const row = el('li', 'room-kit__row');
-    if (kind.own) row.classList.add('room-kit__row--own');
-    if (kind.off) row.classList.add('room-kit__row--off');
-    const symbol = furnishingSymbol(kind.symbol, { size: 28 });
-    if (symbol) row.append(symbol);
-    const words = el('span', 'room-kit__words');
-    words.append(el('span', 'room-kit__name', kind.name), ' ', el('span', 'room-kit__state', kind.text));
-    row.append(words);
-    // The names behind the numbers.
-    if (kind.names.length > 0) row.title = kind.names.join('\n');
-    return row;
-  }
-
-  /** What the room is furnished with: every kind, and in blue what only it has. */
-  function kitOf(room, items) {
-    const all = roomKit(items, tPlural, offEverywhere);
-    // A folder that has gone says nothing about its files; what is kept for it stands.
-    const kinds = room.missing ? all.filter((kind) => kind.own) : all;
-    if (kinds.length === 0) return null;
-    const box = el('section', 'room-kit');
-    const heading = el('h3', 'room-kit__heading', t('workspaceList.kit.heading'));
-    heading.id = 'rooms-kit-heading';
-    box.setAttribute('aria-labelledby', heading.id);
-    box.append(heading, el('p', 'room-kit__legend', t(kinds.some((kind) => kind.own) ? 'workspaceList.kit.legend' : 'workspaceList.kit.none')));
-    const columns = el('div', 'room-kit__columns');
-    for (const column of [WORKSPACE_KIND_COLUMNS.ALWAYS, WORKSPACE_KIND_COLUMNS.DEMAND, WORKSPACE_KIND_COLUMNS.SETTINGS]) {
-      const rows = kinds.filter((kind) => kind.column === column);
-      if (rows.length === 0) continue;
-      const part = el('div', `room-kit__column room-kit__column--${column}`);
-      const items = el('ul', 'room-kit__rows');
-      items.append(...rows.map(kitRow));
-      if (column !== WORKSPACE_KIND_COLUMNS.SETTINGS) part.append(el('h4', 'room-kit__when', t(`workspaceKind.column.${column}`)));
-      part.append(items);
-      columns.append(part);
-    }
-    box.append(columns);
-    return box;
-  }
-
   function button(className, label, run) {
     const node = el('button', className, label);
     node.type = 'button';
@@ -496,18 +447,62 @@ export function initWorkspaceList({
     return node;
   }
 
+  /** The sign, large; of a room that is there also the way to another one. */
+  function signNode(room) {
+    const sign = signOf(room, SIGN_PX.preview, SIGN_LOOKS.HERE);
+    if (!signs?.canChange() || room.missing) return sign;
+    const open = picker !== null;
+    const change = button('ws-sign-button', undefined, () => (picker ? closePicker() : openPicker(room)));
+    change.dataset.action = 'sign';
+    change.title = t('workspaceSign.change');
+    change.setAttribute('aria-label', t('workspaceSign.change'));
+    change.setAttribute('aria-expanded', String(open));
+    if (open) change.setAttribute('aria-controls', picker.node.id);
+    const mark = el('span', 'ws-sign-button__mark');
+    mark.append(workspaceIcon('pencil', 11));
+    change.append(sign, mark);
+    return change;
+  }
+
+  function openPicker(room) {
+    picker = { ...createSignPicker({ signs, root: room.root, name: room.name }), root: room.root };
+    picker.node.classList.add('ws-sign-picker--inline');
+    picker.node.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      // Escape closes the choice, not the list around it.
+      event.preventDefault();
+      event.stopPropagation();
+      closePicker({ focusButton: true });
+    });
+    drawPreview();
+    picker.focus();
+  }
+
+  function closePicker({ focusButton = false } = {}) {
+    if (!picker) return;
+    picker = null;
+    drawPreview();
+    if (focusButton) preview.querySelector('[data-action="sign"]')?.focus();
+  }
+
   function drawPreview() {
     const room = roomOf(activeRoot);
+    if (picker && picker.root !== room?.root) picker = null;
     // A redraw behind the user's back must not take the focus off a button.
-    const held = preview.contains(document.activeElement) ? document.activeElement.dataset.action : null;
+    const focused = preview.contains(document.activeElement) ? document.activeElement : null;
+    const held = focused?.dataset.action ?? null;
     preview.replaceChildren();
     if (!room) return;
     const body = el('div', 'room-preview__body');
     const head = el('div', 'room-preview__head');
     const title = el('div', 'room-preview__title');
     title.append(el('h2', 'room-preview__name', room.name));
-    head.append(signOf(room, SIGN_PX.preview, SIGN_LOOKS.HERE), title);
+    head.append(signNode(room), title);
     body.append(head);
+    if (picker) {
+      picker.draw();
+      body.append(picker.node);
+    }
 
     const meta = el('p', 'room-preview__meta');
     meta.append(el('span', 'room-preview__path', pathOf(room.root)));
@@ -535,9 +530,6 @@ export function initWorkspaceList({
     if (room.chat?.lastQuestion) {
       body.append(el('p', 'room-preview__label', t('workspaceList.lastQuestion')), el('p', 'room-preview__question', t('workspaceList.quote', { text: room.chat.lastQuestion })));
     }
-    // Not read yet: nothing is claimed. It comes last, so nothing above it moves.
-    const kit = ownItems[room.root] ? kitOf(room, ownItems[room.root]) : null;
-    if (kit) body.append(kit);
 
     const actions = el('div', 'room-preview__actions');
     if (!room.missing || canFind(room)) {
@@ -545,12 +537,6 @@ export function initWorkspaceList({
       enterButton.dataset.action = 'enter';
       enterButton.insertAdjacentHTML('beforeend', ENTER_ICON);
       actions.append(enterButton);
-    }
-    if (workspaceDialog && !room.missing) {
-      const change = button('btn-secondary', t('workspaceList.action.change'), () => changeKit(room));
-      change.dataset.action = 'change';
-      if (room.root !== getOpenRoot()) change.title = t('workspaceList.action.change.opens');
-      actions.append(change);
     }
     const remove = button('btn-tertiary', t('workspaceList.remove'), () => takeOff(room));
     remove.dataset.action = 'remove';
@@ -563,7 +549,8 @@ export function initWorkspaceList({
       actions.append(forget);
     }
     preview.append(body, actions);
-    if (held) actions.querySelector(`[data-action="${held}"]`)?.focus();
+    if (picker?.node.contains(focused)) focused.focus({ preventScroll: true });
+    else if (held) preview.querySelector(`[data-action="${held}"]`)?.focus();
   }
 
   // ── Opening and closing ───────────────────────────────────────────────────
@@ -591,6 +578,7 @@ export function initWorkspaceList({
   function close({ returnFocus = true } = {}) {
     if (!isOpen()) return;
     clearTimeout(hoverTimer);
+    picker = null;
     modal.classList.add('hidden');
     modal.setAttribute('aria-hidden', 'true');
     if (returnFocus) focusTarget()?.focus({ preventScroll: true });
@@ -628,7 +616,8 @@ export function initWorkspaceList({
     way.moved = now;
     const option = event.target.closest('[role="option"]');
     clearTimeout(hoverTimer);
-    if (!option || option.dataset.root === activeRoot) return;
+    // While a sign is being chosen the pointer crosses the list without changing the room.
+    if (!option || option.dataset.root === activeRoot || picker) return;
     const follow = () => {
       if (!option.isConnected || !isOpen()) return;
       way = { x, y, moved: now };
@@ -684,6 +673,11 @@ export function initWorkspaceList({
     return true;
   }
 
+  // A click beside the choice of a sign closes it; what was clicked happens as well.
+  dialog.addEventListener('click', (event) => {
+    if (picker && event.target.isConnected && !event.target.closest('.ws-sign-picker, .ws-sign-button')) closePicker();
+  });
+
   modal.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -729,6 +723,7 @@ export function initWorkspaceList({
   api.onToolApprovalRequest?.(follow);
   api.onToolApprovalResolved?.(follow);
   onLocaleChange(() => {
+    picker = null;
     wordOwn();
     if (isOpen()) draw();
   });

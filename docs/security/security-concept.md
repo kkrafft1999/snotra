@@ -1487,7 +1487,7 @@ places of main: what the model is offered, the engine before a call, and
 `mcp-service.js` right before `tools/call`, so an approval given before the
 change does not carry the call through.
 
-**Who may loosen it.** The user, on the workspace page, and nobody else:
+**Who may loosen it.** The user, in the kit, and nobody else:
 
 - **The model cannot ask for a single tool** that *Read only* takes away. A
   proposal for it gets an error and no card, for the chat and for the workspace.
@@ -1518,12 +1518,12 @@ The tests are in `test/mcp-tool-reading.test.js` (the rule),
 `test/workspace-scopes-read-only.test.js` (the arithmetic),
 `test/workspace-read-only.test.js` (the engine, the cards and the third answer),
 `test/mcp-service-workspace-scopes.test.js` (the last check),
-`test/mcp-reach-dom.test.js` (the control) and `e2e/mcp-read-only.test.mjs` (the
+`test/mcp-reach-view.test.js` (the control) and `e2e/mcp-read-only.test.mjs` (the
 whole way in the running app).
 
 ### Revision: what a chat used, and tidying up a workspace (#1686)
 
-Built on 2026-12-24. The workspace page offers to put away what this workspace
+Built on 2026-12-24. The kit offers to put away what this workspace
 fetched for itself and its last 20 chats had no use for.
 
 **What the index now keeps.** The entry of a chat in `chat-history/index.json`
@@ -1539,7 +1539,7 @@ what it sends under that name is dropped. It asks for one workspace and gets the
 names of what was not used there.
 
 **Counting changes no permission.** Nothing is put away without the click, and
-the click only takes away: it makes the calls of the menus on the page
+the click only takes away: it makes the calls of the lists of the kit
 (`setWorkspaceScope`, the removal of a program, a host or a folder), each with
 main's own checks. A forged list of names could at most make a wrong offer.
 

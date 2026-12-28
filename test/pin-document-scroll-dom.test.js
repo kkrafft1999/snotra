@@ -2,7 +2,7 @@
 
 // The window itself never scrolls (#1639): whatever scrolls the document —
 // a focus() or scrollIntoView() deep in a pane — is put back at once. The
-// real overflow only exists in Chromium; `e2e/workspace-dialog.test.mjs`
+// real overflow only exists in Chromium; `e2e/window-scroll.test.mjs`
 // shows it there. Here: the guard resets the document and leaves the panes
 // alone.
 

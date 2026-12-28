@@ -85,7 +85,8 @@ async function setup(t, {
     ticket: () => 7,
     present: async (since) => { calls.push(['present', since]); return presented; },
     leave: () => calls.push(['leave']),
-    openPage: (target) => calls.push(['page', target || null]),
+    openKit: () => calls.push(['kit']),
+    openList: (kind) => calls.push(['list', kind]),
     onTaken: () => calls.push(['taken']),
     wayBack: { sidebarSlot: document.getElementById('way-back-sidebar'), wideSlot: document.getElementById('way-back-wide'), app },
   });
@@ -280,11 +281,31 @@ test('a workspace that took over the switches of the last one says so (#1696)', 
   assert.equal(/undefined|null/.test(plain.$('.ws-welcome__lead').textContent), false);
 });
 
-test('See everything opens the page; a file from the tree keeps the way back', async (t) => {
+test('the field adds with the dialog of the kit, at once; what is on already leads to its list', async (t) => {
+  const hosts = [];
+  const s = await setup(t, { extra: { addSandboxHosts: async ({ hosts: added }) => { hosts.push(...added); return { ok: true }; } } });
+  await s.show();
+  s.type('docs.example.com');
+  await s.press('Enter');
+  const dialog = s.document.querySelector('.host-modal [role="dialog"]');
+  assert.equal(dialog.querySelector('input').value, 'docs.example.com');
+  dialog.querySelector('button[type="submit"]').click();
+  await s.settle();
+  assert.deepEqual(hosts, ['docs.example.com']);
+  assert.deepEqual(s.did('taken'), [['taken']], 'what shows it reads again');
+  assert.equal(s.document.activeElement === s.$('.ws-find__input'), true);
+  assert.equal(s.$('.ws-find__input').value, '');
+  s.type('skills');
+  const hit = [...s.host.querySelectorAll('.ws-hit')].find((node) => node.querySelector('.ws-hit__name').textContent === 'Skills');
+  hit.querySelector('button').click();
+  assert.deepEqual(s.calls.at(-1), ['list', 'skill']);
+});
+
+test('See everything opens the kit; a file from the tree keeps the way back', async (t) => {
   const s = await setup(t);
   await s.show();
   await s.click('.ws-find__all');
-  assert.deepEqual(s.calls.at(-1), ['page', null]);
+  assert.deepEqual(s.calls.at(-1), ['kit']);
   s.host.classList.add('hidden');
   await s.settle();
   assert.equal(s.back(), 'Nothing you ticked has been taken over yet.');

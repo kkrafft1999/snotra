@@ -6,7 +6,8 @@
 MCP server in one control (#1685) and tidying up (#1686) are described under
 *Issues*, each with what became different from the mockup. The bar of signs
 (#1689), which was drawn and had been forgotten in the steps, and the kit in the left
-panel (#1690) followed on the same day, and knowledge in the preview (#1691). What was drawn and is not built stands under *Drawn, not built*.
+panel (#1690) followed on the same day, and knowledge in the preview (#1691). What was drawn and is not built stands under *Drawn, not built*,
+what was taken out again under *Taken out again*.
 
 This is the record to continue from. It keeps apart what the owner decided, what
 follows from those decisions, and what is only a recommendation.
@@ -302,11 +303,27 @@ In this order; each can be released by itself.
 
 1 comes before 2, 3 before 4, 4 before 5 and 8. 6 and 7 depend on nothing.
 
+## Taken out again
+
+Decided by the owner on 2026-12-28, after using it for four days: *a workspace is
+furnished only once one is in it.* So
+
+- the room list no longer shows the kit of the chosen room, and has no *Change kit*;
+- the complete view (*Alles ansehen*, step 3) is gone as a dialog. The kit above the
+  file tree with its lists in the preview (#1690, #1691, #1696) is the one place left;
+- *What is different here* in at most eight lines (step 8) went with it: the kinds in
+  the kit say what is off, their lists the rest;
+- ⌘J (step 4) has no small dialog any more; a hidden sidebar comes back for it.
+
+What only the complete view had was moved while building, not decided: another sign is
+chosen in the preview of the room list, and the offer to put away what was not used,
+the setup list's line and *Show welcome* stand at the foot of the kit.
+
 ## Drawn, not built
 
 - *The door of the Flur, once*, when moving into a new workspace: recommended, never
   decided.
-- *Snotra fragen* under a search without a hit; it leads to the complete view.
+- *Snotra fragen* under a search without a hit; it leads to all kinds.
 - The dates (*seit 3. November*): nothing stores one.
 - The excerpt of the last answer in the room list, and its row *Wie überall*.
 - Entering a room as a page of its own; the folder opens as it did.

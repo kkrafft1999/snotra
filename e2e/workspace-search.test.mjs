@@ -11,10 +11,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, waitForFolderChat, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
 import { waitForKitList } from './helpers/kit.mjs';
 
-const FIELD = '#modal-workspace .ws-find__input';
+const FIELD = '#kit-panel .ws-find__input';
 const label = /^Add to This Workspace…$/;
 
 /** The menu item behind the shortcut. A key press through the debugger never reaches the native menu. */
@@ -29,7 +29,7 @@ const pressShortcut = (app) => app.evaluate(({ Menu }, source) => {
 const inField = (page) => page.evaluate((selector) => document.activeElement?.matches(selector) === true, FIELD);
 const modalOpen = (page, id) => page.evaluate((key) => !document.getElementById(key).classList.contains('hidden'), id);
 const chosen = (page) => page.evaluate(() => {
-  const hit = document.querySelector('#modal-workspace .ws-hit[aria-current="true"]');
+  const hit = document.querySelector('#kit-panel .ws-hit[aria-current="true"]');
   return hit && { name: hit.querySelector('.ws-hit__name').textContent, said: hit.querySelector('.ws-hit__said')?.textContent ?? null, buttons: [...hit.querySelectorAll('button')].map((button) => button.textContent) };
 });
 
@@ -70,7 +70,7 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
     return Object.fromEntries([...config.skills, ...config.tools].map((entry) => [entry.name, entry.scope]));
   });
 
-  // With the sidebar in sight the keys lead to the field above the file tree (kit-panel.test.mjs).
+  // From a hidden sidebar: the keys bring it back (#1677).
   await page.click('#btn-toggle-sidebar');
 
   await t.test('the keys themselves do nothing in the fields of the window', async () => {
@@ -84,14 +84,9 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
   await t.test('from the chat field and back', async () => {
     assert.equal(await pressShortcut(app), 'CmdOrCtrl+J');
     await poll(() => inField(page), { what: 'the keyboard in the field' });
-    const box = await page.evaluate(() => {
-      const { width, height } = document.querySelector('#modal-workspace .ws-dialog').getBoundingClientRect();
-      return { width, height, page: document.querySelector('#modal-workspace .ws-page').getClientRects().length, head: document.querySelector('#modal-workspace .ws-dialog__header').getClientRects().length };
-    });
-    assert.ok(box.width <= 680 && box.height < 320, `small: ${JSON.stringify(box)}`);
-    assert.deepEqual([box.page, box.head], [0, 0], 'nothing of the page is on screen');
+    assert.equal(await page.evaluate(() => document.getElementById('app').classList.contains('app--no-sidebar')), false, 'the sidebar is back');
     await page.keyboard.press('Escape');
-    assert.equal(await modalOpen(page, 'modal-workspace'), false);
+    assert.equal(await page.evaluate(() => document.getElementById('sidebar').dataset.kit), 'closed');
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'chat-input');
     assert.equal(await page.evaluate(() => document.getElementById('chat-input').value), 'half a sentence');
   });
@@ -119,7 +114,6 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
     await poll(async () => (await chosen(page))?.name === 'planting-plan', { what: 'the skill as the first hit' });
     await page.keyboard.press('Enter');
     await waitForKitList(page, 'skill', 'user');
-    assert.equal(await modalOpen(page, 'modal-workspace'), false, 'not behind the dialog');
     assert.equal((await scopes())['planting-plan'], 'off');
   });
 
@@ -143,40 +137,26 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
     assert.equal(await asked(), 2);
   });
 
-  await t.test('nothing found leads to the complete view, and the window never scrolls', async () => {
+  await t.test('nothing found leads to all kinds, and the window never scrolls', async () => {
     await page.fill(FIELD, 'zeppelin');
-    await page.click('#modal-workspace .ws-find__none button');
-    await poll(() => page.evaluate(() => document.activeElement?.classList.contains('ws-page__name')), { what: 'the page' });
-    assert.ok(await page.evaluate(() => document.querySelector('#modal-workspace .ws-dialog').getBoundingClientRect().width) > 680);
-    // With the page open, the shortcut goes to its field.
+    await page.click('#kit-panel .ws-find__none button');
+    await poll(() => page.evaluate(() => document.activeElement?.dataset.focusKey === 'kind:memory'), { what: 'the first kind' });
+    // The shortcut leads back to the field.
     await pressShortcut(app);
-    await poll(() => inField(page), { what: 'the field of the page' });
+    await poll(() => inField(page), { what: 'the field' });
     assert.equal(await page.evaluate(() => document.scrollingElement.scrollTop + document.body.scrollTop), 0);
     await page.keyboard.press('Escape');
   });
 
   await t.test('with another dialog open nothing happens', async () => {
-    await page.click('#btn-toggle-sidebar');
     await page.click(WORKSPACE_LIST_BUTTON);
     await poll(() => modalOpen(page, 'modal-workspaces'), { what: 'the list of workspaces' });
     await pressShortcut(app);
     await new Promise((resolve) => { setTimeout(resolve, 300); });
-    assert.equal(await modalOpen(page, 'modal-workspace'), false);
+    assert.equal(await inField(page), false);
     assert.equal(await modalOpen(page, 'modal-workspaces'), true);
     await page.keyboard.press('Escape');
     await poll(async () => !(await modalOpen(page, 'modal-workspaces')), { what: 'the list closed' });
-  });
-
-  await t.test('the page has the same field', async () => {
-    await openWorkspacePage(page);
-    await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 10), { what: 'the page' });
-    await page.fill(FIELD, 'planting');
-    assert.equal((await chosen(page)).name, 'planting-plan');
-    assert.equal(await page.evaluate(() => document.querySelector('#modal-workspace .ws-page').getClientRects().length), 0);
-    await page.keyboard.press('Escape');
-    assert.equal(await page.evaluate(() => document.querySelector('#modal-workspace .ws-page').getClientRects().length), 1);
-    await page.keyboard.press('Escape');
-    assert.equal(await modalOpen(page, 'modal-workspace'), false);
   });
 });
 
@@ -189,5 +169,4 @@ test('without a folder the shortcut opens the list of workspaces', { timeout: 12
     await pressShortcut(app);
     return modalOpen(page, 'modal-workspaces');
   }, { what: 'the list of workspaces', intervalMs: 300 });
-  assert.equal(await modalOpen(page, 'modal-workspace'), false);
 });

@@ -82,5 +82,8 @@ speaks and reports back. Nothing a workspace has is set there.
 
 ## Where it stands
 
-Every kind follows it. The dialog *Kit* — everything of a workspace at once —
-still lists each item with its menu, as before #1696.
+Every kind follows it, and there is no second place: the dialog that listed
+everything of a workspace at once is gone since 2026-12-28 (#1677). The user's
+reason holds for whatever comes next: **a workspace is furnished only once one
+is in it.** The list of workspaces is for choosing one — it neither shows nor
+changes a kit.

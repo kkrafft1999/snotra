@@ -13,7 +13,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForEncryptionKey, openWorkspacePage } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForEncryptionKey } from './helpers/app.mjs';
+import { openKit } from './helpers/kit.mjs';
 
 const LIST = {
   version: 1,
@@ -84,7 +85,7 @@ test('setup list: put to the user on opening, granted behind the system dialog, 
   assert.equal(grants(after, 'api.example.com'), true, 'the host is granted for this workspace');
   assert.equal((after?.workspaces || []).find((ws) => ws.open)?.sandboxOff === true, false, 'the sandbox stays on');
 
-  // The next start asks nothing: the list is answered, and the page says so.
+  // The next start asks nothing: the list is answered, and the kit says so.
   await snotra.stop();
   snotra = await launchApp({ userDataDir });
   page = snotra.page;
@@ -94,7 +95,7 @@ test('setup list: put to the user on opening, granted behind the system dialog, 
   assert.equal(review.pending, 0);
   assert.equal(Boolean(review.reviewed?.at), true);
   assert.equal(await page.evaluate(() => Boolean(document.querySelector('.setup-list-dialog'))), false);
-  await openWorkspacePage(page);
-  await poll(async () => (await texts(page, '.ws-setup-list')).length === 1, { what: 'the setup list on the workspace page' });
-  assert.match((await texts(page, '.ws-setup-list'))[0], /^Set up from the setup list on /);
+  await openKit(page);
+  await poll(async () => (await texts(page, '.kit-foot__line')).length === 1, { what: 'the setup list at the foot of the kit' });
+  assert.match((await texts(page, '.kit-foot__line'))[0], /^Set up from the setup list on /);
 });

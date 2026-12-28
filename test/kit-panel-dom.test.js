@@ -23,7 +23,7 @@ function data(patch) {
 }
 
 async function mount(t, { patch = {}, open = true, ...options } = {}) {
-  const s = await setup(t, { data: data(patch), withPanel: true, ...options });
+  const s = await setup(t, { data: data(patch), ...options });
   if (open) await s.openFolder();
   const $ = (selector) => s.document.querySelector(selector);
   const byId = (id) => s.document.getElementById(id);
@@ -179,16 +179,14 @@ test('the switch and the list on show follow each other (#1696)', async (t) => {
   kit.close();
 });
 
-test('panel and dialog stand in one document without sharing an id or a name', async (t) => {
-  const s = await mount(t);
-  await s.click(s.byId('btn-kit-toggle'));
-  await s.openPage();
-  s.document.querySelector('#modal-workspace .ws-cell__open[data-kind="mcp"]').click();
-  await s.settle();
-  const ids = [...s.document.querySelectorAll('[id]')].map((node) => node.id);
-  assert.deepEqual(ids.filter((id, at) => ids.indexOf(id) !== at), []);
-  const names = (scope) => new Set([...s.document.querySelectorAll(`${scope} input[type="radio"]`)].map((node) => node.name));
-  assert.deepEqual([...names('#kit-panel')].filter((name) => names('#modal-workspace').has(name)), []);
+test('opened, it brings a hidden sidebar back: from the line, and by ⌘J', async (t) => {
+  let revealed = 0;
+  const s = await mount(t, { reveal: () => { revealed += 1; } });
+  assert.equal(s.kitPanel.find(), true);
+  assert.equal(revealed, 1);
+  s.kitPanel.close();
+  s.kitPanel.open();
+  assert.equal(revealed, 2);
 });
 
 test('the field: ⌘J opens the panel on it, Escape leads back and closes what it opened', async (t) => {
@@ -220,6 +218,13 @@ test('the field: ⌘J opens the panel on it, Escape leads back and closes what i
   assert.equal(s.active(chat), true);
   await s.press(s.opener('rules'), 'Escape');
   assert.equal(s.position(), 'open');
+
+  // *Here* is this workspace, also while the global kit is on show.
+  await s.chooseLevel('user');
+  s.kitPanel.find();
+  await s.settle();
+  assert.equal(s.level('workspace').checked, true);
+  assert.equal(s.$('#kit-panel .ws-find__input').placeholder, 'What do you need here?');
 });
 
 test('the line of the files brings the tree back', async (t) => {
@@ -274,7 +279,7 @@ test('another folder, a changed permission and another language are followed', a
   assert.notEqual(ROOT, OTHER);
 });
 
-test('the kinds stand in the columns of the dialog, the settings apart; the arrows cross them (#1691)', async (t) => {
+test('the kinds stand in two columns, the settings apart; the arrows cross them (#1691)', async (t) => {
   const s = await mount(t);
   await s.click(s.byId('btn-kit-toggle'));
   const columns = [...s.document.querySelectorAll('#kit-panel .kit-column')];

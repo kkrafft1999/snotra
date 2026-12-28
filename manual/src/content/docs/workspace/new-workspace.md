@@ -13,12 +13,12 @@ sidebar:
 
 1. Click the plus in the bar at the left edge and choose the folder.
 2. Look at the rows, at most three. Each says what it is good for and what Snotra saw. Untick what you don't want.
-3. If something is missing, type what you need into the field ***Anything missing?*** — *calendar*, for example — and press `Return`. It becomes one more row with a tick. `Cmd+J` / `Ctrl+J` puts you into the field.
+3. If something is missing, type what you need into the field ***Anything missing?*** — *calendar*, for example — and press `Return`. It becomes one more row with a tick. A folder, a program, a host or a variable you add with *Add…* applies at once. `Cmd+J` / `Ctrl+J` puts you into the field.
 4. Click ***Enter with 3 things***; the button counts your ticks. When a folder outside this one is among them, the system asks you to confirm it.
 
 Nothing changes before you enter, and nothing here is a must. *Just start*, a file in the tree or a question in the chat take you past the welcome at any time; what is missing you can add later.
 
-The sign in front of the title is the workspace's own. Click it to pick another one: see [Choose another sign](../workspace-page/#choose-another-sign).
+The sign in front of the title is the workspace's own. Click it to pick another one: see [Choose another sign](../switch-workspace/#choose-another-sign).
 
 ## What a new workspace starts with
 
@@ -69,11 +69,11 @@ It is a copy. What you change later in one workspace does not reach the other.
 ## What happens
 
 - What comes along applies to this workspace only, and you change it any time under *This workspace* in the [kit](../workspace-page/#use-the-kit-in-the-sidebar). Every other workspace stays as it is.
-- The welcome comes once per folder. To see it again, open the [complete view of the kit](../workspace-page/#what-the-view-shows) and click *Show welcome* — the suggestions then fit what the folder has by now.
+- The welcome comes once per folder. To see it again, open the [kit](../workspace-page/#use-the-kit-in-the-sidebar) and click *Show welcome* at its foot — the suggestions then fit what the folder has by now.
 - A folder that brings a [setup list](../setup-list/) shows that instead. A folder you moved can [bring its setup along](../moved-folder/).
 
 ## If it doesn't work
 
-- **No welcome appears.** The folder is not new to Snotra: it was in the list of recent folders, has chats, or something is already set up for it. *Show welcome* in the complete view of the kit brings it up.
+- **No welcome appears.** The folder is not new to Snotra: it was in the list of recent folders, has chats, or something is already set up for it. *Show welcome* at the foot of the kit brings it up.
 - **There is no *Set up like…*.** No other workspace has anything of its own yet, or its folder is gone. A folder that is gone is not copied but [carried over](../moved-folder/).
 - **A skill is not suggested.** Snotra goes by the skill's name — `docx`, `company-word-template` — and suggests only one that is off here. Any other skill you find with the field *Anything missing?*.

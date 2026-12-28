@@ -1,5 +1,5 @@
 // The sign of a workspace (#1679) on the real markup: what is drawn, where it
-// shows, and choosing another one on the workspace page. The rule and the
+// shows, and choosing another one in the list of workspaces. The rule and the
 // store are in `workspace-signs.test.js`; main is faked here.
 //
 // Nodes are compared as booleans: a failing `assert.equal` on a happy-dom node
@@ -29,8 +29,6 @@ async function setup(t, { signs: initial = null, refuse = false } = {}) {
   t.after(dom.cleanup);
   const { initFileTree } = await importRenderer('components', 'FileTree.js');
   const { initWorkspaceHeader } = await importRenderer('components', 'WorkspaceHeader.js');
-  const { createWorkspacePage } = await importRenderer('components', 'WorkspacePage.js');
-  const { initWorkspaceDialog } = await importRenderer('components', 'WorkspaceDialog.js');
   const { createWorkspaceSigns } = await importRenderer('state', 'workspace-signs.js');
   const { appStore } = await importRenderer('state', 'store.js');
   appStore.rootPath = null;
@@ -68,12 +66,9 @@ async function setup(t, { signs: initial = null, refuse = false } = {}) {
     },
   };
   const signs = createWorkspaceSigns({ api });
-  const page = createWorkspacePage({ api, getRoot: () => appStore.rootPath, signs });
-  const dialog = initWorkspaceDialog({ page, getRoot: () => appStore.rootPath });
   const tree = initFileTree({
     api,
     appStore,
-    workspaceDialog: dialog,
     workspaceSigns: signs,
     workspaceHeader: initWorkspaceHeader({ signs }),
     onInputChanged() {},
@@ -85,9 +80,10 @@ async function setup(t, { signs: initial = null, refuse = false } = {}) {
   await flush();
   const { document } = dom;
   return {
-    dom, document, dialog, main, signs, tree,
+    dom, document, main, signs, tree,
     byId: (id) => document.getElementById(id),
-    head: () => document.getElementById('modal-workspace-head'),
+    head: () => document.querySelector('.room-preview__head'),
+    listOpen: () => !document.getElementById('modal-workspaces').classList.contains('hidden'),
     picker: () => document.querySelector('.ws-sign-picker'),
     option: (part, value) => document.querySelector(`.ws-sign-picker__grid--${part} input[value="${value}"]`),
     async openFolder(folder = ROOT) {
@@ -95,7 +91,7 @@ async function setup(t, { signs: initial = null, refuse = false } = {}) {
       await settle();
     },
     async openPicker() {
-      dialog.open();
+      tree.openWorkspaceList();
       await settle();
       document.querySelector('.ws-sign-button').click();
       await settle();
@@ -184,7 +180,7 @@ test('without the signs — an older bridge — the title bar has the name alone
 
 // ── Choosing another one ────────────────────────────────────────────────────
 
-test('chosen on the workspace page, a sign changes everywhere at once', async (t) => {
+test('chosen in the preview of the list, a sign changes everywhere at once', async (t) => {
   const app = await setup(t);
   await app.openFolder();
   await app.openPicker();
@@ -200,7 +196,25 @@ test('chosen on the workspace page, a sign changes everywhere at once', async (t
   assert.deepEqual(app.main.changes, ['rocket/arch', 'rocket/shield']);
   assert.equal(drawn(app.head()), 'rocket/shield here');
   assert.equal(drawn(app.byId('titlebar-workspace-sign')), 'rocket/shield here');
+  assert.equal(drawn(app.document.querySelector('#rooms-list [role="option"]')), 'rocket/shield here');
   assert.equal(app.option('object', 'rocket').checked, true);
+});
+
+test('another workspace gets its sign without being opened; one that is gone keeps its own', async (t) => {
+  const app = await setup(t);
+  await app.openFolder();
+  app.tree.openWorkspaceList();
+  await settle();
+  app.key(app.byId('rooms-search'), 'ArrowDown');
+  app.document.querySelector('.ws-sign-button').click();
+  await settle();
+  await app.pick(app.option('object', 'rocket'));
+  assert.deepEqual(app.main.signs[OTHER], { object: 'rocket', shape: 'arch' });
+  assert.equal(drawn(app.byId('titlebar-workspace-sign')), 'plant/arch here', 'the open one stays');
+  // Another room is chosen: the choice was not about that one.
+  app.key(app.byId('rooms-search'), 'ArrowDown');
+  assert.equal(Boolean(app.picker()), false);
+  assert.equal(app.document.querySelector('.ws-sign-button') === null, true);
 });
 
 test('a pair another workspace has cannot be chosen, and the option says who has it', async (t) => {
@@ -231,27 +245,27 @@ test('refused by main, the sign stays and the choice says why', async (t) => {
   assert.notEqual(app.document.querySelector('.ws-sign-picker__problem').textContent, '');
 });
 
-test('Escape closes the choice and not the dialog; a click beside it closes it too', async (t) => {
+test('Escape closes the choice and not the list; a click beside it closes it too', async (t) => {
   const app = await setup(t);
   await app.openFolder();
   await app.openPicker();
   app.key(app.document.activeElement, 'Escape');
   assert.equal(Boolean(app.picker()), false);
-  assert.equal(app.dialog.isOpen(), true);
+  assert.equal(app.listOpen(), true);
   const button = app.document.querySelector('.ws-sign-button');
   assert.equal(app.document.activeElement === button, true);
   button.click();
   assert.equal(Boolean(app.picker()), true);
-  app.byId('modal-workspace-body').click();
+  app.document.querySelector('.room-preview__name').click();
   assert.equal(Boolean(app.picker()), false);
 });
 
-test('the choice stays open, with the keyboard where it was, when the page is drawn again', async (t) => {
+test('the choice stays open, with the keyboard where it was, when the list is drawn again', async (t) => {
   const app = await setup(t);
   await app.openFolder();
   await app.openPicker();
   app.option('object', 'plant').focus();
-  await app.dialog.refresh();
+  await app.signs.refresh();
   await settle();
   assert.equal(Boolean(app.picker()?.isConnected), true);
   assert.equal(app.document.activeElement === app.option('object', 'plant'), true);

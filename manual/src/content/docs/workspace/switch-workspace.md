@@ -1,13 +1,13 @@
 ---
 title: Find and switch to a workspace
-description: One list of all your workspaces, with a sentence about where you stopped in each. Search it, look at what a workspace is furnished with, and carry on.
+description: One list of all your workspaces, with a sentence about where you stopped in each. Search it, carry on, and choose the sign you recognise a workspace by.
 sidebar:
   order: 9
 ---
 
 [since 1.43] Every folder you open becomes a workspace. The list of workspaces shows them all, with where you stopped in each, so you find your way back without opening one after the other.
 
-![The list of workspaces over the window. On the left the search and New workspace…, below it three workspaces under Last 7 days, each with its sign, its name, a sentence such as "You planned the summer sowings for bed 3." and the time, and older ones under their month. On the right the preview of the first one: its sign and name, the sentence and the last question, below them its kit with every kind from Memory to Autonomy & safety, in blue what only this workspace has, and the buttons Continue, Change kit and Remove from list.](screenshots/workspace-list.webp)
+![The list of workspaces over the window. On the left the search and New workspace…, below it three workspaces under Last 7 days, each with its sign, its name, a sentence such as "You planned the summer sowings for bed 3." and the time, and older ones under their month. On the right the preview of the first one: its sign and name, the sentence and the last question, and at the bottom Continue and Remove from list.](screenshots/workspace-list.webp)
 
 ## What you need
 
@@ -45,10 +45,9 @@ The bar stays when you hide the sidebar. To do without it, choose *View › Togg
 
 - **What needs you comes first.** Under *Now* stand the workspaces where Snotra waits for your answer, then those where it is working. The others follow by the time you were last there.
 - **The line under the name says where you stopped:** one sentence about your last question there and its answer. Where there is no sentence, your last question stands in quotation marks, or the chat's title if you only wrote a word or two, such as *yes*.
-- **The preview shows the whole kit:** everything Snotra can work with here, from its memory to earlier chats. *As everywhere* is what every workspace has. Blue is what only this one has, or what is off here: *8 of its own* next to *Skills* means eight more than elsewhere. Point at a line to see the names.
-- ***Change kit* opens the [complete view of the kit](../workspace-page/#what-the-view-shows)** with every single entry, and there you change it. If another workspace is open, this one opens first.
+- **The preview shows the chosen workspace** with its folder, the sentence and your last question in full. What it is furnished with you see and change once it is open, in the [kit](../workspace-page/) in the sidebar.
 - **The search looks at more than the name:** also at the path, the sentence, your last question and the names of everything the workspace has of its own. *gitlab* finds the workspaces with that server. If the reason is not in the name, the line says what was found.
-- **Something is missing.** *1 missing* means that something set up for this workspace does not work on this computer. Choose *Change kit* to see what.
+- **Something is missing.** *1 missing* means that something set up for this workspace does not work on this computer. Open it: a warning sign in its kit shows where.
 - **Up to 100 workspaces** stay in the list. After that, the one you opened longest ago leaves it.
 
 ## The sentence about where you stopped
@@ -61,6 +60,23 @@ After an answer, Snotra asks the model for one short sentence about it.
 - **When there is none:** for an answer you stopped, one that failed, a chat from before 1.43, or without a connection. Your last question or the chat's title is shown instead.
 
 To do without it, switch off *Have a sentence written after each answer* under *Settings › General*. Then nothing extra is sent, and from its next question on a chat shows that question.
+
+## Choose another sign
+
+[since 1.43] Every workspace has a sign: an object — a globe, a bicycle, an anchor — on a shape. It stands in the bar at the left edge, next to the folder's name in the title bar and in this list, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
+
+To choose another one:
+
+1. Open the list and point at the workspace.
+2. Click the large sign in the preview. It carries a small pencil.
+3. Choose an *Object*, a *Shape*, or both. The sign changes at once, everywhere in the window.
+4. Close the choice with `Esc` or a click beside it.
+
+![The choice of a sign in the preview of the list: under the sign and the name of the workspace the shapes circle, arch, square, hexagon, tag and shield in one row, below them 24 objects such as a plant, a globe, a flag and a bicycle, the current shape and object in full blue. The object of another workspace is faded, and a line below says that another workspace already has the faded signs.](screenshots/workspace-sign.webp)
+
+With the keyboard: `Tab` from the search to the sign, `Enter` opens the choice, `Tab` moves between shapes and objects, and the arrow keys choose.
+
+A faded one belongs to another workspace in the same combination. Choose a different shape first, and the object is free again.
 
 ## If it doesn't work
 

@@ -1,6 +1,6 @@
 // Looks at *Web* in the kit (#1691) in the real app: the one list the kind
 // opens, with the search provider of this workspace — no key, one key, both,
-// chosen here, off here; dark, narrow, and the row in the complete view. No
+// chosen here, off here; dark and narrow. No
 // test — the pictures are for eyes.
 //
 //   node e2e/manual-web.mjs [out dir] [en|de]

@@ -4,7 +4,7 @@
 // Entering makes the ticks true for this folder only, a
 // no to the system leaves one thing out and is said, and the way back undoes
 // what lost its tick. *Set up like…* copies what another folder has of its
-// own. It does not come back by itself — but from the workspace page.
+// own. It does not come back by itself — but from the kit.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,8 @@ import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspaceList, openWorkspacePage, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, openWorkspaceList, sendChat } from './helpers/app.mjs';
+import { openKit } from './helpers/kit.mjs';
 
 const call = (page, name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
 const texts = (page, selector) => page.evaluate((s) => [...document.querySelectorAll(s)]
@@ -127,7 +128,6 @@ test('new workspace: entered with what is ticked, a no is said, and the way back
     Menu.getApplicationMenu().items.flatMap((top) => top.submenu?.items || []).find((item) => item.accelerator === 'CmdOrCtrl+J').click();
   });
   await poll(() => page.evaluate(() => Boolean(document.activeElement?.matches('.ws-welcome .ws-find__input'))), { what: 'the keyboard in the field of the welcome' });
-  assert.equal(await visible(page, 'modal-workspace'), false);
   await page.keyboard.type('web pages');
   await poll(async () => (await texts(page, '.ws-welcome .ws-hit__name'))[0] === 'Read web pages', { what: 'the hit' });
   await page.keyboard.press('Enter');
@@ -213,7 +213,7 @@ test('new workspace: set up like another, passed by with a file, and brought bac
   await poll(() => visible(page, 'file-preview'), { what: 'the README after Just start' });
   assert.equal((await has(page, fresh)).skill('docx'), 'off');
 
-  // Away and back: once was enough — until the workspace page brings it back.
+  // Away and back: once was enough — until the kit brings it back.
   await openFolder(snotra, known);
   await poll(async () => (await call(page, 'getSandboxOverview')).activeRoot === known, { what: 'the known folder open' });
   // Main is there a moment before the window is.
@@ -221,8 +221,7 @@ test('new workspace: set up like another, passed by with a file, and brought bac
   await openFolder(snotra, fresh);
   await poll(() => page.evaluate(() => document.getElementById('preview-body')?.textContent.includes('proposal')), { what: 'its README' });
   assert.equal(await visible(page, 'workspace-welcome'), false);
-  await openWorkspacePage(page);
-  await page.click('[data-focus-key="welcome"]');
-  await poll(() => visible(page, 'workspace-welcome'), { what: 'the welcome from the workspace page' });
-  assert.equal(await visible(page, 'modal-workspace'), false);
+  await openKit(page);
+  await page.click('#kit-panel [data-focus-key="welcome"]');
+  await poll(() => visible(page, 'workspace-welcome'), { what: 'the welcome from the kit' });
 });

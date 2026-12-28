@@ -20,7 +20,7 @@ The Snotra window has up to four columns side by side: the file tree, the previe
 
 [since 1.43] To the left of the columns stands a narrow bar with the signs of your workspaces: one click [switches to another one](../switch-workspace/#switch-with-one-click).
 
-The title bar names the open folder first, in every layout, and the window's title carries it too — so the Dock, the window menu and the app switcher show which folder this is. [since 1.43] In front of the name stands the [sign of the workspace](../workspace-page/#choose-another-sign), which tells folders apart at a glance.
+The title bar names the open folder first, in every layout, and the window's title carries it too — so the Dock, the window menu and the app switcher show which folder this is. [since 1.43] In front of the name stands the [sign of the workspace](../switch-workspace/#choose-another-sign), which tells folders apart at a glance.
 
 ## Show and hide a column
 

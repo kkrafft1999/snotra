@@ -1,4 +1,4 @@
-// The workspace page (#1579) and its field (#1682) on the real markup, with
+// The kit with its page (#1579, #1690) and field (#1682) on the real markup, with
 // main faked: every source answers from memory. Shared by the DOM tests of
 // both.
 
@@ -81,15 +81,13 @@ function sources(patch = {}) {
 }
 
 async function setup(t, {
-  data = sources(), locale = 'en', withPage = true, setScope = null, setSetting = null, setEnvironment = null,
-  extra = {}, allowanceDialog = null, openSetupList = null, withPanel = false, persist = undefined, openFile = null, shownFile = undefined,
+  data = sources(), locale = 'en', setScope = null, setSetting = null, setEnvironment = null,
+  extra = {}, allowanceDialog = null, openSetupList = null, openWelcome = null, openFile = null, shownFile = undefined, reveal = undefined,
 } = {}) {
   const dom = setupRendererDom();
-  let dialog = null;
   let kitPanel = null;
   t.after(() => {
     // A page left open would still listen when a later test changes the language.
-    dialog?.close({ returnFocus: false });
     kitPanel?.close();
     dom.cleanup();
   });
@@ -100,7 +98,6 @@ async function setup(t, {
   setLocale(locale, { force: true });
   const { initFileTree } = await importRenderer('components', 'FileTree.js');
   const { createWorkspacePage } = await importRenderer('components', 'WorkspacePage.js');
-  const { initWorkspaceDialog } = await importRenderer('components', 'WorkspaceDialog.js');
   const { initKitPanel } = await importRenderer('components', 'KitPanel.js');
   const { appStore } = await importRenderer('state', 'store.js');
   appStore.rootPath = null;
@@ -168,33 +165,28 @@ async function setup(t, {
       api[name] = record(name, fn);
     }
   }
-  const page = withPage
-    ? createWorkspacePage({
-      api,
-      getRoot: () => appStore.rootPath,
-      getHomeDir: () => '/Users/u',
-      openSettings: (request) => settings.push(request),
-      allowanceDialog,
-      openSetupList,
-      openFile,
-      shownFile,
-    })
-    : null;
-  dialog = page ? initWorkspaceDialog({ page, getRoot: () => appStore.rootPath }) : null;
-  // The same page above the file tree (#1690).
-  kitPanel = withPanel ? initKitPanel({ api, page, getRoot: () => appStore.rootPath, persist }) : null;
-  let revealed = 0;
+  const page = createWorkspacePage({
+    api,
+    getRoot: () => appStore.rootPath,
+    getHomeDir: () => '/Users/u',
+    openSettings: (request) => settings.push(request),
+    allowanceDialog,
+    openSetupList,
+    openWelcome,
+    openFile,
+    shownFile,
+  });
+  kitPanel = initKitPanel({ api, page, getRoot: () => appStore.rootPath, reveal });
   const tree = initFileTree({
     api,
     appStore,
-    workspaceDialog: dialog,
     kitPanel,
     onInputChanged() {},
     onWorkspaceChanged() {},
     onProjectOpened() {},
     sendChatMessage() {},
     activeProviderConfigured: () => true,
-    revealContentPane: () => { revealed += 1; },
+    revealContentPane() {},
   });
   await flush();
   const { document } = dom;
@@ -206,59 +198,24 @@ async function setup(t, {
     api,
     document,
     tree,
-    dialog,
     kitPanel,
     appStore,
     calls,
     settings,
     listeners,
     setData(next) { current = next; },
-    revealed: () => revealed,
     settle,
-    pageEl: () => document.querySelector('#modal-workspace .ws-page'),
-    shown: () => !document.getElementById('modal-workspace').classList.contains('hidden'),
+    pageEl: () => document.querySelector('#kit-panel .ws-page'),
+    /** Opens the kit above the file tree, where the page stands. */
     async openPage() {
-      dialog.open();
+      kitPanel.open();
       await settle();
-    },
-    /** Row `id`, as a user gets to it: only the open kind has its rows on the page (#1681). */
-    row(id) {
-      const find = () => document.querySelector(`.ws-row[data-row="${id}"]`);
-      if (!find()) this.openKind(kindOfRow(id));
-      return find();
-    },
-    cell: (id) => document.querySelector(`.ws-cell[data-kind="${id}"]`),
-    /** Opens a kind by its compartment and returns it; one that is open stays as it is. */
-    openKind(id) {
-      const find = () => document.querySelector(`.ws-kind[data-kind="${id}"]`);
-      if (!find()) document.querySelector(`.ws-cell__open[data-kind="${id}"]`)?.click();
-      return find();
     },
     async openFolder(root = ROOT) {
       await tree.openProject(root);
       await settle();
     },
-    /** Opens the list of workspaces; the button for the page, or null. */
-    async openList() {
-      document.getElementById('btn-toggle-sidebar').focus();
-      tree.openWorkspaceList();
-      await settle();
-      return document.querySelector('#rooms-preview [data-action="change"]');
-    },
   };
-}
-
-/** The kind a row belongs to, by its id. */
-function kindOfRow(id) {
-  if (/^(folder$|tools:|read-|folder-)/.test(id) && id !== 'read-chats') return 'files';
-  if (/^(python$|program-|host-|env-|tool:(shell_execute|run_python)$)/.test(id)) return 'shell';
-  if (/^tool:(web_search|fetch_url)$/.test(id)) return 'web';
-  if (/^tool:(generate_image|view_image)$/.test(id)) return 'image';
-  if (id === 'read-chats' || id === 'tool:search_chats') return 'chats';
-  // `AGENTS.md` stands among the rules (#1696).
-  if (/^(agents|rules:|rule:(workspace|user):)/.test(id)) return 'rules';
-  if (/^(mcp|skill|memory)/.test(id)) return /^(mcp|skill|memory)/.exec(id)[1];
-  return 'settings';
 }
 
 const text = (node) => (node?.textContent || '').replace(/\s+/g, ' ').trim();

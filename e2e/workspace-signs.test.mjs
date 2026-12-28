@@ -10,7 +10,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
 
 test('workspace signs: given to existing workspaces, changed by keyboard, the same after a restart', { timeout: 180000 }, async (t) => {
   const model = await startFakeModel();
@@ -57,19 +57,21 @@ test('workspace signs: given to existing workspaces, changed by keyboard, the sa
   assert.equal(given.switcher[0], given.titlebar);
   assert.notEqual(given.switcher[1].split('/')[0], given.titlebar.split('/')[0], 'told apart by the object alone');
 
-  // On the page: from the heading back to the sign, open it, one object on.
+  // In the preview of the list: from its first button back to the sign, open it, one object on.
   const { page } = snotra;
-  await openWorkspacePage(page);
+  await page.click(WORKSPACE_LIST_BUTTON);
+  await poll(() => page.evaluate(() => Boolean(document.querySelector('#rooms-preview .ws-sign-button'))), { what: 'the sign in the preview' });
+  await page.focus('#rooms-preview [data-action="enter"]');
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ws-sign-button')), true);
   await page.keyboard.press('Enter');
   await poll(() => page.evaluate(() => document.activeElement?.closest('.ws-sign-picker__grid--object') !== null), { what: 'the keyboard on the chosen object' });
   const box = await page.evaluate(() => {
     const picker = document.querySelector('.ws-sign-picker').getBoundingClientRect();
-    const dialog = document.querySelector('.ws-dialog').getBoundingClientRect();
-    return picker.left >= dialog.left && picker.right <= dialog.right && picker.bottom <= dialog.bottom;
+    const body = document.querySelector('.room-preview__body').getBoundingClientRect();
+    return picker.left >= body.left && picker.right <= body.right && picker.bottom <= body.bottom;
   });
-  assert.equal(box, true, 'all of the choice is inside the dialog');
+  assert.equal(box, true, 'all of the choice is in sight');
   await page.keyboard.press('ArrowRight');
   await poll(async () => (await shown()).titlebar !== given.titlebar, { what: 'the changed sign in the title bar' });
   await page.keyboard.press('Escape');

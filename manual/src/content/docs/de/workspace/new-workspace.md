@@ -13,12 +13,12 @@ sidebar:
 
 1. Klick auf das Plus in der Leiste am linken Rand und wähl den Ordner.
 2. Sieh dir die Zeilen an, höchstens drei. Jede sagt, wofür sie gut ist und was Snotra gesehen hat. Nimm den Haken weg, wo du etwas nicht willst.
-3. Fehlt etwas, tipp in das Feld ***Fehlt noch etwas?***, was du brauchst — zum Beispiel *Termine* —, und drück `Return`. Es wird eine weitere Zeile mit Haken. `Cmd+J` / `Strg+J` bringt dich in das Feld.
+3. Fehlt etwas, tipp in das Feld ***Fehlt noch etwas?***, was du brauchst — zum Beispiel *Termine* —, und drück `Return`. Es wird eine weitere Zeile mit Haken. Ein Ordner, ein Programm, ein Host oder eine Variable, die du mit *Hinzufügen …* ergänzt, gilt sofort. `Cmd+J` / `Strg+J` bringt dich in das Feld.
 4. Klick auf ***Mit 3 Dingen eintreten***; der Knopf zählt deine Haken. Ist ein Ordner außerhalb dieses Ordners dabei, lässt dich das System ihn bestätigen.
 
 Vor dem Eintreten ändert sich nichts, und nichts davon musst du tun. Mit *Einfach loslegen*, einer Datei im Baum oder einer Frage im Chat kommst du jederzeit an der Begrüßung vorbei; was fehlt, ergänzt du später.
 
-Das Zeichen vor dem Titel gehört zum Arbeitsraum. Klick darauf, um ein anderes zu wählen: siehe [Ein anderes Zeichen wählen](../workspace-page/#ein-anderes-zeichen-wählen).
+Das Zeichen vor dem Titel gehört zum Arbeitsraum. Klick darauf, um ein anderes zu wählen: siehe [Ein anderes Zeichen wählen](../switch-workspace/#ein-anderes-zeichen-wählen).
 
 ## Womit ein neuer Arbeitsraum beginnt
 
@@ -69,11 +69,11 @@ Es ist eine Kopie. Was du später in einem der beiden änderst, ändert den ande
 ## Was passiert
 
 - Was mitkommt, gilt nur in diesem Arbeitsraum, und du änderst es jederzeit unter *Dieser Raum* in der [Ausstattung](../workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen). Jeder andere bleibt, wie er ist.
-- Die Begrüßung kommt einmal je Ordner. Willst du sie noch einmal sehen, öffne die [Gesamtansicht der Ausstattung](../workspace-page/#was-die-ansicht-zeigt) und klick auf *Begrüßung zeigen* — die Vorschläge passen dann zu dem, was der Ordner inzwischen hat.
+- Die Begrüßung kommt einmal je Ordner. Willst du sie noch einmal sehen, öffne die [Ausstattung](../workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) und klick an ihrem Fuß auf *Begrüßung zeigen* — die Vorschläge passen dann zu dem, was der Ordner inzwischen hat.
 - Ein Ordner mit [Einrichtungsliste](../setup-list/) zeigt stattdessen die Liste. Ein Ordner, den du verschoben hast, kann [seine Einrichtung mitnehmen](../moved-folder/).
 
 ## Wenn es nicht klappt
 
-- **Es kommt keine Begrüßung.** Der Ordner ist für Snotra nicht neu: Er stand in der Liste der letzten Ordner, hat Chats, oder es ist schon etwas für ihn eingerichtet. *Begrüßung zeigen* in der Gesamtansicht der Ausstattung holt sie.
+- **Es kommt keine Begrüßung.** Der Ordner ist für Snotra nicht neu: Er stand in der Liste der letzten Ordner, hat Chats, oder es ist schon etwas für ihn eingerichtet. *Begrüßung zeigen* am Fuß der Ausstattung holt sie.
 - **Es gibt kein *Einrichten wie …*.** Kein anderer Arbeitsraum hat bisher etwas Eigenes, oder sein Ordner ist nicht mehr da. Einen Ordner, den es nicht mehr gibt, kopierst du nicht, sondern [nimmst seine Einrichtung mit](../moved-folder/).
 - **Ein Skill wird nicht vorgeschlagen.** Snotra geht nach dem Namen des Skills — `docx`, `firmen-word-vorlage` — und schlägt nur einen vor, der hier aus ist. Jeden anderen Skill findest du über das Feld *Fehlt noch etwas?*.

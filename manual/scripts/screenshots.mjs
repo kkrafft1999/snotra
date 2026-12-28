@@ -50,7 +50,7 @@ if (missing.length > 0) {
 
 const { default: sharp } = await import('sharp');
 const { startFakeModel } = await import('../../e2e/helpers/fake-model.mjs');
-const { launchApp, makeTempDir, openWorkspaceKind, openWorkspaceList, openWorkspacePage, poll, prepareUserData, switchWorkspace } = await import('../../e2e/helpers/app.mjs');
+const { launchApp, makeTempDir, openWorkspaceList, poll, prepareUserData, switchWorkspace } = await import('../../e2e/helpers/app.mjs');
 const { clickOn, focusKey, openKitList } = await import('../../e2e/helpers/kit.mjs');
 const { routeOpenAiImages } = await import('../../e2e/helpers/fake-images.mjs');
 const { usageFolderNames, writeUsageHistory } = await import('../../e2e/helpers/usage-fixture.mjs');
@@ -703,58 +703,6 @@ async function offerUpdate(app, page, overrides = {}) {
  * process before the app's own code, for a state the app only reads while it
  * starts.
  */
-/**
- * The demo project's workspace page (#1579, #1581): a program allowed for this
- * workspace, one for every workspace, one that is gone from this computer,
- * a host kept open here, and the image tools left out of this workspace.
- */
-async function openDemoWorkspacePage(app, page, { prepare = null, kind = null } = {}) {
-  await app.evaluate(({ dialog }) => {
-    dialog.showMessageBox = async () => ({ response: 0 });
-  });
-  const call = (name, ...args) => page.evaluate(([n, a]) => window.electronAPI[n](...a), [name, args]);
-  const overview = await poll(async () => {
-    const answer = await call('getSandboxOverview');
-    return answer?.activeRoot ? answer : null;
-  }, { what: 'the demo project open' });
-  // A program that was allowed and then uninstalled: allowed by its file,
-  // which is gone again before the page is opened.
-  const bin = path.join(overview.homeDir, '.local', 'bin');
-  const glab = path.join(bin, 'glab');
-  await mkdir(bin, { recursive: true });
-  await writeFile(glab, '#!/bin/sh\n', { encoding: 'utf8', mode: 0o755 });
-  await call('setProgramAllowance', { program: glab, domains: ['gitlab.example.com'], writePaths: [], trustd: false, scope: 'workspace' });
-  await rm(glab, { force: true });
-  await call('setProgramAllowance', { program: 'git', domains: ['github.com'], writePaths: [], trustd: false, scope: 'workspace' });
-  await call('setProgramAllowance', { program: 'curl', domains: ['registry.npmjs.org'], writePaths: [], trustd: false, scope: 'global' });
-  await call('addSandboxHosts', { hosts: ['gitlab.example.com:443'], scope: 'workspace' });
-  const config = await call('getChatConfiguration', { invokedSkills: [], scope: 'workspace' });
-  const images = (config?.tools || []).filter((tool) => tool.group === 'image').map((tool) => tool.name);
-  if (images.length > 0) {
-    const answer = await call('setWorkspaceScope', { root: overview.activeRoot, kind: 'tools', names: images, scope: 'offHere' });
-    if (!answer?.ok) throw new Error(`the image tools could not be left out: ${JSON.stringify(answer)}`);
-  }
-  // What a motif sets for this workspace on top (#1582), before the page reads it.
-  if (prepare) await prepare({ call, root: overview.activeRoot });
-  await openWorkspacePage(page);
-  // The page opens in its dialog (#1640).
-  await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-gap').length === 1
-    && Boolean(document.querySelector('.ws-cell[data-kind="shell"][data-differs]'))
-    && Boolean(document.querySelector('.ws-cell[data-kind="image"] .ws-scope[data-scope="offHere"]'))), { what: 'the workspace page with its gap and the image tools off here' });
-  if (kind) await openWorkspaceKind(page, kind);
-}
-
-/**
- * Scrolls the kind that is open on the workspace page to the top of its
- * dialog: past what is missing on this computer, with room below for a menu.
- */
-const kindToTop = (page) => page.evaluate(() => {
-  const kind = document.querySelector('.ws-kind');
-  let scroller = kind.parentElement;
-  while (scroller.scrollHeight <= scroller.clientHeight || getComputedStyle(scroller).overflowY === 'visible') scroller = scroller.parentElement;
-  scroller.scrollTop += kind.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16;
-});
-
 const MOTIFS = {
   /** The first start: no folder, no usable model, the hint above the composer. */
   'first-run': {
@@ -851,7 +799,6 @@ const MOTIFS = {
     async setUp({ page }) {
       await openWorkspaceList(page);
       await poll(() => page.evaluate(() => document.querySelectorAll('#rooms-list [role="option"]').length === 5
-        && document.querySelectorAll('.room-kit__row--own').length === 3
         && Boolean(document.querySelector('.room-preview__note'))), { what: 'five workspaces and the preview' });
       // The time of the chat is the time of the shot; the same in every one.
       await page.evaluate(() => {
@@ -1384,61 +1331,34 @@ const MOTIFS = {
   },
 
   /**
-   * The workspace page (#1579) in its dialog (#1640), opened from the pill in
-   * the composer: the demo project with `git` for this workspace, `curl` for
-   * every workspace and a program that is gone from this computer, so that
-   * *What is missing* has a line, and with the image tools left out of this
-   * workspace (#1581), so that the compartments show what is only here and what
-   * is off here. The whole dialog, with a strip of the window behind it.
-   */
-  'workspace-page': {
-    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
-    async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page);
-      await page.evaluate(() => document.activeElement?.blur());
-      await page.mouse.move(0, 0);
-      await pause(200);
-      return page.evaluate(() => {
-        const box = document.querySelector('#modal-workspace .ws-dialog').getBoundingClientRect();
-        return { x: box.left - 24, y: box.top - 24, width: box.width + 48, height: box.height + 48 };
-      });
-    },
-  },
-
-  /**
-   * The choice of a sign (#1679), open at the head of the workspace page. A
-   * second folder in the list holds the globe on this workspace's shape, so
-   * that one object is faded and the line about it shows.
+   * The choice of a sign (#1679), open in the preview of the list of
+   * workspaces. A second folder in the list holds the globe on this
+   * workspace's shape, so that one object is faded and the line about it shows.
    */
   'workspace-sign': {
-    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    prefs: { chatPanelWidth: 300, sidebarWidth: 200 },
     async prepare({ userDataDir, workspace, locale }) {
       const other = path.join(path.dirname(workspace), locale === 'de' ? 'kundenportal' : 'customer-portal');
       await mkdir(other, { recursive: true });
       await writeFile(path.join(userDataDir, 'folder-history.json'), JSON.stringify({ paths: [workspace, other] }), 'utf8');
     },
-    async setUp({ app, page, workspace, locale }) {
+    async setUp({ page, workspace, locale }) {
       const other = path.join(path.dirname(workspace), locale === 'de' ? 'kundenportal' : 'customer-portal');
-      await openDemoWorkspacePage(app, page, {
-        prepare: async ({ call, root }) => {
-          for (const sign of [
-            { root, object: 'bike', shape: 'arch' },
-            { root: other, object: 'globe', shape: 'arch' },
-          ]) {
-            const answer = await call('setWorkspaceSign', sign);
-            if (!answer?.ok) throw new Error(`the sign could not be set: ${JSON.stringify(answer)}`);
-          }
-        },
-      });
-      await page.click('.ws-sign-button');
+      const root = await poll(async () => (await callApp(page, 'getSandboxOverview')).activeRoot || null, { what: 'the demo project open' });
+      await callApp(page, 'setWorkspaceSign', { root, object: 'bike', shape: 'arch' });
+      await callApp(page, 'setWorkspaceSign', { root: other, object: 'globe', shape: 'arch' });
+      await openWorkspaceList(page);
+      await poll(() => page.evaluate(() => Boolean(document.querySelector('#rooms-preview .ws-sign-button'))
+        && Boolean(document.querySelector('.room-preview__note'))), { what: 'the preview with its sign' });
+      await page.click('#rooms-preview .ws-sign-button');
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-sign-option--taken'))), { what: 'the choice of a sign with one taken' });
-      await page.evaluate(() => document.activeElement?.blur());
-      await page.mouse.move(0, 0);
-      await pause(200);
+      await settle(page);
       return page.evaluate(() => {
-        const box = document.querySelector('#modal-workspace .ws-dialog').getBoundingClientRect();
+        // The time of the shot would be a new one every time.
+        document.querySelector('.room-preview__meta > span:last-child').textContent = '';
+        const preview = document.getElementById('rooms-preview').getBoundingClientRect();
         const picker = document.querySelector('.ws-sign-picker').getBoundingClientRect();
-        return { x: box.left - 24, y: box.top - 24, width: box.width + 48, height: picker.bottom - box.top + 56 };
+        return { x: preview.left, y: preview.top, width: preview.width, height: picker.bottom - preview.top + 6 };
       });
     },
   },
@@ -1714,39 +1634,15 @@ const MOTIFS = {
   },
 
   /**
-   * The row menu on the workspace page (#1581): *Web* opened, the web search,
-   * on in every workspace, with *Switch off here* offered, focused as after opening
-   * it with the keyboard.
-   */
-  'workspace-row-menu': {
-    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
-    async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page, { kind: 'web' });
-      await page.focus('.ws-row[data-row="tool:web_search"] .ws-row__menu-btn');
-      await page.keyboard.press('Enter');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="tool:web_search"] .ws-menu'))), { what: 'the row menu open' });
-      await page.keyboard.press('ArrowDown');
-      await page.mouse.move(0, 0);
-      await pause(200);
-      return page.evaluate(() => {
-        const kind = document.querySelector('.ws-kind').getBoundingClientRect();
-        const menu = document.querySelector('.ws-menu').getBoundingClientRect();
-        const bottom = Math.max(menu.bottom, document.querySelector('.ws-row[data-row="tool:fetch_url"]').getBoundingClientRect().bottom) + 16;
-        return { x: kind.left - 12, y: kind.top - 12, width: kind.width + 24, height: bottom - kind.top + 12 };
-      });
-    },
-  },
-
-  /**
-   * *Use another interpreter here…* on the workspace page (#1582): the
-   * dialog with a path inside the folder typed in, over the page.
+   * *Choose another interpreter…* in the workspace's commands (#1582): the
+   * dialog with a path inside the folder typed in, over the list.
    */
   'workspace-interpreter': {
-    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
-    async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page, { kind: 'shell' });
-      await page.click('.ws-row[data-row="python"] .ws-row__menu-btn');
-      await page.click('.ws-row[data-row="python"] .ws-menu [data-choice="interpreter"]');
+    prefs: { ...KIT_LAYOUT, shellExecutionEnabled: true, pythonExecutionEnabled: true },
+    async setUp({ page }) {
+      await openKitList(page, 'shell');
+      await poll(() => page.evaluate((selector) => Boolean(document.querySelector(selector)), focusKey('link:tools:run_python:0')), { what: 'the way to another interpreter' });
+      await clickOn(page, focusKey('link:tools:run_python:0'));
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-interpreter-dialog input'))), { what: 'the interpreter dialog' });
       await page.keyboard.type('./.venv/bin/python');
       await page.mouse.move(0, 0);
@@ -1759,14 +1655,14 @@ const MOTIFS = {
   },
 
   /**
-   * *Add variable…* on the workspace page (#1560): the dialog with a build
-   * cache inside the folder typed in, over the page.
+   * *Add variable* in the workspace's commands (#1560): the dialog with a
+   * build cache inside the folder typed in, over the list.
    */
   'workspace-environment': {
-    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
-    async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page, { kind: 'shell' });
-      await page.click('.ws-group__add[data-add="environment"]');
+    prefs: { ...KIT_LAYOUT, shellExecutionEnabled: true },
+    async setUp({ page }) {
+      await openKitList(page, 'shell');
+      await clickOn(page, focusKey('add:environment'));
       await poll(() => page.evaluate(() => Boolean(document.querySelector('.env-variable-dialog input'))), { what: 'the variable dialog' });
       await page.keyboard.type('CACHE_DIR');
       await page.keyboard.press('Tab');
@@ -1781,126 +1677,59 @@ const MOTIFS = {
   },
 
   /**
-   * The environment variables of a workspace on its page (#1560): two of its
-   * own — one replacing the value for all workspaces — and two for all
-   * workspaces, one of them replaced here; *Add variable…* beside the label.
+   * The environment variables in the workspace's commands (#1560): two of its
+   * own, one replacing the value for all workspaces, and *Add variable* below.
    */
   'workspace-environment-rows': {
-    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    prefs: { ...KIT_LAYOUT, shellExecutionEnabled: true },
     async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page, {
-        kind: 'shell',
-        prepare: async ({ call, root }) => {
-          for (const [scope, name, value] of [
-            ['global', 'LANG', 'en_US.UTF-8'], ['global', 'NO_COLOR', '1'],
-            ['workspace', 'LANG', 'de_DE.UTF-8'], ['workspace', 'CACHE_DIR', './.cache/build'],
-          ]) {
-            const answer = await call('setEnvironmentVariable', { scope, root: scope === 'workspace' ? root : null, name, value });
-            if (!answer?.ok) throw new Error(`the variable ${name} could not be set: ${JSON.stringify(answer)}`);
-          }
-        },
-      });
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="env-here:CACHE_DIR"]'))), { what: 'the variables on the page' });
-      await page.evaluate(() => document.getElementById('ws-group-environment').scrollIntoView({ block: 'center' }));
-      await page.evaluate(() => document.activeElement?.blur());
-      await page.mouse.move(0, 0);
-      await pause(200);
-      return page.evaluate(() => {
-        const label = document.getElementById('ws-group-environment').getBoundingClientRect();
-        const group = document.querySelector('.ws-group[data-group="environment"]').getBoundingClientRect();
-        return { x: group.left - 12, y: label.top - 16, width: group.width + 24, height: group.bottom - label.top + 28 };
-      });
-    },
-  },
-
-  /**
-   * *Add folder…* on the workspace page (#1583, #1681): *Files* opened, the
-   * menu that asks first what the folder is for, opened with the keyboard.
-   */
-  'workspace-add-menu': {
-    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
-    async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page, { kind: 'files' });
-      await kindToTop(page);
-      await page.focus('.ws-group__add[data-add="folder"]');
-      await page.keyboard.press('ArrowDown');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-group__add[data-add="folder"]')
-        ?.parentElement.querySelector('.ws-menu'))), { what: 'the Add folder menu open' });
-      await page.mouse.move(0, 0);
-      await pause(200);
-      return page.evaluate(() => {
-        const kind = document.querySelector('.ws-kind').getBoundingClientRect();
-        const menu = document.querySelector('.ws-group__adder .ws-menu').getBoundingClientRect();
-        const bottom = Math.max(menu.bottom, document.querySelector('.ws-group[data-group="outside"]').getBoundingClientRect().bottom) + 16;
-        return { x: kind.left - 12, y: kind.top - 12, width: kind.width + 24, height: bottom - kind.top + 12 };
-      });
-    },
-  },
-
-  /**
-   * The ⋯ menu of a program this workspace allowed (#1583): *Edit…*,
-   * *Remove* and *Make available everywhere*, the keyboard on the last one.
-   */
-  'workspace-promote': {
-    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
-    async setUp({ app, page }) {
-      await openDemoWorkspacePage(app, page, { kind: 'shell' });
-      const id = await page.evaluate(() => [...document.querySelectorAll('.ws-row[data-row^="program-here"]')]
-        .find((row) => row.querySelector('.ws-row__name')?.textContent.trim() === 'git')?.dataset.row);
-      if (!id) throw new Error('the git row is not on the page');
-      const row = `.ws-row[data-row="${id}"]`;
-      await page.evaluate((selector) => document.querySelector(selector).scrollIntoView({ block: 'center' }), row);
-      await page.focus(`${row} .ws-row__menu-btn`);
-      await page.keyboard.press('Enter');
-      await poll(() => page.evaluate((selector) => Boolean(document.querySelector(`${selector} .ws-menu`)), row), { what: 'the program menu open' });
-      await page.keyboard.press('End');
-      await page.mouse.move(0, 0);
-      await pause(200);
+      await confirmEverything(app);
+      const root = await poll(async () => (await callApp(page, 'getSandboxOverview')).activeRoot || null, { what: 'the demo project open' });
+      for (const [scope, name, value] of [
+        ['global', 'LANG', 'en_US.UTF-8'], ['global', 'NO_COLOR', '1'],
+        ['workspace', 'LANG', 'de_DE.UTF-8'], ['workspace', 'CACHE_DIR', './.cache/build'],
+      ]) await callApp(page, 'setEnvironmentVariable', { scope, root: scope === 'workspace' ? root : null, name, value });
+      await openKitList(page, 'shell');
+      const names = () => page.evaluate(() => [...document.querySelectorAll('#file-preview .rule-entry__name')].map((node) => node.textContent.trim()));
+      await poll(async () => (await names()).includes('CACHE_DIR'), { what: 'the variables in the list' });
+      await page.evaluate((selector) => document.querySelector(selector).scrollIntoView({ block: 'center' }), focusKey('add:environment'));
+      await settle(page);
       return page.evaluate((selector) => {
-        const area = document.querySelector('.ws-kind').getBoundingClientRect();
-        const box = document.querySelector(selector).getBoundingClientRect();
-        const menu = document.querySelector(`${selector} .ws-menu`).getBoundingClientRect();
-        // Close around the row and its menu: the rows next to them stay out.
-        const top = Math.min(box.top, menu.top);
-        const bottom = Math.max(box.bottom, menu.bottom) + 3;
-        return { x: area.left - 12, y: top, width: area.width + 24, height: bottom - top };
-      }, row);
+        const add = document.querySelector(selector);
+        let title = add;
+        while (!title.matches('.rule-section__title')) title = title.previousElementSibling;
+        const [from, to] = [title.getBoundingClientRect(), add.getBoundingClientRect()];
+        const column = document.querySelector('#file-preview .memory-view__list').getBoundingClientRect();
+        return { x: column.left - 16, y: from.top - 12, width: column.width + 32, height: to.bottom - from.top + 24 };
+      }, focusKey('add:environment'));
     },
   },
 
   /**
-   * The default model of a workspace (#1582): *Autonomy & safety* opened, the
-   * workspace starting new chats with gpt-5, its menu open with the models
-   * that are set up and *As everywhere*, the keyboard on the one picked.
+   * The default model of a workspace (#1582) in *Autonomy & safety*: the mode,
+   * gpt-5 chosen for new chats, and the sandbox.
    */
   'workspace-default-model': {
-    prefs: { shellExecutionEnabled: true, chatPanelWidth: 300, sidebarWidth: 200 },
+    prefs: { ...KIT_LAYOUT, shellExecutionEnabled: true },
     configure: threeModels,
-    async setUp({ app, page, config }) {
+    async setUp({ page, config }) {
       // The OpenAI entries count as set up with a key; nothing is sent to OpenAI.
       await storeOpenAiKey(page, config);
-      await openDemoWorkspacePage(app, page, {
-        prepare: async ({ call, root }) => {
-          const answer = await call('setWorkspaceSetting', { root, key: 'defaultPresetId', value: 'gpt-5' });
-          if (!answer?.ok) throw new Error(`the default model could not be set: ${JSON.stringify(answer)}`);
-        },
-      });
-      await openWorkspaceKind(page, 'settings');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="model"] .ws-row__menu-btn'))), { what: 'the default model row' });
-      await kindToTop(page);
-      await page.focus('.ws-row[data-row="model"] .ws-row__menu-btn');
-      await page.keyboard.press('Enter');
-      await poll(() => page.evaluate(() => Boolean(document.querySelector('.ws-row[data-row="model"] .ws-menu'))), { what: 'the model menu open' });
-      await page.mouse.move(0, 0);
-      await pause(200);
-      return page.evaluate(() => {
-        const area = document.querySelector('.ws-kind').getBoundingClientRect();
-        const menu = document.querySelector('.ws-row[data-row="model"] .ws-menu').getBoundingClientRect();
-        // Near the end of the page the menu opens upwards, over the rows above.
-        const top = Math.min(area.top, menu.top) - 12;
-        const bottom = Math.max(menu.bottom, area.bottom) + 16;
-        return { x: area.left - 12, y: top, width: area.width + 24, height: bottom - top };
-      });
+      const root = await poll(async () => (await callApp(page, 'getSandboxOverview')).activeRoot || null, { what: 'the demo project open' });
+      await callApp(page, 'setWorkspaceSetting', { root, key: 'defaultPresetId', value: 'gpt-5' });
+      // The check of the sandbox may answer after the list was read: opened again, it reads its state anew.
+      await poll(async () => {
+        await openKitList(page, 'web');
+        await openKitList(page, 'settings');
+        await pause(400);
+        return page.evaluate((selector) => /isol/.test(document.querySelector(selector)?.closest('.rule-entry').querySelector('.ws-state')?.textContent ?? '')
+          && [...document.querySelectorAll('#file-preview select')].some((select) => select.selectedOptions[0]?.textContent.includes('gpt-5')), focusKey('switch:sandbox'));
+      }, { what: 'the default model and the isolated sandbox', timeoutMs: 60000 });
+      await settle(page);
+      return page.evaluate((selector) => {
+        const rows = [...document.querySelector(selector).closest('.memory-view__list').querySelectorAll(':scope > .rule-entry')].map((node) => node.getBoundingClientRect());
+        return { x: rows[0].left - 16, y: rows[0].top - 8, width: rows[0].width + 32, height: rows.at(-1).bottom - rows[0].top + 16 };
+      }, focusKey('switch:sandbox'));
     },
   },
 
@@ -2909,7 +2738,7 @@ const MOTIFS = {
       return page.evaluate(() => {
         const sidebar = document.getElementById('sidebar').getBoundingClientRect();
         const preview = document.getElementById('file-preview').getBoundingClientRect();
-        const bottom = Math.max(...['#kit-panel .kit-kind', '#file-preview .memory-view__add']
+        const bottom = Math.max(...['#kit-panel .kit-foot', '#file-preview .memory-view__add']
           .map((rows) => [...document.querySelectorAll(rows)].at(-1).getBoundingClientRect().bottom));
         return { x: sidebar.left, y: preview.top, width: preview.right - sidebar.left, height: bottom + 16 - preview.top };
       });

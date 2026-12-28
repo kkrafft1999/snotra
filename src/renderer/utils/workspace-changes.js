@@ -103,10 +103,6 @@ export async function applyMenuItem(api, root, entry, item) {
       return typeof api.setWorkspaceSandbox === 'function' ? api.setWorkspaceSandbox(item.value, root) : null;
     case MENU_ACTIONS.PHONE:
       return typeof api.remote?.setReleased === 'function' ? api.remote.setReleased(root, item.value) : null;
-    case MENU_ACTIONS.ADD_SCOPE:
-      return typeof api.setWorkspaceScope === 'function'
-        ? api.setWorkspaceScope({ root, kind: item.kind, names: item.names, scope: item.scope })
-        : null;
     case MENU_ACTIONS.REMOVE_RULE:
       return typeof api.removeToolPermissionRule === 'function' ? api.removeToolPermissionRule(item.ruleId) : null;
     case MENU_ACTIONS.ADD_FOLDER:

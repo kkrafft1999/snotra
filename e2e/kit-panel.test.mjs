@@ -106,7 +106,7 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   await page.keyboard.press('Escape');
   await sound();
 
-  // ⌘P needs the tree, ⌘J the field; with the sidebar hidden the field has its own window.
+  // ⌘P needs the tree, ⌘J the field; both bring a hidden sidebar back.
   const send = (channel) => app.evaluate(({ BrowserWindow }, name) => BrowserWindow.getAllWindows()[0].webContents.send(name), channel);
   await toggle();
   await reaches('open');
@@ -122,9 +122,8 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'chat-input');
   await page.click('#btn-toggle-sidebar');
   await send('ui:find-for-workspace');
-  await poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('#modal-workspace .ws-find'))), { what: 'the field alone' });
+  await poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('#kit-panel .ws-find'))), { what: 'the field in the sidebar again' });
   await page.keyboard.press('Escape');
-  await page.click('#btn-toggle-sidebar');
   // It slides in; a click placed meanwhile would land on a symbol.
   await poll(() => page.evaluate(() => !document.getElementById('app').matches('.app--no-sidebar, .app--sidebar-animating')), { what: 'the sidebar back' });
 
@@ -133,7 +132,7 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
   await page.evaluate(() => { document.getElementById('sidebar').style.width = '180px'; });
   const wide = () => page.evaluate(() => [...document.querySelectorAll('#kit-panel, #kit-panel *, #files-head')].filter((node) => {
     const at = node.getBoundingClientRect();
-    return !node.closest('.sr-only, .ws-row__desc, svg') && at.width > 1 && at.right > document.getElementById('sidebar').getBoundingClientRect().right + 1;
+    return !node.closest('.sr-only, svg') && at.width > 1 && at.right > document.getElementById('sidebar').getBoundingClientRect().right + 1;
   }).map((node) => node.className || node.id));
   assert.deepEqual(await wide(), []);
 });

@@ -1,8 +1,8 @@
 // Tidying up a workspace (#1686) in the running app: too few chats, nothing
-// to put away, one thing, many with long names, more than eight differences,
-// after *Put away*, after *Undo*, after a refused confirmation; light and
-// dark, on the page and under the field alone, and in a narrow window. A
-// look, not a test; the assertions are in `workspace-tidy.test.mjs`.
+// to put away, one thing, many with long names, after *Put away*, after
+// *Undo*, after a refused confirmation; light and dark, at the foot of the kit
+// and in a narrow sidebar. A look, not a test; the assertions are in
+// `workspace-tidy.test.mjs`.
 //
 //   node e2e/manual-workspace-tidy.mjs [outdir] [en|de] [few|used|one|many]
 
@@ -10,7 +10,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, waitForFolderChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat } from './helpers/app.mjs';
+import { openKit } from './helpers/kit.mjs';
 import { seedCountedChats } from './helpers/workspaces.mjs';
 
 const out = path.resolve(process.argv[2] || 'out/workspace-tidy');
@@ -107,33 +108,23 @@ async function look(name) {
     }
     console.log(name, JSON.stringify(await call('getUnusedInWorkspace', at)).slice(0, 200));
 
-    const click = (key) => page.evaluate((k) => document.querySelector(`#modal-workspace [data-focus-key="${k}"]`)?.click(), key);
+    const click = (key) => page.evaluate((k) => document.querySelector(`#kit-panel [data-focus-key="${k}"]`)?.click(), key);
     const focused = () => page.evaluate(() => document.activeElement?.dataset.focusKey || document.activeElement?.className);
-    const said = () => page.evaluate(() => document.querySelector('#modal-workspace .ws-find > [role="status"]').textContent);
-    // Under the field alone.
-    // Alone only where the sidebar is hidden (#1690).
-    await page.evaluate(() => document.getElementById('btn-toggle-sidebar').click());
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
-    await poll(() => page.evaluate(() => Boolean(document.querySelector('#modal-workspace .ws-find__start'))), { what: 'the field alone' });
-    await pause(400);
-    await shoot('alone');
-    await click('tidy:start');
-    await shoot('alone-open');
-    await theme('dark'); await shoot('alone-open-dark'); await theme('light');
-    await size(480, 620); await shoot('alone-narrow'); await size(1360, 860);
-    await page.keyboard.press('Escape');
-    await page.evaluate(() => document.getElementById('btn-toggle-sidebar').click());
-    await openWorkspacePage(page);
-    await poll(() => page.evaluate(() => document.querySelectorAll('#modal-workspace .ws-cell').length === 11), { what: 'the kinds' });
+    const said = () => page.evaluate(() => document.querySelector('#kit-panel .ws-find > [role="status"]').textContent);
+    const foot = () => page.evaluate(() => { const view = document.querySelector('#kit-panel .ws-page'); view.scrollTop = view.scrollHeight; });
+    await openKit(page);
     await pause(1000);
-    await shoot('page');
+    await shoot('top');
+    await foot();
+    await shoot('foot');
     if (name !== 'many') return;
-    await theme('dark'); await shoot('page-dark'); await theme('light');
-    await click('tidy:start'); await shoot('page-open');
-    await size(620, 760); await shoot('page-narrow'); await size(1360, 860);
-    await click('tidy:start');
+    await theme('dark'); await shoot('foot-dark'); await theme('light');
+    await page.evaluate(() => { document.getElementById('sidebar').style.width = '180px'; });
+    await foot(); await shoot('foot-narrow');
+    await page.evaluate(() => { document.getElementById('sidebar').style.width = ''; });
+    await foot();
     await click('tidy:thing:host:fonts.example.com:443');
-    await shoot('page-one-off');
+    await shoot('one-off');
     await click('tidy:put-away');
     await poll(async () => (await focused()) === 'tidy:undo', { what: 'Undo has the keyboard' });
     console.log('said:', await said());

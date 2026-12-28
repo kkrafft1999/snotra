@@ -41,13 +41,15 @@ async function session(count, work) {
   }
 }
 
-const settle = (page) => poll(() => page.evaluate(() => Boolean(document.querySelector('.room-kit'))), { what: 'what the workspace has of its own' });
+const settle = (page) => poll(() => page.evaluate(() => Boolean(document.querySelector('.room-preview__note'))), { what: 'whether something is missing' });
 
 try {
-  await session(0, async ({ page, shoot }) => {
+  await session(0, async ({ page, app, shoot }) => {
     // Without a workspace there is no bar to open it from; Cmd/Ctrl+J does.
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
-    await poll(() => page.evaluate(() => !document.getElementById('rooms-empty').hidden && document.querySelector('.rooms-empty__title')), { what: 'the empty list' });
+    await poll(async () => {
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('ui:find-for-workspace'));
+      return page.evaluate(() => !document.getElementById('rooms-empty').hidden && Boolean(document.querySelector('.rooms-empty__title')));
+    }, { what: 'the empty list', intervalMs: 300 });
     await shoot('none');
   });
   await session(5, async ({ page, shoot, theme }) => {
@@ -55,7 +57,12 @@ try {
     await openWorkspaceList(page);
     await settle(page);
     await shoot('five-light');
+    // Another sign is chosen in the preview (#1679).
+    await page.click('#rooms-preview .ws-sign-button');
+    await shoot('sign-light');
     await theme('dark');
+    await shoot('sign-dark');
+    await page.keyboard.press('Escape');
     await shoot('five-dark');
   });
   await session(40, async ({ page, folders, shoot, theme, size }) => {

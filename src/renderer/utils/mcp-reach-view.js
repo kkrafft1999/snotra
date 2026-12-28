@@ -55,27 +55,6 @@ export function reachOf(server) {
   };
 }
 
-/**
- * How many tools are left here, in a sentence — and where that is only what
- * the last connection showed, or not known yet, it says so.
- *
- * @param {{ readOnly?: boolean }} server
- * @param {object[]} tools  `toolsOfServer()`
- * @param {{ value: string, connected: boolean }} state
- */
-export function reachSentence(server, tools, { value, connected }) {
-  if (value === REACH_STOPS.OFF) return server.readOnly ? t('mcpReach.left.offReadOnly') : '';
-  const total = tools.length;
-  const on = tools.filter(isOnHere).length;
-  if (value === REACH_STOPS.ALL) {
-    return on < total ? tPlural(connected ? 'mcpReach.left.all' : 'mcpReach.left.allLast', total, { on }) : '';
-  }
-  if (total === 0) return t('mcpReach.left.unknown');
-  const when = connected ? '' : 'Last';
-  if (on === 0) return tPlural(`mcpReach.left.none${when}`, total);
-  return `${tPlural(`mcpReach.left.reads${when}`, total, { on })} ${t('mcpReach.left.new')}`;
-}
-
 /** How a server that only reads is said in a word or two: *reads with 12 of 31 tools*. */
 export function readsShort(tools) {
   return tools.length === 0 ? t('mcpReach.short.unknown') : tPlural('mcpReach.short.reads', tools.length, { on: tools.filter(isOnHere).length });

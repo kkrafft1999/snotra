@@ -29,7 +29,7 @@ function room(root, index, patch = {}) {
 
 async function setup(t, {
   paths = [POSIX, WINDOWS, UNC], patches = {}, own = {}, chosenFolder = null, workspaceReadiness = null,
-  onFolderFound = undefined, removal = null, resetGrants = null, offEverywhere = [], workspaceDialog = undefined,
+  onFolderFound = undefined, removal = null, resetGrants = null,
 } = {}) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
@@ -70,7 +70,7 @@ async function setup(t, {
       },
       getFolderHistory: async () => answer(),
       listWorkspaces: async () => { reads.list += 1; return { ok: true, rooms: rooms() }; },
-      getWorkspaceDetails: async () => { reads.details += 1; return { ok: true, rooms: rooms(), own, offEverywhere }; },
+      getWorkspaceDetails: async () => { reads.details += 1; return { ok: true, rooms: rooms(), own }; },
       resetWorkspaceSandbox: async (p) => resetGrants(p),
       removeFolderFromHistory: async (p) => {
         if (removal) return removal(p);
@@ -93,7 +93,6 @@ async function setup(t, {
     revealChatPanel: () => revealed.push('chat'),
     openChat: async (id) => { opened.push(id); },
     workspaceReadiness,
-    workspaceDialog,
     onFolderFound,
   });
   const settle = async () => { for (let i = 0; i < 8; i += 1) await flush(); };
@@ -451,7 +450,9 @@ test('what a room has of its own does not wait for the reader of what is missing
   const slow = new Promise((resolve) => { answer = resolve; });
   const s = await setup(t, { own: { [POSIX]: [{ kind: 'skill', name: 'release-notes' }] }, workspaceReadiness: { read: () => slow } });
   await s.open();
-  assert.match(s.preview.textContent, /1 of its own/);
+  s.search.value = 'release';
+  s.search.dispatchEvent(new s.dom.window.Event('input', { bubbles: true }));
+  assert.equal(s.options().length, 1, 'found by a skill of its own');
   assert.equal(Boolean(s.preview.querySelector('.room-preview__note')), false);
   answer(new Map([[POSIX, 2]]));
   await s.settle();
@@ -506,53 +507,12 @@ test('on the way over to the preview the rooms crossed do not take the choice; a
 
 // ── The preview ──────────────────────────────────────────────────────────────
 
-/** The rows of the kit by the kind's name: what they say, and how they are marked. */
-const kitOf = (s) => Object.fromEntries([...s.preview.querySelectorAll('.room-kit__row')].map((row) => [
-  row.querySelector('.room-kit__name').textContent,
-  `${row.classList.contains('room-kit__row--own') ? '*' : ''}${row.querySelector('.room-kit__state').textContent}`,
-]));
-
-test('the preview shows the whole kit: every kind, and marked what only this workspace has', async (t) => {
-  const s = await setup(t, {
-    own: { [POSIX]: [{ kind: 'skill', name: 'release-notes' }, { kind: 'web', name: 'web_search', off: true }], [WINDOWS]: [], [UNC]: [{ kind: 'host', name: 'a.example' }] },
-    patches: { [UNC]: { missing: true } },
-    offEverywhere: ['shell'],
-  });
+test('the preview says where the room stopped; what it is furnished with is neither shown nor changed there', async (t) => {
+  const s = await setup(t, { own: { [POSIX]: [{ kind: 'skill', name: 'release-notes' }] } });
   await s.open();
-  assert.deepEqual(kitOf(s), {
-    Memory: 'As everywhere', Rules: 'As everywhere', Skills: '*1 of its own',
-    Files: 'As everywhere', Commands: 'Off, as everywhere', Web: '*Search the web off here', 'MCP servers': 'As everywhere',
-    Images: 'As everywhere', 'Earlier chats': 'As everywhere', 'Autonomy & safety': 'As everywhere',
-  });
-  assert.match(s.preview.querySelector('.room-kit__legend').textContent, /only this workspace/);
-  assert.equal(s.preview.querySelector('.room-kit__row--own').title, 'release-notes · Skill', 'the names are behind the numbers');
-  s.key(s.search, 'ArrowDown');
-  assert.equal(s.preview.querySelectorAll('.room-kit__row').length, 10);
-  assert.equal(s.preview.querySelectorAll('.room-kit__row--own').length, 0);
-  assert.match(s.preview.querySelector('.room-kit__legend').textContent, /as in every workspace/);
-  s.key(s.search, 'ArrowDown');
-  assert.deepEqual(kitOf(s), { Commands: '*1 host' }, 'a folder that has gone says nothing about the rest');
-});
-
-test('the kit of another workspace is changed on its page, once it is open', async (t) => {
-  const pages = [];
-  const s = await setup(t, { patches: { [UNC]: { missing: true } }, workspaceDialog: { refresh: async () => {}, open: () => { pages.push(s.appStore.rootPath); return true; } } });
-  await s.open();
-  s.key(s.search, 'ArrowDown');
-  assert.equal(s.action('change').textContent, 'Change kit');
-  s.action('change').click();
-  await s.settle();
-  assert.deepEqual([s.activated, pages, s.isOpen()], [[WINDOWS], [WINDOWS], false]);
-  await s.open();
-  assert.equal(s.chosen(), WINDOWS);
-  s.action('change').click();
-  await s.settle();
-  assert.deepEqual([s.activated, pages], [[WINDOWS], [WINDOWS, WINDOWS]], 'the open one is not opened again');
-  await s.open();
-  s.key(s.search, 'End');
-  s.key(s.search, 'ArrowDown');
-  assert.equal(s.chosen(), UNC);
-  assert.equal(Boolean(s.action('change')), false, 'nothing to change in one that has gone');
+  assert.match(s.preview.textContent, /You finished part 0\..*“What about part 0\?”/);
+  assert.equal(s.preview.textContent.includes('release-notes'), false);
+  assert.deepEqual([...s.preview.querySelectorAll('button')].map((node) => node.dataset.action), ['enter', 'remove']);
 });
 
 test('the open list follows a chat that got its sentence; the closed one does not read', async (t) => {
@@ -582,7 +542,7 @@ test('a language switch words the open list again and keeps the choice', async (
     await s.settle();
     assert.equal(s.isOpen(), true);
     assert.equal(s.chosen(), WINDOWS);
-    assert.match(s.preview.textContent, /3 eigene Fakten/);
+    assert.equal(s.preview.querySelector('.room-preview__label').textContent, 'Deine letzte Frage');
     assert.equal(s.action('remove').getAttribute('aria-label'), 'Aus der Liste nehmen: repo');
   } finally {
     // Back to English while the DOM is still there: the open list redraws.

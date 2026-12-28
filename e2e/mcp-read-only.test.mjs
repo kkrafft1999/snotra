@@ -1,7 +1,7 @@
 // *Read only* for an MCP server (#1685) in the real app: the third answer of
 // an approval sets it, the writing tools are gone from the very next request,
 // it holds after a restart and for a tool the server only brings then, and the
-// control on the workspace page changes it by keyboard. Every "never" is in
+// list of the servers changes it by keyboard. Every "never" is in
 // test/workspace-read-only.test.js; here is that the parts meet.
 
 import { test } from 'node:test';
@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, sendChat, waitForEncryptionKey, waitForFolderChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, waitForFolderChat } from './helpers/app.mjs';
+import { openKitList } from './helpers/kit.mjs';
 
 const FAKE = fileURLToPath(new URL('./helpers/many-tools-mcp-server.cjs', import.meta.url));
 const deskTools = (request) => (request?.body.tools || []).map((tool) => tool.function?.name).filter((name) => name?.startsWith('mcp__desk__')).sort();
@@ -82,18 +83,14 @@ test('read only: the third answer, the next request, a restart with a new tool, 
   assert.equal(JSON.stringify(refused.body.messages).includes('ran purge_everything'), false, 'called by its name all the same: it did not run');
   assert.equal(await evaluate(() => Boolean(document.querySelector('.chat-approval-card[data-state="pending"]'))), false, 'and nobody was asked');
 
-  // The page: what is left, one tool corrected, and back to everything with the arrow keys.
-  await openWorkspacePage(snotra.page);
-  await poll(() => evaluate(() => {
-    document.querySelector('.ws-cell__open[data-kind="mcp"]')?.click();
-    return Boolean(document.querySelector('[data-row="mcp:desk"]'));
-  }), { what: 'the MCP servers of the page', explain });
-  const left = () => evaluate(() => document.querySelector('[data-row="mcp:desk"] .ws-reach__left')?.textContent || '');
-  await poll(async () => (await left()).startsWith('Reads with 2 of 5 tools.'), { what: 'what is left', explain });
+  // The list: only reading, one tool corrected, and back to everything by keyboard.
+  await openKitList(snotra.page, 'mcp');
+  const access = () => evaluate(() => document.querySelector('[data-focus-key="access:mcp:desk"]')?.checked ?? null);
+  await poll(async () => (await access()) === false, { what: 'a server that only reads', explain });
   await evaluate(() => document.querySelector('[data-focus-key="reach-tools:mcp:desk"]').click());
   await evaluate(() => document.querySelector('[data-focus-key="reach-tool:mcp__desk__frobnicate"]').focus());
   await snotra.page.keyboard.press('Space');
-  await poll(async () => (await left()).startsWith('Reads with 3 of 5 tools.'), { what: 'the corrected tool', explain });
+  await poll(async () => (await stored()).mcpReadOnly.desk.length === 1, { what: 'the corrected tool', explain });
   assert.deepEqual((await stored()).mcpReadOnly, { desk: ['frobnicate'] });
   for (const theme of ['light', 'dark']) {
     await evaluate(async (name) => {
@@ -101,11 +98,11 @@ test('read only: the third answer, the next request, a restart with a new tool, 
       await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
       await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
     }, theme);
-    const violations = await axeViolations(snotra.page, { context: '#modal-workspace' });
+    const violations = await axeViolations(snotra.page, { context: '#file-preview' });
     assert.equal(violations.length, 0, `${theme}:\n${describeViolations(violations)}`);
   }
-  await evaluate(() => document.querySelector('[data-focus-key="reach:mcp:desk:read"]').focus());
-  await snotra.page.keyboard.press('ArrowRight');
-  await poll(() => evaluate(() => document.activeElement?.dataset.focusKey === 'reach:mcp:desk:all' && document.activeElement.checked), { what: 'as everywhere, with the keyboard still there', explain });
+  await evaluate(() => document.querySelector('[data-focus-key="access:mcp:desk"]').focus());
+  await snotra.page.keyboard.press('Space');
+  await poll(async () => (await access()) === true && await evaluate(() => document.activeElement?.dataset.focusKey === 'access:mcp:desk'), { what: 'as everywhere, with the keyboard still there', explain });
   await poll(async () => (await stored()) === null, { what: 'nothing of its own left', explain: async () => JSON.stringify(await stored()) });
 });

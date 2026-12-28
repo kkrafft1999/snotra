@@ -1,7 +1,7 @@
 'use strict';
 
-// The field *What do you need here?* (#1682) on the real markup: on the
-// workspace page and alone in its small dialog. What it finds is tested in
+// The field *What do you need here?* (#1682) on the real markup, in the kit
+// above the file tree. What it finds is tested in
 // workspace-search.test.js; here it is what happens then — the call main
 // gets, what the field says afterwards, and where the keyboard is.
 //
@@ -29,17 +29,17 @@ function scoped({ tools = {}, skills = {}, servers = {}, patch = {} } = {}) {
   return data;
 }
 
-/** The field alone, as ⌘J opens it. */
+/** The kit on its field, as ⌘J opens it. */
 async function openField(t, options = {}) {
   const s = await setup(t, { data: scoped(), ...options });
   await s.openFolder();
-  s.dialog.find();
+  s.kitPanel.find();
   await s.settle();
   return withField(s);
 }
 
 function withField(s) {
-  const $ = (selector) => s.document.querySelector(`#modal-workspace ${selector}`);
+  const $ = (selector) => s.document.querySelector(`#kit-panel ${selector}`);
   const press = (key, options = {}, target = s.document.activeElement) => {
     const event = new s.dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options });
     target.dispatchEvent(event);
@@ -53,12 +53,11 @@ function withField(s) {
       $('.ws-find__input').value = value;
       $('.ws-find__input').dispatchEvent(new s.dom.window.Event('input', { bubbles: true }));
     },
-    hits: () => [...s.document.querySelectorAll('#modal-workspace .ws-hit')],
-    names: () => [...s.document.querySelectorAll('#modal-workspace .ws-hit__name')].map(text),
+    hits: () => [...s.document.querySelectorAll('#kit-panel .ws-hit')],
+    names: () => [...s.document.querySelectorAll('#kit-panel .ws-hit__name')].map(text),
     chosen: () => $('.ws-hit[aria-current="true"]'),
     said: () => text($('.ws-find [role="status"]')),
     sent: (name) => s.calls.filter(([kind]) => kind === name).map(([, request]) => request),
-    small: () => $('.ws-dialog--field') !== null,
     inField: () => s.document.activeElement === $('.ws-find__input'),
     async enter() {
       const event = press('Enter');
@@ -76,31 +75,22 @@ const carryOut = (state) => (request, { setData }) => {
   return { ok: true, root: request.root };
 };
 
-test('⌘J opens the field alone, in the workspace\'s name, with the keyboard in it', async (t) => {
+test('⌘J opens the kit on the field; again it marks what is typed; without a folder there is none', async (t) => {
   const s = await openField(t);
-  assert.equal(s.shown(), true);
-  assert.equal(s.small(), true);
+  assert.equal(s.kitPanel.isOpen(), true);
   assert.equal(s.inField(), true);
   assert.equal(s.input().getAttribute('aria-label'), 'What do you need here?');
-  assert.equal(s.$('.ws-dialog').getAttribute('aria-label'), 'Get what you need for customer-portal');
-  assert.equal(s.$('.ws-page').hidden, true, 'the page waits behind it');
-  assert.equal(text(s.document.getElementById('modal-workspace-note')), 'What you change here applies only in customer-portal.');
-  assert.equal(s.document.getElementById('modal-workspace-note').hidden, false);
+  assert.equal(s.$('.ws-page').hidden, false, 'with nothing typed the kinds stand below it');
   assert.equal(s.hits().length, 0);
-  assert.match(text(s.$('.ws-find__start')), /^What is different here /);
-});
-
-test('⌘J again keeps the field and marks what is typed; without a folder there is none', async (t) => {
-  const s = await openField(t);
   s.type('minutes');
-  s.document.getElementById('modal-workspace-done').focus();
-  s.dialog.find();
+  s.document.getElementById('btn-kit-toggle').focus();
+  s.kitPanel.find();
   assert.equal(s.inField(), true);
   assert.deepEqual([s.input().selectionStart, s.input().selectionEnd], [0, 7]);
-  s.dialog.close();
+  s.kitPanel.close();
   s.appStore.rootPath = null;
-  assert.equal(s.dialog.find(), false);
-  assert.equal(s.shown(), false);
+  assert.equal(s.kitPanel.find(), false);
+  assert.equal(s.kitPanel.isOpen(), false);
 });
 
 test('Return switches the first hit on here, with the call of the row\'s own menu, and says so', async (t) => {
@@ -116,18 +106,6 @@ test('Return switches the first hit on here, with the call of the row\'s own men
   assert.equal(s.said(), 'Create images is on here now.');
   assert.match(text(s.chosen()), /On, as everywhere/);
   assert.equal(s.inField(), true, 'the next word can be typed at once');
-
-  // The same as on the page: the menu of the row makes the same request.
-  const [fromField] = s.sent('setScope');
-  s.setData(scoped());
-  for (const fn of s.listeners.permissions) fn({});
-  await s.settle();
-  s.$('.ws-find__all').click();
-  await s.settle();
-  s.row('tool:generate_image').querySelector('.ws-row__menu-btn').click();
-  s.row('tool:generate_image').querySelector('.ws-menu [data-choice="inherit"]').click();
-  await s.settle();
-  assert.deepEqual(s.sent('setScope').at(-1), fromField);
 });
 
 test('what is on already says so; Return changes nothing, a second one after switching on neither', async (t) => {
@@ -159,21 +137,20 @@ test('Undo takes the change back to exactly what it was', async (t) => {
   assert.equal(s.$('.ws-find').contains(s.document.activeElement), true, 'the keyboard is not lost with the button');
 });
 
-test('what was changed stands under the empty field, each with its Undo', async (t) => {
+test('the first Escape empties the field, the second one closes; what was changed stays changed', async (t) => {
   const state = {};
   const s = await openField(t, { setScope: carryOut(state) });
   s.type('draw');
   await s.enter();
   s.press('Escape');
-  assert.equal(s.shown(), true, 'the first Escape empties the field');
+  assert.equal(s.kitPanel.isOpen(), true);
   assert.equal(s.input().value, '');
-  assert.equal(text(s.$('.ws-find__label')), 'Just changed');
-  assert.deepEqual(s.names(), ['Create images']);
+  assert.equal(s.hits().length, 0);
   await s.enter();
   assert.equal(s.sent('setScope').length, 1, 'Return acts on hits only');
   s.press('Escape');
   await s.settle();
-  assert.equal(s.shown(), false, 'the second one closes');
+  assert.equal(s.kitPanel.isOpen(), false);
 });
 
 test('the system\'s question is announced; a no leaves everything as it was', async (t) => {
@@ -243,31 +220,23 @@ test('Up and Down choose, round the ends, and the choice is read out', async (t)
   assert.equal(s.inField(), true);
 });
 
-test('nothing found says so and leads to the complete view', async (t) => {
+test('nothing found says so and leads to all kinds', async (t) => {
   const s = await openField(t);
   s.type('zeppelin');
   assert.equal(text(s.$('.ws-find__none-title')), 'Nothing here for “zeppelin”');
   await s.enter();
-  assert.equal(s.shown(), true);
+  assert.equal(s.$('.ws-page').hidden, true);
   s.$('.ws-find__none button').click();
   await s.settle();
-  assert.equal(s.small(), false, 'the sheet has grown into the page');
   assert.equal(s.$('.ws-page').hidden, false);
   assert.equal(s.input().value, '');
-  assert.equal(s.document.activeElement.classList.contains('ws-page__name'), true);
-  assert.equal(s.document.getElementById('modal-workspace-note').hidden, true);
-  assert.equal(s.$('.ws-dialog').getAttribute('aria-label'), 'Kit of customer-portal');
+  assert.equal(s.document.activeElement === s.$('.kit-kind__open'), true, 'the keyboard is on the first of them');
 });
 
-test('on the page the hits take its place and give it back', async (t) => {
-  const s = withField(await setup(t, { data: scoped() }));
-  await s.openFolder();
-  await s.openPage();
-  assert.equal(s.small(), false);
-  assert.equal(s.$('.ws-find__all').hidden, true, 'the complete view is right below');
-  assert.equal(s.$('.ws-page').hidden, false);
+test('the hits take the place of the kinds and give it back', async (t) => {
+  const s = await openField(t);
+  assert.equal(s.$('.ws-find__all').hidden, true, 'the kinds are right below');
   assert.equal(s.$('.ws-find__panel').hidden, true);
-  s.input().focus();
   s.type('minutes');
   assert.equal(s.$('.ws-page').hidden, true);
   assert.equal(s.names()[0], 'meeting-protocol');
@@ -295,14 +264,16 @@ test('a global skill that is not used leads to its list: it is added there for e
   assert.deepEqual(s.sent('setScope'), []);
 });
 
-test('a kind is shown on the page, opened', async (t) => {
-  const s = await openField(t);
+test('a kind that was found opens its list in the preview', async (t) => {
+  const opened = [];
+  const s = await openField(t, { openFile: (file) => opened.push(file) });
   s.type('skills');
   const at = s.names().indexOf('Skills');
   s.hits()[at].querySelector('button').click();
   await s.settle();
-  assert.equal(s.small(), false);
-  assert.equal(Boolean(s.$('.ws-kind[data-kind="skill"]')), true);
+  assert.deepEqual(opened, [{ kind: 'skills', source: 'workspace', name: '' }]);
+  assert.equal(s.input().value, '', 'the kinds are back');
+  assert.equal(s.document.activeElement?.dataset.focusKey, 'kind:skill');
 });
 
 test('an address written out goes into the host dialog; what was added stands on top with its Undo', async (t) => {
@@ -338,11 +309,10 @@ test('another workspace starts with an empty field', async (t) => {
   s.type('draw');
   await s.enter();
   s.appStore.rootPath = OTHER;
-  await s.dialog.refresh();
+  await s.kitPanel.refresh();
   await s.settle();
   assert.equal(s.input().value, '');
   assert.equal(s.hits().length, 0, 'the change was made in the other one');
-  assert.equal(text(s.document.getElementById('modal-workspace-note')), 'What you change here applies only in proposal-utilities.');
 });
 
 test('another language: the words change, and what is typed is looked for in them', async (t) => {
@@ -365,18 +335,6 @@ test('what a skill says about itself is text', async (t) => {
   s.type('minutes');
   assert.equal(s.$('.ws-hit img'), null);
   assert.match(text(s.chosen()), /<img src=x/);
-});
-
-test('closing gives the keyboard back to where it was', async (t) => {
-  const s = withField(await setup(t, { data: scoped() }));
-  await s.openFolder();
-  const chat = s.document.getElementById('chat-input');
-  chat.focus();
-  s.dialog.find();
-  await s.settle();
-  s.press('Escape');
-  assert.equal(s.shown(), false);
-  assert.equal(s.document.activeElement === chat, true);
 });
 
 test('taking a change back: for every sort of item the way it came from', async (t) => {

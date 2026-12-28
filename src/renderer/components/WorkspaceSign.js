@@ -1,7 +1,7 @@
 /**
  * The sign of a workspace (#1679): its object on the shape behind it, drawn
- * for wherever a workspace is shown — the switcher, the header, the
- * workspace dialog, and the room list to come (#1680).
+ * for wherever a workspace is shown — the title bar, the bar at
+ * the left edge, the list of workspaces (#1680) and the welcome.
  *
  * It is decoration for a screen reader: the workspace's name stands next to
  * it and stays the label. So it never carries a state alone either; filled

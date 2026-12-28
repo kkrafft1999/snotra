@@ -1208,13 +1208,60 @@ body {
   vertical-align: -4px;
 }
 
-#kit-panel .ws-page {
-  padding: 2px 8px 4px 16px;
-  overflow-x: hidden;
-  font-size: var(--ds-font-size-md);
+/* What comes up now and then, below the kinds: the setup list (#1584), the way back to the welcome (#1585). */
+.kit-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 10px 0 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-grey-divider);
 }
 
-/* The columns of the dialog, one under the other (#1691); the settings stand apart by a line. */
+.kit-foot__line {
+  width: 100%;
+}
+
+.kit-foot__text {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.kit-foot__text .ws-icon {
+  align-self: flex-start;
+  margin-top: 2px;
+  color: var(--text-primary);
+}
+
+.kit-foot__action {
+  min-height: var(--ds-touch-min);
+  padding: 4px 0;
+  border: none;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--ds-grey-muted);
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+.kit-foot__action:hover {
+  color: var(--text-primary);
+}
+
+.kit-foot__action:focus-visible {
+  outline: var(--ds-focus-ring);
+  outline-offset: 0;
+}
+
+/* The two columns of kinds, one under the other (#1691); the settings stand apart by a line. */
 .kit-column + .kit-column {
   margin-top: 10px;
 }
@@ -5337,7 +5384,6 @@ button.chat-image-open:hover {
   display: none;
 }
 
-
 /* Tables (#961): no grid, a divider between the rows and a stronger line
  * under the head, so that a table reads like part of the answer rather than a
  * spreadsheet pasted into it. The frame scrolls a table that is wider than the
@@ -7700,7 +7746,6 @@ select.modal-input {
   color: var(--text-primary);
 }
 
-
 .settings-pref-list {
   list-style: none;
   margin: 0 0 14px;
@@ -7823,7 +7868,6 @@ select.modal-input {
   font-size: var(--ds-font-size-sm);
   color: var(--text-muted-strong); /* 12 px, see .settings-pref-detail */
 }
-
 
 .settings-dialog__hint-bar {
   flex-shrink: 0;
@@ -16292,7 +16336,6 @@ select.modal-input {
   color: var(--text-muted-strong);
 }
 
-
 /* ── The archive (#1508) ─────────────────────────────────────────────────────
  * The dialog behind *Archive* in the history header: the chats put away from
  * the column, each with the way back. A plain list — no bin in here, the
@@ -16547,54 +16590,16 @@ select.modal-input {
   text-underline-offset: 0.22em;
 }
 
-/* ── Workspace page (#1579) ──────────────────────────────────────────────
- * What the open folder has (concept docs/concepts/workspace-concept.md,
- * section 4), in a dialog over the window since #1640. Wide like the usage
- * report, for rows with a scope and a state column, and of a fixed height:
- * a dialog that grew with every kind opened would move its own top edge
- * under the pointer. The head — tile, name, path — stands in the header, out
- * of the scroll area; the page scrolls below it, and only the page (#1639). */
-
-.modal-workspace .modal-dialog.ws-dialog {
-  max-width: 920px;
-  height: min(92vh, 880px);
-  max-height: min(92vh, 880px);
-}
-
-.ws-dialog__header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-  padding: 16px 16px 16px 24px;
-  border-bottom: 1px solid var(--ds-grey-divider);
-}
-
-.ws-dialog__head {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.ws-dialog__body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.ws-dialog__footer {
-  display: flex;
-  justify-content: flex-end;
-}
-
+/* ── The workspace page (#1579) ──────────────────────────────────────────
+ * What the open folder has, in the kit above the file tree (#1690). It
+ * scrolls itself, and only itself (#1639). */
 .ws-page {
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  container-type: inline-size;
-  padding: 20px 24px 28px;
+  overflow: hidden auto;
+  padding: 2px 8px 4px 16px;
   color: var(--text-primary);
-  font-size: var(--ds-font-size-base);
+  font-size: var(--ds-font-size-md);
   line-height: 1.45;
 }
 
@@ -16605,27 +16610,11 @@ select.modal-input {
   justify-content: center;
 }
 
-.ws-page__head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-/* The workspace's sign in the head (#1679), and the way to another one. */
-.ws-page__sign {
-  position: relative;
-  flex: none;
-}
-
-.ws-page__sign-slot {
-  display: flex;
-  width: 52px;
-  height: 52px;
-}
-
+/* A workspace's sign as the way to another one (#1679): in the preview of the list, and on the welcome. */
 .ws-sign-button {
   position: relative;
   display: block;
+  flex: none;
   padding: 0;
   border: none;
   border-radius: 6px;
@@ -16676,6 +16665,17 @@ select.modal-input {
   border: 1px solid var(--ds-overlay-border);
   border-radius: 6px;
   box-shadow: var(--ds-overlay-shadow);
+}
+
+/* In the preview of the list it opens in place, under the head: there is room, and nothing is covered. */
+.ws-sign-picker--inline {
+  position: static;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin-top: 18px;
+  border-color: var(--ds-grey-divider);
+  box-shadow: none;
 }
 
 .ws-sign-picker__label {
@@ -17215,105 +17215,6 @@ select.modal-input {
   line-height: 18px;
 }
 
-/* What the room is furnished with: every kind, blue where this one differs. */
-.room-kit {
-  margin-top: 20px;
-}
-
-.room-kit__heading {
-  margin: 0;
-  font-size: var(--ds-font-size-base);
-  font-weight: 600;
-  line-height: 20px;
-}
-
-.room-kit__legend {
-  margin: 0 0 8px;
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-font-size-md);
-  line-height: 18px;
-}
-
-.room-kit__columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0 20px;
-}
-
-/* The settings stand under the shorter first column, level with the last row of the second. */
-.room-kit__column--demand {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-}
-
-.room-kit__column--settings {
-  grid-column: 1;
-  align-self: end;
-}
-
-.room-kit__when {
-  margin: 0 0 4px;
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-font-size-sm);
-  font-weight: 500;
-  line-height: 16px;
-}
-
-.room-kit__rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.room-kit__row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 4px 0;
-  border-top: 1px solid var(--ds-grey-divider);
-  box-sizing: border-box;
-}
-
-.room-kit__row > .ws-symbol {
-  flex: none;
-}
-
-.room-kit__row:not(.room-kit__row--own) > .ws-symbol,
-.room-kit__row--off > .ws-symbol {
-  opacity: 0.45;
-}
-
-.room-kit__words {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.room-kit__name {
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-font-size-base);
-  line-height: 18px;
-}
-
-.room-kit__state {
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-font-size-sm);
-  line-height: 16px;
-  overflow-wrap: anywhere;
-}
-
-.room-kit__row--own .room-kit__name {
-  color: var(--ds-text-primary);
-  font-weight: 500;
-}
-
-.room-kit__row--own .room-kit__state {
-  color: var(--ds-blue-strong);
-  font-weight: 500;
-}
-
 .room-preview__name {
   margin: 0;
   font-size: 26px;
@@ -17440,18 +17341,8 @@ select.modal-input {
     gap: 14px;
   }
 
-  .room-kit__columns {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 12px;
-  }
-
-  .room-kit__column {
-    grid-row: auto;
-    grid-column: 1;
-  }
-
-  .room-preview__head > .room-sign,
-  .room-preview__head > .room-sign svg:not(.room-ring, .room-bubble) {
+  .room-preview__head .room-sign,
+  .room-preview__head .room-sign svg:not(.room-ring, .room-bubble) {
     width: 64px;
     height: 64px;
   }
@@ -17569,60 +17460,6 @@ select.modal-input {
   display: none;
 }
 
-.ws-page__tile {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-blue-soft);
-  border: 1px solid var(--ds-blue-border);
-  color: var(--ds-blue-strong);
-}
-
-.ws-page__head-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ws-page__title {
-  margin: 0;
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-font-size-sm);
-  font-weight: 500;
-  line-height: 16px;
-}
-
-.ws-page__name {
-  align-self: flex-start;
-  max-width: 100%;
-  margin: 0;
-  /* The dialog title's size (16px/600), as on every other dialog. */
-  font-size: 16px;
-  font-weight: var(--ds-font-weight-bold);
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ws-page__name:focus-visible {
-  outline-offset: 1px;
-}
-
-.ws-page__path {
-  margin: 2px 0 0;
-  font-family: var(--ds-font-mono);
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ws-page__status:empty {
   display: none;
 }
@@ -17635,184 +17472,6 @@ select.modal-input {
 
 .ws-page__status--error {
   color: var(--ds-error);
-}
-
-/* What is missing, on top (concept section 4). */
-.ws-gaps {
-  margin-bottom: 16px;
-}
-
-.ws-gaps__list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ws-gap {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--ds-grey-divider);
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-grey-bg);
-}
-
-.ws-gap > .ws-icon {
-  align-self: flex-start;
-  margin-top: 2px;
-  color: var(--text-primary);
-}
-
-.ws-gap__text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.ws-gap__text strong {
-  font-weight: var(--ds-font-weight-bold);
-}
-
-.ws-gap__detail {
-  font-family: var(--ds-font-mono);
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ws-gap__action {
-  flex: none;
-}
-
-.ws-gaps__none {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--ds-font-size-md);
-  color: var(--text-muted);
-}
-
-.ws-gaps__none .ws-icon {
-  color: var(--ds-blue);
-}
-
-/* The kinds of a workspace (#1681): the complete view with a compartment per
- * kind, and next to it the kind that is open. The look is *Zeichen* of
- * docs/ui-design/workspace-experience/: drawn objects standing on the edge of
- * their board, in the one blue. */
-.ws-body__hint {
-  margin: 12px 2px 0;
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-muted);
-}
-
-.ws-kinds {
-  display: grid;
-  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
-  gap: 14px;
-}
-
-.ws-column {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ws-column__title {
-  margin: 0 0 6px;
-  font-size: var(--ds-font-size-base);
-  font-weight: var(--ds-font-weight-bold);
-}
-
-.ws-cells {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--ds-grey-control-border);
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-surface);
-  list-style: none;
-}
-
-.ws-cell {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ws-cell + .ws-cell {
-  border-top: 1px solid var(--ds-grey-control-border);
-}
-
-/* The compartment that also names what is off takes more of what room is left. */
-.ws-cell--tall {
-  flex-grow: 2;
-}
-
-.ws-cell--tall > .ws-cell__open {
-  flex: none;
-}
-
-.ws-cell__open {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: stretch;
-  gap: 12px;
-  width: 100%;
-  min-height: 62px;
-  padding: 0 12px 0 10px;
-  border: none;
-  border-radius: var(--ds-radius-md);
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--ds-motion-fast);
-}
-
-.ws-cell__open:hover {
-  background: var(--ds-blue-soft);
-}
-
-.ws-cell__open:focus-visible {
-  border-radius: var(--ds-radius-md);
-  outline-offset: -3px;
-}
-
-.ws-cell__open[aria-current='true'] {
-  background: var(--ds-blue-soft);
-  box-shadow: inset 0 0 0 2px var(--ds-blue);
-}
-
-/* The objects stand on the lower edge of their compartment. */
-.ws-picture {
-  display: flex;
-  flex: none;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.ws-cell .ws-picture {
-  min-width: 70px;
-  padding-top: 8px;
-}
-
-.ws-cell .ws-thing .ws-symbol {
-  /* Drawn standing on a line a tenth above its lower edge. */
-  margin-bottom: -4px;
 }
 
 .ws-thing {
@@ -17849,79 +17508,6 @@ select.modal-input {
   transform: rotate(-38deg);
 }
 
-.ws-cell__words {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 9px 0;
-}
-
-.ws-cell__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 7px;
-  min-width: 0;
-}
-
-.ws-cell__name {
-  font-weight: var(--ds-font-weight-medium);
-}
-
-.ws-cell__sub {
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-muted);
-}
-
-.ws-cell__open:hover .ws-cell__sub,
-.ws-cell__open:hover .ws-cell__rest,
-.ws-cell__open:hover .ws-setting__label {
-  color: var(--text-muted-strong);
-}
-
-.ws-cell__says {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  min-width: 0;
-  font-size: var(--ds-font-size-sm);
-}
-
-.ws-cell__says--slim {
-  display: none;
-}
-
-.ws-cell__rest {
-  color: var(--text-muted);
-}
-
-.ws-cell__attention {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  color: var(--text-muted-strong);
-}
-
-.ws-cell__attention > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ws-cell__attention--broken {
-  font-weight: var(--ds-font-weight-medium);
-  color: var(--text-primary);
-}
-
-.ws-cell__failed {
-  color: var(--ds-error);
-}
-
 /* *asks first*, *goes online*: what the graphic marks at a source. */
 .ws-mark {
   display: inline-flex;
@@ -17935,551 +17521,6 @@ select.modal-input {
   font-size: var(--ds-font-size-xs);
   line-height: 16px;
   white-space: nowrap;
-}
-
-/* The names of what is off, each the way to its row. */
-.ws-off {
-  margin: 0;
-  padding: 2px 12px 12px;
-  font-size: var(--ds-font-size-sm);
-  line-height: 1.7;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
-.ws-off__label {
-  font-weight: var(--ds-font-weight-medium);
-}
-
-.ws-off__name {
-  max-width: 100%;
-  margin-right: 5px;
-  padding: 0;
-  border: none;
-  border-radius: 3px;
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.ws-off__name:hover {
-  color: var(--ds-blue-strong);
-  text-decoration-color: currentColor;
-}
-
-/* The row of settings: each value beside its object. */
-.ws-cell--settings {
-  grid-column: 1 / -1;
-  border: 1px solid var(--ds-grey-control-border);
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-surface);
-}
-
-.ws-cell__open--settings {
-  align-items: center;
-  min-height: 56px;
-}
-
-.ws-cell__open--settings > .ws-picture {
-  display: none;
-}
-
-.ws-cell__open--settings > .ws-cell__name {
-  flex: none;
-  padding-left: 2px;
-}
-
-.ws-settings {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 24px;
-  min-width: 0;
-  padding: 8px 0 8px 12px;
-  font-size: var(--ds-font-size-sm);
-}
-
-.ws-setting {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.ws-setting__words {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ws-setting__label {
-  color: var(--text-muted);
-  line-height: 1.3;
-}
-
-.ws-setting__value {
-  max-width: 220px;
-  overflow: hidden;
-  font-size: var(--ds-font-size-md);
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* What is set for this workspace carries the tint of the chip, on the value alone. */
-.ws-setting[data-differs] .ws-setting__value {
-  margin-left: -7px;
-  padding: 0 7px;
-  border-radius: var(--ds-radius-pill);
-  background: var(--ds-blue-soft);
-  box-shadow: inset 0 0 0 1px var(--ds-blue-border);
-  color: var(--ds-blue-strong);
-  font-weight: var(--ds-font-weight-medium);
-}
-
-.ws-setting .ws-setting__value--warning,
-.ws-setting[data-differs] .ws-setting__value--warning {
-  background: var(--ds-warning-bg);
-  box-shadow: inset 0 0 0 1px var(--ds-warning-border);
-  color: var(--ds-warning);
-}
-
-.ws-setting__value--warning .ws-icon {
-  vertical-align: -2px;
-}
-
-/* A kind is open: the view steps aside, every compartment stays in its place. */
-.ws-body--open {
-  display: grid;
-  grid-template-columns: 252px minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
-}
-
-.ws-body--open .ws-kinds {
-  position: sticky;
-  top: 0;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-  /* The dialog without its header, its footer and the page's padding. */
-  max-height: calc(min(92vh, 880px) - 200px);
-  margin: -3px;
-  padding: 3px;
-  overflow-y: auto;
-}
-
-.ws-body--open .ws-column__title {
-  font-size: var(--ds-font-size-sm);
-}
-
-.ws-body--open .ws-cell__sub,
-.ws-body--open .ws-mark:not(.ws-kind .ws-mark),
-.ws-body--open .ws-cell__rest,
-.ws-body--open .ws-off,
-.ws-body--open .ws-settings,
-.ws-body--open .ws-kinds .ws-thing--extra {
-  display: none;
-}
-
-.ws-body--open .ws-cell__open {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-height: 66px;
-  padding: 7px 8px 6px;
-}
-
-.ws-body--open .ws-cell .ws-picture {
-  min-width: 0;
-  padding: 0;
-}
-
-.ws-body--open .ws-cell .ws-symbol,
-.ws-body--open .ws-cell .ws-symbol svg {
-  width: 28px;
-  height: 28px;
-}
-
-.ws-body--open .ws-cell .ws-thing .ws-symbol {
-  margin-bottom: 0;
-}
-
-.ws-body--open .ws-cell__words {
-  display: block;
-  flex: none;
-  width: 100%;
-  padding: 0;
-}
-
-.ws-body--open .ws-cell__name {
-  font-size: var(--ds-font-size-md);
-}
-
-.ws-body--open .ws-cell--tall {
-  flex-grow: 1;
-}
-
-.ws-body--open .ws-cell--tall > .ws-cell__open {
-  flex: 1 1 auto;
-}
-
-/* The chips keep their sign in the corner; their words stay for a screen reader. */
-.ws-body--open .ws-cell__says {
-  display: flex;
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  gap: 3px;
-}
-
-.ws-body--open .ws-cell__open {
-  position: relative;
-}
-
-.ws-body--open .ws-cell .ws-scope--words {
-  padding: 3px;
-}
-
-.ws-body--open .ws-cell .ws-scope--words > span:last-child,
-.ws-body--open .ws-cell__attention > span:last-child,
-.ws-body--open .ws-cell__failed {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.ws-body--open .ws-cell__open--settings {
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-}
-
-.ws-body--open .ws-cell__open--settings > .ws-picture {
-  display: flex;
-}
-
-.ws-body--open .ws-cell__says--slim {
-  top: calc(50% - 10px);
-}
-
-/* The kind that is open. */
-.ws-kind {
-  min-width: 0;
-}
-
-.ws-kind__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: var(--ds-touch-min);
-  margin: -7px 0 0 -10px;
-  padding: 0 12px 0 8px;
-  border: none;
-  border-radius: var(--ds-radius-pill);
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--ds-font-size-sm);
-  font-weight: var(--ds-font-weight-medium);
-  cursor: pointer;
-}
-
-.ws-kind__back:hover {
-  background: var(--ds-grey-bg);
-  color: var(--text-primary);
-}
-
-.ws-kind__back:focus-visible {
-  border-radius: var(--ds-radius-pill);
-}
-
-.ws-kind__head {
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  padding-top: 4px;
-  border-bottom: 1px solid var(--ds-grey-control-border);
-}
-
-.ws-kind__head .ws-symbol {
-  margin-bottom: -5px;
-}
-
-.ws-kind__words {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 9px;
-  min-width: 0;
-  padding: 6px 0 10px;
-}
-
-.ws-kind__name {
-  margin: 0;
-  font-size: var(--ds-font-size-h3);
-  font-weight: var(--ds-font-weight-bold);
-}
-
-.ws-kind__sub {
-  font-size: var(--ds-font-size-md);
-  color: var(--text-muted);
-}
-
-.ws-kind__about,
-.ws-kind__failed {
-  margin: 12px 0 0;
-  font-size: var(--ds-font-size-md);
-  color: var(--text-secondary);
-  text-wrap: pretty;
-}
-
-.ws-kind__failed {
-  color: var(--ds-error);
-}
-
-/* What a long kind is divided into. The inviting hover of chips
- * (ui-design-tokens.md). */
-.ws-jumps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.ws-jump {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--ds-touch-min);
-  padding: 3px 12px;
-  border: 1px solid var(--ds-grey-divider);
-  border-radius: var(--ds-radius-pill);
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--ds-font-size-sm);
-  font-weight: var(--ds-font-weight-medium);
-  cursor: pointer;
-  transition: border-color var(--ds-motion-fast), background var(--ds-motion-fast);
-}
-
-.ws-jump:hover {
-  border-color: var(--ds-blue);
-  background: var(--ds-blue-soft);
-}
-
-.ws-jump:focus-visible {
-  border-radius: var(--ds-radius-pill);
-}
-
-.ws-jump__count {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted-strong);
-}
-
-/* A list of a kind: its label and its *Add …* on one line, then its rows. */
-.ws-group {
-  margin-top: 18px;
-}
-
-.ws-group__head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 34px;
-  padding-bottom: 4px;
-}
-
-.ws-group__label,
-.ws-group__part {
-  margin: 0;
-  font-size: var(--ds-font-size-md);
-  font-weight: var(--ds-font-weight-bold);
-}
-
-.ws-group__part {
-  margin-top: 14px;
-  padding-bottom: 6px;
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-muted-strong);
-}
-
-.ws-group__adder {
-  position: relative;
-  flex: none;
-  margin-left: auto;
-}
-
-.ws-kind__head > .ws-group__adder {
-  align-self: center;
-}
-
-/* A state is read whole, over two lines if need be. */
-.ws-row__meta .ws-state {
-  max-width: 100%;
-  white-space: normal;
-}
-
-.ws-rows {
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--ds-grey-divider);
-  list-style: none;
-}
-
-/* A row: name and description, on the right its state and whether that is
- * different here, then its menu and the way to the setting that changes it.
- * Its symbol stands in front where a kind holds more than one sort of thing. */
-.ws-row {
-  display: grid;
-  /* A fixed column for state and scope, so that they line up from row to row. */
-  grid-template-columns: minmax(0, 1fr) 9.5em auto;
-  align-items: center;
-  column-gap: 12px;
-  min-height: 52px;
-  padding: 5px 0 5px 2px;
-}
-
-.ws-row:has(> .ws-row__icon) {
-  grid-template-columns: 26px minmax(0, 1fr) 9.5em auto;
-}
-
-.ws-row + .ws-row {
-  border-top: 1px solid var(--ds-grey-divider);
-}
-
-.ws-row__icon {
-  color: var(--text-muted-strong);
-}
-
-.ws-row__main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ws-row__name,
-.ws-row__desc {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-code.ws-row__name {
-  font-family: var(--ds-font-mono);
-  font-size: var(--ds-font-size-md);
-  background: none;
-  padding: 0;
-}
-
-.ws-row__desc {
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-muted);
-}
-
-.ws-row[data-state='off'] .ws-row__name {
-  color: var(--text-secondary);
-}
-
-.ws-row__meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-}
-
-.ws-scope {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 4px;
-  min-width: 0;
-}
-
-.ws-scope[data-scope] {
-  padding: 2px 9px;
-  border: 1px solid var(--ds-grey-divider);
-  border-radius: var(--ds-radius-pill);
-  background: var(--ds-grey-bg);
-  color: var(--text-muted-strong);
-  font-size: var(--ds-font-size-xs);
-  font-weight: var(--ds-font-weight-medium);
-  white-space: nowrap;
-}
-
-/* The rest says so without a frame: only what is different here is marked (#1681). */
-.ws-scope[data-scope='everywhere'] {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--text-muted);
-  font-weight: var(--ds-font-weight-regular);
-}
-
-/* What belongs to this workspace carries the one accent. */
-.ws-scope[data-scope='here'],
-.ws-scope[data-scope='readOnly'] {
-  border-color: var(--ds-blue-border);
-  background: var(--ds-blue-soft);
-  color: var(--ds-blue-strong);
-}
-
-/* A base-kit item this workspace leaves out (#1581): neutral like
-   "Everywhere", told apart by its words, the struck pin and a dashed edge. */
-.ws-scope[data-scope='offHere'] {
-  border-style: dashed;
-  border-color: var(--ds-grey-muted);
-}
-
-/* How far an MCP server reaches here (#1685): the control and what it leaves
- * under the row's name, its tools one by one below that. */
-.ws-reach {
-  grid-column: 1 / -1;
-  min-width: 0;
-  padding: 6px 0 10px;
-}
-
-.ws-row:has(> .ws-row__icon) > .ws-reach {
-  grid-column: 2 / -1;
-}
-
-.ws-reach__line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-}
-
-.ws-reach__stops {
-  flex: none;
-}
-
-.ws-reach__stops .ds-segmented__option {
-  min-width: 0;
-  padding: 0 14px;
-  font-size: var(--ds-font-size-sm);
-}
-
-/* On a line of its own, below the control and the button: the same in every language. */
-.ws-reach__left {
-  order: 1;
-  flex: 1 0 100%;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
 .ws-reach__toggle {
@@ -18568,16 +17609,6 @@ code.ws-row__name {
   flex: none;
 }
 
-/* The chip with the words of what it is about, in the complete view. */
-.ws-scope--words {
-  max-width: 100%;
-}
-
-.ws-scope--words > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .ws-state {
   display: inline-flex;
   align-items: center;
@@ -18612,175 +17643,6 @@ code.ws-row__name {
  * words "not isolated" and the struck-through shield go with it. */
 .ws-state--warning {
   color: var(--ds-warning);
-}
-
-.ws-row__open {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--ds-touch-min);
-  height: var(--ds-touch-min);
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-muted-strong);
-  cursor: pointer;
-  transition: background var(--ds-motion-fast), color var(--ds-motion-fast);
-}
-
-.ws-row__open:hover {
-  background: var(--ds-grey-bg);
-  color: var(--text-primary);
-}
-
-.ws-row__open:active {
-  box-shadow: var(--ds-icon-btn-active-shadow);
-}
-
-.ws-row__open:focus-visible {
-  border-radius: 50%;
-}
-
-/* The row's actions: the menu of where it applies (#1581), then the way to
- * its setting. A row without a menu keeps the gap, so the arrows line up. */
-.ws-row__actions {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.ws-row__menu-gap,
-.ws-row__open-gap {
-  display: inline-block;
-  width: var(--ds-touch-min);
-  height: var(--ds-touch-min);
-}
-
-.ws-row__menu-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--ds-touch-min);
-  height: var(--ds-touch-min);
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-muted-strong);
-  cursor: pointer;
-  transition: background var(--ds-motion-fast), color var(--ds-motion-fast);
-}
-
-.ws-row__menu-btn:hover,
-.ws-row__menu-btn[aria-expanded='true'] {
-  background: var(--ds-grey-bg);
-  color: var(--text-primary);
-}
-
-.ws-row__menu-btn:active {
-  box-shadow: var(--ds-icon-btn-active-shadow);
-}
-
-.ws-row__menu-btn:focus-visible {
-  border-radius: 50%;
-}
-
-/* While a change is under way (a confirmation may be open), the button stays
- * in the Tab order but takes no second click. */
-.ws-row__menu-btn[aria-disabled='true'] {
-  opacity: 0.5;
-  cursor: progress;
-}
-
-/* The menu: an overlay under the button, right-aligned with it. */
-.ws-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  width: max-content;
-  min-width: 220px;
-  max-width: min(320px, 80cqi);
-  padding: 4px 0;
-  background: var(--bg-primary);
-  border: 1px solid var(--ds-overlay-border);
-  border-radius: var(--ds-radius-md);
-  box-shadow: var(--ds-overlay-shadow);
-}
-
-.ws-menu--up {
-  top: auto;
-  bottom: calc(100% + 4px);
-}
-
-.ws-menu__item {
-  display: grid;
-  grid-template-columns: 14px minmax(0, 1fr);
-  column-gap: 10px;
-  align-items: start;
-  width: 100%;
-  padding: 8px 14px 8px 12px;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-ui);
-  text-align: left;
-  cursor: pointer;
-}
-
-.ws-menu__item:hover,
-.ws-menu__item:focus-visible {
-  background: var(--bg-hover);
-}
-
-/* Inside the entry, so the menu's rounded edge does not cut the ring off
- * (as in the folder switcher, #638). */
-.ws-menu__item:focus-visible {
-  outline-offset: calc(-1 * var(--ds-focus-offset));
-}
-
-.ws-menu__icon {
-  margin-top: 2px;
-  color: var(--text-muted-strong);
-}
-
-.ws-menu__text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.ws-menu__label {
-  font-size: var(--ds-font-size-md);
-  font-weight: var(--ds-font-weight-medium);
-}
-
-.ws-menu__desc {
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-muted);
-  white-space: normal;
-}
-
-/* On the hover ground the secondary grey drops below 4.5:1; the small line
- * takes the stronger step there (ui-design-tokens.md, #610). */
-.ws-menu__item:hover .ws-menu__desc,
-.ws-menu__item:focus-visible .ws-menu__desc {
-  color: var(--text-muted-strong);
-}
-
-/* A long list — the models to start with (#1582) — scrolls inside the menu. */
-.ws-menu {
-  max-height: min(360px, 70vh);
-  overflow-y: auto;
-}
-
-.ws-menu__item[aria-checked='true'] .ws-menu__icon {
-  color: var(--ds-blue);
 }
 
 /* The interpreter dialog (#1582): the dialog specs, a path field and its hint. */
@@ -18847,67 +17709,6 @@ code.ws-row__name {
   border-color: var(--ds-error);
 }
 
-/* A value in a row — an environment variable's (#1560) — in the typeface it
- * is typed in, cut like any description. */
-code.ws-row__desc--code {
-  font-family: var(--ds-font-mono);
-  font-size: var(--ds-font-size-sm);
-  background: none;
-  padding: 0;
-}
-
-/* A list that is empty says so. */
-.ws-group__empty {
-  margin: 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--ds-grey-divider);
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-muted);
-}
-
-.ws-group__add {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 14px;
-  font-size: var(--ds-font-size-sm);
-}
-
-.ws-group__add[aria-expanded='true'] {
-  border-color: var(--ds-grey-muted);
-}
-
-.ws-group__add[aria-disabled='true'] {
-  opacity: 0.5;
-  cursor: progress;
-}
-
-/* What an *Add …* that did not go through says, under the button. */
-.ws-group__note {
-  margin: 0 0 6px;
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-muted-strong);
-}
-
-.ws-group__note:empty {
-  display: none;
-}
-
-/* A name in an *Add …* menu — a skill, a server — in the face it has on its row. */
-.ws-menu__label--code {
-  font-family: var(--ds-font-mono);
-  font-size: var(--ds-font-size-sm);
-  background: none;
-  padding: 0;
-}
-
-/* The entry that leads into the settings, set off from the choices above it. */
-.ws-menu__item--separated {
-  margin-top: 4px;
-  border-top: 1px solid var(--ds-grey-divider);
-  padding-top: 10px;
-}
-
 /* The host and rule dialogs (#1583): the environment variable dialog's specs. */
 .host-dialog,
 .ws-rule-dialog {
@@ -18936,96 +17737,15 @@ code.ws-row__desc--code {
   border-color: var(--ds-error);
 }
 
-/* What a change that did not go through says, under the row's name. */
-.ws-row__note {
-  grid-column: 1 / -1;
-  margin: 0 0 4px;
-  font-size: var(--ds-font-size-sm);
-  color: var(--text-muted-strong);
-}
-
-.ws-row__note:empty {
-  display: none;
-}
-
 /* A narrow page — a small window with a large zoom: one column, and a kind
  * that is open takes the place of the view it came from. */
-@container (max-width: 700px) {
-  .ws-kinds {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ws-body--open {
-    display: block;
-  }
-
-  .ws-body--open .ws-kinds {
-    display: none;
-  }
-}
 
 /* Narrower still: state and scope go under the name instead of leaving it
  * fewer than twenty characters, and the way to a setting under the gap it
  * closes. */
 @container (max-width: 480px) {
-  .ws-row,
-  .ws-row:has(> .ws-row__icon) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'main open'
-      'meta open'
-      'reach reach'
-      'note note';
-    row-gap: 4px;
-    padding-block: 8px;
-  }
-
-  .ws-row__icon { display: none; }
-  .ws-row__main { grid-area: main; }
-  .ws-row__actions { grid-area: open; }
-  .ws-row__note { grid-area: note; }
-
-  .ws-reach,
-  .ws-row:has(> .ws-row__icon) > .ws-reach { grid-area: reach; }
 
   .ws-reach__tool { flex-wrap: wrap; }
-
-  .ws-row__meta {
-    grid-area: meta;
-    flex-flow: row wrap;
-    align-items: center;
-    gap: 4px 10px;
-  }
-
-  .ws-group__head {
-    flex-wrap: wrap;
-  }
-
-  .ws-gap__action {
-    grid-column: 2;
-    justify-self: start;
-  }
-}
-
-.ws-page__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin-top: 64px;
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.ws-page__empty-title {
-  margin: 0;
-  font-size: var(--ds-font-size-h3);
-  font-weight: var(--ds-font-weight-bold);
-  color: var(--text-primary);
-}
-
-.ws-page__empty-text {
-  margin: 0;
 }
 
 /* ── The setup list (#1584) ────────────────────────────────────────────────
@@ -19735,101 +18455,10 @@ label.setup-list-row__main {
   margin-left: 0;
 }
 
-/* The setup list's line on the workspace page (#1584): a request that is new
- * looks like a gap, since it waits for the user; an answered list is a
- * quiet line above the gaps. */
-.ws-setup-list,
-.ws-welcome-line {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--ds-grey-divider);
-  border-radius: var(--ds-radius-md);
-}
-
-/* The way back to the welcome, at the foot of the page (#1585). */
-.ws-welcome-line {
-  margin: 12px 0 0;
-}
-
-.ws-setup-list--pending,
-.ws-setup-list--invalid {
-  background: var(--ds-grey-bg);
-}
-
-.ws-setup-list > .ws-icon {
-  align-self: flex-start;
-  margin-top: 2px;
-  color: var(--text-secondary);
-}
-
-.ws-setup-list--pending > .ws-icon,
-.ws-setup-list--invalid > .ws-icon {
-  color: var(--text-primary);
-}
-
-.ws-setup-list__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.ws-setup-list__line code {
-  font-family: var(--ds-font-mono);
-  font-size: 0.92em;
-  padding: 1px 5px;
-  background: var(--ds-grey-card);
-  border-radius: 4px;
-}
-
-.ws-setup-list--pending .ws-setup-list__line > span:first-child,
-.ws-setup-list--invalid .ws-setup-list__line > span:first-child {
-  font-weight: var(--ds-font-weight-bold);
-}
-
-.ws-setup-list__detail {
-  font-size: var(--ds-font-size-md);
-  color: var(--text-secondary);
-}
-
 /* ── The field that finds everything (#1682) ──────────────────────────────
- * *What do you need here?*, above the page and out of its scroll area; by
- * Cmd/Ctrl+J alone in a small dialog. Its line is its border, as in the list
- * of workspaces; the hits take the page's place while something is typed. */
-
-.modal-workspace:has(.ws-dialog--field) {
-  align-items: flex-start;
-}
-
-.modal-workspace .modal-dialog.ws-dialog--field {
-  max-width: 680px;
-  height: auto;
-  max-height: calc(100vh - 160px);
-  margin-top: clamp(0px, 9vh, 88px);
-}
-
-.ws-dialog--field .ws-dialog__header {
-  display: none;
-}
-
-.ws-dialog__footer {
-  align-items: center;
-  gap: 12px;
-}
-
-.ws-dialog__note {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--ds-font-size-md);
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
+ * *What do you need here?*, above the kinds of the kit and out of their scroll
+ * area; the hits take their place while something is typed. `--alone` is the
+ * welcome's, where nothing stands below it. */
 .ws-find {
   display: flex;
   flex: none;
@@ -19843,8 +18472,7 @@ label.setup-list-row__main {
 
 .ws-find[hidden],
 .ws-find [hidden],
-.ws-page[hidden],
-.ws-dialog__note[hidden] {
+.ws-page[hidden] {
   display: none;
 }
 
@@ -19954,18 +18582,6 @@ label.setup-list-row__main {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-}
-
-.ws-find__label {
-  margin: 0;
-  padding: 14px 24px 4px;
-  font-size: var(--ds-font-size-md);
-  font-weight: var(--ds-font-weight-medium);
-  color: var(--text-secondary);
-}
-
-.ws-find--alone .ws-find__label {
-  padding-inline: 16px;
 }
 
 .ws-hits {
@@ -20136,60 +18752,6 @@ code.ws-hit__name {
   color: var(--text-secondary);
 }
 
-/* Nothing typed yet: how this workspace differs, and the way to see it all. */
-.ws-find__start {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 64px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ws-hits + .ws-find__start {
-  border-top: 1px solid var(--ds-grey-divider);
-}
-
-.ws-find__start:hover {
-  background: var(--ds-blue-soft);
-}
-
-.ws-find__start:focus-visible {
-  outline-offset: -3px;
-}
-
-.ws-find__start-words {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ws-find__start-title {
-  font-weight: var(--ds-font-weight-bold);
-}
-
-.ws-find__start-text {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  color: var(--text-secondary);
-  font-size: var(--ds-font-size-md);
-}
-
-.ws-find__start-arrow {
-  color: var(--text-muted-strong);
-  transform: rotate(180deg);
-}
-
 /* Too narrow for a button beside the text: it goes below. */
 @container (max-width: 520px) {
   .ws-hit {
@@ -20208,179 +18770,48 @@ code.ws-hit__name {
   }
 }
 
-/* Tidying up (#1686): what is different here in at most eight lines, and one
- * offer to put away what the last chats had no use for. Under the field that
- * stands alone it runs from edge to edge, on the page it is a card. */
+/* Tidying up (#1686): one offer to put away what the last chats had no use for,
+ * a card below the kinds of the kit. */
 .ws-tidy {
-  container-type: inline-size;
-  margin-bottom: 16px;
-}
-
-.ws-tidy--alone {
-  margin-bottom: 0;
-}
-
-.ws-tidy__differences {
-  overflow: hidden;
-  border: 1px solid var(--ds-grey-divider);
-  border-radius: var(--ds-radius-md);
-}
-
-.ws-tidy--alone .ws-tidy__differences {
-  border: none;
-  border-radius: 0;
-}
-
-.ws-find__start[aria-expanded] .ws-find__start-arrow {
-  transform: rotate(-90deg);
-}
-
-.ws-find__start[aria-expanded='true'] {
-  min-height: var(--ds-touch-ideal);
-}
-
-.ws-find__start[aria-expanded='true'] .ws-find__start-arrow {
-  transform: rotate(90deg);
-}
-
-.ws-tidy__list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 0 24px;
-  padding: 0 8px 10px;
-}
-
-.ws-tidy__group:only-child {
-  grid-column: 1 / -1;
-}
-
-.ws-tidy__group-title {
-  margin: 4px 8px 2px;
-  font-size: var(--ds-font-size-md);
-  font-weight: var(--ds-font-weight-medium);
-  color: var(--text-secondary);
-}
-
-.ws-tidy__lines {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ws-tidy__lines li + li {
-  border-top: 1px solid var(--ds-grey-divider);
-}
-
-.ws-tidy__line {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: var(--ds-touch-ideal);
-  padding: 4px 8px;
-  border: none;
-  border-radius: var(--ds-radius-md);
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ws-tidy__line:hover {
-  background: var(--ds-blue-soft);
-}
-
-.ws-tidy__line:focus-visible {
-  outline-offset: -2px;
-}
-
-.ws-tidy__line .ws-thing {
-  justify-content: center;
-}
-
-.ws-tidy__words {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ws-tidy__text {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
-  font-size: var(--ds-font-size-base);
-}
-
-.ws-tidy__detail {
-  overflow: hidden;
-  color: var(--text-secondary);
-  font-size: var(--ds-font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin: 10px 0 4px;
 }
 
 .ws-tidy__offer {
-  padding: 12px 14px;
+  padding: 12px;
   border: 1px solid var(--ds-grey-divider);
   border-radius: var(--ds-radius-md);
   background: var(--ds-grey-bg);
 }
 
-.ws-tidy__differences + .ws-tidy__offer {
-  margin-top: 8px;
-}
-
-.ws-tidy--alone .ws-tidy__offer {
-  margin: 0;
-  padding: 12px 16px;
-  border-width: 1px 0 0;
-  border-radius: 0;
-}
-
 .ws-tidy__title {
   margin: 0;
-  font-size: var(--ds-font-size-base);
+  font-size: var(--ds-font-size-md);
   font-weight: var(--ds-font-weight-bold);
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
+/* A line each: the sidebar has no room for two side by side. */
 .ws-tidy__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.ws-tidy__chips li {
-  min-width: 0;
-  max-width: 100%;
-}
-
 .ws-tidy__chip {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 100%;
   min-height: var(--ds-touch-min);
-  padding: 2px 14px 2px 10px;
-  border: 1px solid var(--ds-grey-divider);
-  border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface);
+  border-radius: var(--ds-radius-md);
   color: var(--text-primary);
   font-size: var(--ds-font-size-md);
   cursor: pointer;
 }
 
-.ws-tidy__chip:hover {
-  border-color: var(--ds-blue);
+.ws-tidy__chip:hover .ws-tidy__name {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
 }
 
 .ws-tidy__chip:has(input:focus-visible) {
@@ -20407,8 +18838,8 @@ code.ws-hit__name {
 }
 
 .ws-tidy__name {
+  min-width: 0;
   overflow: hidden;
-  max-width: 34ch;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -20427,8 +18858,8 @@ code.ws-hit__name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px 16px;
+  justify-content: space-between;
+  gap: 4px 8px;
   margin-top: 10px;
 }
 
@@ -20448,7 +18879,7 @@ code.ws-hit__name {
 
 .ws-tidy__keep {
   min-height: var(--ds-touch-min);
-  padding: 4px 6px;
+  padding: 4px 0;
   border: none;
   border-radius: var(--ds-radius-pill);
   background: transparent;
@@ -20474,7 +18905,6 @@ code.ws-hit__name {
 }
 
 .ws-tidy__said {
-  flex: 1 1 240px;
   min-width: 0;
 }
 
@@ -20484,16 +18914,6 @@ code.ws-hit__name {
 
 .ws-tidy__said .ws-tidy__note {
   margin-top: 2px;
-}
-
-@container (max-width: 760px) {
-  .ws-tidy__list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ws-tidy__group + .ws-tidy__group {
-    margin-top: 8px;
-  }
 }
 
 /* *Also add to the setup list* under "Always for this workspace" (#1584):

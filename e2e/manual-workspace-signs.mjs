@@ -1,6 +1,5 @@
-// The signs of the workspaces (#1679) in the running app: title bar, header,
-// switcher and workspace page with the choice of another sign, light and
-// dark, with ten workspaces — one with a long name, one gone — and with a
+// The signs of the workspaces (#1679) in the running app: title bar, bar and
+// list, there with the choice of another sign, light and dark, with ten workspaces — one with a long name, one gone — and with a
 // narrow sidebar. Pictures only; the assertions are in
 // `workspace-signs.test.mjs`.
 //
@@ -11,7 +10,7 @@ import path from 'node:path';
 
 import { removeDir } from '../test/helpers/temp-dir.js';
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, openWorkspacePage, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
 
 const out = path.resolve(process.argv[2] || 'out/workspace-signs');
 const NAMES = [
@@ -46,11 +45,6 @@ try {
     await page.click(WORKSPACE_LIST_BUTTON);
     await poll(() => page.evaluate(() => document.querySelectorAll('#rooms-list .ws-sign').length === 10), { what: 'ten signs' });
     await shoot(`switcher-${name}`);
-    await page.keyboard.press('Escape');
-
-    await openWorkspacePage(page);
-    await poll(() => page.evaluate(() => document.querySelectorAll('.ws-cell').length === 11), { what: 'the page' });
-    await shoot(`page-${name}`);
     await page.click('.ws-sign-button');
     await shoot(`picker-${name}`);
     await page.keyboard.press('Escape');

@@ -1,87 +1,16 @@
 // Tidying up a workspace (#1686), worked out from the rows of the workspace
-// page: what is different here in at most eight lines, and what its last
-// chats had no use for. Pure: it knows neither main nor the DOM.
+// page: what its last chats had no use for. Pure: it knows neither main nor
+// the DOM.
 
 import contracts from '../generated/contracts.js';
-import { t, tPlural } from '../i18n.js';
+import { tPlural } from '../i18n.js';
 import { basenameOf } from './nativePath.js';
 import { isBackItem, rowsOfKinds } from './workspace-page-view.js';
 
-const { CHAT_USE_KINDS, WORKSPACE_KIND_COLUMNS, WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS, parseChatUseKey, programName } = contracts;
-
-/** So many lines, however well furnished the workspace is. */
-export const MAX_DIFFERENCES = 8;
+const { CHAT_USE_KINDS, WORKSPACE_SCOPE_CHOICES, WORKSPACE_SCOPE_KINDS, parseChatUseKey, programName } = contracts;
 
 /** So many things stand in one offer; what is left comes with the next one. */
 export const MAX_OFFERED = 24;
-
-/** The two halves of the overview. */
-export const DIFFERENCE_GROUPS = Object.freeze({ OTHER: 'other', ADDED: 'added' });
-
-/**
- * What is taken together once there are more than eight lines, in this order:
- * first what says least on its own.
- */
-const MERGES = Object.freeze([
-  { group: DIFFERENCE_GROUPS.OTHER, sort: 'value' },
-  // Their names already say what they are; the heading of their column stands below.
-  { group: DIFFERENCE_GROUPS.ADDED, kinds: ['memory', 'rules'], detail: 'workspaceKind.column.always' },
-  { group: DIFFERENCE_GROUPS.OTHER, sort: 'off' },
-  { group: DIFFERENCE_GROUPS.ADDED, kinds: ['web', 'mcp', 'image', 'chats'] },
-  { group: DIFFERENCE_GROUPS.ADDED, kinds: ['files', 'shell'] },
-]);
-
-/** What a line says once it stands among others of its sort. */
-const shortOf = (line) => line.short || line.text;
-
-function merged(lines, detail) {
-  const [first] = lines;
-  const what = lines.map(shortOf).join(first.sort === 'value' ? ' · ' : ', ');
-  return {
-    ...first,
-    text: first.sort === 'off' ? t('workspaceKind.pill.offHere', { what }) : what,
-    detail: detail ? t(detail) : [...new Set(lines.map((line) => line.detail))].join(', '),
-    row: null,
-  };
-}
-
-/**
- * What is different here, in at most eight lines: first what is other than
- * everywhere — settings, what is off, what only reads —, then what was added.
- *
- * @param {object[]} kinds  `describeWorkspacePage().kinds`
- * @returns {Array<{ id: string, title: string, lines: Array<{ id: string, symbol: string, look: string, text: string, detail: string, kind: string, row: string|null }> }>}
- */
-export function describeDifferences(kinds) {
-  const { OTHER, ADDED } = DIFFERENCE_GROUPS;
-  let lines = [];
-  const add = (kind, group, sort, line) => lines.push({ id: `${kind.id}:${sort}:${lines.length}`, group, sort, kind: kind.id, row: null, symbol: kind.symbol, look: 'own', detail: kind.name, ...line });
-  // Settings first, as they say the most about how it goes here.
-  const ordered = [...kinds].sort((a, b) => Number(b.column === WORKSPACE_KIND_COLUMNS.SETTINGS) - Number(a.column === WORKSPACE_KIND_COLUMNS.SETTINGS));
-  for (const kind of ordered) {
-    const { cell } = kind;
-    for (const value of (cell.values || []).filter((entry) => entry.differs)) {
-      add(kind, OTHER, 'value', { symbol: value.symbol, text: `${value.label}: ${value.text}`, row: value.id });
-    }
-    if (kind.column === WORKSPACE_KIND_COLUMNS.SETTINGS) {
-      if (cell.what.here) add(kind, OTHER, 'value', { symbol: 'mode', text: cell.what.here });
-      continue;
-    }
-    if (cell.offHere) add(kind, OTHER, 'off', { look: 'offHere', text: cell.offHere, short: cell.what.offHere });
-    if (cell.readOnly) add(kind, OTHER, 'reads', { text: cell.readOnly });
-    if (cell.here) add(kind, ADDED, 'here', { text: cell.what.here });
-  }
-  for (const merge of MERGES) {
-    if (lines.length <= MAX_DIFFERENCES) break;
-    const mine = lines.filter((line) => line.group === merge.group && (merge.sort ? line.sort === merge.sort : merge.kinds.includes(line.kind)));
-    if (mine.length < 2) continue;
-    const one = merged(mine, merge.detail);
-    lines = lines.filter((line) => line === mine[0] || !mine.includes(line)).map((line) => (line === mine[0] ? one : line));
-  }
-  return [OTHER, ADDED]
-    .map((id) => ({ id, title: t(`workspaceTidy.group.${id}`), lines: lines.filter((line) => line.group === id) }))
-    .filter((group) => group.lines.length > 0);
-}
 
 /** The row a key of the chats' use stands for, by the ids of `workspace-page-view.js`. */
 function rowIdsOf({ kind, name }) {

@@ -273,32 +273,6 @@ export async function waitForWorkspace(page, heading) {
 }
 
 /**
- * Opens the workspace page the way a user does: the list of
- * workspaces, then "Workspace page" in the preview of the open workspace (#1680),
- * which is the one chosen when the list opens. What the page shows is for the
- * caller to wait for.
- */
-export async function openWorkspacePage(page) {
-  const entry = '#rooms-preview [data-action="change"]';
-  await openWorkspaceList(page);
-  await poll(() => page.evaluate((selector) => Boolean(document.querySelector(selector)), entry),
-    { what: 'the workspace page in the list of workspaces' });
-  await page.evaluate((selector) => document.querySelector(selector).click(), entry);
-}
-
-/**
- * Opens a kind of the workspace page (#1681) — `files`, `shell`, `settings` —
- * by its compartment; only the open kind has its rows on the page.
- */
-export async function openWorkspaceKind(page, kind) {
-  await poll(() => page.evaluate((id) => {
-    if (document.querySelector(`.ws-kind[data-kind="${id}"]`)) return true;
-    document.querySelector(`.ws-cell__open[data-kind="${id}"]`)?.click();
-    return false;
-  }, kind), { what: `the kind ${kind} on the workspace page`, intervalMs: 100 });
-}
-
-/**
  * Types `text` into the composer and sends it, and checks that the send took.
  * The input is emptied only once the message has passed every guard of
  * `sendChatMessage`, so text that is still there afterwards names a send that
