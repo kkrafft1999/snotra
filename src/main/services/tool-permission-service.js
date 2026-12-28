@@ -65,10 +65,8 @@ const { createWorkspaceSetupList } = require('./workspace-setup-list');
 const { createWorkspaceMove } = require('./workspace-move');
 const { createReadOnlyAnswer } = require('./workspace-read-only-answer');
 const { createWorkspaceLift } = require('./workspace-lift');
-const { createWorkspaceArrival } = require('./workspace-arrival');
 const { createRemovedReadFolders } = require('./removed-read-folders');
 const { createKeptFolderAccess } = require('./kept-folder-access');
-const { createWorkspaceSetUpLike } = require('./workspace-set-up-like');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
 const {
@@ -143,7 +141,7 @@ const {
  * @param {{ files: { read: (root: string) => Promise<any> }, describeConfiguration: (root: string) => Promise<any>,
  *   setWorkspaceScope: (request: unknown, options?: { confirmBackOn?: boolean, stillWanted?: () => boolean }) => Promise<any>,
  *   knownToolNames: () => string[],
- *   setWorkspaceSetting?: (request: unknown) => Promise<any>, followWorkspaceItems?: (root: string) => void,
+ *   followWorkspaceItems?: (root: string) => void,
  *   writer?: { add: (root: string, additions: any) => Promise<any> },
  *   fs: Pick<typeof import('fs/promises'), 'stat'|'realpath'>, path: typeof import('path') }|null} [deps.setupList]
  *   what a workspace's setup list is read and switched with (#1584)
@@ -151,11 +149,8 @@ const {
  *   chats: { count: (root: string) => Promise<number>, moveAll: (from: string, to: string) => Promise<{ count?: number }> },
  *   folderHistory: { entries: () => Promise<Array<{ path: string, missing: boolean }>>, remove: (path: string) => Promise<unknown> },
  *   folderGone: (root: string) => Promise<boolean>,
- *   volumePresent?: (root: string) => Promise<boolean>,
- *   isNewlyOpened: (root: string) => boolean,
- *   listPaths: (root: string, options: { maxEntries: number }) => Promise<any> }|null} [deps.workspaceMove]
- *   arriving in a workspace (#1585): what else a moved one carries — its preferences,
- *   chats and switcher entry — and what the welcome of a new one looks at
+ *   volumePresent?: (root: string) => Promise<boolean> }|null} [deps.workspaceMove]
+ *   what else a moved workspace carries (#1585): its preferences, chats and switcher entry
  */
 function createToolPermissionService({
   // The user-confirmation port (#980). Without one nothing loosens.
@@ -1532,103 +1527,6 @@ function createToolPermissionService({
     })
     : null;
 
-  /**
-   * *Always ask* taken over for a workspace (#1585): for the chat on screen
-   * as well while it is still the open one, and never for another one the
-   * user switched to in the meantime.
-   *
-   * @param {Notify} notify
-   * @param {string} root  resolved
-   */
-  async function askAlwaysIn(notify, root) {
-    const active = getActiveWorkspaceRoot();
-    if (active && setupList && setupList.path.resolve(active) === root) return setMode(notify, TOOL_PERMISSION_MODES.ASK_ALL);
-    return toolPolicyStore.setWorkspaceMode(root, TOOL_PERMISSION_MODES.ASK_ALL, {});
-  }
-
-  // *Set up like…* (#1585): another workspace's own items, copied to the open one.
-  const setUpLike = setupList && workspaceMove
-    ? createWorkspaceSetUpLike({
-      toolPolicyStore,
-      uiPrefsStore: workspaceMove.uiPrefsStore,
-      folderHistory: workspaceMove.folderHistory,
-      folderExists: async (root) => !(await workspaceMove.folderGone(root)),
-      describeConfiguration: setupList.describeConfiguration,
-      setWorkspaceScope: setupList.setWorkspaceScope,
-      setWorkspaceSetting: setupList.setWorkspaceSetting || (async () => null),
-      askAlways: askAlwaysIn,
-      folderAllowed: readFolderAllowed,
-      confirmLoosening,
-      canStoreLoosening,
-      afterPolicyChange,
-      getActiveWorkspaceRoot,
-      path: setupList.path,
-      homeDir,
-      getLocale,
-    })
-    : null;
-
-  /** @param {unknown} raw */
-  async function describeSetUpLike(raw) {
-    if (!setUpLike) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    return setUpLike.describe(raw);
-  }
-
-  /**
-   * @param {Notify} notify
-   * @param {unknown} raw
-   */
-  async function acceptSetUpLike(notify, raw) {
-    if (!setUpLike) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    return setUpLike.accept(notify, raw);
-  }
-
-  // The welcome of a new workspace, with suggestions for its folder (#1585).
-  const arrival = setupList && workspaceMove
-    ? createWorkspaceArrival({
-      files: setupList.files,
-      toolPolicyStore,
-      uiPrefsStore: workspaceMove.uiPrefsStore,
-      countChats: workspaceMove.chats.count,
-      isNewlyOpened: workspaceMove.isNewlyOpened,
-      listPaths: workspaceMove.listPaths,
-      describeConfiguration: setupList.describeConfiguration,
-      setWorkspaceScope: setupList.setWorkspaceScope,
-      folderAllowed: readFolderAllowed,
-      confirmLoosening,
-      canStoreLoosening,
-      afterPolicyChange,
-      askAlways: askAlwaysIn,
-      listSimilar: (root) => (setUpLike ? setUpLike.sources(root) : Promise.resolve([])),
-      getActiveWorkspaceRoot,
-      fs: setupList.fs,
-      path: setupList.path,
-      homeDir,
-      getLocale,
-    })
-    : null;
-
-  /** @param {unknown} raw */
-  async function reviewWorkspaceArrival(raw) {
-    if (!arrival) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    return arrival.review(raw);
-  }
-
-  /** @param {unknown} rawRoot */
-  async function noteWorkspaceWelcomed(rawRoot) {
-    if (!arrival) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    return arrival.noteShown(rawRoot);
-  }
-
-  /**
-   * @param {Notify} notify
-   * @param {unknown} raw
-   */
-  async function acceptWorkspaceSuggestions(notify, raw) {
-    if (!arrival) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    return arrival.accept(notify, raw);
-  }
-
   /** @param {unknown} rawRoot */
   async function offerWorkspaceMove(rawRoot) {
     if (!moves) return createSettingsError(createMessage('workspaceMove.error.notGone'));
@@ -1673,11 +1571,6 @@ function createToolPermissionService({
     offerWorkspaceMove,
     describeWorkspaceMove,
     moveWorkspace,
-    reviewWorkspaceArrival,
-    noteWorkspaceWelcomed,
-    acceptWorkspaceSuggestions,
-    describeSetUpLike,
-    acceptSetUpLike,
     buildSandboxOverview,
     setMode,
     addRule,

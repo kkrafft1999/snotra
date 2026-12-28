@@ -12,7 +12,7 @@ sidebar:
 - ***Global*** holds what is there for every workspace. You see it, add to it, change it and remove it; there is no on and off. What stands in a list holds in every workspace that uses it, and what you add is on in every one at once.
 - ***This workspace*** holds the switches for the open folder, and what belongs to it alone.
 
-![The kit in the sidebar and the list it opened in the preview. On top of the kit the switch This workspace | Global, set to This workspace, and the field What do you need here?; below it the kinds, from Memory, Rules and Skills under Knowledge to Files, Commands, which is off, Web, MCP servers, Images and Earlier chats under Tools & data, and Autonomy & safety; at the foot Show welcome. Memory is chosen. Its list beside it has the switches Use the global memory and Snotra may remember things on its own, both on; and under Memory of this workspace one entry with its date and a bin, and Add an entry.](screenshots/kit-switch.webp)
+![The kit in the sidebar and the list it opened in the preview. On top of the kit the switch This workspace | Global, set to This workspace, and the field What do you need here?; below it the kinds, from Memory, Rules and Skills under Knowledge to Files, Commands, which is off, Web, MCP servers, Images and Earlier chats under Tools & data, and Autonomy & safety. Memory is chosen. Its list beside it has the switches Use the global memory and Snotra may remember things on its own, both on; and under Memory of this workspace one entry with its date and a bin, and Add an entry.](screenshots/kit-switch.webp)
 
 The [settings](../../customising/settings/) are only about the app itself.
 
@@ -105,7 +105,7 @@ A model you choose in a chat still wins. If the model is later removed or no lon
 
 [since 1.43] You don't have to know which kind a thing belongs to. The field *What do you need here?* finds everything a workspace can have, by the words you would use: *appointments*, *spreadsheet*, *internet*.
 
-1. Press `Cmd+J` / `Ctrl+J`, anywhere in the window — or choose *View › Add to This Workspace…*, or open the kit and click into the field. A hidden sidebar comes back for it. In a [new workspace](../new-workspace/) the keys lead to the field of the welcome instead.
+1. Press `Cmd+J` / `Ctrl+J`, anywhere in the window — or choose *View › Add to This Workspace…*, or open the kit and click into the field. A hidden sidebar comes back for it.
 2. Type what you need. Small letters, missing accents and one slip of the finger don't matter. The best hit is on top, marked in blue; under its name it says which kind it belongs to and why it was found.
 3. Press `Enter`. The hit is on, in this workspace only. `↑` `↓` choose another one first.
 4. Type the next word, or press `Esc`: once empties the field, once more closes it.
@@ -248,7 +248,7 @@ Some things are never offered, because Snotra cannot tell for sure or could not 
 
 - What you change under *This workspace* applies to the open folder, from the next message on. Every other workspace stays as it is.
 - The [list of workspaces](../switch-workspace/) counts what does not work for every folder you opened: *ready* when there is nothing, *1 missing* when there is one thing. Open the workspace, and a warning sign in its kit shows where.
-- *Show welcome* at the foot of the kit brings back the welcome with its suggestions for this folder: see [Set up a new workspace](../new-workspace/). When the folder brings a [setup list](../setup-list/), a line above it says when the workspace was set up from it, or how many of its requests are new.
+- When the folder brings a [setup list](../setup-list/), a line at the foot of the kit says when the workspace was set up from it, or how many of its requests are new.
 - [since 1.43] When you come from an earlier version, every workspace you know keeps exactly what was on there. See [Where the old settings went](../../customising/settings/#where-the-old-settings-went).
 
 ## If it doesn't work

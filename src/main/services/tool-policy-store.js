@@ -1353,7 +1353,6 @@ function createToolPolicyStore({
     removeReadFolder,
     lowerReadFolder,
     acceptSetupList: setupLists.acceptSetupList,
-    grantLike: setupLists.grantLike,
     setupListRecordOf: setupLists.recordOf,
     moveWorkspace: workspaceMove.moveWorkspace,
     moveGrantToWorkspace: grantMove.moveGrantToWorkspace,

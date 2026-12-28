@@ -1208,7 +1208,7 @@ body {
   vertical-align: -4px;
 }
 
-/* What comes up now and then, below the kinds: the setup list (#1584), the way back to the welcome (#1585). */
+/* What comes up now and then, below the kinds: the setup list (#1584). */
 .kit-foot {
   display: flex;
   flex-direction: column;
@@ -16610,7 +16610,7 @@ select.modal-input {
   justify-content: center;
 }
 
-/* A workspace's sign as the way to another one (#1679): in the preview of the list, and on the welcome. */
+/* A workspace's sign as the way to another one (#1679): in the preview of the list. */
 .ws-sign-button {
   position: relative;
   display: block;
@@ -18068,397 +18068,9 @@ label.setup-list-row__main {
   margin-left: auto;
 }
 
-/* ── A new workspace on one screen (#1585, #1683) ─────────────────────────
- * *Neuer Raum* in docs/ui-design/workspace-experience/setup.html, one column
- * in the centre pane: the sign and what Snotra would do, the rows, the field,
- * one main button. */
-#workspace-welcome {
-  height: 100%;
-  overflow-y: auto;
-  container-type: inline-size;
-  color: var(--text-primary);
-}
-
-.ws-welcome {
-  box-sizing: border-box;
-  max-width: 660px;
-  margin: 0 auto;
-  padding: 48px 32px 40px;
-}
-
-.ws-welcome [hidden] {
-  display: none;
-}
-
-.ws-welcome__head {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  margin-bottom: 22px;
-}
-
-.ws-welcome__sign {
-  position: relative;
-  flex: none;
-}
-
-.ws-welcome__sign-slot {
-  display: flex;
-  width: 84px;
-  height: 84px;
-}
-
-.ws-welcome__sign .ws-sign-button__mark {
-  right: -2px;
-  bottom: 0;
-  width: 24px;
-  height: 24px;
-}
-
-.ws-welcome__sign .ws-sign-picker {
-  max-width: calc(100cqi - 64px);
-}
-
-.ws-welcome__words {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.ws-welcome__kicker {
-  margin: 0;
-  font-size: var(--ds-font-size-md);
-  line-height: 1.4;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.ws-welcome__title {
-  margin: 3px 0 4px;
-  font-size: 24px;
-  font-weight: var(--ds-font-weight-bold);
-  line-height: 1.3;
-  letter-spacing: -0.012em;
-  overflow-wrap: anywhere;
-}
-
-.ws-welcome__title:focus {
-  outline: none;
-}
-
-.ws-welcome__lead {
-  margin: 0;
-  font-size: var(--ds-font-size-base);
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.ws-welcome__rows {
-  border-block: 1px solid var(--ds-grey-divider);
-}
-
-.ws-welcome__rows .setup-list-row {
-  padding: 0;
-}
-
-/* The whole row is the target of its tick. */
-.ws-welcome__rows .setup-list-row__main {
-  min-height: 64px;
-  padding: 9px 6px;
-}
-
-.ws-welcome__rows .setup-list-row__main:hover {
-  background: var(--ds-blue-soft);
-}
-
-/* A description out of the field is somebody's paragraph: two lines of it. */
-.setup-list-row--clamp .setup-list-row__why {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.ws-welcome__more {
-  margin-top: 6px;
-  margin-left: 0;
-}
-
-.ws-welcome__there {
-  margin: 12px 0 0;
-  font-size: var(--ds-font-size-base);
-  line-height: 1.45;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.ws-welcome__there + .ws-welcome__there {
-  margin-top: 4px;
-}
-
-/* The field here is a box in the page, and its hits lie over what follows. */
-.ws-welcome .ws-find {
-  position: relative;
-  container-type: normal;
-  margin-top: 18px;
-}
-
-.ws-welcome .ws-find__bar {
-  min-height: 48px;
-  padding: 0 7px 0 14px;
-  border: 1px solid var(--ds-grey-control-border);
-  border-radius: var(--ds-radius-md);
-}
-
-.ws-welcome .ws-find__bar:has(.ws-find__input:focus) {
-  border-color: var(--ds-blue);
-  box-shadow: 0 0 0 1px var(--ds-blue);
-}
-
-.ws-welcome .ws-find__input,
-.ws-welcome .ws-find__input:focus-visible {
-  font-size: 15px;
-}
-
-.ws-welcome .ws-find__panel {
-  position: absolute;
-  z-index: 12;
-  top: calc(100% + 4px);
-  right: 0;
-  left: 0;
-  overflow: hidden;
-  background: var(--bg-primary);
-  border: 1px solid var(--ds-overlay-border);
-  border-radius: var(--ds-radius-md);
-  box-shadow: var(--ds-overlay-shadow);
-}
-
-/* Half a button beside the hits would only be in the way; Escape brings them back. */
-.ws-welcome:has(.ws-find--typed) :is(.ws-welcome__status, .ws-welcome__actions, .ws-welcome__hint) {
-  visibility: hidden;
-}
-
-.ws-welcome__status {
-  display: flex;
-  gap: 8px;
-  margin: 14px 0 0;
-  font-size: var(--ds-font-size-md);
-  line-height: 1.45;
-}
-
-.ws-welcome__status .ws-icon {
-  margin-top: 3px;
-  color: var(--ds-blue);
-}
-
-.ws-welcome__status:empty {
-  display: none;
-}
-
-.ws-welcome > .setup-list-dialog__error {
-  margin-top: 14px;
-}
-
-.ws-welcome__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 22px;
-}
-
-.ws-welcome__actions > :is(.btn-primary, .btn-secondary) {
-  padding: 9px 20px;
-}
-
-.ws-welcome__enter[aria-disabled='true'] {
-  opacity: 0.55;
-  cursor: progress;
-}
-
-.ws-welcome__hint {
-  margin: 12px 0 0;
-  font-size: var(--ds-font-size-md);
-  line-height: 1.45;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-/* *Set up like …*: a quiet button, and the workspaces above it. */
-.ws-welcome__like {
-  position: relative;
-}
-
-.ws-welcome__like-button,
-.way-back__link {
-  min-height: var(--ds-touch-min);
-  padding: 0 8px;
-  border: none;
-  border-radius: var(--ds-radius-md);
-  background: none;
-  color: var(--ds-blue-strong);
-  font: inherit;
-  font-size: var(--ds-font-size-base);
-  font-weight: var(--ds-font-weight-medium);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.ws-welcome__like-button:hover,
-.way-back__link:hover {
-  text-decoration-color: currentColor;
-}
-
-.ws-welcome__like-panel {
-  position: absolute;
-  z-index: 12;
-  right: 0;
-  bottom: calc(100% + 6px);
-  box-sizing: border-box;
-  width: min(360px, calc(100cqi - 64px));
-  padding: 6px;
-  background: var(--bg-primary);
-  border: 1px solid var(--ds-overlay-border);
-  border-radius: var(--ds-radius-md);
-  box-shadow: var(--ds-overlay-shadow);
-}
-
-.ws-welcome__like-list {
-  max-height: 260px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.ws-welcome__like-option {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 10px;
-  border: none;
-  border-radius: var(--ds-radius-md);
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--ds-font-size-base);
-  text-align: left;
-  cursor: pointer;
-}
-
-.ws-welcome__like-option:hover {
-  background: var(--bg-hover);
-  --ws-sign-ground: var(--bg-hover);
-}
-
-.ws-welcome__like-option:focus-visible {
-  outline-offset: -2px;
-}
-
-.ws-welcome__like-words {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ws-welcome__like-name {
-  font-weight: var(--ds-font-weight-medium);
-}
-
-.ws-welcome__like-name,
-.ws-welcome__like-path {
-  overflow-wrap: anywhere;
-}
-
-.ws-welcome__like-path {
-  font-size: var(--ds-font-size-md);
-  color: var(--text-muted-strong);
-}
-
-.ws-welcome__like-note {
-  margin: 4px 0 0;
-  padding: 8px 10px 6px;
-  border-top: 1px solid var(--ds-grey-divider);
-  font-size: var(--ds-font-size-md);
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-
-/* Narrow: the sign above the words, and the hits' buttons below their text. */
-@container (max-width: 440px) {
-  .ws-welcome {
-    padding: 28px 20px 32px;
-  }
-
-  .ws-welcome__head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
-  }
-
-  .ws-welcome__like-panel {
-    right: auto;
-    left: 0;
-    width: calc(100cqi - 40px);
-  }
-}
-
-/* The way back to the selection (#1683), under the folder's name. */
-/* Empty, it takes no room but stays there: a live region has to exist before its words do. */
-.way-back--empty {
-  height: 0;
-  overflow: hidden;
-}
-
-.way-back--empty > button {
-  display: none;
-}
-
-.way-back:not(.way-back--empty) {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 6px;
-  padding: 10px 40px 6px 14px;
-  background: var(--ds-blue-soft);
-  border-bottom: 1px solid var(--ds-blue-border);
-  color: var(--text-primary);
-  font-size: var(--ds-font-size-md);
-  line-height: 1.45;
-}
-
-.way-back__text {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.way-back__link {
-  margin-left: -8px;
-  font-size: var(--ds-font-size-md);
-}
-
-.way-back__close {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-}
-
-.way-back-slot--wide .way-back:not(.way-back--empty) {
-  padding-block: 4px;
-}
-
-.way-back-slot--wide .way-back__link {
-  margin-left: 0;
-}
-
 /* ── The field that finds everything (#1682) ──────────────────────────────
  * *What do you need here?*, above the kinds of the kit and out of their scroll
- * area; the hits take their place while something is typed. `--alone` is the
- * welcome's, where nothing stands below it. */
+ * area; the hits take their place while something is typed. */
 .ws-find {
   display: flex;
   flex: none;
@@ -18477,8 +18089,7 @@ label.setup-list-row__main {
 }
 
 /* With hits in it, the field has the room of the page behind it. */
-.ws-find--typed,
-.ws-find--alone {
+.ws-find--typed {
   flex: 1 1 auto;
 }
 
@@ -18490,11 +18101,6 @@ label.setup-list-row__main {
   min-height: 52px;
   padding: 0 16px 0 24px;
   border-bottom: 1px solid var(--ds-grey-divider);
-}
-
-.ws-find--alone .ws-find__bar {
-  min-height: 60px;
-  padding: 0 12px 0 16px;
 }
 
 .ws-find__bar:has(.ws-find__input:focus) {
@@ -18538,10 +18144,6 @@ label.setup-list-row__main {
   font-family: var(--font-ui);
   font-size: var(--ds-font-size-sm);
   white-space: nowrap;
-}
-
-.ws-find--alone .ws-find__key {
-  display: none;
 }
 
 .ws-find__clear {
@@ -18598,10 +18200,6 @@ label.setup-list-row__main {
   min-height: 64px;
   padding: 10px 16px 10px 24px;
   border-left: 3px solid transparent;
-}
-
-.ws-find--alone .ws-hit {
-  padding-inline: 13px 12px;
 }
 
 .ws-hit + .ws-hit {
@@ -18719,10 +18317,6 @@ code.ws-hit__name {
 
 .ws-find__more {
   border-top: 1px solid var(--ds-grey-divider);
-}
-
-.ws-find--alone :is(.ws-find__more, .ws-find__wait) {
-  padding-inline: 16px;
 }
 
 .ws-find__wait--failed {

@@ -12,7 +12,7 @@ sidebar:
 - ***Global*** hält, was für jeden Arbeitsraum da ist. Du siehst es, ergänzt es, änderst es und entfernst es; ein An und Aus gibt es dort nicht. Was in einer Liste steht, gilt in jedem Raum, der es mitnutzt, und was du hinzufügst, ist sofort in allen an.
 - ***Dieser Raum*** hält die Schalter für den offenen Ordner und das, was nur ihm gehört.
 
-![Die Ausstattung in der Seitenleiste und die Liste, die sie in der Vorschau geöffnet hat. Oben in der Ausstattung der Schalter Dieser Raum | Global, der auf Dieser Raum steht, und das Feld Was brauchst du hier?; darunter die Fächer, von Gedächtnis, Regeln und Skills unter Wissen über Dateien, Befehle, das aus ist, Web, MCP-Server, Bilder und Frühere Chats unter Werkzeuge & Daten bis zu Autonomie & Sicherheit; am Fuß Begrüßung zeigen. Gewählt ist Gedächtnis. Seine Liste daneben hat die Schalter Globales Gedächtnis mitnutzen und Snotra darf sich von selbst etwas merken, beide an; und unter Gedächtnis dieses Raums einen Eintrag mit Datum und Papierkorb und Eintrag hinzufügen.](screenshots/kit-switch.webp)
+![Die Ausstattung in der Seitenleiste und die Liste, die sie in der Vorschau geöffnet hat. Oben in der Ausstattung der Schalter Dieser Raum | Global, der auf Dieser Raum steht, und das Feld Was brauchst du hier?; darunter die Fächer, von Gedächtnis, Regeln und Skills unter Wissen über Dateien, Befehle, das aus ist, Web, MCP-Server, Bilder und Frühere Chats unter Werkzeuge & Daten bis zu Autonomie & Sicherheit. Gewählt ist Gedächtnis. Seine Liste daneben hat die Schalter Globales Gedächtnis mitnutzen und Snotra darf sich von selbst etwas merken, beide an; und unter Gedächtnis dieses Raums einen Eintrag mit Datum und Papierkorb und Eintrag hinzufügen.](screenshots/kit-switch.webp)
 
 In den [Einstellungen](../../customising/settings/) geht es nur noch um die App selbst.
 
@@ -105,7 +105,7 @@ Ein Modell, das du im Chat wählst, geht weiter vor. Wird das Modell später ent
 
 [seit 1.43] Du musst nicht wissen, in welches Fach etwas gehört. Das Feld *Was brauchst du hier?* findet alles, was ein Arbeitsraum haben kann, mit den Worten, die du selbst benutzt: *Termine*, *Tabelle*, *Internet*.
 
-1. Drück `Cmd+J` / `Strg+J`, egal wo im Fenster — oder wähl *Ansicht › Dazuholen…* oder öffne die Ausstattung und klick in das Feld. Eine ausgeblendete Seitenleiste kommt dafür zurück. In einem [neuen Arbeitsraum](../new-workspace/) führen die Tasten stattdessen in das Feld der Begrüßung.
+1. Drück `Cmd+J` / `Strg+J`, egal wo im Fenster — oder wähl *Ansicht › Dazuholen…* oder öffne die Ausstattung und klick in das Feld. Eine ausgeblendete Seitenleiste kommt dafür zurück.
 2. Tipp, was du brauchst. Kleinschreibung, fehlende Umlaute und ein einzelner Vertipper machen nichts. Der beste Treffer steht oben und ist blau markiert; unter seinem Namen steht, in welches Fach er gehört und warum er gefunden wurde.
 3. Drück `Enter`. Der Treffer ist an, nur in diesem Arbeitsraum. Mit `↑` `↓` wählst du vorher einen anderen.
 4. Tipp das nächste Wort, oder drück `Esc`: Einmal leert das Feld, noch einmal schließt es.
@@ -248,7 +248,7 @@ Manches wird nie angeboten, weil Snotra es nicht sicher weiß oder nicht zurück
 
 - Was du unter *Dieser Raum* änderst, gilt für den offenen Ordner, ab der nächsten Nachricht. Jeder andere Arbeitsraum bleibt, wie er ist.
 - Die [Liste der Arbeitsräume](../switch-workspace/) zählt für jeden Ordner, den du geöffnet hast, was nicht funktioniert: *bereit*, wenn es nichts ist, *1 fehlt*, wenn es eines ist. Öffne den Arbeitsraum, und ein Warndreieck in seiner Ausstattung zeigt, wo.
-- *Begrüßung zeigen* am Fuß der Ausstattung holt die Begrüßung mit ihren Vorschlägen für diesen Ordner zurück: siehe [Einen neuen Arbeitsraum einrichten](../new-workspace/). Bringt der Ordner eine [Einrichtungsliste](../setup-list/) mit, sagt eine Zeile darüber, wann der Arbeitsraum aus ihr eingerichtet wurde oder wie viele ihrer Anfragen neu sind.
+- Bringt der Ordner eine [Einrichtungsliste](../setup-list/) mit, sagt eine Zeile am Fuß der Ausstattung, wann der Arbeitsraum aus ihr eingerichtet wurde oder wie viele ihrer Anfragen neu sind.
 - [seit 1.43] Kommst du von einer früheren Version, behält jeder bekannte Arbeitsraum genau das, was dort an war. Siehe [Wo die alten Einstellungen jetzt sind](../../customising/settings/#wo-die-alten-einstellungen-jetzt-sind).
 
 ## Wenn es nicht klappt

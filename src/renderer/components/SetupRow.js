@@ -1,7 +1,6 @@
 /**
  * The one row for everything that is put to the user when a workspace is set
- * up (#1683): a suggestion of a new workspace, a request of the setup list
- * (#1584), what comes over by *Set up like …* and what moves along with a
+ * up (#1683): a request of the setup list (#1584) and what moves along with a
  * folder (#1585). A tick where the user decides, the symbol of what it is,
  * what it does, and the reason below it.
  *
@@ -35,15 +34,15 @@ export const ROW_LOOKS = Object.freeze({ OWN: 'own', OPEN: 'off', BASE: 'base', 
  * @param {string} [row.title]  the whole path, as a tooltip
  * @param {string} [row.badge]
  * @param {string} [row.group]
- * @param {{ checked: boolean, look?: (on: boolean) => string, onChange: (on: boolean) => void }} [row.check]
+ * @param {{ checked: boolean, onChange: (on: boolean) => void }} [row.check]
  * @param {HTMLElement} [row.action]  a button at the end
- * @returns {{ node: HTMLLIElement, input: HTMLInputElement|null, setChecked: (on: boolean) => void }}
+ * @returns {{ node: HTMLLIElement, input: HTMLInputElement|null }}
  */
 export function setupRow({ id, label, symbol, icon, look, quote, detail, title, badge, group, check, action }) {
   const node = el('li', `setup-list-row${group ? ` setup-list-row--${group}` : ''}`);
   // The tick carries the id where there is one: one element, one id.
   if (!check) node.dataset.id = id;
-  const lookOf = (on) => (check?.look ? check.look(on) : on ? ROW_LOOKS.OWN : ROW_LOOKS.OPEN);
+  const lookOf = (on) => (on ? ROW_LOOKS.OWN : ROW_LOOKS.OPEN);
 
   const picture = el('span', 'setup-list-row__symbol ws-thing');
   picture.setAttribute('aria-hidden', 'true');
@@ -79,16 +78,7 @@ export function setupRow({ id, label, symbol, icon, look, quote, detail, title, 
   main.append(picture, text);
   node.append(main);
   if (action) node.append(action);
-  return {
-    node,
-    input,
-    /** The tick, where it changed because of another row. */
-    setChecked(on) {
-      if (!input || input.checked === on) return;
-      input.checked = on;
-      picture.dataset.look = lookOf(on);
-    },
-  };
+  return { node, input };
 }
 
 /** The badge of a request that is new, or that wants more than before (#1584). */

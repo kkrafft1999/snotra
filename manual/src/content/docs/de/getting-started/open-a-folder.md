@@ -33,7 +33,7 @@ Später wechselst du [seit 1.43] mit einem Klick auf die vier Quadrate oben in d
 
 Tipp eine Frage ins Eingabefeld und drück `Enter`; mit `Shift+Enter` beginnst du eine neue Zeile. *Was liegt in diesem Ordner?* ist eine gute erste Frage.
 
-[seit 1.42] Öffnest du einen Ordner zum ersten Mal, zeigt die Mitte, was dort schon geht und was Snotra für ihn vorschlägt: siehe [Einen neuen Arbeitsraum einrichten](../../workspace/new-workspace/).
+Womit ein Ordner beginnt, den du zum ersten Mal öffnest, und wie du ergänzt, was fehlt: siehe [Einen neuen Arbeitsraum einrichten](../../workspace/new-workspace/).
 
 Solange die Willkommensseite in der Mitte steht, sind ihre Schnellstart-Vorschläge ein weiterer Einstieg: *Repo-Struktur erklären*, *Code-Review starten*, *Tests vorschlagen* und *Doku zusammenfassen* schreiben je eine Anfrage in den Chat und schicken sie ab, sobald ein Ordner offen und ein Modell angebunden ist.
 

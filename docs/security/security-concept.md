@@ -1497,7 +1497,6 @@ change does not carry the call through.
 - **A corrected tool is tied to what the server runs.** When its command or its
   address changes, or it is deleted, the corrections go and the restriction
   stays. A damaged entry in the file loses its corrections, not the restriction.
-- *Set up like…* never makes a server do more that only reads here already.
 
 **The third answer of an approval**, *Only read in this workspace*, stands on the
 card of a call the rule does not count as reading. It refuses the call and sets
@@ -2310,44 +2309,19 @@ that workspace must not.
 - **What does not ride along.** `shell_execute` and `run_python` switched on
   for the old folder only are switched on again behind their own prompt
   (#1104). Phone access stays behind.
-- **The welcome suggests, and takes nothing over by itself.** Its suggestions
-  come from rules over file names and over the paths `AGENTS.md` names. That
-  file came with the folder: a folder it names is only offered when it lies
-  under the home folder or next to the workspace, exists and could be kept
-  from a card, it is never ticked, and a network path is not even looked at.
-  `toolPermissions.acceptWorkspaceSuggestions` takes ids, looks again and
-  refuses what it would not suggest itself; a folder needs the native
-  confirmation (`read-folders`).
-- **Ticks grant nothing (#1683).** What is ticked or picked in the welcome's
-  field is kept in the renderer until the workspace is entered. Entering makes
-  the calls that exist already: `acceptWorkspaceSuggestions` for the
-  suggestions, the call of the row's own menu for a hit of the field. Each
-  asks what it always asked. Folders go in a request of their own, so a no to
-  their confirmation refuses them and nothing else; the refusal is named on
-  screen and its tick is gone. Going back and entering again takes grants away
-  through the calls that remove them, and never gives one without its
-  confirmation.
-- ***Set up like…* copies items, never allowances in silence.**
-  `toolPermissions.describeSetUpLike` compares two workspaces and grants
-  nothing. Hosts, programs with their hosts and outside folders come unticked
-  and need the native confirmation (`set-up-like`, bound to exactly these
-  grants in this workspace). The sandbox off, *Auto*, allow rules,
-  environment variables, a program's credentials, folders and certificate
-  check, and a helper script, whose allowance hangs on its fingerprint (#1418),
-  are listed as not copied and refused by `acceptSetUpLike`. A Python
-  interpreter given relative to the folder is unticked: here the same path is
-  another file, from whoever made this folder.
+- **A new workspace is offered nothing.** Until 2026-12-28 a folder opened for
+  the first time got a welcome that suggested a mode, skills, a server and the
+  folders its `AGENTS.md` names, and *Set up like…* copied from another
+  workspace. Both are gone with their channels and the receipt `set-up-like`
+  (#1677): the paths an `AGENTS.md` names are not looked at any more, and a new
+  workspace gets a grant only from the kit, a card, its setup list or a move.
 - ***Find…*** (`dialog:findFolder`) opens the folder the user picks in the
   native dialog, like *Open folder…*; it hands nothing over by itself.
 - **Tests.** `test/workspace-move.test.js` checks that a copied id carries no
   grant — neither by being recognised, nor while the old folder is there, nor
   when the system dialog is cancelled; `test/tool-policy-workspace-move.test.js`
   that the store refuses without the receipt for exactly this pair;
-  `e2e/workspace-move.test.mjs` the same in the running app;
-  `test/workspace-arrival.test.js` and `test/workspace-set-up-like.test.js`
-  that only what was offered and ticked is taken over;
-  `e2e/workspace-welcome.test.mjs` that nothing changes before entering, that a
-  no leaves the folder out, and that the way back removes the grant again.
+  `e2e/workspace-move.test.mjs` the same in the running app.
 
 ### Revision: a switch between reading and writing (#1691)
 

@@ -7,12 +7,13 @@
 //
 // It is the only place the kit is looked at and changed in, and it is about
 // the open workspace. Until #1677 the same page also opened in a dialog over
-// the window, with every kind's rows and their menus; the user found it one
-// place too many once the lists were there (2026-12-28).
+// the window, with every kind's rows and their menus, and a new workspace had
+// a welcome of its own with suggestions and this field; the user found both
+// one place too many once the lists were there (2026-12-28).
 //
 // While something is typed the hits take the kinds' place. At the foot stands
-// what only comes up now and then: what the last chats had no use for (#1686),
-// the folder's setup list (#1584) and the way back to the welcome (#1585).
+// what only comes up now and then: what the last chats had no use for (#1686)
+// and the folder's setup list (#1584).
 //
 // While it is shown it reads again when the folder changes, when a
 // permission, a skill or the phone's access changes, and when the language
@@ -138,13 +139,12 @@ function el(tag, className, text) {
  * @param {(place: object) => void} [deps.openSettings]  a page of the settings, or a list of the kit
  * @param {{ open: Function, close?: Function }|null} [deps.allowanceDialog]  the program dialog (#408), for *Add program…*
  * @param {((options: object) => unknown)|null} [deps.openSetupList]  the folder's setup list, every request still open (#1584)
- * @param {(() => unknown)|null} [deps.openWelcome]  the welcome with its suggestions, again (#1585)
  * @param {((file: { kind: string, source: string, name: string }) => void)|null} [deps.openFile]
  *   shows a list or a knowledge file in the preview (#1691)
  * @param {() => string} [deps.shownFile]  the `knowledgeRefKey` of the one on show there
  */
 export function createWorkspacePage({
-  api, getRoot, getHomeDir = () => '', openSettings = () => {}, allowanceDialog = null, openSetupList = null, openWelcome = null,
+  api, getRoot, getHomeDir = () => '', openSettings = () => {}, allowanceDialog = null, openSetupList = null,
   openFile = null, shownFile = () => '',
 }) {
   /**
@@ -435,12 +435,12 @@ export function createWorkspacePage({
       return item;
     }
 
-    /** What comes up now and then: the folder's setup list, and the welcome. */
+    /** What comes up now and then: the folder's setup list. */
     function renderFoot() {
-      const lines = [renderSetupList(setupList), renderWelcome()].filter(Boolean);
-      if (lines.length === 0) return null;
+      const line = renderSetupList(setupList);
+      if (!line) return null;
       const foot = el('div', 'kit-foot');
-      foot.append(...lines);
+      foot.append(line);
       return foot;
     }
 
@@ -474,14 +474,6 @@ export function createWorkspacePage({
         line.append(footButton(status.action, 'setup-list', (button) => openSetupList({ returnTo: button })));
       }
       return line;
-    }
-
-    /** The way back to the welcome (#1585). */
-    function renderWelcome() {
-      if (typeof openWelcome !== 'function') return null;
-      const button = footButton(t('workspaceWelcome.pageAction'), 'welcome', () => openWelcome());
-      button.title = t('workspaceWelcome.pageLine');
-      return button;
     }
 
     // ── The parts it is made of ─────────────────────────────────────────

@@ -188,7 +188,7 @@ code is.
 | **Remote decisions** | `src/application/remote/` | Pairing a phone as the mobile remote (#1114): when the relay is asked, what a wrong `MAC_P`, expiry, cancel or *Deny* lead to, which phone is kept. The channel to it (#1192): when to connect, which handshake to answer, what happens to an envelope, when a connection stands. The dispatcher (#1194): which method a kind may call, what a connection may see, which events it hears. Only through injected ports, see [The remote bridge](#the-remote-bridge-pairing-a-phone) |
 | **Application tools** | `src/application/tools/` | The tools (#982): the registry (definitions, handlers, risk classes; ~2k lines) — each definition is the tool's descriptor, see [One descriptor per tool](#one-descriptor-per-tool) —, `generate_image`, the call planner (arguments, targets, plan key, sandbox plan, preview), argument conformance and the roots a grant opens. Called through the tool adapter. Only through injected services, see [Business rules outside the core](#business-rules-outside-the-core-982) |
 | **Application skills** | `src/application/skills/` | Which skills are switched on and where a switch is bound (#576, #982), and the model's skill suggestion (#125, #1172); the scan that finds them is `services/skills-service.js` |
-| **Permissions** | `src/application/permissions/` | The decision a call needs (`tool-policy.js`), building an approval request, session grants, redaction of sensitive content, the policy's own rules (`tool-policy-rules.js`, #1172), whether a program allowance covers a command (`program-allowance-match.js`, #1172), the overview the Security page reads and what it reads from (`security-page-data.js`, #1172), how the entries of a workspace's setup list are sorted for the user to grant (`setup-list-review.js`, #1584), what the welcome of a new workspace suggests (`workspace-suggestions.js`, #1585). No Electron, no file system of its own; the heart of [`security-concept.md`](../security/security-concept.md) |
+| **Permissions** | `src/application/permissions/` | The decision a call needs (`tool-policy.js`), building an approval request, session grants, redaction of sensitive content, the policy's own rules (`tool-policy-rules.js`, #1172), whether a program allowance covers a command (`program-allowance-match.js`, #1172), the overview the Security page reads and what it reads from (`security-page-data.js`, #1172), how the entries of a workspace's setup list are sorted for the user to grant (`setup-list-review.js`, #1584). No Electron, no file system of its own; the heart of [`security-concept.md`](../security/security-concept.md) |
 | **Application ports** | `src/application/ports/` | 23 typedef files, the contracts between the core and main — see [Ports](#ports) |
 | **Main adapters** | `src/main/adapters/` | 21 modules (~3k lines): port implementations (LLM, tools, storage, speech, updates, …) and the narrow store surfaces |
 | **Electron adapters** | `src/main/electron/` | What talks to Electron's APIs below the shell (#983): the secret store over `safeStorage`, system notifications, the push to the window, the native confirmation, the application and file context menus, the HTML preview's views, diagnostics and the crash dialog. `test/electron-free-main.test.js` keeps these names out of `services/` and `adapters/` |
@@ -2376,17 +2376,17 @@ and the only place: `renderer/components/KitPanel.js` mounts the workspace page
 the kinds, a line each; a kind opens its list in the preview (#1696, `file-views/`), and
 every change there and from the field takes the same way to main, with the same system
 questions. At its foot stands what comes up now and then: what was not used lately
-(#1686), the setup list, the welcome. Until 2026-12-28 the page also opened in a dialog
-over the window, with every row of every kind; the user had it removed, since a workspace
-is set up only once one is in it (#1677). Closed, nothing is mounted; the strip then
+(#1686), the setup list. Until 2026-12-28 the page also opened in a dialog over the
+window, with every row of every kind, and a folder opened for the first time got a
+welcome with suggestions, the same field and *Set up like …*; the user had both removed,
+since a workspace is set up only once one is in it, and in one place (#1677). Closed, nothing is mounted; the strip then
 needs only what the open folder has of its own, which `workspaces:openKit` answers for
 the active folder — the request carries no path. The panel is closed or open
 (`#sidebar[data-kit]`): one of kit and tree has the height, the other is one line, and
 nothing of it is remembered. How many symbols fit the closed line is worked out without
 the DOM in `renderer/utils/kit-panel-view.js`; their quick tooltip is
 `renderer/utils/hover-tip.js`. What the field adds opens a dialog of
-`renderer/components/WorkspaceAddDialogs.js`, which the welcome of a new workspace
-shares.
+`renderer/components/WorkspaceAddDialogs.js`.
 
 **Knowledge files in the preview (#1691).** The name of a memory, a rule, an
 `AGENTS.md` or an own skill opens the file in the content pane. Half of them lie in the
@@ -3505,10 +3505,7 @@ says when it is loaded. The workspace page sorts by the same two questions
 here?* (Cmd/Ctrl+J, #1682) searches what that page read, in the renderer — no
 source of its own, no request to a model — and changes a workspace through the
 same calls as the lists of the kit (`renderer/utils/workspace-changes.js`), so
-no confirmation of main can be passed by. The welcome of a new workspace
-(`renderer/components/WorkspaceWelcome.js`, #1683) has the same field, but
-collects: what is ticked or picked waits in `renderer/utils/workspace-selection.js`
-until the workspace is entered, and only then goes out through those calls:
+no confirmation of main can be passed by:
 
 ![Where the agent's text comes from: system message, messages and tool results](agent-text-sources.svg)
 

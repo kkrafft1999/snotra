@@ -191,7 +191,7 @@
   <rect x="60" y="990" width="480" height="112" rx="12" class="card"/>
   <g class="icon" transform="translate(80 1006)"><rect x="5" y="2" width="14" height="20" rx="1.5"/><circle cx="15" cy="12.5" r="1" fill="#00759E"/></g>
   <text x="114" y="1025" class="h3">Arriving</text>
-  <g class="body" font-size="14"><text x="80" y="1052">Opening a folder means stepping in. Without a list</text><text x="80" y="1072">you get a welcome with suggestions; with one, the</text><text x="80" y="1092">acceptance dialog asks. Nothing blocks the way in.</text></g>
+  <g class="body" font-size="14"><text x="80" y="1052">Opening a folder means stepping in. It starts with the</text><text x="80" y="1072">switches of the last one; with a setup list, the</text><text x="80" y="1092">acceptance dialog asks. Nothing blocks the way in.</text></g>
 
   <rect x="560" y="990" width="480" height="112" rx="12" class="card"/>
   <g class="icon" transform="translate(580 1006)"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></g>

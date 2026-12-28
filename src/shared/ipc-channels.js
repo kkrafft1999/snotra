@@ -258,13 +258,6 @@ const REQUEST_CHANNELS = Object.freeze({
   TOOL_PERMISSIONS_OFFER_WORKSPACE_MOVE: 'toolPermissions:offerWorkspaceMove',
   TOOL_PERMISSIONS_DESCRIBE_WORKSPACE_MOVE: 'toolPermissions:describeWorkspaceMove',
   TOOL_PERMISSIONS_MOVE_WORKSPACE: 'toolPermissions:moveWorkspace',
-  // The welcome of a new workspace and its suggestions (#1585).
-  TOOL_PERMISSIONS_REVIEW_ARRIVAL: 'toolPermissions:reviewWorkspaceArrival',
-  TOOL_PERMISSIONS_NOTE_WELCOMED: 'toolPermissions:noteWorkspaceWelcomed',
-  TOOL_PERMISSIONS_ACCEPT_SUGGESTIONS: 'toolPermissions:acceptWorkspaceSuggestions',
-  // *Set up like…*: another workspace's own items (#1585).
-  TOOL_PERMISSIONS_DESCRIBE_SET_UP_LIKE: 'toolPermissions:describeSetUpLike',
-  TOOL_PERMISSIONS_ACCEPT_SET_UP_LIKE: 'toolPermissions:acceptSetUpLike',
   TOOL_PERMISSIONS_RESOLVE_PROGRAM: 'toolPermissions:resolveProgram',
   TOOL_PERMISSIONS_CHOOSE_ALLOWANCE_FOLDER: 'toolPermissions:chooseAllowanceFolder',
   /** Whether allowances' programs exist on this computer (#1579); reading only. */

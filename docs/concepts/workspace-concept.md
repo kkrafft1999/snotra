@@ -71,7 +71,7 @@ Inside the folder Snotra only ever reads instructions — `AGENTS.md` and
 | 2 | How global and workspace combine | **Look after things globally, switch them in the workspace** (since #1696; before, a base kit with switches of its own); no tri-state, no named profiles |
 | 3 | Where the workspace lives in the window | A **workspace page** — in the centre pane until 1.41, in a **dialog** over the window from #1640 on (user decision of 2026-12-21), and since #1677 only as the **kit in the sidebar** (user decision of 2026-12-28) |
 | 4 | The German name | **Arbeitsraum**, short **Raum**; *Ordner* stays for the folder on disk |
-| 5 | What happens on first open | A **welcome with suggestions**, always skippable |
+| 5 | What happens on first open | **Nothing extra**: the folder opens like any other, and what is missing is added in the kit (user decision of 2026-12-28; until then a **welcome with suggestions**, always skippable) |
 | 6 | What else becomes per workspace | **All four**: Python interpreter, default model, knowledge switches, reading other workspaces' chats |
 | 7 | Where the setup list lives | **`.agents/workspace.json`** |
 | 8 | The order of building | **Visibility first**: the page shows everything before behaviour changes |
@@ -161,8 +161,8 @@ as before.
 **Turned down:** a tri-state switch per row (*As everywhere / On / Off*) —
 powerful, but every row has three states and reads like a puzzle; and named
 profiles assigned to workspaces ("Coding", "Writing") — a third layer where
-one change moves many workspaces at once. Profiles survive only as a copy when
-a workspace is created: *Set up like …* (section 5).
+one change moves many workspaces at once. A new workspace starts with the
+switches of the last one instead (#1696).
 
 ## 3. What the folder carries, and what the user carries
 
@@ -304,8 +304,8 @@ so you can ask while you set up ("What is this workspace still missing?").
 > the preview of the list of workspaces and the button *Change kit* there: a
 > workspace is set up only once one is in it, and its lists are the place for
 > that. What only the dialog had moved: the choice of a sign to the preview of
-> the list, the offer to put away what was not used, the setup list and the
-> welcome to the foot of the kit. The overview *What is different here* was
+> the list, the offer to put away what was not used and the setup list to the
+> foot of the kit. The overview *What is different here* was
 > dropped. ⌘J brings a hidden sidebar back instead of opening a small dialog.
 
 **Turned down:** Settings with a *This workspace | All workspaces* switch on
@@ -316,10 +316,16 @@ chat.
 
 ## 5. Arriving
 
-Nothing blocks: *Just start* is always there, and what is missing can be added
-later.
+Nothing blocks: what is missing can be added later.
 
-**A folder without a setup list** opens with a **welcome** in the centre pane,
+> **Changed in #1677 (2026-12-28).** The welcome is gone, with its suggestions,
+> its field and *Set up like …*. The kit is the place where a workspace gets
+> more, and a second one only confused. A folder without a setup list opens like
+> any other, with its README, and starts with the switches of the last workspace
+> (section 2). What follows about the welcome is the record of what was built in
+> 1.42 and why.
+
+**A folder without a setup list** opened with a **welcome** in the centre pane,
 once:
 
 - *Already there* — what is on from the start, and whose switches it took over.
@@ -330,8 +336,7 @@ once:
   reason, nothing taken over without a click.
 - *Set up like …* — copies another workspace's own items; grants are not
   copied silently but come up one by one.
-- Buttons: *Take over N suggestions*, *Set up myself …*, *Just start*. The
-  welcome can be brought back from the foot of the kit.
+- Buttons: *Take over N suggestions*, *Set up myself …*, *Just start*.
 
 > **Settled in #1585 (2026-12-21).** The welcome takes the whole centre pane
 > (variant A of two mockups, the other a strip above the README), in place of
@@ -504,7 +509,6 @@ workspaces and adds the invariants from #1250.
 | kit | Ausstattung | everything a workspace has, and where it is seen and set up |
 | setup list | Einrichtungsliste | `.agents/workspace.json` |
 | *Always in this workspace* | *Immer in diesem Raum* | the approval card's lasting grant |
-| *Set up like …* | *Einrichten wie …* | copy another workspace's items |
 
 English stays *workspace* everywhere. In German *Workspace* and
 *Arbeitsbereich* disappear from the UI and the manual
@@ -533,7 +537,7 @@ Built in this order — visibility first, each step releasable on its own:
 | 2 | [#1582](https://github.com/kkrafft1999/snotra/issues/1582) | Interpreter, default model, knowledge switches, other workspaces' chats per workspace |
 | 3 | [#1583](https://github.com/kkrafft1999/snotra/issues/1583) | Set up on the workspace page; Settings shrink; overview |
 | 4 | [#1584](https://github.com/kkrafft1999/snotra/issues/1584) | Setup list `.agents/workspace.json` and acceptance dialog |
-| 5 | [#1585](https://github.com/kkrafft1999/snotra/issues/1585) | Welcome, *Set up like …*, moved folders |
+| 5 | [#1585](https://github.com/kkrafft1999/snotra/issues/1585) | Welcome and *Set up like …* (both removed again in [#1677](https://github.com/kkrafft1999/snotra/issues/1677)), moved folders |
 | — | [#1586](https://github.com/kkrafft1999/snotra/issues/1586) | Concept: the workspace agent |
 
 Related and already open: [#1560](https://github.com/kkrafft1999/snotra/issues/1560)

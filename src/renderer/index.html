@@ -94,7 +94,6 @@
   <section id="app-notices" class="app-notices" aria-label="Notices" aria-live="polite" hidden></section>
 
   <!-- The same way back while the sidebar is hidden (#1683). -->
-  <div id="way-back-wide" class="way-back-slot--wide"></div>
 
   <div id="window-body">
   <!-- The bar of workspace signs (#1689): the list of workspaces, folded up.
@@ -107,9 +106,6 @@
   <main id="app" class="app--no-preview app--no-history">
     <div id="workspace">
       <aside id="sidebar">
-        <!-- After entering a new workspace, the way back to its selection for a
-             while (#1683), filled by WorkspaceWayBack.js. -->
-        <div id="way-back-sidebar"></div>
         <!-- Only without a folder: then there is neither kit nor tree. -->
         <p id="sidebar-empty" data-i18n="sidebar.noFolder">No folder open</p>
         <!-- The kit above the file tree (#1690): closed one line with what only
@@ -334,8 +330,6 @@
             </section>
           </div>
         </div>
-        <!-- The welcome of a new workspace (#1585), filled by WorkspaceWelcome.js. -->
-        <div id="workspace-welcome" class="hidden" role="region" aria-labelledby="workspace-welcome-title"></div>
         <div id="file-preview" class="hidden">
           <div id="preview-header">
             <!-- ‹ › for the files shown before and after (#822) come in here,

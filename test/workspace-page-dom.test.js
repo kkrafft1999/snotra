@@ -97,9 +97,8 @@ test('the page scrolls itself and nothing around it (#1639)', async (t) => {
 
 // ── Below the kinds ─────────────────────────────────────────────────────────
 
-test('at its foot: where the workspace was set up from, what its list asks for that is new, and the way to the welcome', async (t) => {
+test('at its foot: where the workspace was set up from, and what its list asks for that is new', async (t) => {
   const opened = [];
-  let welcomes = 0;
   let answer = {
     ok: true, root: ROOT, file: '.agents/workspace.json', state: 'present', hash: 'a'.repeat(64),
     reviewed: { at: Date.UTC(2026, 11, 21, 12), current: true },
@@ -109,7 +108,6 @@ test('at its foot: where the workspace was set up from, what its list asks for t
   const s = await open(t, {
     extra: { reviewSetupList: async (root) => ({ ...answer, root }) },
     openSetupList: (options) => opened.push(options),
-    openWelcome: () => { welcomes += 1; },
   });
   const line = () => s.$('.kit-foot__line');
   assert.match(text(line()), /^Set up from the setup list on .*2026\. 1 request not granted\.\s*Show list…$/);
@@ -117,9 +115,6 @@ test('at its foot: where the workspace was set up from, what its list asks for t
   const button = line().querySelector('button');
   button.click();
   assert.equal(opened[0].returnTo === button, true, 'the keyboard comes back to the button');
-  s.$('[data-focus-key="welcome"]').click();
-  assert.equal(welcomes, 1);
-  assert.equal(text(s.$('[data-focus-key="welcome"]')), 'Show welcome');
 
   // A pull brought something new: it waits for the user.
   answer = { ...answer, pending: 2 };
@@ -134,12 +129,11 @@ test('at its foot: where the workspace was set up from, what its list asks for t
   assert.equal(s.$('.kit-foot') === null, true);
   s.$('input[name="kit-level"][value="workspace"]').click();
 
-  // A folder without a list has no line.
+  // A folder without a list has no foot: there is nothing to say below the kinds.
   answer = { ok: true, root: ROOT, state: 'none' };
   s.listeners.permissions.forEach((fn) => fn());
   await s.settle();
-  assert.equal(line() === null, true);
-  assert.equal(s.$('.kit-foot') === null, false, 'the way to the welcome stays');
+  assert.equal(s.$('.kit-foot') === null, true);
 });
 
 // ── What the field adds with a dialog ───────────────────────────────────────

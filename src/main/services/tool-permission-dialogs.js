@@ -475,20 +475,17 @@ function environmentVariableDialog(entry, t, { homeDir = '', root = null, redire
  * each named, since the list came with the folder and the folder from
  * anyone. Only what the user ticked in the acceptance dialog is here.
  *
- * With `like`, the same for grants picked from another workspace, *Set up
- * like…* (#1585): only the words around them differ.
- *
  * @param {{ root: string, name?: string, hosts: string[],
  *   programs: Array<{ name: string, path: string, domains: string[] }>,
- *   folders: Array<{ path: string, write?: boolean }>, like?: string }} grants
+ *   folders: Array<{ path: string, write?: boolean }> }} grants
  * @param {Translator} t
  * @param {string} [homeDir]
  * @returns {ConfirmationPrompt}
  */
-function setupListDialog({ root, name = '', hosts, programs, folders, like = '' }, t, homeDir = '') {
+function setupListDialog({ root, name = '', hosts, programs, folders }, t, homeDir = '') {
   const shownRoot = tildePath(root, homeDir);
-  const intro = { name: name || root.split(/[\\/]/).pop() || root, root: shownRoot, like };
-  const sections = [t(like ? 'permissionDialog.setUpLike.intro' : 'permissionDialog.setupList.intro', intro)];
+  const intro = { name: name || root.split(/[\\/]/).pop() || root, root: shownRoot };
+  const sections = [t('permissionDialog.setupList.intro', intro)];
   if (hosts.length > 0) sections.push(`${t('permissionDialog.setupList.hosts')}\n${hosts.join('\n')}`);
   if (programs.length > 0) {
     sections.push(`${t('permissionDialog.setupList.programs')}\n${programs
@@ -506,8 +503,8 @@ function setupListDialog({ root, name = '', hosts, programs, folders, like = '' 
   sections.push(t('permissionDialog.setupList.footer'));
   return {
     type: 'warning',
-    title: t(like ? 'permissionDialog.setUpLike.title' : 'permissionDialog.setupList.title'),
-    message: t(like ? 'permissionDialog.setUpLike.title' : 'permissionDialog.setupList.title'),
+    title: t('permissionDialog.setupList.title'),
+    message: t('permissionDialog.setupList.title'),
     detail: sections.join('\n\n'),
     buttons: [t('permissionDialog.setupList.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,

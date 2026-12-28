@@ -235,7 +235,6 @@ test('nothing found says so and leads to all kinds', async (t) => {
 
 test('the hits take the place of the kinds and give it back', async (t) => {
   const s = await openField(t);
-  assert.equal(s.$('.ws-find__all').hidden, true, 'the kinds are right below');
   assert.equal(s.$('.ws-find__panel').hidden, true);
   s.type('minutes');
   assert.equal(s.$('.ws-page').hidden, true);

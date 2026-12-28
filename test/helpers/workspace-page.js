@@ -82,7 +82,7 @@ function sources(patch = {}) {
 
 async function setup(t, {
   data = sources(), locale = 'en', setScope = null, setSetting = null, setEnvironment = null,
-  extra = {}, allowanceDialog = null, openSetupList = null, openWelcome = null, openFile = null, shownFile = undefined, reveal = undefined,
+  extra = {}, allowanceDialog = null, openSetupList = null, openFile = null, shownFile = undefined, reveal = undefined,
 } = {}) {
   const dom = setupRendererDom();
   let kitPanel = null;
@@ -172,7 +172,6 @@ async function setup(t, {
     openSettings: (request) => settings.push(request),
     allowanceDialog,
     openSetupList,
-    openWelcome,
     openFile,
     shownFile,
   });

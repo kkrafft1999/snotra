@@ -193,7 +193,8 @@ function openWorkspaceKit(prefs, root) {
 
 /**
  * Whether `root` still has just what it started with: then nothing in it is
- * the user's own choice yet, and *Set up like …* starts from nothing.
+ * the user's own choice yet, and what moves in from another path starts from
+ * nothing.
  *
  * @param {Prefs} prefs
  * @param {string} root

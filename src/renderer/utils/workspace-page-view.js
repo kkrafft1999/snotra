@@ -522,20 +522,16 @@ export function searchProviderMenuOf(view) {
 function searchProviderRow(view) {
   if (!view) return null;
   const provider = WEB_SEARCH_PROVIDER_NAMES[view.effective];
-  return {
-    ...row({
-      id: 'web-provider',
-      symbol: 'web',
-      name: t('fileView.web.provider'),
-      description: t(view.workspace ? 'workspacePage.webSearch.here' : 'workspacePage.webSearch.everywhere'),
-      scope: ownScope(Boolean(view.workspace)),
-      status: state('value', provider),
-      place: PLACES.WEB_SEARCH_KEYS,
-      menu: searchProviderMenuOf(view),
-    }),
-    // Says how the tool above it works, not that there is something: it counts for nothing by itself.
-    phrase: t('workspacePage.webSearch.phrase', { provider }),
-  };
+  return row({
+    id: 'web-provider',
+    symbol: 'web',
+    name: t('fileView.web.provider'),
+    description: t(view.workspace ? 'workspacePage.webSearch.here' : 'workspacePage.webSearch.everywhere'),
+    scope: ownScope(Boolean(view.workspace)),
+    status: state('value', provider),
+    place: PLACES.WEB_SEARCH_KEYS,
+    menu: searchProviderMenuOf(view),
+  });
 }
 
 /**

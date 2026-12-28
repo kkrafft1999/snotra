@@ -33,7 +33,7 @@ To switch later, [since 1.43] click the four squares on top of the bar at the le
 
 Type a question into the input field and press `Enter`; `Shift+Enter` starts a new line. *What is in this folder?* is a good first question.
 
-[since 1.42] The first time you open a folder, the middle shows what already works there and what Snotra suggests for it: see [Set up a new workspace](../../workspace/new-workspace/).
+What a folder starts with that you open for the first time, and how you add what is missing: see [Set up a new workspace](../../workspace/new-workspace/).
 
 While the welcome page is in the middle, its quick-start suggestions are another way in: *Explain the repo structure*, *Start a code review*, *Suggest tests* and *Summarise the docs* each write a prompt into the chat and send it, as soon as a folder is open and a model is connected.
 

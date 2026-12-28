@@ -1,9 +1,8 @@
 // What the field *What do you need here?* (#1682) opens for a hit that adds
 // something to the open workspace: the picker of the system for a folder, the
 // dialogs for a variable, a program, a host and a rule. The field stands in
-// the kit (`WorkspacePage.js`) and on the welcome of a new workspace
-// (`WorkspaceWelcome.js`); both add the same way. The lists in the preview
-// have their own *Add …* (`file-views/reach-items.js`).
+// the kit (`WorkspacePage.js`). The lists in the preview have their own
+// *Add …* (`file-views/reach-items.js`).
 
 import { ADD_ACTIONS, MENU_ACTIONS } from '../utils/workspace-page-view.js';
 import { applyMenuItem } from '../utils/workspace-changes.js';

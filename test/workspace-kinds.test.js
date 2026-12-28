@@ -1,8 +1,8 @@
 'use strict';
 
 // The kinds everything in a workspace is sorted by (#1681): one order for the
-// kit, the field and the names in the settings, and what a kind says in few
-// words. How the kit draws it is tested in kit-panel-dom.test.js.
+// kit, the field and the names in the settings, and what a kind says where
+// something needs a look. How the kit draws it is tested in kit-panel-dom.test.js.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -46,36 +46,6 @@ async function view(t) {
 const row = (symbol, name, scope, kind = 'on', extra = {}) => ({
   id: `${symbol}:${name}`, symbol, name, scope, state: { kind, text: kind }, differs: scope === 'here' || scope === 'offHere', ...extra,
 });
-const kindOf = (id, rows, column = 'demand') => ({ id, column, sections: [{ id, rows }] });
-const many = (count, make) => Array.from({ length: count }, (_, i) => make(i + 1));
-
-test('what is different is named while it is little and counted when it is much', async (t) => {
-  const { differencesOf } = await view(t);
-  assert.deepEqual(differencesOf(kindOf('mcp', [row('mcp', 'Tickets', 'here'), row('mcp', 'Wiki', 'offHere', 'off'), ...many(3, (i) => row('mcp', `s${i}`, 'everywhere'))])),
-    ['Only here: Tickets', 'Off here: Wiki']);
-  assert.deepEqual(differencesOf(kindOf('skill', [...many(9, (i) => row('skill', `a${i}`, 'here')), ...many(4, (i) => row('skill', `b${i}`, 'offHere', 'off'))])),
-    ['Only here: 9 skills', 'Off here: 4 skills']);
-  assert.deepEqual(differencesOf(kindOf('shell', [row('program', 'git', 'here'), row('host', 'a', 'here'), row('host', 'b', 'here'), row('shell', 'Run commands', 'everywhere', 'on', { tool: true })])),
-    ['Only here: 1 program, 2 hosts']);
-  assert.deepEqual(differencesOf(kindOf('mcp', [{ ...row('mcp', 'Desk', 'everywhere'), readsOnly: true, differs: true }])), ['Only reads here: Desk']);
-  assert.deepEqual(differencesOf(kindOf('settings', [row('mode', 'Default mode', 'here'), row('sandbox', 'Sandbox', 'everywhere')], 'settings')), ['Mode: on']);
-  assert.deepEqual(differencesOf(kindOf('web', [row('web', 'Search the web', 'everywhere')])), []);
-});
-
-test('with every kind different, each still says something of its own', async (t) => {
-  const { differencesOf } = await view(t);
-  const words = [
-    kindOf('memory', [row('memory', 'Facts of this folder', 'here', 'on', { count: 24 })]),
-    kindOf('rules', many(12, (i) => row('rules', `r${i}`, 'here'))),
-    kindOf('agents', [row('agents', 'AGENTS.md', 'here')]),
-    kindOf('files', [row('folder', '../x', 'here')]),
-    kindOf('web', [row('web', 'Search the web', 'offHere', 'off', { tool: true })]),
-    kindOf('chats', [row('chats', 'Read chats of other workspaces', 'here', 'on', { tool: true })]),
-  ].map((kind) => differencesOf(kind).join());
-  assert.equal(words.every(Boolean), true);
-  assert.equal(new Set(words).size, words.length, words.join(' | '));
-});
-
 test('a missing key is something to set up, a missing program something broken', async (t) => {
   const { attentionOf } = await view(t);
   assert.equal(attentionOf([row('web', 'Search the web', 'everywhere', 'attention', { tool: true, unset: true })]), '');

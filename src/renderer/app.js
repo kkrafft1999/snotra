@@ -38,7 +38,6 @@ import { initWorkspaceBar } from './components/WorkspaceBar.js';
 import { initKitPanel } from './components/KitPanel.js';
 import { initSetupListPrompt } from './components/SetupListDialog.js';
 import { initWorkspaceMovePrompt } from './components/WorkspaceMoveDialog.js';
-import { initWorkspaceWelcome } from './components/WorkspaceWelcome.js';
 import { createWorkspaceReadiness } from './utils/workspace-readiness.js';
 import { contentPaneVisibleOnStart } from './utils/startupLayout.js';
 import { restoreMarkdownZoom } from './file-views/markdown-zoom.js';
@@ -151,9 +150,6 @@ function contentPaneShown() {
  * README instead of the start screen.
  */
 async function applyFolderContentPane({ hasFolder, chatWidthRemembered = true }) {
-  // A new workspace is welcomed instead of its README (#1585) — once, also
-  // where the column is kept shut. A folder found with *Find…* is no new one.
-  if (hasFolder && foundFor?.folder !== appStore.rootPath && !chatRestoredOnLoad && await workspaceWelcome.showIfDue(appStore.rootPath)) return;
   const readme = hasFolder ? await fileTree.readableFolderReadme().catch(() => null) : null;
   if (!contentPaneToggledByUser) {
     const visible = contentPaneVisibleOnStart({
@@ -504,11 +500,7 @@ const chatStream = initChatStream({
   appStore,
   // The pill follows what a proposal card switched (#774).
   onConfigChanged: () => void chatConfig.refresh(),
-  onSendStateShown: () => {
-    chatDistil.sync();
-    // The first message ends the way back to a new workspace's selection (#1683).
-    if (appStore.chatInFlight) workspaceWelcome.chatStarted();
-  },
+  onSendStateShown: () => chatDistil.sync(),
   onInputChanged: syncChatInputHeight,
   stopChatVoiceListening: voice.stopChatVoiceListening,
   activeProviderConfigured: () => modelPicker.activeProviderConfigured(),
@@ -628,7 +620,6 @@ const settingsModal = initSettingsModal({
     void chatConfig.refresh();
     // What was changed there shows in the kit at once (#1579).
     refreshKitPanel();
-    workspaceWelcome.refresh().catch((err) => console.warn('[welcome] could not follow the settings:', err));
     // A server set up from its list stands there at once (#1691).
     fileTree.refreshShownList().catch((err) => console.warn('[lists] could not follow the settings:', err));
   },
@@ -657,7 +648,7 @@ for (const type of ['dragover', 'drop']) {
 }
 
 // The signs the workspaces are recognised by (#1679), shared by the header,
-// the list and the bar of workspaces and the welcome.
+// the list and the bar of workspaces.
 const workspaceSigns = createWorkspaceSigns({ api });
 // What the open folder has (#1579), drawn into the kit above the file tree
 // (#1690) — the one place it is looked at and changed in.
@@ -670,8 +661,6 @@ const workspacePage = createWorkspacePage({
   allowanceDialog: programAllowanceDialog,
   // The folder's setup list, every request still open (#1584).
   openSetupList: (options) => setupListPrompt.open(options),
-  // The welcome with its suggestions, again (#1585).
-  openWelcome: () => workspaceWelcome.open(),
   // A memory, a rule or a skill in the preview (#1691).
   openFile: (file) => showKnowledge(file),
   // A rule or skill open from a level's list keeps that list's row marked (#1691).
@@ -736,37 +725,6 @@ const workspaceMovePrompt = initWorkspaceMovePrompt({
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
   onMoved: () => refreshWorkspaceViews('workspace move'),
 });
-// The welcome of a new workspace (#1585, #1683), in the centre pane.
-const workspaceWelcome = initWorkspaceWelcome({
-  api,
-  host: document.getElementById('workspace-welcome'),
-  getRoot: () => appStore.rootPath || null,
-  getHomeDir: () => toolPermissions.get()?.homeDir || '',
-  ticket: () => fileTree.paneTicket(),
-  present: async (since) => {
-    if (!(await fileTree.showWorkspaceWelcome(since))) return false;
-    setContentPaneVisible(true);
-    return true;
-  },
-  leave: () => {
-    fileTree.clearPane();
-    applyFolderContentPane({ hasFolder: true })
-      .catch((err) => console.warn('[welcome] the README could not follow:', err?.message ?? err));
-    // What comes next is the first message.
-    chatInput.focus({ preventScroll: true });
-  },
-  openKit: () => kitPanel.open(),
-  openList: (kind) => openPlace(contracts.kitPlace(kind)),
-  openSettings: openPlace,
-  allowanceDialog: programAllowanceDialog,
-  onTaken: () => refreshWorkspaceViews('welcome'),
-  signs: workspaceSigns,
-  wayBack: {
-    sidebarSlot: document.getElementById('way-back-sidebar'),
-    wideSlot: document.getElementById('way-back-wide'),
-    app: appRoot,
-  },
-});
 /** *Find …*: the missing folder and the one found for it, until that one is open. */
 let foundFor = null;
 /** What is put to the user when a folder opens, one after the other. */
@@ -810,7 +768,6 @@ const fileTree = initFileTree({
   // then the setup of the missing one is offered to it.
   onFolderFound: (missing, folder) => { foundFor = missing ? { missing, folder } : null; },
   onWorkspaceChanged: async (folderPath) => {
-    workspaceWelcome.folderChanged(folderPath);
     mentionAutocomplete.invalidate();
     // Ordner-Skills haengen am Workspace, der Katalog ist damit hinfaellig.
     skillCatalog.invalidate();
@@ -948,8 +905,6 @@ api.onFilterFiles?.(() => {
 // of workspaces comes first.
 api.onFindForWorkspace?.(() => {
   if (document.querySelector('.modal:not(.hidden), .add-model-overlay:not(.hidden)')) return;
-  // A new workspace has the field on its own screen (#1683).
-  if (workspaceWelcome.find()) return;
   if (!kitPanel.find()) fileTree.openWorkspaceList();
 });
 

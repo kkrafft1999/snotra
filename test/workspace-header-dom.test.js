@@ -85,7 +85,7 @@ test('the sidebar does not say the name again: it begins with the kit', async (t
   const sidebar = byId('sidebar');
   assert.equal(sidebar.textContent.includes('snotra-workbench'), false);
   assert.equal(byId('sidebar-empty').hidden, true);
-  assert.deepEqual([...sidebar.children].slice(0, 3).map((node) => node.id), ['way-back-sidebar', 'sidebar-empty', 'kit-panel']);
+  assert.deepEqual([...sidebar.children].slice(0, 2).map((node) => node.id), ['sidebar-empty', 'kit-panel']);
 });
 
 // ── The `⋯` menu ─────────────────────────────────────────────────────────────
