@@ -10,7 +10,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
+import { launchApp, layOutAt, prepareUserData, poll, makeTempDir, WORKSPACE_LIST_BUTTON } from './helpers/app.mjs';
 
 test('workspace signs: given to existing workspaces, changed by keyboard, the same after a restart', { timeout: 180000 }, async (t) => {
   const model = await startFakeModel();
@@ -66,14 +66,24 @@ test('workspace signs: given to existing workspaces, changed by keyboard, the sa
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ws-sign-button')), true);
   await page.keyboard.press('Enter');
   await poll(() => page.evaluate(() => document.activeElement?.closest('.ws-sign-picker__grid--object') !== null), { what: 'the keyboard on the chosen object' });
-  const box = await page.evaluate(() => {
-    const picker = document.querySelector('.ws-sign-picker').getBoundingClientRect();
+  /** Whether all of `selector` lies in what the preview shows of itself. */
+  const inSight = (selector) => page.evaluate((s) => {
+    const box = document.querySelector(s).getBoundingClientRect();
     const body = document.querySelector('.room-preview__body').getBoundingClientRect();
-    return picker.left >= body.left && picker.right <= body.right && picker.bottom <= body.bottom;
-  });
-  assert.equal(box, true, 'all of the choice is in sight');
+    return box.left >= body.left && box.right <= body.right && box.top >= body.top && box.bottom <= body.bottom;
+  }, selector);
+  assert.equal(await inSight('.ws-sign-picker'), true, 'all of the choice is in sight');
+  await page.keyboard.press('Escape');
+
+  // The smallest window shows a part of it: the one with the keyboard on it, also after a choice.
+  const FOCUSED = '.ws-sign-option:has(:focus)';
+  await layOutAt(page, 900, 420);
+  await page.keyboard.press('Enter');
+  await poll(() => page.evaluate((s) => document.querySelector(s) !== null, FOCUSED), { what: 'the choice again' });
+  assert.equal(await inSight(FOCUSED), true, 'the chosen object is in sight');
   await page.keyboard.press('ArrowRight');
   await poll(async () => (await shown()).titlebar !== given.titlebar, { what: 'the changed sign in the title bar' });
+  assert.equal(await inSight(FOCUSED), true, 'and so is the next one');
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ws-sign-button')), true, 'Escape closed the choice only');
   const changed = (await shown()).titlebar;

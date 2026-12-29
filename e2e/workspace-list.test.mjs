@@ -11,7 +11,7 @@ import path from 'node:path';
 import { removeDir } from '../test/helpers/temp-dir.js';
 import { RECAP_PROMPT_MARKER, startFakeModel } from './helpers/fake-model.mjs';
 import {
-  launchApp, prepareUserData, poll, makeTempDir, openWorkspaceList, sendChat, waitForEncryptionKey, waitForFolderChat, WORKSPACE_LIST_BUTTON,
+  launchApp, layOutAt, prepareUserData, poll, makeTempDir, openWorkspaceList, sendChat, waitForEncryptionKey, waitForFolderChat, WORKSPACE_LIST_BUTTON,
 } from './helpers/app.mjs';
 import { seedWorkspaces } from './helpers/workspaces.mjs';
 
@@ -107,6 +107,8 @@ test('after an answer the model writes one sentence; a failure, a stop and the s
 
 test('forty workspaces open at once and are used with the keyboard alone', { timeout: 120000 }, async (t) => {
   const { page, folders } = await start(t, 40, { gone: 4 });
+  // Wide enough for the second column.
+  await layOutAt(page, 1280, 800);
   await page.focus(WORKSPACE_LIST_BUTTON);
   const took = await page.evaluate(async (button) => {
     const from = performance.now();

@@ -233,6 +233,20 @@ export async function waitForFolderChat(page, { explain = null } = {}) {
   });
 }
 
+/**
+ * Lays the page out as in a window of this size, whatever the screen allows. A
+ * real window ends at the screen: 1024 × 684 is all the macOS runner has, too
+ * little for a second column or for nine signs. For a test about a layout, not
+ * about the window.
+ */
+export async function layOutAt(page, width, height) {
+  await page.setViewportSize({ width, height });
+  await poll(() => page.evaluate(([w, h]) => window.innerWidth === w && window.innerHeight === h, [width, height]), {
+    what: `a page of ${width} × ${height}`,
+    explain: () => page.evaluate(() => [window.innerWidth, window.innerHeight]),
+  });
+}
+
 /** The button that opens the list of workspaces. */
 export const WORKSPACE_LIST_BUTTON = '#workspace-bar-buttons [data-key="all"]';
 

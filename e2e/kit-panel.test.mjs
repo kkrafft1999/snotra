@@ -9,7 +9,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForFolderChat } from './helpers/app.mjs';
+import { launchApp, layOutAt, prepareUserData, poll, makeTempDir, waitForFolderChat } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 import { KIT_KINDS, clickOn, focusKey, openKitList, waitForKitList } from './helpers/kit.mjs';
 import { seedWorkspaces } from './helpers/workspaces.mjs';
@@ -29,7 +29,7 @@ test('the kit takes the room of the tree, and gives it back', { timeout: 180000 
     await model.close();
   });
   const { app, page } = snotra;
-  const size = (width, height) => app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [width, height]);
+  const size = (width, height) => layOutAt(page, width, height);
   const position = () => page.evaluate(() => document.getElementById('sidebar').dataset.kit);
   const reaches = (what) => poll(async () => (await position()) === what, { what: `the kit ${what}`, explain: position });
   const box = (selector) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, bottom: r.bottom, right: r.right }; }, selector);

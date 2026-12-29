@@ -55,8 +55,12 @@ test('the twentieth chat without a use makes the offer; Put away and Undo', { ti
   const names = () => page.evaluate(() => [...document.querySelectorAll('#kit-panel .ws-tidy__name')].map((el) => el.textContent));
 
   await waitForFolderChat(page);
-  await waitForEncryptionKey(snotra);
+  await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   const overview = await poll(async () => { const o = await call('getSandboxOverview'); return o?.activeRoot ? o : null; }, { what: 'the folder open' });
+  if (overview.platformCapabilities?.secureStorage !== true) {
+    t.skip('no encrypted storage here (a Linux runner without a keyring): no host can be allowed for the workspace');
+    return;
+  }
   const root = overview.activeRoot;
   assert.equal((await call('addSandboxHosts', { hosts: [HOST], scope: 'workspace' })).ok, true);
   await call('setWorkspaceScope', { root, kind: 'skills', names: ['planting-plan', 'just-fetched'], scope: 'here' });
@@ -86,7 +90,7 @@ test('the twentieth chat without a use makes the offer; Put away and Undo', { ti
       const text = await readFile(path.join(userDataDir, 'chat-history', 'index.json'), 'utf8').catch(() => null);
       return text;
     }, { what: 'the index' });
-    assert.equal(raw.includes(HOST), raw.includes('Question 1'), 'in the one envelope the index has');
+    assert.equal(raw.includes('"idle"'), raw.includes('Question 1'), 'in the one envelope the index has');
     assert.equal(JSON.stringify(await call('getChatHistory')).includes('"idle"'), false);
   });
 

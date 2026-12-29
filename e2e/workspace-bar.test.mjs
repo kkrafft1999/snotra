@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import {
-  launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, waitForFolderChat,
+  launchApp, layOutAt, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey, waitForFolderChat,
 } from './helpers/app.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 import { seedWorkspaces } from './helpers/workspaces.mjs';
@@ -34,7 +34,7 @@ test('forty workspaces: signs that fit, switching with the chat, a run elsewhere
   const { app, page } = snotra;
   await waitForFolderChat(page);
   await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
-  const size = (width, height) => app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [width, height]);
+  const size = (width, height) => layOutAt(page, width, height);
   const names = () => page.evaluate(() => [...document.querySelectorAll('.workspace-bar__sign')].map((node) => node.getAttribute('aria-label')));
   const current = () => page.evaluate(() => document.querySelector('.workspace-bar__sign[aria-current]')?.getAttribute('aria-label') ?? null);
   const more = () => page.evaluate(() => Number(document.querySelector('.workspace-bar__more b')?.textContent));
@@ -70,6 +70,8 @@ test('forty workspaces: signs that fit, switching with the chat, a run elsewhere
   await poll(async () => (await question()).includes('Check every link in the docs'), { what: 'the chat of the second' });
   assert.equal(await current(), 'customer-portal');
   assert.deepEqual(await names(), order, 'no sign moved');
+  // The chat is there before the second move has begun.
+  await poll(async () => (await slides()).length === 2, { what: 'both moves', explain: slides });
   assert.deepEqual(await slides(), ['room-in-up room-out-up', 'room-in-down room-out-down']);
   await poll(() => page.evaluate(() => document.documentElement.dataset.roomSlide === undefined), { what: 'the move over' });
 

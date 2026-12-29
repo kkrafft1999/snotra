@@ -70,8 +70,10 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
     return Object.fromEntries([...config.skills, ...config.tools].map((entry) => [entry.name, entry.scope]));
   });
 
-  // From a hidden sidebar: the keys bring it back (#1677).
+  // From a hidden sidebar: the keys bring it back (#1677) — one that is gone,
+  // not one still on its way out, which would take the focus in any case.
   await page.click('#btn-toggle-sidebar');
+  await poll(() => page.evaluate(() => getComputedStyle(document.getElementById('sidebar')).visibility === 'hidden'), { what: 'the sidebar gone' });
 
   await t.test('the keys themselves do nothing in the fields of the window', async () => {
     await page.focus('#chat-input');
@@ -105,6 +107,8 @@ test('Cmd/Ctrl+J finds and switches on, here only, from wherever the keyboard is
     for (let i = 0; i < 8 && !(await page.evaluate(() => document.activeElement?.textContent === 'Undo')); i += 1) await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
     await poll(async () => (await scopes()).fetch_url === 'offHere', { what: 'the tool is off again' });
+    // Main has it before the window: until then the field takes no other Return.
+    await poll(async () => (await chosen(page))?.said !== 'Read web pages is on here now.', { what: 'the word under the hit gone', explain: () => chosen(page) });
   });
 
   await t.test('a skill nobody uses: to the global list, where it is added for every workspace', async () => {
