@@ -136,9 +136,12 @@ A single reply cannot be deleted on its own: *Delete comment* removes the commen
 
 An `.html` file opens as the page it is. Scripts run, so an interactive mockup or a report works as in a browser. *Preview | Source* switches to the text.
 
-![The middle column with sowing-calendar.html: in the header Preview and Source, Reload, Open in browser and the size; below it the notice "1 request blocked. The preview stays offline and only loads files from the open folder." with the button Show, and the page — a sowing calendar as a table.](screenshots/html-preview.webp)
+![The middle column with sowing-calendar.html: in the header Preview and Source, Reload, Open in browser and the size; below it the notice "This page wants to load content from fonts.example.org." with the buttons Details and Load, and the page — a sowing calendar as a table.](screenshots/html-preview.webp)
 
-- **It stays offline.** The page loads only files from the open folder — a stylesheet or a script next to it works. Anything from the web or from outside the folder is blocked, and a notice above the page says how much; *Show* lists it.
+- **Files from the open folder load** — a stylesheet or a script next to the page works. Anything from outside the folder is blocked, and a notice above the page says how much; *Details* lists it.
+- **Fonts and libraries from the web load by themselves** [since 2.1] when they come from Google Fonts, cdnjs or jsDelivr. A globe in the header then lists the servers. These providers see your IP address, as with any website that uses them.
+- **Any other server needs your yes** [since 2.1]. The notice names it; *Load* allows it for this workspace, and the page loads anew. Take it back with *Stop loading* behind the globe, or under *Kit › Web*.
+- **Only parts of a page come from the web:** scripts, stylesheets, fonts and images, over `https`. A page can't fetch data or send a form, not even to an allowed server. Allow only servers you trust all the same: a page can read the files of the folder, and could hide something from them in the address it loads.
 - **Links need a click.** A link to another HTML file of the folder opens it in the preview, a web link opens in your browser — only when you click it, never by itself.
 - **It keeps up.** The page reloads when it or one of its files changes. *Reload* and *Open in browser* are in the header.
 - **Keyboard:** `Tab` moves into the page, `F6` back out of it.
@@ -161,7 +164,9 @@ A page can offer a button such as *Do it with Snotra*. Clicking it opens a new c
 - **The file points out of the open folder through a link,** so it is not shown. The preview shows nothing from outside the folder.
 - ***Not a readable image* or *Not a PDF*.** The content does not match the file name. The view checks what is inside, not the extension.
 - **A highlight in a PDF opens nothing.** It carries no comment — the marking alone was saved — or the comment sits in a text box, which shows its text on the page anyway.
-- **A chat link opens no chat.** The notice above the page reports it as blocked: the folder in `folder` is unknown or not an absolute path, the prompt is longer than 16,000 characters, or the link came without a click. *Show* lists it. Open an unknown folder once in Snotra, then the link works.
+- **A chat link opens no chat.** The notice above the page reports it as blocked: the folder in `folder` is unknown or not an absolute path, the prompt is longer than 16,000 characters, or the link came without a click. *Details* lists it. Open an unknown folder once in Snotra, then the link works.
+- ***… files from the web could not be loaded.*** You are offline, or the server doesn't have the file. *Details* lists the addresses, *Reload* tries again.
+- **A page works in the browser, but not here.** It probably fetches data from the web, which the preview never allows. Use *Open in browser*.
 - ***The page is not responding.*** A script in the page keeps it busy. Snotra stays usable; *Reload* starts the page again.
 - **`‹` skips a file, or the list shows it greyed out.** The file was deleted, or moved outside Snotra, since you looked at it. A file you rename or move in the tree stays in the list under its new name.
 - **`Cmd` / `Ctrl` and `+` makes the whole window larger, not the document.** The keys zoom the document only while the preview has the focus — click into the text first. *View › Actual Size* puts the window back.

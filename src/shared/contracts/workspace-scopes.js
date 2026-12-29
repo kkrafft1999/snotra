@@ -392,8 +392,8 @@ function withoutServerGrants(scopes, serverId) {
  *
  * @param {unknown} scopes
  * @param {string} root
- * @param {string} key  a WORKSPACE_SETTING_KEYS value
- * @param {boolean|string|null} value
+ * @param {string} key  a WORKSPACE_SETTING_KEYS value, or WORKSPACE_PREVIEW_HOSTS_KEY
+ * @param {boolean|string|string[]|null} value
  * @returns {WorkspaceScopes|null}
  */
 function applyWorkspaceSetting(scopes, root, key, value) {

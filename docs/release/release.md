@@ -391,7 +391,9 @@ native view, which differs per platform (#479); the look script
 an HTML file with a stylesheet next to it and a link to the web:
 
 1. Click the file. The page appears inside the column's frame, styled; the
-   notice above it counts what was blocked, **Show** lists it.
+   notice above it names a server the page asks for or counts what was
+   blocked, **Details** lists it. A page with a library from cdnjs works
+   without a notice; the globe in the header lists the server.
 2. Drag the divider between chat and preview, hide and show the sidebar and
    the preview column (`Cmd+B` and the title bar buttons), resize the
    window: the page follows the frame without lagging behind or spilling over.

@@ -136,9 +136,12 @@ Eine einzelne Antwort lässt sich nicht für sich löschen: *Kommentar löschen*
 
 Eine `.html`-Datei öffnet sich als die Seite, die sie ist. Skripte laufen, ein interaktiver Entwurf oder ein Bericht funktioniert also wie im Browser. *Preview | Quelltext* wechselt zum Text.
 
-![Die mittlere Spalte mit aussaatkalender.html: im Kopf Preview und Quelltext, Neu laden, Im Browser öffnen und die Größe; darunter der Hinweis, dass eine Anfrage blockiert wurde, weil die Vorschau offline bleibt und nur Dateien aus dem geöffneten Ordner lädt, mit dem Knopf Anzeigen, und die Seite — ein Aussaatkalender als Tabelle.](screenshots/html-preview.webp)
+![Die mittlere Spalte mit aussaatkalender.html: im Kopf Preview und Quelltext, Neu laden, Im Browser öffnen und die Größe; darunter der Hinweis „Die Seite möchte Inhalte von fonts.example.org laden.“ mit den Knöpfen Details und Laden, und die Seite — ein Aussaatkalender als Tabelle.](screenshots/html-preview.webp)
 
-- **Sie bleibt offline.** Die Seite lädt nur Dateien aus dem geöffneten Ordner — ein Stylesheet oder Skript daneben funktioniert. Alles aus dem Netz oder von außerhalb des Ordners wird blockiert, und ein Hinweis über der Seite sagt, wie viel; *Anzeigen* listet es auf.
+- **Dateien aus dem geöffneten Ordner laden** — ein Stylesheet oder Skript neben der Seite funktioniert. Alles von außerhalb des Ordners wird blockiert, und ein Hinweis über der Seite sagt, wie viel; *Details* listet es auf.
+- **Schriften und Bibliotheken aus dem Netz laden von selbst** [seit 2.1], wenn sie von Google Fonts, cdnjs oder jsDelivr kommen. Ein Globus im Kopf listet dann die Server auf. Diese Anbieter sehen deine IP-Adresse, wie bei jeder Website, die sie nutzt.
+- **Jeder andere Server braucht dein Ja** [seit 2.1]. Der Hinweis nennt ihn; *Laden* erlaubt ihn für diesen Arbeitsraum, und die Seite lädt neu. Zurück nimmst du das mit *Nicht mehr laden* hinter dem Globus oder unter *Ausstattung › Web*.
+- **Aus dem Netz kommen nur Bausteine einer Seite:** Skripte, Stylesheets, Schriften und Bilder, über `https`. Daten abrufen oder ein Formular abschicken kann eine Seite nicht, auch nicht bei einem erlaubten Server. Erlaube trotzdem nur Server, denen du vertraust: Eine Seite kann die Dateien des Ordners lesen und könnte etwas daraus in der Adresse verstecken, die sie lädt.
 - **Links brauchen einen Klick.** Ein Link auf eine andere HTML-Datei des Ordners öffnet sie in der Vorschau, ein Weblink öffnet sich in deinem Browser — nur wenn du ihn anklickst, nie von selbst.
 - **Sie bleibt aktuell.** Die Seite lädt neu, wenn sie oder eine ihrer Dateien sich ändert. *Neu laden* und *Im Browser öffnen* stehen im Kopf.
 - **Tastatur:** `Tab` geht in die Seite hinein, `F6` wieder heraus.
@@ -161,7 +164,9 @@ Eine Seite kann einen Knopf wie *Mit Snotra erledigen* anbieten. Ein Klick darau
 - **Die Datei zeigt über einen Link aus dem geöffneten Ordner hinaus** und wird deshalb nicht gezeigt. Die Vorschau zeigt nichts von außerhalb des Ordners.
 - ***Kein lesbares Bild* oder *Keine PDF*.** Der Inhalt passt nicht zum Dateinamen. Die Ansicht prüft, was drinsteht, nicht die Endung.
 - **Eine Markierung in einer PDF öffnet nichts.** Sie trägt keinen Kommentar — gespeichert wurde nur die Markierung —, oder der Kommentar steht in einem Textfeld, das seinen Text ohnehin auf der Seite zeigt.
-- **Ein Chat-Link öffnet keinen Chat.** Der Hinweis über der Seite meldet ihn als blockiert: Der Ordner in `folder` ist unbekannt oder kein absoluter Pfad, der Prompt ist länger als 16.000 Zeichen, oder der Link kam ohne Klick. *Anzeigen* listet ihn auf. Einen unbekannten Ordner öffnest du einmal in Snotra, danach klappt der Link.
+- **Ein Chat-Link öffnet keinen Chat.** Der Hinweis über der Seite meldet ihn als blockiert: Der Ordner in `folder` ist unbekannt oder kein absoluter Pfad, der Prompt ist länger als 16.000 Zeichen, oder der Link kam ohne Klick. *Details* listet ihn auf. Einen unbekannten Ordner öffnest du einmal in Snotra, danach klappt der Link.
+- ***… Dateien aus dem Netz ließen sich nicht laden.*** Du bist offline, oder der Server hat die Datei nicht. *Details* listet die Adressen auf, *Neu laden* versucht es noch einmal.
+- **Eine Seite geht im Browser, aber hier nicht.** Vermutlich ruft sie Daten aus dem Netz ab, und das erlaubt die Vorschau nie. Nimm *Im Browser öffnen*.
 - ***Die Seite reagiert nicht.*** Ein Skript der Seite hält sie beschäftigt. Snotra bleibt bedienbar; *Neu laden* startet die Seite neu.
 - **`‹` überspringt eine Datei, oder die Liste zeigt sie ausgegraut.** Die Datei wurde gelöscht oder außerhalb von Snotra verschoben, seit du sie angesehen hast. Eine Datei, die du im Baum umbenennst oder verschiebst, bleibt unter ihrem neuen Namen in der Liste.
 - **`Cmd` / `Strg` und `+` vergrößert das ganze Fenster statt des Dokuments.** Die Tasten zoomen das Dokument nur, während die Vorschau den Fokus hat — klick zuerst in den Text. *Ansicht › Zoom zurücksetzen* stellt das Fenster wieder her.

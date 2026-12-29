@@ -457,7 +457,7 @@ function sowingCalendarPage(locale) {
 <head>
 <meta charset="utf-8">
 <title>${de ? 'Aussaatkalender 2026' : 'Sowing calendar 2026'}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces">
+<link rel="stylesheet" href="https://fonts.example.org/fraunces.css">
 <style>
   body { margin: 0; padding: 32px 36px; font: 15px/1.5 Georgia, serif; background: #f6efe2; color: #3b2f22; }
   h1 { margin: 0 0 4px; font-size: 26px; }
@@ -2451,14 +2451,14 @@ const MOTIFS = {
     },
   },
 
-  /** An HTML page in the preview, offline, with the notice of what it blocked. */
+  /** An HTML page in the preview, with the question about a server it wants to load from (#1709). */
   'html-preview': {
     htmlView: true,
     text: { en: { file: 'sowing-calendar.html' }, de: { file: 'aussaatkalender.html' } },
     async setUp({ page, text, locale, workspace }) {
       await writeFile(path.join(workspace, text.file), sowingCalendarPage(locale), 'utf8');
       await clickTreeRow(page, text.file);
-      await poll(() => page.evaluate(() => /1/.test(document.querySelector('#preview-body')?.textContent ?? '')
+      await poll(() => page.evaluate(() => /fonts\.example\.org/.test(document.querySelector('.html-view__notice')?.textContent ?? '')
         && Boolean(document.querySelector('#preview-body [class*="blocked"]'))), { what: 'page with its blocked request', timeoutMs: 20000 });
       await pause(800);
       await page.mouse.move(0, 0);

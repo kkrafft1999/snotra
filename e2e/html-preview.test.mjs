@@ -16,6 +16,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import net from 'node:net';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -30,6 +31,8 @@ function hostilePage(leak) {
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="${leak}/remote.css">
 <script src="${leak}/remote.js"></script>
+<script src="https://cdnjs.cloudflare.com/lib.js"></script>
+<script src="https://tiles.example.org/tiles.js"></script>
 <style>@font-face { font-family: Remote; src: url(${leak}/font.woff2); } h1 { font-family: Remote, sans-serif; }</style>
 </head><body style="height: 4000px">
 <h1 id="title">Seite</h1>
@@ -48,6 +51,7 @@ function hostilePage(leak) {
   probes.appTree = (() => { try { return !!window.top.document.getElementById('tree-container'); } catch (e) { return 'threw'; } })();
   probes.popup = (() => { try { return window.open('${leak}/popup') === null; } catch (e) { return 'threw'; } })();
   fetch('${leak}/api').then(() => { probes.fetch = 'reached'; }, () => { probes.fetch = 'blocked'; });
+  fetch('https://cdnjs.cloudflare.com/collect?x=1').catch(() => {});
   fetch('daten.json').then((r) => r.json()).then((j) => { probes.local = j.ok; }, (e) => { probes.local = String(e); });
   try { navigator.sendBeacon('${leak}/beacon', 'x'); } catch (e) {}
   try { new WebSocket('${leak.replace('http', 'ws')}/socket'); } catch (e) {}
@@ -87,6 +91,19 @@ test('HTML preview: isolated, offline, local files only, links, reload, endless 
     server.close();
   });
   const { page, app } = snotra;
+  // The system's proxy, as far as the app can tell: it sees which servers the
+  // page's session goes to and lets none of them answer (#1709).
+  const connects = [];
+  const proxy = net.createServer((socket) => {
+    socket.on('error', () => {});
+    socket.once('data', (data) => {
+      connects.push(String(data).split('\r\n')[0]);
+      socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+    });
+  });
+  await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+  t.after(() => proxy.close());
+  await app.evaluate(({ session }, port) => { session.defaultSession.resolveProxy = async () => `PROXY 127.0.0.1:${port}`; }, proxy.address().port);
   const readOpenedLinks = await snotra.captureExternalLinks();
   const started = Date.now();
   const step = (name) => t.diagnostic(`${String(Date.now() - started).padStart(6)} ms  ${name}`);
@@ -179,20 +196,35 @@ test('HTML preview: isolated, offline, local files only, links, reload, endless 
   // ── Nothing went out, and the notice says what was blocked ───────────────
   const notice = await poll(async () => {
     const h = await header();
-    return !h.noticeHidden && /blockiert/.test(h.notice) ? h.notice : null;
+    return !h.noticeHidden && /tiles/.test(h.notice) ? h.notice : null;
   }, { what: 'Hinweis auf blockierte Anfragen' });
-  assert.match(notice, /^\d+ Anfragen blockiert\./);
+  assert.equal(notice, 'Die Seite möchte Inhalte von tiles.example.org laden.');
   await page.click('.html-view__notice-row--blocked .html-view__notice-button');
   const listed = await page.evaluate(() => [...document.querySelectorAll('.html-view__blocked-item')]
     .map((row) => `${row.querySelector('.html-view__blocked-reason').textContent} ${row.querySelector('.html-view__blocked-url').textContent}`));
   for (const expected of [
     `Netzwerk ${leak}/remote.css`, `Netzwerk ${leak}/remote.js`, `Netzwerk ${leak}/pixel.png`,
-    `Netzwerk ${leak}/api`, `Fehlt site/fehlt.png`, 'Außerhalb des Ordners /etc/hosts',
+    `Netzwerk ${leak}/api`, 'Netzwerk https://cdnjs.cloudflare.com/collect?x=1', `Fehlt site/fehlt.png`, 'Außerhalb des Ordners /etc/hosts',
   ]) {
     assert.ok(listed.includes(expected), `${expected} in ${JSON.stringify(listed)}`);
   }
   assert.deepEqual(leaks, [], 'no request reached the network');
-  step('nichts ins Netz, Hinweis mit Liste');
+  const servers = () => [...new Set(connects)].sort();
+  await poll(() => servers().length > 0 || null, { what: 'Anfrage an das bekannte CDN' });
+  assert.deepEqual(servers(), ['CONNECT cdnjs.cloudflare.com:443 HTTP/1.1'], 'the known CDN and nothing else');
+  step('nur das bekannte CDN ins Netz, Hinweis mit Liste');
+
+  // ── One click allows the server the page asks for, one takes it back ─────
+  await page.click('.html-view__notice-button--primary');
+  await poll(() => servers().includes('CONNECT tiles.example.org:443 HTTP/1.1') || null, { what: 'Anfrage an den erlaubten Server' });
+  await poll(() => page.evaluate(() => /^2 Dateien/.test(document.querySelector('.html-view__notice-text--missed')?.textContent ?? '') || null),
+    { what: 'Hinweis auf nicht erreichbare Dateien' });
+  await page.click('.html-tools__net');
+  await page.click('.html-view__net-row button');
+  await poll(async () => /tiles/.test((await header()).notice) || null, { what: 'Frage nach dem Zuruecknehmen' });
+  assert.equal(servers().length, 2);
+  assert.deepEqual(leaks, []);
+  step('Server erlaubt und zurueckgenommen');
 
   // ── While a dialog of the app is open, the page is hidden ────────────────
   // The dialog's own opening is the smoke test's; here only its layer counts.

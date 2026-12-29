@@ -13,7 +13,7 @@ const item = (name, extra = {}) => ({ path: `/ws/${name}`, name, size: 120, modi
 const PAGE_ID = 'a'.repeat(32);
 
 function fakePreview({ open } = {}) {
-  const calls = { open: [], bounds: [], checks: 0, reloads: 0, focus: 0, closed: [], browser: [] };
+  const calls = { open: [], bounds: [], checks: 0, reloads: 0, focus: 0, closed: [], browser: [], hosts: [] };
   let listener = null;
   let checkResult = { ok: true, reloaded: false, size: 120, mtimeMs: 1 };
   const preview = {
@@ -27,6 +27,7 @@ function fakePreview({ open } = {}) {
     async reload() { calls.reloads += 1; return { ok: true }; },
     async focus() { calls.focus += 1; return { ok: true }; },
     async close(id) { calls.closed.push(id); return { ok: true }; },
+    async setHosts(hosts, allowed) { calls.hosts.push({ hosts, allowed }); return { ok: preview.hostsAnswer !== false }; },
     async openInBrowser(filePath) { calls.browser.push(filePath); return { ok: filePath !== '/ws/fails.html' }; },
     onEvent(fn) {
       listener = fn;
@@ -144,7 +145,7 @@ test('what the page was refused is counted, and listed on demand', async (t) => 
   await pane.settle();
   const notice = pane.$('.html-view__notice');
   assert.equal(notice.hidden, false);
-  assert.match(pane.$('.html-view__notice-text--blocked').textContent, /^3 requests blocked\. The preview stays offline/);
+  assert.match(pane.$('.html-view__notice-text--blocked').textContent, /^3 requests blocked\. Pages load only files from the open folder/);
   const toggle = pane.$('.html-view__notice-row--blocked .html-view__notice-button');
   assert.equal(toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(pane.$('.html-view__blocked').hidden, true);
@@ -162,6 +163,83 @@ test('what the page was refused is counted, and listed on demand', async (t) => 
   pane.preview.emit({ type: 'blocked', total: 0, entries: [] });
   await pane.settle();
   assert.equal(notice.hidden, true);
+});
+
+async function askingPane(t, more = {}) {
+  const pane = await mountPane(t);
+  await pane.host.open(item('index.html'));
+  await pane.settle();
+  pane.preview.emit({ type: 'blocked', total: 1, entries: [{ url: 'https://tiles.example.org/a.js', reason: 'network' }], asked: ['tiles.example.org'], ...more });
+  await pane.settle();
+  return pane;
+}
+const ALLOW = '.html-view__notice-button--primary';
+
+test('a server the page asks for is named, and one click allows it (#1709)', async (t) => {
+  const pane = await askingPane(t);
+  const words = () => pane.$('.html-view__notice-text--blocked').textContent;
+  assert.equal(words(), 'This page wants to load content from tiles.example.org.');
+  assert.equal(pane.$('.html-view__notice-text--blocked strong').textContent, 'tiles.example.org');
+  pane.$(ALLOW).click();
+  await pane.settle();
+  assert.deepEqual(pane.preview.calls.hosts, [{ hosts: ['tiles.example.org'], allowed: true }]);
+  assert.equal(document.activeElement === pane.$('.html-tools__reload'), true, 'the keyboard is not lost with the notice');
+
+  pane.preview.emit({ type: 'blocked', total: 3, entries: [], asked: ['a.example', 'b.example', 'c.example'] });
+  await pane.settle();
+  assert.equal(words(), 'This page wants to load content from 3 servers.');
+  // Nothing allowing would help with: no button.
+  pane.preview.emit({ type: 'blocked', total: 1, entries: [], asked: [] });
+  await pane.settle();
+  assert.equal(pane.$(ALLOW).hidden, true);
+});
+
+test('a server that could not be allowed says so, and can be tried again', async (t) => {
+  const pane = await askingPane(t);
+  pane.preview.hostsAnswer = false;
+  pane.$(ALLOW).click();
+  await pane.settle();
+  assert.equal(pane.$('.html-view__flash').textContent, 'That could not be saved. Nothing has changed.');
+  assert.equal(pane.$(ALLOW).disabled, false);
+});
+
+test('the globe shows once something came from the web, lists it, and takes back the user\'s own', async (t) => {
+  const pane = await mountPane(t);
+  await pane.host.open(item('index.html'));
+  await pane.settle();
+  const globe = pane.$('.html-tools__net');
+  assert.equal(globe.hidden, true);
+  pane.preview.emit({ type: 'blocked', total: 0, entries: [], used: [
+    { host: 'fonts.googleapis.com', own: false }, { host: 'fonts.gstatic.com', own: false }, { host: 'tiles.example.org', own: true },
+  ] });
+  await pane.settle();
+  assert.equal(globe.hidden, false);
+  assert.equal(pane.$('.html-view__notice').hidden, true, 'no notice for what simply works');
+  globe.click();
+  assert.equal(globe.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual([...document.querySelectorAll('.html-view__net-row')].map((row) => [...row.children].map((cell) => cell.textContent)), [
+    ['Google Fonts', 'fonts.googleapis.com, fonts.gstatic.com', 'Always allowed'],
+    ['Allowed by you', 'tiles.example.org', 'Stop loading'],
+  ]);
+  pane.$('.html-view__net-row button').click();
+  await pane.settle();
+  assert.deepEqual(pane.preview.calls.hosts, [{ hosts: ['tiles.example.org'], allowed: false }]);
+});
+
+test('files an allowed server did not deliver are said apart, with their list and a reload', async (t) => {
+  const pane = await mountPane(t);
+  await pane.host.open(item('index.html'));
+  await pane.settle();
+  pane.preview.emit({ type: 'blocked', total: 0, unreachable: 1, offline: true, entries: [{ url: 'https://cdn.jsdelivr.net/x.js', reason: 'unreachable' }] });
+  await pane.settle();
+  assert.equal(pane.$('.html-view__notice-text--missed').textContent, '1 file from the web could not be loaded. You may be offline.');
+  const [details, reload] = document.querySelectorAll('.html-view__notice-row--missed button');
+  details.click();
+  assert.equal(pane.$('.html-view__blocked-item').textContent, 'Unreachablehttps://cdn.jsdelivr.net/x.js');
+  assert.equal(pane.$('.html-view__blocked-more'), null);
+  reload.click();
+  await pane.settle();
+  assert.equal(pane.preview.calls.reloads, 1);
 });
 
 test('beyond the listed ones the notice says how many more', async (t) => {
@@ -408,6 +486,6 @@ test('German, the same content', async (t) => {
   await pane.settle();
   assert.equal(pane.$('.html-tools__reload').getAttribute('aria-label'), 'Neu laden');
   assert.equal(pane.$('.html-tools__browser').getAttribute('aria-label'), 'Im Browser öffnen');
-  assert.match(pane.$('.html-view__notice-text--blocked').textContent, /^1 Anfrage blockiert\. Die Vorschau bleibt offline/);
-  assert.equal(pane.$('.html-view__notice-row--blocked .html-view__notice-button').textContent, 'Anzeigen');
+  assert.match(pane.$('.html-view__notice-text--blocked').textContent, /^1 Anfrage blockiert\. Seiten laden nur Dateien/);
+  assert.equal(pane.$('.html-view__notice-row--blocked .html-view__notice-button').textContent, 'Details');
 });

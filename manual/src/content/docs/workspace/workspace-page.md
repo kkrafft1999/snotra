@@ -43,7 +43,7 @@ With the keyboard: `Tab` to a kind, `↑` and `↓` to the next one, `Enter` ope
 | [*Skills*](../../customising/skills/) | Whether the global skills are used here; the skills of the folder | Your own skills and those that come with Snotra |
 | *Files* | Folders and files outside this one that Snotra may use here | The same for every workspace, and the protected files |
 | *Commands* | A switch each for Python and the shell; variables, programs and hosts | The Python version; variables, programs and hosts |
-| *Web* | A switch each for searching and for reading pages; the search provider | |
+| *Web* | A switch each for searching and for reading pages; the search provider; the servers HTML pages may load from | |
 | [*MCP servers*](../../customising/mcp-servers/) | A switch for each server, and how far it goes; servers only this workspace uses | Set up, change and remove servers |
 | *Images* | A switch each for creating and for viewing | |
 | *Earlier chats* | A switch each for the chats of this workspace and of others | |
@@ -71,7 +71,7 @@ What is global stands in the list as one line that says how much there is; under
 
 ## Web, MCP servers, images and chats in the preview
 
-- **Web.** *Search the web* and *Read web pages* have a switch each. Under *Search provider* choose *Tavily* or *Perplexity* for this workspace; one without a key cannot be chosen. *Manage keys…* leads to [the keys](../../customising/built-in-tools/#web-search).
+- **Web.** *Search the web* and *Read web pages* have a switch each. Under *Search provider* choose *Tavily* or *Perplexity* for this workspace; one without a key cannot be chosen. *Manage keys…* leads to [the keys](../../customising/built-in-tools/#web-search). [since 2.1] Below them stand the servers you allowed for [HTML pages in the preview](../preview/#html-pages); the bin takes one back.
 - **MCP servers.** Each server set up globally has a switch for this workspace. The switch at the end of its row sets how far it goes, see [Let an MCP server only read here](#let-an-mcp-server-only-read-here). *Show … tools* unfolds its tools with a switch each. *Set up a server* below adds one that only this workspace uses.
 - **Images.** *Create images* and *View images* have a switch each. *Image model* leads to the setting for it.
 - **Earlier chats.** *Search chats of this workspace* and *Read chats of other workspaces* have a switch each; the second is off in a new workspace, and Snotra asks before every read. Below them stand the newest chats; click one to open it.

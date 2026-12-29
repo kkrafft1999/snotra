@@ -54,8 +54,10 @@ const HTML_PREVIEW_ERRORS = Object.freeze({
  * state without feedback.
  */
 const HTML_PREVIEW_BLOCK_REASONS = Object.freeze({
-  /** Anything that would leave the machine: http(s), WebSocket, a form post. */
+  /** What would leave the machine and is not allowed (#1709): another server, `fetch`, WebSocket, a form post. */
   NETWORK: 'network',
+  /** An allowed server that did not answer, or not with the file. Not blocked, but missing all the same. */
+  UNREACHABLE: 'unreachable',
   /** A path that resolves outside the open folder, a symlink out of it included. */
   OUTSIDE_WORKSPACE: 'outside-workspace',
   /** A local file that is not there. */
@@ -67,6 +69,69 @@ const HTML_PREVIEW_BLOCK_REASONS = Object.freeze({
   /** A download, which the preview never starts. */
   DOWNLOAD: 'download',
 });
+
+/**
+ * The servers every page may load from without asking (#1709, the user's
+ * decision of 2026-12-29): fonts and libraries generated pages are built on.
+ * What may be loaded is narrower than "the server": see
+ * `previewNetworkRequest`. A server belongs here only when nobody else can
+ * read what a request to it says — no storage bucket, no server that runs its
+ * visitors' code or shows them its log.
+ */
+const HTML_PREVIEW_CDNS = Object.freeze([
+  Object.freeze({ name: 'Google Fonts', hosts: Object.freeze(['fonts.googleapis.com', 'fonts.gstatic.com']) }),
+  Object.freeze({ name: 'cdnjs', hosts: Object.freeze(['cdnjs.cloudflare.com']) }),
+  Object.freeze({ name: 'jsDelivr', hosts: Object.freeze(['cdn.jsdelivr.net']) }),
+]);
+
+const HTML_PREVIEW_CDN_HOSTS = Object.freeze(HTML_PREVIEW_CDNS.flatMap((cdn) => cdn.hosts));
+
+/** More servers than this are not kept for a workspace. */
+const MAX_HTML_PREVIEW_HOSTS = 50;
+
+/** What a page may load from an allowed server: parts of a page, never data. */
+const HTML_PREVIEW_NETWORK_TYPES = Object.freeze(['script', 'stylesheet', 'font', 'image']);
+
+/**
+ * A server the user can allow: a name with a dot, as `URL.hostname` writes
+ * it. No address and no `localhost` — a page has no business at services of
+ * this machine.
+ *
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+function isPreviewHost(value) {
+  return typeof value === 'string' && value.length <= 253
+    && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/.test(value)
+    && !value.endsWith('.localhost');
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {string[]}
+ */
+function normalizePreviewHosts(raw) {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter(isPreviewHost))]
+    .filter((host) => !HTML_PREVIEW_CDN_HOSTS.includes(host))
+    .slice(0, MAX_HTML_PREVIEW_HOSTS);
+}
+
+/**
+ * The server of a request that may go out once that server is allowed: a
+ * plain `GET` over https for a script, a stylesheet, a font or an image.
+ * Null for everything else, whatever the server.
+ *
+ * @param {{ url?: unknown, method?: unknown, resourceType?: unknown }} request
+ * @returns {string|null}
+ */
+function previewNetworkRequest({ url, method, resourceType }) {
+  if (method !== 'GET' || !HTML_PREVIEW_NETWORK_TYPES.includes(String(resourceType))) return null;
+  if (typeof url !== 'string' || !URL.canParse(url)) return null;
+  const parsed = new URL(url);
+  if (parsed.protocol !== 'https:' || parsed.port || parsed.username || parsed.password) return null;
+  return isPreviewHost(parsed.hostname) ? parsed.hostname : null;
+}
 
 /**
  * Content types by extension. A page whose stylesheet arrives as
@@ -219,6 +284,12 @@ module.exports = {
   MAX_HTML_PREVIEW_BLOCKED,
   HTML_PREVIEW_ERRORS,
   HTML_PREVIEW_BLOCK_REASONS,
+  HTML_PREVIEW_CDNS,
+  HTML_PREVIEW_CDN_HOSTS,
+  MAX_HTML_PREVIEW_HOSTS,
+  isPreviewHost,
+  normalizePreviewHosts,
+  previewNetworkRequest,
   HTML_PREVIEW_MIME_TYPES,
   isHtmlFileName,
   htmlPreviewMimeType,

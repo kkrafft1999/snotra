@@ -142,12 +142,31 @@ async function shoot(state) {
 }
 
 await openInTree('reports', 'quarterly-report.html');
-await poll(() => page.evaluate(() => /blocked/.test(document.querySelector('.html-view__notice-text--blocked')?.textContent ?? '') || null),
+await poll(() => page.evaluate(() => /example\.com/.test(document.querySelector('.html-view__notice-text--blocked')?.textContent ?? '') || null),
   { what: 'notice' });
 await shoot('page');
 
 await page.evaluate(() => document.querySelector('.html-view__notice-row--blocked .html-view__notice-button').click());
 await shoot('blocked-list');
+
+// The real CDNs answered (#1709): this part needs the internet.
+await poll(() => page.evaluate(() => !document.querySelector('.html-tools__net').hidden || null), { what: 'globe' });
+console.log('chart.js runs:', await app.evaluate(({ webContents }) => webContents.getAllWebContents()
+  .find((wc) => wc.getURL().startsWith('snotra-html:')).executeJavaScript('typeof window.Chart')));
+await page.click('.html-view__notice-button--primary');
+await new Promise((resolve) => setTimeout(resolve, 1500));
+await page.click('.html-tools__net');
+await shoot('servers');
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 700));
+await shoot('servers-narrow');
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1440, 900));
+await page.click('.html-tools__net');
+
+// Offline, as the page sees it: the system's proxy is gone.
+await app.evaluate(({ session }) => { session.defaultSession.resolveProxy = async () => 'PROXY 127.0.0.1:9'; });
+await page.click('.html-tools__reload');
+await poll(() => page.evaluate(() => /could not be loaded/.test(document.querySelector('.html-view__notice-text--missed').textContent) || null), { what: 'unreachable' });
+await shoot('unreachable');
 
 await app.evaluate(({ webContents }) => {
   webContents.getAllWebContents().find((wc) => wc.getURL().startsWith('snotra-html:')).emit('unresponsive');
