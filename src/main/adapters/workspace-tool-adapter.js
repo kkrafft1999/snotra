@@ -210,6 +210,11 @@ function createWorkspaceToolAdapter(toolRegistry, deps = {}) {
       const definition = typeof toolRegistry.getDefinition === 'function' ? toolRegistry.getDefinition(name) : null;
       return definition ? definition.requiresWorkspace !== false : true;
     },
+    // Whether the tool runs a command or Python, from its descriptor (#1686).
+    executionOf(name) {
+      const definition = typeof toolRegistry.getDefinition === 'function' ? toolRegistry.getDefinition(name) : null;
+      return typeof definition?.execution === 'string' ? definition.execution : null;
+    },
     // A stored switch-off never reaches the basic equipment (#195, #552).
     isSwitchedOff(name, disabledNames) {
       if (typeof toolRegistry.isSwitchedOff === 'function') return toolRegistry.isSwitchedOff(name, disabledNames);
@@ -505,8 +510,8 @@ function describeSkillCheck(name, checked, locale) {
     return {
       skill: name,
       valid: true,
-      note: `Valid skill of this folder. Folder skills start switched off: the user turns it on under `
-        + `"${menuPath(normalizeLocale(locale), 'settings.skills')}" — tell them, unless it is on already.`,
+      note: `Valid skill of this folder. Folder skills are not used until the user adds them under `
+        + `"${menuPath(normalizeLocale(locale), 'kit.skill')}" — tell them, unless it is in use already.`,
     };
   }
   return {

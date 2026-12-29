@@ -246,7 +246,7 @@ try {
   await shoot('skill');
 
   console.log('header heights:', await page.evaluate(() => Object.fromEntries(
-    ['#preview-header', '#tree-header', '#chat-header']
+    ['#preview-header', '#kit-head', '#chat-header']
       .map((sel) => [sel, document.querySelector(sel)?.getBoundingClientRect().height ?? null])
   )));
 

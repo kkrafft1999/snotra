@@ -45,7 +45,7 @@ Du musst die Datei nicht selbst schreiben: Bitte Snotra, sich eine Regel zu merk
    - *Entfernen bestätigen* nennt die Regeldatei und zeigt durchgestrichen, was wegfällt: die eine Regel oder bei einer ganzen Datei ihre Beschreibung und jede Regel darin.
 3. Wähl *Ändern* oder *Entfernen* — oder *Ablehnen*, dann wird nichts geschrieben.
 
-Die Karte kommt in jedem Modus, auch in *Auto*. Jede Änderung und jedes Entfernen steht unter *Einstellungen › Alle Arbeitsräume › Wissen › Letzte Änderungen*, wo *Rückgängig* die Datei zurückholt — auch eine entfernte.
+Die Karte kommt in jedem Modus, auch in *Auto*. [seit 2.0] Eine ganze Regeldatei kommt in den Papierkorb deines Systems; von dort kannst du sie zurückholen. Nimmt der Papierkorb sie nicht an, bleibt die Datei, wo sie ist, und Snotra sagt es dir. Eine einzelne Regel ist sofort weg. Lies die Karte also, bevor du bestätigst.
 
 [seit 1.36.1] Snotra kann eine Regeldatei unter `~/.snotra/rules/` auch direkt mit seinen Datei-Tools bearbeiten — etwa für eine größere Überarbeitung. Auch dann zeigt jedes Schreiben eine Karte, in jedem Modus, mit der Datei und dem, was sie danach enthält. Befehle können dort gar nicht schreiben.
 
@@ -56,24 +56,24 @@ Die Karte kommt in jedem Modus, auch in *Auto*. Jede Änderung und jedes Entfern
 - Eine Datei ohne Beschreibung zählt trotzdem: Snotra nimmt ihre erste Überschrift oder ihre erste Zeile als Beschreibung. Eine Beschreibung, die sagt, *wann*, wirkt besser als eine, die sagt, *was*.
 - Jeder Listenpunkt ist eine Regel. Ein Datum am Zeilenanfang — `- 2026-10-31 — …` — sagt, wie alt sie ist.
 - Regeldateien werden auch aus `~/.agents/rules/` gelesen, wo andere Werkzeuge ihre ablegen. Eine gleichnamige Datei in `~/.snotra/rules/` hat Vorrang.
-- [seit 1.30] *Einstellungen › Alle Arbeitsräume › Wissen* markiert Regeln, die sich wie eine Episode lesen, die fast gleich mit einer anderen Regel oder einem Gedächtniseintrag sind oder älter als 180 Tage, und zwei Dateien einer Ebene, deren Namen sich nur wenig unterscheiden (`commit`, `commits`). Die Regeln einer Datei mit Hinweisen stehen hinter *1 Eintrag mit Hinweis* in ihrer Zeile; *Zusammenführen…* holt die Regeln der einen Datei in die andere, ohne die, die dort schon stehen, und entfernt die geleerte Datei. Dateien in `~/.agents/rules/` gehören den anderen Werkzeugen und werden nicht geändert. Siehe [Hinweise an Einträgen](../memory/#hinweise-an-einträgen).
+- [seit 1.30] Die Liste der Regeln in der [Ausstattung](#regeln-in-der-ausstattung-sehen-und-ändern) markiert Regeln, die sich wie eine Episode lesen, die fast gleich mit einer anderen Regel oder einem Gedächtniseintrag sind oder älter als 180 Tage, und zwei Dateien einer Ebene, deren Namen sich nur wenig unterscheiden (`commit`, `commits`). Die Regeln einer Datei mit Hinweisen stehen hinter *1 Eintrag mit Hinweis* in ihrer Zeile; *Zusammenführen…* holt die Regeln der einen Datei in die andere, ohne die, die dort schon stehen, und entfernt die geleerte Datei. Dateien in `~/.agents/rules/` gehören den anderen Werkzeugen und werden nicht geändert. Siehe [Hinweise an Einträgen](../memory/#hinweise-an-einträgen).
 
 ### Wenn sich Regeln widersprechen
 
 Was du im Chat sagst, geht jeder Regel vor. Zwischen zwei Regeln gewinnt die mit der genaueren Bedingung, dann die neuere. Sagen eine Regel des Projekts und eine deiner eigenen in derselben Situation Verschiedenes, sagt Snotra dir das und fragt — es sucht sich nicht still eine aus. Die Regeln eines Projekts können mit einem geklonten Repository kommen; sie wiegen nie mehr als das, was du sagst.
 
-## Regeln sehen und ausschalten
+## Regeln in der Ausstattung sehen und ändern
 
-*Einstellungen › Alle Arbeitsräume › Wissen › Regeln* zeigt die Regeldateien beider Ebenen — *Projekt* für den geöffneten Ordner, *Global · in jedem Ordner* für deine eigenen —, jede mit ihrer Beschreibung, ihrem Pfad und wie viele Zeichen sie hat.
+[seit 2.0] Klick in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *Regeln*. Unter *Dieser Raum* stehen die Regeln des Ordners, unter *Global* deine eigenen, jede mit ihrem Satz und die [`AGENTS.md`](../project-instructions/) zuerst. Was in der Liste steht, gilt; einen Schalter je Regel gibt es nicht.
 
-- Der Schalter neben einer Ebene, *Regeln mitschicken: Projekt*, lässt alle ihre Dateien weg, ohne sie zu löschen; der Schalter in der Zeile einer Datei, *Regeldatei commit-messages verwenden*, lässt nur diese eine weg.
-- [seit 1.41] Der Schalter *Projekt* gilt für jeden Ordner. Um die Regeln eines Ordners aus- oder einzuschalten, ohne die anderen anzufassen, nimm ⋯ bei *Regeln dieses Ordners* auf seiner [Raumseite](../../workspace/workspace-page/#festlegen-was-nur-in-diesem-arbeitsraum-gilt). Solange dieser Arbeitsraum offen ist, sagt seine Ebene es hier, etwa *Hier aus in garden-planner*, und seine Dateien erscheinen als nicht verwendet.
-- *Öffnen* öffnet die Datei in deinem Editor.
-- *Neue Regeldatei* fragt nach *Name* und *Wann gilt sie?*, mit einem Kästchen für *Gilt in jedem Zug (always)*, schreibt dann die Datei mit dieser Beschreibung und öffnet sie in deinem Editor.
+- **In einem Raum auf deine eigenen Regeln verzichten.** Schalte dort *Globale Regeln mitnutzen* aus: alle zusammen, mit deiner eigenen `AGENTS.md`. Eine einzelne lässt sich nicht für einen Raum ausschalten. Nimm sie aus *Global* und leg sie in die Räume, die sie haben sollen.
+- **Bearbeiten.** Klick auf den Namen; die Datei öffnet sich in der Vorschau.
+- **Hinzufügen.** *Regel hinzufügen* fragt nach *Name* und *Wann gilt sie?* und öffnet dann die neue Datei. Für eine Regel, die immer gilt, ergänze oben `always: true`.
+- **Herausnehmen.** Der Papierkorb fragt: *Nicht mehr benutzen* lässt die Datei, wo sie ist, unten unter *Nicht benutzt*, und *Hinzufügen* holt sie zurück; *In den Papierkorb* legt sie in den Papierkorb deines Systems, mit *Rückgängig*.
 
-Die Etiketten in einer Zeile sagen, was Snotra mit der Datei macht: *Immer*; *Beschreibung abgeleitet*, wenn die Datei keine eigene Beschreibung hat; *Gekürzt*, wenn sie über 20.000 Zeichen hat; *Über dem Immer-Budget — wird geholt, wenn sie greift* und *Dem Wissensbudget gewichen*, wenn nicht für alles Platz war; *Verdeckt von ~/.snotra/rules* für eine Datei in `~/.agents/rules/`, die in `~/.snotra/rules/` eine gleichnamige hat. Dateien, die nicht gelesen werden, stehen unter ihrer Ebene: in Unterordnern, über der Grenze von 50 oder mit einem Namen, der kein Regelname ist. Eine Regeldatei des Projekts, die aussieht, als verberge sie dir etwas, trägt den Hinweis *Prüf diese Datei: Sie könnte Anweisungen vor dir verbergen*.
+Eine Zeile unter dem Satz sagt, was Snotra mit einer Datei macht, die es nicht nehmen kann, wie sie ist: *Gekürzt*, wenn sie über 20.000 Zeichen hat; *Über dem Immer-Budget — wird geholt, wenn sie greift* und *Dem Wissensbudget gewichen*, wenn nicht für alles Platz war; *Verdeckt von ~/.snotra/rules* für eine Datei in `~/.agents/rules/`, die in `~/.snotra/rules/` eine gleichnamige hat. Dateien, die nicht gelesen werden, stehen unter der Liste: in Unterordnern, über der Grenze von 50 oder mit einem Namen, der kein Regelname ist. Eine Regeldatei des Ordners, die aussieht, als verberge sie dir etwas, trägt den Hinweis *Prüf diese Datei: Sie könnte Anweisungen vor dir verbergen*.
 
-Schalter und neue Dateien wirken ab der nächsten Nachricht.
+Alles hier wirkt ab der nächsten Nachricht.
 
 ## Grenzen
 

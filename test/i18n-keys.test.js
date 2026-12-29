@@ -42,6 +42,8 @@ test('every language carries exactly the same keys', () => {
  * place where this test stops paying attention.
  */
 const IDENTICAL_ON_PURPOSE = new Set([
+  // Two slots and a colon: what the button says, and whose tools (#1685).
+  'mcpReach.tools.label',
   'settings.version.known',
   'settings.version.unknown',
   // Nothing but two placeholders and the server's own text between them —
@@ -79,6 +81,15 @@ const IDENTICAL_ON_PURPOSE = new Set([
   // A program of a setup list in the system dialog (#1584): its name, its
   // path and its hosts — placeholders, brackets and a colon only.
   'permissionDialog.setupList.program',
+  // What needs a look in a kind of the workspace page (#1681): a name, a
+  // colon and its state.
+  'workspaceKind.attention',
+  // A setting in the list of workspaces (#1680): "Mode: Auto".
+  'workspaceList.kit.setting',
+  // The field that finds everything (#1682): a button's name and what it is
+  // about, and a hit as it is read out. Placeholders, a colon and a full stop.
+  'workspaceSearch.action.label',
+  'workspaceSearch.announce.entry',
 ]);
 
 test('no value is empty, and none was left identical in both languages by accident', () => {
@@ -280,16 +291,16 @@ test('an unknown key yields the key, not German', () => {
 });
 
 test('singular and plural follow the counter', () => {
-  assert.equal(translatePlural('en', 'settings.memory.entries', 1), '1 entry');
-  assert.equal(translatePlural('en', 'settings.memory.entries', 3), '3 entries');
-  assert.equal(translatePlural('de', 'settings.memory.entries', 1), '1 Eintrag');
-  assert.equal(translatePlural('de', 'settings.memory.entries', 0), '0 Einträge');
+  assert.equal(translatePlural('en', 'fileView.global.memory.count', 1), '1 entry');
+  assert.equal(translatePlural('en', 'fileView.global.memory.count', 3), '3 entries');
+  assert.equal(translatePlural('de', 'fileView.global.memory.count', 1), '1 Eintrag');
+  assert.equal(translatePlural('de', 'fileView.global.memory.count', 0), '0 Einträge');
 });
 
 test('the bound translator speaks its language', () => {
   const t = createTranslator('de');
   assert.equal(t.locale, 'de');
   assert.equal(t('settings.title'), 'Einstellungen');
-  assert.equal(t.plural('settings.memory.entries', 2), '2 Einträge');
+  assert.equal(t.plural('fileView.global.memory.count', 2), '2 Einträge');
   assert.equal(createTranslator('en')('settings.title'), 'Settings');
 });

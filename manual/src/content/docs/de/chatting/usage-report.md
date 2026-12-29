@@ -16,7 +16,7 @@ Chats, die ein Modell genutzt haben. Einrichten musst du nichts: Der Bericht lie
 ## Schritte
 
 1. Öffne den Bericht auf einem von drei Wegen:
-   - mit dem Diagramm-Knopf unten in der Seitenleiste, neben *Feedback senden…* und den Einstellungen,
+   - mit dem Diagramm-Knopf unten in der Arbeitsraum-Leiste links (ohne die Leiste unten in der Seitenleiste), bei *Feedback senden…* und den Einstellungen,
    - über *Ansicht › Nutzung & Kosten…* in der Menüleiste,
    - mit `Cmd+Shift+K` unter macOS, `Strg+Shift+K` unter Windows und Linux – egal, wo der Fokus liegt, auch im Chat-Eingabefeld.
 2. Wähle einen Zeitraum: *7 Tage*, *30 Tage*, *Dieser Monat*, *Letzter Monat*, *Gesamt* oder *Eigener Zeitraum* mit einem ersten und einem letzten Tag. Mit den Pfeiltasten wechselst du zwischen ihnen.
@@ -43,14 +43,14 @@ Chats, die ein Modell genutzt haben. Einrichten musst du nichts: Der Bericht lie
 - **Der Bericht ist dein Verlauf, wie er ist.** Ein Chat, den du löschst, zählt nicht mehr, und ebenso wenig einer, den der Verlauf losgelassen hat: [seit 1.30] Er behält die 200 neuesten Chats jedes Ordners, dazu die, die du mit *Behalten* markiert hast.
 - **Chats aus der Zeit vor 1.28** haben eine Summe, aber keine Tage. Sie zählen vollständig an dem Tag, an dem sie zuletzt genutzt wurden. Setzt du einen solchen Chat fort, zählen seine neuen Anfragen an ihren eigenen Tagen.
 - **Preise:** Der Hinweis unter den Summen nennt das Datum der Preistabelle, mit der die Chats bepreist wurden. Es sind Listenpreise in US-Dollar, wie bei einem einzelnen Chat.
-- **Hilfsanfragen zählen mit.** [seit 1.28] Die Anfragen, die einen Chat benennen und mit *Das Modell fragen* einen Skill vorschlagen, gehören zu den Kosten des Chats und damit auch zum Bericht, an dem Tag, an dem sie gestellt wurden.
+- **Hilfsanfragen zählen mit.** [seit 1.28] Die Anfragen, die einen Chat benennen, [seit 2.0] festhalten, wo du aufgehört hast, und mit *Das Modell fragen* einen Skill vorschlagen, gehören zu den Kosten des Chats und damit auch zum Bericht, an dem Tag, an dem sie gestellt wurden.
 - **Nicht enthalten** sind Bildgenerierung und Spracheingabe – dieselben Lücken wie bei den Kosten eines einzelnen Chats.
 
 ## Wenn es nicht klappt
 
 - **Der Bericht zeigt *In diesem Zeitraum wurde nichts verbraucht.*** In diesem Zeitraum hat kein Chat ein Modell genutzt. Wähle einen längeren oder *Gesamt*.
 - **Ein Chat scheint zu fehlen.** Er wurde gelöscht, oder er ist älter als die 200 Chats, die der Verlauf von seinem Ordner behält. Ein Chat mit einem Modell, das keine Token-Zahlen gemeldet hat, hat nichts zum Zusammenzählen.
-- **Das Kürzel tut nichts.** Ein anderes Programm hat `Cmd+Shift+K` bzw. `Strg+Shift+K` womöglich für sich belegt. Nimm *Ansicht › Nutzung & Kosten…* oder den Knopf unten in der Seitenleiste.
+- **Das Kürzel tut nichts.** Ein anderes Programm hat `Cmd+Shift+K` bzw. `Strg+Shift+K` womöglich für sich belegt. Nimm *Ansicht › Nutzung & Kosten…* oder den Diagramm-Knopf unten in der Arbeitsraum-Leiste.
 - **Das meiste ist *Nicht eingeordnet*.** Diese Chats sind älter als 1.29, oder ihre Namensanfrage ist gescheitert und Snotra konnte keine Art schätzen. Wähl in der Chatliste dieser Zeile eine Art – das genügt für den Bericht.
 - **Die Art eines Chats ließ sich nicht ändern.** Der Bericht sagt *Die Art ließ sich nicht speichern.* Vielleicht wurde der Chat inzwischen gelöscht; schließ den Bericht, öffne ihn neu und versuch es noch einmal.
-- **Ein Chat öffnet sich nicht.** Sein Ordner wurde verschoben oder gelöscht; der Bericht meldet *Der Ordner … ließ sich nicht öffnen.* Öffne den Ordner an seinem neuen Ort mit *Ordner öffnen …* und versuch es noch einmal.
+- **Ein Chat öffnet sich nicht.** Sein Ordner wurde verschoben oder gelöscht; der Bericht meldet *Der Ordner … ließ sich nicht öffnen.* Öffne den Ordner an seinem neuen Ort mit *Neuer Arbeitsraum …* und versuch es noch einmal.

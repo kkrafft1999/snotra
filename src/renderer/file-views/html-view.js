@@ -29,10 +29,11 @@ const {
 } = contracts;
 
 // What of the app can lie over the preview column: the settings dialog with
-// its nested dialogs, the update dialog, the image lightbox. While one of
-// them is open the page is hidden — it would otherwise cover the dialog.
-export const COVERING_LAYERS = '.modal:not(.hidden), .add-model-overlay:not(.hidden)';
-const LAYER_ROOTS = '.modal, .add-model-overlay';
+// its nested dialogs, the update dialog, the image lightbox, the drawer of
+// the workspace bar. While one of them is open the page is hidden — it would
+// otherwise cover the dialog.
+export const COVERING_LAYERS = '.modal:not(.hidden), .add-model-overlay:not(.hidden), .workspace-bar__drawer:not(.hidden)';
+const LAYER_ROOTS = '.modal, .add-model-overlay, .workspace-bar__drawer';
 
 // A move without a change of size — a column toggled next to the preview —
 // reaches no observer; it is caught by looking again at this pace.

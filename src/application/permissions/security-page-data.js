@@ -9,7 +9,7 @@ const { effectiveDisabledToolNames } = require('../../shared/contracts/workspace
  */
 
 /**
- * What Settings › Security (#447, #448) and the mode pill (#357) read. Only
+ * What the list *Autonomy & security* (#447, #448) and the mode pill (#357) read. Only
  * reading and shaping: the verdicts come from `security-overview.js`, and
  * `src/main/services/tool-permission-service.js` puts the two together. What
  * it reads from comes in through typedefs of its own (#1172): the chat list,
@@ -79,17 +79,13 @@ function createSecurityPageData({
   }
 
   /**
-   * Every tool the settings list, with its classes and whether it is offered
-   * (#448). A tick in Settings › Tools and the availability (the execution
-   * switches, a search key, a server) both count.
+   * Every tool with its classes, and whether the open workspace has it: what
+   * it left out or has not switched on counts as well as the availability —
+   * the runtime, a search key, a server (#448, #1696).
    */
   async function describeTools() {
     const prefs = await uiPrefsStore.readUIPrefs();
-    const disabled = new Set(Array.isArray(prefs.disabledTools) ? prefs.disabledTools : []);
-    const catalog = toolRegistry.listRiskCatalog({ locale: prefs.appLocale });
-    // MCP tools the registry does not have yet — no run since the start —
-    // come from what each server reported last time (#464), so they can be
-    // switched off before the first run offers them.
+    const root = getActiveWorkspaceRoot();
     /** @type {McpServers} */
     let servers = [];
     try {
@@ -97,31 +93,18 @@ function createSecurityPageData({
     } catch {
       servers = [];
     }
-    const costs = await describeContextCosts();
-    return [...catalog, ...describeRememberedMcpTools({ servers, present: catalog, locale: prefs.appLocale })]
-      .map((tool) => ({
-        ...tool,
-        disabled: disabled.has(tool.name),
-        // A remembered MCP tool has no schema yet: its cost is not known (#1219).
-        contextTokens: costs.has(tool.name) ? costs.get(tool.name) : null,
-      }));
+    const catalog = toolRegistry.listRiskCatalog({ locale: prefs.appLocale });
+    // MCP tools the registry does not have yet — no run since the start —
+    // come from what each server reported last time (#464).
+    const tools = [...catalog, ...describeRememberedMcpTools({ servers, present: catalog, locale: prefs.appLocale })];
+    const off = new Set(effectiveDisabledToolNames(prefs, root, { mcpServers: servers, toolNames: tools.map((tool) => tool.name) }));
+    return tools.map((tool) => ({ ...tool, disabled: off.has(tool.name) }));
   }
 
   /**
-   * What each tool's schema adds to every request, estimated with the
-   * divisor of the active model's tokenizer (#1219) — the same estimate as
-   * the chat's context breakdown. Name → tokens.
-   */
-  async function describeContextCosts() {
-    /** @type {Map<string, number>} */
-    const costs = new Map();
-    for (const entry of await measureSchemas()) costs.set(entry.name, entry.tokens);
-    return costs;
-  }
-
-  /**
-   * The same per MCP server, for Settings › Tools › MCP servers (#1219): the
-   * sum over the tools the registry has from it. A server whose tools it
+   * What the tools of each MCP server add to every request (#1219), estimated
+   * with the divisor of the active model's tokenizer — the same estimate as
+   * the chat's context breakdown: the sum over the tools the registry has from it. A server whose tools it
    * does not have yet — never connected in this session — is missing.
    * Server id → tokens.
    */

@@ -9,6 +9,8 @@
 'use strict';
 
 const { isMessage } = require('./message');
+const { cardName } = require('./chat-configuration');
+const { MENU_PATHS } = require('./places');
 const { KNOWLEDGE_HINTS } = require('./knowledge-hints');
 const { normalizeToolPresentation } = require('./tool-presentation');
 const { isRecord } = require('../runtime/is-record');
@@ -269,7 +271,7 @@ const PERMISSION_DENIED_TOOL_RESULT_MESSAGES = Object.freeze({
   [PERMISSION_DENIAL_REASONS.OWN_SECRET_CHECK_FAILED]:
     "The output could not be checked for this app's own credentials and was withheld.",
   [PERMISSION_DENIAL_REASONS.TOOL_DISABLED]:
-    'Tool is switched off. The user can enable it under "{menu:settings.security}".',
+    'Tool is switched off. The user can switch it on in the workspace\'s kit ("{menu:kit}").',
   [PERMISSION_DENIAL_REASONS.UNKNOWN_TOOL]: 'Unknown tool.',
   [PERMISSION_DENIAL_REASONS.INVALID_ARGUMENTS]: 'Invalid tool arguments.',
   [PERMISSION_DENIAL_REASONS.NO_APPROVAL_UI]:
@@ -862,6 +864,7 @@ function sanitizeKnowledgeChange(raw) {
  * @property {true} [workspaceAllowed]
  * @property {{ name: string, script: boolean }} [workspaceProgram]  kept as a program allowance (#1471)
  * @property {ConfigProposal} [config]
+ * @property {{ server: string, off: number, reads: number }} [readOnlyOffer]  *Only read in this workspace* is offered (#1685)
  * @property {boolean} [knowledge]  a card about a knowledge file (#1319)
  * @property {boolean} [knowledgeWarning]
  * @property {string} [task]  the title of the delegated task the step belongs to (#264)
@@ -898,6 +901,7 @@ function sanitizeKnowledgeChange(raw) {
  * @param {string} [request.checkpoint]
  * @param {unknown} [request.sandbox]
  * @param {unknown} [request.config]
+ * @param {unknown} [request.readOnlyOffer]  the third answer of an MCP call that may change something (#1685)
  * @param {boolean} [request.knowledge]  a card about a knowledge file (#1319)
  * @param {boolean} [request.knowledgeWarning]  with the warning of #1280
  * @param {unknown} [request.knowledgeChange]  `knowledge` checkpoint: what a command changed
@@ -930,6 +934,7 @@ function createToolApprovalRequestDto({
   checkpoint,
   sandbox,
   config,
+  readOnlyOffer,
   knowledge,
   knowledgeWarning,
   knowledgeChange,
@@ -984,6 +989,9 @@ function createToolApprovalRequestDto({
   // A proposal to switch a skill or tool for the chat (#774).
   const configView = checkpoint === 'config' ? sanitizeConfigProposal(config) : null;
   if (configView) dto.config = configView;
+  // *Only read in this workspace* next to a call that may change something (#1685).
+  const readOnly = checkpoint === 'access' ? sanitizeReadOnlyOffer(readOnlyOffer) : null;
+  if (readOnly) dto.readOnlyOffer = readOnly;
   // A knowledge file (#1319), the warning of #1280, and after a command what it changed.
   if (knowledge === true) {
     dto.knowledge = true;
@@ -1069,6 +1077,22 @@ function createToolApprovalRequestDto({
   return dto;
 }
 
+/**
+ * What the third answer on the card of an MCP call does (#1685): which server,
+ * how many of its tools go off here and how many stay. Which folder and which
+ * server by its id stay in main, where the answer is carried out.
+ *
+ * @param {unknown} raw
+ * @returns {{ server: string, off: number, reads: number }|null}
+ */
+function sanitizeReadOnlyOffer(raw) {
+  if (!isRecord(raw)) return null;
+  const server = cardName(raw.server);
+  /** @param {unknown} value */
+  const count = (value) => (Number.isSafeInteger(value) ? Math.min(999, Math.max(0, /** @type {number} */ (value))) : 0);
+  return server ? { server, off: count(raw.off), reads: count(raw.reads) } : null;
+}
+
 const APPROVAL_CHECKPOINTS = Object.freeze(['access', 'output', 'sandbox', 'config', 'knowledge']);
 
 /**
@@ -1084,8 +1108,13 @@ function isApprovalCheckpoint(value) {
  * tool, and the model's reason as its own, bounded text. Main checked the
  * name against the catalogue before; here it is only bounded.
  *
+ * With `here` the card is about the workspace (#1684): something that is off in
+ * it and on everywhere else. Such a card carries no text of the model's, of a
+ * skill's author or of a server but the names, cleaned (`cardName`): what it
+ * says comes from the app. `name` is what is switched, `label` what is read.
+ *
  * @typedef {Object} ConfigProposal
- * @property {'skill'|'tool'} kind
+ * @property {'skill'|'tool'|'mcp_server'} kind
  * @property {string} name
  * @property {boolean} enable
  * @property {string} [reason]
@@ -1096,12 +1125,17 @@ function isApprovalCheckpoint(value) {
  * @property {string} [mcpServer]
  * @property {ToolRiskClass[]} [riskClasses]
  * @property {string} [settingsMenu]
+ * @property {true} [here]
+ * @property {string} [label]
+ * @property {true} [systemAsks]  the system's own question comes before it is switched on
+ * @property {true} [readOnly]  a server that comes back with its reading tools only (#1685)
  *
  * @param {unknown} raw
  * @returns {ConfigProposal|null}
  */
 function sanitizeConfigProposal(raw) {
   if (!isRecord(raw)) return null;
+  if (raw.here === true) return sanitizeHereProposal(raw);
   if (raw.kind !== 'skill' && raw.kind !== 'tool') return null;
   if (typeof raw.name !== 'string' || !raw.name.trim() || typeof raw.enable !== 'boolean') return null;
   /** @param {unknown} value @param {number} max */
@@ -1121,11 +1155,39 @@ function sanitizeConfigProposal(raw) {
   if (mcpServer) out.mcpServer = mcpServer;
   const classes = normalizeRiskClasses(raw.riskClasses);
   if (classes && classes.length) out.riskClasses = classes;
-  if (typeof raw.settingsMenu === 'string' && /^settings\.[a-zA-Z]{1,32}$/.test(raw.settingsMenu)) {
+  if (typeof raw.settingsMenu === 'string' && Object.prototype.hasOwnProperty.call(MENU_PATHS, raw.settingsMenu)) {
     out.settingsMenu = raw.settingsMenu;
   }
   return out;
 }
+
+/**
+ * The card about something that is off in this workspace (#1684). Field by
+ * field, and nothing else: a reason or a description that came along is not
+ * passed on, whoever put it there.
+ *
+ * @param {Record<string, unknown>} raw
+ * @returns {ConfigProposal|null}
+ */
+function sanitizeHereProposal(raw) {
+  const kind = raw.kind === 'skill' || raw.kind === 'tool' || raw.kind === 'mcp_server' ? raw.kind : null;
+  const label = cardName(raw.label);
+  // The name goes back as it is, for *Undo*: a cut one would mean something else.
+  if (!kind || raw.enable !== true || !label || typeof raw.name !== 'string' || !raw.name.trim() || raw.name.length > 200) return null;
+  /** @type {ConfigProposal} */
+  const out = { kind, name: raw.name, enable: true, here: true, label };
+  const mcpServer = cardName(raw.mcpServer);
+  if (mcpServer) out.mcpServer = mcpServer;
+  if (kind === 'tool' && typeof raw.descriptionKey === 'string' && /^tools\.short\.[a-z0-9_]{1,64}$/.test(raw.descriptionKey)) {
+    out.descriptionKey = raw.descriptionKey;
+  }
+  const classes = normalizeRiskClasses(raw.riskClasses);
+  if (classes && classes.length) out.riskClasses = classes;
+  if (kind === 'mcp_server' && raw.readOnly === true) out.readOnly = true;
+  if (raw.systemAsks === true) out.systemAsks = true;
+  return out;
+}
+
 const SANDBOX_CARD_LIMITS = Object.freeze({
   ENTRIES: 10, OPTIONS: 8, OTHERS: 10, RAW: 20, PATH: 1024, COMMAND: 4000, OUTPUT: 4000, DOMAINS: 40, DOMAIN: 253,
 });
@@ -1310,7 +1372,7 @@ function isToolApprovalRequestDto(value) {
  *
  * @param {unknown} raw
  * @returns {{ requestId: string, response: ApprovalResponse, sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string },
- *   setupList?: boolean }|null}
+ *   setupList?: boolean, readOnlyHere?: true }|null}
  */
 function normalizeToolApprovalResponse(raw) {
   if (!isRecord(raw)) return null;
@@ -1318,8 +1380,10 @@ function normalizeToolApprovalResponse(raw) {
   const response = normalizeApprovalResponse(raw.response);
   if (!requestId || requestId.length > 128 || !response) return null;
   /** @type {{ requestId: string, response: ApprovalResponse, sandboxPaths?: string[], knowledgeChoice?: { kind: string, scope: string },
-   *   setupList?: boolean }} */
+   *   setupList?: boolean, readOnlyHere?: true }} */
   const out = { requestId, response };
+  // *Only read in this workspace* (#1685) is a no that does one thing more: whoever overlooks that reads a no.
+  if (raw.readOnlyHere === true && response === APPROVAL_RESPONSES.DENY) out.readOnlyHere = true;
   // A `remember` card the user re-sorted (#1276); main checks it against the card.
   if (isRecord(raw.knowledgeChoice) && CARD_KINDS.includes(/** @type {string} */ (raw.knowledgeChoice.kind))
     && CARD_READERS.includes(/** @type {string} */ (raw.knowledgeChoice.scope))) {

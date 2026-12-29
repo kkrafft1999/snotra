@@ -38,6 +38,12 @@
 // `openFile` like a link, so the tree selects the file as well, and the view
 // mounted for it gets back what it reported as it was left (`viewState`).
 //
+// **Knowledge files (#1691).** A memory, a rule, an `AGENTS.md` or a skill may
+// lie outside the open folder. `openKnowledge(ref)` shows one: the item
+// carries the reference main knows it by, and reading and writing go through
+// `api.readKnowledgeFile` / `api.writeKnowledgeFile` instead of by path. The
+// tree has no row for it; the history finds it by its path again.
+//
 // The interface of a view is documented in the header of `registry.js`.
 
 import { t, onLocaleChange } from '../i18n.js';
@@ -47,6 +53,9 @@ import { fileViews, readsText } from './registry.js';
 import { changesView } from './changes-view.js';
 import { buildSegmentedSwitch } from './mode-switch.js';
 import { createPreviewHistory } from './preview-history.js';
+import contracts from '../generated/contracts.js';
+
+const { KNOWLEDGE_REF_KINDS, isKnowledgeList } = contracts;
 
 const keepEditing = async () => 'cancel';
 
@@ -74,13 +83,20 @@ export function createFileViewHost({
   // The menu of the entries behind ‹ or › (#822): main shows it and answers
   // through `chooseFromHistory`. Without one, a right click does nothing.
   showHistoryMenu = null,
+  openSettings = () => {},
+  // Dialogs of the app a list adds things with (#1691), by name.
+  dialogs = {},
+  openChat = null,
+  // Hears which file the pane shows — the item, or null (#1691) — and that the
+  // user's text for a knowledge file is on disk.
+  onShown = () => {},
+  onKnowledgeSaved = () => {},
 }) {
   const welcomeEl = document.getElementById('welcome');
-  // The welcome of a new workspace (#1585): shown in place of a file, closed by any.
-  const arrivalEl = document.getElementById('workspace-welcome');
   const filePreview = document.getElementById('file-preview');
   const previewLead = document.getElementById('preview-lead');
   const previewFilename = document.getElementById('preview-filename');
+  const previewLocation = document.getElementById('preview-location');
   const previewTools = document.getElementById('preview-tools');
   const previewStatus = document.getElementById('preview-status');
   const previewMeta = document.getElementById('preview-meta');
@@ -101,6 +117,10 @@ export function createFileViewHost({
   // Every open() draws a number; a read that returns after a newer open() has
   // started is dropped instead of overwriting it.
   let generation = 0;
+  // The generation an opening under way belongs to, from the request to the
+  // view: until then the pane says nothing of it (`openPath` is what it shows).
+  // Overtaken by another one or by a switch of folders, it no longer counts.
+  let opening = null;
   let pendingAsk = null;
   // The `#section` a view's link asked for along with a file (#641): the
   // tree opens the file, and the next open() of that path hands it to the
@@ -110,11 +130,35 @@ export function createFileViewHost({
   // fragment, only the next open() of that path takes it.
   let pendingStep = null;
   const history = createPreviewHistory();
+  // The knowledge files opened as such, by path: how the history gets back to
+  // them, and what they are called there. Opened from the tree, a file is a
+  // file again.
+  const knowledgeFiles = new Map();
+
+  const sameFile = (a, b) => a?.path === b?.path && Boolean(a?.knowledge) === Boolean(b?.knowledge);
+  const readItem = (item) => (item.knowledge ? api.readKnowledgeFile(item.knowledge) : api.readFile(item.path));
+  const writeItem = (item, text, options) => (item.knowledge
+    ? api.writeKnowledgeFile(item.knowledge, text, options)
+    : api.writeFile(item.path, text, options));
+  const canWrite = (item) => typeof (item.knowledge ? api.writeKnowledgeFile : api.writeFile) === 'function';
+
+  /** What the header calls a file: the two memories share one file name, a skill's says nothing. */
+  function shownName(item) {
+    if (item.knowledge?.kind === KNOWLEDGE_REF_KINDS.MEMORY) return t(`fileView.memory.title.${item.knowledge.source}`);
+    // A list is named by its kind: `fileView.<kind>.title.<source>`.
+    if (isKnowledgeList(item.knowledge?.kind)) return t(`fileView.${item.knowledge.kind}.title.${item.knowledge.source}`);
+    return item.location || item.shown || item.name;
+  }
   // Every menu shown draws a number; an answer for an older one is dropped.
   let historyMenuToken = 0;
   const historyNav = buildHistoryNav();
   // A chat run is active (#863): views that edit stay read-only.
   let editingBlocked = false;
+
+  /** Tells who follows what the pane shows. */
+  function tellShown() {
+    onShown(current?.item ?? null);
+  }
 
   function teardown() {
     const shown = current;
@@ -240,7 +284,7 @@ export function createFileViewHost({
     for (const direction of ['back', 'forward']) {
       const button = historyNav[direction];
       const step = history.step(direction === 'back' ? -1 : 1);
-      const name = step ? baseName(step.entry.path) : '';
+      const name = step ? nameOf(step.entry.path) : '';
       button.disabled = !step;
       const label = name
         ? t(`preview.history.${direction}.to`, { name })
@@ -261,6 +305,12 @@ export function createFileViewHost({
   function baseName(path) {
     const parts = String(path).split(/[\\/]/);
     return parts[parts.length - 1] || String(path);
+  }
+
+  /** A path as the history names it. */
+  function nameOf(path) {
+    const known = knowledgeFiles.get(path);
+    return known ? shownName(known) : baseName(path);
   }
 
   /** The nav belongs to whichever of the two panes shows a file. */
@@ -292,7 +342,8 @@ export function createFileViewHost({
     pendingFragment = !entry.state && entry.fragment ? { path: entry.path, fragment: entry.fragment } : null;
     let result;
     try {
-      result = await openFile(entry.path);
+      const known = knowledgeFiles.get(entry.path);
+      result = known ? await openKnowledge(known.knowledge) : await openFile(entry.path);
     } catch (err) {
       console.warn('History step failed:', err?.message ?? err);
       result = { ok: false };
@@ -315,7 +366,7 @@ export function createFileViewHost({
     if (typeof showHistoryMenu !== 'function') return;
     const entries = history.list(direction === 'back' ? -1 : 1).map((entry) => ({
       index: entry.index,
-      name: baseName(entry.path),
+      name: nameOf(entry.path),
       folder: folderLabel(entry.path),
       gone: entry.gone,
     }));
@@ -346,20 +397,6 @@ export function createFileViewHost({
     return (await goToEntry(index, entry)) === 'shown';
   }
 
-  /**
-   * The welcome of a new workspace (#1585). False when an editor kept the
-   * pane, or — with a `since` from `ticket()` — when the pane showed
-   * something else after it: a file the user opened meanwhile wins.
-   */
-  async function showArrival(since = null) {
-    if (since !== null && since !== generation) return false;
-    if ((await askToLeave('arrival')) === 'keep') return false;
-    generation += 1;
-    teardown();
-    showPane('arrival');
-    return true;
-  }
-
   function idsFor(path) {
     try {
       const ids = changesFor(path);
@@ -371,7 +408,6 @@ export function createFileViewHost({
 
   function showPane(which) {
     welcomeEl.classList.toggle('hidden', which !== 'welcome');
-    arrivalEl?.classList.toggle('hidden', which !== 'arrival');
     filePreview.classList.toggle('hidden', which !== 'preview');
     fileInfo.classList.toggle('hidden', which !== 'info');
     placeHistoryNav(which);
@@ -381,12 +417,30 @@ export function createFileViewHost({
     generation += 1;
     teardown();
     showPane('welcome');
+    tellShown();
   }
 
   function renderHeader() {
-    previewFilename.textContent = current.file.name;
+    const name = shownName(current.item);
+    previewFilename.textContent = name;
     // A long name gives way to the tool area and ends in an ellipsis (#344).
-    previewFilename.title = current.file.name;
+    previewFilename.title = current.item.location || current.item.shown || name;
+    // Memories and lists are called by what they are, so their place stands beside
+    // the name; every other knowledge file has it as its name (#1691).
+    const { kind } = current.item.knowledge ?? {};
+    const named = kind === KNOWLEDGE_REF_KINDS.MEMORY || isKnowledgeList(kind);
+    const location = named ? current.item.location || '' : '';
+    previewLocation.hidden = !location;
+    previewLocation.firstElementChild.textContent = location;
+    previewLocation.title = location;
+    if (location) previewFilename.title = name;
+    previewFilename.classList.toggle('is-path', !named && Boolean(current.item.location));
+    if (!named && current.item.location) {
+      const bdi = previewFilename.ownerDocument.createElement('bdi');
+      bdi.textContent = name;
+      previewFilename.replaceChildren(bdi);
+    }
+    previewMeta.hidden = current.metaHidden === true;
     if (current.metaText) {
       previewMeta.textContent = current.metaText;
       return;
@@ -397,7 +451,7 @@ export function createFileViewHost({
 
   function renderInfo() {
     const { item, error } = current;
-    infoFilename.textContent = item.name;
+    infoFilename.textContent = shownName(item);
     infoSize.textContent = formatSize(item.size);
     infoModified.textContent = formatTimestamp(item.modified);
     infoType.textContent = getExtension(item.name) || t('fileInfo.type.unknown');
@@ -426,6 +480,7 @@ export function createFileViewHost({
     };
     showPane('info');
     renderInfo();
+    tellShown();
   }
 
   async function mountView(view, item, result, fragment = '', { changes = null, focusSwitch = false, viewState = null } = {}) {
@@ -444,6 +499,7 @@ export function createFileViewHost({
     current = shown;
     showPane('preview');
     renderHeader();
+    tellShown();
 
     // A fresh element per mount: nothing carries over from the previous view,
     // and a view that is still mounting when the pane has moved on writes into
@@ -455,6 +511,7 @@ export function createFileViewHost({
 
     const context = {
       file: { ...file },
+      knowledge: item.knowledge ?? null,
       content: result.content,
       fragment,
       viewState,
@@ -463,18 +520,28 @@ export function createFileViewHost({
       openFile: (path, options) => (current === shown
         ? openFromView(path, options)
         : Promise.resolve({ ok: false, reason: 'stale' })),
+      openSettings,
+      dialogs,
+      openChat,
+      // A list's way to one of its files, and word that knowledge changed (#1691).
+      openKnowledge: (ref) => (current === shown ? openKnowledge(ref) : Promise.resolve({ ok: false, reason: 'stale' })),
+      changed: () => onKnowledgeSaved(item),
+      // Main changed the file on show (#1696): read it again, as when it changes on disk.
+      reread: () => (current === shown ? refresh(shown.file.path) : Promise.resolve()),
       setTools: (nodes) => {
         if (current === shown) setTools(nodes);
       },
       setStatus: (node) => {
         if (current === shown) setStatus(node);
       },
-      setMeta: ({ size, detail, text } = {}) => {
+      setMeta: ({ size, detail, text, hidden } = {}) => {
         if (current !== shown) return;
         if (Number.isFinite(size)) shown.file = { ...shown.file, size };
         if (detail !== undefined) shown.detail = detail || null;
         // The whole pill, for a view that is not about the file's size (#348).
         if (text !== undefined) shown.metaText = text || null;
+        // A list of entries is not about bytes (#1691).
+        if (hidden !== undefined) shown.metaHidden = hidden === true;
         renderHeader();
       },
       changes,
@@ -487,9 +554,10 @@ export function createFileViewHost({
       // Editors only (#863): the user's text, written through main's checks.
       // `options` is `{ baseHash, force }`; the answer is main's.
       // Without a write channel there is nothing to edit with.
-      writeFile: typeof api.writeFile !== 'function' ? undefined : async (text, options) => {
+      writeFile: !canWrite(item) ? undefined : async (text, options) => {
         if (current !== shown) return { error: 'stale', reason: 'failed' };
-        const written = await api.writeFile(shown.file.path, text, options);
+        const written = await writeItem(item, text, options);
+        if (written?.ok && item.knowledge) onKnowledgeSaved(item);
         if (current === shown && written?.ok) {
           shown.content = text;
           shown.orphaned = false;
@@ -501,7 +569,7 @@ export function createFileViewHost({
       // The file as it is on disk now — for an editor that takes that version.
       readFile: async () => {
         if (current !== shown) return { error: 'stale', reason: 'failed' };
-        const read = await api.readFile(shown.file.path);
+        const read = await readItem(item);
         if (current === shown && read && !read.error) {
           shown.content = read.content;
           shown.file = { ...shown.file, size: read.size, modified: read.modified ?? shown.file.modified };
@@ -603,8 +671,10 @@ export function createFileViewHost({
     pendingFragment = null;
     const step = pendingStep?.path === item.path ? pendingStep : null;
     pendingStep = null;
-    const shown = await show(item, options, fragment, step);
+    const shown = await underWay(() => show(item, options, fragment, step));
     if (shown && current?.file.path === item.path) {
+      if (item.knowledge) knowledgeFiles.set(item.path, item);
+      else knowledgeFiles.delete(item.path);
       history.visit(item.path, { workspaceRoot: getWorkspaceRoot() ?? null, target: step?.index ?? null });
       if (fragment) history.saveFragment(item.path, fragment);
       renderHistoryNav();
@@ -612,12 +682,24 @@ export function createFileViewHost({
     return shown;
   }
 
+  /** `work` draws its number, if it needs one, before it waits for anything. */
+  async function underWay(work) {
+    const running = work();
+    const mine = generation;
+    opening = mine;
+    try {
+      return await running;
+    } finally {
+      if (opening === mine) opening = null;
+    }
+  }
+
   async function show(item, { changes = null, content = false, focusSwitch = false } = {}, fragment = '', step = null) {
     const viewState = step?.state ?? null;
     // The same file again is a refresh — unless the other side of
     // "Content | Changes" is asked for (#348).
     const switching = Boolean(changes) || (content && current?.view === changesView);
-    if (current?.file.path === item.path && current.view && !switching) {
+    if (current && sameFile(current.item, item) && current.view && !switching) {
       // The same file again: read it, but keep the view and whatever state it
       // has — scroll position, and in an editor the buffer. It still counts as
       // the latest click, so a read for another file must not overtake it.
@@ -643,7 +725,7 @@ export function createFileViewHost({
       await mountView(view, item, { content: null, size: item.size, modified: item.modified }, fragment, { focusSwitch, viewState });
       return ticket === generation;
     }
-    const result = await api.readFile(item.path);
+    const result = await readItem(item);
     if (ticket !== generation) return false;
     if (!result || result.error) {
       showReadFailure(item, result, view);
@@ -651,6 +733,26 @@ export function createFileViewHost({
     }
     await mountView(view, item, result, fragment, { focusSwitch, viewState });
     return ticket === generation;
+  }
+
+  /**
+   * A knowledge file, named by what it is (#1691). Main says where it lies;
+   * the answer is that of `openFile`.
+   */
+  function openKnowledge(ref) {
+    return underWay(() => findAndOpen(ref));
+  }
+
+  async function findAndOpen(ref) {
+    const ticket = generation;
+    const found = await api.readKnowledgeFile(ref);
+    if (!found?.path) return { ok: false, reason: 'not-found' };
+    // Something else was opened while main looked.
+    if (ticket !== generation) return { ok: false, reason: 'stale' };
+    const item = {
+      path: found.path, name: baseName(found.path), shown: found.shown, location: found.location, size: found.size, modified: found.modified, knowledge: ref,
+    };
+    return (await open(item)) ? { ok: true } : { ok: false, reason: 'stale' };
   }
 
   /** A view's link to another file, perhaps with a `#section` in it (#641). */
@@ -676,7 +778,7 @@ export function createFileViewHost({
       await shown.instance?.update({});
       return;
     }
-    const result = await api.readFile(path);
+    const result = await readItem(shown.item);
     if (current !== shown) return;
     if (!result || result.error) {
       // An editor's buffer outlives a file it can no longer read.
@@ -768,6 +870,9 @@ export function createFileViewHost({
     open,
     /** Opens a file through the tree, with a `#fragment` for its view (#479). */
     openFromLink: openFromView,
+    openKnowledge,
+    /** The reference of the knowledge file on show, or null (#1691). */
+    shownKnowledge: () => current?.item.knowledge ?? null,
     refresh,
     revalidate,
     close,
@@ -776,10 +881,7 @@ export function createFileViewHost({
     hasUnsaved: () => !!current?.instance && current.dirty === true,
     /** Back to the welcome screen without asking — for a caller that already settled. */
     clear: showWelcome,
-    showArrival,
-    showsArrival: () => arrivalEl?.classList.contains('hidden') === false,
-    /** Changes with everything the pane is asked to show. */
-    ticket: () => generation,
+    showsWelcome: () => !welcomeEl.classList.contains('hidden'),
     runCommand,
     /** The agent changed a file (#348): the switch may be due on the one on show. */
     syncChanges: () => {
@@ -788,6 +890,8 @@ export function createFileViewHost({
     /** Is the diff on show, rather than the file? */
     showsChanges: () => current?.view === changesView,
     openPath: () => current?.file.path ?? null,
+    /** Something was asked for and is not on show yet. */
+    isOpening: () => opening === generation,
     /** Back and forward through what the pane showed (#822). */
     goBack,
     goForward,
@@ -807,6 +911,7 @@ export function createFileViewHost({
     /** Another folder: its history starts empty. */
     resetHistory() {
       history.reset();
+      knowledgeFiles.clear();
       renderHistoryNav();
     },
     hasUnsavedChanges: () => Boolean(current?.dirty),
@@ -821,6 +926,10 @@ export function createFileViewHost({
         instance.setEditingBlocked(next);
       } catch (err) {
         console.warn(`File view "${current.view.id}" failed to follow the editing lock:`, err?.message ?? err);
+      }
+      // No watcher reports the home folder: what a run remembered there is read when it ends (#1691).
+      if (!next && current?.item.knowledge) {
+        refresh(current.file.path).catch((err) => console.warn('A knowledge file could not be read again:', err?.message ?? err));
       }
     },
     /** Unmount the view and stop listening — for a pane that goes away. */

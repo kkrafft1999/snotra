@@ -11,7 +11,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, switchWorkspace, waitForEncryptionKey } from './helpers/app.mjs';
 
 const column = (page) => page.evaluate(() => ({
   open: !document.getElementById('app').classList.contains('app--no-preview'),
@@ -19,7 +19,7 @@ const column = (page) => page.evaluate(() => ({
     ? null
     : document.getElementById('preview-filename').textContent,
   doc: document.querySelector('.md-doc')?.textContent ?? null,
-  root: document.getElementById('project-name')?.textContent ?? null,
+  root: document.getElementById('titlebar-workspace-name')?.textContent ?? null,
   selected: document.querySelector('#tree-container .tree-item.active')?.dataset.path ?? null,
 }));
 
@@ -49,9 +49,7 @@ test('the column opens with the folder README and follows every folder switch', 
   });
   const { page } = snotra;
 
-  const switchTo = (name) => page.evaluate((folderPath) => {
-    document.querySelector(`#folder-history-menu [role="menuitem"][data-path="${CSS.escape(folderPath)}"]`).click();
-  }, dirs[name]);
+  const switchTo = (name) => switchWorkspace(page, dirs[name]);
   const waitFor = (what, check) => poll(async () => {
     const state = await column(page);
     return check(state) ? state : null;

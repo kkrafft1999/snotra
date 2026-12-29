@@ -23,6 +23,8 @@ const NOTICE_KINDS = Object.freeze({
   DEVELOPER_MODE: 'developer-mode',
   /** A local chat was switched to a cloud model (#1315): its next turn takes the whole chat there. */
   LOCAL_CHAT_TO_CLOUD: 'local-chat-to-cloud',
+  /** The system prompt of the settings went into the global `AGENTS.md` (#1696), with the way back. */
+  SYSTEM_PROMPT_MOVED: 'system-prompt-moved',
 });
 
 /** The one id of the background-error notice: a second error counts up instead of stacking. */
@@ -33,6 +35,8 @@ const REMOTE_WORKSPACE_SWITCHED_NOTICE_ID = 'remote-workspace-switched';
 const DEVELOPER_MODE_NOTICE_ID = 'developer-mode';
 /** The one id of the local-chat notice: another chat switched replaces it. */
 const LOCAL_CHAT_TO_CLOUD_NOTICE_ID = 'local-chat-to-cloud';
+/** The one id of the moved system prompt's notice. */
+const SYSTEM_PROMPT_NOTICE_ID = 'system-prompt-moved';
 /** How long a provider's name in a notice may be. */
 const NOTICE_PROVIDER_MAX = 120;
 /** How long a folder's name in a notice may be. */
@@ -83,6 +87,9 @@ const NOTICE_STORE_IDS = Object.freeze([...new Set([...Object.values(NOTICE_STOR
  * The local-chat notice is `{ id, kind, provider, location: null, canReveal:
  * false }`: the name of the provider the chat goes to with its next turn (#1315).
  *
+ * The moved system prompt's notice is `{ id, kind, location, canReveal: false
+ * }`: the file it is in now, which the window can open itself (#1696).
+ *
  * @param {unknown} input
  */
 function normalizeNotice(input) {
@@ -105,6 +112,7 @@ function normalizeNotice(input) {
     if (typeof provider !== 'string' || !provider || provider.length > NOTICE_PROVIDER_MAX) return null;
     return { id, kind, provider, location: null, canReveal: false };
   }
+  if (kind === NOTICE_KINDS.SYSTEM_PROMPT_MOVED) return { id, kind, location: at, canReveal: false };
   if (kind === NOTICE_KINDS.BACKGROUND_ERROR) {
     const { count } = input;
     if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1) return null;
@@ -122,6 +130,7 @@ module.exports = {
   REMOTE_WORKSPACE_SWITCHED_NOTICE_ID,
   DEVELOPER_MODE_NOTICE_ID,
   LOCAL_CHAT_TO_CLOUD_NOTICE_ID,
+  SYSTEM_PROMPT_NOTICE_ID,
   NOTICE_STORES,
   NOTICE_STORE_IDS,
   CHAT_SESSION_NOTICE_STORE,

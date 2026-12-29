@@ -94,8 +94,8 @@
  *   one that is not switched on leaves the chat's model.
  * @property {() => Promise<Array<{ presetId: string, model: string }>>} [listMenuModels]
  *   The entries switched on for the model menu and the model each runs (#1477).
- * @property {(params?: { chatId?: string }) => Promise<string[]>} [reasoningLevelsFor]
- *   The levels the chat's model takes (#1304); empty when it takes none.
+ * @property {(params?: { chatId?: string, presetId?: string }) => Promise<string[]>} [reasoningLevelsFor]
+ *   The levels the chat's model takes (#1304), or the entry's with `presetId` (#1680); empty when it takes none.
  * @property {(presetId: string|null) => Promise<{ runsLocally: boolean, providerName?: string|import('../../shared/contracts/message').Message }|null>} describePreset
  *   Whether a model entry runs on this computer and who serves it (#1315); `null` for the
  *   active one. Null when its provider is unknown.

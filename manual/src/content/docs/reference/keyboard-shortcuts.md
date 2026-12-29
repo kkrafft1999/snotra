@@ -20,13 +20,15 @@ These work with the focus in the chat input as well.
 | Show or hide the sidebar — in a Markdown preview you edit, the key means bold [since 1.33] | `Cmd+B` | `Ctrl+B` | *View › Toggle Sidebar* |
 | Show or hide hidden files in the tree | `Cmd+Shift+.` | `Ctrl+Shift+.` | *View › Show Hidden Files* |
 | Filter the file tree | `Cmd+P` | `Ctrl+P` | *View › Filter Files…* |
+| Find what you need and switch it on in this workspace [since 2.0] | `Cmd+J` | `Ctrl+J` | *View › Add to This Workspace…* |
+| Switch to the first to ninth workspace in the bar at the left edge [since 2.0] | `Cmd+1` to `Cmd+9` | `Ctrl+1` to `Ctrl+9` | — |
 | Go back to the file the preview showed before [since 1.18] | `Cmd+[` | `Alt+←` | *View › Back* |
 | Go forward again [since 1.18] | `Cmd+]` | `Alt+→` | *View › Forward* |
 | Switch a Markdown or SVG file between its preview and its source | `Cmd+Shift+M` | `Ctrl+Shift+M` | *View › Preview or Source* |
 | Comment on the passage selected in a Markdown preview [since 1.32] | `Option+Cmd+M` | `Ctrl+Alt+M` | — |
 | Open this manual [since 1.19] | `F1` | `F1` | *Help › Snotra User Manual* |
 
-Hidden files, *Back* and *Forward* follow the **key**, not the character on it: `Cmd+Shift+.` works on a German keyboard, where `Shift+.` types a colon, and `Cmd+[` and `Cmd+]` work on the keys in their place. The settings have no button in the window on purpose — see [Find your way around the settings](../../customising/settings/).
+Hidden files, *Back*, *Forward* and the digits of the workspaces follow the **key**, not the character on it: `Cmd+Shift+.` works on a German keyboard, where `Shift+.` types a colon, and `Cmd+[` and `Cmd+]` work on the keys in their place. The settings have no button in the window on purpose — see [Find your way around the settings](../../customising/settings/).
 
 ![The top left of the window with the ⋯ menu of the tree open: Filter files (⌘P), New file, New folder, and Show hidden files (⇧⌘.).](screenshots/tree-actions.webp)
 
@@ -62,7 +64,8 @@ Click into the tree, or move there with `Tab`. The full table with what each key
 | Start the filter with a letter | type the letter |
 | In the filter: choose · by page · open · close | `↑` `↓` · `PgUp` `PgDn` · `Enter` · `Esc` |
 | While renaming: take the name · leave it as it was | `Enter` · `Esc` |
-| In the list of recent folders: open · remove from the list | `Enter` or `Space` · `Delete` or `Backspace` |
+| In the list of workspaces, from the search: choose · open · empty the search, then close | `↑` `↓` · `Enter` · `Esc` |
+| In the list of workspaces, with the focus on the list: first · last · remove from the list | `Home` · `End` · `Delete` or `Backspace` |
 
 ## In the preview
 
@@ -85,6 +88,7 @@ The zoom keys act on the document only while the preview has the focus — click
 | --- | --- |
 | Move a focused column divider · in larger steps · to its end | `←` `→` · `Shift+←` `Shift+→` · `Home` `End` |
 | In the settings: previous or next section · first or last | `↑` `↓` or `←` `→` · `Home` `End` |
+| In the field *What do you need here?* [since 2.0]: choose · switch on here · empty the field, then close | `↑` `↓` · `Enter` · `Esc` |
 | Close a dialog, a menu or an enlarged image | `Esc` |
 
 ## If it doesn't work

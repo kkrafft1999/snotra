@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-*Einstellungen › Modelle* enthält jedes Modell, mit dem Snotra chatten kann: Cloud-Modelle mit deinem eigenen Schlüssel und Modelle auf deinem Rechner oder auf einem Server deiner Organisation, nebeneinander. Pro Chat wählst du eines.
+*Einstellungen › Modelle* enthält unter *Präferierte Modelle* jedes Modell, mit dem Snotra chatten kann: Cloud-Modelle mit deinem eigenen Schlüssel und Modelle auf deinem Rechner oder auf einem Server deiner Organisation, nebeneinander. Pro Chat wählst du eines.
 
 Das erste richtest du unter [Ein Modell anbinden](../../getting-started/connect-a-model/) ein. Hier geht es darum, mehrere zu führen.
 
@@ -24,6 +24,8 @@ Jede Zeile ist ein Eintrag: ein Anbieter mit einem Modell. Jede Zeile hat
 - einen **Papierkorb** zum Entfernen.
 
 Änderungen wirken, wenn du unten in den Einstellungen auf *Übernehmen* klickst.
+
+[seit 2.0] Unter der Liste stehen das Modell für [delegierte Aufgaben](../../chatting/delegate-tasks/#das-modell-für-aufgaben-wählen), deine eigenen [Preise](../../chatting/chat-cost/#eigene-preise) und das [Bildmodell](../built-in-tools/#bilderzeugung). Mit welchem Modell neue Chats eines Arbeitsraums beginnen, wählst du in seiner [Ausstattung](../../workspace/workspace-page/#das-startmodell-neuer-chats-festlegen).
 
 ## Die Anbieter
 

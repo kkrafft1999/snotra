@@ -103,20 +103,6 @@ async function closeSettings() {
 
 const exists = (p) => stat(p).then(() => true, () => false);
 
-/** The shield next to the folder name (#398), as the user meets it. */
-function shieldState() {
-  return page.evaluate(() => {
-    const btn = document.getElementById('btn-tree-sandbox');
-    return {
-      hidden: btn.hidden,
-      unisolated: btn.dataset.unisolated === 'true',
-      title: btn.title,
-      label: btn.getAttribute('aria-label'),
-      color: getComputedStyle(btn).color,
-    };
-  });
-}
-
 /** Clicks something that opens the sandbox setting and reports the focus. */
 async function followToSwitch(what, click) {
   await click();
@@ -141,16 +127,7 @@ try {
     (await page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length)) > 0,
   { what: 'drawn tree' });
 
-  // 1. The shield once the detection has answered: plain when isolated, amber
-  //    when this system has no working sandbox.
-  await poll(async () => {
-    const s = await shieldState();
-    return !s.hidden && !/being checked|wird geprüft/.test(s.title);
-  }, { what: 'settled shield', timeoutMs: 30_000 });
-  console.log('shield (start):', JSON.stringify(await shieldState()));
-  await themed('shield-start', (file) => page.locator('#tree-header').screenshot({ path: file }));
-
-  // The switch, on.
+  // 1. The switch, on.
   await openToolsSettings();
   await poll(() => page.evaluate(() => !document.getElementById('settings-sandbox-card').hidden),
     { what: 'sandbox card', timeoutMs: 30_000 });
@@ -198,12 +175,8 @@ try {
   }));
   await closeSettings();
 
-  // The shield follows the switch, in any mode.
-  await poll(async () => (await shieldState()).unisolated, { what: 'amber shield' });
-  console.log('shield (off):', JSON.stringify(await shieldState()));
-  await themed('shield-off', (file) => page.locator('#tree-header').screenshot({ path: file }));
-
-  // 2. "Auto" while the sandbox is off: the pill warns in amber, in words.
+  // 2. "Auto" while the sandbox is off: the pill warns in amber with the
+  // struck-through shield; the words are in its tooltip and accessible name.
   await page.evaluate(() => window.electronAPI.setToolPermissionMode('auto'));
   await poll(() => page.evaluate(() =>
     document.getElementById('chat-tool-mode-wrap').dataset.unisolated === 'true'), { what: 'amber pill' });
@@ -215,8 +188,8 @@ try {
   await themed('pill-auto', (file) => page.locator('#chat-tool-mode-wrap').screenshot({ path: file }));
   await themed('composer-auto', (file) => page.locator('#chat-input-row').screenshot({ path: file }));
 
-  // Narrower composers: the model name gives way before "not isolated", and
-  // below 400 px of bar the pills take a row of their own (#400).
+  // Narrower composers: the model name gives way before the mode, and a bar
+  // below STACK_BAR_BELOW puts the pills on a row of their own (#400).
   for (const width of [420, 300, 240]) {
     await page.evaluate((w) => { document.getElementById('chat-input-row').style.width = `${w}px`; }, width);
     await pause();
@@ -256,7 +229,6 @@ try {
   await page.keyboard.press('ArrowDown');
   console.log('arrow down from the link:', await page.evaluate(() => document.activeElement?.dataset?.mode || ''));
   await followToSwitch('menu link', () => press('chat-tool-mode-notice-link'));
-  await followToSwitch('shield', () => press('btn-tree-sandbox'));
 
   // 4. In "Auto" the command runs without a card — and without sandbox.
   model.queueAnswer({ match: AUTO, toolCalls: [{ name: 'shell_execute', arguments: { command: `echo x > '${outsideFile}'; echo done` } }] });
@@ -266,7 +238,7 @@ try {
   console.log('cards in auto:', cards);
   console.log('outside file written:', await exists(outsideFile));
   const toolResult = model.requests
-    .filter((r) => !r.isTitleRequest)
+    .filter((r) => !r.isSideRequest)
     .flatMap((r) => r.body?.messages || [])
     .filter((m) => m.role === 'tool')
     .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)))

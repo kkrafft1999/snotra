@@ -1,12 +1,17 @@
 import contracts from '../generated/contracts.js';
 import { APP_LOCALES, t, tPlural } from '../i18n.js';
 import { basenameOf } from './nativePath.js';
-import { settingsMenuPath } from './settings-pages.js';
+import { placeName } from './places.js';
 import { describeConnection } from './mcp-connection-view.js';
+import { REACH_STOPS, reachOf, reachToolGroups, toolsOfServer } from './mcp-reach-view.js';
 import { programLabel, tildePath } from './program-allowance-view.js';
 import { describeRule, toolModeOptions } from './tool-approval-view.js';
+import { attentionOf } from './workspace-kind-view.js';
+import { kindMarks, kindName, kindSub, toolName } from './workspace-kind-words.js';
 
 const {
+  KNOWLEDGE_LIST_TOOLS,
+  KNOWLEDGE_REF_KINDS,
   CONFIG_SKILL_STATES,
   CONFIG_TOOL_GROUPS,
   ITEM_SCOPES,
@@ -14,14 +19,25 @@ const {
   PROGRAM_FILE_STATES,
   SKILL_SOURCES,
   TOOL_OFFER_REASONS,
+  TOOL_PERMISSION_MODES,
   TOOL_PERMISSION_MODE_LABEL_KEYS,
   TOOL_SETUPS,
   TOOL_EXECUTION_KINDS,
+  WORKSPACE_KINDS,
+  WORKSPACE_KIND_COLUMNS,
   WORKSPACE_SCOPE_CHOICES,
   WORKSPACE_SCOPE_KINDS,
+  WEB_SEARCH_PROVIDER_NAMES,
   WORKSPACE_SETTING_KEYS,
+  furnishingKindOfTool,
+  isWorkspaceGrantedTool,
   programName,
   toolSettingsPlace,
+  listOfKind,
+  workspaceKindOf,
+  PLACES,
+  kitPlace,
+  placeOfSkill,
 } = contracts;
 
 /**
@@ -29,7 +45,7 @@ const {
  * nothing on the page is stored anywhere of its own. Kept apart from the DOM
  * so that wording, scope and state can be tested without it.
  *
- * Every row says where it applies: *Everywhere* (`everywhere`) for what
+ * Every row says where it applies: *As everywhere* (`everywhere`) for what
  * holds in every workspace, *Only here* (`here`) for what belongs to this
  * one, and *Off here* (`offHere`) for a base-kit item this workspace leaves
  * out (#1581). What is keyed by the folder — the sandbox, hosts, programs
@@ -37,56 +53,45 @@ const {
  * skills, rules, memory and `AGENTS.md` — is *Only here*; tools, MCP servers
  * and the user's skills say what main reports for them.
  *
+ * It is sorted by the kinds of the contract (`WORKSPACE_KINDS`, #1681): what
+ * goes along with every message, what is fetched on demand, and the settings.
+ * A row is plain data — its kind, a name, a description, a state and a menu —
+ * so that a search over everything can be built from the same rows.
+ *
  * `sources` holds what main answered, one entry per question; a question
- * that failed is `null`, and the area it feeds says that part could not be
+ * that failed is `null`, and the kind it feeds says that part could not be
  * read instead of claiming it is empty.
  */
 
-/** The five areas, in the order of the concept (decision 1). */
-export const WORKSPACE_AREAS = Object.freeze(['data', 'tools', 'knowledge', 'connections', 'mode']);
+/** The groups the many tools that work on files are summed up in. */
+export const FILE_TOOL_GROUPS = [CONFIG_TOOL_GROUPS.READ, CONFIG_TOOL_GROUPS.WRITE, CONFIG_TOOL_GROUPS.OTHER];
 
-/** The built-in groups, in the order of the chat's indicator. */
-export const BUILT_IN_GROUPS = [
-  CONFIG_TOOL_GROUPS.READ,
-  CONFIG_TOOL_GROUPS.WRITE,
-  CONFIG_TOOL_GROUPS.EXEC,
-  CONFIG_TOOL_GROUPS.WEB,
-  CONFIG_TOOL_GROUPS.IMAGE,
-  CONFIG_TOOL_GROUPS.OTHER,
-];
+/** The name of a group of file tools; "Other" alone says too little among the files. */
+export function fileGroupName(group) {
+  return t(group === CONFIG_TOOL_GROUPS.OTHER ? 'workspaceKind.files.other' : `chat.config.group.${group}`);
+}
 
-export const GROUP_ICONS = {
-  [CONFIG_TOOL_GROUPS.READ]: 'search',
-  [CONFIG_TOOL_GROUPS.WRITE]: 'file',
-  [CONFIG_TOOL_GROUPS.EXEC]: 'term',
-  [CONFIG_TOOL_GROUPS.WEB]: 'globe',
-  [CONFIG_TOOL_GROUPS.IMAGE]: 'image',
-  [CONFIG_TOOL_GROUPS.OTHER]: 'wrench',
-};
+/** The group a file tool is shown in. */
+export function fileGroupOf(tool) {
+  return FILE_TOOL_GROUPS.includes(tool.group) ? tool.group : CONFIG_TOOL_GROUPS.OTHER;
+}
+
+/** The kind a built-in tool belongs to; one that reaches other folders' chats says so itself (#1569). */
+export function kindOfTool(tool) {
+  return workspaceKindOf(tool.otherWorkspaces === true ? 'chats' : furnishingKindOfTool(tool.name));
+}
 
 /** Setups a key solves, and setups an installation solves. */
 const KEY_SETUPS = new Set([TOOL_SETUPS.WEB_SEARCH, TOOL_SETUPS.IMAGE_GENERATION]);
 const INSTALL_SETUPS = new Set([TOOL_SETUPS.PYTHON, TOOL_SETUPS.SHELL]);
 
-/** Where each kind of row is changed today. */
-const PLACES = Object.freeze({
-  autonomy: { panel: 'security' },
-  security: { panel: 'sandbox' },
-  // The variables for every workspace (#1560): All workspaces, on its *Add variable…*.
-  environment: { panel: 'sandbox', focus: 'environment' },
-  sandbox: { panel: 'sandbox', focus: 'sandbox' },
-  programs: { panel: 'sandbox', focus: 'programs' },
-  python: { panel: 'tools', target: 'heading-python' },
-  // Keys and the interpreter: where a tool that is not set up gets set up.
-  setup: { panel: 'tools' },
-  mcp: { panel: 'tools', target: 'heading-mcp-servers' },
-  skills: { panel: 'memory', target: 'knowledge-section-skills' },
-  rules: { panel: 'memory', target: 'knowledge-section-rules' },
-  agents: { panel: 'memory', target: 'knowledge-section-agents' },
-  memory: { panel: 'memory', target: 'knowledge-section-facts' },
-  remote: { panel: 'remote' },
-  models: { panel: 'models' },
+/** What holds in every workspace is changed in the global list of its kind. */
+const GLOBAL = Object.freeze({
+  files: kitPlace('files', 'user'), commands: kitPlace('shell', 'user'), mcp: kitPlace('mcp', 'user'), skills: kitPlace('skill', 'user'), rules: kitPlace('rules', 'user'),
 });
+
+/** The skills a user can open and change (#1691): those that do not come with the app. */
+const OWN_SKILL_SOURCES = new Set([SKILL_SOURCES.WORKSPACE_AGENTS, SKILL_SOURCES.USER_SNOTRA, SKILL_SOURCES.USER_AGENTS]);
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
@@ -113,12 +118,8 @@ export const MENU_ACTIONS = Object.freeze({
   PHONE: 'phone',
   /** One of this workspace's allowances or blocks taken away. */
   REMOVE_RULE: 'remove-rule',
-  /** An *Add …* entry: an item that is off here, switched on here. */
-  ADD_SCOPE: 'add-scope',
   /** An *Add …* entry: a folder outside, to read or to write. */
   ADD_FOLDER: 'add-folder',
-  /** An *Add …* entry that leads to where such things are set up. */
-  SETTINGS: 'settings',
 });
 
 /** The grants a workspace holds of its own, by the key main knows them by (#1583). */
@@ -160,27 +161,24 @@ function groupChip(tools) {
   return 'everywhere';
 }
 
+/** Back to what holds everywhere: *As everywhere*, and for an MCP server the one that keeps *Read only* (#1685). */
+export function isBackItem(item) {
+  return item?.choice === WORKSPACE_SCOPE_CHOICES.INHERIT || item?.choice === WORKSPACE_SCOPE_CHOICES.FOLLOW;
+}
+
 const KNOWN_ITEM_SCOPES = new Set(Object.values(ITEM_SCOPES));
 
 /**
- * What the row menu offers (#1581, #1583): where a tool group, an MCP server
- * or a skill applies in this workspace, changed on the page itself.
+ * What the row menu offers: on here, or off here (#1696). `members` are the
+ * items behind the row, each with the scope main reported.
  *
- * `members` are the items behind the row, each with the scope main reported
- * (`everywhere`, `here`, `offHere` or `off`). A single item gets the one
- * choice that changes it:
+ *  - Python, the shell and other workspaces' chats are granted to a workspace,
+ *    everything else is only no longer left out — that is what the choice says.
+ *  - Global skills are used as a whole; a single one that was set apart here
+ *    before keeps its way back.
+ *  - A server only this workspace uses can go to every one.
  *
- *  - on everywhere → *Off here*
- *  - left out here → *As everywhere*
- *  - off in the base kit → *On here only*
- *  - added here → *As everywhere*
- *
- * A group row offers every choice one of its members needs, so a group that
- * is partly on can offer two. *Off here* and *As everywhere* take all of the
- * group's tools: the whole group stays out of this workspace, or the whole
- * group follows the base kit again. *On here only* takes only the tools that
- * are off in the base kit, so a tool that is on already is not confirmed a
- * second time. No scope reported means main could not say — no menu then.
+ * No scope reported means main could not say — no menu then.
  *
  * @param {string} kind  a WORKSPACE_SCOPE_KINDS value
  * @param {Array<{ name?: unknown, scope?: unknown }>} members
@@ -189,42 +187,29 @@ const KNOWN_ITEM_SCOPES = new Set(Object.values(ITEM_SCOPES));
 export function scopeMenuOf(kind, members) {
   const items = list(members).filter((m) => m && typeof m.name === 'string' && m.name);
   if (items.length === 0 || !items.every((m) => KNOWN_ITEM_SCOPES.has(m.scope))) return null;
-  const has = (scope) => items.some((m) => m.scope === scope);
-  const all = items.map((m) => m.name);
-  const group = items.length > 1;
+  const { EVERYWHERE, HERE, OFF, OFF_HERE } = ITEM_SCOPES;
+  const named = (test) => items.filter(test).map((m) => m.name);
   const out = [];
-  if (has(ITEM_SCOPES.OFF)) {
-    out.push({
-      choice: WORKSPACE_SCOPE_CHOICES.HERE,
-      names: items.filter((m) => m.scope === ITEM_SCOPES.OFF).map((m) => m.name),
-      label: t('workspacePage.menu.here'),
-      description: t(group ? 'workspacePage.menu.here.group' : 'workspacePage.menu.here.desc'),
-    });
+  const add = (choice, names, what, one, many) => {
+    if (names.length > 0) out.push({ choice, names, label: t(`workspacePage.menu.${what}`), description: t(`workspacePage.menu.${what}.${items.length > 1 ? many : one}`) });
+  };
+  if (kind === WORKSPACE_SCOPE_KINDS.SKILLS) {
+    const [skill] = items;
+    if (skill.scope !== HERE && skill.scope !== OFF_HERE) return null;
+    const back = skill.scope === OFF_HERE ? 'backOn' : 'backOff';
+    return { kind, items: [{ choice: WORKSPACE_SCOPE_CHOICES.INHERIT, names: [skill.name], label: t('workspacePage.menu.inherit'), description: t(`workspacePage.menu.inherit.${back}`) }] };
   }
-  if (has(ITEM_SCOPES.EVERYWHERE)) {
+  const isGranted = (m) => m.scope === OFF || (m.scope === OFF_HERE && kind === WORKSPACE_SCOPE_KINDS.TOOLS && isWorkspaceGrantedTool(m.name));
+  add(WORKSPACE_SCOPE_CHOICES.HERE, named(isGranted), 'here', 'desc', 'group');
+  add(WORKSPACE_SCOPE_CHOICES.INHERIT, named((m) => m.scope === OFF_HERE && !isGranted(m)), 'here', 'desc', 'group');
+  const own = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS ? named((m) => m.scope === HERE) : [];
+  add(WORKSPACE_SCOPE_CHOICES.OFF_HERE, named((m) => m.scope === EVERYWHERE || (m.scope === HERE && own.length === 0)), 'offHere', 'desc', 'group');
+  // A server of this workspace alone goes out of use, or to every workspace (#1583).
+  add(WORKSPACE_SCOPE_CHOICES.INHERIT, own, 'offHere', 'desc', 'group');
+  if (own.length > 0) {
     out.push({
-      choice: WORKSPACE_SCOPE_CHOICES.OFF_HERE,
-      names: all,
-      label: t('workspacePage.menu.offHere'),
-      description: t(group ? 'workspacePage.menu.offHere.group' : 'workspacePage.menu.offHere.desc'),
-    });
-  }
-  const added = has(ITEM_SCOPES.HERE);
-  const leftOut = has(ITEM_SCOPES.OFF_HERE);
-  if (added || leftOut) {
-    let description = 'workspacePage.menu.inherit.both';
-    if (!added) description = 'workspacePage.menu.inherit.backOn';
-    else if (!leftOut) description = 'workspacePage.menu.inherit.backOff';
-    out.push({ choice: WORKSPACE_SCOPE_CHOICES.INHERIT, names: all, label: t('workspacePage.menu.inherit'), description: t(description) });
-  }
-  // What only this workspace has can go into the base kit (#1583).
-  if (added) {
-    out.push({
-      choice: PROMOTE_CHOICE,
-      action: MENU_ACTIONS.PROMOTE_SCOPE,
-      names: items.filter((m) => m.scope === ITEM_SCOPES.HERE).map((m) => m.name),
-      label: t('workspacePage.menu.promote'),
-      description: t(group ? 'workspacePage.menu.promote.group' : 'workspacePage.menu.promote.switch'),
+      choice: PROMOTE_CHOICE, action: MENU_ACTIONS.PROMOTE_SCOPE, names: own,
+      label: t('workspacePage.menu.promote'), description: t('workspacePage.menu.promote.switch'),
     });
   }
   return out.length > 0 ? { kind, items: out } : null;
@@ -283,15 +268,19 @@ function switchChip(view, fallback) {
  *
  * @param {string} key  a WORKSPACE_KNOWLEDGE_KEYS value
  * @param {{ base: boolean, workspace: boolean|null }|null} view
+ * @param {{ canLeaveOut?: boolean }} [options]  `false` where *Off here* would
+ *   only be a second way to the same end: each rule has its own switch, and
+ *   what a memory should not say is deleted in its list (#1691). A value stored
+ *   earlier keeps its way back
  */
-export function switchMenuOf(key, view) {
+export function switchMenuOf(key, view, { canLeaveOut = true } = {}) {
   if (!view) return null;
   const scope = switchScopeOf(view);
   const items = [];
   if (scope === ITEM_SCOPES.OFF || (scope === ITEM_SCOPES.OFF_HERE && !view.base)) {
     items.push({ choice: WORKSPACE_SCOPE_CHOICES.HERE, key, value: true, label: t('workspacePage.menu.here'), description: t('workspacePage.menu.here.desc') });
   }
-  if (scope === ITEM_SCOPES.EVERYWHERE || (scope === ITEM_SCOPES.HERE && view.base)) {
+  if (canLeaveOut && (scope === ITEM_SCOPES.EVERYWHERE || (scope === ITEM_SCOPES.HERE && view.base))) {
     items.push({ choice: WORKSPACE_SCOPE_CHOICES.OFF_HERE, key, value: false, label: t('workspacePage.menu.offHere'), description: t('workspacePage.menu.offHere.desc') });
   }
   if (view.workspace !== null) {
@@ -299,7 +288,7 @@ export function switchMenuOf(key, view) {
     if (view.workspace !== view.base) description = view.base ? 'workspacePage.menu.inherit.backOn' : 'workspacePage.menu.inherit.backOff';
     items.push({ choice: WORKSPACE_SCOPE_CHOICES.INHERIT, key, value: null, label: t('workspacePage.menu.inherit'), description: t(description) });
   }
-  return { kind: SETTING_MENU_KIND, items };
+  return items.length > 0 ? { kind: SETTING_MENU_KIND, items } : null;
 }
 
 /** The settings of this workspace as main reports them (#1582), or null. */
@@ -311,11 +300,9 @@ function settingsOf(config) {
 /** The way to a setting: where it opens, and what its button says. */
 function linkTo(place, name) {
   if (!place) return null;
-  const where = settingsMenuPath(place.panel);
+  const where = placeName(place);
   return {
-    panel: place.panel,
-    ...(place.target ? { target: place.target } : {}),
-    ...(place.focus ? { focus: place.focus } : {}),
+    ...place,
     label: t('workspacePage.row.open', { place: where }),
     ariaLabel: t('workspacePage.row.open.label', { name, place: where }),
   };
@@ -328,11 +315,28 @@ function state(kind, text) {
 const ON = () => state('on', t('workspacePage.state.on'));
 const OFF = () => state('off', t('workspacePage.state.off'));
 
-function row({ id, icon, name, code = false, description = '', scope = null, status, place = null, menu = null }) {
-  return { id, icon, name, code, description, scope, state: status, link: linkTo(place, name), menu };
+/**
+ * One row. `symbol` is the furnishing symbol of the thing, `icon` a plain sign
+ * where there is none. `differs` says that this workspace has it to itself or
+ * leaves it out; a row whose chip alone does not tell says it.
+ */
+function row({ id, symbol = null, icon = null, name, code = false, description = '', scope = null, status, place = null, menu = null, differs }) {
+  const own = scope === 'offHere' || (scope === 'here' && status.kind !== 'off');
+  return {
+    id, symbol, icon, name, code, description, scope, state: status, link: linkTo(place, name), menu, differs: differs ?? own,
+  };
 }
 
-// ── Data ────────────────────────────────────────────────────────────────
+/** Python, the shell and other workspaces' chats start off in every workspace: off is no difference then (#1696). */
+const notYetGranted = (tool) => (isWorkspaceGrantedTool(tool.name) && tool.scope === ITEM_SCOPES.OFF_HERE ? { differs: false } : {});
+
+/** A row whose name opens its file in the preview (#1691); without a source there is no file to name. */
+const withFile = (file, options) => (file?.source ? { ...row(options), file } : row(options));
+
+/** What a workspace has a value of its own for: *Only here* once it is not the one every workspace starts with. */
+const ownScope = (differs) => (differs ? 'here' : 'everywhere');
+
+// ── Files ───────────────────────────────────────────────────────────────
 
 function folderRows(folders, scope, idPrefix, homeDir) {
   return list(folders)
@@ -340,7 +344,7 @@ function folderRows(folders, scope, idPrefix, homeDir) {
     .map((folder) => ({
       ...row({
         id: `${idPrefix}:${folder.path}`,
-        icon: folder.file ? 'file' : 'folder',
+        symbol: folder.file ? 'files' : 'folder',
         name: tildePath(folder.path, homeDir),
         code: true,
         description: t(folder.file ? 'workspacePage.data.file' : 'workspacePage.data.folder'),
@@ -348,8 +352,8 @@ function folderRows(folders, scope, idPrefix, homeDir) {
         status: folder.write
           ? state('on', t('workspacePage.state.readWrite'))
           : state('on', t('workspacePage.state.read')),
-        // A folder of this workspace is changed here (#1583); one for every workspace in the settings.
-        place: scope === 'here' ? null : PLACES.security,
+        // A folder of this workspace is changed here (#1583).
+        place: scope === 'here' ? null : GLOBAL.files,
         menu: scope === 'here' ? { kind: GRANT_KINDS.FOLDER, items: grantItems(GRANT_KINDS.FOLDER, folder.path, 'workspacePage.menu.remove.folder') } : null,
       }),
       descriptionTitle: folder.path,
@@ -364,49 +368,52 @@ function folderAddMenu() {
   ];
 }
 
-function describeData({ root, homeDir, workspace, overview }) {
-  const rows = [
-    row({
+/**
+ * What needs a look, for the list of this workspace and for the global one:
+ * the sign stands at the kind whose list holds the reason (#1696).
+ */
+function alertsOf(rows, id) {
+  // A kind without a global list has nowhere else to say it.
+  const here = (entry) => entry.scope === 'here' || !listOfKind(id, 'user');
+  return { workspace: attentionOf(rows.filter(here)), user: attentionOf(rows.filter((entry) => !here(entry))) };
+}
+
+/** A missing interpreter is said where Python is switched on, a program where it was allowed. */
+function commandAlerts({ programs, python }) {
+  const { workspace, user } = alertsOf(programs, 'shell');
+  return { workspace: attentionOf([...(python ? [python] : [])]) || workspace, user };
+}
+
+function describeFiles({ root, homeDir, workspace, overview, config }) {
+  const folder = {
+    ...row({
       id: 'folder',
-      icon: 'folder',
+      symbol: 'folder',
       name: tildePath(root, homeDir),
       code: true,
       description: t('workspacePage.data.root'),
-      scope: 'here',
       status: state('on', t('workspacePage.state.readWrite')),
     }),
+  };
+  const outside = [
+    ...folderRows(workspace?.readFolders, 'here', 'read-here', homeDir),
+    ...folderRows(overview?.global?.readFolders, 'everywhere', 'read-all', homeDir),
   ];
-  const own = folderRows(workspace?.readFolders, 'here', 'read-here', homeDir);
-  const all = folderRows(overview?.global?.readFolders, 'everywhere', 'read-all', homeDir);
-  const outside = [...own, ...all];
-  const writes = [...list(workspace?.readFolders), ...list(overview?.global?.readFolders)].filter((f) => f?.write).length;
-  const reads = outside.length - writes;
-  const parts = [t('workspacePage.data.summary.folder')];
-  if (reads > 0) parts.push(tPlural('workspacePage.data.summary.reads', reads));
-  if (writes > 0) parts.push(tPlural('workspacePage.data.summary.writes', writes));
-  const groups = [{ label: null, rows }];
+  const sections = [{
+    id: 'this-folder', rows: [folder, ...fileToolRows(config)],
+  }];
   // Shown empty as well, once the grants could be read: it is where a folder is added (#1583).
   if (overview) {
-    groups.push({
+    sections.push({
       id: 'outside',
-      label: t('workspacePage.group.outside'),
       rows: outside,
-      empty: t('workspacePage.data.outside.empty'),
       add: { action: ADD_ACTIONS.FOLDER, label: t('workspacePage.data.add'), menu: folderAddMenu() },
     });
-  } else if (outside.length) {
-    groups.push({ label: t('workspacePage.group.outside'), rows: outside });
   }
-  return {
-    id: 'data',
-    count: rows.length + outside.length,
-    summary: parts.join(' · '),
-    groups,
-    failed: !overview,
-  };
+  return { sections };
 }
 
-// ── Tools ───────────────────────────────────────────────────────────────
+// ── Built-in tools ──────────────────────────────────────────────────────
 
 function groupStatus(tools) {
   const on = tools.filter((tool) => tool.on).length;
@@ -418,32 +425,175 @@ function groupStatus(tools) {
   return { status: OFF(), missing: unset || null };
 }
 
-function builtInRows(config) {
-  const tools = list(config?.tools).filter((tool) => tool && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer);
-  const byGroup = new Map();
-  for (const tool of tools) {
-    const group = BUILT_IN_GROUPS.includes(tool.group) ? tool.group : CONFIG_TOOL_GROUPS.OTHER;
-    if (!byGroup.has(group)) byGroup.set(group, []);
-    byGroup.get(group).push(tool);
-  }
-  return BUILT_IN_GROUPS.filter((group) => byGroup.has(group)).map((group) => {
-    const members = byGroup.get(group);
-    const { status, missing } = groupStatus(members);
-    const name = t(`chat.config.group.${group}`);
-    return row({
-      id: `tools:${group}`,
-      icon: GROUP_ICONS[group],
-      name,
-      description: members.map((tool) => tool.name).join(', '),
-      scope: groupChip(members),
-      status,
-      place: (missing && toolSettingsPlace(missing)) || PLACES.autonomy,
-      menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, members),
+/** The built-in tools of one kind, as main reports them. */
+export function toolsOf(config, kind) {
+  return list(config?.tools).filter((tool) => tool && typeof tool.name === 'string'
+    && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer && kindOfTool(tool) === kind);
+}
+
+/** The many tools that work on files, a row per group. */
+function fileToolRows(config) {
+  const tools = toolsOf(config, 'files');
+  return FILE_TOOL_GROUPS.map((group) => [group, tools.filter((tool) => fileGroupOf(tool) === group)])
+    .filter(([, members]) => members.length > 0)
+    .map(([group, members]) => {
+      const { status, missing } = groupStatus(members);
+      return {
+        ...row({
+          id: `tools:${group}`,
+          symbol: 'files',
+          name: fileGroupName(group),
+          description: members.map((tool) => tool.name).join(', '),
+          scope: groupChip(members),
+          status,
+          place: (missing && toolSettingsPlace(missing)) || null,
+          menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, members),
+        }),
+        tool: true,
+      };
     });
+}
+
+/** Built-in tools in the order of the contract: commands before Python. */
+export function inKindOrder(tools) {
+  const symbols = WORKSPACE_KINDS.flatMap((kind) => kind.symbols);
+  const at = (tool) => symbols.indexOf(furnishingKindOfTool(tool.name));
+  return [...tools].sort((a, b) => at(a) - at(b));
+}
+
+/** The tools of any other kind: few, so each has a row of its own. */
+function toolRows(config, kind) {
+  return inKindOrder(toolsOf(config, kind)).map((tool) => {
+    if (tool.otherWorkspaces === true) return readChatsRow(tool);
+    const { status, missing } = groupStatus([tool]);
+    const name = toolName(tool.name);
+    return {
+      ...row({
+        id: `tool:${tool.name}`,
+        symbol: furnishingKindOfTool(tool.name),
+        name: name || tool.name,
+        code: !name,
+        description: name ? tool.name : '',
+        scope: chipOf(tool.scope),
+        status,
+        place: (missing && toolSettingsPlace(missing)) || null,
+        menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
+        ...notYetGranted(tool),
+      }),
+      descriptionCode: true,
+      tool: true,
+      // Waiting for its key: to be set up, not broken.
+      unset: status.kind === 'attention',
+    };
   });
 }
 
-function mcpRows(catalog, config = null) {
+/** *Images*: a few tools. */
+function describeImages({ config }) {
+  return {
+    sections: [{ id: 'image', rows: toolRows(config, 'image') }],
+  };
+}
+
+/**
+ * Which provider the web search asks in this workspace (#1691): the providers
+ * that have a key, and *As everywhere* once it has one of its own.
+ */
+export function searchProviderMenuOf(view) {
+  if (!view) return null;
+  const key = WORKSPACE_SETTING_KEYS.WEB_SEARCH_PROVIDER;
+  const items = Object.entries(WEB_SEARCH_PROVIDER_NAMES)
+    .filter(([id]) => view.keys?.[id] === true || id === view.workspace)
+    .map(([id, name]) => ({
+      choice: `provider:${id}`, key, value: id, label: name, labelLang: APP_LOCALES.EN, description: '', checked: id === view.workspace,
+    }));
+  if (view.workspace) {
+    items.push({
+      choice: WORKSPACE_SCOPE_CHOICES.INHERIT,
+      key,
+      value: null,
+      label: t('workspacePage.menu.inherit'),
+      description: t('workspacePage.webSearch.inherit', { provider: WEB_SEARCH_PROVIDER_NAMES[view.base] }),
+    });
+  }
+  return items.length ? { kind: SETTING_MENU_KIND, items } : null;
+}
+
+function searchProviderRow(view) {
+  if (!view) return null;
+  const provider = WEB_SEARCH_PROVIDER_NAMES[view.effective];
+  return row({
+    id: 'web-provider',
+    symbol: 'web',
+    name: t('fileView.web.provider'),
+    description: t(view.workspace ? 'workspacePage.webSearch.here' : 'workspacePage.webSearch.everywhere'),
+    scope: ownScope(Boolean(view.workspace)),
+    status: state('value', provider),
+    place: PLACES.WEB_SEARCH_KEYS,
+    menu: searchProviderMenuOf(view),
+  });
+}
+
+/**
+ * *Web*: searching, with the provider asked here, and reading pages. In the
+ * sidebar it is one line that opens its one list; what is left out of it is
+ * named there.
+ */
+function describeWeb({ config }) {
+  const provider = searchProviderRow(settingsOf(config)?.webSearch);
+  const tools = toolsOf(config, 'web');
+  // With both off the kind itself says so; one of the two is named.
+  const offHere = tools.filter((tool) => chipOf(tool.scope) === 'offHere');
+  const [part] = offHere.length < tools.length
+    ? Object.entries(KNOWLEDGE_LIST_TOOLS[KNOWLEDGE_REF_KINDS.WEB]).filter(([, name]) => offHere.some((tool) => tool.name === name)) : [];
+  return {
+    sections: [{
+      id: 'web',
+      rows: toolRows(config, 'web').flatMap((entry) => (provider && entry.id === `tool:${KNOWLEDGE_LIST_TOOLS[KNOWLEDGE_REF_KINDS.WEB].search}` ? [entry, provider] : [entry])),
+    }],
+    exception: part ? t(`fileView.web.offHere.${part[0]}`) : '',
+  };
+}
+
+
+// ── MCP servers ─────────────────────────────────────────────────────────
+
+/** What a server's tools are called, as far as they are known: from the last connection, or as main lists them. */
+function toolNamesOf(server, config) {
+  const listed = list(config?.tools).filter((tool) => tool?.mcpServer && (tool.mcpServer === server.label || tool.mcpServer === server.id));
+  return [...new Set([...list(server.knownTools), ...listed.map((tool) => tool.name)])].filter((name) => typeof name === 'string' && name);
+}
+
+/**
+ * The menu of a server (#1685): the one every item has, with two differences.
+ * On and off go through `follow`, which leaves alone what the user chose about
+ * reading; and what the control beside it does already is marked `inControl`
+ * and not shown in the menu a second time.
+ */
+function serverMenuOf(server, { control }) {
+  const menu = scopeMenuOf(WORKSPACE_SCOPE_KINDS.MCP_SERVERS, [{ name: server.id, scope: server.scope }]);
+  if (!menu) return null;
+  const { FOLLOW, HERE, INHERIT, OFF_HERE } = WORKSPACE_SCOPE_CHOICES;
+  const items = menu.items.map((item) => {
+    const bringsBack = item.choice === HERE || (item.choice === INHERIT && server.scope === ITEM_SCOPES.OFF_HERE);
+    return {
+      ...item,
+      choice: item.choice === INHERIT ? FOLLOW : item.choice,
+      ...(bringsBack && server.readOnly ? { description: t('workspacePage.menu.backReadOnly') } : {}),
+      ...(control && (item.choice === INHERIT || item.choice === OFF_HERE) ? { inControl: true } : {}),
+    };
+  });
+  return { ...menu, items };
+}
+
+/** *Read only* for the field that finds everything (#1685): an item for a server that is off as well. */
+function readOnlyItemOf(server) {
+  const { HERE, READ_ONLY } = WORKSPACE_SCOPE_CHOICES;
+  const off = server.scope === ITEM_SCOPES.OFF;
+  return { choice: off ? HERE : READ_ONLY, names: [server.id], ...(off ? { reads: list(server.reads) } : {}) };
+}
+
+export function mcpRows(catalog, config = null) {
   const connections = list(catalog?.connections);
   const scopes = list(config?.mcpServers);
   return list(catalog?.servers).filter(Boolean).map((server) => {
@@ -470,21 +620,69 @@ function mcpRows(catalog, config = null) {
       shown = state('neutral', status.pending ? status.text : t('workspacePage.state.notConnected'));
       description = t('workspacePage.mcp.lazy');
     }
+    const control = reachOf(reported);
+    const tools = toolsOfServer(config, server.id);
+    const readsOnly = reported?.readOnly === true;
     return {
       ...row({
         id: `mcp:${server.id}`,
-        icon: 'plug',
+        symbol: 'mcp',
         name,
         description,
         scope,
         status: shown,
-        place: PLACES.mcp,
-        menu: reported ? scopeMenuOf(WORKSPACE_SCOPE_KINDS.MCP_SERVERS, [{ name: server.id, scope: reported.scope }]) : null,
+        place: GLOBAL.mcp,
+        menu: reported ? serverMenuOf(reported, { control }) : null,
+        // Only its reading tools, where every other workspace has all of them.
+        ...(control?.value === REACH_STOPS.READ ? { differs: true } : {}),
       }),
+      // How far it reaches here (#1685): the control, and its tools one by one.
+      reach: control ? {
+        ...control,
+        groups: reachToolGroups(reported, tools),
+      } : null,
+      readsOnly: readsOnly && control?.value === REACH_STOPS.READ,
+      // What the user chose stays while it is off here, and comes back with it.
+      keptReadOnly: readsOnly && !available,
+      reads: readsOnly ? list(reported.reads) : null,
+      /** On in this workspace, and on for every one (#1691). */
+      available,
+      enabled: server.enabled === true,
+      // As main says it: `off` is off for every workspace, which the row's `scope` does not tell.
+      itemScope: reported?.scope ?? null,
+      serverId: server.id,
+      server,
+      readOnlyItem: reported ? readOnlyItemOf(reported) : null,
+      tools,
       failedConnection: available && status.kind === 'error',
+      // Not shown in the row; the search (#1682) finds a server by what its tools are called.
+      toolNames: toolNamesOf(server, config),
     };
   });
 }
+
+function describeMcp({ catalog, config }) {
+  const servers = mcpRows(catalog, config);
+  return {
+    sections: [{
+      id: 'mcp',
+      rows: servers,
+      add: catalog ? {
+        action: ADD_ACTIONS.MCP,
+        label: t('workspacePage.mcp.add'),
+        menu: setUpMenu({
+          label: t('workspacePage.mcp.add.setup'),
+          description: t('workspacePage.mcp.add.setupDesc'),
+          link: linkTo(GLOBAL.mcp, kindName('mcp')),
+        }),
+      } : null,
+    }],
+    // A server that cannot be reached is used here and set up globally: both lists have it.
+    alerts: { workspace: attentionOf(servers), user: attentionOf(servers) },
+  };
+}
+
+// ── Commands ────────────────────────────────────────────────────────────
 
 /** The file a program allowance needs, and what kind of file it has to be. */
 function programChecks(allowance) {
@@ -503,7 +701,7 @@ export function programPathsOf(workspace, overview) {
   return [...paths];
 }
 
-function installed(allowance, files) {
+export function installed(allowance, files) {
   if (!files) return null;
   return programChecks(allowance).every(({ path, needs }) => {
     const found = files[path];
@@ -512,7 +710,7 @@ function installed(allowance, files) {
   });
 }
 
-function programDescription(allowance) {
+export function programDescription(allowance) {
   const parts = [];
   // A helper script (#1418) says so, with its interpreter and fingerprint:
   // since #1583 this row is the only place a workspace's own one is shown.
@@ -536,7 +734,7 @@ function programRows(workspace, overview, files, homeDir) {
     return {
       ...row({
         id: `program-${scope}:${allowance.path}`,
-        icon: 'term',
+        symbol: 'program',
         name,
         code: true,
         description: programDescription(allowance),
@@ -544,8 +742,8 @@ function programRows(workspace, overview, files, homeDir) {
         status: ok === false
           ? state('attention', t('workspacePage.state.notInstalled'))
           : ok === true ? state('on', t('workspacePage.state.ready')) : state('neutral', t('workspacePage.state.unchecked')),
-        // A program of this workspace is changed here (#1583); one for every workspace in the settings.
-        place: scope === 'here' ? null : PLACES.programs,
+        // A program of this workspace is changed here (#1583).
+        place: scope === 'here' ? null : GLOBAL.commands,
         menu: scope === 'here'
           ? {
             kind: GRANT_KINDS.PROGRAM,
@@ -607,23 +805,24 @@ function pythonRow(python, config = null, homeDir = '') {
   if (python.found) description = [command, python.version].filter(Boolean).join(' · ');
   else if (own) description = t('workspacePage.python.startFailed', { path: own });
   else description = t('workspacePage.python.notFound');
-  // On here by the global switch and this workspace's scope (#1581).
+  // On here by the global switch and this workspace's scope (#1581), which
+  // the tool's own row says and changes.
   const tool = list(config?.tools).find((entry) => entry?.execution === TOOL_EXECUTION_KINDS.PYTHON) || null;
-  const on = tool ? tool.on === true : python.enabled === true;
+  const on = tool ? tool.on === true || tool.scope === ITEM_SCOPES.HERE || tool.scope === ITEM_SCOPES.EVERYWHERE : python.enabled === true;
   let status;
-  if (!python.found) status = state('attention', t('workspacePage.state.notFound'));
+  if (!python.found) status = state(on || own ? 'attention' : 'neutral', t('workspacePage.state.notFound'));
   else status = on ? state('on', t('workspacePage.state.ready')) : OFF();
-  // Left out here wins; an interpreter of its own makes the row this workspace's.
-  const toolChip = chipOf(tool?.scope);
+  // An interpreter of its own makes the row this workspace's.
   return {
     ...row({
       id: 'python',
-      icon: 'term',
+      symbol: 'python',
       name: t('workspacePage.python.name'),
       description,
-      scope: toolChip === 'offHere' ? 'offHere' : own ? 'here' : toolChip,
+      scope: ownScope(!!own),
+      differs: !!own,
       status,
-      place: PLACES.python,
+      place: GLOBAL.commands,
       menu: interpreterMenuOf(view),
     }),
     descriptionTitle: python.command && python.command !== command ? python.command : null,
@@ -634,11 +833,10 @@ function pythonRow(python, config = null, homeDir = '') {
 /** The kind of a row menu that edits or removes one of this workspace's environment variables (#1560). */
 export const ENVIRONMENT_MENU_KIND = 'environment';
 
-/** What a group's *Add …* opens (#1560; #1583 adds the other areas'). */
+/** What a list's *Add …* opens (#1560, #1583). */
 export const ADD_ACTIONS = Object.freeze({
   ENVIRONMENT: 'environment',
   FOLDER: 'folder',
-  TOOL: 'tool',
   MCP: 'mcp',
   PROGRAM: 'program',
   SKILL: 'skill',
@@ -646,41 +844,8 @@ export const ADD_ACTIONS = Object.freeze({
   RULE: 'rule',
 });
 
-/**
- * The entries of an *Add …* menu for tools, MCP servers or skills (#1583):
- * every row that is not on here and that this workspace can switch on — off
- * in the base kit (*On here only*) or left out here (*As everywhere*) — in
- * the order of the rows, then the way to where more are set up.
- *
- * @param {Array<object>} rows  the group's rows
- * @param {{ label: string, description: string, link: object|null }} setup
- */
-export function addMenuOf(rows, setup) {
-  const items = [];
-  for (const entry of rows) {
-    if (!entry?.menu || entry.state?.kind === 'on') continue;
-    const on = entry.menu.items.find((item) => item.choice === WORKSPACE_SCOPE_CHOICES.HERE)
-      || (entry.scope === 'offHere' ? entry.menu.items.find((item) => item.choice === WORKSPACE_SCOPE_CHOICES.INHERIT) : null);
-    if (!on) continue;
-    items.push({
-      choice: `add:${entry.id}`,
-      action: MENU_ACTIONS.ADD_SCOPE,
-      kind: entry.menu.kind,
-      names: on.names,
-      scope: on.choice,
-      row: entry.id,
-      icon: entry.icon || null,
-      label: entry.name,
-      labelCode: entry.code === true,
-      description: on.description,
-    });
-  }
-  if (setup?.link) {
-    // Set off from what is switched on here: this one leads away, into the settings.
-    items.push({ choice: 'settings', action: MENU_ACTIONS.SETTINGS, link: setup.link, label: setup.label, description: setup.description, separated: items.length > 0 });
-  }
-  return items;
-}
+/** The *Add …* of MCP servers or skills: the way to where more are set up. */
+const setUpMenu = ({ label, description, link }) => (link ? [{ choice: 'settings', link, label, description }] : []);
 
 /**
  * The row menu of one of the workspace's own variables (#1560): *Edit…*
@@ -726,7 +891,7 @@ function environmentRows(workspace, overview) {
     return {
       ...row({
         id: `env-here:${entry.name}`,
-        icon: 'variable',
+        symbol: 'env',
         name: entry.name,
         code: true,
         description: entry.value,
@@ -744,13 +909,13 @@ function environmentRows(workspace, overview) {
     return {
       ...row({
         id: `env-everywhere:${entry.name}`,
-        icon: 'variable',
+        symbol: 'env',
         name: entry.name,
         code: true,
         description: entry.value,
         scope: 'everywhere',
         status: mine ? state('off', t('workspacePage.env.state.overridden')) : state('on', t('workspacePage.env.state.set')),
-        place: PLACES.environment,
+        place: GLOBAL.commands,
       }),
       descriptionCode: true,
       descriptionTitle: mine ? `${entry.value}\n${t('workspacePage.env.replacedBy', { value: mine.value })}` : entry.value,
@@ -764,84 +929,59 @@ function hasSandbox(overview) {
   return overview?.platformCapabilities?.executionSandbox !== false && overview?.sandbox?.status !== 'unavailable';
 }
 
-function describeTools({ config, catalog, python, workspace, overview, files, homeDir }) {
-  const builtIn = builtInRows(config);
+function hostRows(hosts, scope) {
+  return list(hosts).filter((host) => typeof host === 'string' && host).map((host) => row({
+    id: `host-${scope}:${host}`,
+    symbol: 'host',
+    name: host,
+    code: true,
+    description: t(scope === 'here' ? 'workspacePage.hosts.here' : 'workspacePage.hosts.everywhere'),
+    scope,
+    status: state('on', t('workspacePage.state.open')),
+    // A host of this workspace is changed here (#1583).
+    place: scope === 'here' ? null : GLOBAL.commands,
+    menu: scope === 'here' ? { kind: GRANT_KINDS.HOST, items: grantItems(GRANT_KINDS.HOST, host, 'workspacePage.menu.remove.host') } : null,
+  }));
+}
+
+/** The tools that run commands, and what the user let them reach: programs, hosts, variables. */
+function describeCommands({ config, python, workspace, overview, files, homeDir }) {
   const py = pythonRow(python, config, homeDir);
-  const servers = mcpRows(catalog, config);
   const programs = programRows(workspace, overview, files, homeDir);
-  // The variables can be read only from the security overview.
-  const environment = overview ? environmentRows(workspace, overview) : [];
-  const builtInOn = list(config?.tools).filter((tool) => tool?.on && tool.group !== CONFIG_TOOL_GROUPS.MCP && !tool.mcpServer).length;
-  const parts = [tPlural('workspacePage.tools.summary.builtIn', builtInOn)];
-  if (servers.length) parts.push(tPlural('workspacePage.tools.summary.mcp', servers.length));
-  if (programs.length) parts.push(tPlural('workspacePage.tools.summary.programs', programs.length));
-  if (environment.length) parts.push(tPlural('workspacePage.tools.summary.environment', environment.length));
-  const groups = [];
-  const builtInGroup = [...builtIn, ...(py ? [py] : [])];
-  if (builtInGroup.length) {
-    // What is off here can be added; tools without a key are set up in the settings (#1583).
-    const menu = addMenuOf(builtIn, {
-      label: t('workspacePage.tools.add.setup'),
-      description: t('workspacePage.tools.add.setupDesc'),
-      link: linkTo(PLACES.setup, t('workspacePage.group.builtIn')),
-    });
-    groups.push({
-      id: 'built-in',
-      label: t('workspacePage.group.builtIn'),
-      rows: builtInGroup,
-      add: { action: ADD_ACTIONS.TOOL, label: t('workspacePage.tools.add'), menu },
-    });
-  }
-  if (catalog) {
-    groups.push({
-      id: 'mcp',
-      label: t('workspacePage.group.mcp'),
-      rows: servers,
-      empty: t('workspacePage.mcp.empty'),
-      add: {
-        action: ADD_ACTIONS.MCP,
-        label: t('workspacePage.mcp.add'),
-        menu: addMenuOf(servers, {
-          label: t('workspacePage.mcp.add.setup'),
-          description: t('workspacePage.mcp.add.setupDesc'),
-          link: linkTo(PLACES.mcp, t('workspacePage.group.mcp')),
-        }),
-      },
-    });
-  } else if (servers.length) {
-    groups.push({ label: t('workspacePage.group.mcp'), rows: servers });
-  }
-  if (overview && hasSandbox(overview)) {
-    groups.push({
+  const hosts = [...hostRows(workspace?.hosts, 'here'), ...hostRows(overview?.global?.hosts, 'everywhere')];
+  // Without a sandbox there is nothing to give more room to: nothing to add then.
+  const sandboxed = overview && hasSandbox(overview);
+  const sections = [{
+    id: 'built-in',
+    rows: [...toolRows(config, 'shell'), ...(py ? [py] : [])],
+  }];
+  if (sandboxed || programs.length) {
+    sections.push({
       id: 'programs',
-      label: t('toolSecurity.programs'),
       rows: programs,
-      empty: t('workspacePage.program.empty'),
-      add: { action: ADD_ACTIONS.PROGRAM, label: t('workspacePage.program.add') },
+      add: sandboxed ? { action: ADD_ACTIONS.PROGRAM, label: t('workspacePage.program.add') } : null,
     });
-  } else if (programs.length) {
-    groups.push({ label: t('toolSecurity.programs'), rows: programs });
   }
-  // Shown empty as well: it is where a variable is added (#1560).
+  if (sandboxed || hosts.length) {
+    sections.push({
+      id: 'hosts',
+      rows: hosts,
+      add: sandboxed ? { action: ADD_ACTIONS.HOST, label: t('workspacePage.hosts.add') } : null,
+    });
+  }
+  // The variables can be read only from the security overview; shown empty
+  // as well, since it is where one is added (#1560).
   if (overview) {
-    groups.push({
+    sections.push({
       id: 'environment',
-      label: t('workspacePage.group.environment'),
-      rows: environment,
-      empty: t('workspacePage.env.empty'),
+      rows: environmentRows(workspace, overview),
       add: { action: ADD_ACTIONS.ENVIRONMENT, label: t('workspacePage.env.add') },
     });
   }
-  return {
-    id: 'tools',
-    count: builtInGroup.length + servers.length + programs.length + environment.length,
-    summary: parts.join(' · '),
-    groups,
-    failed: !config || !catalog || !overview,
-  };
+  return { sections, alerts: commandAlerts({ programs, python: py }) };
 }
 
-// ── Knowledge ───────────────────────────────────────────────────────────
+// ── Facts, rules, procedures, AGENTS.md ─────────────────────────────────
 
 /** The menu of a skill row: where it applies, or — for one of this folder — *Make available everywhere*. */
 function skillMenuOf(skill) {
@@ -869,19 +1009,23 @@ function skillRows(config) {
       let status = OFF();
       if (skill.state === CONFIG_SKILL_STATES.ON) status = ON();
       else if (skill.state === CONFIG_SKILL_STATES.INVALID) status = state('attention', t('workspacePage.state.invalid'));
-      return row({
+      // One that comes with the app is not the user's to change.
+      const own = OWN_SKILL_SOURCES.has(skill.source);
+      const entry = withFile(own ? { kind: KNOWLEDGE_REF_KINDS.SKILL, source: skill.source, name: skill.name } : null, {
         id: `skill:${skill.name}`,
-        icon: 'book',
+        symbol: 'skill',
         name: skill.name,
         code: true,
         description: typeof skill.description === 'string' ? skill.description : '',
         scope: skill.source === SKILL_SOURCES.WORKSPACE_AGENTS ? 'here' : chipOf(skill.scope),
         status,
-        place: PLACES.skills,
+        place: placeOfSkill(skill.source),
         // A folder skill belongs to its folder: it can only move to every
         // workspace (#764, #1583). A broken one has nothing to switch.
         menu: skillMenuOf(skill),
       });
+      // The sidebar sorts its two lines by it (#1691).
+      return { ...entry, source: skill.source };
     });
 }
 
@@ -900,36 +1044,41 @@ function ruleRows(knowledge) {
     const levelOn = onHere(level);
     const files = list(level.files).filter((file) => file && !file.shadowed);
     if (here) {
-      // The folder's rules as a whole, switched for this workspace (#1582).
+      // The folder's rules as a whole. Each file has its own switch in the
+      // list, so they are not left out together here (#1691); the menu is the
+      // way back from a choice made earlier, and the way in when the settings
+      // leave the rules of every folder out.
       const view = switchViewOf(level);
-      rows.push(row({
-        id: 'rules:workspace',
-        icon: 'list',
-        name: t('workspacePage.rules.folder'),
-        description: files.length
-          ? tPlural('workspacePage.rules.folderCount', files.length, { dir: level.dir || '.agents/rules/' })
-          : t('workspacePage.rules.folderNone'),
-        scope: switchChip(view, 'here'),
-        status: levelOn ? ON() : OFF(),
-        place: PLACES.rules,
-        menu: switchMenuOf(WORKSPACE_SETTING_KEYS.RULES, view),
-      }));
+      const scope = switchChip(view, null);
+      rows.push({
+        ...row({
+          id: 'rules:workspace',
+          symbol: 'rules',
+          name: t('workspacePage.rules.folder'),
+          description: files.length
+            ? tPlural('workspacePage.rules.folderCount', files.length, { dir: level.dir || '.agents/rules/' })
+            : t('workspacePage.rules.folderNone'),
+          scope,
+          status: levelOn ? ON() : OFF(),
+          place: kitPlace('rules'),
+          menu: switchMenuOf(WORKSPACE_SETTING_KEYS.RULES, view, { canLeaveOut: false }),
+          // Switched on only here it is what brings the files in; those are counted.
+          differs: scope === 'offHere',
+        }),
+      });
     }
     for (const file of files) {
       const on = levelOn && file.on !== false;
-      rows.push({
-        ...row({
-          id: `rule:${level.level}:${file.name}`,
-          icon: 'list',
-          name: file.name,
-          code: true,
-          description: file.description || file.path || '',
-          scope: here ? 'here' : 'everywhere',
-          status: on ? ON() : OFF(),
-          place: PLACES.rules,
-        }),
-        ruleFile: true,
-      });
+      rows.push(withFile({ kind: KNOWLEDGE_REF_KINDS.RULE, source: file.source, name: file.name }, {
+        id: `rule:${level.level}:${file.name}`,
+        symbol: 'rules',
+        name: file.name,
+        code: true,
+        description: file.description || file.path || '',
+        scope: here ? 'here' : 'everywhere',
+        status: on ? ON() : OFF(),
+        place: here ? kitPlace('rules') : GLOBAL.rules,
+      }));
     }
   }
   return rows;
@@ -938,20 +1087,20 @@ function ruleRows(knowledge) {
 function agentsRows(knowledge) {
   const agents = knowledge?.agents;
   if (!agents) return [];
-  // Every AGENTS.md is sent or none (#1582): one switch, on each of its rows.
+  // Used with the rules (#1696); switched off here before, it keeps its way back.
   const view = switchViewOf(agents);
-  const menu = switchMenuOf(WORKSPACE_SETTING_KEYS.PROJECT_INSTRUCTIONS, view);
+  const menu = switchMenuOf(WORKSPACE_SETTING_KEYS.PROJECT_INSTRUCTIONS, view, { canLeaveOut: false });
   if (!onHere(agents)) {
     const leftOut = view?.workspace === false;
     return [row({
       id: 'agents',
-      icon: 'file',
+      symbol: 'agents',
       name: 'AGENTS.md',
       code: true,
       description: t(leftOut ? 'workspacePage.agents.switchedOffHere' : 'workspacePage.agents.switchedOff'),
       scope: switchChip(view, 'everywhere'),
       status: OFF(),
-      place: PLACES.agents,
+      place: kitPlace('rules'),
       menu,
     })];
   }
@@ -959,25 +1108,25 @@ function agentsRows(knowledge) {
   if (files.length === 0) {
     return [row({
       id: 'agents',
-      icon: 'file',
+      symbol: 'agents',
       name: 'AGENTS.md',
       code: true,
       description: t('workspacePage.agents.none'),
       scope: switchChip(view, null),
       status: state('neutral', t('workspacePage.state.none')),
-      place: PLACES.agents,
+      place: kitPlace('rules'),
       menu,
     })];
   }
-  return files.map((file) => row({
+  return files.map((file) => withFile({ kind: KNOWLEDGE_REF_KINDS.AGENTS, source: file.source, name: '' }, {
     id: `agents:${file.source}`,
-    icon: 'file',
+    symbol: 'agents',
     name: file.inFolder ? 'AGENTS.md' : file.path,
     code: true,
     description: t(file.inFolder ? 'workspacePage.agents.inFolder' : 'workspacePage.agents.everywhere'),
     scope: switchChip(view, file.inFolder ? 'here' : 'everywhere'),
-    status: ON(),
-    place: PLACES.agents,
+    status: file.on === false ? OFF() : ON(),
+    place: file.inFolder ? kitPlace('rules') : GLOBAL.rules,
     menu,
   }));
 }
@@ -987,132 +1136,81 @@ function memoryRows(memory) {
   return list(memory.scopes).filter((scope) => scope && scope.path).map((scope) => {
     const here = scope.scope === MEMORY_SCOPES.WORKSPACE;
     const entries = list(scope.entries).length;
-    // The folder's memory can be set for this workspace (#1582); yours is global.
+    // The folder's memory is not left out here: whoever does not want it
+    // deletes its entries (#1691). The menu is the way back from a choice made
+    // earlier, and the way in when the settings leave every folder's memory out.
     const view = here ? switchViewOf(scope) : null;
-    return row({
-      id: `memory:${scope.scope}`,
-      icon: 'bulb',
-      name: t(here ? 'workspacePage.memory.here' : 'workspacePage.memory.everywhere'),
-      description: entries > 0 ? tPlural('workspacePage.memory.entries', entries) : t('workspacePage.memory.empty'),
-      scope: switchChip(view, here ? 'here' : 'everywhere'),
-      status: (here ? onHere(scope) : scope.enabled !== false) ? ON() : OFF(),
-      place: PLACES.memory,
-      menu: here ? switchMenuOf(WORKSPACE_SETTING_KEYS.MEMORY, view) : null,
-    });
+    const on = here ? onHere(scope) : scope.enabled !== false;
+    return {
+      ...row({
+        id: `memory:${scope.scope}`,
+        symbol: 'memory',
+        name: t(here ? 'workspacePage.memory.here' : 'workspacePage.memory.everywhere'),
+        description: entries > 0 ? tPlural('workspacePage.memory.entries', entries) : t('workspacePage.memory.empty'),
+        // An empty memory of this folder is no difference yet.
+        scope: switchChip(view, here ? (entries > 0 ? 'here' : null) : 'everywhere'),
+        status: on ? ON() : OFF(),
+        place: kitPlace('memory', here ? 'workspace' : 'user'),
+        menu: here ? switchMenuOf(WORKSPACE_SETTING_KEYS.MEMORY, view, { canLeaveOut: false }) : null,
+        ...(here && on && entries === 0 ? { differs: false } : {}),
+      }),
+      file: { kind: KNOWLEDGE_REF_KINDS.MEMORY, source: scope.scope, name: '' },
+      count: entries,
+    };
   });
 }
 
-function describeKnowledge({ config, knowledge, memory }) {
+function describeSkills({ config }) {
   const skills = skillRows(config);
-  const rules = ruleRows(knowledge);
-  const agents = agentsRows(knowledge);
-  const memories = memoryRows(memory);
-  const skillsOn = skills.filter((entry) => entry.state.kind === 'on').length;
-  const parts = [tPlural('workspacePage.knowledge.summary.skills', skillsOn)];
-  const ruleFiles = rules.filter((entry) => entry.ruleFile).length;
-  if (ruleFiles) parts.push(tPlural('workspacePage.knowledge.summary.rules', ruleFiles));
-  if (agents.some((entry) => entry.state.kind === 'on')) parts.push('AGENTS.md');
-  if (memories.some((entry) => entry.state.kind === 'on')) parts.push(t('workspacePage.knowledge.summary.memory'));
-  const groups = [];
-  if (config) {
-    groups.push({
+  return {
+    sections: [{
       id: 'skills',
-      label: t('workspacePage.group.skills'),
       rows: skills,
-      empty: t('workspacePage.skills.empty'),
-      add: {
+      add: config ? {
         action: ADD_ACTIONS.SKILL,
         label: t('workspacePage.skills.add'),
-        menu: addMenuOf(skills, {
+        menu: setUpMenu({
           label: t('workspacePage.skills.add.setup'),
           description: t('workspacePage.skills.add.setupDesc'),
-          link: linkTo(PLACES.skills, t('workspacePage.group.skills')),
+          link: linkTo(GLOBAL.skills, kindName('skill')),
         }),
-      },
-    });
-  } else if (skills.length) {
-    groups.push({ label: t('workspacePage.group.skills'), rows: skills });
-  }
-  if (rules.length) groups.push({ label: t('workspacePage.group.rules'), rows: rules });
-  if (agents.length || memories.length) groups.push({ label: t('workspacePage.group.instructions'), rows: [...agents, ...memories] });
-  return {
-    id: 'knowledge',
-    count: skills.length + rules.length + agents.length + memories.length,
-    summary: parts.join(' · '),
-    groups,
-    failed: !config || !knowledge || !memory,
+      } : null,
+    }],
   };
 }
 
-// ── Connections ─────────────────────────────────────────────────────────
+// ── Earlier chats ───────────────────────────────────────────────────────
 
-function hostRows(hosts, scope) {
-  return list(hosts).filter((host) => typeof host === 'string' && host).map((host) => row({
-    id: `host-${scope}:${host}`,
-    icon: 'link',
-    name: host,
-    code: true,
-    description: t(scope === 'here' ? 'workspacePage.hosts.here' : 'workspacePage.hosts.everywhere'),
-    scope,
-    status: state('on', t('workspacePage.state.open')),
-    // A host of this workspace is changed here (#1583); one for every workspace in the settings.
-    place: scope === 'here' ? null : PLACES.security,
-    menu: scope === 'here' ? { kind: GRANT_KINDS.HOST, items: grantItems(GRANT_KINDS.HOST, host, 'workspacePage.menu.remove.host') } : null,
-  }));
-}
-
-function readChatsRow(config) {
-  // The tool that reads other workspaces' chats (#1569) says so in its row.
-  const tool = list(config?.tools).find((entry) => entry?.otherWorkspaces === true);
-  if (!tool) return null;
-  return row({
-    id: 'read-chats',
-    icon: 'chat',
-    name: t('workspacePage.readChats.name'),
-    description: t(tool.on ? 'workspacePage.readChats.description' : 'workspacePage.readChats.off'),
-    scope: chipOf(tool.scope),
-    status: tool.on ? ON() : OFF(),
-    place: PLACES.autonomy,
-    // A Connection (#1582): off in the base kit, on for a workspace that has it.
-    menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
-  });
-}
-
-function describeConnections({ config, workspace, overview }) {
-  const hosts = [...hostRows(workspace?.hosts, 'here'), ...hostRows(overview?.global?.hosts, 'everywhere')];
-  const chats = readChatsRow(config);
-  const parts = [hosts.length ? tPlural('workspacePage.connections.summary.hosts', hosts.length) : t('workspacePage.connections.summary.noHosts')];
-  if (chats) parts.push(t(chats.state.kind === 'on' ? 'workspacePage.connections.summary.readsChats' : 'workspacePage.connections.summary.noChats'));
-  const groups = [];
-  if (overview && hasSandbox(overview)) {
-    groups.push({
-      id: 'hosts',
-      label: t('workspacePage.group.hosts'),
-      rows: hosts,
-      empty: t('workspacePage.hosts.empty'),
-      add: { action: ADD_ACTIONS.HOST, label: t('workspacePage.hosts.add') },
-    });
-  } else if (hosts.length) {
-    groups.push({ label: t('workspacePage.group.hosts'), rows: hosts });
-  }
-  if (chats) groups.push({ label: t('workspacePage.group.otherWorkspaces'), rows: [chats] });
+/** The tool that reads other workspaces' chats (#1569) says so in its row. */
+function readChatsRow(tool) {
   return {
-    id: 'connections',
-    count: hosts.length + (chats ? 1 : 0),
-    summary: parts.join(' · '),
-    groups,
-    failed: !config || !overview,
+    ...row({
+      id: 'read-chats',
+      symbol: 'chats',
+      name: toolName(tool.name) || tool.name,
+      description: t(tool.on ? 'workspacePage.readChats.description' : 'workspacePage.readChats.off'),
+      scope: chipOf(tool.scope),
+      status: tool.on ? ON() : OFF(),
+      place: null,
+      // Off in the base kit, on for a workspace that has it (#1582).
+      menu: scopeMenuOf(WORKSPACE_SCOPE_KINDS.TOOLS, [tool]),
+      ...notYetGranted(tool),
+    }),
+    tool: true,
   };
 }
 
-// ── Working mode ────────────────────────────────────────────────────────
+// ── Settings ────────────────────────────────────────────────────────────
 
 function sandboxStatus(workspace, overview) {
   if (overview?.sandbox?.status === 'unavailable' || overview?.platformCapabilities?.executionSandbox === false) {
     return state('warning', t('workspacePage.state.unavailable'));
   }
   if (workspace?.sandboxOff) return state('warning', t('workspacePage.state.notIsolated'));
-  return ON();
+  // The shield that stood beside the folder's name until #1691. What is still
+  // being checked is on, but not yet said to be isolated.
+  const isolated = overview?.sandbox?.isolated === true;
+  return { ...state('on', t(isolated ? 'workspacePage.state.isolated' : 'workspacePage.state.on')), sign: 'shield' };
 }
 
 /** The model an entry runs; an entry from an older state only has its label. */
@@ -1190,16 +1288,20 @@ function modelRow(view, llm) {
     status = base ? state('value', base) : state('neutral', t('workspacePage.model.noneYet'));
     description = t('workspacePage.model.lastChoice');
   }
-  return row({
-    id: 'model',
-    icon: 'model',
-    name: t('workspacePage.mode.model'),
-    description,
-    scope: own ? 'here' : 'everywhere',
-    status,
-    place: PLACES.models,
-    menu: modelMenuOf(view, llm),
-  });
+  return {
+    ...row({
+      id: 'model',
+      symbol: 'model',
+      name: t('workspacePage.mode.model'),
+      description,
+      scope: own ? 'here' : 'everywhere',
+      status,
+      place: PLACES.MODELS,
+      menu: modelMenuOf(view, llm),
+    }),
+    // For the preview's list (#1691): the one that is taken without a choice here.
+    lastChoice: typeof view.base === 'string' && view.base ? titleOf(view.base) : '',
+  };
 }
 
 /**
@@ -1251,17 +1353,22 @@ export function phoneMenuOf(releases, released) {
   return { kind: MENU_ACTIONS.PHONE, items: [{ choice: 'phone-open', action: MENU_ACTIONS.PHONE, value: true, label: t('workspacePage.phone.menu.open'), description: t('workspacePage.phone.menu.openDesc') }] };
 }
 
-function describeMode({ root, permissions, workspace, overview, releases, developer, config, llm }) {
+/**
+ * What new chats here start with and what holds for every run: mode, model,
+ * sandbox and phone access, a row each. The preview's list draws them too.
+ */
+export function settingRows({ root, permissions, workspace, overview, releases, developer, config, llm }) {
   const rows = [];
   const mode = permissions?.workspaceMode;
   const modeKey = mode && TOOL_PERMISSION_MODE_LABEL_KEYS[mode];
   if (modeKey) {
     rows.push(row({
       id: 'mode',
-      icon: 'sliders',
+      symbol: 'mode',
       name: t('workspacePage.mode.default'),
       description: t('workspacePage.mode.defaultHint'),
-      scope: 'here',
+      // Every new folder starts in Smart.
+      scope: ownScope(mode !== TOOL_PERMISSION_MODES.SMART),
       status: state('value', t(modeKey)),
       menu: modeMenuOf(permissions),
     }));
@@ -1273,61 +1380,47 @@ function describeMode({ root, permissions, workspace, overview, releases, develo
   if (sandbox) {
     rows.push(row({
       id: 'sandbox',
-      icon: 'shield',
+      symbol: 'sandbox',
       name: t('workspacePage.mode.sandbox'),
       description: t('workspacePage.mode.sandboxHint'),
-      scope: 'here',
+      scope: ownScope(workspace?.sandboxOff === true),
       status: sandbox,
       menu: sandboxMenuOf(workspace, overview),
     }));
   }
-  let phone = null;
   const released = list(releases?.released).includes(root);
   // Phone access is shown where *Settings › Remote access* is (#1216): in
   // developer mode, with a paired phone, or for a folder already open to it.
   if (releases && releases.available !== false && (developer || releases.paired || released)) {
-    phone = row({
+    rows.push(row({
       id: 'phone',
-      icon: 'phone',
+      symbol: 'phone',
       name: t('workspacePage.mode.phone'),
       description: t(releases.paired ? 'workspacePage.mode.phoneHint' : 'workspacePage.mode.phoneUnpaired'),
-      scope: 'here',
+      scope: ownScope(released),
       status: released ? ON() : OFF(),
       // Pairing a phone stays in the settings; this workspace is opened or closed here (#1583).
-      place: releases.paired || released ? null : PLACES.remote,
+      place: releases.paired || released ? null : PLACES.REMOTE,
       menu: phoneMenuOf(releases, released),
-    });
-    rows.push(phone);
+    }));
   }
-  const parts = [];
-  if (modeKey) parts.push(t(modeKey));
-  if (model?.scope === 'here' && model.state.kind === 'value') parts.push(model.state.text);
-  if (sandbox) {
-    parts.push(t(sandbox.kind === 'on' ? 'workspacePage.mode.summary.sandboxOn'
-      : workspace?.sandboxOff ? 'workspacePage.mode.summary.sandboxOff' : 'workspacePage.mode.summary.sandboxNone'));
-  }
-  if (phone) parts.push(t(phone.state.kind === 'on' ? 'workspacePage.mode.summary.phoneOn' : 'workspacePage.mode.summary.phoneOff'));
-  const groups = rows.length ? [{ label: null, rows }] : [];
+  return rows;
+}
+
+function describeSettings(context) {
+  const { root, permissions, overview } = context;
+  const rows = settingRows(context);
+  const sections = [{ id: 'values', rows }];
   // This workspace's own allowances and blocks (#1583): made and removed
   // here since Settings › Autonomy only holds the ones for every workspace.
-  const rules = permissions && root ? permissionRuleRows(permissions.workspaceRules) : [];
   if (permissions && root) {
-    groups.push({
+    sections.push({
       id: 'rules',
-      label: t('workspacePage.group.permissionRules'),
-      rows: rules,
-      empty: t('workspacePage.rules.empty'),
+      rows: permissionRuleRows(permissions.workspaceRules),
       add: { action: ADD_ACTIONS.RULE, label: t('workspacePage.rules.add') },
     });
-    if (rules.length > 0) parts.push(tPlural('workspacePage.mode.summary.rules', rules.length));
   }
-  return {
-    id: 'mode',
-    count: rows.length + rules.length,
-    summary: parts.join(' · '),
-    groups,
-    failed: !permissions || !overview,
-  };
+  return { sections, alerts: { workspace: attentionOf(rows), user: '' } };
 }
 
 /** One row per allowance or block of this workspace, with *Remove*. */
@@ -1359,27 +1452,32 @@ function permissionRuleRows(rules) {
 
 // ── The page ────────────────────────────────────────────────────────────
 
-/**
- * What goes on top: what is set up here but does not work (#1579). Each
- * gap leads to where it is changed: the setting, or — for what this
- * workspace holds itself (#1583) — its row on the page.
- */
-function describeGaps(areas) {
-  const gaps = [];
-  for (const area of areas) {
-    for (const group of area.groups) {
-      for (const entry of group.rows) {
-        const way = entry.link ? { link: entry.link } : { row: { id: entry.id, area: area.id, name: entry.name } };
-        if (entry.notInstalled) {
-          gaps.push({ id: entry.id, text: t('workspacePage.missing.program', { name: entry.name }), detail: entry.path, ...way });
-        } else if (entry.failedConnection) {
-          gaps.push({ id: entry.id, text: t('workspacePage.missing.mcp', { name: entry.name }), detail: entry.description, ...way });
-        }
-      }
-    }
-  }
-  return gaps;
+/** Every row of the page, in the order of its kinds; each says which kind it belongs to. */
+export function rowsOfKinds(kinds) {
+  return list(kinds).flatMap((kind) => kind.sections.flatMap((section) => section.rows));
 }
+
+/** What fills each kind; all of them, in the contract's order. */
+const DESCRIBE = Object.freeze({
+  memory: ({ memory }) => ({ sections: [{ id: 'memory', rows: memoryRows(memory) }] }),
+  // `AGENTS.md` first, as in the lists of the preview (#1696).
+  rules: ({ knowledge }) => ({
+    sections: [{
+      id: 'rules-files',
+      rows: [...agentsRows(knowledge), ...ruleRows(knowledge)],
+    }],
+  }),
+  skill: describeSkills,
+  files: describeFiles,
+  shell: describeCommands,
+  web: describeWeb,
+  mcp: describeMcp,
+  image: describeImages,
+  chats: ({ config }) => ({
+    sections: [{ id: 'chats', rows: toolRows(config, 'chats') }],
+  }),
+  settings: describeSettings,
+});
 
 /**
  * The whole page for the folder `root`.
@@ -1406,20 +1504,77 @@ export function describeWorkspacePage(sources, { root, homeDir = '' }) {
     files: sources.files || null,
     developer: sources.developer === true,
   };
-  const areas = [
-    describeData(context),
-    describeTools(context),
-    describeKnowledge(context),
-    describeConnections(context),
-    describeMode(context),
-  ].map((area) => ({ ...area, title: t(`workspacePage.area.${area.id}`) }));
+  const kinds = WORKSPACE_KINDS.map(({ id, column, symbols }) => {
+    const described = DESCRIBE[id](context);
+    const { sections, exception = '' } = described;
+    return {
+      id,
+      column,
+      symbol: symbols[0],
+      name: kindName(id),
+      sub: kindSub(id),
+      marks: kindMarks(id, context.permissions?.workspaceMode),
+      sections: sections.map((section) => ({ ...section, rows: section.rows.map((entry) => ({ ...entry, kind: id })) })),
+      // In the sidebar: what it says beside its name, and what needs a look.
+      exception,
+      alerts: described.alerts ?? alertsOf(sections.flatMap((section) => section.rows), id),
+    };
+  });
   return {
     name: basenameOf(root) || root,
     path: tildePath(root, homeDir),
     fullPath: root,
-    gaps: describeGaps(areas),
-    areas,
+    kinds,
+    /** The tools there are: what *Add rule…* can name. */
+    toolNames: [...new Set(list(context.config?.tools).map((tool) => tool?.name).filter((name) => typeof name === 'string' && name))].sort(),
   };
+}
+
+// ── The kit in the sidebar (#1690, #1696) ───────────────────────────────
+
+/**
+ * The kinds as the sidebar lists them: each one opens its list in the preview,
+ * of this workspace (`workspace`) or of what holds in every one (`user`). A
+ * kind with nothing to look after there is left out. Without a model — nothing
+ * read yet, or no folder open — the names stand alone.
+ *
+ * @param {ReturnType<typeof describeWorkspacePage>|null} model
+ * @param {'workspace'|'user'} level
+ */
+export function panelKinds(model, level) {
+  return WORKSPACE_KINDS.flatMap(({ id, column, symbols }) => {
+    const opens = listOfKind(id, level);
+    if (!opens) return [];
+    const kind = model?.kinds.find((candidate) => candidate.id === id) ?? null;
+    return [{
+      id, column, symbol: symbols[0], name: kindName(id), opens,
+      alert: kind?.alerts[level] ?? '',
+      exception: (level === 'workspace' && kind?.exception) || '',
+    }];
+  });
+}
+
+/** Whether something global needs a look: said at *Global* while the workspace is on show. */
+export function globalAlert(model) {
+  return model?.kinds.map(({ alerts }) => (alerts.user === alerts.workspace ? '' : alerts.user)).find(Boolean) ?? '';
+}
+
+/**
+ * The page's things that hold in every workspace, for the field under
+ * *Global*: found and led to, but changed in their list, since every menu here
+ * would change this workspace alone.
+ */
+export function globalModel(model) {
+  if (!model) return null;
+  const kinds = model.kinds.filter((kind) => listOfKind(kind.id, 'user')).map((kind) => ({
+    ...kind,
+    sections: kind.sections.map((section) => ({
+      ...section,
+      add: null,
+      rows: section.rows.filter((entry) => entry.scope && entry.scope !== 'here').map((entry) => ({ ...entry, menu: null, reach: null })),
+    })),
+  }));
+  return { ...model, kinds };
 }
 
 // ── Readiness in the switcher ───────────────────────────────────────────

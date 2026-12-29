@@ -13,7 +13,7 @@ const { isMessage } = require('../../shared/contracts/message');
 const { isRecord } = require('../../shared/runtime/is-record');
 const { normalizeMessageOrigin } = require('../../shared/contracts/remote/message-origin');
 
-/** The `progress` types a remote hears of; `chat-saved` and `chat-named` stay with the window. */
+/** The `progress` types a remote hears of; `chat-saved`, `chat-named` and `chat-recap` stay with the window. */
 const PROGRESS_TYPES = new Set(['phase', 'reasoning', 'workspace', 'permission', 'run-end']);
 const MESSAGE_ID = /^m(0|[1-9]\d{0,8})$/;
 
@@ -236,7 +236,9 @@ function approvalRequest(dto, { root, word, options }) {
       ...(Array.isArray(sandbox.domains) ? { domains: sandbox.domains.filter((d) => typeof d === 'string') } : {}),
     };
   }
-  if (isRecord(dto.config)) out.config = dto.config;
+  // A card about the workspace (#1684) goes out as its sentence (`reason`): a
+  // front end that only knows the card of #774 would call it "for this chat".
+  if (isRecord(dto.config) && dto.config.here !== true) out.config = dto.config;
   // A knowledge card (#1319) and its warning (#1280): the phone shows it in full.
   if (dto.knowledge === true) {
     out.knowledge = true;

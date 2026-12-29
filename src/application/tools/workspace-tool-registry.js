@@ -22,6 +22,7 @@ const {
   TOOL_SETUPS,
   CONFIG_TOOL_GROUPS,
   isConfigToolGroup,
+  toolSettingsPlace,
 } = require('../../shared/contracts/chat-configuration');
 const { TOOL_CATEGORIES, isToolCategory } = require('../../shared/contracts/tool-categories');
 const { DELEGATE_TASK_TOOL, DELEGATED_TASK_LIMITS } = require('../../shared/contracts/delegated-task');
@@ -64,6 +65,7 @@ const {
  */
 const { LOCALES, createTranslator, normalizeLocale } = require('../../shared/i18n');
 const { fillUiQuotes } = require('../../shared/i18n/ui-quotes');
+const { placeOfTool } = require('../../shared/contracts/places');
 const { createGenerateImageTool } = require('./generate-image-tool');
 const { createViewImageTool } = require('./view-image-tool');
 const { createSearchChatsTool } = require('./search-chats-tool');
@@ -108,7 +110,10 @@ function toDisabledNameSet(disabledNames) {
  * @typedef {{ allowedNames?: string[] | null, disabledNames?: string[] | null, workspaceOpen?: boolean,
  *   skillNames?: string[] | null, ruleNames?: Array<{ name: string, level: string }> | null,
  *   revealedNames?: string[] | null, imagesAccepted?: boolean | null,
- *   delegateModels?: string[] | null }} OfferOptions
+ *   delegateModels?: string[] | null, webSearchProvider?: string | null }} OfferOptions
+ *
+ * `webSearchProvider`: the search provider the workspace chose for itself
+ * (#1691); without one web_search goes by the choice for every workspace.
  *
  * `delegateModels`: the models `delegate_task` may name for one task (#1477),
  * only where the user allowed the chat's model to pick one.
@@ -239,10 +244,6 @@ function createToolRegistry(initialDefinitions = []) {
       targets: typeof definition.targets === 'function' ? definition.targets : () => [],
       isAvailable:
         typeof definition.isAvailable === 'function' ? definition.isAvailable : () => true,
-      // What the settings show as available (#1581): the base kit, without a
-      // workspace's *Only here*. Without one of its own, the same as above.
-      isAvailableInBaseKit:
-        typeof definition.isAvailableInBaseKit === 'function' ? definition.isAvailableInBaseKit : null,
       // What an unavailable tool lacks (#773): a key, a switch, a server. A
       // function, because the answer can change at run time (switch on, but
       // no interpreter found). An MCP tool's server is its setup.
@@ -331,10 +332,11 @@ function createToolRegistry(initialDefinitions = []) {
 
   /**
    * @param {{ [field: string]: any }} definition
+   * @param {Pick<OfferOptions, 'webSearchProvider'>} [where]
    */
-  function isConfigured(definition) {
+  function isConfigured(definition, where = {}) {
     try {
-      return definition.isAvailable() === true;
+      return definition.isAvailable(where) === true;
     } catch {
       return false;
     }
@@ -356,6 +358,7 @@ function createToolRegistry(initialDefinitions = []) {
     skillNames = null,
     ruleNames = null,
     imagesAccepted = null,
+    webSearchProvider = null,
   } = {}) {
     // Kein `skillNames` heisst „nicht gesagt" und nicht „keine" — sonst waeren
     // alle Aufrufer ohne Skill-Kontext (Tests, Katalog) ploetzlich skilllos.
@@ -371,7 +374,7 @@ function createToolRegistry(initialDefinitions = []) {
     // Tools, die eine Konfiguration brauchen (Issue #63: Schluessel fuer
     // die Websuche), werden dem Modell ohne sie gar nicht erst gezeigt —
     // besser als ein Aufruf, der zur Laufzeit scheitert.
-    if (!isConfigured(definition)) return TOOL_OFFER_REASONS.NOT_CONFIGURED;
+    if (!isConfigured(definition, { webSearchProvider })) return TOOL_OFFER_REASONS.NOT_CONFIGURED;
     // Ohne Ordner bleiben nur die Tools ohne Ordnerbezug uebrig (Issue #96),
     // and the read tools while there are skill folders to reach (#429).
     if (workspaceOpen === false
@@ -476,7 +479,7 @@ function createToolRegistry(initialDefinitions = []) {
           reason,
           setup,
           // Reaches the chats of other folders (#1569): on the workspace page
-          // it is a connection, not just another reading tool (#1579).
+          // it stands with the earlier chats, not with the file tools (#1579, #1681).
           ...(definition.approval?.warning === TOOL_APPROVAL_WARNINGS.OTHER_FOLDERS ? { otherWorkspaces: /** @type {true} */ (true) } : {}),
           // Which execution tool it is (#1581): the workspace page's Python row reads it.
           ...(definition.execution ? { execution: definition.execution } : {}),
@@ -522,11 +525,14 @@ function createToolRegistry(initialDefinitions = []) {
       });
   }
 
-  /** @param {{ serviceName?: () => string }} definition */
-  function serviceNameOf(definition) {
+  /**
+   * @param {{ serviceName?: (where: Pick<OfferOptions, 'webSearchProvider'>) => string }} definition
+   * @param {Pick<OfferOptions, 'webSearchProvider'>} where
+   */
+  function serviceNameOf(definition, where) {
     if (typeof definition.serviceName !== 'function') return null;
     try {
-      const name = definition.serviceName();
+      const name = definition.serviceName(where);
       return typeof name === 'string' && name.trim() ? name.trim() : null;
     } catch {
       // A name it cannot tell is left out; the page says the generic sentence.
@@ -539,15 +545,14 @@ function createToolRegistry(initialDefinitions = []) {
    * carry, whether it is offered at all (a key, a switch) and, for an MCP
    * tool, its server. Texts in the interface language, like `listCatalog`.
    */
-  /** @param {{ locale?: string }} [options] */
-  function listRiskCatalog({ locale } = {}) {
+  /** @param {{ locale?: string, webSearchProvider?: string | null }} [options]  the provider: of the workspace asked about */
+  function listRiskCatalog({ locale, webSearchProvider = null } = {}) {
     const byName = new Map(allDefinitions().map((definition) => [definition.name, definition]));
     return listCatalog({ locale }).map((entry) => {
       const definition = byName.get(entry.name);
       let available = false;
       try {
-        // The base kit (#1581): Settings › Security is about every workspace.
-        available = (definition.isAvailableInBaseKit || definition.isAvailable)() === true;
+        available = definition.isAvailable({ webSearchProvider }) === true;
       } catch {
         available = false;
       }
@@ -560,7 +565,7 @@ function createToolRegistry(initialDefinitions = []) {
         // What it reaches outside, for "where it goes" on the page (#1008).
         externalService: definition.externalService || null,
         // The product name behind that service, where the user chose one (#1470).
-        serviceName: serviceNameOf(definition),
+        serviceName: serviceNameOf(definition, { webSearchProvider }),
         // The process it starts: the page finds the tool behind its
         // execution switch by it (#1219).
         execution: entry.execution || null,
@@ -802,22 +807,22 @@ function createToolRegistry(initialDefinitions = []) {
       allowedNames: context.allowedNames,
       disabledNames: context.disabledNames,
       revealedNames: context.revealedNames,
+      webSearchProvider: context.webSearchProvider,
     }).includes(name)) {
       return JSON.stringify({ error: mcpToolNotLoadedError(name) });
     }
     if (isSwitchedOff(name, context.disabledNames)) {
       return JSON.stringify({
         // English sentence, quoted page in the interface language (#294/#276).
-        error: fillUiQuotes(normalizeLocale(context.locale), `Tool is switched off: ${name}. The user can enable it under "{menu:settings.security}".`),
+        error: fillUiQuotes(normalizeLocale(context.locale), `Tool is switched off: ${name}. The user can switch it on under "{menu:${placeOfTool({ name, mcp: Boolean(definition.mcpServer) }).menu}}".`),
       });
     }
-    if (definition.isAvailable() !== true) {
+    if (definition.isAvailable({ webSearchProvider: context.webSearchProvider }) !== true) {
+      const setUp = toolSettingsPlace({ name, reason: TOOL_OFFER_REASONS.NOT_CONFIGURED, setup: definition.setup() });
       return JSON.stringify({
-        // The search key and the image model are set up under Tools; the
-        // execution tools are switched on under Security (#449).
         error: fillUiQuotes(
           normalizeLocale(context.locale),
-          `Tool is not configured: ${name}. See "{menu:${definition.setupPage === 'tools' ? 'settings.tools' : 'settings.security'}}".`
+          `Tool is not configured: ${name}.${setUp ? ` See "{menu:${setUp.menu}}".` : ''}`
         ),
       });
     }
@@ -1897,9 +1902,6 @@ function createWorkspaceToolRegistry({
       riskClass: TOOL_RISK_CLASSES.EXECUTE,
       targets: () => [],
       isAvailable: () => pythonRunner?.isAvailable() === true,
-      isAvailableInBaseKit: () => (typeof pythonRunner?.isAvailableInBaseKit === 'function'
-        ? pythonRunner.isAvailableInBaseKit()
-        : pythonRunner?.isAvailable()) === true,
       // Off by default; once on, the interpreter still has to be found (#773).
       setup: () => pythonRunner?.setupNeeded?.() || TOOL_SETUPS.PYTHON,
       descriptionKey: 'tools.desc.run_python',
@@ -2007,9 +2009,6 @@ function createWorkspaceToolRegistry({
       riskClass: TOOL_RISK_CLASSES.EXECUTE,
       targets: () => [],
       isAvailable: () => shellRunner?.isAvailable() === true,
-      isAvailableInBaseKit: () => (typeof shellRunner?.isAvailableInBaseKit === 'function'
-        ? shellRunner.isAvailableInBaseKit()
-        : shellRunner?.isAvailable()) === true,
       setup: () => shellRunner?.setupNeeded?.() || TOOL_SETUPS.SHELL,
       descriptionKey: 'tools.desc.shell_execute',
       modelDescription:
@@ -2158,8 +2157,8 @@ function createWorkspaceToolRegistry({
       display: { key: 'tools.line.webSearch', target: TOOL_LINE_TARGETS.QUERY },
       externalService: TOOL_EXTERNAL_SERVICES.WEB_SEARCH,
       // Which search provider that is right now (#1470).
-      serviceName: () => (typeof webSearch?.providerName === 'function' ? webSearch.providerName() : ''),
-      setupPage: 'tools',
+      /** @param {{ webSearchProvider?: string | null }} [where] */
+      serviceName: ({ webSearchProvider } = {}) => (typeof webSearch?.providerName === 'function' ? webSearch.providerName(webSearchProvider) : ''),
       // Erstes Tool, das den Rechner verlaesst: Klasse 'external'. Damit fragt
       // die Policy im Modus „Intelligent" vor jeder Suche nach (Issue #66) —
       // die Suchanfrage selbst ist der Inhalt, der nach draussen geht.
@@ -2167,7 +2166,8 @@ function createWorkspaceToolRegistry({
       // Eine Internetsuche hat keinen Bezugspunkt im Dateisystem (Issue #96).
       requiresWorkspace: false,
       targets: () => [],
-      isAvailable: () => webSearch?.isConfigured() === true,
+      /** @param {{ webSearchProvider?: string | null }} [where] */
+      isAvailable: ({ webSearchProvider } = {}) => webSearch?.isConfigured(webSearchProvider) === true,
       setup: TOOL_SETUPS.WEB_SEARCH,
       descriptionKey: 'tools.desc.web_search',
       modelDescription:
@@ -2198,7 +2198,7 @@ function createWorkspaceToolRegistry({
         },
         required: ['query'],
       },
-      handler: async (args, { abortSignal, locale } = {}) => {
+      handler: async (args, { abortSignal, locale, webSearchProvider } = {}) => {
         if (!webSearch) {
           return JSON.stringify({ error: 'Web search is not available in this installation.' });
         }
@@ -2206,6 +2206,7 @@ function createWorkspaceToolRegistry({
           query: args?.query,
           maxResults: args?.max_results,
           language: args?.language,
+          ...(webSearchProvider ? { provider: webSearchProvider } : {}),
           abortSignal,
         });
         if (!result?.ok) {
@@ -2341,7 +2342,7 @@ function createWorkspaceToolRegistry({
           body: { type: 'string', maxLength: MAX_SKILL_BODY_CHARS, description: 'instruction: the whole skill as it should read — it replaces the version before it.' },
           description: { type: 'string', maxLength: RULE_LIMITS.DESCRIPTION_CHARS, description: 'rule: when the file applies; required for a new file, changes an existing one.' },
           always: { type: 'boolean', description: 'rule: it applies in every turn; for an existing file, give it only to change it.' },
-          remove: { type: 'boolean', description: 'rule, without text: removes the whole rules file named by topic.' },
+          remove: { type: 'boolean', description: 'rule, without text: moves the whole rules file named by topic to the trash.' },
           origin: {
             type: 'string',
             enum: ['requested', 'self'],
@@ -2376,6 +2377,8 @@ function createWorkspaceToolRegistry({
               file: saved.file,
               changed: saved.operation,
               ...(saved.text ? { removed_entry: saved.text } : {}),
+              // Where a removed file is now, so that the answer can say it (#1696).
+              ...(saved.trashed ? { moved_to: 'trash' } : {}),
             });
           }
           const hints = knowledgeHints({ kind: request.kind, text: request.text }).map((id) => KNOWLEDGE_HINT_SENTENCES[id]);
@@ -2564,7 +2567,7 @@ function createWorkspaceToolRegistry({
       modelDescription:
         'Reads which skills and tools this chat has: every skill with its state (on/off) and a '
         + 'short description, the tools that are on, and the tools that are off with the reason '
-        + 'and the settings page that changes it. Call it before you tell the user that something '
+        + 'and the place that changes it. Call it before you tell the user that something '
         + 'is not possible or not available, when something fails, or when the user asks what is '
         + 'switched on — a tool that is off is missing from your list, so its absence does not mean '
         + 'Snotra cannot do it. The tool list of the current request is authoritative: an earlier '
@@ -2600,7 +2603,8 @@ function createWorkspaceToolRegistry({
       configGroup: CONFIG_TOOL_GROUPS.READ,
       display: { key: 'tools.line.proposeConfig', target: TOOL_LINE_TARGETS.CONFIG_PROPOSAL },
       // The call itself changes nothing: it puts a card in front of the user,
-      // and only the click switches — for this chat (#774). The card is the
+      // and only the click switches — for this chat (#774), or for the
+      // workspace where the thing is off in it (#1684). The card is the
       // approval, so the class is `read` and no second card asks first.
       riskClass: TOOL_RISK_CLASSES.READ,
       requiresWorkspace: false,
@@ -2611,7 +2615,9 @@ function createWorkspaceToolRegistry({
         'Asks the user to switch a skill or tool on or off for this chat only. The user sees a card '
         + 'with what the skill or tool does and decides; you never switch anything yourself. Use it '
         + 'when a skill or tool that is off (see get_configuration) would clearly help with what the '
-        + 'user asked, or when one that is on stands in the way of it. Give the name exactly as '
+        + 'user asked, or when one that is on stands in the way of it. What get_configuration reports '
+        + 'as off in this workspace — a tool, a skill or an MCP server — you can ask for as well: the '
+        + 'card then offers to switch it on for the workspace. Give the name exactly as '
         + 'get_configuration lists it, and one sentence of reason addressed to the user. Accepted, '
         + 'the change applies from your next step on; declined, carry on without it and do not '
         + 'propose the same change again in this chat. A tool that still needs setting up (a key, a '
@@ -2620,8 +2626,8 @@ function createWorkspaceToolRegistry({
       parameters: {
         type: 'object',
         properties: {
-          kind: { type: 'string', enum: Object.values(CONFIG_PROPOSAL_KINDS), description: 'skill or tool' },
-          name: { type: 'string', description: 'The skill or tool, as get_configuration names it.' },
+          kind: { type: 'string', enum: Object.values(CONFIG_PROPOSAL_KINDS), description: 'skill or tool; mcp_server only for a server that is off in this workspace' },
+          name: { type: 'string', description: 'The skill, tool or MCP server, as get_configuration names it.' },
           enable: { type: 'boolean', description: 'true to switch it on, false to switch it off' },
           reason: {
             type: 'string',

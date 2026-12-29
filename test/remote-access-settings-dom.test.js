@@ -47,11 +47,11 @@ async function mount(t, { state = base, released = [], result = { ok: true }, no
   return { dom, root, q, text, action, buttonNamed, calls, opened, push: (s) => { push({ ...base, ...s }); }, panel };
 }
 
-test('the panel is in the settings, between Setup and General', async (t) => {
+test('the panel is in the settings, after the keys', async (t) => {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const tabs = [...dom.document.querySelectorAll('.settings-nav-item[role="tab"]')].map((tab) => tab.dataset.settingsPanel);
-  assert.deepEqual(tabs.slice(-3), ['tools', 'remote', 'general']);
+  assert.deepEqual(tabs.slice(-2), ['keys', 'remote']);
   assert.ok(dom.document.getElementById('panel-settings-remote')?.hidden);
 });
 
@@ -124,7 +124,7 @@ test('paired: the phone with its status, the released workspaces and a link to t
   assert.ok(q('.ra-status--on'), 'a filled dot');
   assert.match(text(), /Your iPhone ?Connected/);
   assert.match(text(), /2 open to it/);
-  assert.equal(q('.ra-link').textContent, 'Change on the workspace page');
+  assert.equal(q('.ra-link').textContent, 'Change in the workspace’s kit');
   q('.ra-link').click();
   assert.deepEqual(opened, ['workspace-phone']);
   assert.equal(action('replace').disabled, false);
@@ -278,7 +278,7 @@ async function mountVisibility(t, { developer = false, phone = null } = {}) {
     },
   };
   const tab = dom.document.getElementById('tab-settings-remote');
-  const section = initRemoteSectionVisibility({ api, tab, leave: () => left.push('models'), isActive: () => active });
+  const section = initRemoteSectionVisibility({ api, tab, leave: () => left.push('general'), isActive: () => active });
   await section.refresh();
   const chip = tab.querySelector('.settings-nav-chip');
   return { tab, chip, hooks, left, toggles: () => toggles, setActive: (value) => { active = value; } };
@@ -297,7 +297,7 @@ test('developer mode shows Remote access with a Developer chip; switching it off
   setActive(true);
   hooks.change({ on: false });
   assert.equal(tab.hidden, true);
-  assert.deepEqual(left, ['models'], 'an open section that disappears gives way to Models');
+  assert.deepEqual(left, ['general'], 'an open section that disappears gives way to the first one');
 });
 
 test('a paired phone keeps Remote access in the settings without developer mode, so it can be removed', async (t) => {

@@ -33,6 +33,7 @@ function createUiPrefsStorePort(storage) {
   return {
     readUIPrefs: (...args) => storage.readUIPrefs(...args),
     updateUIPrefs: (...args) => storage.updateUIPrefs(...args),
+    moveKitIntoWorkspaces: (...args) => storage.moveKitIntoWorkspaces(...args),
   };
 }
 
@@ -69,7 +70,7 @@ function createChatHistoryStorePort(storage) {
  * Schluessel des Web-Such-Dienstes (Issue #63) — eigene Datei, kein LLM-Anbieter.
  *
  * @param {StorageService} storage
- * @returns {Pick<StorageService, 'hasWebSearchApiKey' | 'getWebSearchApiKey' | 'getWebSearchApiKeys' | 'getWebSearchState' | 'setWebSearchApiKey' | 'setWebSearchProvider'>}
+ * @returns {Pick<StorageService, 'hasWebSearchApiKey' | 'getWebSearchApiKey' | 'getWebSearchApiKeys' | 'getWebSearchState' | 'setWebSearchApiKey'>}
  */
 function createWebSearchStorePort(storage) {
   return {
@@ -78,7 +79,6 @@ function createWebSearchStorePort(storage) {
     getWebSearchApiKeys: (...args) => storage.getWebSearchApiKeys(...args),
     getWebSearchState: (...args) => storage.getWebSearchState(...args),
     setWebSearchApiKey: (...args) => storage.setWebSearchApiKey(...args),
-    setWebSearchProvider: (...args) => storage.setWebSearchProvider(...args),
   };
 }
 

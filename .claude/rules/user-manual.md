@@ -35,7 +35,7 @@ chapter. The chapter issue picks it up.
   in `manual/` fails on a page that exists in only one language.
 - **Plain Markdown only** — `.md`, no MDX, no components. The same files are
   meant to be shown inside the app later.
-- **Menu paths in one notation:** *Settings › Tools & security*, in italics,
+- **Menu paths in one notation:** *Kit › Global › Commands*, in italics,
   with `›` between the steps, in the words the app shows in that language.
 - **Link the setting.** A page names and links the settings it is about; those
   links are where the in-app help will land later.

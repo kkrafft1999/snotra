@@ -1947,6 +1947,12 @@ export function initChatStream({
       showChatName(p.chatId, p.title, p.chatCost, p.taskKind);
       return;
     }
+    // The sentence about where the chat stopped (#1680) is for the list of
+    // workspaces; the chat itself only learns what it cost.
+    if (p?.type === CHAT_PROGRESS_TYPES.CHAT_RECAP) {
+      showChatName(p.chatId, null, p.chatCost);
+      return;
+    }
     const run = runForEvent(p);
     if (!run) return;
     const last = run.assistantMessage;

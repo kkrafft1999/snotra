@@ -13,6 +13,7 @@ const { marked } = require('marked');
 const { bundleManual } = require('../scripts/bundle-manual.js');
 const { importRenderer, setupRendererDom, loadRendererMarkup } = require('./helpers/dom.js');
 const { cleanHelpTarget, registerManualOpenHandler } = require('../src/main/manual-window');
+const { KNOWLEDGE_LISTS } = require('../src/shared/contracts/knowledge-ref');
 const { REQUEST_CHANNELS: REQ } = require('../src/shared/ipc-channels');
 const { removeTempDirSync } = require('./helpers/temp-dir');
 
@@ -83,9 +84,11 @@ test('the markup and the mapping name the same help links', () => {
   // A notice's link is built with the notice (#1001, #978), and the link of
   // a flagged tool result with its box (#1011), so they have no markup.
   const builtByScript = new Set(['notice.store', 'notice.backgroundError', 'notice.localChat', 'chat.injectionFlag']);
-  const sectionKeys = keys.filter((key) => !key.startsWith('panel.') && !builtByScript.has(key));
+  const sectionKeys = keys.filter((key) => !/^(panel|list)\./.test(key) && !builtByScript.has(key));
   for (const key of sectionKeys) assert.ok(inMarkup.has(key), `no button for "${key}" in index.html`);
   for (const key of inMarkup) assert.ok(keys.includes(key), `index.html names "${key}", the mapping does not`);
+  // The lists of the kit build theirs beside the heading (#1696): one for each kind.
+  assert.deepEqual(keys.filter((key) => key.startsWith('list.')).sort(), ['memory', ...Object.keys(KNOWLEDGE_LISTS)].map((kind) => `list.${kind}`).sort());
   // Remote access has no manual page until the iPhone app is out (#1211);
   // without an entry the header button hides itself in that section.
   const withoutPage = new Set(['panel.remote']);
@@ -105,18 +108,18 @@ function mount() {
 
 test('a ? names its target and opens the manual there, in English and in German', async () => {
   const { document, calls, controller } = mount();
-  const button = document.querySelector('[data-manual-help="sessionGrants"]');
+  const button = document.querySelector('[data-manual-help="webSearch"]');
   try {
     assert.equal(button.getAttribute('type'), 'button');
-    assert.equal(button.getAttribute('aria-label'), 'Help: Revoke an allowance or reset');
-    assert.equal(button.title, 'Help: Revoke an allowance or reset');
+    assert.equal(button.getAttribute('aria-label'), 'Help: Web search');
+    assert.equal(button.title, 'Help: Web search');
     button.click();
-    assert.deepEqual(calls, [{ slug: 'safety/tools-and-security', fragment: 'revoke-an-allowance-or-reset' }]);
+    assert.deepEqual(calls, [{ slug: 'customising/built-in-tools', fragment: 'web-search' }]);
 
     i18n.setLocale('de', { force: true });
-    assert.equal(button.getAttribute('aria-label'), 'Hilfe: Eine Freigabe widerrufen oder zurücksetzen');
+    assert.equal(button.getAttribute('aria-label'), 'Hilfe: Websuche');
     button.click();
-    assert.deepEqual(calls[1], { slug: 'safety/tools-and-security', fragment: 'eine-freigabe-widerrufen-oder-zurücksetzen' });
+    assert.deepEqual(calls[1], { slug: 'customising/built-in-tools', fragment: 'websuche' });
   } finally {
     i18n.setLocale('en', { force: true });
     controller.refresh();
@@ -126,23 +129,36 @@ test('a ? names its target and opens the manual there, in English and in German'
 test('the header button follows the open section, a page without a section opens at its top', () => {
   const { document, calls, controller } = mount();
   const button = document.getElementById('btn-settings-panel-help');
-  assert.equal(button.getAttribute('aria-label'), 'Help: Manage your models');
-  button.dataset.manualHelp = 'panel.memory';
-  controller.refresh();
-  assert.equal(button.getAttribute('aria-label'), 'Help: Let Snotra remember');
+  assert.equal(button.getAttribute('aria-label'), 'Help: The section General');
   button.click();
-  assert.deepEqual(calls.at(-1), { slug: 'customising/memory', fragment: '' });
+  assert.deepEqual(calls.at(-1), { slug: 'customising/settings', fragment: 'the-section-general' });
+  button.dataset.manualHelp = 'panel.models';
+  controller.refresh();
+  assert.equal(button.getAttribute('aria-label'), 'Help: Manage your models');
+  button.click();
+  assert.deepEqual(calls.at(-1), { slug: 'customising/models', fragment: '' });
 });
 
 test('an unknown key hides its button instead of showing a ? that leads nowhere', () => {
   const { document, controller } = mount();
-  const button = document.querySelector('[data-manual-help="python"]');
+  const button = document.querySelector('[data-manual-help="webSearch"]');
   button.dataset.manualHelp = 'no-such-entry';
   controller.refresh();
   assert.equal(button.hidden, true);
-  button.dataset.manualHelp = 'python';
+  button.dataset.manualHelp = 'webSearch';
   controller.refresh();
   assert.equal(button.hidden, false);
+});
+
+test('a list of the kit has its ? beside the heading (#1696)', async () => {
+  const { listTitle } = await importRenderer('file-views', 'list-view.js');
+  const opened = [];
+  const heading = listTitle('Global rules', { knowledge: { kind: 'rules', source: 'user' }, api: { openManual: async (target) => opened.push(target) } });
+  const button = heading.querySelector('button');
+  assert.equal(button.getAttribute('aria-label'), 'Help: Give Snotra rules');
+  button.click();
+  assert.deepEqual(opened, [{ slug: 'customising/rules', fragment: '' }]);
+  assert.equal(heading.querySelector('h2').textContent, 'Global rules');
 });
 
 test('main opens only what has the shape of a page and a heading', () => {

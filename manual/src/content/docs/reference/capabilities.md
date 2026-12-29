@@ -15,7 +15,7 @@ This page is the overview. Every row links to the page that explains it.
 | --- | --- | --- |
 | Read | Lists folders, finds files by name, searches their text, reads them, outlines code and reads the text of PDF, Word, Excel and PowerPoint files | [Set up the built-in tools](../../customising/built-in-tools/) |
 | Change | Creates and edits files in the open folder; before a file is replaced as a whole, a copy goes to the trash | [See what Snotra changed](../../chatting/review-changes/) |
-| Run | Runs shell commands and Python code — off until you switch them on, and isolated in a sandbox on macOS and Linux | [Run commands in the sandbox](../../safety/sandbox/) |
+| Run | Runs shell commands and Python code — off in every workspace until you switch them on there, and isolated in a sandbox on macOS and Linux | [Run commands in the sandbox](../../safety/sandbox/) |
 | The web | Searches the web (with a Tavily or Perplexity key) and fetches a single page | [Set up the built-in tools](../../customising/built-in-tools/#web-search) |
 | Images | Draws an image with your OpenAI key and saves it in the folder; reads screenshots you paste into a message, and [since 1.36] looks at images in the folder itself, when the model understands images | [Generate an image](../../chatting/generate-images/), [Write a message](../../chatting/write-a-message/), [Let Snotra look at an image](../../chatting/look-at-images/) |
 | Dictation | Turns speech into text in the message field, with OpenAI access | [Write a message](../../chatting/write-a-message/) |
@@ -37,11 +37,11 @@ What a chat may do on its own depends on its mode and on the risk class of each 
 - **No Office files or PDFs written.** Snotra reads their text, but no tool creates or changes them.
 - **No work outside the open folder unasked.** A path outside it is asked about on a card in every mode; your home folder as a whole, the root of a disk and Snotra's own storage are never offered.
 - **No commands that keep running.** Each command or Python call runs once and ends: nothing is kept between calls, nothing waits for input, and what a command starts in the background ends with it — [since 1.26] on Windows as well. What can stay behind is a program that detaches itself on purpose (a daemon, on macOS or on Linux without the sandbox) and, on Windows, a program that Windows starts for the command, such as a scheduled task, a service or an Office application the command controls. Where Windows does not let Snotra end the background — PowerShell restricted by your organisation, or no PowerShell at all — the command still runs, and its output says so.
-- **No changes to its own settings.** The model can suggest switching a skill or tool on for the chat, but only your click on that card does it — the mode, keys and lasting settings stay yours.
+- **No changes to its own settings.** The model can suggest switching something on — for the chat, or [since 2.0] what is off in the workspace for that workspace —, but only your click on the card does it. The mode, keys and settings stay yours.
 
 ## Without an open folder
 
-You can chat without opening a folder, but the model then has no tools to change or run anything. It can still read the folders of the skills that are on, search the web, fetch a page, use MCP servers and look things up in this manual. A skill has nowhere to keep its data until a folder is open.
+You can chat without opening a folder, but the model then has no tools to change or run anything. It can still read the folders of the skills that are on, search the web, fetch a page, use MCP servers and look things up in this manual. A skill has nowhere to keep its data until a folder is open. [since 2.0] What is on is what was on in the workspace you used last, and the [kit](../../workspace/workspace-page/) shows only what is global.
 
 ## Limits
 

@@ -7,8 +7,6 @@ import {
   svgFile,
   svgFileMissing,
   svgLinkBadge,
-  dismissOnFocusLeave,
-  dismissOnOutsideClick,
 } from '../utils/helpers.js';
 import { basenameOf, parentDirOf, joinNative, isInsideDir } from '../utils/nativePath.js';
 import { createAgentMarks, markPathFor } from '../tree/agentMarks.js';
@@ -37,9 +35,10 @@ import { createFileViewHost } from '../file-views/host.js';
 import { createWorkspacePathSource } from '../tree/workspacePaths.js';
 import { initTreeFilter } from './TreeFilter.js';
 import { initTreeActionsMenu } from './TreeActionsMenu.js';
+import { initWorkspaceList } from './WorkspaceList.js';
 import { initWorkspaceHeader } from './WorkspaceHeader.js';
+import { FOLDER_START, initFolderStart } from './FolderStart.js';
 import { pickFolderReadme } from '../utils/startupLayout.js';
-import { workspaceStateBadge } from './WorkspacePage.js';
 import contracts from '../generated/contracts.js';
 
 // What a quick start chip writes into the chat is the user's own message, so it
@@ -64,6 +63,8 @@ export function initFileTree(deps) {
     revealContentPane,
     revealSidebar,
     revealChatPanel,
+    // Opens a chat that begins with a request of the app's own (#1692).
+    startChatWith,
     // Both only for tests; the app runs with the defaults of the host.
     fileViews,
     confirmLeave,
@@ -76,15 +77,27 @@ export function initFileTree(deps) {
     workspaceHeader = initWorkspaceHeader(),
     // Marks a chat switch as under way and returns its end (#721).
     holdChatSwitch = () => () => {},
-    // The workspace page (#1579) in its dialog (#1640); app.js hands in the
-    // one that knows the settings. Without one the menu has no entry.
-    workspaceDialog = null,
+    // The kit above the tree (#1690); app.js hands it in.
+    kitPanel = null,
     // Whether each workspace in the switcher is ready (#1579); app.js hands
     // in the reader. Without one the entries carry no readiness line.
     workspaceReadiness = null,
+    // The sign of each workspace in the list (#1679); app.js hands in the
+    // shared ones. Without them every room has an empty outline.
+    workspaceSigns = null,
+    // For the list of workspaces (#1680): a chat of the open folder comes on
+    // screen, and `~` for the home folder in its paths.
+    openChat = null,
+    getHomeDir = () => '',
     // *Find …* on a folder that has gone (#1585): told which one, before the
     // found folder opens. Without it such an entry can only be removed.
     onFolderFound = null,
+    // The preview and the knowledge files (#1691): the settings a view leads
+    // to, what is on show, and that the user changed one.
+    openSettings,
+    onPreviewShown,
+    onKnowledgeSaved,
+    dialogs,
   } = deps;
 
   const treeContainer = document.getElementById('tree-container');
@@ -96,6 +109,11 @@ export function initFileTree(deps) {
     confirmLeave,
     openFile: (path) => openFromPreview(path),
     getWorkspaceRoot: () => appStore.rootPath,
+    openSettings,
+    dialogs,
+    openChat: openChat ? (chatId) => openChat(chatId) : null,
+    onShown: onPreviewShown,
+    onKnowledgeSaved,
     // The entries behind ‹ and › (#822), as a native menu.
     showHistoryMenu: typeof api.showPreviewHistoryMenu === 'function'
       ? (request) => api.showPreviewHistoryMenu(request)
@@ -103,14 +121,15 @@ export function initFileTree(deps) {
     // What the conversation on screen changed in a file (#348).
     changesFor: (path) => fileChanges.changesFor(appStore.currentChatId, path).map((change) => change.id),
   });
-  // The switcher (#676): the folder's name, and the recent folders behind it.
-  const btnWorkspace = document.getElementById('btn-workspace');
   const btnClearMarks = document.getElementById('btn-tree-clear-marks');
-  const folderHistoryMenu = document.getElementById('folder-history-menu');
   const welcomeRecentSection = document.getElementById('welcome-recent');
   const welcomeRecentList = document.getElementById('welcome-recent-list');
   const welcomeActionsList = document.getElementById('welcome-actions-list');
   const chatInput = document.getElementById('chat-input');
+  const folderStart = initFolderStart({
+    startChat: startChatWith,
+    openReadme: (path) => openWorkspaceFile(path),
+  });
 
 
   // Meldungen des Dateisystem-Watchers laufen nacheinander ab (Issue #158).
@@ -129,6 +148,9 @@ export function initFileTree(deps) {
   // queue, and with it the new folder — and what it brings is not drawn
   // (`listFolder`, `loadTreeLevel`, `folderListingChanged`, `restoreTreeView`).
   let treeGeneration = 0;
+  // The generation whose top level has been drawn: before that, an empty tree
+  // says nothing about the folder (#1692).
+  let drawnGeneration = -1;
   let leaveGeneration = () => {};
   let generationLeft = new Promise((resolve) => { leaveGeneration = resolve; });
 
@@ -146,7 +168,11 @@ export function initFileTree(deps) {
   function enqueueTreeWork(work, failure) {
     treeSyncChain = treeSyncChain
       .then(work)
-      .catch((err) => console.warn(`${failure}:`, err?.message ?? err));
+      .catch((err) => console.warn(`${failure}:`, err?.message ?? err))
+      .then((result) => {
+        syncFolderStart();
+        return result;
+      });
     return treeSyncChain;
   }
 
@@ -230,7 +256,7 @@ export function initFileTree(deps) {
       welcomeRecentSection.classList.add('hidden');
       return;
     }
-    // Top 4 reichen visuell — fuer mehr ist das Folder-History-Menu da.
+    // Top 4 reichen visuell — fuer mehr ist die Liste der Arbeitsraeume da.
     const top = paths.slice(0, 4);
     top.forEach((p, index) => {
       // The list item holds the button (#638): `role="listitem"` on the
@@ -356,6 +382,9 @@ export function initFileTree(deps) {
     filter.close({ restoreFocus: false });
     filter.setAvailable(true);
     workspaceHeader.setWorkspace(folderPath);
+    workspaceList.folderChanged();
+    // A folder opened for the first time gets its sign with this read (#1679).
+    workspaceSigns?.refresh().catch((err) => console.warn('[file tree] signs:', err?.message ?? err));
     // Something to filter and create in now (#349, #350).
     actionsMenu.setAvailable(true);
 
@@ -364,10 +393,11 @@ export function initFileTree(deps) {
     // left (#633).
     clearSelection();
     contentPane.clear();
+    syncFolderStart();
     // And so does the way back through its files (#822).
     contentPane.resetHistory();
-    // An open workspace page shows the new folder (#1579, #1640).
-    workspaceDialog?.refresh().catch((err) => console.warn('[tree] the workspace page could not follow the folder:', err));
+    // The strip and the open kit above the tree, too (#1690).
+    kitPanel?.refresh().catch((err) => console.warn('[tree] the kit could not follow the folder:', err?.message ?? err));
     // The folder left goes at once, not when the queue gets round to it: its
     // rows would stay clickable under the new name meanwhile.
     treeContainer.innerHTML = '';
@@ -382,6 +412,7 @@ export function initFileTree(deps) {
       drawnShowHidden = appStore.showHiddenFiles === true;
       expandedHiddenFolders = [];
       await withTreeLoadingState(loadTreeLevel(treeContainer, folderPath, 0), ticket);
+      if (!overtaken()) drawnGeneration = ticket;
     }, 'Folder could not be drawn');
     if (overtaken()) return true;
     // Announced in switch order: a newer activation still running is waited
@@ -401,308 +432,6 @@ export function initFileTree(deps) {
     return true;
   }
 
-  /**
-   * The switcher's entries from main's answer: the whole history with the
-   * folders that have gone (#1579), or — from an older answer — the folders
-   * that are there.
-   */
-  function historyEntriesOf(answer) {
-    if (Array.isArray(answer?.entries)) {
-      return answer.entries
-        .filter((entry) => typeof entry?.path === 'string' && entry.path)
-        .map((entry) => ({ path: entry.path, missing: entry.missing === true }));
-    }
-    return (Array.isArray(answer?.paths) ? answer.paths : []).map((path) => ({ path, missing: false }));
-  }
-
-  async function refreshFolderHistory() {
-    let entries = [];
-    try {
-      entries = historyEntriesOf(await api.getFolderHistory());
-    } catch {
-      entries = [];
-    }
-    renderFolderHistory(entries);
-    refreshReadiness(entries).catch((err) => console.warn('[tree] the readiness of the workspaces could not be shown:', err?.message ?? err));
-  }
-
-  // Readiness per workspace (#1579): what the workspace pages would list on
-  // top, counted. Read again each time the menu is filled from main; a redraw
-  // in between — a removed entry, a language switch — shows what was read.
-  /** @type {Map<string, number>} */
-  let readiness = new Map();
-  let readinessTicket = 0;
-
-  async function refreshReadiness(entries) {
-    if (!workspaceReadiness) return;
-    const mine = ++readinessTicket;
-    let counts = null;
-    try {
-      counts = await workspaceReadiness.read(entries.filter((entry) => !entry.missing).map((entry) => entry.path));
-    } catch (err) {
-      console.warn('[tree] the readiness of the workspaces could not be read:', err?.message ?? err);
-    }
-    if (mine !== readinessTicket) return;
-    readiness = counts instanceof Map ? counts : new Map();
-    for (const row of folderHistoryMenu.querySelectorAll('.folder-history-item[data-path]')) {
-      fillReadiness(row);
-    }
-  }
-
-  /** The readiness line of one entry, from what was read last. */
-  function fillReadiness(row) {
-    const slot = row.querySelector('.folder-history-status');
-    if (!slot) return;
-    slot.replaceChildren();
-    slot.removeAttribute('title');
-    if (row.dataset.missing === 'true') {
-      slot.append(workspaceStateBadge('attention', t('sidebar.history.folderMissing')));
-      slot.title = t(onFolderFound ? 'sidebar.history.folderMissing.find' : 'sidebar.history.folderMissing.title');
-      return;
-    }
-    const count = readiness.get(row.dataset.path);
-    if (typeof count !== 'number') return;
-    if (count === 0) {
-      slot.append(workspaceStateBadge('on', t('sidebar.history.ready')));
-    } else {
-      slot.append(workspaceStateBadge('attention', tPlural('sidebar.history.missing', count)));
-      slot.title = t('sidebar.history.missing.title');
-    }
-  }
-
-  // The folder history is a menu with the keyboard model of #583: the focus
-  // goes into it on open, the arrows move it, Escape hands it back to the
-  // button, and Tab past it closes it (#638). One entry at a time is in the
-  // Tab order; its remove button is reached with Delete, not with Tab.
-
-  /** True while the menu is rebuilt: the focused entry goes away for a moment. */
-  let folderHistoryRebuilding = false;
-
-  function folderHistoryItems() {
-    return [...folderHistoryMenu.querySelectorAll('[role="menuitem"]')];
-  }
-
-  /** Makes `item` the one entry the Tab key stops at (a roving tabindex). */
-  function setCurrentFolderHistoryItem(item) {
-    for (const el of folderHistoryItems()) el.tabIndex = el === item ? 0 : -1;
-  }
-
-  /**
-   * A redraw of the open menu — a language switch, a removed entry — keeps
-   * the focus on the entry it was on (#638).
-   */
-  function renderFolderHistory(entries) {
-    const focused = folderHistoryMenu.contains(document.activeElement)
-      ? document.activeElement.closest('[role="menuitem"]')
-      : null;
-    const focusedKey = focused?.dataset.path ?? focused?.dataset.action ?? null;
-    folderHistoryRebuilding = true;
-    try {
-      fillFolderHistory(entries);
-    } finally {
-      folderHistoryRebuilding = false;
-    }
-    const items = folderHistoryItems();
-    const restored = focused
-      ? items.find((el) => (el.dataset.path ?? el.dataset.action) === focusedKey)
-      : null;
-    setCurrentFolderHistoryItem(restored || items[0]);
-    restored?.focus();
-  }
-
-  function fillFolderHistory(entries) {
-    folderHistoryMenu.innerHTML = '';
-    // Seen, not read out: the menu is named by its button.
-    const heading = document.createElement('div');
-    heading.className = 'folder-history-heading';
-    heading.setAttribute('aria-hidden', 'true');
-    heading.textContent = t('sidebar.recentFolders');
-    folderHistoryMenu.appendChild(heading);
-    fillFolderHistoryEntries(entries);
-    folderHistoryMenu.appendChild(openFolderEntry());
-    if (workspaceDialog && appStore.rootPath) folderHistoryMenu.appendChild(workspacePageEntry());
-  }
-
-  /**
-   * "Workspace page" under "Open folder…" (#1579): the open folder's page in
-   * its dialog (#1640). The menu is gone by the time the dialog closes, so
-   * the keyboard goes back to the button that opened it.
-   */
-  function workspacePageEntry() {
-    const entry = document.createElement('div');
-    entry.className = 'folder-history-item folder-history-action folder-history-page';
-    entry.setAttribute('role', 'menuitem');
-    entry.tabIndex = -1;
-    entry.dataset.action = 'workspace-page';
-    entry.textContent = t('sidebar.workspacePage');
-    const run = () => {
-      closeFolderHistoryMenu();
-      workspaceDialog?.open({ returnTo: btnWorkspace });
-    };
-    entry.addEventListener('click', run);
-    entry.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      run();
-    });
-    return entry;
-  }
-
-  /**
-   * "Open folder…" at the foot of the menu (#676): until then a button of its
-   * own next to the history.
-   */
-  function openFolderEntry() {
-    const fragment = document.createDocumentFragment();
-    const separator = document.createElement('div');
-    separator.className = 'folder-history-separator';
-    separator.setAttribute('role', 'separator');
-    fragment.appendChild(separator);
-    const entry = document.createElement('div');
-    entry.className = 'folder-history-item folder-history-action';
-    entry.setAttribute('role', 'menuitem');
-    entry.tabIndex = -1;
-    entry.dataset.action = 'open-folder';
-    entry.textContent = t('sidebar.openFolder');
-    const run = async () => {
-      closeFolderHistoryMenu({ focusButton: true });
-      const folderPath = await api.openFolder?.();
-      if (folderPath) await openProject(folderPath);
-    };
-    entry.addEventListener('click', () => void run());
-    entry.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      void run();
-    });
-    fragment.appendChild(entry);
-    return fragment;
-  }
-
-  function fillFolderHistoryEntries(entries) {
-    if (!entries.length) {
-      // An entry that cannot be chosen, not a bare text: a menu holds menu
-      // items only, and the focus has somewhere to go when it opens (#638).
-      const empty = document.createElement('div');
-      empty.className = 'folder-history-empty';
-      empty.setAttribute('role', 'menuitem');
-      empty.setAttribute('aria-disabled', 'true');
-      empty.textContent = t('sidebar.history.empty');
-      folderHistoryMenu.appendChild(empty);
-      return;
-    }
-    entries.forEach(({ path: p, missing }, index) => {
-      const displayName = basenameOf(p);
-
-      // Kein <button> mehr: Der Entfernen-Button (Issue #57) läge sonst in
-      // einem Button verschachtelt (ungültiges HTML). Stattdessen eine Zeile
-      // mit role=menuitem und Tastatur-Handling wie im ChatHistoryPanel.
-      const row = document.createElement('div');
-      row.className = 'folder-history-item';
-      row.setAttribute('role', 'menuitem');
-      row.tabIndex = -1;
-      row.title = p;
-      row.dataset.path = p;
-      // A folder that has gone (#1579) cannot be opened; it can be found
-      // again where it is now (#1585), or removed.
-      const canFind = missing && typeof onFolderFound === 'function';
-      if (missing) {
-        row.dataset.missing = 'true';
-        row.classList.add('folder-history-item--missing');
-        if (!canFind) row.setAttribute('aria-disabled', 'true');
-      }
-
-      const main = document.createElement('span');
-      main.className = 'folder-history-item-main';
-
-      const name = document.createElement('span');
-      name.className = 'folder-history-name';
-      name.id = `folder-history-${index}-name`;
-      name.textContent = displayName;
-
-      const sub = folderPathLine('folder-history-path', p, `folder-history-${index}-path`);
-
-      // Named by folder and path alone: from the content, the label of the
-      // remove button ran into it (#638). Delete is announced as a hint.
-      // Its readiness is part of the name: "ready", "1 missing" (#1579).
-      const status = document.createElement('span');
-      status.className = 'folder-history-status';
-      status.id = `folder-history-${index}-status`;
-      row.setAttribute('aria-labelledby', `${name.id} ${sub.id} ${status.id}`);
-      row.setAttribute('aria-describedby', 'folder-history-hint');
-
-      // Name and readiness share the first line; the path keeps the whole
-      // width below, where it is the longer of the two (#1579).
-      const top = document.createElement('span');
-      top.className = 'folder-history-item-top';
-      top.appendChild(name);
-      top.appendChild(status);
-      main.appendChild(top);
-      if (canFind) {
-        // The entry itself is the control: one action, one name.
-        const find = document.createElement('span');
-        find.className = 'folder-history-find';
-        find.id = `folder-history-${index}-find`;
-        find.textContent = t('sidebar.history.find');
-        const below = document.createElement('span');
-        below.className = 'folder-history-item-below';
-        below.append(sub, find);
-        main.appendChild(below);
-        row.setAttribute('aria-labelledby', `${name.id} ${sub.id} ${status.id} ${find.id}`);
-      } else {
-        main.appendChild(sub);
-      }
-
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'folder-history-item-remove';
-      // For the pointer; the keyboard has Delete on the entry (#638).
-      remove.tabIndex = -1;
-      remove.title = t('sidebar.history.remove');
-      remove.setAttribute('aria-label', t('sidebar.history.remove.label', { name: displayName }));
-      // A cross, not the bin of the chat history: the entry leaves the list,
-      // the folder and its workspace stay as they are.
-      remove.innerHTML =
-        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>';
-
-      row.appendChild(main);
-      row.appendChild(remove);
-      fillReadiness(row);
-
-      const openThis = () => {
-        if (canFind) {
-          closeFolderHistoryMenu({ focusButton: true });
-          findFolder(p).catch((err) => console.warn('[tree] the found folder could not be opened:', err?.message ?? err));
-          return;
-        }
-        if (missing) return;
-        // The entry goes away with the menu; the focus goes back to its
-        // button, as after a choice in the model menu (#583, #638).
-        closeFolderHistoryMenu({ focusButton: true });
-        if (p !== appStore.rootPath) openProject(p);
-      };
-      row.addEventListener('click', (e) => {
-        if (e.target.closest('.folder-history-item-remove')) return;
-        openThis();
-      });
-      row.addEventListener('keydown', (e) => {
-        if (e.target !== row) return;
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          openThis();
-        } else if (e.key === 'Delete' || e.key === 'Backspace') {
-          e.preventDefault();
-          removeFolderFromHistory(p, row);
-        }
-      });
-      remove.addEventListener('click', (e) => {
-        e.stopPropagation();
-        removeFolderFromHistory(p, row);
-      });
-      folderHistoryMenu.appendChild(row);
-    });
-  }
-
   /** *Find …* (#1585): the user points at where a folder that has gone is now. */
   async function findFolder(missingPath) {
     let folderPath = null;
@@ -716,120 +445,26 @@ export function initFileTree(deps) {
     if (!(await openProject(folderPath))) onFolderFound(null, null);
   }
 
-  /**
-   * Entfernt einen Eintrag aus „Zuletzt geöffnete Ordner“ (Issue #57), ohne
-   * den Ordner zu öffnen. Das Menü bleibt offen, damit man mehrere Einträge
-   * nacheinander wegräumen kann; der Fokus wandert auf den Nachbareintrag.
-   */
-  async function removeFolderFromHistory(folderPath, row) {
-    const isEntry = (el) => Boolean(el?.dataset?.path);
-    const neighbour = [row?.nextElementSibling, row?.previousElementSibling].find(isEntry) || null;
-    const neighbourPath = neighbour?.dataset.path || null;
-
-    let answer = null;
-    try {
-      const res = await api.removeFolderFromHistory(folderPath);
-      if (Array.isArray(res?.paths)) answer = res;
-    } catch {
-      /* Fallback: unten komplett neu laden */
-    }
-    if (answer) {
-      renderFolderHistory(historyEntriesOf(answer));
-      renderWelcomeRecent(answer.paths);
-    } else {
-      await refreshFolderHistory();
-      refreshWelcomeRecent();
-    }
-
-    // Nach dem Re-Render existieren die alten Knoten nicht mehr — den
-    // Nachbarn über seinen Pfad wiederfinden, sonst ersten Eintrag bzw. Button.
-    // With the last one gone, the first entry is the "nothing here" one (#638).
-    const items = folderHistoryItems();
-    const target = items.find((el) => el.dataset.path === neighbourPath) || items[0] || btnWorkspace;
-    target.focus();
-  }
-
-  function openFolderHistoryMenu() {
-    folderHistoryMenu.classList.remove('hidden');
-    folderHistoryMenu.setAttribute('aria-hidden', 'false');
-    btnWorkspace.setAttribute('aria-expanded', 'true');
-    // Into the menu, on its first entry (#638).
-    folderHistoryItems()[0]?.focus();
-  }
-
-  /**
-   * `focusButton`: back to the button after Escape or a choice (#638), where
-   * the focus would otherwise drop to the page with the hidden entry. A click
-   * elsewhere or Tab past the menu leaves the focus where it went.
-   */
-  function closeFolderHistoryMenu({ focusButton = false } = {}) {
-    folderHistoryMenu.classList.add('hidden');
-    folderHistoryMenu.setAttribute('aria-hidden', 'true');
-    btnWorkspace.setAttribute('aria-expanded', 'false');
-    if (focusButton) btnWorkspace.focus();
-  }
-
-  btnWorkspace.addEventListener('click', async (e) => {
-    e.stopPropagation();
-    const isOpen = btnWorkspace.getAttribute('aria-expanded') === 'true';
-    if (isOpen) {
-      closeFolderHistoryMenu();
-      return;
-    }
-    await refreshFolderHistory();
-    openFolderHistoryMenu();
+  // The list of workspaces (#1680), opened from the bar at the left edge.
+  const workspaceList = initWorkspaceList({
+    api,
+    getOpenRoot: () => appStore.rootPath || null,
+    getCurrentChatId: () => appStore.currentChatId || null,
+    openFolder: (root) => openProject(root),
+    openChat: (chatId) => openChat?.(chatId),
+    pickFolder: async () => {
+      const folderPath = await api.openFolder?.();
+      if (folderPath) await openProject(folderPath);
+    },
+    findFolder: typeof onFolderFound === 'function' ? findFolder : null,
+    onRemoved: (answer) => renderWelcomeRecent(answer.paths),
+    readiness: workspaceReadiness,
+    signs: workspaceSigns,
+    getHomeDir,
   });
 
-  // The entry the focus is on is the one Tab comes back to (#638).
-  folderHistoryMenu.addEventListener('focusin', (e) => {
-    const item = e.target.closest('[role="menuitem"]');
-    if (item) setCurrentFolderHistoryItem(item);
-  });
-
-  // The keyboard model of a menu, the same as the model menu's (#583, #638).
-  folderHistoryMenu.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      closeFolderHistoryMenu({ focusButton: true });
-      return;
-    }
-    const items = folderHistoryItems();
-    if (items.length === 0) return;
-    const index = items.indexOf(document.activeElement?.closest('[role="menuitem"]'));
-    let next = null;
-    if (e.key === 'ArrowDown') next = items[(index + 1) % items.length];
-    else if (e.key === 'ArrowUp') next = items[index <= 0 ? items.length - 1 : index - 1];
-    else if (e.key === 'Home') next = items[0];
-    else if (e.key === 'End') next = items[items.length - 1];
-    if (!next) return;
-    e.preventDefault();
-    next.focus();
-  });
-
-  dismissOnOutsideClick({
-    isOpen: () => !folderHistoryMenu.classList.contains('hidden'),
-    ownsTarget: (t) => folderHistoryMenu.contains(t) || btnWorkspace.contains(t),
-    onDismiss: closeFolderHistoryMenu,
-  });
-
-  // Tabbing out closes the menu; it does not stay open behind the focus (#638).
-  dismissOnFocusLeave({
-    container: document.getElementById('folder-history-wrapper'),
-    isOpen: () => !folderHistoryMenu.classList.contains('hidden'),
-    isPaused: () => folderHistoryRebuilding,
-    onDismiss: () => closeFolderHistoryMenu(),
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    // Frueher schloss Escape hier auch den Chat-Verlauf. Seit Epic #223
-    // (Phase B) ist der eine Spalte und kein Ausklapper — eine Spalte raeumt
-    // man nicht mit Escape weg, sonst verschwindet sie unter der Hand.
-    if (!folderHistoryMenu.classList.contains('hidden')) {
-      closeFolderHistoryMenu();
-    }
-  });
+  /** The list's rooms, read ahead so that it opens with them. */
+  const refreshFolderHistory = () => workspaceList.refresh();
 
   // Dateien und Ordner bringen ihr eigenes Kontextmenü mit (#58, #120); auf der
   // leeren Fläche daneben bleibt nur das native Browser-Menü zu unterdrücken.
@@ -1689,6 +1324,48 @@ export function initFileTree(deps) {
     return { ok: true };
   }
 
+  const topLevelRows = () => [...treeContainer.querySelectorAll(':scope > .tree-item')];
+
+  function folderReadmePath() {
+    return pickFolderReadme(topLevelRows()
+      .filter((row) => row.dataset.isDirectory !== 'true')
+      .map((row) => row.dataset.path));
+  }
+
+  // The folder the start screen last found without a README, by generation.
+  let withoutReadme = null;
+
+  /**
+   * The start screen follows the tree (#1692): after every rebuild it says
+   * whether the open folder has a README, none, or nothing at all. Hidden
+   * entries do not count — a folder with only a `.git` in it is empty to the
+   * user. A README that turns up while the start screen is on show, written by
+   * the chat its button started, takes the pane.
+   */
+  function syncFolderStart() {
+    const root = appStore.rootPath || null;
+    // Not drawn yet, or not readable: nothing can be said about it.
+    if (!root || drawnGeneration !== treeGeneration || treeContainer.querySelector(':scope > .tree-unreadable')) {
+      folderStart.show({ root, state: null });
+      return;
+    }
+    const readmePath = folderReadmePath();
+    if (readmePath) {
+      folderStart.show({ root, state: FOLDER_START.HAS_README, readmePath });
+      const turnedUp = withoutReadme === treeGeneration;
+      withoutReadme = null;
+      if (turnedUp && contentPane.showsWelcome()) {
+        readableFolderReadme()
+          .then((readme) => (contentPane.showsWelcome() ? showFolderReadme(readme) : false))
+          .catch((err) => console.warn('[tree] the new README could not be shown:', err?.message ?? err));
+      }
+      return;
+    }
+    withoutReadme = treeGeneration;
+    const visible = topLevelRows().some((row) => !isHiddenTreePath(row.dataset.path, root));
+    folderStart.show({ root, state: visible ? FOLDER_START.NO_README : FOLDER_START.EMPTY });
+  }
+
   /**
    * The open folder's README.md, when it can be shown (#351): a file of the
    * top level as the tree drew it, read once to make sure. Null when there is
@@ -1698,10 +1375,7 @@ export function initFileTree(deps) {
   async function readableFolderReadme() {
     if (!appStore.rootPath) return null;
     const generation = treeGeneration;
-    const files = [...treeContainer.querySelectorAll(':scope > .tree-item')]
-      .filter((row) => row.dataset.isDirectory !== 'true')
-      .map((row) => row.dataset.path);
-    const readmePath = pickFolderReadme(files);
+    const readmePath = folderReadmePath();
     if (!readmePath) return null;
     const probe = await api.readFile(readmePath);
     if (generation !== treeGeneration || !probe || probe.error) return null;
@@ -1711,11 +1385,12 @@ export function initFileTree(deps) {
   /**
    * Shows the folder's README in the pane (#351) — shown, not selected: the
    * user did not pick it, so no row is marked and the model is not told about
-   * it as the selected file. A file already on show, or a folder switched
-   * meanwhile, wins.
+   * it as the selected file. A file already on show or asked for by the user,
+   * or a folder switched meanwhile, wins.
    */
   async function showFolderReadme(readme) {
-    if (!readme || contentPane.openPath() || contentPane.showsArrival() || !isInsideDir(readme.path, appStore.rootPath)) return false;
+    if (!readme || contentPane.openPath() || contentPane.isOpening()) return false;
+    if (!isInsideDir(readme.path, appStore.rootPath)) return false;
     return contentPane.open(readme);
   }
 
@@ -1961,6 +1636,17 @@ export function initFileTree(deps) {
     return contentPane.openFromLink(path, { fragment });
   }
 
+  /**
+   * A memory, a rule, an `AGENTS.md` or a skill in the preview (#1691), named
+   * by what it is. No row of the tree stands for it, so none stays marked.
+   */
+  async function openKnowledgeFile(ref) {
+    revealContentPane?.();
+    const result = await contentPane.openKnowledge(ref);
+    if (result.ok) clearSelection();
+    return result;
+  }
+
   /** "Show changes" under a message of the chat: `{ relativePath, changes }`. */
   function showFileChanges({ relativePath, changes } = {}) {
     const path = markPathFor(appStore.rootPath, relativePath);
@@ -2156,7 +1842,7 @@ export function initFileTree(deps) {
   }
 
   /**
-   * Where the header's buttons create (#349): in the selected folder, next to
+   * Where the menu's entries create (#349): in the selected folder, next to
    * the selected file, else in the open folder.
    */
   function createTargetDir() {
@@ -2480,6 +2166,12 @@ export function initFileTree(deps) {
 
     const openPath = contentPane.openPath();
     if (!openPath) return;
+    if (contentPane.shownKnowledge()) {
+      // A knowledge file has no row to go by (#1691), hidden files on or off:
+      // one of this folder is read again, one of the home folder is not reported.
+      if (!complete || reportedDirs.some((dir) => isInsideDir(openPath, dir))) await contentPane.refresh(openPath);
+      return;
+    }
     if (vanished && (openPath === vanished || isInsideDir(openPath, vanished))) {
       await contentPane.close('file-removed');
       return;
@@ -2645,9 +2337,10 @@ export function initFileTree(deps) {
     return setShowHiddenFiles(appStore.showHiddenFiles !== true);
   }
 
-  // What the header's buttons did until #676.
+  // The `⋯` of the files' own line (#676, #1690).
   const actionsMenu = initTreeActionsMenu({
     actions: {
+      // Closing the field gives the keyboard back to the menu's button.
       filter: () => filter.open(),
       'new-file': () => void beginCreate(createTargetDir(), 'file'),
       'new-folder': () => void beginCreate(createTargetDir(), 'directory'),
@@ -2789,7 +2482,6 @@ export function initFileTree(deps) {
     for (const text of treeContainer.querySelectorAll('.tree-loading-text')) {
       text.textContent = t('tree.loading');
     }
-    if (!folderHistoryMenu.classList.contains('hidden')) void refreshFolderHistory();
     syncAgentMarks();
   });
 
@@ -2819,7 +2511,6 @@ export function initFileTree(deps) {
     openProject,
     refreshFolderHistory,
     refreshWelcomeRecent,
-    closeFolderHistoryMenu,
     notifyExternalFileWrite,
     /** What the agent read ('read') or changed ('write') in a run (#347). */
     recordAgentFile,
@@ -2828,18 +2519,25 @@ export function initFileTree(deps) {
     /** Opens the diff of a file the chat changed, from under a message (#348). */
     showFileChanges,
     openWorkspaceFile,
+    openKnowledgeFile,
+    /** The knowledge file on show, by its reference, or null (#1691). */
+    shownKnowledge: () => contentPane.shownKnowledge(),
+    /** A list on show (#1691) read again: it stands on what the settings change, not on a file. */
+    async refreshShownList() {
+      if (contracts.isKnowledgeList(contentPane.shownKnowledge()?.kind)) await contentPane.revalidate([]);
+    },
     /** Hidden files on or off (#436); resolves once the tree is redrawn. */
     setShowHiddenFiles,
     toggleHiddenFiles,
     /** Opens the tree's filter, or takes its field again (#350). */
     openFilter: () => filter.open(),
+    /** The list of workspaces (#1680), for what needs one that is open. */
+    openWorkspaceList: () => workspaceList.open(),
+    /** The same list for the bar at the left edge (#1689). */
+    workspaces: workspaceList,
     /** The folder's README the column opens with, or null (#351). */
     readableFolderReadme,
     showFolderReadme,
-    /** The welcome of a new workspace in the pane (#1585), and the start screen again. */
-    showWorkspaceWelcome: (since) => contentPane.showArrival(since),
-    paneTicket: () => contentPane.ticket(),
-    clearPane: () => contentPane.clear(),
     /** Back and forward through the files the preview showed (#822). */
     previewBack: () => contentPane.goBack(),
     previewForward: () => contentPane.goForward(),

@@ -173,7 +173,7 @@ try {
   await pause();
   await shoot('narrow');
   console.log('header fits'.padEnd(18), JSON.stringify(await page.evaluate(() => {
-    const header = document.getElementById('tree-header').getBoundingClientRect();
+    const header = document.getElementById('files-head').getBoundingClientRect();
     const actions = document.getElementById('btn-tree-actions').getBoundingClientRect();
     return { header: Math.round(header.right), actions: Math.round(actions.right) };
   })));

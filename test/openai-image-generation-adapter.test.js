@@ -135,7 +135,7 @@ test('401 points the user at the key and the model', async () => {
   const { adapter } = makeAdapter({ responses: [jsonResponse(401, { error: { message: 'Incorrect API key provided' } })] });
   const result = await adapter.generate({ prompt: 'x' });
   assert.equal(result.code, CODES.UNAUTHORIZED);
-  assert.match(result.error, /\{menu:settings\.tools\}/);
+  assert.match(result.error, /\{menu:settings\.models\}/);
 });
 
 test('429 and 503 are retried with backoff — the service drew nothing yet', async () => {

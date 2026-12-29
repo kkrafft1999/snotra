@@ -26,6 +26,8 @@
  * @param {(folderPath: string | null) => void} deps.setActiveWorkspaceRoot
  * @param {() => string | null} [deps.getActiveWorkspaceRoot]
  * @param {((root: string | null) => void) | null} [deps.onWorkspaceChanged]
+ * @param {(root: string) => Promise<void>} [deps.prepareWorkspace]  before the folder is the open one: a new workspace
+ *   gets the switches it starts with (#1696)
  * @param {Pick<Console, 'warn'>} [deps.log]
  */
 function createWorkspaceActivation({
@@ -35,15 +37,9 @@ function createWorkspaceActivation({
   setActiveWorkspaceRoot,
   getActiveWorkspaceRoot = () => null,
   onWorkspaceChanged = null,
+  prepareWorkspace = async () => {},
   log = console,
 }) {
-  /**
-   * Folders opened in this run that the history did not know before (#1585):
-   * a new workspace gets a welcome.
-   * @type {Set<string>}
-   */
-  const newlyOpened = new Set();
-
   /**
    * @param {unknown} folderPath
    * @returns {string | null}
@@ -87,12 +83,6 @@ function createWorkspaceActivation({
    */
   async function activate(resolved) {
     if (!resolved || !(await isExistingDirectory(resolved))) return null;
-    // Asked before it is remembered: afterwards every folder is known.
-    const known = await isKnownFolder(resolved).catch(() => {
-      // Not to be told: then it is not taken for a new one.
-      return true;
-    });
-    if (!known) newlyOpened.add(resolved);
     // Remembering the folder is a convenience; opening it goes on when that
     // fails — a full disk or a read-only userData (#473, #650).
     try {
@@ -100,6 +90,7 @@ function createWorkspaceActivation({
     } catch (error) {
       log.warn?.(`Could not remember the last opened folder: ${error?.message ?? error}`);
     }
+    await prepareWorkspace(resolved);
     const before = getActiveWorkspaceRoot();
     setActiveWorkspaceRoot(resolved);
     const after = getActiveWorkspaceRoot();
@@ -139,10 +130,7 @@ function createWorkspaceActivation({
     return known.has(resolved);
   }
 
-  /** @param {string} root  resolved */
-  const isNewlyOpened = (root) => newlyOpened.has(root);
-
-  return { activateChosenFolder, activateKnownFolder, isKnownFolder, isNewlyOpened };
+  return { activateChosenFolder, activateKnownFolder, isKnownFolder };
 }
 
 module.exports = { createWorkspaceActivation };

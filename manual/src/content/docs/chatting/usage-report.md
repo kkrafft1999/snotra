@@ -16,7 +16,7 @@ Chats that used a model. Nothing has to be set up: the report reads the same est
 ## Steps
 
 1. Open the report in one of three ways:
-   - the chart button at the foot of the sidebar, next to *Send feedback…* and the settings,
+   - the chart button at the foot of the workspace bar on the left (without the bar, of the sidebar), with *Send feedback…* and the settings,
    - *View › Usage & Cost…* in the menu bar,
    - `Cmd+Shift+K` on macOS, `Ctrl+Shift+K` on Windows and Linux — with the focus anywhere, including the chat input.
 2. Pick a period: *7 days*, *30 days*, *This month*, *Last month*, *All time*, or *Custom* with a first and a last day. The arrow keys move between them.
@@ -43,14 +43,14 @@ Chats that used a model. Nothing has to be set up: the report reads the same est
 - **The report is your history as it is.** A chat you delete no longer counts, and neither does one the history let go: [since 1.30] it keeps the 200 most recent chats of each folder, plus the ones you marked *Keep*.
 - **Chats from before 1.28** have a total but no days. They count in full on the day they were last used. Once you continue such a chat, its new requests count on their own days.
 - **Prices:** the note under the totals names the date of the price table the chats were priced with. Prices are list prices in US dollars, as for a single chat.
-- **Helper requests count.** [since 1.28] The requests that name a chat and, with *Ask the model*, suggest a skill are part of the chat's cost, so they are part of the report too, on the day they were made.
+- **Helper requests count.** [since 1.28] The requests that name a chat, [since 2.0] note where you stopped and, with *Ask the model*, suggest a skill are part of the chat's cost, so they are part of the report too, on the day they were made.
 - **Not included:** image generation and voice input — the same gaps as in the cost of a single chat.
 
 ## If it doesn't work
 
 - **The report shows *Nothing spent in this period.*** No chat used a model in that period. Pick a longer one, or *All time*.
 - **A chat seems to be missing.** It was deleted, or it is older than the 200 chats the history keeps of its folder. A chat with a model that reported no token counts has nothing to add up.
-- **The shortcut does nothing.** Another program may have taken `Cmd+Shift+K` / `Ctrl+Shift+K` for itself. Use *View › Usage & Cost…* or the button at the foot of the sidebar.
+- **The shortcut does nothing.** Another program may have taken `Cmd+Shift+K` / `Ctrl+Shift+K` for itself. Use *View › Usage & Cost…* or the chart button at the foot of the workspace bar.
 - **Most of the cost is *Unclassified*.** Those chats are older than 1.29, or their naming request failed and Snotra could not estimate a kind. Choose a kind in the chat list of that row — that is enough for the report.
 - **The kind of a chat could not be changed.** The report says *The kind could not be stored.* The chat may have been deleted in the meantime; close the report, open it again and try once more.
-- **A chat does not open.** Its folder was moved or deleted; the report says *The folder … could not be opened.* Open the folder from its new place with *Open folder…* and try again.
+- **A chat does not open.** Its folder was moved or deleted; the report says *The folder … could not be opened.* Open the folder from its new place with *New workspace…* and try again.

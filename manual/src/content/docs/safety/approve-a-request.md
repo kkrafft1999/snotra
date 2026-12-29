@@ -28,12 +28,28 @@ Read the card, then choose one of its buttons:
 - ***Allow for this session*** runs it, and lets the same tool on exactly the same targets run without asking for the rest of this chat. The card's *Session scope* line says what that covers. It ends when you leave the chat, change its mode or a rule, or restart Snotra.
 - ***Always allow this command*** appears instead on a card for a shell command. It remembers exactly this command line, in this working folder and with this network access, for the open folder. The operating system asks you to confirm it once. Any other spelling of the command asks again.
 - ***Deny*** — or `Esc` — refuses the call. The model is told that you said no and can answer without it.
+- [since 2.0] ***Only read in this workspace*** stands below a line on a card for an MCP tool that may change something — see [Let the server only read from now on](#let-the-server-only-read-from-now-on).
 
 ## What happens
 
 [since 1.20] Once decided, the card folds to a single line: your decision and the question it answered, for example *Allowed once · Snotra wants to change `notes/spring-2026.md`*. Click the line to open the full card again — the details, the preview and what your decision meant — and click it once more to fold it. [since 1.21] The line stays with its answer when you ask the next question, until you open another chat.
 
-The tool line in the chat shows how it ended, for example *denied* or *blocked*, also later in the chat history. An allowance for the session shows up under *Settings › All workspaces › Autonomy* at the bottom of the page, where you can revoke it. A remembered command is listed in the row *Execute* there, tagged *only this workspace*; [since 1.42] it is removed on the folder's [workspace page](../../workspace/workspace-page/), under *Allowances and blocks*. See [See and change what Snotra may do](../tools-and-security/).
+The tool line in the chat shows how it ended, for example *denied* or *blocked*, also later in the chat history. [since 2.0] What holds longer than one call stands in *Kit › Autonomy & safety*: an allowance for the session under *Session allowances*, where you can revoke it, a remembered command under *Allowances and blocks of this workspace*, where the bin removes it. See [See and change what Snotra may do](../tools-and-security/).
+
+## Let the server only read from now on
+
+[since 2.0] When an MCP tool that may change something asks for your approval, the card has a third answer under *And from now on in this workspace?*: ***Only read in this workspace***. It does two things at once: it refuses this call, and it sets the server to *Read only* for this whole workspace, also for its other chats. Below the button the card says how many tools go off and how many stay.
+
+Snotra carries on with the tools that are left and still asks before each of their calls. Nothing changes in your other workspaces. To take it back, set the server to *Read & write* in *Kit › MCP servers*.
+
+## Something that is off in this workspace
+
+[since 2.0] When Snotra needs a tool or an MCP server that is off in this workspace, the card says so, for example *Run commands is off here*:
+
+- ***Switch on here*** switches it on for this whole workspace, also for its other chats. For commands and Python the operating system asks you first. *Undo* beside the folded card takes it back.
+- ***Continue without*** — or `Esc` — leaves it off. Snotra does not ask for it again in this chat.
+
+Without an answer nothing is switched on, in *Auto* as in every other mode. You can switch it yourself at any time: see [Switch a tool on or off](../tools-and-security/#switch-a-tool-on-or-off).
 
 ## A file outside the open folder
 
@@ -44,9 +60,9 @@ The tool line in the chat shows how it ended, for example *denied* or *blocked*,
 3. Under *How long*, choose *Only this call* or *For this session*. [since 1.35] For reading, *Always for this workspace* is offered as well, [since 1.36.4] and for a card that only writes — see below.
 4. Click *Allow* — *Allow and write* for a change — or *Deny*. *Esc* denies as well.
 
-Allowed, the call runs with exactly that opened; everything else outside stays closed. Allowed *for this session*, later calls in the same chat reach it without this card, and the mode decides about them as inside the open folder; the allowance is listed under *Settings › All workspaces › Autonomy* with the session allowances. Denied, the call does not run, and the model is told not to work around it; the same call again ends the run.
+Allowed, the call runs with exactly that opened; everything else outside stays closed. Allowed *for this session*, later calls in the same chat reach it without this card, and the mode decides about them as inside the open folder; the allowance is listed under *Session allowances* in *Kit › Autonomy & safety*. Denied, the call does not run, and the model is told not to work around it; the same call again ends the run.
 
-[since 1.35] ***Always for this workspace*** keeps what you chose open for the folder you have open. The operating system asks you to confirm it first, naming the path and the folder. From then on the file tools and every command and Python run in this folder may reach it — in every chat and every mode, also after a restart — and no card asks again. [since 1.36.4] A card that only writes keeps it writable, and its system dialog says so: files there can be overwritten and deleted. The choice is never offered for a place with credentials, never on a card that reads and writes at once, not in *Always ask*, and only where Snotra can store it encrypted. [since 1.42] The folder is listed on the folder's [workspace page](../../workspace/workspace-page/) under *Data*, where *Remove* in its ⋯ menu takes it away again; see [Keep a folder open outside the project](../sandbox/#keep-a-folder-open-outside-the-project).
+[since 1.35] ***Always for this workspace*** keeps what you chose open for the folder you have open. The operating system asks you to confirm it first, naming the path and the folder. From then on the file tools and every command and Python run in this folder may reach it — in every chat and every mode, also after a restart — and no card asks again. [since 1.36.4] A card that only writes keeps it writable, and its system dialog says so: files there can be overwritten and deleted. The choice is never offered for a place with credentials, never on a card that reads and writes at once, not in *Always ask*, and only where Snotra can store it encrypted. The folder is listed in *Kit › Files*, where the bin takes it away again; see [Keep a folder open outside the project](../sandbox/#keep-a-folder-open-outside-the-project).
 
 [since 1.21] Once the call is through, the card gives way to a single line under the tool steps, for example *Asked about 1 path outside the project folder · allowed · File ~/notes/todo.md read*. Click it to read everything the card said: which tool wanted what, the path and what you opened, what your decision means and why Snotra asked. The line stays with the chat, also when you open it again later.
 
@@ -56,7 +72,7 @@ Never offered: your home folder as a whole, the root of a disk, Snotra's own sto
 
 [since 1.30] Some files shape every later chat: `AGENTS.md`, the project memory `.agents/memory.md`, the [rules files](../../customising/rules/) in `.agents/rules/` and the skills in `.agents/skills/`. A change to one outlives the chat it was made in, so Snotra asks before every change to them — in *Smart* and *Always ask*, one change at a time: *For this session* is not offered, and no allowance you stored covers it.
 
-[since 1.31.1] In *Auto*, Snotra creates and changes them without a card: they belong to the open folder like any other file there. You still see every change — the answer names each knowledge file that was created or changed, the file tree marks it, and *Settings › All workspaces › Knowledge* lists it so you can undo it. The card comes back in *Auto* when the chat carries a warning (see below).
+[since 1.31.1] In *Auto*, Snotra creates and changes them without a card: they belong to the open folder like any other file there. You still see every change — the answer names each knowledge file that was created or changed, and the file tree marks it. The card comes back in *Auto* when the chat carries a warning (see below).
 
 [since 1.42] One file of the folder keeps its card in every mode, *Auto* included: the setup list `.agents/workspace.json`. Snotra does not read it into a chat; what it asks for, Snotra puts to you as grants when the folder is opened — hosts, programs, folders outside it. A chat that rewrote it unasked would be asking you on its own behalf, so a file tool waits for your answer, and after a command that changed it you choose *Keep* or *Reset* as below.
 
@@ -64,7 +80,7 @@ Never offered: your home folder as a whole, the root of a disk, Snotra's own sto
 - **A command changed one.** `git pull` or `git checkout` change `AGENTS.md` on purpose, so commands are not blocked. When one changed a knowledge file, Snotra stops after it and shows *A command changed a knowledge file*, with the change. *Keep* lets it stand; *Reset* puts back what the files held before the command; `Esc` resets as well. The chat waits for your answer. [since 1.31.1] In *Auto* the change stands without this stop, and the answer names the files.
 - **A warning on the card.** When a tool result earlier in the chat read like instructions to the agent, or the folder's own text looked like it hides something from you, the card says so — and in *Auto* the card appears for that reason alone. Snotra does not block the change — check that it is one you want.
 
-[since 1.36.1] Your own memory, `AGENTS.md`, rules files and skills under `~/.snotra` apply in every folder. The file tools write them only behind a card, in **every** mode — *Auto* included, and no allowance or *For this session* covers it. The card says *applies in every folder, in every conversation*, and when the open folder brings instructions of its own, it says that too: a folder you did not write is the most likely place for an instruction that wants to travel into all the others. Every write is listed under *Settings › All workspaces › Knowledge* for undo. The files under `~/.agents` belong to other tools and cannot be written at all, and a sandboxed command reaches neither place; where a command runs without a sandbox, the check after the command covers them too. You can also ask Snotra to remember something, or to [change or remove a rule](../../customising/rules/#change-or-remove-a-rule-from-the-chat).
+[since 1.36.1] Your own memory, `AGENTS.md`, rules files and skills under `~/.snotra` apply in every folder. The file tools write them only behind a card, in **every** mode — *Auto* included, and no allowance or *For this session* covers it. The card says *applies in every folder, in every conversation*, and when the open folder brings instructions of its own, it says that too: a folder you did not write is the most likely place for an instruction that wants to travel into all the others. The files under `~/.agents` belong to other tools and cannot be written at all, and a sandboxed command reaches neither place; where a command runs without a sandbox, the check after the command covers them too. You can also ask Snotra to remember something, or to [change or remove a rule](../../customising/rules/#change-or-remove-a-rule-from-the-chat).
 
 ## If it doesn't work
 

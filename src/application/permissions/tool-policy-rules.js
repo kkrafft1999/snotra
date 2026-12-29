@@ -46,7 +46,6 @@ const MAX_GLOBAL_READ_FOLDERS = 20;
  * Folders remembered as already there while new workspaces start without the
  * sandbox (#1119), the most recent last.
  */
-const MAX_KNOWN_WORKSPACES = 1000;
 /** Chats remembered as confirmed into "Auto" (#980) — as many as chat settings keep. */
 const MAX_AUTO_CHATS = 500;
 /** Workspaces whose setup list has been reviewed (#1584), the most recent kept. */
@@ -92,8 +91,6 @@ const MAX_SETUP_LIST_KEY_CHARS = 1200;
  * @property {string[]} globalHosts
  * @property {Record<string, ReadFolder[]>} workspaceReadFolders
  * @property {ReadFolder[]} globalReadFolders
- * @property {boolean} newWorkspaceSandboxOff
- * @property {string[]} knownWorkspaces
  * @property {string[]} autoChats
  * @property {Record<string, SetupListRecord>} setupLists  root → the review of its setup list (#1584)
  * @property {boolean} legacyWriteMigrated
@@ -126,10 +123,6 @@ function defaultPayload() {
     // without a card (#1461): per workspace (root → entries) and in every one.
     workspaceReadFolders: {},
     globalReadFolders: [],
-    // New workspaces start with the sandbox off (#1119); `knownWorkspaces` are
-    // the folders that were there before, which keep their setting.
-    newWorkspaceSandboxOff: false,
-    knownWorkspaces: [],
     autoChats: [],
     // What the user has seen of each workspace's setup list (#1584).
     setupLists: {},
@@ -446,8 +439,6 @@ function normalizePolicyPayload(raw) {
   out.globalHosts = grantedHosts(data.globalHosts).slice(0, MAX_GLOBAL_HOSTS);
   out.workspaceReadFolders = normalizeWorkspaceReadFolders(data.workspaceReadFolders);
   out.globalReadFolders = normalizeReadFolders(data.globalReadFolders, MAX_GLOBAL_READ_FOLDERS);
-  out.newWorkspaceSandboxOff = data.newWorkspaceSandboxOff === true;
-  out.knownWorkspaces = normalizeWorkspaceRoots(data.knownWorkspaces).slice(-MAX_KNOWN_WORKSPACES);
   out.autoChats = normalizeAutoChats(data.autoChats);
   out.setupLists = normalizeSetupListRecords(data.setupLists);
   out.legacyWriteMigrated = data.legacyWriteMigrated === true;
@@ -483,16 +474,13 @@ function failSafePayload(payload) {
   // allowance's, and a file whose signature failed may hold any of them.
   out.environment = [];
   out.workspaceEnvironment = {};
-  // So is a host kept open for a workspace (#946) or for every one, the
-  // sandbox off for new workspaces (#1119), and a chat's confirmed "Auto"
-  // (#980).
+  // So is a host kept open for a workspace (#946) or for every one, and a
+  // chat's confirmed "Auto" (#980).
   out.workspaceHosts = {};
   out.globalHosts = [];
   // A read folder outside the open folder loosens like a host does (#1461).
   out.workspaceReadFolders = {};
   out.globalReadFolders = [];
-  out.newWorkspaceSandboxOff = false;
-  out.knownWorkspaces = [];
   out.autoChats = [];
   // What was seen of a setup list goes with the grants it led to (#1584):
   // the list asks again, rather than stay quiet about what is gone.
@@ -527,7 +515,6 @@ module.exports = {
   MAX_GLOBAL_READ_FOLDERS,
   normalizeReadFolders,
   normalizeWorkspaceReadFolders,
-  MAX_KNOWN_WORKSPACES,
   MAX_AUTO_CHATS,
   MAX_SETUP_LIST_KEYS,
   normalizeSetupListRecords,

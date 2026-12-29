@@ -13,7 +13,7 @@ An open folder.
 
 ## Steps
 
-1. Press `Cmd+P` / `Ctrl+P` — from anywhere in the window, the chat input included. Or choose *Filter files* in the `⋯` menu at the top of the tree, or *View › Filter Files…*. A closed sidebar opens with it.
+1. Press `Cmd+P` / `Ctrl+P` — from anywhere in the window, the chat input included. Or choose *Filter files* in the `⋯` menu of the line *File tree*, or *View › Filter Files…*. A closed sidebar opens with it, and the tree comes back where the kit had taken its room.
 2. Type part of the name. The match is fuzzy: `rlse` finds `docs/release.md`, and `cal` finds `src/calendar.js`.
 3. Choose a match with `↑` and `↓` and open it with `Enter`, or click it.
 

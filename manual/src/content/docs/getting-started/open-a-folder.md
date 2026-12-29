@@ -18,11 +18,7 @@ A folder on your computer that you want to work on. Any folder will do; one with
 
 A folder you opened before is listed under *recently opened* on the welcome page; click it to open it again.
 
-To switch later, click the name of the folder at the top of the sidebar. The menu lists the folders you opened recently; pick one, or choose *Open folder…* for a new one.
-
-[since 1.41] Next to each folder the menu says whether its workspace is ready: *ready*, or *1 missing* when something set up for it does not work on this computer — its [workspace page](../../workspace/workspace-page/) lists what. A folder that was moved or deleted says *Folder missing*.
-
-![The top left of the window with the folder menu open: under "Recently opened folders" the folder garden-planner marked ready and the folder old-project marked Folder missing with Find… on it, each with its path, below them "Open folder…" and "Workspace page".](screenshots/switch-folder.webp)
+To switch later, [since 2.0] click the four squares on top of the bar at the left edge. The list of workspaces opens: every folder you opened, with a sentence about where you stopped there. Pick one, search for it, or choose *New workspace…* for a new one. [Find and switch to a workspace](../../workspace/switch-workspace/) explains the list.
 
 ## What happens
 
@@ -31,13 +27,13 @@ To switch later, click the name of the folder at the top of the sidebar. The men
 - The **chat** on the right greets you with the name of the folder. From now on it works inside this folder.
 - Snotra remembers the folder and opens it again on the next start.
 
-![The Snotra window with a folder open: the file tree of a project on the left, its README in the middle, and on the right a chat in which Snotra has read the README and summarised the project.](screenshots/overview.webp)
+![The Snotra window with a folder open: the kit as one line and the file tree of a project on the left, its README in the middle, and on the right a chat in which Snotra has read the README and summarised the project.](screenshots/overview.webp)
 
 ## Start the first chat
 
 Type a question into the input field and press `Enter`; `Shift+Enter` starts a new line. *What is in this folder?* is a good first question.
 
-[since 1.42] The first time you open a folder, the middle shows what already works there and what Snotra suggests for it: see [Set up a new workspace](../../workspace/new-workspace/).
+What a folder starts with that you open for the first time, and how you add what is missing: see [Set up a new workspace](../../workspace/new-workspace/).
 
 While the welcome page is in the middle, its quick-start suggestions are another way in: *Explain the repo structure*, *Start a code review*, *Suggest tests* and *Summarise the docs* each write a prompt into the chat and send it, as soon as a folder is open and a model is connected.
 
@@ -47,5 +43,5 @@ To answer, Snotra reads files in the folder by itself. Before it changes, create
 
 - **The file tree stays empty.** The folder is empty, or holds only hidden files. Show them with `Cmd+Shift+.` / `Ctrl+Shift+.`.
 - **The send button stays disabled.** No model is connected yet: see [Connect a model](../connect-a-model/).
-- **A folder says *Folder missing*.** It is no longer where it was: moved, renamed, deleted, or on a drive that is not connected. It cannot be opened from the list. Once it is back, it opens again. [since 1.42] If it has moved for good, click the entry — *Find…* — and choose the folder where it is now; Snotra offers to [bring its setup along](../../workspace/moved-folder/). With `Delete` or `Backspace` you remove the entry.
-- **The menu lists a folder you no longer need.** Point at it and click the cross at its end, or move to it with the arrow keys and press `Delete` or `Backspace`. That only removes it from the list; the folder itself stays untouched.
+- **A folder says *Folder missing*.** It is no longer where it was: moved, renamed, deleted, or on a drive that is not connected. Once it is back, it opens again. [since 1.42] If it has moved for good, choose it — *Find…* — and then the folder where it is now; Snotra offers to [bring its setup along](../../workspace/moved-folder/).
+- **The list shows a folder you no longer need.** Point at it and click the cross at its end. That only removes it from the list; the folder itself stays untouched.

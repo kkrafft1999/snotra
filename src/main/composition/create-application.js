@@ -36,6 +36,7 @@ const { registerSkillSuggestionHandlers } = require('../ipc/skill-suggestion-han
 const { registerSkillMoveHandlers } = require('../ipc/skill-move-handlers');
 const { registerChatConfigurationHandlers } = require('../ipc/chat-configuration-handlers');
 const { registerWorkspaceScopeHandlers } = require('../ipc/workspace-scope-handlers');
+const { registerWorkspaceListHandlers } = require('../ipc/workspace-list-handlers');
 const { registerApprovalNotificationHandlers } = require('../ipc/approval-notification-handlers');
 const { createWindowPush } = require('../electron/window-push');
 const { registerShellHandlers } = require('../ipc/shell-handlers');
@@ -112,8 +113,9 @@ function createApplication({
     receipts: { issue: confirmationReceipts.issue },
   });
 
-  // One trash for the tree's Delete… and the tools' recovery copies: on macOS
-  // it moves into ~/.Trash itself where the trash API refuses (#712).
+  // One trash for the tree's Delete…, the tools' recovery copies and a removed
+  // rules file: on macOS it moves into ~/.Trash itself where the trash API
+  // refuses (#712).
   const moveToTrash = shell && typeof shell.trashItem === 'function'
     ? createMoveToTrash({ trashItem: (target) => shell.trashItem(target), homedir: () => withHomeDir(baseOs).homedir() })
     : null;
@@ -248,9 +250,9 @@ function createApplication({
     confirmations,
     describeMcpContextCosts: core.securityPageData.describeMcpContextCosts,
   });
-  // Settings › Knowledge (#1278): rules files, AGENTS.md, the agent's last changes.
+  // Settings › Knowledge (#1278): rules files, AGENTS.md, the review's hints.
   registerKnowledgeHandlers({
-    ipcMain, REQ, knowledge: core.knowledge, memory: core.memory, uiPrefsStore, getActiveWorkspaceRoot, shell,
+    ipcMain, REQ, knowledge: core.knowledge, memory: core.memory, skills: core.skillsService, uiPrefsStore, getActiveWorkspaceRoot, shell, moveToTrash,
     fs, path, homeDir: core.os.homedir(),
   });
   registerModelPriceHandlers({ ipcMain, modelPrices: core.modelPrices, REQ });
@@ -278,6 +280,7 @@ function createApplication({
   });
   // Only here / Off here per workspace (#1581).
   registerWorkspaceScopeHandlers({ ipcMain, workspaceScopes: core.workspaceScopes, REQ });
+  registerWorkspaceListHandlers({ ipcMain, workspaceList: core.workspaceList, REQ });
   registerChatConfigurationHandlers({
     ipcMain,
     chatConfiguration: core.chatConfiguration,
@@ -349,6 +352,7 @@ function createApplication({
     whenWritesSettled: core.whenWritesSettled,
     initToolRuntimes: core.initToolRuntimes,
     getValidatedLastFolder: core.getValidatedLastFolder,
+    prepareWorkspaceKit: core.prepareWorkspaceKit,
     getAppLocale,
     getShowHiddenFiles: core.getShowHiddenFiles,
   };

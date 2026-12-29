@@ -1,13 +1,13 @@
-// Access from your phone in the real app (#1195), on the workspace page since
-// #1583: the row is there only with developer mode or a paired phone, as
+// Access from your phone in the real app (#1195), in the settings of the
+// workspace: the entry is there only with developer mode or a paired phone, as
 // Settings › Remote access is (#1216); every workspace starts closed to the
 // phone; with encrypted storage, opening it is confirmed in the system dialog
-// — Cancel keeps it closed — and closing it from the row's menu asks nothing;
-// without encrypted storage (the Linux runner has no keyring) the page shows
-// no row and opening is refused. Without a paired phone the row offers no way to open — pairing is in
-// the settings — so the opening goes through the same call the menu makes.
-// The page passes axe in both themes. The row's logic is tested on the markup
-// in test/workspace-page-dom.test.js, main's in
+// — Cancel keeps it closed — and closing it with its switch asks nothing;
+// without encrypted storage (the Linux runner has no keyring) there is no
+// entry and opening is refused. Without a paired phone the switch does not
+// open — pairing is in the settings — so the opening goes through the call the
+// switch makes. The list passes axe in both themes. The entry is tested on the
+// markup in test/settings-lists-dom.test.js, main's part in
 // test/remote-release-settings.test.js.
 
 import test from 'node:test';
@@ -16,7 +16,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, waitForEncryptionKey, openWorkspacePage } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, waitForEncryptionKey } from './helpers/app.mjs';
+import { focusKey, openKitList } from './helpers/kit.mjs';
 import { axeViolations, describeViolations } from './helpers/axe.mjs';
 
 /** Sets the theme as ThemeManager.js does and ends its colour transitions (#1118). */
@@ -29,7 +30,7 @@ function useTheme(page, theme) {
   }, theme);
 }
 
-test('the workspace page: a workspace is opened to the phone through the system dialog and closed from its row', { timeout: 240000 }, async (t) => {
+test('a workspace is opened to the phone through the system dialog and closed with its switch', { timeout: 240000 }, async (t) => {
   const model = await startFakeModel();
   t.after(() => model.close?.());
   const workspace = path.join(await makeTempDir('snotra-e2e-phone-'), 'garden-planner');
@@ -51,24 +52,14 @@ test('the workspace page: a workspace is opened to the phone through the system 
   }, response);
   const dialogs = () => app.evaluate(() => globalThis.__dialogs?.length || 0);
   const releases = () => page.evaluate(() => window.electronAPI.remote.getReleases());
-  const phoneRow = () => page.evaluate(() => {
-    const node = document.querySelector('#modal-workspace .ws-row[data-row="phone"]');
-    return node ? { state: node.querySelector('.ws-state')?.textContent.trim(), menu: Boolean(node.querySelector('.ws-row__menu-btn')) } : null;
-  });
+  const phoneRow = () => page.evaluate((selector) => {
+    const input = document.querySelector(selector);
+    return input ? { on: input.checked, disabled: input.disabled } : null;
+  }, focusKey('switch:phone'));
   await answer(1);
   await poll(async () => (await page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length)) > 0, { what: 'the open folder', timeoutMs: 30000 });
 
-  // The workspace page, its working mode unfolded.
-  const openPage = async () => {
-    await openWorkspacePage(page);
-    await poll(() => page.evaluate(() => !document.getElementById('modal-workspace').classList.contains('hidden')
-      && Boolean(document.querySelector('#modal-workspace .ws-area[data-area="mode"]'))), { what: 'the workspace page', timeoutMs: 30000 });
-    await page.evaluate(() => {
-      const toggle = document.querySelector('#modal-workspace .ws-area[data-area="mode"] h3 > button.ws-area__toggle');
-      if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
-    });
-  };
-  await openPage();
+  await openKitList(page, 'settings');
   assert.equal(await phoneRow(), null, 'no phone row without developer mode or a paired phone');
   await page.evaluate(() => window.electronAPI.developerMode.toggle());
 
@@ -79,7 +70,7 @@ test('the workspace page: a workspace is opened to the phone through the system 
   const root = (await page.evaluate(() => window.electronAPI.getSandboxOverview())).activeRoot;
   if (!state.available) {
     // Without encrypted storage nothing can be kept for the phone, so the
-    // page offers no row for it — and opening is refused without a question.
+    // list has no entry for it — and opening is refused without a question.
     await new Promise((resolve) => setTimeout(resolve, 1000));
     assert.equal(await phoneRow(), null, 'no phone row without encrypted storage');
     const refused = await page.evaluate((r) => window.electronAPI.remote.setReleased(r, true), root);
@@ -87,7 +78,7 @@ test('the workspace page: a workspace is opened to the phone through the system 
     assert.equal(await dialogs(), 0);
     for (const theme of ['light', 'dark']) {
       await useTheme(page, theme);
-      for (const violation of await axeViolations(page, { context: '#modal-workspace' })) findings.push({ screen: `no encrypted storage (${theme})`, ...violation });
+      for (const violation of await axeViolations(page, { context: '#file-preview' })) findings.push({ screen: `no encrypted storage (${theme})`, ...violation });
     }
     t.diagnostic('no encrypted storage here: no row, and opening is refused');
     assert.equal(findings.length, 0, describeViolations(findings));
@@ -95,10 +86,10 @@ test('the workspace page: a workspace is opened to the phone through the system 
   }
 
   await poll(async () => Boolean(await phoneRow()), { what: 'the phone row', timeoutMs: 30000 });
-  assert.deepEqual(await phoneRow(), { state: 'off', menu: false }, 'no phone paired: nothing to open it with here');
+  assert.deepEqual(await phoneRow(), { on: false, disabled: true }, 'no phone paired: nothing to open it with here');
   for (const theme of ['light', 'dark']) {
     await useTheme(page, theme);
-    for (const violation of await axeViolations(page, { context: '#modal-workspace' })) findings.push({ screen: `phone row closed (${theme})`, ...violation });
+    for (const violation of await axeViolations(page, { context: '#file-preview' })) findings.push({ screen: `phone row closed (${theme})`, ...violation });
   }
   await useTheme(page, 'light');
 
@@ -121,17 +112,16 @@ test('the workspace page: a workspace is opened to the phone through the system 
   assert.match(dialog.detail, /garden-planner/);
   assert.equal(dialog.defaultId, 1, 'Cancel is the default');
   assert.equal(path.basename((await releases()).released[0]), 'garden-planner');
-  await poll(async () => (await phoneRow())?.state === 'on', { what: 'the row says on' });
+  await poll(async () => (await phoneRow())?.on === true, { what: 'the row says on' });
   for (const theme of ['light', 'dark']) {
     await useTheme(page, theme);
-    for (const violation of await axeViolations(page, { context: '#modal-workspace' })) findings.push({ screen: `phone row open (${theme})`, ...violation });
+    for (const violation of await axeViolations(page, { context: '#file-preview' })) findings.push({ screen: `phone row open (${theme})`, ...violation });
   }
   await useTheme(page, 'light');
 
-  // Closing from the row's menu asks nothing.
+  // Closing with the switch asks nothing.
   const before = await dialogs();
-  await page.evaluate(() => document.querySelector('#modal-workspace .ws-row[data-row="phone"] .ws-row__menu-btn').click());
-  await page.evaluate(() => document.querySelector('#modal-workspace .ws-row[data-row="phone"] [data-choice="phone-close"]').click());
+  await page.evaluate((selector) => document.querySelector(selector).click(), focusKey('switch:phone'));
   await poll(async () => (await releases()).released.length === 0, { what: 'closed to the phone' });
   assert.equal(await dialogs(), before);
   assert.equal(findings.length, 0, describeViolations(findings));

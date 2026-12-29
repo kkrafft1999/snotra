@@ -71,28 +71,6 @@ function createPolicySetupLists({ update, confirmedBy, now = () => Date.now() })
    * @param {{ confirmation?: unknown }} [options]
    */
   async function acceptSetupList(root, rawGrants, rawRecord, { confirmation = null } = {}) {
-    return grant(root, rawGrants, { confirmation, action: CONFIRMATION_ACTIONS.SETUP_LIST, rawRecord });
-  }
-
-  /**
-   * Grants a workspace what the user picked from another one, *Set up like…*
-   * (#1585), under the same lines as a list's: a receipt for exactly these
-   * grants in this workspace, all or nothing. There is no list, so no record.
-   *
-   * @param {unknown} root
-   * @param {unknown} rawGrants  `{ hosts, folders, programs, mode }`
-   * @param {{ confirmation?: unknown }} [options]
-   */
-  async function grantLike(root, rawGrants, { confirmation = null } = {}) {
-    return grant(root, rawGrants, { confirmation, action: CONFIRMATION_ACTIONS.SET_UP_LIKE, rawRecord: null });
-  }
-
-  /**
-   * @param {unknown} root
-   * @param {unknown} rawGrants
-   * @param {{ confirmation: unknown, action: string, rawRecord: unknown }} options  `rawRecord` null: nothing reviewed
-   */
-  async function grant(root, rawGrants, { confirmation, action, rawRecord }) {
     return update((draft, { encryptionAvailable: enc }) => {
       if (typeof root !== 'string' || !root) return { error: createMessage('permissions.error.noWorkspace') };
       const grants = normalizeSetupGrants(rawGrants);
@@ -103,19 +81,15 @@ function createPolicySetupLists({ update, confirmedBy, now = () => Date.now() })
         || (data.mode !== undefined && data.mode !== null && grants.mode === null)) {
         return invalid();
       }
-      /** @type {SetupListRecord|null} */
-      let record = null;
-      if (action === CONFIRMATION_ACTIONS.SETUP_LIST) {
-        const recordData = isRecord(rawRecord) ? /** @type {Record<string, unknown>} */ (rawRecord) : {};
-        if (lengthOf(recordData.seen) > MAX_SETUP_LIST_KEYS) return invalid();
-        record = normalizeSetupListRecords({ [root]: { ...recordData, reviewedAt: now() } })[root] || null;
-        if (!record) return invalid();
-      }
+      const recordData = isRecord(rawRecord) ? /** @type {Record<string, unknown>} */ (rawRecord) : {};
+      if (lengthOf(recordData.seen) > MAX_SETUP_LIST_KEYS) return invalid();
+      const record = normalizeSetupListRecords({ [root]: { ...recordData, reviewedAt: now() } })[root] || null;
+      if (!record) return invalid();
 
       const loosens = grants.hosts.length > 0 || grants.folders.length > 0 || grants.programs.length > 0;
       if (loosens) {
         if (!enc) return { error: createMessage('setupList.error.needsEncryption') };
-        if (!confirmedBy(confirmation, action, setupListSubject(root, grants))) {
+        if (!confirmedBy(confirmation, CONFIRMATION_ACTIONS.SETUP_LIST, setupListSubject(root, grants))) {
           return { error: createMessage('permissions.error.notConfirmed') };
         }
       }
@@ -179,7 +153,7 @@ function createPolicySetupLists({ update, confirmedBy, now = () => Date.now() })
       if (grants.mode === 'ask-all') draft.workspaceModes[root] = 'ask-all';
       else if (grants.mode === 'smart') delete draft.workspaceModes[root];
 
-      if (record) draft.setupLists[root] = record;
+      draft.setupLists[root] = record;
       return null;
     });
   }
@@ -197,7 +171,7 @@ function createPolicySetupLists({ update, confirmedBy, now = () => Date.now() })
     return records && Object.hasOwn(records, root) ? records[root] : null;
   }
 
-  return { acceptSetupList, grantLike, recordOf };
+  return { acceptSetupList, recordOf };
 }
 
 module.exports = { createPolicySetupLists };

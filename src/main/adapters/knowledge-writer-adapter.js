@@ -18,8 +18,8 @@
  *   entries remain and the result says so — a duplicate, never a loss.
  * - A rules file of the user or the folder can also be **changed without a
  *   new entry** (#1495): its `description` and `always` alone, an entry
- *   removed (`replaces` without `text`), or the whole file removed
- *   (`remove`). Never in `~/.agents/`, never `AGENTS.md`.
+ *   removed (`replaces` without `text`), or the whole file moved to the
+ *   trash (`remove`). Never in `~/.agents/`, never `AGENTS.md`.
  *
  * The folder's files are written contained, like `AGENTS.md` and memory (#534).
  */
@@ -48,6 +48,7 @@ const { isPathInside } = require('../../shared/runtime/path-inside');
 const { MEMORY_FILE, MEMORY_ORIGINS, MAX_MEMORY_ENTRY_CHARS, formatMemoryDate } = require('../../shared/contracts/memory');
 const { PROJECT_INSTRUCTIONS_FILE } = require('../../shared/contracts/project-instructions');
 const { createEmbeddedTextFiles } = require('../services/embedded-text-file');
+const { GLOBAL_MEMORY_UNUSED } = require('./memory-adapter');
 
 /**
  * @param {Object} deps
@@ -55,13 +56,16 @@ const { createEmbeddedTextFiles } = require('../services/embedded-text-file');
  * @param {typeof import('path')} deps.path
  * @param {typeof import('os')} deps.os
  * @param {import('../../application/ports/memory-port').MemoryPort} deps.memory
- * @param {() => Promise<boolean>} [deps.isSelfMemoryAllowed]
+ * @param {(workspaceRoot: string|null) => Promise<boolean>} [deps.isSelfMemoryAllowed]
+ * @param {(workspaceRoot: string|null) => Promise<boolean>} [deps.isGlobalMemoryUsed]  a workspace can do without it (#1696)
  * @param {() => string|undefined} [deps.getLocale]
  * @param {import('../../application/ports/knowledge-journal-port').KnowledgeJournalPort|null} [deps.journal]
  *   where every write is recorded, for *Undo* in the settings (#1278)
+ * @param {((absPath: string) => Promise<void>)|null} [deps.moveToTrash]
+ *   where a removed rules file goes (#1696); without a trash none is removed
  * @returns {import('../../application/ports/knowledge-writer-port').KnowledgeWriterPort}
  */
-function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowed, getLocale = () => undefined, journal = null }) {
+function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowed, isGlobalMemoryUsed, getLocale = () => undefined, journal = null, moveToTrash = null }) {
   const textFiles = createEmbeddedTextFiles({ fs, path });
   /** @type {Map<string, Promise<unknown>>} */
   const queues = new Map();
@@ -238,6 +242,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
         return 'Removing a rules file takes only its topic — no text, replaces, description or always. Nothing was removed.';
       }
       if (!isValidRuleName(request.topic)) return 'Name the rules file to remove in topic.';
+      if (!moveToTrash) return 'There is no trash to move the rules file to. Nothing was removed.';
       return '';
     }
     if (operation === KNOWLEDGE_OPERATIONS.REMOVE_ENTRY) {
@@ -246,7 +251,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
       }
       const file = request.replacesIn || request.topic;
       if (file === 'memory' || file === 'agents') {
-        return 'Only an entry of a rules file can be removed from the chat; memory and AGENTS.md are edited in Settings › All workspaces › Knowledge. Nothing was written.';
+        return 'Only an entry of a rules file can be removed from the chat; the user edits memory and AGENTS.md in the kit. Nothing was written.';
       }
       if (file !== undefined && !isValidRuleName(file)) return 'Name the rules file the entry is in with topic or replaces_in.';
       return '';
@@ -291,12 +296,14 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
   }
 
   /**
-   * Removes a rules file — contained like every write: a file that leads out
-   * of the open folder is refused (#1495).
+   * Moves a rules file to the trash — contained like every write: a file that
+   * leads out of the open folder is refused (#1495). Never deleted for good: no
+   * list offers a way back for what goes from the chat (#1696).
    *
    * @param {{ file: string, root: string|null, path: string }} target
    */
-  async function removeFile(target) {
+  async function trashFile(target) {
+    if (!moveToTrash) throw new Error('There is no trash to move the rules file to. Nothing was removed.');
     if (target.root) {
       const realRoot = await fs.realpath(target.root);
       const real = await fs.realpath(target.file);
@@ -304,7 +311,11 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
     }
     const stat = await fs.lstat(target.file);
     if (!stat.isFile() && !stat.isSymbolicLink()) throw new Error(`"${target.path}" is not a regular file; nothing was removed.`);
-    await fs.unlink(target.file);
+    try {
+      await moveToTrash(target.file);
+    } catch (error) {
+      throw new Error(`"${target.path}" could not be moved to the trash (${error?.message || 'no reason given'}). Nothing was removed.`);
+    }
   }
 
   /** @param {import('../../application/ports/knowledge-writer-port').KnowledgeWriteRequest} request */
@@ -442,7 +453,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
    */
   async function writeRuleChange(request, operation, source) {
     const origin = request.origin === MEMORY_ORIGINS.REQUESTED ? MEMORY_ORIGINS.REQUESTED : MEMORY_ORIGINS.SELF;
-    if (origin === MEMORY_ORIGINS.SELF && typeof isSelfMemoryAllowed === 'function' && (await isSelfMemoryAllowed()) === false) {
+    if (origin === MEMORY_ORIGINS.SELF && typeof isSelfMemoryAllowed === 'function' && (await isSelfMemoryAllowed(request.workspaceRoot ?? null)) === false) {
       throw new Error('Unprompted remembering is switched off. Only what the user explicitly asks for is changed.');
     }
     const change = await ruleChangeOf(request, operation);
@@ -469,11 +480,24 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
         result.text = wanted;
         result.removed = removal.removed;
       } else {
-        await removeFile(target);
+        await trashFile(target);
         await note(target, current, null, source);
+        result.trashed = true;
       }
     });
     return result;
+  }
+
+  /**
+   * Why the request cannot be written, with what the workspace's switches say.
+   *
+   * @param {import('../../application/ports/knowledge-writer-port').KnowledgeWriteRequest} request
+   */
+  async function refusedHere(request) {
+    const refusal = refusalOf(request);
+    if (refusal) return refusal;
+    const global = request.kind === KNOWLEDGE_KINDS.FACT && request.scope === KNOWLEDGE_READERS.USER;
+    return global && (await isGlobalMemoryUsed?.(request.workspaceRoot ?? null)) === false ? GLOBAL_MEMORY_UNUSED : '';
   }
 
   return {
@@ -487,7 +511,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
         }
       }
       const base = { alternatives, folderInstructions: await folderInstructions(request.workspaceRoot) };
-      const refusal = refusalOf(request);
+      const refusal = await refusedHere(request);
       const operation = operationOf(request);
       if (!refusal && operation !== KNOWLEDGE_OPERATIONS.ADD) {
         // A change or removal of a rules file (#1495): the file as it is, and what goes.
@@ -545,7 +569,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
 
     async write(request) {
       const source = request.source === 'settings' ? 'settings' : 'remember';
-      const refusal = refusalOf(request);
+      const refusal = await refusedHere(request);
       if (refusal) throw new Error(refusal);
       const operation = operationOf(request);
       if (operation !== KNOWLEDGE_OPERATIONS.ADD) return writeRuleChange(request, operation, source);
@@ -554,7 +578,7 @@ function createKnowledgeWriterAdapter({ fs, path, os, memory, isSelfMemoryAllowe
       const body = typeof request.text === 'string' ? request.text.replace(/\s+/g, ' ').trim() : '';
       const locale = getLocale();
       const origin = request.origin === MEMORY_ORIGINS.REQUESTED ? MEMORY_ORIGINS.REQUESTED : MEMORY_ORIGINS.SELF;
-      if (origin === MEMORY_ORIGINS.SELF && typeof isSelfMemoryAllowed === 'function' && (await isSelfMemoryAllowed()) === false) {
+      if (origin === MEMORY_ORIGINS.SELF && typeof isSelfMemoryAllowed === 'function' && (await isSelfMemoryAllowed(request.workspaceRoot ?? null)) === false) {
         throw new Error('Unprompted remembering is switched off. Only what the user explicitly asks for is remembered.');
       }
       /** @type {string} */

@@ -22,10 +22,6 @@ function fakeStore(initial) {
         else delete store.keys[which];
         return { ok: true, hasApiKey: !!plaintext };
       },
-      setWebSearchProvider: async (provider) => {
-        store.provider = provider;
-        return { ok: true, provider };
-      },
     },
   };
 }
@@ -45,15 +41,40 @@ test('web_search asks the chosen provider with that provider\'s key, and is offe
   await settings.webSearch.search({ query: 'one' });
   assert.deepEqual(calls.at(-1), { url: TAVILY_ENDPOINT, auth: 'Bearer tvly-a' });
 
-  const switched = await settings.setProvider('perplexity');
-  assert.deepEqual(switched, { ok: true, provider: 'perplexity', keys: { tavily: true, perplexity: false } });
-  assert.equal(settings.webSearch.isConfigured(), false, 'Perplexity has no key yet');
-  assert.equal(settings.webSearch.providerName(), 'Perplexity');
+  // A workspace asks another one (#1691): with its own key, or not at all.
+  assert.equal(settings.webSearch.isConfigured('perplexity'), false, 'Perplexity has no key yet');
+  assert.equal(settings.webSearch.providerName('perplexity'), 'Perplexity');
 
-  const saved = await settings.setApiKey('pplx-b');
+  const saved = await settings.setApiKey('pplx-b', 'perplexity');
   assert.equal(saved.ok, true);
   assert.deepEqual(saved.keys, { tavily: true, perplexity: true });
-  assert.equal(settings.webSearch.isConfigured(), true);
-  await settings.webSearch.search({ query: 'two' });
+  assert.equal(settings.webSearch.isConfigured('perplexity'), true);
+  await settings.webSearch.search({ query: 'two', provider: 'perplexity' });
   assert.deepEqual(calls.at(-1), { url: PERPLEXITY_SEARCH_ENDPOINT, auth: 'Bearer pplx-b' });
+});
+
+test('a workspace that names another provider asks that one; the default stays (#1691)', async () => {
+  const { port } = fakeStore({ keys: { tavily: 'tvly-a', perplexity: 'pplx-b' } });
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push([url, options.headers.Authorization, 'provider' in JSON.parse(options.body)]);
+    return { ok: true, status: 200, json: async () => ({ results: [] }), text: async () => '' };
+  };
+  let changed = 0;
+  const settings = createWebSearchSettings({ webSearchStore: port, fetchImpl, onChanged: () => { changed += 1; } });
+  await settings.refresh();
+  assert.equal(settings.webSearch.providerName('perplexity'), 'Perplexity');
+  await settings.webSearch.search({ query: 'one', provider: 'perplexity' });
+  await settings.webSearch.search({ query: 'two' });
+  await settings.webSearch.search({ query: 'three', provider: 'nobody' });
+  assert.deepEqual(calls, [
+    [PERPLEXITY_SEARCH_ENDPOINT, 'Bearer pplx-b', false],
+    [TAVILY_ENDPOINT, 'Bearer tvly-a', false],
+    [TAVILY_ENDPOINT, 'Bearer tvly-a', false],
+  ]);
+  assert.equal(changed, 0);
+  await settings.setApiKey('', 'perplexity');
+  assert.equal(changed, 1, 'open views hear of a key that went');
+  assert.equal(settings.webSearch.isConfigured('perplexity'), false, 'and nothing falls back to the other one');
+  assert.equal(settings.webSearch.isConfigured(), true);
 });

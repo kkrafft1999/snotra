@@ -18,6 +18,7 @@
 
 const { SKILL_SOURCES, SKILL_STATUS } = require('../../shared/contracts/skills');
 const { WORKSPACE_SCOPE_KINDS, applyScopeToNames, scopeFor } = require('../../shared/contracts/workspace-scopes');
+const { workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
 
 /**
  * A skill as the scan keeps it, with its body (the catalogue leaves it out).
@@ -92,10 +93,25 @@ function switchedOn(skills, { workspaceKey, activeSkills, activeWorkspaceSkills,
   // out (#1581). A folder skill keeps its own list.
   const global = new Set(applyScopeToNames(resolveActiveNames(skills, activeSkills), workspaceScopes, workspaceKey));
   const workspace = new Set(workspaceActiveNames(workspaceKey, activeWorkspaceSkills));
+  const without = withoutGlobalSkills(workspaceScopes, workspaceKey);
   return (skill) =>
     skill.status === SKILL_STATUS.AVAILABLE
+    && !(without && isUserSkill(skill))
     && (skill.source === SKILL_SOURCES.WORKSPACE_AGENTS ? workspace : global).has(skill.name);
 }
+
+/** The user's own global skills: neither the folder's nor the app's. */
+const isUserSkill = (/** @type {ScannedSkill} */ skill) =>
+  skill.source !== SKILL_SOURCES.WORKSPACE_AGENTS && skill.source !== SKILL_SOURCES.SYSTEM;
+
+/**
+ * Whether the workspace does without the global skills (#1696).
+ *
+ * @param {unknown} workspaceScopes
+ * @param {string} workspaceKey
+ */
+const withoutGlobalSkills = (workspaceScopes, workspaceKey) =>
+  workspaceSettingsFor(workspaceScopes, workspaceKey).skillsUserEnabled === false;
 
 /**
  * The skills whose bodies go into the prompt — in the order of the scan,
@@ -113,7 +129,9 @@ function selectActiveSkills(skills, { invokedSkills = null, ...selection }) {
   // A skill left out here (#1581) is a block, not a hiding place: a "/name"
   // call or a card does not bring it back in this workspace.
   const offHere = new Set(scopeFor(selection.workspaceScopes, selection.workspaceKey, WORKSPACE_SCOPE_KINDS.SKILLS).off);
-  const blocked = (/** @type {ScannedSkill} */ skill) => skill.source !== SKILL_SOURCES.WORKSPACE_AGENTS && offHere.has(skill.name);
+  const without = withoutGlobalSkills(selection.workspaceScopes, selection.workspaceKey);
+  const blocked = (/** @type {ScannedSkill} */ skill) => skill.source !== SKILL_SOURCES.WORKSPACE_AGENTS
+    && (offHere.has(skill.name) || (without && isUserSkill(skill)));
   return skills
     .filter((skill) => skill.status === SKILL_STATUS.AVAILABLE && !blocked(skill) && (isOn(skill) || invoked.has(skill.name)))
     .map((skill) => ({ skill, invoked: invoked.has(skill.name) && !isOn(skill) }));

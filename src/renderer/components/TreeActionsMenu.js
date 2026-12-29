@@ -1,9 +1,9 @@
 import { dismissOnOutsideClick, dismissOnFocusLeave } from '../utils/helpers.js';
 
 /**
- * The `⋯` menu in the tree header (#676). It holds what took four buttons
- * there until then — filter (#350), new file and new folder (#349), hidden
- * files (#436) — so the folder's name has room.
+ * The `⋯` menu on the line above the file tree: filter (#350), new file and
+ * new folder (#349), hidden files (#436). Until #1690 it stood beside the
+ * workspace's name, where the four had been buttons before (#676).
  *
  * The keyboard model is the folder history's and the model menu's (#583,
  * #638): the focus goes into the menu when it opens, the arrows move it,
@@ -29,10 +29,18 @@ export function initTreeActionsMenu({ actions = {}, shortcuts = {} } = {}) {
     for (const el of items()) el.tabIndex = el === item ? 0 : -1;
   }
 
+  /** Upwards where the sidebar, which clips, ends too soon below the line (#1690). */
+  function place() {
+    menu.classList.remove('tree-actions-menu--up');
+    const sidebar = menu.closest('#sidebar');
+    if (sidebar) menu.classList.toggle('tree-actions-menu--up', menu.getBoundingClientRect().bottom > sidebar.getBoundingClientRect().bottom);
+  }
+
   function open() {
     menu.classList.remove('hidden');
     menu.setAttribute('aria-hidden', 'false');
     button.setAttribute('aria-expanded', 'true');
+    place();
     const first = items()[0];
     setCurrent(first);
     first?.focus();

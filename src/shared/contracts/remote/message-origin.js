@@ -46,4 +46,17 @@ function normalizeMessageOrigin(raw) {
   return { kind: raw.kind, client };
 }
 
-module.exports = { MESSAGE_ORIGIN_KINDS, MESSAGE_ORIGIN_CLIENT_MAX, normalizeMessageOrigin };
+/**
+ * Which way a message came in, for a decision instead of a mark (#1684): a
+ * kind this version does not know stays one, and does not pass for the window
+ * as it would above.
+ *
+ * @param {unknown} raw
+ * @returns {string|null}  null for the window
+ */
+function messageOriginKind(raw) {
+  if (raw === undefined || raw === null) return null;
+  return isRecord(raw) && typeof raw.kind === 'string' && raw.kind ? raw.kind : 'unknown';
+}
+
+module.exports = { MESSAGE_ORIGIN_KINDS, MESSAGE_ORIGIN_CLIENT_MAX, normalizeMessageOrigin, messageOriginKind };

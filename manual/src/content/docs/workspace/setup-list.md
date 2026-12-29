@@ -2,7 +2,7 @@
 title: Set up a workspace from its setup list
 description: A folder can bring a setup list that says what it needs — tools, MCP servers, hosts, programs, folders outside it. Snotra puts it to you when the folder is opened; you grant what you want, and nothing else happens.
 sidebar:
-  order: 11
+  order: 12
 ---
 
 [since 1.42] A folder can say what it needs to work with Snotra: in the file `.agents/workspace.json`, its *setup list*. It travels with the folder — through Git, a shared drive or a download — so a colleague who opens the folder after you sees what you set up. The list only asks. Nothing in it is granted until you tick it.
@@ -17,8 +17,8 @@ A folder with `.agents/workspace.json` in it. A folder without one opens as befo
 
 1. Open the folder. When its setup list asks for something you have not answered yet, Snotra shows it in a dialog over the window.
 2. Read the list from the top:
-   - ***To grant*** — what a tick gives: a connection for commands and Python, a program with the hosts it may reach, a folder outside this one to read or to write, a tool, an MCP server or a skill switched on *only here*, a default mode. Each row shows the list's reason in quotes and what the grant allows. Folders outside the open one are never ticked for you.
-   - ***Needs you*** — what no tick can give: a program that is not installed on this computer, an MCP server that is not set up here, a tool that needs a key. *Set up…* opens the place in the settings and closes the dialog.
+   - ***To grant*** — what a tick gives: a connection for commands and Python, a program with the hosts it may reach, a folder outside this one to read or to write, a tool, an MCP server or a skill switched on for this workspace, a default mode. Each row shows the list's reason in quotes and what the grant allows. Folders outside the open one are never ticked for you.
+   - ***Needs you*** — what no tick can give: a program that is not installed on this computer, an MCP server that is not set up here, a tool that needs a key. *Set up…* opens the place where you do that and closes the dialog.
    - ***Not taken over*** — what no list may ask for. It is shown so that nothing is dropped without a word.
    - ***… more are already there*** — what the workspace has already. Click the line to see it.
 3. Tick what you want this workspace to have, and untick what you don't.
@@ -31,8 +31,8 @@ A folder with `.agents/workspace.json` in it. A folder without one opens as befo
 - What you granted applies to this workspace only, from now on, in every chat and mode. Every other workspace keeps asking.
 - What you left unticked is not asked about again by the list. A card in the chat asks when a command needs it — as for any folder without a list.
 - When the list changes — after a `git pull`, say — the dialog comes back with only what is new: an entry that was added, or one that wants more than before, such as another host for a program. Less than before asks nothing.
-- The [workspace page](../workspace-page/) says where the workspace was set up from and when, and how many requests you did not grant. *Show list…* opens the dialog with every open request again, so you can still grant one. After a change it says *Review…* instead.
-- You remove a grant on the workspace page, like any other.
+- The [workspace's kit](../workspace-page/) says where the workspace was set up from and when, and how many requests you did not grant. *Show list…* opens the dialog with every open request again, so you can still grant one. After a change it says *Review…* instead.
+- You remove a grant in the workspace's kit, like any other: hosts and programs under *Commands*, folders under *Files*.
 
 ## Add a grant to the list
 
@@ -54,7 +54,6 @@ Some things stay yours to decide, whatever a list says. They show under *Not tak
 
 - switching the [sandbox](../../safety/sandbox/) off,
 - *Auto* as the default mode,
-- opening the workspace to your phone,
 - environment variables and credentials,
 - how an MCP server starts — its command, arguments, keys,
 - a program's folders, path, script or certificate check,
@@ -89,7 +88,7 @@ Snotra never runs anything to read a list, and a chat cannot rewrite one behind 
 | `id` | `ws_` and hex digits. Snotra recognises a moved workspace by it |
 | `name`, `purpose` | Shown at the top of the dialog |
 | `needs.tools` | Names of built-in tools |
-| `needs.mcpServers` | MCP servers by the name they have in the settings |
+| `needs.mcpServers` | MCP servers by the name they have under *Kit › Global › MCP servers* |
 | `needs.skills` | Skill names |
 | `needs.hosts` | Hosts commands and Python may reach, as on a connection card: `api.example.com`, `*.example.com`, with or without a port |
 | `needs.programs` | A program by its name — found on each computer, never a path — and the hosts it may reach |
@@ -101,7 +100,7 @@ A `reason` is optional everywhere; it is what the dialog quotes.
 ## If it doesn't work
 
 - **The dialog says *This setup list can't be used*.** The file is not valid JSON, a value has the wrong type, or a list is too long. The dialog names the field. Nothing of the list is taken over until it is corrected.
-- ***Not added to the setup list*.** The file cannot be read as a list — the dialog says which field, open it from the workspace page — or the grant is something no list can name, such as a single file. Your grant applies all the same.
-- **The dialog does not come back.** You answered this version of the list. Open it from the workspace page with *Show list…*.
+- ***Not added to the setup list*.** The file cannot be read as a list — the dialog says which field, open it from the workspace's kit — or the grant is something no list can name, such as a single file. Your grant applies all the same.
+- **The dialog does not come back.** You answered this version of the list. Open it from the workspace's kit with *Show list…*.
 - ***Nothing granted: … encrypted storage*.** Grants are stored signed, and this system offers no encrypted storage for the key — a Linux desktop without a keyring, say. See [Files and folders](../../reference/files-and-folders/).
 - ***The setup list changed while you looked at it*.** The file changed between opening the dialog and *Grant* — a `git pull` in between. The dialog shows what it asks now; grant again.

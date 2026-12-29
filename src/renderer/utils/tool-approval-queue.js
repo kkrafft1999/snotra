@@ -75,6 +75,8 @@ export function createToolApprovalQueue() {
       if (by) entry.outcome.by = by;
       // Whether *Also add to the setup list* went through (#1584).
       if (payload.setupList === 'added' || payload.setupList === 'failed') entry.outcome.setupList = payload.setupList;
+      // The call's server only reads in this workspace from now on (#1685).
+      if (payload.readOnlyHere === true) entry.outcome.readOnlyHere = true;
       return entry;
     },
     /** Drops entries outright, whatever their state — a chat that was left (#320). */

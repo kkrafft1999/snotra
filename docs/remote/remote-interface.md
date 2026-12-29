@@ -439,7 +439,12 @@ one place at registration that no handler can forget.
    between the paths or hosts it offers counts as part of *allow once*, checked
    against the offer as now; a configuration card (#774) can be answered
    too — it switches no more than a tick in the settings would, and every call
-   of a tool switched on that way still asks in *Smart*.
+   of a tool switched on that way still asks in *Smart*. The card that lifts a
+   block of the workspace (#1684) is the exception: it goes out as one sentence
+   without its `config`, `local` and `relay` may only `deny` it, and it needs a
+   window from start to end. *Only read in this workspace* on the card of an MCP
+   call (#1685) is the window's alone: `local` and `relay` are not told of it, and
+   their `deny` is a plain one.
 4. **An answer is accepted** when the request is open, the connection is
    subscribed to its chat, and the option is one its kind may give. An option
    beyond that from `local` or `relay` is **refused** (`refused`), not quietly
@@ -623,18 +628,21 @@ listed together where they share their class.
 | `chatHistory:setArchived`, `chatHistory:listArchived` | desktop | The archive (#1508): putting a chat away and taking it back act on the desktop's open folder, and the archive is not offered to a remote front end |
 | `chatHistory:setTaskKind` | desktop | A chat's kind of task (#1281) is set in the chat header and the usage report; kinds on the phone are out of scope (`docs/concepts/task-kinds-concept.md`) |
 | `chat:file-changes` | later | The diff of what the agent changed; useful to a local client, not needed first |
-| `toolPermissions:setMode`, `addRule`, `removeRule`, `setSensitivePaths`, `resetWorkspaceRules`, `resetAll`, `setWorkspaceSandbox`, `setWorkspaceMode`, `setProgramAllowance`, `setEnvironmentVariable`, `addHosts`, `addReadFolder`, `setNewWorkspaceSandbox`, `resetWorkspaceSandbox`, `resetSandboxEverywhere`, `makeGrantGlobal`, `acceptSetupList`, `moveWorkspace`, `acceptWorkspaceSuggestions`, `acceptSetUpLike` | desktop, **never** remote | Loosening (§7.6), or a reset that can undo a tightening. `setEnvironmentVariable` (#1560) changes what every shell and Python run of a workspace starts with; `makeGrantGlobal` (#1583) moves a workspace's host, folder, program or variable into every workspace; `acceptSetupList` (#1584) grants what the open folder's setup list asks for |
-| `toolPermissions:clearSessionGrants`, `revokeSessionGrant`, `removeWorkspaceHost`, `removeGlobalHost`, `removeProgramAllowance`, `removeReadFolder`, `removeEnvironmentVariable` | desktop | They only tighten and could be offered later; nothing needs them first |
+| `toolPermissions:setMode`, `addRule`, `removeRule`, `setSensitivePaths`, `resetWorkspaceRules`, `resetAll`, `setWorkspaceSandbox`, `setWorkspaceMode`, `setProgramAllowance`, `setEnvironmentVariable`, `addHosts`, `addReadFolder`, `restoreReadFolders`, `setReadFolderAccess`, `resetWorkspaceSandbox`, `resetSandboxEverywhere`, `makeGrantGlobal`, `acceptSetupList`, `moveWorkspace` | desktop, **never** remote | Loosening (§7.6), or a reset that can undo a tightening. `setEnvironmentVariable` (#1560) changes what every shell and Python run of a workspace starts with; `makeGrantGlobal` (#1583) moves a workspace's host, folder, program or variable into every workspace; `acceptSetupList` (#1584) grants what the open folder's setup list asks for |
+| `toolPermissions:clearSessionGrants`, `revokeSessionGrant`, `removeWorkspaceHost`, `removeGlobalHost`, `removeProgramAllowance`, `removeReadFolder`, `removeEnvironmentVariable`, `makeGrantLocal` | desktop | They only tighten and could be offered later; nothing needs them first |
 | `toolPermissions:getState`, `getSecurityOverview`, `getSandboxOverview`, `resolveProgram`, `chooseAllowanceFolder`, `checkProgramFiles`, `reviewSetupList` | desktop | The settings page's view; a folder dialog; the workspace page's *not installed* (#1579); what the open folder's setup list asks for (#1584) |
-| `settings:setUIPrefs`, `settings:commitSettings`, `settings:saveMcpServer`, `settings:deleteMcpServer`, `settings:reloadMcpServers`, `settings:testMcpServer`, `settings:setWebSearchApiKey`, `settings:setWebSearchProvider` | desktop, **never** remote | Secrets come in here, and the choice of where search queries go (#1470); the execution switches and a local MCP command are confirmed through the port (§7.6, #1104) |
+| `settings:setUIPrefs`, `settings:commitSettings`, `settings:saveMcpServer`, `settings:deleteMcpServer`, `settings:reloadMcpServers`, `settings:testMcpServer`, `settings:setWebSearchApiKey` | desktop, **never** remote | Secrets come in here, and the choice of where search queries go (#1470); the execution switches and a local MCP command are confirmed through the port (§7.6, #1104) |
 | `settings:setWorkspaceScope` | desktop, **never** remote | *Only here* and *Off here* for a workspace's tools, MCP servers and skills (#1581). *Only here* loosens (§7.6): an execution tool switched on for a workspace is confirmed through the port like the global switch (#1104) |
 | `settings:setWorkspaceSetting` | desktop, **never** remote | A workspace's own knowledge switches, Python interpreter and default model (#1582). The interpreter is an execution setting: checked like the global path, `./…` kept inside the folder |
+| `settings:getWorkspaceSigns`, `settings:setWorkspaceSign` | desktop | The sign a workspace is recognised by (#1679), keyed by path; a remote front end that wants to show it would need it in `workspaces.list`, by id |
+| `workspaces:list`, `workspaces:details`, `workspaces:openKit` | desktop | The desktop's list of workspaces (#1680) and the strip above its files (#1690) name folders by path, with what is granted there; a remote front end has `workspaces.list`, which knows the released ones only, by id. The sentence and the last question in it are not part of the protocol, and the progress event `chat-recap` stays with the window |
+| `workspaces:unused`, `workspaces:settleUnused` | desktop | What the last chats of a workspace had no use for (#1686), with the paths of its grants, and that the user decided about it: the workspace page's offer to tidy up |
 | `settings:getLLMState`, `setActivePreset`, `listModels`, `cancelModels`, `getUIPrefs`, `getToolCatalog`, `getMcpCatalog`, `getWebSearchState`, `getImageGenerationState`, `listImageModels`, `cancelImageModels`, `getPythonState`, `getShellState`, `getSkillCatalog`, `reloadSkills`, `getMemory`, `forgetMemory`, `removeFolderFromHistory` | desktop | The settings window. Choosing a chat's model from a phone is [O6](#11-open-decisions); it needs the per-chat model of #981 first |
-| `knowledge:getState`, `knowledge:setRuleSwitch`, `knowledge:openFile`, `knowledge:newRuleFile`, `knowledge:undo`, `knowledge:dismissHint`, `knowledge:hintAction` | desktop | *Settings › Knowledge* (#1278, #1279): it opens files in the desktop's editor, undoes changes to knowledge files, and dismisses or acts on the review's hints for entries the phone never sees |
+| `knowledge:getState`, `knowledge:setRuleSwitch`, `knowledge:openFile`, `knowledge:readFile`, `knowledge:writeFile`, `knowledge:newRuleFile`, `knowledge:deleteRuleFile`, `knowledge:restoreRuleFile`, `knowledge:deleteSkill`, `knowledge:newSkill`, `knowledge:setInstructionsSwitch`, `knowledge:newInstructions`, `knowledge:deleteInstructions`, `knowledge:undo`, `knowledge:dismissHint`, `knowledge:hintAction`, `knowledge:moveSystemPrompt` | desktop | *Settings › Knowledge* (#1278, #1279): it opens files in the desktop's editor, undoes changes to knowledge files, and dismisses or acts on the review's hints for entries the phone never sees. The preview reads and writes the same files, also in the home folder, as the user's own edit at the window (#1691) |
 | `skills:suggest` | desktop | A helper of the window's composer |
 | `skills:makeGlobal` | desktop | Native confirmation; writes a global skill folder (#980) |
 | `dialog:openFolder`, `findFolder` | desktop | A new folder comes in only through the native dialog (#68); *Find…* on a folder that is gone opens the same one (#1585) |
-| `toolPermissions:offerWorkspaceMove`, `describeWorkspaceMove`, `reviewWorkspaceArrival`, `noteWorkspaceWelcomed`, `describeSetUpLike` | desktop | Whether the open folder is a workspace that was moved, and what would come along; the welcome of a new one, that it was shown, and what another workspace has to copy (#1585). Taking anything over is above, with the loosenings |
+| `toolPermissions:offerWorkspaceMove`, `describeWorkspaceMove` | desktop | Whether the open folder is a workspace that was moved, and what would come along (#1585). Taking it over is above, with the loosenings |
 | `fs:readDirectory`, `fs:readFile`, `fs:listWorkspacePaths`, `fs:readWorkspaceImage`, `fs:readWorkspacePdf` | desktop, for now ([O5](#11-open-decisions)) | They take paths, which the protocol does not; a read-only file scope for local programs would be its own decision |
 | `fs:writeFile`, `fs:writeWorkspacePdf`, `fs:moveItem`, `fs:createItem`, `fs:renameItem` | desktop | Writes chosen by the user at the window |
 | `fs:inspectImport`, `fs:importItems` | desktop, **never** remote | The source lies outside the workspace and is trusted only because the preload resolved it from a dropped file (#646) |
@@ -725,8 +733,7 @@ the attacker model.
    CLI can follow a chat from here on. *Built for the relay* (#1194):
    `application/remote/remote-dispatcher.js` behind the channel, the release
    list in `main/remote/release-store-adapter.js` (a workspace opens only
-   with a receipt for `remote-workspace`; the switch on *Settings › Tools ›
-   Security* asks for it, #1195, in `main/services/remote-release-settings.js`),
+   with a receipt for `remote-workspace`; the switch in the kit asks for it, #1195, in `main/services/remote-release-settings.js`),
    the desktop's reads in `main/remote/desktop-adapter.js`. `session.welcome`'s `seq` is
    the dispatcher's count of its events, 0 for the welcome; on the relay
    `session.resync` follows an event the channel could not carry. The local

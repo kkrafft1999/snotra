@@ -25,7 +25,7 @@ const { createEmbeddedTextFiles } = require('../services/embedded-text-file');
  * @param {Object} deps
  * @param {typeof import('fs/promises')} deps.fs
  * @param {typeof import('path')} deps.path
- * @param {typeof import('os')} deps.os
+ * @param {typeof import('os')} [deps.os]  left out, only the folder's own files are read (#1680)
  * @param {number} [deps.maxChars]  Grenze je Datei
  * @returns {import('../../application/ports/project-instructions-port').ProjectInstructionsPort}
  */
@@ -104,6 +104,16 @@ function createProjectInstructionsAdapter({ fs, path, os, maxChars = MAX_PROJECT
   }
 
   return {
+    // What can be opened, switched and deleted (#1691): a file that is there
+    // counts, also an empty one, which the prompt leaves out.
+    async list({ workspaceRoot = null } = {}) {
+      const results = await Promise.all(chain(workspaceRoot).map(async ({ source, file, root = null }) => {
+        const read = await textFiles.readForPrompt({ file, root, maxChars });
+        return read ? { source, file, text: read.text, truncated: read.truncated } : null;
+      }));
+      return results.filter((entry) => entry !== null);
+    },
+
     async load({ workspaceRoot = null } = {}) {
       const targets = chain(workspaceRoot);
       const results = await Promise.all(targets.map(readInstructionFile));

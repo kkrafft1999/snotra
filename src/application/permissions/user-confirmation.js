@@ -39,8 +39,6 @@ const CONFIRMATION_ACTIONS = Object.freeze({
    * writable (#1519) — subject: `readFoldersSubject`, which carries the access.
    */
   READ_FOLDERS: 'read-folders',
-  /** New workspaces start with the sandbox off (#1119) — subject: ''. */
-  NEW_WORKSPACE_SANDBOX_OFF: 'new-workspace-sandbox-off',
   /** The sandbox reset in every workspace (#1119) — subject: ''. Only takes rights away; asked because it is broad. */
   RESET_SANDBOX: 'reset-sandbox',
   /** A workspace's rules reset while blocks or "Always ask" go with them (#514) — subject: the root. */
@@ -73,11 +71,6 @@ const CONFIRMATION_ACTIONS = Object.freeze({
    * setting move with it — subject: `moveWorkspaceSubject`.
    */
   MOVE_WORKSPACE: 'move-workspace',
-  /**
-   * Grants of another workspace given to the open one, *Set up like…*
-   * (#1585) — subject: `setupListSubject`, exactly these for this workspace.
-   */
-  SET_UP_LIKE: 'set-up-like',
 });
 
 const CONFIRMATION_REFUSALS = Object.freeze({

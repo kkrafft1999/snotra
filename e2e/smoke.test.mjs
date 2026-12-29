@@ -17,6 +17,7 @@ import { deflateSync } from 'node:zlib';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { launchApp, prepareUserData, poll as pollState, makeTempDir, rendererToolEvents, composerState, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
+import { openKitList } from './helpers/kit.mjs';
 import { A4, HOSTILE_HOST, lineRect, makeEncryptedPdf, makeTextPdf } from './helpers/pdf-fixtures.mjs';
 
 // This test waits some fifty times, and the helper's default looks every 150 ms:
@@ -63,8 +64,8 @@ const REMOTE_IMAGE = 'https://img.snotra-smoke.invalid/badge.png';
  * Attributes that would reach into the app window from a fragment (#635): a
  * second `#chat-panel` before the real one, a dialog role that claims Escape,
  * the first Tab stop, and a popover in the top layer — and everything that
- * points at an element of the app by its id: a label that flips the shell
- * switch with one click on its text, a command button for the settings
+ * points at an element of the app by its id: a label that switches the
+ * certificate check off with one click on its text, a command button for the settings
  * dialog, ARIA references into the chat. DOMPurify keeps all of them unless
  * the app forbids them. Same markup for the preview and the chat.
  */
@@ -75,9 +76,9 @@ const HIJACK_ATTRIBUTES = [
 ];
 const HIJACK_HTML = '<section data-smoke="hijack"><div id="chat-panel" role="dialog" tabindex="1" popover>Gekapert</div>'
   + '<button name="hijack" popovertarget="chat-panel" popovertargetaction="show">Auf</button>'
-  + '<label for="input-shell-enabled" data-smoke="shell-label">Weiter</label>'
+  + '<label for="input-insecure-tls" data-smoke="tls-label">Weiter</label>'
   + '<button commandfor="modal-settings" command="show-modal" interestfor="chat-panel">Einstellungen</button>'
-  + '<input list="model-list" form="settings-rule-form" type="text">'
+  + '<input list="model-list" form="feedback-form" type="text">'
   + '<span aria-owns="chat-panel" aria-labelledby="chat-input" aria-describedby="chat-input" aria-controls="chat-panel">Verweis</span>'
   + '<table><tr><td headers="chat-panel">Zelle</td></tr></table></section>';
 
@@ -602,14 +603,14 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   assert.ok(zoomed.image > 1.05, `the image grows with the zoom: ${zoomed.image}`);
   assert.ok(zoomed.tableOverflow.every((px) => px === 0), `tables still fit at 125 %: ${zoomed.tableOverflow}`);
   assert.equal(zoomed.reset, '100\u00a0%');
-  // A click on the label's text leaves the shell switch where it was.
+  // A click on the label's text leaves the certificate check where it was.
   assert.deepEqual(await page.evaluate(() => {
-    const shell = document.getElementById('input-shell-enabled');
-    const before = shell.checked;
+    const insecure = document.getElementById('input-insecure-tls');
+    const before = insecure.checked;
     let changed = 0;
-    shell.addEventListener('change', () => { changed += 1; }, { once: true });
-    document.querySelector('.md-doc [data-smoke="shell-label"]').click();
-    return { flipped: shell.checked !== before, changed };
+    insecure.addEventListener('change', () => { changed += 1; }, { once: true });
+    document.querySelector('.md-doc [data-smoke="tls-label"]').click();
+    return { flipped: insecure.checked !== before, changed };
   }), { flipped: false, changed: 0 });
 
   // The relative link opens its file and selects it in the tree.
@@ -1160,7 +1161,7 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
     stopClickedAt,
     main: await readAbortTrace().catch((err) => ({ unreadable: String(err) })),
     server: model.requests
-      .filter((r) => !r.isTitleRequest && JSON.stringify(r.body).includes(LONG_QUESTION))
+      .filter((r) => !r.isSideRequest && JSON.stringify(r.body).includes(LONG_QUESTION))
       .map((r) => ({ aborted: r.aborted, finished: r.finished, ...r.trace })),
   });
   try {
@@ -1678,88 +1679,69 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   await poll(() => page.evaluate(() => !!document.activeElement?.closest('#modal-settings')),
     { what: 'Fokus im Einstellungsdialog' });
 
-  // Since #449 the tools are switched on Settings › Security, one row per
-  // risk class; Settings › Tools only keeps the interpreter and the key.
   await page.evaluate(() =>
-    document.querySelector('.settings-nav-item[data-settings-panel="security"]').click());
+    document.querySelector('.settings-nav-item[data-settings-panel="general"]').click());
   const tabs = await page.evaluate(() => ({
-    securityVisible: !document.getElementById('panel-settings-security').hidden,
+    generalVisible: !document.getElementById('panel-settings-general').hidden,
     modelsHidden: document.getElementById('panel-settings-models').hidden,
     heading: document.getElementById('settings-panel-heading').textContent,
-    permissionsTab: !!document.getElementById('tab-settings-permissions'),
+    pages: [...document.querySelectorAll('.settings-nav-item:not([hidden])')].map((tab) => tab.dataset.settingsPanel),
   }));
-  assert.equal(tabs.securityVisible, true);
-  assert.equal(tabs.modelsHidden, true);
-  assert.match(tabs.heading, /^(All workspaces › Autonomy|Alle Arbeitsräume › Autonomie)$/);
-  assert.equal(tabs.permissionsTab, false, 'the Permissions tab is gone');
-
-  // Die Grundausstattung steht nicht in der Liste (#195). Hier statt im
-  // Unit-Test, weil erst die gerenderte Liste beweist, dass der Katalog aus
-  // dem Main-Prozess auch so ankommt — ein taubes Haekchen waere eine Falle:
-  // abgewaehlt wuerde `load_skill` jede Skill-Anleitung voll in den Prompt
-  // zurueckholen.
-  const toolRows = await poll(async () => {
-    const names = await page.evaluate(() =>
-      [...document.querySelectorAll('#settings-security-rows input[data-tool-switch]')].map(
-        (input) => input.dataset.toolSwitch
-      )
-    );
-    return names.length > 0 ? names : null;
-  }, { what: 'gerenderte Tool-Liste' });
-  for (const hidden of ['list_directory', 'load_skill']) {
-    assert.equal(toolRows.includes(hidden), false, `${hidden} steht nicht in der Tool-Liste`);
-  }
-  // Gegenprobe: die Liste ist nicht einfach leer.
-  assert.ok(toolRows.includes('read_file_text'), 'read_file_text steht in der Tool-Liste');
-  step('Tool-Liste ohne Grundausstattung geprueft');
-
-  // Gedaechtnis (Issue #166): beide Ebenen als eigene Karte, die Eintraege aus
-  // der Datei als Text. Hier statt im Unit-Test, weil erst die gerenderte
-  // Liste beweist, dass die Datei ueber den Main-Prozess bis ins DOM kommt —
-  // und dass der Eintragstext als Text ankommt und nicht als Markup.
-  await page.evaluate(() =>
-    document.querySelector('.settings-nav-item[data-settings-panel="memory"]').click());
-  const memory = await poll(async () => {
-    const found = await page.evaluate(() => ({
-      heading: document.getElementById('settings-panel-heading').textContent,
-      karten: [...document.querySelectorAll('#settings-memory-scopes .memory-card__path')].map(
-        (el) => el.textContent
-      ),
-      eintraege: [...document.querySelectorAll('#settings-memory-scopes .memory-item__text')].map(
-        (el) => el.textContent
-      ),
-      badges: [...document.querySelectorAll('.memory-item__origin')].map((el) => el.textContent),
-      selbstSchalter: document.getElementById('input-memory-self')?.checked,
-      // Anything the markup entry could have built, and whether its handler ran.
-      fremdeElemente: document.querySelectorAll('#settings-memory-scopes .memory-item__text *:not(.memory-item__origin)').length,
-      bilder: document.querySelectorAll('#settings-memory-scopes img').length,
-      markupLief: window.__snotraMemoryMarkup === true,
-    }));
-    return found.eintraege.length > 0 ? found : null;
-  }, { what: 'gerendertes Gedaechtnis' });
-  assert.equal(memory.heading, 'Alle Arbeitsräume › Wissen');
-  // Beide Ebenen stehen da, auch die leere globale.
-  assert.deepEqual(memory.karten, ['.agents/memory.md', '~/.snotra/memory.md']);
-  assert.ok(memory.eintraege.some((t) => t.includes('Gemerkt-fuer-dieses-Projekt.')), memory.eintraege.join(' | '));
-  assert.deepEqual(memory.badges, ['selbst gemerkt']);
-  // The markup entry arrives as its literal text, and nothing was built from it.
-  assert.ok(memory.eintraege.includes(MEMORY_MARKUP_ENTRY), memory.eintraege.join(' | '));
-  assert.equal(memory.fremdeElemente, 0, 'no element inside an entry besides the badge');
-  assert.equal(memory.bilder, 0, 'no <img> in the memory panel');
-  assert.equal(memory.markupLief, false, 'the onerror handler never ran');
-  // Der Schalter fuer selbststaendiges Merken steht voreingestellt an.
-  assert.equal(memory.selbstSchalter, true);
-  step('Gedaechtnis-Einstellungen geprueft');
-
+  // The settings are about the app itself; everything else is in the kit (#1696).
+  assert.deepEqual(tabs, { generalVisible: true, modelsHidden: true, heading: 'Allgemein', pages: ['general', 'models', 'keys'] });
   await page.keyboard.press('Escape');
   await poll(() => page.evaluate(() =>
     document.getElementById('modal-settings').classList.contains('hidden')),
     { what: 'geschlossener Einstellungsdialog' });
 
+  // The basics are in no list (#195). Here and not in a unit test, because only
+  // the drawn list proves that main's catalogue arrives like that: `load_skill`
+  // switched off would bring every skill's instructions back into the prompt.
+  await openKitList(page, 'files');
+  const toolNotes = await poll(() => page.evaluate(() =>
+    document.querySelector('#file-preview .list-notes')?.textContent.split(/[^a-z_]+/) ?? null), { what: 'the tools behind the files, in words' });
+  for (const hidden of ['list_directory', 'load_skill']) {
+    assert.equal(toolNotes.includes(hidden), false, `${hidden} steht nicht in der Tool-Liste`);
+  }
+  // Gegenprobe: die Liste ist nicht einfach leer.
+  assert.ok(toolNotes.includes('read_file_text'), 'read_file_text steht in der Tool-Liste');
+  step('Tool-Liste ohne Grundausstattung geprueft');
+
+  // The memory (#166): the entries of the file as text. Here and not in a unit
+  // test, because only the drawn list proves that the file comes through main
+  // into the DOM — and that an entry arrives as text and not as markup.
+  await openKitList(page, 'memory');
+  const memory = await poll(async () => {
+    const found = await page.evaluate(() => ({
+      eintraege: [...document.querySelectorAll('#file-preview .memory-entry__text')].map((el) => el.textContent),
+      badges: [...document.querySelectorAll('#file-preview .memory-entry__origin')].map((el) => el.textContent),
+      selbstSchalter: document.querySelector('#file-preview [data-focus-key="switch:self"]')?.checked,
+      // Anything the markup entry could have built, and whether its handler ran.
+      fremdeElemente: document.querySelectorAll('#file-preview .memory-entry__text *').length,
+      bilder: document.querySelectorAll('#file-preview img').length,
+      markupLief: window.__snotraMemoryMarkup === true,
+    }));
+    return found.eintraege.length > 0 && typeof found.selbstSchalter === 'boolean' ? found : null;
+  }, { what: 'gerendertes Gedaechtnis' });
+  assert.ok(memory.eintraege.some((t) => t.includes('Gemerkt-fuer-dieses-Projekt.')), memory.eintraege.join(' | '));
+  assert.deepEqual(memory.badges, ['selbst gemerkt']);
+  // The markup entry arrives as its literal text, and nothing was built from it.
+  assert.ok(memory.eintraege.includes(MEMORY_MARKUP_ENTRY), memory.eintraege.join(' | '));
+  assert.equal(memory.fremdeElemente, 0, 'no element inside an entry');
+  assert.equal(memory.bilder, 0, 'no <img> in the list');
+  assert.equal(memory.markupLief, false, 'the onerror handler never ran');
+  // Der Schalter fuer selbststaendiges Merken steht voreingestellt an.
+  assert.equal(memory.selbstSchalter, true);
+  // The global one is there as well, still empty.
+  await openKitList(page, 'memory', 'user');
+  assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('#file-preview .memory-entry').length,
+    Boolean(document.querySelector('#file-preview .memory-view__empty'))]), [0, true]);
+  step('Gedaechtnis in der Ausstattung geprueft');
+
   // --- Zitierte Menuepfade im Skill-Text (Issue #294) -----------------------
   // Erst `load_skill` bringt den Text ans Modell. Der Satz darum bleibt
-  // englisch (#276); die Einstellungsseite heisst so, wie sie in der
-  // eingestellten Sprache heisst — hier Deutsch.
+  // englisch (#276); der Ort heisst so, wie er in der eingestellten Sprache
+  // heisst — hier Deutsch.
   const SKILL_QUESTION = 'Was kannst du eigentlich alles?';
   model.queueAnswer({
     match: SKILL_QUESTION,
@@ -1777,7 +1759,7 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
     }
     return null;
   }, { what: 'Skill-Text beim Modell' });
-  assert.match(skillResult, /Einstellungen › Alle Arbeitsräume › Autonomie/, 'zitierter Menuepfad in der Oberflaechensprache');
+  assert.match(skillResult, /Ausstattung › Autonomie & Sicherheit/, 'zitierter Menuepfad in der Oberflaechensprache');
   assert.equal(skillResult.includes('{menu:'), false, 'kein ungefuellter Platzhalter beim Modell');
   // Der Satz darum ist und bleibt englisch. (Dass im Quelltext des Skills
   // keine Seite fest in einer Sprache steht, haelt test/ui-quotes.test.js.)

@@ -21,7 +21,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir, sendChat } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, sendChat, openSandboxSetting } from './helpers/app.mjs';
 
 const locale = process.argv[2] === 'de' ? 'de' : 'en';
 const token = (process.env.SNOTRA_LOOK_TOKEN || '').trim();
@@ -106,7 +106,7 @@ async function idle() {
 
 function lastToolResult() {
   return model.requests
-    .filter((r) => !r.isTitleRequest)
+    .filter((r) => !r.isSideRequest)
     .flatMap((r) => r.body?.messages || [])
     .filter((m) => m.role === 'tool')
     .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)))
@@ -164,9 +164,8 @@ try {
     (await page.evaluate(() => document.querySelectorAll('#tree-container .tree-item').length)) > 0,
   { what: 'drawn tree' });
 
-  // 1. The dialog, from the shield: this workspace preselected.
-  await poll(() => page.evaluate(() => !document.getElementById('btn-tree-sandbox').hidden), { what: 'the folder shield', timeoutMs: 30_000 });
-  await page.click('#btn-tree-sandbox');
+  // 1. The dialog, from the sandbox setting: this workspace preselected.
+  await openSandboxSetting(page);
   await poll(() => page.evaluate(() => !!document.querySelector('#settings-sandbox-detail [data-action="add-program"]')),
     { what: 'add program' });
   await click('#settings-sandbox-detail [data-action="add-program"]');
@@ -251,7 +250,7 @@ try {
   console.log('profile files with the token:', JSON.stringify(await profileLeaks()));
 
   // 4. Removing the allowance removes its secret.
-  await page.click('#btn-tree-sandbox');
+  await openSandboxSetting(page);
   await poll(() => page.evaluate(() => !!document.querySelector('.allowance-row button[data-focus^="program-remove"]')),
     { what: 'remove button' });
   await click('.allowance-row button[data-focus^="program-remove"]');

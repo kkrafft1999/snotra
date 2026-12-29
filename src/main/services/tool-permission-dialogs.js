@@ -76,7 +76,7 @@ function allowRuleDialog(rule, t) {
       // Mode and page are quoted from the entries the interface renders, so
       // that the dialog names what the user will actually find.
       mode: t('permissions.mode.smart'),
-      place: menuPath(t.locale, 'settings.security'),
+      place: menuPath(t.locale, 'kit.global.settings'),
     }),
     buttons: [t('permissionDialog.allowRule.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,
@@ -189,7 +189,6 @@ function commandRuleDialog(rule, t) {
       facts: facts.join('\n'),
       root: rule.root,
       mode: t('permissions.mode.smart'),
-      place: menuPath(t.locale, 'settings.security'),
     }),
     buttons: [t('permissionDialog.commandRule.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,
@@ -214,7 +213,6 @@ function workspaceHostsDialog(hosts, root, t) {
     detail: t('permissionDialog.workspaceHosts.detail', {
       hosts: hosts.join('\n'),
       root,
-      place: menuPath(t.locale, SANDBOX_SETTING_PAGE),
     }),
     buttons: [t('permissionDialog.workspaceHosts.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,
@@ -223,13 +221,7 @@ function workspaceHostsDialog(hosts, root, t) {
 }
 
 /**
- * Where the sandbox switch, the program allowances and the hosts live,
- * quoted in their dialogs (#357) — Settings › Tools › Security since #1119.
- */
-const SANDBOX_SETTING_PAGE = 'settings.sandbox';
-
-/**
- * Hosts open in every workspace (#1119): only from the settings, never from a card.
+ * Hosts open in every workspace (#1119): only from the kit, never from a card.
  *
  * @param {string[]} hosts
  * @param {Translator} t
@@ -242,7 +234,7 @@ function globalHostsDialog(hosts, t) {
     message: t('permissionDialog.globalHosts.title'),
     detail: t('permissionDialog.globalHosts.detail', {
       hosts: hosts.join('\n'),
-      place: menuPath(t.locale, SANDBOX_SETTING_PAGE),
+      place: menuPath(t.locale, 'kit.global.shell'),
     }),
     buttons: [t('permissionDialog.globalHosts.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,
@@ -272,30 +264,9 @@ function readFoldersDialog(paths, root, t, access = 'read') {
     detail: t(`${key}.detail`, {
       paths: paths.join('\n'),
       root: root || '',
-      place: menuPath(t.locale, SANDBOX_SETTING_PAGE),
+      place: menuPath(t.locale, 'kit.global.files'),
     }),
     buttons: [t(`${key}.confirm`), t('permissionDialog.cancel')],
-    defaultId: 1,
-    cancelId: 1,
-  };
-}
-
-/**
- * New workspaces without the sandbox (#1119).
- *
- * @param {Translator} t
- * @returns {ConfirmationPrompt}
- */
-function newWorkspaceSandboxOffDialog(t) {
-  return {
-    type: 'warning',
-    title: t('permissionDialog.newWorkspaceSandboxOff.title'),
-    message: t('permissionDialog.newWorkspaceSandboxOff.title'),
-    detail: t('permissionDialog.newWorkspaceSandboxOff.detail', {
-      mode: t('permissions.mode.auto'),
-      place: menuPath(t.locale, SANDBOX_SETTING_PAGE),
-    }),
-    buttons: [t('permissionDialog.newWorkspaceSandboxOff.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,
     cancelId: 1,
   };
@@ -332,7 +303,6 @@ function sandboxOffDialog(root, t) {
     detail: t('permissionDialog.sandboxOff.detail', {
       root,
       mode: t('permissions.mode.auto'),
-      place: menuPath(t.locale, SANDBOX_SETTING_PAGE),
     }),
     buttons: [t('permissionDialog.sandboxOff.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,
@@ -356,7 +326,6 @@ function workspaceAutoDialog(root, t) {
       root,
       mode: t('permissions.mode.auto'),
       smart: t('permissions.mode.smart'),
-      place: menuPath(t.locale, 'settings.security'),
     }),
     buttons: [t('permissionDialog.workspaceAuto.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,
@@ -455,7 +424,7 @@ function programAllowanceDialog(entry, t, homeDir = '', root = null) {
       // One workspace's allowance is changed on its page (#1583).
       root
         ? t('permissionDialog.allowance.footer.workspace')
-        : t('permissionDialog.allowance.footer', { place: menuPath(t.locale, SANDBOX_SETTING_PAGE) }),
+        : t('permissionDialog.allowance.footer', { place: menuPath(t.locale, 'kit.global.shell') }),
     ].join('\n\n'),
     buttons: [t('permissionDialog.allowance.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,
@@ -487,7 +456,7 @@ function environmentVariableDialog(entry, t, { homeDir = '', root = null, redire
     t('permissionDialog.environment.precedence'),
     root
       ? t('permissionDialog.environment.footer.workspace')
-      : t('permissionDialog.environment.footer', { place: menuPath(t.locale, SANDBOX_SETTING_PAGE) }),
+      : t('permissionDialog.environment.footer', { place: menuPath(t.locale, 'kit.global.shell') }),
   ];
   return {
     type: 'warning',
@@ -506,20 +475,17 @@ function environmentVariableDialog(entry, t, { homeDir = '', root = null, redire
  * each named, since the list came with the folder and the folder from
  * anyone. Only what the user ticked in the acceptance dialog is here.
  *
- * With `like`, the same for grants picked from another workspace, *Set up
- * like…* (#1585): only the words around them differ.
- *
  * @param {{ root: string, name?: string, hosts: string[],
  *   programs: Array<{ name: string, path: string, domains: string[] }>,
- *   folders: Array<{ path: string, write?: boolean }>, like?: string }} grants
+ *   folders: Array<{ path: string, write?: boolean }> }} grants
  * @param {Translator} t
  * @param {string} [homeDir]
  * @returns {ConfirmationPrompt}
  */
-function setupListDialog({ root, name = '', hosts, programs, folders, like = '' }, t, homeDir = '') {
+function setupListDialog({ root, name = '', hosts, programs, folders }, t, homeDir = '') {
   const shownRoot = tildePath(root, homeDir);
-  const intro = { name: name || root.split(/[\\/]/).pop() || root, root: shownRoot, like };
-  const sections = [t(like ? 'permissionDialog.setUpLike.intro' : 'permissionDialog.setupList.intro', intro)];
+  const intro = { name: name || root.split(/[\\/]/).pop() || root, root: shownRoot };
+  const sections = [t('permissionDialog.setupList.intro', intro)];
   if (hosts.length > 0) sections.push(`${t('permissionDialog.setupList.hosts')}\n${hosts.join('\n')}`);
   if (programs.length > 0) {
     sections.push(`${t('permissionDialog.setupList.programs')}\n${programs
@@ -537,8 +503,8 @@ function setupListDialog({ root, name = '', hosts, programs, folders, like = '' 
   sections.push(t('permissionDialog.setupList.footer'));
   return {
     type: 'warning',
-    title: t(like ? 'permissionDialog.setUpLike.title' : 'permissionDialog.setupList.title'),
-    message: t(like ? 'permissionDialog.setUpLike.title' : 'permissionDialog.setupList.title'),
+    title: t('permissionDialog.setupList.title'),
+    message: t('permissionDialog.setupList.title'),
     detail: sections.join('\n\n'),
     buttons: [t('permissionDialog.setupList.confirm'), t('permissionDialog.cancel')],
     defaultId: 1,
@@ -619,7 +585,6 @@ module.exports = {
   workspaceHostsDialog,
   globalHostsDialog,
   readFoldersDialog,
-  newWorkspaceSandboxOffDialog,
   resetSandboxDialog,
   programAllowanceDialog,
   resetDialog,

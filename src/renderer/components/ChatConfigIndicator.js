@@ -33,13 +33,12 @@ function mark(on) {
  * A pill next to the model and mode pills counts the skills that are on;
  * its popover lists every skill with its state and source, the tools that are
  * missing with the reason and the way to the setting, and the tools that are
- * on summed up by group. It only shows — switching stays in the settings, so
+ * on summed up by group. It only shows — switching stays in the kit, so
  * every row that can be changed leads there.
  *
- * `onOpenSettings({ panel, target })` opens the settings on a page and, when
- * given, the heading of the section that changes it.
+ * `onOpenPlace(place)` opens a list of the kit or a page of the settings.
  */
-export function initChatConfigIndicator({ api, appStore, onOpenSettings }) {
+export function initChatConfigIndicator({ api, appStore, onOpenPlace }) {
   const wrap = document.getElementById('chat-config-wrap');
   const btn = document.getElementById('btn-chat-config');
   const label = document.getElementById('chat-config-label');
@@ -178,8 +177,7 @@ export function initChatConfigIndicator({ api, appStore, onOpenSettings }) {
         const action = el('button', 'chat-config-action', tool.action.label);
         action.type = 'button';
         action.setAttribute('aria-label', tool.action.ariaLabel);
-        action.dataset.panel = tool.action.panel;
-        if (tool.action.target) action.dataset.target = tool.action.target;
+        leadTo(action, tool.action.place);
         item.append(action);
       }
       list.append(item);
@@ -226,7 +224,7 @@ export function initChatConfigIndicator({ api, appStore, onOpenSettings }) {
     note.append(el('p', 'chat-config-notools-text', view.text));
     const link = el('button', 'chat-config-link', view.link.label);
     link.type = 'button';
-    link.dataset.panel = view.link.panel;
+    leadTo(link, view.link.place);
     note.append(link);
     section.append(note);
     return section;
@@ -238,9 +236,8 @@ export function initChatConfigIndicator({ api, appStore, onOpenSettings }) {
     for (const link of Object.values(links)) {
       const button = el('button', 'chat-config-link');
       button.type = 'button';
-      button.dataset.panel = link.panel;
-      if (link.target) button.dataset.target = link.target;
-      button.textContent = t(link.key, { place: link.place });
+      leadTo(button, link.place);
+      button.textContent = t(link.key, { place: link.name });
       footer.append(button);
     }
     return footer;
@@ -302,10 +299,11 @@ export function initChatConfigIndicator({ api, appStore, onOpenSettings }) {
     void refresh();
   }
 
-  function goToSettings(panel, target) {
-    close();
-    btn.focus();
-    onOpenSettings?.({ panel, target: target || null });
+  /** What a button of the popover opens. */
+  const places = new WeakMap();
+  function leadTo(button, place) {
+    places.set(button, place);
+    button.dataset.place = place.menu;
   }
 
   btn.addEventListener('click', (e) => {
@@ -324,7 +322,11 @@ export function initChatConfigIndicator({ api, appStore, onOpenSettings }) {
       return;
     }
     const link = e.target.closest('.chat-config-action, .chat-config-link');
-    if (link?.dataset.panel) goToSettings(link.dataset.panel, link.dataset.target);
+    const place = link && places.get(link);
+    if (!place) return;
+    close();
+    btn.focus();
+    onOpenPlace?.(place);
   });
 
   popup.addEventListener('keydown', (e) => {

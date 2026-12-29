@@ -67,8 +67,8 @@ async function mountCards({ respond = async () => ({ ok: true }), currentChatId 
   const api = {
     onToolApprovalRequest: (fn) => { handlers.request = fn; },
     onToolApprovalResolved: (fn) => { handlers.resolved = fn; },
-    respondToolApproval: async (requestId, response) => {
-      calls.push([requestId, response]);
+    respondToolApproval: async (requestId, response, extra) => {
+      calls.push(extra ? [requestId, response, extra] : [requestId, response]);
       return respond(requestId, response);
     },
   };
@@ -531,4 +531,61 @@ test('a card stays at the group of its step when the answer goes on with new tex
   page.request(dto('r2'));
   assert.equal(card('r2').parentElement, bubble.querySelector(':scope > .chat-approval-cards'));
   assert.equal(card('r2').parentElement.nextElementSibling, text, 'above the text');
+}));
+
+const mcpDto = (id, patch = {}) => dto(id, {
+  tool: 'mcp__desk__add_comment', riskClasses: ['external', 'write'], targets: [],
+  readOnlyOffer: { server: 'Desk', off: 19, reads: 12 }, ...patch,
+});
+const lasting = (id) => card(id).querySelector('.chat-approval-card__lasting');
+
+test('an MCP call that may change something has a third answer, set apart, that says what it does (#1685)', withDom(async () => {
+  let release;
+  const page = await mountCards({ respond: () => new Promise((resolve) => { release = resolve; }) });
+  page.request(mcpDto('r1'));
+  assert.deepEqual([...card('r1').querySelectorAll('.chat-approval-card__actions button')].map((b) => b.dataset.response), ['allow-once', 'deny'],
+    'no dead *for this session* beside it');
+  const button = lasting('r1').querySelector('button');
+  assert.equal(button.textContent, 'Only read in this workspace');
+  const effect = document.getElementById(button.getAttribute('aria-describedby')).textContent;
+  assert.match(effect, /Desk/);
+  assert.match(effect, /19/);
+  assert.match(effect, /12/);
+
+  button.click();
+  button.click();
+  assert.deepEqual(page.calls, [['r1', 'deny', { readOnlyHere: true }]], 'sent once: it refuses, and it lasts');
+  assert.equal(button.disabled, true);
+  release({ ok: true });
+  await settle();
+  page.resolve({ requestId: 'r1', response: 'deny', readOnlyHere: true });
+  assert.equal(card('r1').dataset.state, 'denied');
+  assert.equal(lasting('r1').hidden, true);
+  assert.match(card('r1').querySelector('.chat-approval-card__result').textContent, /Desk/);
+  assert.notEqual(card('r1').querySelector('.chat-approval-card__toggle-label').textContent, 'Declined');
+}));
+
+test('a plain refusal stays one, and a card without the offer has no third answer (#1685)', withDom(async () => {
+  const page = await mountCards();
+  page.request(mcpDto('r1'));
+  button('r1', 'deny').click();
+  await settle();
+  page.resolve({ requestId: 'r1', response: 'deny' });
+  assert.deepEqual(page.calls, [['r1', 'deny']]);
+  assert.doesNotMatch(card('r1').querySelector('.chat-approval-card__result').textContent, /Desk/);
+  page.request(mcpDto('r2', { readOnlyOffer: undefined }));
+  assert.equal(Boolean(lasting('r2')), false);
+}));
+
+test('when the workspace could not be changed the card stays open, and the keyboard goes back to the answer (#1685)', withDom(async () => {
+  const page = await mountCards({ respond: async () => ({ ok: false, error: 'not stored' }) });
+  page.request(mcpDto('r1'));
+  const button = lasting('r1').querySelector('button');
+  button.focus();
+  button.click();
+  await settle();
+  assert.equal(card('r1').dataset.state, 'pending');
+  assert.equal(button.disabled, false);
+  assert.equal(document.activeElement === button, true);
+  assert.match(card('r1').querySelector('.chat-approval-card__status').textContent, /not stored/);
 }));

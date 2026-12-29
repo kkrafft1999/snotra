@@ -45,10 +45,16 @@ function buildProjectInstructionsSystemPrompt(files) {
   const usable = normalizeProjectInstructionFiles(files);
   if (usable.length === 0) return { text: '', parts: [] };
 
+  // The user's own file applies to every conversation, whatever it is about
+  // (#1696); only the folder's one is about this project.
+  const inProject = usable.some((file) => file.source === PROJECT_INSTRUCTION_SOURCES.WORKSPACE_AGENTS);
   const intro = [
-    'Project instructions from AGENTS.md. They apply to this conversation in '
-      + 'addition to everything else in this prompt and describe how work is done '
-      + 'in this project.',
+    inProject
+      ? 'Project instructions from AGENTS.md. They apply to this conversation in '
+        + 'addition to everything else in this prompt and describe how work is done '
+        + 'in this project.'
+      : 'Instructions from the user\'s own AGENTS.md. They apply to every conversation, '
+        + 'in addition to everything else in this prompt.',
   ];
   // Ohne diesen Satz liest das Modell die Abschnitte als Auswahl und sucht
   // sich einen aus. Sie ergaenzen einander aber — es gilt alles zusammen, und

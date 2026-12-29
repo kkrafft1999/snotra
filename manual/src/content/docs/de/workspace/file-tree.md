@@ -7,6 +7,8 @@ sidebar:
 
 Der Dateibaum links zeigt den geöffneten Ordner so, wie er auf der Platte liegt. Er folgt Änderungen, während sie passieren — eine Datei, die Snotra oder ein anderes Programm schreibt, erscheint sofort.
 
+[seit 2.0] In der Zeile *Dateibaum* darüber steht, was du mit den Dateien tust: Ihr `⋯`-Menü filtert sie, legt eine Datei oder einen Ordner an und blendet versteckte Dateien ein. Über dieser Zeile steht die [Ausstattung des Arbeitsraums](../workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen), die du anstelle des Baums öffnen kannst.
+
 ## Was du brauchst
 
 Einen geöffneten Ordner — siehe [Einen Ordner öffnen](../../getting-started/open-a-folder/).
@@ -17,7 +19,7 @@ Klick auf eine Datei, um sie in der mittleren Spalte zu zeigen; klick auf einen 
 
 ## Versteckte Dateien einblenden
 
-Dateien und Ordner, deren Name mit einem Punkt beginnt — `.github`, `.gitignore`, `.env` —, sind zunächst ausgeblendet. Du blendest sie mit *Versteckte Dateien anzeigen* im `⋯`-Menü oben am Baum ein, mit `Cmd+Shift+.` / `Strg+Shift+.` oder mit *Ansicht › Versteckte Dateien anzeigen*. Sie erscheinen gedimmt an ihrem gewohnten Platz. Die Einstellung gilt für jeden Ordner und bleibt nach einem Neustart erhalten. `.git`, `.DS_Store`, `Thumbs.db` und `desktop.ini` bleiben in jedem Fall draußen.
+Dateien und Ordner, deren Name mit einem Punkt beginnt — `.github`, `.gitignore`, `.env` —, sind zunächst ausgeblendet. Du blendest sie mit *Versteckte Dateien anzeigen* im `⋯`-Menü der Zeile *Dateibaum* ein, mit `Cmd+Shift+.` / `Strg+Shift+.` oder mit *Ansicht › Versteckte Dateien anzeigen*. Sie erscheinen gedimmt an ihrem gewohnten Platz. Die Einstellung gilt für jeden Ordner und bleibt nach einem Neustart erhalten. `.git`, `.DS_Store`, `Thumbs.db` und `desktop.ini` bleiben in jedem Fall draußen.
 
 ![Die linke obere Ecke des Fensters mit dem geöffneten ⋯-Menü des Baums: Dateien filtern (⌘P), Neue Datei, Neuer Ordner und Versteckte Dateien anzeigen (⇧⌘.).](screenshots/tree-actions.webp)
 
@@ -60,9 +62,10 @@ Der Baum geht ohne Maus. Klick hinein oder geh mit `Tab` dorthin, dann:
 
 ## Die Markierungen, die Snotra hinterlässt
 
-Während Snotra in einem Chat arbeitet, markiert der Baum am rechten Rand der Zeile, was es angefasst hat: ein gefülltes **M** für eine Datei, die es geändert hat und die du noch nicht angesehen hast, dessen Umriss, sobald du sie angesehen hast, und ein graues **R** für eine Datei, die es nur gelesen hat. Ein geschlossener Ordner trägt die Markierung dessen, was in ihm liegt. Fahr mit der Maus über eine Markierung, damit sie in Worten erklärt wird. Die Markierungen gehören zum Chat; der Radierer oben im Baum entfernt sie. Wohin sie führen, steht unter [Sehen, was Snotra geändert hat](../../chatting/review-changes/).
+Während Snotra in einem Chat arbeitet, markiert der Baum am rechten Rand der Zeile, was es angefasst hat: ein gefülltes **M** für eine Datei, die es geändert hat und die du noch nicht angesehen hast, dessen Umriss, sobald du sie angesehen hast, und ein graues **R** für eine Datei, die es nur gelesen hat. Ein geschlossener Ordner trägt die Markierung dessen, was in ihm liegt. Fahr mit der Maus über eine Markierung, damit sie in Worten erklärt wird. Die Markierungen gehören zum Chat; der Radierer in der Zeile *Dateibaum* entfernt sie. Wohin sie führen, steht unter [Sehen, was Snotra geändert hat](../../chatting/review-changes/).
 
 ## Wenn es nicht klappt
 
+- **Nur die Zeile *Dateibaum* ist da, ohne Dateien.** Die Ausstattung ist offen. Klick auf diese Zeile. [seit 2.0]
 - **Ein Ordner endet mit einer Zeile, wie viele Einträge nicht gezeigt werden.** Der Baum listet höchstens 2.000 Einträge pro Ordner. Die übrigen erreichst du über den Filter.
 - **Eine Datei öffnet sich nicht in ihrer App.** Auf deinem System ist keine App für diesen Typ eingerichtet; die Meldung sagt das.

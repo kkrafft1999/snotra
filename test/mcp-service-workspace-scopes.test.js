@@ -142,12 +142,17 @@ test('scopes that cannot be read fall back on the last good read, never on each 
   );
 });
 
-test('the tools of a server on only for a workspace are marked as off in the base kit', async (t) => {
-  const scopes = { current: { [A]: { mcpServers: { on: ['jira'] } } } };
+test('a server that only reads in a folder gets no call that may change something, decided right before it is sent (#1685)', async (t) => {
+  const scopes = { current: { [A]: { mcpReadOnly: { github: [] } } } };
   const { service } = makeService(scopes);
   t.after(() => service.shutdown());
-  service.setServers([server('jira', { enabled: false }), server('github')]);
-  const tools = await service.listTools({ workspaceRoot: A });
-  const marks = Object.fromEntries(tools.map((tool) => [`${tool.serverId}/${tool.name}`, tool.offInBaseKit === true]));
-  assert.deepEqual(marks, { 'jira/echo': true, 'jira/add': true, 'github/echo': false, 'github/add': false });
+  service.setServers([server('github')]);
+  const add = (workspaceRoot, name = 'add') => service.callTool({ serverId: 'github', name, args: { a: 1, b: 1 } }, { workspaceRoot });
+
+  await assert.rejects(() => add(A), /set to read only in this workspace, and “add” may change something/);
+  await assert.rejects(() => add(A, 'echo'), /read only/, 'a name nobody knows counts as changing something');
+  assert.deepEqual((await add(B)).content, [{ type: 'text', text: '2' }]);
+  // The user said it reads.
+  scopes.current = { [A]: { mcpReadOnly: { github: ['add'] } } };
+  assert.deepEqual((await add(A)).content, [{ type: 'text', text: '2' }]);
 });

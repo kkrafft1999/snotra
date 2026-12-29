@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1340" width="1440" height="1340" role="img" aria-labelledby="title desc" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1386" width="1440" height="1386" role="img" aria-labelledby="title desc" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
   <title id="title">Snotra Agent — where the agent's text comes from</title>
-  <desc id="desc">Map of every source of text that reaches the model request. The colour of a box shows the kind of information — fact, rule, procedure, project instruction, conversation, data from tools, app text and settings; the column shows when it is loaded. Left: what is read from disk at every send and becomes the system message — base prompt from the settings, global memory (facts), skills (procedures), environment, AGENTS.md (project instructions), the rules files, project memory, the workspace and tools block — and what each message brings: the windowed chat history and the composer input. Middle: the request to the model provider with the system message in its fixed order, the tool schemas and the messages. Right: tools the model calls on demand during a run — local reads, documents, load_skill and load_rule, the planned search_chats, shell and Python, web search and URL fetch, MCP servers, and writes whose results are only confirmations. Dashed boxes are planned. Below: guards on the way in, the provider endpoint, and two separate smaller model calls for titles and skill suggestions.</desc>
+  <desc id="desc">Map of every source of text that reaches the model request. The colour of a box shows the kind of information — fact, rule, procedure, project instruction, conversation, data from tools, app text and settings; the column shows when it is loaded. Left: what is read from disk at every send and becomes the system message — base prompt from the settings, global memory (facts), skills (procedures), environment, AGENTS.md (project instructions), the rules files, project memory, the workspace and tools block — and what each message brings: the windowed chat history and the composer input. Middle: the request to the model provider with the system message in its fixed order, the tool schemas and the messages. Right: tools the model calls on demand during a run — local reads, documents, load_skill and load_rule, search_chats and read_chats for earlier chats, shell and Python, web search and URL fetch, MCP servers, and writes whose results are only confirmations. Dashed boxes are planned. Below: guards on the way in, the provider endpoint, and three separate smaller model calls: for a title, for one sentence about where the chat stopped, and for skill suggestions.</desc>
   <defs>
     <marker id="m-app" viewBox="0 0 8 6" markerWidth="9" markerHeight="7" refX="7" refY="3" orient="auto-start-reverse"><path d="M0,0 L8,3 L0,6 Z" fill="#5a6a78"/></marker>
     <marker id="m-fact" viewBox="0 0 8 6" markerWidth="9" markerHeight="7" refX="7" refY="3" orient="auto-start-reverse"><path d="M0,0 L8,3 L0,6 Z" fill="#2a5db0"/></marker>
@@ -43,7 +43,6 @@
       rect.r-instr{fill:#ffffff;stroke:#6b4fa0;stroke-width:1.2}
       rect.r-conv{fill:#ffffff;stroke:#4a8f2a;stroke-width:1.2}
       rect.r-mixed{fill:#ffffff;stroke:#33414f;stroke-width:1.2}
-      rect.planned{fill:#ffffff;stroke-dasharray:6 4}
       rect.req{fill:#f7f9fb;stroke:#33414f;stroke-width:2}
       rect.guard{fill:#f6f7f9;stroke:#9aa7b3;stroke-width:1.2}
       rect.prov{fill:#1b2733;stroke:#1b2733}
@@ -55,13 +54,12 @@
       .a-conv{stroke:#4a8f2a;stroke-width:1.6;fill:none}
       .a-data{stroke:#0d8a7d;stroke-width:1.6;fill:none}
       .a-dark{stroke:#33414f;stroke-width:1.6;fill:none}
-      .a-planned{stroke-dasharray:6 4}
       .an{stroke:#5a6a78;stroke-width:2;fill:none}
       .loop{stroke:#33414f;stroke-width:1.3;fill:none;stroke-dasharray:2 3}
     </style>
   </defs>
 
-  <rect width="1440" height="1340" fill="#ffffff"/>
+  <rect width="1440" height="1386" fill="#ffffff"/>
 
   <!-- Header -->
   <text class="t-title" x="30" y="48">Snotra Agent — where the agent's text comes from</text>
@@ -86,14 +84,12 @@
   <text class="legend" x="424" y="134">Data — tool results</text>
   <rect class="k-app" x="570" y="123" width="18" height="12" rx="3"/>
   <text class="legend" x="594" y="134">App text and settings</text>
-  <rect class="planned" x="760" y="123" width="18" height="12" rx="3" style="stroke:#5a6a78;stroke-width:1.4"/>
-  <text class="legend" x="784" y="134">planned</text>
-  <rect x="860" y="121" width="40" height="15" rx="7.5" fill="#ffffff" stroke="#1b2733"/>
-  <text class="chip" x="880" y="132">asks</text>
-  <text class="legend" x="908" y="134">asks for approval in Smart mode (default)</text>
-  <rect x="1180" y="121" width="54" height="15" rx="7.5" fill="#1b2733" stroke="#1b2733"/>
-  <text class="chip" x="1207" y="132" style="fill:#ffffff">network</text>
-  <text class="legend" x="1242" y="134">leaves the machine</text>
+  <rect x="790" y="121" width="40" height="15" rx="7.5" fill="#ffffff" stroke="#1b2733"/>
+  <text class="chip" x="810" y="132">asks</text>
+  <text class="legend" x="838" y="134">asks for approval in Smart mode (default)</text>
+  <rect x="1140" y="121" width="54" height="15" rx="7.5" fill="#1b2733" stroke="#1b2733"/>
+  <text class="chip" x="1167" y="132" style="fill:#ffffff">network</text>
+  <text class="legend" x="1202" y="134">leaves the machine</text>
 
   <!-- ============ LEFT COLUMN ============ -->
   <text class="lane" x="30" y="160">AT EVERY SEND · read from disk and settings</text>
@@ -301,11 +297,14 @@
   <text class="tag" x="1396" y="482" text-anchor="end" style="fill:#b0306f">#1275</text>
   <text class="bs" x="1024" y="498">The body of an on-demand rules file, by name and level</text>
 
-  <!-- R3b search_chats (planned) -->
-  <rect class="k-conv planned" x="1010" y="518" width="400" height="44" rx="8"/>
+  <!-- R3b earlier chats (#1315, #1569) -->
+  <rect class="k-conv" x="1010" y="518" width="400" height="44" rx="8"/>
   <text class="monob" x="1024" y="538">search_chats</text>
-  <text class="tag" x="1396" y="538" text-anchor="end" style="fill:#4a8f2a">PLANNED · #1315</text>
-  <text class="bs" x="1024" y="554">Excerpts from earlier chats of the open folder — the episodes</text>
+  <text class="bs" x="1122" y="538">excerpts from chats of the open folder</text>
+  <text class="monob" x="1024" y="554">read_chats</text>
+  <text class="bs" x="1106" y="554">of other folders, off by default</text>
+  <rect x="1364" y="543" width="40" height="15" rx="7.5" fill="#ffffff" stroke="#1b2733"/>
+  <text class="chip" x="1384" y="554">asks</text>
 
   <!-- R4 execute -->
   <rect class="k-data" x="1010" y="574" width="400" height="72" rx="8"/>
@@ -355,7 +354,7 @@
   <path class="a-data" d="M1010,351 L980,351"/>
   <path class="a-proc" d="M1010,421 L980,421"/>
   <path class="a-rule" d="M1010,484 L980,484"/>
-  <path class="a-conv a-planned" d="M1010,540 L980,540"/>
+  <path class="a-conv" d="M1010,540 L980,540"/>
   <path class="a-data" d="M1010,610 L980,610"/>
   <path class="a-data" d="M1010,714 L980,714"/>
   <path class="a-data" d="M1010,818 L980,818"/>
@@ -388,20 +387,23 @@
   <text class="bs" x="54" y="1204">to a different provider endpoint</text>
 
   <!-- side calls -->
-  <rect class="guard" x="1010" y="1080" width="400" height="140" rx="8"/>
+  <rect class="guard" x="1010" y="1080" width="400" height="186" rx="8"/>
   <text class="bt" x="1024" y="1102">Separate, smaller model calls</text>
   <text class="bs" x="1024" y="1122">No tools, no memory, no AGENTS.md:</text>
   <text class="bs" x="1024" y="1142" font-weight="700">Chat title</text>
   <text class="bs" x="1024" y="1156">own short prompt + first question and first answer,</text>
   <text class="bs" x="1024" y="1170">≤ 1,200 each</text>
-  <text class="bs" x="1024" y="1190" font-weight="700">Skill suggestion</text>
-  <text class="bs" x="1124" y="1190">(model mode)</text>
-  <text class="bs" x="1024" y="1204">≤ 40 skill names + descriptions, last 2,000 of the draft</text>
+  <text class="bs" x="1024" y="1190" font-weight="700">Where you stopped</text>
+  <text class="bs" x="1136" y="1190">(after an answer, can be switched off)</text>
+  <text class="bs" x="1024" y="1204">own short prompt + last question ≤ 1,200 and its answer,</text>
+  <text class="bs" x="1024" y="1218">first 800 + last 400, to the model that answered</text>
+  <text class="bs" x="1024" y="1238" font-weight="700">Skill suggestion</text>
+  <text class="bs" x="1124" y="1238">(model mode)</text>
+  <text class="bs" x="1024" y="1252">≤ 40 skill names + descriptions, last 2,000 of the draft</text>
 
   <!-- Footer -->
-  <line x1="30" y1="1250" x2="1410" y2="1250" stroke="#dde3e9"/>
-  <text class="src" x="30" y="1274">Sources: chat-engine.js · memory-adapter.js · skills-service.js · environment-adapter.js · project-instructions-adapter.js · workspace-tool-registry.js ·</text>
-  <text class="src" x="30" y="1290">fs-service.js · document-text-service.js · tavily-web-search-adapter.js · http-url-fetch-adapter.js · mcp-adapter.js · chat-history-trim.js · tool-policy.js</text>
-  <text class="src" x="30" y="1306">Planned (dashed): search_chats (#1315) — docs/concepts/memory-and-rules-concept.md</text>
-  <text class="stamp" x="1410" y="1326">Created 2026-10-06 · colour by kind 2026-10-31 · rules files 2026-10-31 · Claude Opus 5.5 · Reasoning effort: xhigh</text>
+  <line x1="30" y1="1296" x2="1410" y2="1296" stroke="#dde3e9"/>
+  <text class="src" x="30" y="1320">Sources: chat-engine.js · memory-adapter.js · skills-service.js · environment-adapter.js · project-instructions-adapter.js · workspace-tool-registry.js ·</text>
+  <text class="src" x="30" y="1336">fs-service.js · document-text-service.js · tavily-web-search-adapter.js · http-url-fetch-adapter.js · mcp-adapter.js · chat-history-trim.js · tool-policy.js</text>
+  <text class="stamp" x="1410" y="1372">Created 2026-10-06 · colour by kind 2026-10-31 · rules files 2026-10-31 · where you stopped 2026-12-23 · Claude Opus 5.5 · Reasoning effort: xhigh · earlier chats 2026-12-23 · Claude Opus 5.6 · Reasoning effort: high</text>
 </svg>

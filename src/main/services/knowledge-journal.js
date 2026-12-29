@@ -165,28 +165,40 @@ function createKnowledgeJournal({ fs, path, file, homeDir = null, now = () => ne
         source: entry.source,
         kind: entry.kind,
         path: entry.path,
+        file: entry.file,
         before: entry.removed || '',
         after: entry.added || '',
         undoable: entry.previous !== null || entry.existed === false,
       }));
     },
 
-    undo(id) {
+    undo(...ids) {
       return serial(async () => {
         const entries = await load();
-        const entry = entries.find((item) => item.id === id);
-        if (!entry) return { ok: false, reason: 'gone' };
-        const current = await readOrNull(entry.file);
-        // Only what this change left is put back; a later change stays.
-        if (current !== entry.left) return { ok: false, reason: 'changedSince' };
-        if (entry.existed === false) {
-          await fs.rm(entry.file, { force: true });
-        } else if (typeof entry.previous === 'string') {
-          await fs.writeFile(entry.file, entry.previous, 'utf8');
-        } else {
-          return { ok: false, reason: 'tooLarge' };
+        const undone = entries.filter((item) => ids.includes(item.id));
+        if (!undone.length || undone.length !== ids.length) return { ok: false, reason: 'gone' };
+        // All of them or none: every file is looked at before the first is written.
+        for (const entry of undone) {
+          // Only what this change left is put back; a later change stays.
+          if (await readOrNull(entry.file) !== entry.left) return { ok: false, reason: 'changedSince' };
+          if (entry.existed !== false && typeof entry.previous !== 'string') return { ok: false, reason: 'tooLarge' };
         }
-        await save(entries.filter((item) => item.id !== id));
+        // Newest first, as they are kept: what left a file last is back before
+        // the file it went to loses it.
+        for (const entry of undone) {
+          if (entry.existed !== false) {
+            await fs.writeFile(entry.file, entry.previous, 'utf8');
+            continue;
+          }
+          await fs.rm(entry.file, { force: true });
+          // A skill is a folder: an empty one would keep its name taken.
+          if (entry.kind === 'skills') {
+            await fs.rmdir(path.dirname(entry.file)).catch(() => {
+              // Something else lies in it, so it stays.
+            });
+          }
+        }
+        await save(entries.filter((item) => !ids.includes(item.id)));
         return { ok: true };
       });
     },

@@ -50,8 +50,12 @@
  *   the chat with its messages; null when it is not stored or cannot be read
  * @property {(chatId: string, cost: unknown) => Promise<SessionCost|null>} addCost
  *   adds a turn's cost to the chat's sum and answers with the new sum
+ * @property {(chatId: string, use: import('../../shared/contracts/chat-use').ChatUse) => Promise<boolean>} [addUse]
+ *   adds what a run used to the chat's entry (#1686); kept until the first save for a chat not stored yet
  * @property {(chatId: string, title: string) => Promise<boolean>} setTitle
  *   names a stored chat; false when there is none to name
+ * @property {(chatId: string, recap: string) => Promise<boolean>} setRecap
+ *   keeps the sentence about where a stored chat stopped (#1680); false when there is no such chat
  * @property {(chatId: string, kind: { id: string, source: import('../../shared/contracts/task-kind').TaskKindSource }) => Promise<import('../../shared/contracts/task-kind').TaskKind|null>} setTaskKind
  *   gives a stored chat its kind of task (#1281), unless the one it has outranks the source;
  *   the kind written, or null when nothing was

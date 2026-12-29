@@ -26,7 +26,8 @@ import {
   describeAcceptance,
   grantButtonLabel,
 } from '../utils/setup-list-view.js';
-import { cageFocus, closeButton, el, segmented } from '../utils/dialog-parts.js';
+import { cageFocus, closeButton, el } from '../utils/dialog-parts.js';
+import { ROW_LOOKS, requestBadge, setupRow } from './SetupRow.js';
 import { workspaceIcon } from './WorkspacePage.js';
 
 let opened = 0;
@@ -173,48 +174,36 @@ export function initSetupListPrompt({ api, getRoot, openSettings, onChanged = ()
         const list = el('ul', 'setup-list-rows');
         list.setAttribute('aria-labelledby', sectionId);
         for (const row of section.rows) {
-          const item = el('li', `setup-list-row setup-list-row--${section.group}`);
-          item.dataset.id = row.id;
-          const text = el('span', 'setup-list-row__text');
-          const name = segmented('setup-list-row__name', row.label);
-          if (state.all && row.widened) name.append(' ', el('span', 'setup-list-row__badge', t('setupList.dialog.badge.widened')));
-          else if (state.all && row.isNew) name.append(' ', el('span', 'setup-list-row__badge', t('setupList.dialog.badge.new')));
-          const why = el('span', 'setup-list-row__why');
-          if (row.reason) why.append(el('q', '', row.reason));
-          if (row.reason && row.detail) why.append(' ');
-          if (row.detail) why.append(row.detail);
-          text.append(name);
-          if (why.childNodes.length > 0) text.append(why);
-          if (row.title) text.title = row.title;
-          if (row.checkable) {
-            const box = el('label', 'setup-list-row__main');
-            const input = el('input', 'setup-list-row__check');
-            input.type = 'checkbox';
-            input.checked = ticks.has(row.id) ? ticks.get(row.id) : row.checked;
-            input.dataset.id = row.id;
-            input.addEventListener('change', () => {
-              ticks.set(row.id, input.checked);
-              updatePrimary();
+          let action = null;
+          if (row.action) {
+            action = el('button', 'btn-secondary btn-small setup-list-row__action', row.action.label);
+            action.type = 'button';
+            action.setAttribute('aria-label', row.action.ariaLabel);
+            action.addEventListener('click', () => {
+              close();
+              openSettings({ ...row.action.place });
             });
-            checks.push(input);
-            box.append(input, text);
-            item.append(box);
-          } else {
-            const main = el('div', 'setup-list-row__main');
-            main.append(workspaceIcon(row.icon, 16), text);
-            item.append(main);
-            if (row.action) {
-              const go = el('button', 'btn-secondary btn-small setup-list-row__action', row.action.label);
-              go.type = 'button';
-              go.setAttribute('aria-label', row.action.ariaLabel);
-              go.addEventListener('click', () => {
-                close();
-                openSettings({ ...row.action.place });
-              });
-              item.append(go);
-            }
           }
-          list.append(item);
+          const { node, input } = setupRow({
+            ...row,
+            group: section.group,
+            quote: row.reason,
+            badge: state.all ? requestBadge(row) : '',
+            // What needs the user is not here yet; what no list may ask for stays out.
+            look: section.group === 'refused' ? ROW_LOOKS.OUT : ROW_LOOKS.OPEN,
+            check: row.checkable
+              ? {
+                checked: ticks.has(row.id) ? ticks.get(row.id) : row.checked,
+                onChange: (on) => {
+                  ticks.set(row.id, on);
+                  updatePrimary();
+                },
+              }
+              : undefined,
+            action,
+          });
+          if (input) checks.push(input);
+          list.append(node);
         }
         body.append(label, list);
       }

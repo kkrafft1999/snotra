@@ -53,6 +53,7 @@ const {
   normalizeWorkspaceScopes,
   scopeFor,
 } = require('../../shared/contracts/workspace-scopes');
+const { kitIntoWorkspaces } = require('../../shared/contracts/workspace-kit');
 const {
   launchBeforeFromStored,
   mcpLaunchNeedsConfirmation,
@@ -1160,20 +1161,6 @@ function createStorageService({
     return { ok: true, hasApiKey: !!enc };
   }
 
-  /**
-   * Chooses the provider web_search asks. The keys stay as they are.
-   * @param {unknown} provider
-   */
-  async function setWebSearchProvider(provider) {
-    if (!isWebSearchProvider(provider)) return { ok: false, provider: await getWebSearchProvider() };
-    const outcome = await updateWebSearchConfig(async (state) => {
-      state.provider = provider;
-      return null;
-    });
-    if (outcome) return { ok: false, provider: await getWebSearchProvider() };
-    return { ok: true, provider };
-  }
-
 
   // --- MCP-Server (Issue #108) ---------------------------------------------
   //
@@ -1720,6 +1707,29 @@ function createStorageService({
   }
 
   /**
+   * Moves the switches that held for every workspace into the known ones
+   * (#1696), once. Python or the shell on in a workspace without a receipt is
+   * right here and nowhere else: the user confirmed it for every workspace,
+   * and `kitIntoWorkspaces` puts it only where it was on already. The file as
+   * it was is kept beside the new one.
+   *
+   * @param {{ roots: string[], last?: string|null, globalRuleKeys?: string[] }} known
+   * @returns {Promise<UiPrefs>}
+   */
+  async function moveKitIntoWorkspaces(known) {
+    return withFileLock(getUIPrefsPath(), async () => {
+      const data = await readJsonForUpdate(getUIPrefsPath(), isJsonObject);
+      const current = data === null ? firstRunUiPrefs() : uiPrefsFromData(data);
+      const next = kitIntoWorkspaces(current, known);
+      if (next === current) return current;
+      if (data !== null) await writeJsonAtomic(`${getUIPrefsPath()}.before-workspace-kit`, data);
+      const normalized = normalizeUiPrefs(next);
+      await writeJsonAtomic(getUIPrefsPath(), normalized);
+      return normalized;
+    });
+  }
+
+  /**
    * An execution tool newly *Only here* in a workspace (#1581) passes only
    * with a receipt for exactly that root — the same confirmation as the
    * global switch (#1104). Only one that was on here before needs none — not
@@ -1869,10 +1879,32 @@ function createStorageService({
   }
 
   /**
-   * @param {string[]} paths
+   * When each folder was last opened (#1680), by its path; a folder opened
+   * only before that version has no time. A value that is no time is left out.
+   *
+   * @returns {Promise<Map<string, string>>}
    */
-  async function writeFolderHistory(paths) {
-    await writeJsonAtomic(getFolderHistoryPath(), { paths });
+  async function readFolderOpenedAt() {
+    let data;
+    try {
+      data = parseJson(await fs.readFile(getFolderHistoryPath(), 'utf8'));
+    } catch {
+      // No history yet, or a damaged one: `readFolderHistoryRaw` reports that. The times are an extra.
+      return new Map();
+    }
+    const times = isJsonObject(data) && isJsonObject(data.openedAt) ? data.openedAt : {};
+    return new Map(Object.entries(times).flatMap(([folder, at]) => (
+      typeof at === 'string' && Number.isFinite(Date.parse(at)) ? [[folder, at]] : []
+    )));
+  }
+
+  /**
+   * @param {string[]} paths
+   * @param {Map<string, string>} openedAt  the times of folders that left the list go with them
+   */
+  async function writeFolderHistory(paths, openedAt) {
+    const times = paths.flatMap((folder) => (openedAt.has(folder) ? [[folder, openedAt.get(folder)]] : []));
+    await writeJsonAtomic(getFolderHistoryPath(), { paths, ...(times.length > 0 ? { openedAt: Object.fromEntries(times) } : {}) });
   }
 
   /**
@@ -1881,12 +1913,17 @@ function createStorageService({
    * `change` returns the new list, or `null` to leave the file alone.
    *
    * @param {(list: string[]) => string[]|null} change
+   * @param {string|null} [opened]  the folder opened just now
    * @returns {Promise<string[]|null>}
    */
-  function updateFolderHistory(change) {
+  function updateFolderHistory(change, opened = null) {
     return withFileLock(getFolderHistoryPath(), async () => {
       const next = change(await readFolderHistoryRaw({ forUpdate: true }));
-      if (next) await writeFolderHistory(next);
+      if (next) {
+        const openedAt = await readFolderOpenedAt();
+        if (opened) openedAt.set(opened, new Date().toISOString());
+        await writeFolderHistory(next, openedAt);
+      }
       return next;
     });
   }
@@ -1900,7 +1937,7 @@ function createStorageService({
         const filtered = list.filter((p) => p !== resolvedPath);
         filtered.unshift(resolvedPath);
         return filtered.slice(0, MAX_FOLDER_HISTORY);
-      });
+      }, resolvedPath);
     } catch (error) {
       // Opening the folder goes on; the history just misses this one entry
       // rather than every other (#473).
@@ -1937,23 +1974,23 @@ function createStorageService({
    * (#1579). A folder that has gone stays in the list: the switcher shows it
    * as *folder missing* until the user removes it, and a drive or a synced
    * folder that is only away for a while comes back with it. Until #1579 the
-   * history dropped such a folder the first time it was read.
+   * history dropped such a folder the first time it was read. All are looked
+   * at together: with many folders (#1680) the slowest one counts, not the sum.
    *
-   * @returns {Promise<Array<{ path: string, missing: boolean }>>}
+   * @returns {Promise<Array<{ path: string, missing: boolean, openedAt?: string }>>}
    */
   async function getFolderHistoryEntries() {
-    const list = await readFolderHistoryRaw();
-    const out = [];
-    for (const p of list) {
+    const [list, openedAt] = await Promise.all([readFolderHistoryRaw(), readFolderOpenedAt()]);
+    return Promise.all(list.map(async (p) => {
       let missing = true;
       try {
         missing = !(await fs.stat(p)).isDirectory();
       } catch {
         missing = true;
       }
-      out.push({ path: p, missing });
-    }
-    return out;
+      const opened = openedAt.get(p);
+      return { path: p, missing, ...(opened ? { openedAt: opened } : {}) };
+    }));
   }
 
   /** The folders of the history that are there, in its order. */
@@ -2007,13 +2044,13 @@ function createStorageService({
     readUIPrefs,
     writeUIPrefs,
     updateUIPrefs,
+    moveKitIntoWorkspaces,
     hasWebSearchApiKey,
     getWebSearchApiKey,
     getWebSearchApiKeys,
     getWebSearchState,
     getWebSearchProvider,
     setWebSearchApiKey,
-    setWebSearchProvider,
     readMcpServers,
     getMcpServersForRuntime,
     getMcpSecretValues,

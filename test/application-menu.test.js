@@ -5,6 +5,7 @@ const { createApplicationMenuTemplate, MENU_ITEM_IDS, MANUAL_URLS } = require('.
 const PUSH = {
   UI_OPEN_SETTINGS: 'ui:open-settings',
   UI_TOGGLE_SIDEBAR: 'ui:toggle-sidebar',
+  UI_TOGGLE_WORKSPACE_BAR: 'ui:toggle-workspace-bar',
   UI_NEW_CHAT: 'ui:new-chat',
   UI_TOGGLE_MARKDOWN_SOURCE: 'ui:toggle-markdown-source',
   UI_TOGGLE_HIDDEN_FILES: 'ui:toggle-hidden-files',
@@ -58,14 +59,16 @@ test('macOS: Ansicht traegt die Einstellungen nicht mehr', () => {
   // versteckten Dateien (#436), the filter (#350), dann Markdown (#344), dann
   // Neu laden.
   assert.equal(view.submenu[0].label, 'Toggle Sidebar');
-  assert.equal(view.submenu[1].label, 'Show Hidden Files');
-  assert.equal(view.submenu[2].label, 'Filter Files\u2026');
-  assert.equal(view.submenu[3].label, 'Back');
-  assert.equal(view.submenu[4].label, 'Forward');
-  assert.equal(view.submenu[5].label, 'Preview or Source');
+  assert.equal(view.submenu[1].label, 'Toggle Workspace Bar');
+  assert.equal(view.submenu[2].label, 'Show Hidden Files');
+  assert.equal(view.submenu[3].label, 'Filter Files\u2026');
+  assert.equal(view.submenu[4].label, 'Add to This Workspace\u2026');
+  assert.equal(view.submenu[5].label, 'Back');
+  assert.equal(view.submenu[6].label, 'Forward');
+  assert.equal(view.submenu[7].label, 'Preview or Source');
   // Usage & Cost (#1258) keeps the place the settings have elsewhere.
-  assert.equal(view.submenu[7].label, 'Usage & Cost\u2026');
-  assert.equal(view.submenu[9].role, 'reload');
+  assert.equal(view.submenu[9].label, 'Usage & Cost\u2026');
+  assert.equal(view.submenu[11].role, 'reload');
 });
 
 for (const platform of ['win32', 'linux']) {
@@ -75,12 +78,22 @@ for (const platform of ['win32', 'linux']) {
 
     const view = menuNamed(template, 'View');
     const labels = view.submenu.map(labelOf);
-    assert.deepEqual(labels.slice(0, 11), [
-      'Toggle Sidebar', 'Show Hidden Files', 'Filter Files\u2026', 'Back', 'Forward', 'Preview or Source',
+    assert.deepEqual(labels.slice(0, 13), [
+      'Toggle Sidebar', 'Toggle Workspace Bar', 'Show Hidden Files', 'Filter Files\u2026', 'Add to This Workspace\u2026', 'Back', 'Forward', 'Preview or Source',
       'separator', 'Settings\u2026', 'Usage & Cost\u2026', 'separator', 'Reload',
     ]);
   });
 }
+
+test('the workspace bar is switched from the View menu, without a shortcut (#1689)', () => {
+  const { template, sent } = buildTemplate('darwin');
+  const item = allItems(template).find((entry) => entry.label === 'Toggle Workspace Bar');
+  assert.equal(item.accelerator, undefined);
+  item.click();
+  assert.deepEqual(sent, [PUSH.UI_TOGGLE_WORKSPACE_BAR]);
+  // Cmd/Ctrl+1 to 9 are the bar's; the window reads them, no entry has one.
+  assert.deepEqual(allItems(template).filter((entry) => /\+\d$/.test(entry.accelerator ?? '')), []);
+});
 
 test('the tree filter hangs on CmdOrCtrl+P and sends UI_FILTER_FILES (#350)', () => {
   const { template, sent } = buildTemplate('darwin');
@@ -89,6 +102,30 @@ test('the tree filter hangs on CmdOrCtrl+P and sends UI_FILTER_FILES (#350)', ()
   item.click();
   assert.deepEqual(sent, [PUSH.UI_FILTER_FILES]);
 });
+
+test('the field that finds everything hangs on CmdOrCtrl+J and takes the keyboard into the window (#1682)', () => {
+  const { template, sent } = buildTemplate('darwin');
+  const item = allItems(template).find((entry) => entry.label === 'Add to This Workspace\u2026');
+  assert.equal(item.accelerator, 'CmdOrCtrl+J');
+  item.click();
+  assert.deepEqual(sent, [PUSH.UI_FIND_FOR_WORKSPACE]);
+
+  let focused = 0;
+  const window = { webContents: { focus: () => { focused += 1; }, send() {} } };
+  const own = createApplicationMenuTemplate({ appName: 'Snotra Agent', platform: 'darwin', getMainWindow: () => window, shell: {}, PUSH, onCheckForUpdates() {} });
+  allItems(own).find((entry) => entry.accelerator === 'CmdOrCtrl+J').click();
+  assert.equal(focused, 1, 'an HTML page in the preview has a keyboard of its own; the letters go to the field');
+});
+
+for (const platform of ['darwin', 'win32', 'linux']) {
+  test(`${platform}: no two menu entries share a shortcut (#1682)`, () => {
+    const { template } = buildTemplate(platform);
+    // Roles bring theirs along; the ones Electron gives the roles used here.
+    const ofRoles = { undo: 'Z', redo: 'Shift+Z', cut: 'X', copy: 'C', paste: 'V', selectAll: 'A', reload: 'R', forceReload: 'Shift+R', resetZoom: '0', zoomIn: 'Plus', zoomOut: '-', minimize: 'M', close: 'W', hide: 'H', quit: 'Q' };
+    const keys = allItems(template).map((entry) => entry.accelerator || (ofRoles[entry.role] ? `CmdOrCtrl+${ofRoles[entry.role]}` : null)).filter(Boolean);
+    assert.deepEqual(keys.filter((key, at) => keys.indexOf(key) !== at), []);
+  });
+}
 
 for (const [platform, back, forward] of [
   ['darwin', 'Cmd+[', 'Cmd+]'],

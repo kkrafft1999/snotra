@@ -21,10 +21,10 @@
  * `move` carries it over, and only when asked: the grants of the signed
  * policy behind the system's confirmation (they loosen what the open folder
  * may do), the workspace's own tools, MCP servers, skills and settings, the
- * switches of its rules and hints, its chats, and the switcher's entry. An
- * execution tool that was on only there is switched on again through its own
- * confirmation (#1104). Phone access stays behind: it is opened again by
- * hand, and the dialog says so.
+ * switches of its rules and hints, its sign (#1679), its chats, and the
+ * switcher's entry. An execution tool that was on only there is switched on
+ * again through its own confirmation (#1104). Phone access stays behind: it
+ * is opened again by hand, and the dialog says so.
  *
  * Desktop only, like every change of the policy: the receipt comes from the
  * native dialog.
@@ -40,6 +40,8 @@ const {
   WORKSPACE_SCOPE_KINDS,
   normalizeWorkspaceScopes,
 } = require('../../shared/contracts/workspace-scopes');
+const { isUntouched } = require('../../shared/contracts/workspace-kit');
+const { moveWorkspaceSign } = require('../../shared/contracts/workspace-signs');
 const { CONFIRMATION_ACTIONS, moveWorkspaceSubject } = require('../../application/permissions/user-confirmation');
 const { workspaceHoldings, movedHoldings, holdsAnything, loosens } = require('./tool-policy-workspace-move');
 const { moveWorkspaceDialog } = require('./tool-permission-dialogs');
@@ -53,8 +55,8 @@ const { moveWorkspaceDialog } = require('./tool-permission-dialogs');
  * @typedef {Object} MoveSummary
  * @property {WorkspacePolicyHoldings} policy
  * @property {{ tools: { on: string[], off: string[] }, mcpServers: { on: string[], off: string[] },
- *   skills: { on: string[], off: string[] }, folderSkills: string[], settings: string[] }} items
- *   `mcpServers` by the name the user gave the server; `folderSkills` are the
+ *   skills: { on: string[], off: string[] }, readOnly: string[], folderSkills: string[], settings: string[] }} items
+ *   `mcpServers` and `readOnly` (the servers that only read, #1685) by the name the user gave the server; `folderSkills` are the
  *   folder's own skills that are switched on
  * @property {number} chats
  * @property {boolean} phoneAccess  the folder was open to the phone; that stays behind
@@ -189,7 +191,7 @@ function createWorkspaceMove({
     const scope = scopeOf(prefs, from);
     /** @type {Map<string, string>} */
     let labels = new Map();
-    if (scope?.mcpServers) {
+    if (scope?.mcpServers || scope?.mcpReadOnly) {
       const open = openRoot(null);
       const config = open ? await describeConfiguration(open).catch(() => {
         // The dialog then shows a server by its id; what moves is the same.
@@ -206,6 +208,7 @@ function createWorkspaceMove({
       tools: { on: names(scope?.tools?.on), off: names(scope?.tools?.off) },
       mcpServers: { on: serverNames(scope?.mcpServers?.on), off: serverNames(scope?.mcpServers?.off) },
       skills: { on: names(scope?.skills?.on), off: names(scope?.skills?.off) },
+      readOnly: serverNames(Object.keys(scope?.mcpReadOnly || {})),
       folderSkills: folderSkills && Object.hasOwn(folderSkills, from) ? names(folderSkills[from]) : [],
       settings: scope?.settings ? Object.keys(scope.settings) : [],
     };
@@ -225,7 +228,7 @@ function createWorkspaceMove({
     return holdsAnything(summary.policy) || summary.chats > 0
       || KINDS.some((kind) => items[/** @type {'tools'|'mcpServers'|'skills'} */ (kind)].on.length > 0
         || items[/** @type {'tools'|'mcpServers'|'skills'} */ (kind)].off.length > 0)
-      || items.settings.length > 0 || items.folderSkills.length > 0;
+      || items.settings.length > 0 || items.readOnly.length > 0 || items.folderSkills.length > 0;
   }
 
   /**
@@ -321,7 +324,7 @@ function createWorkspaceMove({
 
   /**
    * The preferences of `from` moved to `to`: its own items and settings, the
-   * switches of its rules and hints. An execution tool on only at `from` is
+   * switches of its rules and hints, and its sign. An execution tool on only at `from` is
    * left out here and returned, to be switched on with its confirmation.
    *
    * @param {string} from
@@ -333,10 +336,12 @@ function createWorkspaceMove({
     let execution = [];
     const ruleFrom = `workspace:${from}#`;
     const hintFrom = `memory:workspace:${from}`;
+    const instructionsFrom = `workspace-agents:${from}#`;
     /** @param {string} key */
     const rekey = (key) => {
       if (key.startsWith(ruleFrom)) return `workspace:${to}#${key.slice(ruleFrom.length)}`;
       if (key === hintFrom) return `memory:workspace:${to}`;
+      if (key.startsWith(instructionsFrom)) return `workspace-agents:${to}#${key.slice(instructionsFrom.length)}`;
       return key;
     };
     await uiPrefsStore.updateUIPrefs((prefs) => {
@@ -346,7 +351,8 @@ function createWorkspaceMove({
       const moved = scopes[from];
       if (moved) {
         execution = names(moved.tools?.on).filter(isExecutionTool);
-        const kept = scopes[to] || {};
+        // What the folder only took over on opening is nobody's choice (#1696).
+        const kept = isUntouched(prefs, to) ? {} : scopes[to] || {};
         /** @type {any} */
         const merged = { ...kept };
         for (const kind of KINDS) {
@@ -359,6 +365,8 @@ function createWorkspaceMove({
           if (k === 'tools') lists.on = lists.on.filter((name) => !execution.includes(name) || names(kept.tools?.on).includes(name));
           merged[k] = lists;
         }
+        // *Read only* of a server comes along (#1685); where both folders say something about one server, the moved one counts, as with the lists.
+        if (moved.mcpReadOnly) merged.mcpReadOnly = { ...(kept.mcpReadOnly || {}), ...moved.mcpReadOnly };
         if (moved.settings) merged.settings = { ...(kept.settings || {}), ...moved.settings };
         scopes[to] = merged;
         delete scopes[from];
@@ -371,7 +379,11 @@ function createWorkspaceMove({
         next.activeWorkspaceSkills = { ...skills, [to]: [...new Set([...names(skills[to]), ...names(skills[from])])] };
         delete next.activeWorkspaceSkills[from];
       }
+      // It is recognised by the sign it had, not by the one the new path was given on opening.
+      const signs = moveWorkspaceSign(prefs.workspaceSigns, from, to);
+      if (signs) next.workspaceSigns = signs;
       if (Array.isArray(prefs.disabledRules)) next.disabledRules = [...new Set(prefs.disabledRules.map(rekey))];
+      if (Array.isArray(prefs.disabledInstructions)) next.disabledInstructions = [...new Set(prefs.disabledInstructions.map(rekey))];
       if (Array.isArray(prefs.dismissedKnowledgeHints)) next.dismissedKnowledgeHints = [...new Set(prefs.dismissedKnowledgeHints.map(rekey))];
       return next;
     });

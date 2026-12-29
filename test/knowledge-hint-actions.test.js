@@ -67,7 +67,9 @@ test('Remove takes the one memory entry off, lands in the journal as settings, a
   assert.equal(result.state.hints.some((item) => item.id === 'looksLikeEpisode'), false);
   const [entry] = await journal.list();
   assert.deepEqual([entry.source, entry.path], ['settings', '.agents/memory.md']);
-  assert.deepEqual(await journal.undo(entry.id), { ok: true });
+  assert.deepEqual(result.undo, [entry.id]);
+  assert.equal((await call(REQ.KNOWLEDGE_UNDO, { ids: [] })).ok, false);
+  assert.equal((await call(REQ.KNOWLEDGE_UNDO, { ids: result.undo })).ok, true);
   assert.match(await read(root, '.agents', 'memory.md'), /login/);
 });
 
@@ -83,12 +85,13 @@ test('Remove on a rules entry takes only its own copy, never its twin', async ()
   assert.ok(await hintOf('looksLikeEpisode'), 'the remaining copy still reads like an episode');
 });
 
-test('Edit opens the file the entry is in; a hint never offers what it does not have', async () => {
-  const { root, call, hintOf, opened } = await setup({ memory: '- 2025-01-01 — The beds are measured in centimetres.\n' });
+test('Edit is the list\'s own; a hint never offers what it does not have', async () => {
+  const { call, hintOf, opened } = await setup({ memory: '- 2025-01-01 — The beds are measured in centimetres.\n' });
   const hint = await hintOf('notedAWhileAgo');
   assert.deepEqual(hint.actions, ['remove', 'edit']);
-  assert.equal((await call(REQ.KNOWLEDGE_HINT_ACTION, { ref: hint.ref, action: 'edit' })).ok, true);
-  assert.deepEqual(opened, [path.join(root, '.agents', 'memory.md')]);
+  // The entry opens where it stands (#1696): main has nothing to do for it.
+  assert.equal((await call(REQ.KNOWLEDGE_HINT_ACTION, { ref: hint.ref, action: 'edit' })).ok, false);
+  assert.deepEqual(opened, []);
   assert.equal((await call(REQ.KNOWLEDGE_HINT_ACTION, { ref: hint.ref, action: 'merge' })).ok, false);
   assert.equal((await call(REQ.KNOWLEDGE_HINT_ACTION, { ref: 'made-up', action: 'remove' })).ok, false);
 });
@@ -105,6 +108,9 @@ test('Move to rules writes the rule at the fact\'s level and the fact leaves mem
   assert.match(await read(root, '.agents', 'rules', 'commit-messages.md'), /^---\ndescription: When you write a commit message\n---[\s\S]*write it in English\./);
   assert.doesNotMatch(await read(root, '.agents', 'memory.md'), /commit message/);
   assert.deepEqual((await journal.list()).map((entry) => entry.source), ['settings', 'settings']);
+  assert.equal((await call(REQ.KNOWLEDGE_UNDO, { ids: moved.undo })).ok, true);
+  assert.match(await read(root, '.agents', 'memory.md'), /commit message/);
+  await assert.rejects(read(root, '.agents', 'rules', 'commit-messages.md'), 'the fact is back in memory, and only there');
 });
 
 test('Move to rules at the other level writes there, and an existing file needs no description', async () => {
@@ -135,10 +141,12 @@ test('Create a skill writes SKILL.md at the fact\'s level and never over an exis
   assert.match(skill, /When you cut a release/);
   assert.match(skill, /first bump the version/);
   assert.doesNotMatch(await read(root, '.agents', 'memory.md'), /release/);
+  assert.equal((await call(REQ.KNOWLEDGE_UNDO, { ids: made.undo })).ok, true);
+  assert.match(await read(root, '.agents', 'memory.md'), /first bump the version/);
 });
 
 test('Merge moves the other file\'s rules into the kept one, without duplicates, and removes it', async () => {
-  const { root, call, hintOf, read, journal } = await setup({ rules: {
+  const { root, call, hintOf, read } = await setup({ rules: {
     commit: '---\ndescription: When you commit\n---\n\n- Write in English.\n',
     commits: '---\ndescription: When you write a commit\n---\n\n## Style\n\n- write in english\n- Write in English.\n- Link the issue.\n',
   } });
@@ -150,9 +158,9 @@ test('Merge moves the other file\'s rules into the kept one, without duplicates,
   assert.equal(await read(root, '.agents', 'rules', 'commit.md'),
     '---\ndescription: When you commit\n---\n\n- Write in English.\n\n## Style\n\n- write in english\n- Link the issue.\n');
   await assert.rejects(fs.stat(path.join(root, '.agents', 'rules', 'commits.md')));
-  const removedEntry = (await journal.list()).find((entry) => entry.path === '.agents/rules/commits.md');
-  assert.deepEqual(await journal.undo(removedEntry.id), { ok: true });
+  assert.equal((await call(REQ.KNOWLEDGE_UNDO, { ids: merged.undo })).ok, true);
   assert.match(await read(root, '.agents', 'rules', 'commits.md'), /Link the issue/);
+  assert.doesNotMatch(await read(root, '.agents', 'rules', 'commit.md'), /Link the issue/);
 });
 
 test('Merge is not offered for a file of ~/.agents/rules, which Snotra does not write', async () => {

@@ -71,6 +71,11 @@ const CHAT_PROGRESS_TYPES = Object.freeze({
   /** Main named the chat after its first answer (#359, #981): `title`. */
   CHAT_NAMED: 'chat-named',
   /**
+   * The sentence about where the chat stopped came in, or its request ended
+   * without one (#1680): `chatCost`, the chat's new sum, when it cost something.
+   */
+  CHAT_RECAP: 'chat-recap',
+  /**
    * A delegated task changed (#264): `callIndex` of its tool row and `task`,
    * the whole task as it stands (status, steps, current step, result).
    */

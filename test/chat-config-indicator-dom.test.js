@@ -49,7 +49,7 @@ async function setup({ locale = 'en', answers = [config()], messages = [], llmSt
       },
     },
     appStore,
-    onOpenSettings: (place) => opened.push(place),
+    onOpenPlace: (place) => opened.push(place),
   });
   await indicator.refresh();
   const document = dom.document;
@@ -147,7 +147,7 @@ test('missing tools first with their reason and the way to the setting; the rest
   // No setting finds a shell for you — so no button that pretends one does.
   assert.deepEqual(actions, ['Switch on', 'Set up', null]);
   assert.equal(missing[1].querySelector('.chat-config-action').getAttribute('aria-label'),
-    'Set up: web_search – in Settings › Setup');
+    'Set up: web_search – in Settings › Keys');
 
   const summary = document.querySelector('.chat-config-summary');
   assert.equal(summary.textContent, '3 switched on');
@@ -160,10 +160,34 @@ test('missing tools first with their reason and the way to the setting; the rest
     ['Read & search', 'Write', 'MCP: GitHub']);
 
   missing[1].querySelector('.chat-config-action').click();
-  assert.deepEqual(opened, [{ panel: 'tools', target: 'heading-web-search' }]);
+  assert.deepEqual(opened, [{ menu: 'settings.keys', panel: 'keys', target: 'heading-web-search' }]);
   // The way to the setting closes the popover and hands the focus back first.
   assert.equal(byId('chat-config-popup').classList.contains('hidden'), true);
   assert.equal(document.activeElement, byId('btn-chat-config'));
+});
+
+test('each row hands over the place it is changed in: a list of the kit, or a page of the settings (#1696)', async (t) => {
+  const tools = [
+    { name: 'find_files', group: 'read', reason: 'switchedOff' }, { name: 'shell_execute', group: 'exec', reason: 'switchedOff' },
+    { name: 'mcp__desk__search', mcpServer: 'Desk', group: 'mcp', reason: 'switchedOff' }, { name: 'run_python', group: 'exec', reason: 'notConfigured', setup: 'python' },
+    { name: 'mcp__wiki__read', mcpServer: 'Wiki', group: 'mcp', reason: 'notConfigured', setup: 'mcp' }, { name: 'generate_image', group: 'image', reason: 'notConfigured', setup: 'imageGeneration' },
+  ].map((tool) => ({ mcpServer: null, setup: null, on: false, ...tool }));
+  const { dom, document, open, opened } = await setup({ answers: [config({ tools })] });
+  t.after(dom.cleanup);
+  const list = (kind, source = 'workspace') => ({ kind, source, name: '' });
+  const wanted = {
+    find_files: ['kit.files', list('folders')], shell_execute: ['kit.shell', list('commands')], mcp__desk__search: ['kit.mcp', list('mcp')],
+    run_python: ['kit.shell', list('commands')], mcp__wiki__read: ['kit.global.mcp', list('mcp', 'user')], generate_image: ['settings.models', undefined],
+  };
+  const got = {};
+  for (const name of Object.keys(wanted)) {
+    await open();
+    const row = [...document.querySelectorAll('.chat-config-row--tool')].find((node) => node.querySelector('.chat-config-name').textContent === name);
+    row.querySelector('.chat-config-action').click();
+    const place = opened.at(-1);
+    got[name] = [place.menu, place.list];
+  }
+  assert.deepEqual(got, wanted);
 });
 
 test('tools that only lack a folder are one line', async (t) => {
@@ -183,15 +207,15 @@ test('tools that only lack a folder are one line', async (t) => {
   assert.equal(document.querySelector('.chat-config-summary'), null);
 });
 
-test('the links under the lists open the skills and the security page', async (t) => {
+test('the links under the lists open the skills and the autonomy of the workspace', async (t) => {
   const { dom, document, open, opened } = await setup();
   t.after(dom.cleanup);
   await open();
   const links = [...document.querySelectorAll('.chat-config-link')];
   assert.deepEqual(links.map((link) => link.textContent),
-    ['Skills in Settings › All workspaces › Knowledge', 'Tools in Settings › All workspaces › Autonomy']);
+    ['Skills in Kit › Skills', 'Tools in Kit › Autonomy & safety']);
   links[0].click();
-  assert.deepEqual(opened, [{ panel: 'memory', target: 'knowledge-section-skills' }]);
+  assert.deepEqual(opened, [{ menu: 'kit.skill', list: { kind: 'skills', source: 'workspace', name: '' } }]);
 });
 
 test('keyboard: open moves the focus in, arrows walk the buttons, Escape goes back to the pill', async (t) => {
@@ -207,7 +231,7 @@ test('keyboard: open moves the focus in, arrows walk the buttons, Escape goes ba
   key('ArrowDown');
   assert.equal(document.activeElement.textContent, 'Switch on');
   key('ArrowUp');
-  assert.equal(document.activeElement.textContent, 'Tools in Settings › All workspaces › Autonomy');
+  assert.equal(document.activeElement.textContent, 'Tools in Kit › Autonomy & safety');
   key('Escape');
   assert.equal(popup.classList.contains('hidden'), true);
   assert.equal(byId('btn-chat-config').getAttribute('aria-expanded'), 'false');
@@ -261,9 +285,9 @@ test('a tool or skill switched on a card is marked as this chat\'s', async (t) =
   const row = (name) => rows.find((item) => item.querySelector('.chat-config-name')?.textContent === name);
   assert.equal(rows.indexOf(row('fetch_url')), 0, 'changed rows come first');
   assert.equal(row('fetch_url').querySelector('.chat-config-tag').textContent, 'this chat only');
-  assert.equal(row('fetch_url').querySelector('.chat-config-sub').textContent, 'on in this chat; off in the settings');
+  assert.equal(row('fetch_url').querySelector('.chat-config-sub').textContent, 'on in this chat; off in this workspace');
   assert.equal(row('fetch_url').classList.contains('chat-config-row--off'), false);
-  assert.equal(row('search_in_files').querySelector('.chat-config-sub').textContent, 'off in this chat; on in the settings');
+  assert.equal(row('search_in_files').querySelector('.chat-config-sub').textContent, 'off in this chat; on in this workspace');
   assert.equal(row('search_in_files').querySelector('.chat-config-action'), null);
   // Not listed a second time among the tools that are off.
   assert.equal(rows.filter((item) => item.textContent.includes('search_in_files')).length, 1);
@@ -292,10 +316,10 @@ test('an entry that sends no tools says so on the pill and in the popover (#1013
   // No list of switched-on tools that would never reach the model.
   assert.equal(popup.querySelector('.chat-config-summary'), null);
   assert.equal(popup.textContent.includes('web_search'), false);
-  const link = [...popup.querySelectorAll('.chat-config-link')].find((b) => b.dataset.panel === 'models');
+  const link = [...popup.querySelectorAll('.chat-config-link')].find((b) => b.dataset.place === 'settings.models');
   assert.equal(link.textContent, 'Change it in Settings › Models');
   link.click();
-  assert.deepEqual(opened.at(-1), { panel: 'models', target: null });
+  assert.deepEqual(opened.at(-1), { menu: 'settings.models', panel: 'models' });
 });
 
 test('switching to an entry with tools brings the count back without a new read', async (t) => {

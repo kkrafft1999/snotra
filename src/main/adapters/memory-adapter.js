@@ -33,13 +33,18 @@ const {
 const { fillUiQuotes } = require('../../shared/i18n/ui-quotes');
 const { createEmbeddedTextFiles } = require('../services/embedded-text-file');
 
+/** What the model is told where a workspace does without the global memory (#1696). */
+const GLOBAL_MEMORY_UNUSED = 'This workspace does without the global memory, so nothing is saved there from here. '
+  + 'Offer to keep it in the memory of this workspace instead, or tell the user that "Use the global memory" is a switch in the workspace\'s kit under Memory.';
+
 /**
  * @param {{
  *   fs: typeof import('fs/promises'),
  *   path: typeof import('path'),
  *   os?: typeof import('os'),
  *   maxChars?: number,
- *   isSelfMemoryAllowed?: (() => boolean | Promise<boolean>) | null,
+ *   isSelfMemoryAllowed?: ((workspaceRoot: string|null) => boolean | Promise<boolean>) | null,
+ *   isGlobalMemoryUsed?: ((workspaceRoot: string|null) => boolean | Promise<boolean>) | null,
  *   getLocale?: (() => string) | null,
  *   platform?: string,
  * }} deps
@@ -57,6 +62,8 @@ function createMemoryAdapter({
    * die Grenze setzt dann nur die Freigabe.
    */
   isSelfMemoryAllowed = null,
+  /** Whether the workspace uses the global memory (#1696); one that does without it writes nothing there either. */
+  isGlobalMemoryUsed = null,
   /**
    * Die Oberflaechensprache — fuer die Einstellungsseiten, die diese Meldungen
    * zitieren (#294). Wie der Schalter darueber bei jedem Aufruf frisch gelesen,
@@ -180,13 +187,16 @@ function createMemoryAdapter({
       // Geprüft wird hier und nicht im Tool — ein Tool ist eine Schnittstelle,
       // und eine Regel, die nur dort steht, gilt nur für den, der sie benutzt.
       if (origin === MEMORY_ORIGINS.SELF && typeof isSelfMemoryAllowed === 'function') {
-        if ((await isSelfMemoryAllowed()) === false) {
+        if ((await isSelfMemoryAllowed(workspaceRoot)) === false) {
           throw new Error(fillUiQuotes(
             currentLocale(),
-            'Unprompted remembering is switched off ("{menu:settings.memory}"). '
+            'Unprompted remembering is switched off ("{menu:kit.memory}"). '
               + 'Only what the user explicitly asks for is remembered.'
           ));
         }
+      }
+      if (scope === MEMORY_SCOPES.USER && (await isGlobalMemoryUsed?.(workspaceRoot)) === false) {
+        throw new Error(GLOBAL_MEMORY_UNUSED);
       }
       const target = targetFor(scope, workspaceRoot);
       const file = target?.file;
@@ -213,7 +223,7 @@ function createMemoryAdapter({
           throw new RangeError(fillUiQuotes(
             currentLocale(),
             `The ${scope === MEMORY_SCOPES.USER ? 'global' : 'project'} memory is full `
-              + `(${maxChars} characters). The user can delete entries under "{menu:settings.memory}".`
+              + `(${maxChars} characters). The user can delete entries under "{menu:kit.memory}".`
           ));
         }
         await textFiles.write({ ...target, text: next });
@@ -252,4 +262,4 @@ function createMemoryAdapter({
   };
 }
 
-module.exports = { createMemoryAdapter };
+module.exports = { createMemoryAdapter, GLOBAL_MEMORY_UNUSED };

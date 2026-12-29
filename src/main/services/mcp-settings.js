@@ -20,6 +20,7 @@ const {
   mcpLaunchSubject,
 } = require('./mcp-launch-confirmation');
 const { createMessage } = require('../../shared/contracts/message');
+const { withoutServerGrants } = require('../../shared/contracts/workspace-scopes');
 const { normalizeDomains, registryHostsFor } = require('../../shared/runtime/sandbox-domains');
 
 /** @typedef {import('../../shared/contracts/mcp').McpServerView} McpServerView */
@@ -62,6 +63,28 @@ function createMcpSettings({
       // section says so until a reload gets through (#1002).
       loadFailed = true;
       throw error;
+    }
+  }
+
+  /**
+   * What the user said reads in a workspace was said about the server under
+   * this identifier (#1685). Deleted, or pointed at something else, the next
+   * one starts without it; that it only reads stays. Nothing runs on the old
+   * word: a new endpoint switches the server off, for every workspace and in
+   * those that alone used it (#1696).
+   *
+   * @param {unknown} id
+   */
+  async function forgetGrants(id) {
+    const wanted = typeof id === 'string' ? id.trim().toLowerCase() : '';
+    if (!wanted) return;
+    try {
+      await uiPrefsStore.updateUIPrefs((prefs) => {
+        const workspaceScopes = withoutServerGrants(prefs.workspaceScopes, wanted);
+        return workspaceScopes ? { ...prefs, workspaceScopes } : prefs;
+      });
+    } catch (error) {
+      log.warn('[mcp] what the workspaces granted could not be cleared for a changed server:', error instanceof Error ? error.message : error);
     }
   }
 
@@ -114,9 +137,17 @@ function createMcpSettings({
      * @param {Record<string, unknown>} input
      * @param {{ confirmation?: object|null }} [options]
      */
-    save: (input, options) => mcpConfigStore.saveMcpServer(input, options),
+    async save(input, options) {
+      const result = await mcpConfigStore.saveMcpServer(input, options);
+      if (result?.ok && result.endpointChanged) await forgetGrants(input?.id);
+      return result;
+    },
     /** @param {string} id */
-    remove: (id) => mcpConfigStore.deleteMcpServer(id),
+    async remove(id) {
+      const result = await mcpConfigStore.deleteMcpServer(id);
+      if (result?.ok) await forgetGrants(id);
+      return result;
+    },
     reload,
     /** @param {string} id */
     async test(id) {

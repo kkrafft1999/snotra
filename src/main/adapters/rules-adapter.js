@@ -32,7 +32,7 @@ const FRONTMATTER_ROOM = 2_000;
  * @param {Object} deps
  * @param {typeof import('fs/promises')} deps.fs
  * @param {typeof import('path')} deps.path
- * @param {typeof import('os')} deps.os
+ * @param {typeof import('os')} [deps.os]  left out, only the folder's own files are read (#1680)
  * @returns {import('../../application/ports/rules-port').RulesPort}
  */
 function createRulesAdapter({ fs, path, os }) {

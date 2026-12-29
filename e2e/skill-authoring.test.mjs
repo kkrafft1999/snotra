@@ -55,7 +55,7 @@ test('a skill written by the model lands in the open folder, is checked and show
       arguments: { relative_path: '.agents/skills/release-notes/SKILL.md', content: SKILL },
     }],
   });
-  model.queueAnswer({ text: 'Done — switch it on under Settings › Knowledge.' });
+  model.queueAnswer({ text: 'Done — switch it on under Kit › Skills.' });
   // On a fresh Windows profile the first request is held until the encryption
   // key has reached Local State (#1060); without this wait the send produces no
   // request in time and the test fails as a flake (#1561).
@@ -73,13 +73,13 @@ test('a skill written by the model lands in the open folder, is checked and show
   assert.equal(await readFile(path.join(workspace, '.agents', 'skills', 'release-notes', 'SKILL.md'), 'utf8'), SKILL);
 
   // The model learnt that the skill is valid and still has to be switched on.
-  const followUp = model.requests.find((r) => !r.isTitleRequest && JSON.stringify(r.body).includes('skill_check'));
+  const followUp = model.requests.find((r) => !r.isSideRequest && JSON.stringify(r.body).includes('skill_check'));
   assert.ok(followUp, `no request carried the skill check\n${await evidence()}`);
   const toolMessage = followUp.body.messages.find((m) => m.role === 'tool');
   const result = JSON.parse(toolMessage.content);
   assert.equal(result.skill_check.skill, 'release-notes');
   assert.equal(result.skill_check.valid, true);
-  assert.match(result.skill_check.note, /Settings › All workspaces › Knowledge/);
+  assert.match(result.skill_check.note, /Kit › Skills/);
 
   // The log names the skill rather than an anonymous file.
   const lines = await page.evaluate(() =>

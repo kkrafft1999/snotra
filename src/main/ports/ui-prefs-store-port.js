@@ -11,6 +11,8 @@
  * }) => Promise<UiPrefs>} updateUIPrefs
  *   `confirmations`: the receipts for execution tools switched on, keyed by preference (#1104);
  *   `scopeConfirmations`: the same for one switched on for a single workspace, bound to its root (#1581)
+ * @property {(known: { roots: string[], last?: string|null, globalRuleKeys?: string[] }) => Promise<UiPrefs>} moveKitIntoWorkspaces
+ *   once, at the start: the switches for every workspace go into the known ones (#1696)
  */
 
 module.exports = {};

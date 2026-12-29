@@ -92,6 +92,8 @@ function registerToolPermissionHandlers({
     permissions.removeEnvironmentVariable(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_MAKE_GRANT_GLOBAL, async (event, raw) =>
     permissions.makeGrantGlobal(notifier(event.sender), raw));
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_MAKE_GRANT_LOCAL, async (event, raw) =>
+    permissions.makeGrantLocal(notifier(event.sender), raw));
   // The open folder's setup list (#1584): reading it changes nothing; accepting is confirmed natively.
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REVIEW_SETUP_LIST, async (_event, rawRoot) => permissions.reviewSetupList(rawRoot));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_ACCEPT_SETUP_LIST, async (event, raw) =>
@@ -101,21 +103,10 @@ function registerToolPermissionHandlers({
   ipcMain.handle(REQ.TOOL_PERMISSIONS_DESCRIBE_WORKSPACE_MOVE, async (_event, rawFrom) => permissions.describeWorkspaceMove(rawFrom));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_MOVE_WORKSPACE, async (event, raw) =>
     permissions.moveWorkspace(notifier(event.sender), raw));
-  // The welcome of a new workspace (#1585): looking changes nothing; a folder outside is confirmed natively.
-  ipcMain.handle(REQ.TOOL_PERMISSIONS_REVIEW_ARRIVAL, async (_event, raw) => permissions.reviewWorkspaceArrival(raw));
-  ipcMain.handle(REQ.TOOL_PERMISSIONS_NOTE_WELCOMED, async (_event, rawRoot) => permissions.noteWorkspaceWelcomed(rawRoot));
-  ipcMain.handle(REQ.TOOL_PERMISSIONS_ACCEPT_SUGGESTIONS, async (event, raw) =>
-    permissions.acceptWorkspaceSuggestions(notifier(event.sender), raw));
-  // *Set up like…* (#1585): the grants picked from the other workspace are confirmed natively.
-  ipcMain.handle(REQ.TOOL_PERMISSIONS_DESCRIBE_SET_UP_LIKE, async (_event, raw) => permissions.describeSetUpLike(raw));
-  ipcMain.handle(REQ.TOOL_PERMISSIONS_ACCEPT_SET_UP_LIKE, async (event, raw) =>
-    permissions.acceptSetUpLike(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_ADD_HOSTS, async (event, raw) =>
     permissions.addHosts(notifier(event.sender), raw));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST, async (event, rawHost) =>
     permissions.removeGlobalHost(notifier(event.sender), rawHost));
-  ipcMain.handle(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, async (event, enabled) =>
-    permissions.setNewWorkspaceSandbox(notifier(event.sender), enabled));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX, async (event, rawRoot) =>
     permissions.resetWorkspaceSandbox(notifier(event.sender), rawRoot));
   ipcMain.handle(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE, async (event) =>
@@ -164,14 +155,17 @@ function registerToolPermissionHandlers({
     }
     const scope = rawScope && typeof rawScope === 'object' ? rawScope : {};
     const write = scope.write === true;
+    // A single file is picked in a dialog of its own (#1691): only macOS has one for both.
+    const file = scope.file === true;
     const t = createTranslator(getLocale());
-    const pick = write ? 'permissionDialog.writeFolders.pickTitle' : 'permissionDialog.readFolders.pickTitle';
+    const what = write ? 'writeFolders' : 'readFolders';
+    const pick = `permissionDialog.${what}.${file ? 'pickFileTitle' : 'pickTitle'}`;
     /** @type {import('electron').OpenDialogOptions} */
     const options = {
       title: t(pick),
       message: t(pick),
-      buttonLabel: t(write ? 'permissionDialog.writeFolders.pickButton' : 'permissionDialog.readFolders.pickButton'),
-      properties: ['openDirectory'],
+      buttonLabel: t(`permissionDialog.${what}.pickButton`),
+      properties: [file ? 'openFile' : 'openDirectory'],
       ...(homeDir ? { defaultPath: homeDir } : {}),
     };
     const win = getMainWindow();
@@ -182,11 +176,17 @@ function registerToolPermissionHandlers({
       return createSettingsError(createMessage('permissions.readFolders.error.noFolder'), 'cancelled');
     }
     return permissions.addReadFolder(notifier(event.sender), {
-      scope: scope.scope, root: scope.root, folderPath: result.filePaths[0], write,
+      scope: scope.scope, root: scope.root, folderPath: result.filePaths[0], write, file,
     });
   });
   ipcMain.handle(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, async (event, rawPath, rawScope) =>
     permissions.removeReadFolder(notifier(event.sender), rawPath, rawScope));
+  // *Undo* of the above (#1686): only what main took away itself, confirmed again.
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_RESTORE_READ_FOLDERS, async (event, raw) =>
+    permissions.restoreReadFolders(notifier(event.sender), raw));
+  // Read only, or read and write, for one already kept (#1691): the latter is confirmed natively.
+  ipcMain.handle(REQ.TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS, async (event, raw) =>
+    permissions.setReadFolderAccess(notifier(event.sender), raw));
 
   // Approval cards: subscribing, answering, the open requests.
   ipcMain.handle(REQ.TOOL_APPROVAL_SUBSCRIBE, async (event) => {

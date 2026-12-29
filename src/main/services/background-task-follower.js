@@ -47,6 +47,7 @@ function handOverText(task, content) {
  *     runTurn: (input: any) => Promise<unknown>,
  *     patchTask: (chatId: string, task: Record<string, unknown>) => Promise<boolean>,
  *     bookCost: (chatId: string, result: unknown) => Promise<unknown>,
+ *     bookUse?: (chatId: string, use: unknown) => Promise<void>,
  *   },
  *   push: (channel: string, payload: object) => boolean,
  *   PUSH: { CHAT_TASK: string },
@@ -131,6 +132,7 @@ function createBackgroundTaskFollower({
     if (event.type !== 'end') return;
     void (async () => {
       const chatCost = event.cost ? await conversation.bookCost(chatId, { cost: event.cost }) : undefined;
+      if (event.use) await conversation.bookUse?.(chatId, event.use);
       tell(chatId, { task, ...(chatCost ? { chatCost } : {}) });
       await conversation.patchTask(chatId, /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (task)));
       const answered = task.status === DELEGATED_TASK_STATUS.DONE || task.status === DELEGATED_TASK_STATUS.FAILED;

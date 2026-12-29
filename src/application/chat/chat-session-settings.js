@@ -65,6 +65,7 @@ const {
   normalizeChatConfigOverrides,
   applyConfigProposal,
   declineConfigProposal,
+  settleWorkspaceProposal,
 } = require('../../shared/contracts/chat-configuration');
 
 /**
@@ -710,6 +711,19 @@ function createChatSessionSettings({
   }
 
   /**
+   * A proposal answered with *Switch on here* (#1684): the workspace holds the
+   * change, the chat only that it was asked.
+   *
+   * @param {unknown} rawChatId
+   * @param {import('../../shared/contracts/chat-configuration').ConfigProposalChange} proposal
+   */
+  async function settleWorkspaceProposalFor(rawChatId, proposal) {
+    const chatId = normalizeChatId(rawChatId);
+    if (!chatId) return null;
+    return writeOverrides(chatId, settleWorkspaceProposal(await configOverridesFor(chatId), proposal));
+  }
+
+  /**
    * @param {unknown} rawMode
    */
   async function rememberMode(rawMode) {
@@ -759,6 +773,7 @@ function createChatSessionSettings({
     configOverridesFor,
     acceptConfigProposal,
     declineConfigProposal: declineConfigProposalFor,
+    settleWorkspaceProposal: settleWorkspaceProposalFor,
     valuesFor,
     forget,
     modeFor,

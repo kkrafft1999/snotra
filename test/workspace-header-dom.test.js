@@ -1,13 +1,5 @@
-// The open workspace in title bar, tree header and window title, and the
-// header's `⋯` menu (#676), on the real DOM.
-//
-// Until #676 the folder's name shared a line with seven buttons and kept ten
-// characters of itself, the path was a tooltip only, and with the sidebar
-// hidden no folder was named anywhere.
-//
-// happy-dom has no layout: the cut in the middle is checked on a stand-in
-// whose width follows the text (see `middleCut` and `fitMiddle` below), the
-// header itself keeps the names whole.
+// The open workspace in title bar and window title, and the `⋯` menu of the
+// files (#676), on the real DOM. The sidebar does not name it (#1691).
 //
 // Nodes are compared as booleans: a failing `assert.equal` on a happy-dom node
 // formats the whole DOM graph and hangs.
@@ -18,7 +10,7 @@ const { importRenderer, setupRendererDom, flush } = require('./helpers/dom.js');
 
 const ROOT = '/Users/k/Projects/snotra-workbench';
 
-async function setup(t, { homeDir = '/Users/k' } = {}) {
+async function setup(t) {
   const dom = setupRendererDom();
   t.after(dom.cleanup);
   const { initFileTree } = await importRenderer('components', 'FileTree.js');
@@ -28,8 +20,6 @@ async function setup(t, { homeDir = '/Users/k' } = {}) {
   appStore.activeTreeItem = null;
   appStore.showHiddenFiles = false;
 
-  let home = homeDir;
-  const homeListeners = [];
   const tree = initFileTree({
     api: {
       activateFolder: async () => ({ ok: true }),
@@ -45,10 +35,7 @@ async function setup(t, { homeDir = '/Users/k' } = {}) {
     onProjectOpened() {},
     sendChatMessage() {},
     activeProviderConfigured: () => true,
-    workspaceHeader: initWorkspaceHeader({
-      getHomeDir: () => home,
-      subscribeHomeDir: (listener) => homeListeners.push(listener),
-    }),
+    workspaceHeader: initWorkspaceHeader(),
   });
   await flush();
 
@@ -63,11 +50,6 @@ async function setup(t, { homeDir = '/Users/k' } = {}) {
       await tree.openProject(folder);
       for (let i = 0; i < 4; i += 1) await flush();
     },
-    /** The home folder arrives later, with the tool permissions. */
-    setHome(value) {
-      home = value;
-      for (const listener of homeListeners) listener();
-    },
     key(target, key) {
       const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
       target.dispatchEvent(event);
@@ -78,14 +60,12 @@ async function setup(t, { homeDir = '/Users/k' } = {}) {
 
 // ── Title bar and window title ───────────────────────────────────────────────
 
-test('without a folder the title bar shows the brand alone, and the switcher says so', async (t) => {
+test('without a folder the title bar shows the brand alone', async (t) => {
   const { document, byId } = await setup(t);
   assert.equal(byId('titlebar-workspace').hidden, true);
   assert.equal(byId('titlebar').classList.contains('titlebar--workspace'), false);
   assert.equal(document.title, 'Snotra Agent');
-  assert.equal(byId('project-name').textContent, 'No folder open');
-  assert.equal(byId('project-path').hidden, true);
-  assert.equal(byId('btn-workspace').getAttribute('aria-label'), 'No folder open. Open a folder');
+  assert.equal(byId('sidebar-empty').hidden, false, 'the sidebar says why it is empty');
   assert.equal(byId('btn-tree-actions').hidden, true, 'nothing to filter or create in yet');
 });
 
@@ -99,45 +79,13 @@ test('an open folder is named first in the title bar, with the brand after it, a
   assert.equal(document.title, 'snotra-workbench — Snotra Agent');
 });
 
-// ── The switcher ─────────────────────────────────────────────────────────────
-
-test('the switcher carries name and path, both in its label for the keyboard', async (t) => {
+test('the sidebar does not say the name again: it begins with the kit', async (t) => {
   const { byId, openFolder } = await setup(t);
   await openFolder();
-  const button = byId('btn-workspace');
-  assert.equal(byId('project-name').textContent, 'snotra-workbench');
-  for (const id of ['project-path', 'project-path-narrow']) {
-    assert.equal(byId(id).hidden, false);
-    assert.equal(byId(id).textContent, '~/Projects/snotra-workbench', `${id} abbreviates the home folder`);
-    assert.equal(byId(id).getAttribute('aria-hidden'), 'true', `${id} is read from the label`);
-  }
-  assert.equal(button.getAttribute('aria-label'), 'snotra-workbench, ~/Projects/snotra-workbench. Switch folder');
-  assert.equal(button.title, `Switch folder · ${ROOT}`);
-  assert.equal(button.getAttribute('aria-haspopup'), 'menu');
-  assert.equal(button.getAttribute('aria-controls'), 'folder-history-menu');
-});
-
-test('a home folder that arrives after the folder still shortens the path', async (t) => {
-  const { byId, openFolder, setHome } = await setup(t, { homeDir: '' });
-  await openFolder();
-  assert.equal(byId('project-path').textContent, ROOT);
-  setHome('/Users/k');
-  assert.equal(byId('project-path').textContent, '~/Projects/snotra-workbench');
-});
-
-test('a language switch relabels the switcher and keeps the folder\'s name', async (t) => {
-  const { byId, openFolder } = await setup(t);
-  const { setLocale } = await importRenderer('i18n.js');
-  await openFolder();
-  setLocale('de', { force: true });
-  try {
-    await flush();
-    assert.equal(byId('project-name').textContent, 'snotra-workbench');
-    assert.equal(byId('btn-workspace').getAttribute('aria-label'), 'snotra-workbench, ~/Projects/snotra-workbench. Ordner wechseln');
-  } finally {
-    setLocale('en', { force: true });
-    await flush();
-  }
+  const sidebar = byId('sidebar');
+  assert.equal(sidebar.textContent.includes('snotra-workbench'), false);
+  assert.equal(byId('sidebar-empty').hidden, true);
+  assert.deepEqual([...sidebar.children].slice(0, 2).map((node) => node.id), ['sidebar-empty', 'kit-panel']);
 });
 
 // ── The `⋯` menu ─────────────────────────────────────────────────────────────
@@ -194,42 +142,4 @@ test('the eraser stays outside the menu, next to it, while there are marks', asy
   const eraser = byId('btn-tree-clear-marks');
   assert.equal(eraser.closest('#tree-actions-menu') === null, true);
   assert.equal(eraser.parentElement === byId('tree-actions-wrapper').parentElement, true, 'in the same row');
-});
-
-// ── Cutting in the middle ────────────────────────────────────────────────────
-
-test('middleCut keeps both ends around one ellipsis', async () => {
-  const { middleCut } = await importRenderer('utils', 'middleEllipsis.js');
-  assert.equal(middleCut('snotra-workbench', 16), 'snotra-workbench');
-  assert.equal(middleCut('snotra-workbench', 10), 'snotr…bench');
-  assert.equal(middleCut('snotra-workbench', 1), 's…');
-  assert.equal(middleCut('snotra-workbench', 0), '…');
-});
-
-test('fitMiddle cuts as little as the box needs, and nothing without a layout', async () => {
-  const { fitMiddle } = await importRenderer('utils', 'middleEllipsis.js');
-  // A stand-in for a clipping box: 7 px per character, `width` px wide.
-  const box = (width) => ({
-    textContent: '',
-    get clientWidth() { return width; },
-    get scrollWidth() { return this.textContent.length * 7; },
-  });
-
-  const wide = box(200);
-  assert.equal(fitMiddle(wide, 'snotra-workbench'), false);
-  assert.equal(wide.textContent, 'snotra-workbench');
-
-  const narrow = box(70);
-  assert.equal(fitMiddle(narrow, 'snotra-workbench'), true);
-  assert.equal(narrow.textContent, 'snotr…ench');
-  assert.ok(narrow.scrollWidth <= 70);
-  assert.notEqual(
-    narrow.textContent,
-    (() => { const other = box(70); fitMiddle(other, 'snotra-website'); return other.textContent; })(),
-    'two folders of one family stay apart',
-  );
-
-  const unlaid = box(0);
-  assert.equal(fitMiddle(unlaid, 'snotra-workbench'), false);
-  assert.equal(unlaid.textContent, 'snotra-workbench');
 });

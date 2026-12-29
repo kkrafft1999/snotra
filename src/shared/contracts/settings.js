@@ -16,7 +16,9 @@ const {
   isSkillSuggestionMode,
 } = require('./enums');
 const { normalizeActiveSkills, normalizeActiveWorkspaceSkills } = require('./skills');
+const { normalizeWorkspaceKit } = require('./workspace-kit');
 const { normalizeWorkspaceScopes } = require('./workspace-scopes');
+const { normalizeWorkspaceSigns } = require('./workspace-signs');
 const { createMessage, isMessage } = require('./message');
 const { isRecord } = require('../runtime/is-record');
 
@@ -826,8 +828,6 @@ function normalizeDisabledRules(value) {
 
 /** Hints of Settings › Knowledge dismissed (#1279): at most this many keys are kept, the newest. */
 const MAX_DISMISSED_KNOWLEDGE_HINTS = 500;
-/** As many folders as may have items of their own (`MAX_WORKSPACE_SCOPE_ROOTS`). */
-const MAX_WELCOMED_WORKSPACES = 500;
 
 /**
  * The keys of the knowledge hints dismissed — `key` of a hint in
@@ -841,18 +841,6 @@ function normalizeDismissedKnowledgeHints(value) {
   if (!Array.isArray(value)) return [];
   const keys = value.filter((key) => typeof key === 'string' && key.trim() && key.length <= 2048);
   return [...new Set(keys)].slice(-MAX_DISMISSED_KNOWLEDGE_HINTS);
-}
-
-/**
- * The folders whose welcome was shown (#1585): roots, each once, the newest last.
- *
- * @param {unknown} value
- * @returns {string[]}
- */
-function normalizeWelcomedWorkspaces(value) {
-  if (!Array.isArray(value)) return [];
-  const roots = value.filter((root) => typeof root === 'string' && root.trim() && root.length <= 4096);
-  return [...new Set(roots)].slice(-MAX_WELCOMED_WORKSPACES);
 }
 
 /** The longest name a comment in a Markdown file is signed with (#1388). */
@@ -904,6 +892,7 @@ function normalizeUiPrefs(raw) {
   const activeSkills = normalizeActiveSkills(data.activeSkills);
   const activeWorkspaceSkills = normalizeActiveWorkspaceSkills(data.activeWorkspaceSkills);
   const workspaceScopes = normalizeWorkspaceScopes(data.workspaceScopes);
+  const workspaceKit = normalizeWorkspaceKit(data.workspaceKit);
   const { disabledTools, toolDefaultsApplied } = applyDefaultOffTools(data.disabledTools, data.toolDefaultsApplied);
   const ignoredUpdateVersion = typeof data.ignoredUpdateVersion === 'string'
     ? data.ignoredUpdateVersion
@@ -934,6 +923,9 @@ function normalizeUiPrefs(raw) {
   // step 5): on unless switched off, since a run that waits for the user
   // stands still until they notice it.
   const approvalNotificationsEnabled = data.approvalNotificationsEnabled !== false;
+  // One sentence about where a chat stopped, written by its model after a run
+  // (#1680): on unless switched off (decision 11 of the design record).
+  const chatRecapEnabled = data.chatRecapEnabled !== false;
   // The silent update check after the start (#987): on unless switched off —
   // the quality model settled "automatic, but switchable". The check from the
   // menu ignores it.
@@ -953,8 +945,10 @@ function normalizeUiPrefs(raw) {
   const rulesWorkspaceEnabled = data.rulesWorkspaceEnabled !== false;
   const rulesUserEnabled = data.rulesUserEnabled !== false;
   const disabledRules = normalizeDisabledRules(data.disabledRules);
+  // And the AGENTS.md files switched off one by one (#1691).
+  const disabledInstructions = normalizeDisabledRules(data.disabledInstructions);
   const dismissedKnowledgeHints = normalizeDismissedKnowledgeHints(data.dismissedKnowledgeHints);
-  const welcomedWorkspaces = normalizeWelcomedWorkspaces(data.welcomedWorkspaces);
+  const workspaceSigns = normalizeWorkspaceSigns(data.workspaceSigns);
   // Skill-Vorschlaege (Issue #125): voreingestellt das lexikalische Verfahren,
   // weil es nichts kostet und nichts verlaesst den Rechner.
   const skillSuggestionMode = isSkillSuggestionMode(data.skillSuggestionMode)
@@ -974,6 +968,8 @@ function normalizeUiPrefs(raw) {
     // Seitenleiste (Issue #167): voreingestellt sichtbar — wer sie wegschaltet,
     // findet sie nach dem Neustart weggeschaltet vor. Deshalb `!== false`.
     sidebarVisible: data.sidebarVisible !== false,
+    // The bar of workspace signs (#1689): shown unless switched off.
+    workspaceBarVisible: data.workspaceBarVisible !== false,
     // Verlaufsspalte (Epic #223, Phase B): voreingestellt zu — der Verlauf war
     // vorher ein Ausklapper und soll niemanden ungefragt eine Spalte kosten.
     // Deshalb `=== true` statt `!== false`.
@@ -988,6 +984,9 @@ function normalizeUiPrefs(raw) {
     // in the patch below — only main's own toggle writes it.
     developerMode: data.developerMode === true,
     baseSystemPrompt,
+    // It moved into the global AGENTS.md once, or was not there to move (#1696).
+    // Written by main only.
+    ...(data.systemPromptMoved === true ? { systemPromptMoved: true } : {}),
     // Signs the comments added in the Markdown preview (#1388); '' for none.
     commentAuthor: normalizeCommentAuthor(data.commentAuthor),
     appLocale,
@@ -1006,6 +1005,8 @@ function normalizeUiPrefs(raw) {
     // to the base kit or leaves out. Written by main only, through
     // `settings:setWorkspaceScope` — never through the patch below.
     ...(workspaceScopes ? { workspaceScopes } : {}),
+    // Which workspaces have started, and with whose switches (#1696). Written by main only.
+    ...(workspaceKit ? { workspaceKit } : {}),
     ...(typeof maxToolRounds === 'number' ? { maxToolRounds } : {}),
     ...(typeof sidebarWidth === 'number' ? { sidebarWidth } : {}),
     ...(typeof chatPanelWidth === 'number' ? { chatPanelWidth } : {}),
@@ -1023,6 +1024,7 @@ function normalizeUiPrefs(raw) {
     environmentInfoEnabled,
     projectInstructionsEnabled,
     approvalNotificationsEnabled,
+    chatRecapEnabled,
     autoUpdateCheckEnabled,
     memoryWorkspaceEnabled,
     memoryUserEnabled,
@@ -1030,9 +1032,10 @@ function normalizeUiPrefs(raw) {
     rulesWorkspaceEnabled,
     rulesUserEnabled,
     disabledRules,
+    disabledInstructions,
     dismissedKnowledgeHints,
-    // Folders whose welcome was shown (#1585). Written by main only.
-    ...(welcomedWorkspaces.length > 0 ? { welcomedWorkspaces } : {}),
+    // The sign of each workspace (#1679). Written by main only.
+    ...(workspaceSigns ? { workspaceSigns } : {}),
   };
 }
 
@@ -1051,6 +1054,9 @@ function normalizeUiPrefsPatch(raw) {
   if (typeof patch.sidebarVisible === 'boolean') {
     out.sidebarVisible = patch.sidebarVisible;
   }
+  if (typeof patch.workspaceBarVisible === 'boolean') {
+    out.workspaceBarVisible = patch.workspaceBarVisible;
+  }
   if (typeof patch.chatHistoryVisible === 'boolean') {
     out.chatHistoryVisible = patch.chatHistoryVisible;
   }
@@ -1059,9 +1065,6 @@ function normalizeUiPrefsPatch(raw) {
   }
   if (typeof patch.showHiddenFiles === 'boolean') {
     out.showHiddenFiles = patch.showHiddenFiles;
-  }
-  if (typeof patch.baseSystemPrompt === 'string') {
-    out.baseSystemPrompt = patch.baseSystemPrompt;
   }
   if (typeof patch.commentAuthor === 'string') {
     out.commentAuthor = normalizeCommentAuthor(patch.commentAuthor);
@@ -1136,6 +1139,9 @@ function normalizeUiPrefsPatch(raw) {
   if (typeof patch.approvalNotificationsEnabled === 'boolean') {
     out.approvalNotificationsEnabled = patch.approvalNotificationsEnabled;
   }
+  if (typeof patch.chatRecapEnabled === 'boolean') {
+    out.chatRecapEnabled = patch.chatRecapEnabled;
+  }
   if (typeof patch.autoUpdateCheckEnabled === 'boolean') {
     out.autoUpdateCheckEnabled = patch.autoUpdateCheckEnabled;
   }
@@ -1156,6 +1162,9 @@ function normalizeUiPrefsPatch(raw) {
   }
   if (Array.isArray(patch.disabledRules)) {
     out.disabledRules = normalizeDisabledRules(patch.disabledRules);
+  }
+  if (Array.isArray(patch.disabledInstructions)) {
+    out.disabledInstructions = normalizeDisabledRules(patch.disabledInstructions);
   }
   return out;
 }

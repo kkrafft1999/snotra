@@ -67,7 +67,7 @@ blocked; there is no implicit `read` default.
 
 | Class | Meaning | Assignment / example |
 | --- | --- | --- |
-| `read` | Reading ordinary data, or an action without side effects | `list_directory`, `read_file_text`, `read_file_lines`, `search_in_files`, `find_files`, `stat_path`, `outline_file`, `extract_document_text`, `list_directory_tree`, `load_skill`, `get_configuration` (#773), `propose_config_change` (#774 — its card is the approval) |
+| `read` | Reading ordinary data, or an action without side effects | `list_directory`, `read_file_text`, `read_file_lines`, `search_in_files`, `find_files`, `stat_path`, `outline_file`, `extract_document_text`, `list_directory_tree`, `load_skill`, `get_configuration` (#773), `propose_config_change` (#774, #1684 — its card is the approval) |
 | `read-sensitive` | Sensitive content, or targeted access to a sensitive path | A dynamic escalation of the read tools, including under `skill:` |
 | `write` | Creating a file, changing it selectively, or overwriting it with a recovery copy | `write_file_text` for a new file, or with a recovery copy created successfully (section 9); `edit_file`, `apply_patch`; `generate_image` (#85), always together with `external` |
 | `delete` | Deleting, or overwriting completely without a secured recovery | `write_file_text` or `generate_image` on an existing file when the recovery copy cannot be created; a future delete tool |
@@ -640,7 +640,7 @@ rule beats them, they need `safeStorage`, a failed signature drops them, and
 "reset workspace rules" removes them. Adding one discards no open card and no
 session approval, because it can only turn a question into an allowance. Deny rules can block every class. "Sensitive paths" is a separate
 classification setting, not an allow rule. Rules can be created, reviewed and
-deleted individually in Settings › Tools › Autonomy, each in the row of its class; the
+deleted individually in the kit, under *Autonomy & safety* (#1696); the
 chat card creates no permanent rule unnoticed.
 
 **The second exception is a kept host (#946).** It is no rule and allows no
@@ -658,8 +658,8 @@ hosts and the folder before anything is stored; cancelling leaves the card
 open. Closing a host again asks nothing. Unlike an allow rule, a kept host is
 no answer to a question the mode asks: it applies in every mode, `ask-all`
 included, since the connection card appears in every mode by design and this
-is what makes it stop appearing. Settings › Tools › Security lists the kept
-hosts of every workspace, each removable on its own. Since #1119 a host can
+is what makes it stop appearing. The kit lists the kept hosts under
+*Commands*, each removable on its own. Since #1119 a host can
 also be kept open in every workspace — only from that page, never from a card,
 in the same forms a card offers (no shared domain as a wildcard), confirmed in
 a native dialog that names exactly these hosts.
@@ -695,9 +695,9 @@ also resets the mode to `smart`.
 ## 8. Where it lives in the UI, and migration
 
 The chat bar shows the active mode next to the model selection, and that is
-where a chat's mode is changed. Settings › Tools › Autonomy offers the workspace default
-(#413), the rule management and every other control of this concept, sorted by
-risk class (revision #437 below). A change applies to
+where a chat's mode is changed. The kit's list *Autonomy & safety* offers the
+workspace default (#413) with a sentence on what it lets run, the allowances and
+blocks, and the ways to start over (#1696). A change applies to
 subsequent calls; actions already started cannot be prevented retroactively by
 it. Open approvals are discarded and re-evaluated.
 
@@ -901,7 +901,7 @@ being switched off entirely — writing to a sibling repository or to
 predates the certifi fallback.
 
 - **Scope and storage.** One switch for both execution tools, per workspace,
-  off by default, in Settings › Tools › Security (#1119). It lives in the policy
+  off by default, in the kit's *Autonomy & safety*. It lives in the policy
   file (section 7)
   as a list of canonical workspace roots — not in the folder, so a checked-out
   repository cannot switch it off for itself, and a folder of the same name
@@ -924,17 +924,19 @@ predates the certifi fallback.
 - **Visible on every run.** The card shows the amber pill "Not isolated" with
   the reason "switched off for this workspace" and a link back to the setting;
   the settings show it under both tools and on the switch itself, and the
-  folder panel as a struck-through shield next to the folder name (#398); the
-  tool result
+  row *Sandbox* of the workspace's kit as a struck-through shield (#1691, before
+  that next to the folder name, #398); the tool result
   tells the model `sandbox: { isolated: false }` with the reason, so that it
   neither reports limits that are not there nor asks for the sandbox to be
   switched off.
 - **Auto mode (decision on #357).** "Auto" stays "Auto": with the sandbox
   switched off, an execution runs without a card, as it does on Windows. The
-  warning moves to the mode pill instead: it reads "Auto · not isolated" in
-  amber whenever "Auto" would run an offered execution tool unisolated —
+  warning moves to the mode pill instead: it turns amber with a struck-through
+  shield whenever "Auto" would run an offered execution tool unisolated —
   switched off for the workspace, or no sandbox on the system — and its menu
-  says which tools and why, with the way to the setting (#396). Amber rather
+  says which tools and why, with the way to the setting (#396). Until
+  2026-12-28 the pill also spelled out "Auto · not isolated"; the words now
+  live in its tooltip, its accessible name and the menu. Amber rather
   than red: the state is a risk the user accepted or cannot avoid, not an
   error, and red on a permission control reads as "blocked". `execute` still
   cannot be approved for a session or permanently (§6/§7 unchanged for the
@@ -956,7 +958,7 @@ refused. A program allowance grants exactly those three things, to one
 program.
 
 - **Scope and storage.** Per workspace or for every workspace (#1119), in
-  Settings › Tools › Security › *Programs with more room*, none by default.
+  the kit's *Commands* (#1696; before, Settings › Tools › Security), none by default.
   Allowances stored before #1119 were all global and stay so. A global and a
   workspace allowance for the same program add up in that workspace; the
   confirmation is bound to the program and its scope, so one given for a
@@ -1038,8 +1040,8 @@ workspace can now carry a default mode of its own.
   approval: it changes nothing for a chat that is open.
 - **Where it is set.** A checkbox under the modes in the mode pill's menu makes
   the chat's current mode the default ("“Auto” for new chats in ‹folder›
-  too"), unticking it goes back to `smart`; Settings › Tools › Autonomy shows the
-  same value as a choice of three at the top of the page. The option that is the
+  too"), unticking it goes back to `smart`; the kit's
+  *Autonomy & safety* shows the same value as a choice of three at its top. The option that is the
   default carries the tag "Default in ‹folder›", and the pill's tooltip says
   when the chat runs at the default. "Workspace-Regeln zurücksetzen" puts the
   default back to `smart`, "Alle Berechtigungen zurücksetzen" does so for every
@@ -1071,8 +1073,8 @@ outweighs the rule that `auto` is a decision for one chat.
   well, also after an app restart."). The receipt is bound to the chat as
   before; main binds the root itself. Cancelling changes neither.
 - **What stays.** Storage in the policy file, not in the folder; `safeStorage`
-  for `auto`, which a failed signature drops; Settings › Tools › Autonomy as
-  the place to set the default without a chat, with the dialog of #413 for
+  for `auto`, which a failed signature drops; the kit's *Autonomy &
+  safety* as the place to set the default without a chat, with the dialog of #413 for
   `auto`; the reset actions.
 - **The menu.** The checkbox of #413 is gone, since there is nothing left to
   tick. The tag "Default in ‹folder›" shows for every default, `smart`
@@ -1156,6 +1158,17 @@ card for every change, and that the card says how far the change reaches. In
 "Auto" there is no card — as for every other write.
 
 ### Revision: one Security page per workspace (#437)
+
+> **Superseded in part by #1696 (2026-12-26).** The page this revision describes
+> is gone. What decides what a call may do is in the kit now: a tool is switched
+> in the list of its kind, per workspace; *Autonomy & safety* has the default
+> mode, the sandbox, the allowances and blocks, and says in a sentence and a line
+> per class what runs and what asks — still computed by main in
+> `security-overview.js`, from the workspace's own switches. Python, the shell
+> and `read_chats` have no global switch any more: a workspace has them on only
+> after its own confirmation, by its switch or by the card of #1684, and a new
+> workspace never inherits them. A new workspace always starts with the sandbox
+> on; the default to the contrary (#1119) is gone.
 
 Decided on 2026-09-29. The work is split into
 [#447](https://github.com/kkrafft1999/snotra/issues/447) (session approvals,
@@ -1314,7 +1327,8 @@ the chat has — and nothing more:
 - **Read only, class `read`.** It reads Snotra's own settings, no file, and
   changes nothing. Switching a skill or tool on stays a click of the user's in
   the settings; prompt injection cannot widen what the model may do through it.
-  A proposal the user confirms for one chat followed with #774, below.
+  A proposal the user confirms for one chat followed with #774, one for the
+  workspace with #1684, both below.
 - **Never a skill's instructions.** The answer carries a skill's name, state,
   origin and description — the body of a skill that is off stays where it is
   (#18). `test/chat-configuration-service.test.js` and
@@ -1363,8 +1377,7 @@ and still switch nothing:
   settings. The renderer never sends overrides: main writes them from the
   card's answer and reads them for every run and for the pill.
 - **Nothing beyond what a setting could do.** A card switches exactly what the
-  user could untick or tick under *Settings › Tools › Autonomy* or
-  *Settings › Skills*; the policy, the sandbox and every approval stay as they
+  user could switch in the kit; the policy, the sandbox and every approval stay as they
   are. A tool switched on this way still asks before each call in *Smart*.
   A skill switched on is listed for `load_skill` like one from the settings,
   not written into the prompt like a "/name" call (#173).
@@ -1374,6 +1387,185 @@ and still switch nothing:
 - **Switching off asks too.** Taking a capability away is no injection path,
   but a card for both directions keeps one rule and leaves the user in charge
   of every change in the chat.
+
+### Revision: a card that lifts a block of the workspace (#1684)
+
+Decided on 2026-12-23, built on 2026-12-24. Until then a proposal for
+something that is *Off here* was refused, and the user had to find the
+workspace page. Now `propose_config_change` leads to a card for it. It differs
+from the card of #774 in what is at stake: the user has switched the thing off
+for this folder, so the click takes back a decision about security, and it
+does so for the whole workspace. **The model may ask; only the user lifts the
+block.**
+
+What the card covers: a built-in tool, a tool of an MCP server, a skill, and an
+MCP server as a whole, where each is off in this workspace and on everywhere
+else. A tool whose server is off here is asked for as the server, which is what
+would be switched. Off everywhere stays with #774 and the settings; hosts,
+programs and folders have cards of their own (#792) and cannot be asked for
+here. A tool that would not work anyway, for want of a key or a program, gets
+an error and no card.
+
+**Who may ask.** The conversation the user follows, and nobody else. The engine
+holds a list of the ways in that may (`LIFT_ASKED_BY` in `chat-engine.js`): the
+window, the phone (its question, not its answer) and the turn that hands on a
+task's result. A sub-agent is refused, and so is every way in that is not on the
+list, a workspace agent (#1586) among them, until somebody puts it there.
+
+**Who may lift it.** One click in the window of Snotra:
+
+- **The only yes is `allow-workspace`, and only main can give it effect.** The
+  card's button sends the request's id. `src/main/services/workspace-lift.js`
+  takes the folder, the kind and the name from the open request main kept,
+  never from the renderer, looks at the setting once more, changes it with the
+  call the workspace page uses, and only then answers the card. The approval
+  adapter refuses every other yes, and this one without the mark of that
+  change. *Once*, *for this session* and *always* do not exist here.
+- **No mode, no rule.** The card is not a permission decision, so neither
+  *Auto* nor a stored rule can answer it.
+- **Not from the phone.** A phone sees one sentence and may only refuse. Without
+  a window the proposal is refused, and an open card lapses with its window.
+- **Not twice, not late.** While an answer is on its way, a second click is no
+  answer. A card whose run was stopped, or whose folder is no longer the open
+  one, changes nothing: this is checked at the click, after the system's
+  question and inside the write. If the run stops in the moment of writing, the
+  block is put back.
+- **Commands and Python keep the system's question**, bound to the folder. A no
+  leaves the tool off and the card open.
+- **What comes after is checked as always.** The run reads the workspace again
+  and offers the thing from its next step on; whether a call may run is decided
+  right before the call. *Undo* on the decided card puts the block back at once,
+  for a run that is still going too.
+
+**Whose words.** The app's. The card carries no reason of the model's and no
+description from a skill's file or a server, not even folded away. The names of
+skills, servers and their tools are other people's text: main cleans them
+(`cardName`: one line, no control, format or direction characters, no pile of
+accents, no quotation marks, 60 characters), and the card sets them in
+quotation marks and says which kind of thing they name.
+
+**Asked once.** *Continue without* holds for the chat and is kept with it, so it
+also holds after a restart. A thing the user switched on and took back by hand
+is not asked for again either.
+
+What remains: an injected text can make the model ask, once for each thing in
+each chat, at a moment that seems to fit. The card then says what would be
+switched on, that it is on everywhere else, and that it applies to the whole
+workspace; the decision is the user's.
+
+The tests, one for each *never*, are in `test/workspace-lift.test.js`, with the
+real check, engine, cards, service and scopes: no click in any mode, a stored
+rule, another answer, the phone with and without a window, a sub-agent, another
+way in, a double and a late answer, a stopped run, another folder, a setting that
+changed meanwhile, the system's no, a call after the lift and after *Undo*, a
+reopened chat, foreign words, and a renderer that names something else.
+`test/remote-dispatcher.test.js` holds the phone's side,
+`test/off-here-card-dom.test.js` the card, and `e2e/off-here-card.test.mjs` the
+whole way in the running app.
+
+### Revision: an MCP server that only reads in a workspace (#1685)
+
+Decided on 2026-12-23, built on 2026-12-24. A server with many tools could be
+left out of a workspace as a whole or tool by tool. Now a workspace has one
+control per server: *Off*, *Read only*, *As everywhere*. **It only takes away.**
+A server or a tool that is off everywhere stays off, and *Read only* grants
+nothing: what is left has the same risk classes (`execute` and `external`) and
+asks before every call exactly as before. The word "read" on the control is no
+permission.
+
+**Which tool reads** is decided by Snotra's own rule on the tool's name, in one
+place (`isReadingMcpTool` in `src/shared/contracts/mcp-tool-reading.js`). A tool
+reads when its name starts with a reading word — the server's or a product's own
+name may stand before it — and no other word in it could mean a change.
+Everything else counts as writing: an unknown word, another language, a
+character outside plain ASCII. The server's `readOnlyHint` and a tool's
+description are never looked at.
+
+**What is stored is the choice, not a list.** `workspaceScopes[root].mcpReadOnly`
+holds the server and, beside it, the tools the *user* said read as well. A tool
+the server brings later, or under a new name, is judged by the same rule, also
+in the middle of a run: it is neither offered nor run. The check stands in three
+places of main: what the model is offered, the engine before a call, and
+`mcp-service.js` right before `tools/call`, so an approval given before the
+change does not carry the call through.
+
+**Who may loosen it.** The user, in the kit, and nobody else:
+
+- **The model cannot ask for a single tool** that *Read only* takes away. A
+  proposal for it gets an error and no card, for the chat and for the workspace.
+- **A card that switches a server on here** (#1684) brings it back as the user had
+  it, says when that means its reading tools only, and lifts nothing when that
+  changed while it waited.
+- **A corrected tool is tied to what the server runs.** When its command or its
+  address changes, or it is deleted, the corrections go and the restriction
+  stays. A damaged entry in the file loses its corrections, not the restriction.
+
+**The third answer of an approval**, *Only read in this workspace*, stands on the
+card of a call the rule does not count as reading. It refuses the call and sets
+the server to *Read only*. Main takes the server and the folder from the open
+request, never from the renderer; it changes the workspace first and answers the
+card after that (`src/main/services/workspace-read-only-answer.js`). When that
+cannot be stored, the card stays open and the call waits. The system does not ask:
+the answer only takes away, and a server switched off meanwhile stays off. No yes
+can carry it, a renderer that claims it was stored gets a plain no, and a phone is
+neither offered it nor can give it.
+
+What remains: the name is the server's own claim. A server that calls its delete
+`get_report` keeps that tool, and a reading call can leak what its arguments
+carry. That is why nothing asks less. *Read only* protects against a tool used by
+mistake or talked into, not against a server that lies; such a server belongs off.
+
+The tests are in `test/mcp-tool-reading.test.js` (the rule),
+`test/workspace-scopes-read-only.test.js` (the arithmetic),
+`test/workspace-read-only.test.js` (the engine, the cards and the third answer),
+`test/mcp-service-workspace-scopes.test.js` (the last check),
+`test/mcp-reach-view.test.js` (the control) and `e2e/mcp-read-only.test.mjs` (the
+whole way in the running app).
+
+### Revision: what a chat used, and tidying up a workspace (#1686)
+
+Built on 2026-12-24. The kit offers to put away what this workspace
+fetched for itself and its last 20 chats had no use for.
+
+**What the index now keeps.** The entry of a chat in `chat-history/index.json`
+carries names: the tools, MCP servers, skills, allowed programs, hosts and
+folders the chat used, and those it had at hand and did not use. **Never an
+argument, a command line, a file, a result or a time.** A program, a host or a
+folder is written as the grant itself stores it; what was reached beyond the
+grants is not recorded. The lists are bounded (`CHAT_USE_LIMITS` in
+`src/shared/contracts/chat-use.js`), encrypted with the index, moved and deleted
+with the chat, and older chats give up the list of what they did not use. The
+renderer never gets them: neither with the list of chats nor with a chat, and
+what it sends under that name is dropped. It asks for one workspace and gets the
+names of what was not used there.
+
+**Counting changes no permission.** Nothing is put away without the click, and
+the click only takes away: it makes the calls of the lists of the kit
+(`setWorkspaceScope`, the removal of a program, a host or a folder), each with
+main's own checks. A forged list of names could at most make a wrong offer.
+
+**The way back asks like the first time.** A program, a host, a folder and an
+execution tool need the system's confirmation again, also with *Undo*; the offer
+says so before the click. *Undo* for a folder is a channel of its own
+(`TOOL_PERMISSIONS_RESTORE_READ_FOLDERS`), since a folder is otherwise chosen in
+the system dialog: main brings back only a folder it took away itself in this run
+of the app, in the same workspace and with the same reach, checks again that it
+may be opened, and asks in the system dialog, reading and changing apart
+(`src/main/services/removed-read-folders.js`). An MCP server set to *Read only*
+stays that way through both.
+
+**What is never offered**, because it cannot be counted reliably: rules, facts,
+`AGENTS.md`, the mode and environment variables act without a call; a host or a
+folder a command may have reached without Snotra seeing it — once a command or
+Python ran in one of the 20 chats, hosts and folders are out. And what could not
+come back: a program with a credential, whose value is gone with the allowance,
+and one that is not installed.
+
+The tests are in `test/chat-use.test.js` (the rule and the bounds),
+`test/chat-use-counter.test.js` and `test/chat-engine-use.test.js` (what counts as
+use), `test/chat-history-use.test.js` (the index), `test/removed-read-folders.test.js`
+(*Undo* for folders), `test/workspace-tidy-dom.test.js` (the offer) and
+`e2e/workspace-tidy.test.mjs` (the whole way in the running app).
 
 ### Revision: sandbox cards, and files outside the folder (#792)
 
@@ -1648,7 +1840,7 @@ can be committed by anyone who works in it.
   of the folder Auto already hands to the agent. What stays: the card returns
   as soon as the chat carries an injection warning; the agent's answer has to
   name every knowledge file it changed; the tree marks the change and
-  *Settings › Knowledge* lists it for undo. The accepted risk is an injected
+  the end of its list in the kit offers the undo. The accepted risk is an injected
   instruction that persists in the folder without a flag in the chat.
   **Not for the setup list (#1584):** `.agents/workspace.json` is a knowledge
   file of its own kind (`setup`) that keeps its card in *Auto* too. What it
@@ -1699,8 +1891,8 @@ can be committed by anyone who works in it.
   agent, role markup): these files are instructions by design, as skills are,
   which the detector skips for that reason. The weighing is the detector's — one
   strong hit, or weak ones of two kinds. A hit changes nothing about what is
-  sent; it marks the row in the context breakdown (#1280), will be shown in
-  *Settings › Knowledge* (#1278), and counts for the warning on the card. The
+  sent; it marks the row in the context breakdown (#1280), is said at the
+  file's entry in the kit, and counts for the warning on the card. The
   user's own files are not checked: they hold what the user said.
 - **The phone.** A phone sees every knowledge card in full and answers it only
   *Allow as proposed* or *Deny*; a phone that does not announce that capability
@@ -2119,33 +2311,67 @@ that workspace must not.
 - **What does not ride along.** `shell_execute` and `run_python` switched on
   for the old folder only are switched on again behind their own prompt
   (#1104). Phone access stays behind.
-- **The welcome suggests, and takes nothing over by itself.** Its suggestions
-  come from rules over file names and over the paths `AGENTS.md` names. That
-  file came with the folder: a folder it names is only offered when it lies
-  under the home folder or next to the workspace, exists and could be kept
-  from a card, it is never ticked, and a network path is not even looked at.
-  `toolPermissions.acceptWorkspaceSuggestions` takes ids, looks again and
-  refuses what it would not suggest itself; a folder needs the native
-  confirmation (`read-folders`).
-- ***Set up like…* copies items, never allowances in silence.**
-  `toolPermissions.describeSetUpLike` compares two workspaces and grants
-  nothing. Hosts, programs with their hosts and outside folders come unticked
-  and need the native confirmation (`set-up-like`, bound to exactly these
-  grants in this workspace). The sandbox off, *Auto*, allow rules,
-  environment variables, a program's credentials, folders and certificate
-  check, and a helper script, whose allowance hangs on its fingerprint (#1418),
-  are listed as not copied and refused by `acceptSetUpLike`. A Python
-  interpreter given relative to the folder is unticked: here the same path is
-  another file, from whoever made this folder.
+- **A new workspace is offered nothing.** Until 2026-12-28 a folder opened for
+  the first time got a welcome that suggested a mode, skills, a server and the
+  folders its `AGENTS.md` names, and *Set up like…* copied from another
+  workspace. Both are gone with their channels and the receipt `set-up-like`
+  (#1677): the paths an `AGENTS.md` names are not looked at any more, and a new
+  workspace gets a grant only from the kit, a card, its setup list or a move.
 - ***Find…*** (`dialog:findFolder`) opens the folder the user picks in the
   native dialog, like *Open folder…*; it hands nothing over by itself.
 - **Tests.** `test/workspace-move.test.js` checks that a copied id carries no
   grant — neither by being recognised, nor while the old folder is there, nor
   when the system dialog is cancelled; `test/tool-policy-workspace-move.test.js`
   that the store refuses without the receipt for exactly this pair;
-  `e2e/workspace-move.test.mjs` the same in the running app;
-  `test/workspace-arrival.test.js` and `test/workspace-set-up-like.test.js`
-  that only what was offered and ticked is taken over.
+  `e2e/workspace-move.test.mjs` the same in the running app.
+
+### Revision: a switch between reading and writing (#1691)
+
+Built on 2026-12-25. A folder or file kept outside the workspace has a switch in
+the preview's list: *Read only* or *Read & write*. Its channel
+(`TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS`) carries a path from the renderer, but
+the path opens nothing: main changes only an entry already kept in that very
+scope (`src/main/services/kept-folder-access.js`). To writing it is a loosening
+like picking a writable folder — the narrower write lines, the native dialog, a
+receipt for exactly this path, access and scope. Back to reading asks nothing and
+voids open cards and session approvals, like every tightening. The list shows
+beforehand where writing would be refused.
+
+### Revision: a sentence about where a chat stopped (#1680)
+
+After an answer Snotra asks the model for one sentence that the list of
+workspaces shows. That is a request the user did not type, so what it carries
+and where it goes is fixed here.
+
+- **What is sent:** a short prompt of the app's own, the user's last question
+  (at most 1,200 characters) and the answer (its first 800 and last 400).
+  No tools, no tool results, no files, no memory, no `AGENTS.md`, no folder path.
+- **Where it goes:** to the model that just gave this answer, over the same
+  connection. That endpoint has seen both texts already, so no provider learns
+  anything new, a chat on a local model stays on the machine, and the provider
+  binding of sensitive content (§4) holds without a rule of its own: the request
+  carries no tool message, and the answer came from that very endpoint. If the
+  model was switched meanwhile, the request still goes to the one that answered.
+- **It can be switched off** under *Settings › General › Where you stopped*. It is
+  on by default (owner's decision, 2026-12-23). Off, no such request is sent and
+  the list shows the last question, which is worked out locally.
+- **What comes back is foreign text.** An answer can carry words from a file or a
+  web page, and so can a sentence about it. It is cut to one line of plain text
+  of at most 160 characters — no Markdown, no link, no control or direction
+  characters — and shown through `textContent`. It is never sent to a model
+  again and triggers nothing.
+- **Where it is kept:** in the chat's entry of the history index with the last
+  question, encrypted like the rest of the history and in the clear where the
+  history is (§9, *the history without encrypted storage*). Both go when the chat
+  is deleted.
+- **The list names what a workspace has of its own**, read from the folder and
+  the policy: names of skills, rules, servers, programs, hosts, variables and
+  folders. Values of variables and credentials are not part of the answer.
+- **Tests.** `test/chat-recap.test.js` checks which turns lead to a request and
+  what stays of a sentence with markup; `test/chat-engine.test.js` what the
+  request carries, to which model, and that none is sent with the switch off;
+  `test/workspace-list.test.js` that no value of a variable leaves main;
+  `e2e/workspace-list.test.mjs` the whole way in the running app.
 
 ## 10. Comparison with the official references
 

@@ -103,8 +103,9 @@ test('a request is checked field by field; null or an empty text means "As every
   assert.equal(normalizeWorkspaceSettingRequest({ root: A, key: 'disabledTools', value: [] }), null);
   assert.equal(normalizeWorkspaceSettingRequest({ root: A, key: 'memoryWorkspaceEnabled', value: 'yes' }), null);
   assert.equal(normalizeWorkspaceSettingRequest({ key: 'memoryWorkspaceEnabled', value: true }), null);
-  assert.deepEqual(normalizeWorkspaceSettingRequest({ root: A, key: 'memoryUserEnabled', value: false }), null,
-    'the user-level switches stay global');
+  // Whether a workspace uses the global memory is its own switch (#1696).
+  assert.deepEqual(normalizeWorkspaceSettingRequest({ root: A, key: 'memoryUserEnabled', value: false }),
+    { root: A, key: 'memoryUserEnabled', value: false });
   assert.deepEqual(normalizeWorkspaceSettingRequest({ root: A, key: 'rulesWorkspaceEnabled', value: false }),
     { root: A, key: 'rulesWorkspaceEnabled', value: false });
   assert.deepEqual(normalizeWorkspaceSettingRequest({ root: A, key: 'pythonInterpreterPath', value: '  ' }),
@@ -159,13 +160,17 @@ function makeLlm(results = [{ message: { role: 'assistant', content: 'ok' }, fin
 function makeTools(names = ['read_chats', 'edit_file']) {
   const executed = [];
   const offered = [];
+  const providers = [];
   return {
     executed,
     offered,
+    /** The search provider the tool list and each call were given. */
+    providers,
     async prepare() {},
     listToolNames: () => names,
     getTools(options) {
       offered.push([...(options?.disabledNames || [])]);
+      providers.push(options?.webSearchProvider ?? null);
       return names.filter((name) => !(options?.disabledNames || []).includes(name)).map((name) => ({ type: 'function', function: { name } }));
     },
     buildSystemPrompt: () => 'Tools',
@@ -176,6 +181,7 @@ function makeTools(names = ['read_chats', 'edit_file']) {
     formatDisplayLine: (entry, phase) => formatToolDisplayLine(entry, phase),
     async execute(toolName, args, context) {
       executed.push({ toolName, workspaceRoot: context.workspaceRoot });
+      providers.push(context.webSearchProvider ?? null);
       return { output: JSON.stringify({ ok: true }), progressEvents: [] };
     },
   };
@@ -281,7 +287,7 @@ test('read_chats is blocked in a workspace without the connection, and a card ca
   assert.equal(workspaceBlockedToolNames(prefs, B).includes('read_chats'), true);
   assert.equal(isToolOffHere(prefs, B, 'read_chats'), true, 'refused with the workspace page as the way to change it');
   assert.equal(toolScope(prefs, A, 'read_chats'), 'here');
-  assert.equal(toolScope(prefs, B, 'read_chats'), 'off');
+  assert.equal(toolScope(prefs, B, 'read_chats'), 'offHere', 'Snotra can ask for it here (#1696)');
 
   // Switched on in the base kit, it is connected everywhere — except where left out.
   const everywhere = normalizeUiPrefs({ ...prefs, disabledTools: [], workspaceScopes: { [B]: { tools: { on: [], off: ['read_chats'] } } } });
@@ -304,6 +310,42 @@ test('a run refuses read_chats in a workspace without the connection and runs it
   const toolsA = makeTools();
   await send(makeEngine({ llm: makeLlm([call, done]), tools: toolsA, prefs }), A);
   assert.deepEqual(toolsA.executed, [{ toolName: 'read_chats', workspaceRoot: A }]);
+});
+
+// ── Search provider (#1691) ─────────────────────────────────────────────────
+
+test('a run searches with the provider of its own workspace, whichever folder is open', async () => {
+  const call = { message: { role: 'assistant', content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'edit_file', arguments: '{}' } }] }, finishReason: 'tool_calls', usage: null };
+  const done = { message: { role: 'assistant', content: 'ok' }, finishReason: 'stop', usage: null };
+  const prefs = { workspaceScopes: { [A]: { settings: { webSearchProvider: 'perplexity' } } } };
+  for (const [root, provider] of [[A, 'perplexity'], [B, null]]) {
+    const tools = makeTools();
+    await send(makeEngine({ llm: makeLlm([call, done]), tools, prefs }), root);
+    assert.equal(tools.executed.length, 1);
+    assert.deepEqual([...new Set(tools.providers)], [provider], 'offered and run with the same one');
+  }
+});
+
+test('the search provider: a known one with a key; the page hears base kit, own value and keys', async (t) => {
+  assert.equal(normalizeWorkspaceSettingRequest({ root: A, key: 'webSearchProvider', value: 'nobody' }), null);
+  assert.equal(normalizeWorkspaceScopes({ [A]: { settings: { webSearchProvider: 'nobody' } } }), null);
+  const webSearch = { provider: 'tavily', keys: { tavily: true, perplexity: false } };
+  const { store, service, calls } = await setupService(t, { webSearch });
+  const set = (value) => service.setSetting({ root: A, key: 'webSearchProvider', value });
+  assert.equal(errorText(await set('perplexity')), 'There is no key for Perplexity. Store one under Settings › Keys first.');
+  assert.equal((await store.readUIPrefs()).workspaceScopes, undefined);
+
+  webSearch.keys.perplexity = true;
+  const chosen = await set('perplexity');
+  assert.deepEqual(chosen.settings.webSearch, { base: 'tavily', workspace: 'perplexity', effective: 'perplexity', keys: { tavily: true, perplexity: true } });
+  assert.equal(calls.changed, 1);
+  assert.equal((await service.describe(B)).webSearch.effective, 'tavily', 'the other workspaces keep the default');
+
+  // Its key went: it stays chosen, the queries do not go elsewhere — and the way back is open.
+  webSearch.keys.perplexity = false;
+  assert.equal((await service.describe(A)).webSearch.effective, 'perplexity');
+  assert.equal((await set(null)).settings.webSearch.workspace, null);
+  assert.equal((await store.readUIPrefs()).workspaceScopes, undefined);
 });
 
 // ── Python interpreter ──────────────────────────────────────────────────────
@@ -356,7 +398,7 @@ test('the setup check runs against the open folder\'s interpreter, and a switch 
 
 // ── The service behind settings:setWorkspaceSetting ─────────────────────────
 
-async function setupService(t, { usablePresets = ['preset-a', 'preset-b'] } = {}) {
+async function setupService(t, { usablePresets = ['preset-a', 'preset-b'], webSearch = null } = {}) {
   const store = await storage(t);
   const calls = { refreshed: 0, changed: 0 };
   const service = createWorkspaceSettingsService({
@@ -367,6 +409,7 @@ async function setupService(t, { usablePresets = ['preset-a', 'preset-b'] } = {}
     isPresetUsable: async (id) => usablePresets.includes(id),
     readDefaultPresetId: async () => 'preset-a',
     pythonSettings: { refresh: async () => { calls.refreshed += 1; } },
+    readWebSearchState: async () => webSearch,
     onChanged: () => { calls.changed += 1; },
   });
   const ipcMain = createMockIpcMain();

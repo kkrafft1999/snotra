@@ -317,20 +317,9 @@ test('card: names the allowance with ~ paths, or why it stays off (en/de)', asyn
   }
 });
 
-test('settings: a row lists only the rights the program has, trustd with its tag', async () => {
-  const { setLocale } = await import(pathToFileURL(nodePath.join(__dirname, '..', 'src', 'renderer', 'i18n.js')).href);
-  const { describeAllowanceRow, tildePath } = await loadRenderer('program-allowance-view.js');
-  setLocale('en');
-  const row = describeAllowanceRow(ENTRY, { homeDir: '/Users/u' });
-  assert.equal(row.name, 'ms-todo-cli');
-  assert.equal(row.pathLabel, '~/.ai-workplace/bin/ms-todo-cli');
-  assert.deepEqual(row.facts, [
-    { label: 'Network', values: ENTRY.domains, mono: true },
-    { label: 'Also writes in', values: ['~/Library/Application Support/ms-todo'], mono: true },
-    { label: 'Also reads', values: ['~/Library/Keychains/login.keychain-db'], mono: true },
-    { label: 'Certificates', values: ['through macOS'], mono: false, tag: 'weaker isolation' },
-  ]);
-  assert.deepEqual(describeAllowanceRow({ path: '/opt/gh', domains: ['api.github.com'], writePaths: [], trustd: false }).facts.length, 1);
-  assert.equal(tildePath('/Users/uwe/x', '/Users/u'), '/Users/uwe/x', 'a neighbour\'s folder is not ~');
+test('a path under the home folder is written with ~, a neighbour\'s is not', async () => {
+  const { tildePath } = await loadRenderer('program-allowance-view.js');
+  assert.equal(tildePath('/Users/uwe/x', '/Users/u'), '/Users/uwe/x');
+  assert.equal(tildePath('/Users/u/x', '/Users/u'), '~/x');
   assert.equal(tildePath('/Users/u', '/Users/u'), '~');
 });

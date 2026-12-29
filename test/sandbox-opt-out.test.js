@@ -19,7 +19,6 @@ const { createShellRunnerService } = require('../src/main/services/shell-runner-
 const { createPythonRunnerService } = require('../src/main/services/python-runner-service');
 const { normalizeToolPresentation } = require('../src/shared/contracts/tool-presentation');
 const { descriptorOf } = require('./helpers/tool-descriptors');
-const { resolvePlatform } = require('../src/main/platforms');
 
 const loadRenderer = (file) =>
   import(pathToFileURL(nodePath.join(__dirname, '..', 'src', 'renderer', 'utils', file)).href);
@@ -264,7 +263,7 @@ test('mode pill: warns only in "Auto" with an execution tool that would run unis
   assert.equal(describeAutoIsolationWarning(null), '');
 });
 
-test('mode pill: the warning is spelled out on the pill and in the menu (#396)', async () => {
+test('mode pill: the label stays the mode, the menu spells the warning out (#396)', async () => {
   const { describeModePill } = await loadRenderer('tool-approval-view.js');
   const { setLocale } = await loadRenderer('../i18n.js');
   const unisolated = (reason) => ({ unisolated: true, tools: ['shell_execute'], reason });
@@ -279,7 +278,7 @@ test('mode pill: the warning is spelled out on the pill and in the menu (#396)',
   const off = describeModePill({ mode: 'auto', executionIsolation: unisolated('workspace') });
   assert.deepEqual(off, {
     mode: 'auto',
-    label: 'Auto · not isolated',
+    label: 'Auto',
     unisolated: true,
     heading: 'Not isolated',
     warning: 'No sandbox for shell_execute in this workspace, and every run happens without asking.',
@@ -292,7 +291,7 @@ test('mode pill: the warning is spelled out on the pill and in the menu (#396)',
   setLocale('de');
   try {
     const de = describeModePill({ mode: 'auto', executionIsolation: unisolated('workspace') });
-    assert.equal(de.label, 'Auto · nicht isoliert');
+    assert.equal(de.label, 'Auto');
     assert.equal(de.heading, 'Nicht isoliert');
     assert.equal(de.settingsLabel, 'Sandbox-Einstellung');
   } finally {
@@ -306,62 +305,10 @@ test('settings: the isolation line of each tool names the switched-off workspace
   const { describeSandboxStatus } = await loadRenderer('sandbox-status-view.js');
   const status = describeSandboxStatus({ isolated: true, status: 'isolated' }, true, { workspaceDisabled: true });
   assert.equal(status.isWarning, true);
-  assert.equal(status.text, 'Not isolated in this workspace: you switched the sandbox off on its workspace page.');
+  assert.equal(status.text, 'Not isolated in this workspace: you switched the sandbox off in its kit.');
   // Windows has nothing to switch off; its own reason stays.
   const windows = describeSandboxStatus({ isolated: false, status: 'unavailable', reason: 'platform' }, true, { workspaceDisabled: true });
   assert.match(windows.text, /Windows has no sandbox yet/);
   // A tool that is off says nothing, switched or not.
   assert.equal(describeSandboxStatus({ isolated: true }, false, { workspaceDisabled: true }), null);
-});
-
-test('settings: the sandbox tile of a workspace on Tools › Security — on, off, unavailable, Windows (#543, #1119)', async () => {
-  const { describeSandboxTile } = await loadRenderer('tool-security-view.js');
-  const overview = (patch = {}) => ({ platform: 'darwin', platformCapabilities: { secureStorage: true }, sandbox: { isolated: true, status: 'isolated' }, ...patch });
-  const ws = (patch = {}) => ({ root: WORKSPACE, sandboxOff: false, programs: [], hosts: [], ...patch });
-  const autoLabel = 'Auto';
-
-  // The tile names the state.
-  const on = describeSandboxTile(overview(), ws(), { autoLabel });
-  assert.deepEqual([on.checked, on.switchable, on.tone, on.title], [true, true, 'on', 'Sandbox active']);
-  assert.match(on.body, /^Runs write only in this folder and a temporary folder/);
-  // No card confirms the hosts in "Auto" (CR-B13-04).
-  assert.match(on.body, /You approve hosts on the card, except in “Auto”\.$/);
-
-  const off = describeSandboxTile(overview(), ws({ sandboxOff: true }), { autoLabel });
-  assert.deepEqual([off.checked, off.tone, off.title], [false, 'off', 'Sandbox off']);
-  assert.match(off.body, /^Every run has your full rights:/);
-  assert.match(off.body, /in “Auto” mode it runs without asking/);
-  assert.equal(off.note, '', 'nothing rests where nothing is allowed');
-  const resting = describeSandboxTile(overview(), ws({ sandboxOff: true, hosts: ['pypi.org:443'] }), { autoLabel });
-  assert.equal(resting.note, 'The allowances below rest until it is on again.');
-
-  // Switched on, but the system cannot isolate: never "active".
-  const broken = { isolated: false, status: 'unavailable', reason: 'dependencies', missing: ['bubblewrap'] };
-  const unavailable = describeSandboxTile(overview({ sandbox: broken }), ws(), { autoLabel });
-  assert.deepEqual([unavailable.checked, unavailable.tone, unavailable.title], [true, 'unavailable', 'Sandbox unavailable']);
-  assert.match(unavailable.body, /needs the packages bubblewrap/);
-  // The user's own choice still outranks it.
-  assert.equal(describeSandboxTile(overview({ sandbox: broken }), ws({ sandboxOff: true }), { autoLabel }).tone, 'off');
-  // Not checked yet, or no tool asked: the switch decides.
-  for (const pending of [null, { isolated: false, status: 'unknown' }, { isolated: false, status: 'testing' }]) {
-    assert.equal(describeSandboxTile(overview({ sandbox: pending }), ws(), { autoLabel }).tone, 'on');
-  }
-
-  // Windows has no sandbox (#990): the tile says so and offers no switch. The
-  // platform register says it (#1149), not the platform's name.
-  const noSandbox = { platform: 'win32', platformCapabilities: resolvePlatform({ platform: 'win32' }), sandbox: null };
-  const windows = describeSandboxTile(overview(noSandbox), ws(), { autoLabel });
-  assert.deepEqual([windows.switchable, windows.tone, windows.title], [false, 'unavailable', 'No sandbox on Windows']);
-  assert.match(windows.body, /^Every command and Python run has your full rights/);
-});
-
-test('settings: without safeStorage "off" is not offered while on (CR-B14-09)', async () => {
-  const { describeSandboxTile } = await loadRenderer('tool-security-view.js');
-  const overview = { platform: 'darwin', platformCapabilities: { secureStorage: false }, sandbox: { isolated: true, status: 'isolated' } };
-  const blocked = describeSandboxTile(overview, { root: WORKSPACE, sandboxOff: false, programs: [], hosts: [] }, { autoLabel: 'Auto' });
-  assert.deepEqual([blocked.checked, blocked.offBlocked, blocked.tone], [true, true, 'on']);
-  assert.equal(blocked.note, 'It cannot be switched off here: this system offers no encrypted storage.');
-  // Off already: switching back on stays possible, and needs no reason.
-  const off = describeSandboxTile(overview, { root: WORKSPACE, sandboxOff: true, programs: [], hosts: [] }, { autoLabel: 'Auto' });
-  assert.deepEqual([off.checked, off.offBlocked, off.note], [false, false, '']);
 });

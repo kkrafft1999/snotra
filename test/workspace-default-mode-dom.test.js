@@ -125,6 +125,33 @@ test('menu: a pick moves the tag and says it holds for new chats in the folder',
   }
 });
 
+test('pill: without isolation it shows the mode alone; tooltip, accessible name and menu keep the words', async () => {
+  const dom = setupRendererDom();
+  try {
+    const { initToolModePicker } = await importRenderer('components', 'ToolModePicker.js');
+    const permissions = fakePermissions(baseState({
+      mode: 'auto',
+      workspaceMode: 'auto',
+      executionIsolation: { unisolated: true, tools: ['shell_execute'], reason: 'workspace', pending: false },
+    }));
+    initToolModePicker({ toolPermissions: permissions });
+    const doc = dom.document;
+    const btn = doc.getElementById('btn-chat-tool-mode');
+    const warning = 'No sandbox for shell_execute in this workspace, and every run happens without asking.';
+
+    assert.equal(doc.getElementById('chat-tool-mode-label').textContent, 'Auto');
+    // Amber and the struck-through shield hang on this attribute (styles.css).
+    assert.equal(doc.getElementById('chat-tool-mode-wrap').dataset.unisolated, 'true');
+    assert.equal(btn.title, `Tool permissions: Auto. ${warning} Click to switch.`);
+    assert.equal(btn.getAttribute('aria-label'), `Permission mode Auto, warning: ${warning} Switch mode`);
+    assert.equal(doc.getElementById('chat-tool-mode-notice').hidden, false);
+    assert.equal(doc.getElementById('chat-tool-mode-notice-heading').textContent, 'Not isolated');
+    assert.equal(doc.getElementById('chat-tool-mode-notice-text').textContent, warning);
+  } finally {
+    dom.cleanup();
+  }
+});
+
 test('menu: without a folder the status names no folder, and German reads the same', async () => {
   const dom = setupRendererDom();
   try {

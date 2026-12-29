@@ -1,6 +1,6 @@
 // The small dialog behind *Add variable…* and *Edit…* (#1560): one
-// environment variable, name and value, for a workspace (from its page) or
-// for every workspace (from Settings › Tools › Security). The renderer checks
+// environment variable, name and value, for a workspace or for
+// every one, from the list *Commands* of either. The renderer checks
 // what main checks — the same contract functions — so most mistakes are said
 // at once; main checks again, asks natively, and has the last word. What it
 // refuses is said under the field it is about, and the dialog stays open.

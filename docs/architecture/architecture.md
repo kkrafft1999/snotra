@@ -166,10 +166,10 @@ last rows moved with
 | Which skills are on, what the prompt gets of them, what a tick becomes when stored and what making a skill global does to its switch | `src/application/skills/skill-selection.js` | — | moved; `services/skills-service.js` scans the folders, resolves the folder's key and hands the scanned skills in |
 | The model's skill suggestion | `src/application/skills/skill-suggestion-service.js` | — | moved (#1172); reads the catalogue through `application/skills/skill-catalog.js`, a typedef it shares with the chat configuration |
 | A chat's model, mode, reasoning level and switched skills and tools; the fallback to "Smart" when "Auto" is refused | `src/application/chat/chat-session-settings.js` | — | moved; keeps them in the chat history through a typedef of its own (`ChatSettingsStore`); the stored fields are normalized in `shared/contracts/chat-session-fields.js` for it and for the history |
-| Which skills and tools a chat has, and the check of a proposal to change them (#773, #774) | `src/application/chat/chat-configuration-service.js`, with `src/application/tools/mcp-remembered-tools.js` | — | moved (#1172); reads the skill catalogue through a typedef of its own (`SkillCatalog`) |
+| Which skills and tools a chat has, and the check of a proposal to change them (#773, #774, #1684) | `src/application/chat/chat-configuration-service.js`, with `src/application/tools/mcp-remembered-tools.js` | — | moved (#1172); reads the skill catalogue through a typedef of its own (`SkillCatalog`) |
 | Whether a program allowance covers a command (#408) | `src/application/permissions/program-allowance-match.js` | — | moved (#1172); finding a program on the PATH, real paths and checking folders stay in `services/program-allowances-service.js`, which hands them in; `quoteArgv` moved to `shared/runtime/quote-argv.js` |
 | What the policy holds and what survives a failed check: its shape, the normalising of a file, the fail-safe that keeps only what tightens, the version approvals bind to | `src/application/permissions/tool-policy-rules.js` | — | moved (#1172); which hosts a card may open moved with it to `shared/runtime/granted-hosts.js`. The signed file, the key and the changes — each loosening redeemed against a receipt of the user-confirmation port — stay in `services/tool-policy-store.js` |
-| What Settings › Security and the mode pill read | `src/application/permissions/security-page-data.js` | — | moved (#1172); reads the chat list, the recent folders and the sandbox state through typedefs of its own |
+| What the list *Autonomy & safety* and the mode pill read | `src/application/permissions/security-page-data.js` | — | moved (#1172); reads the chat list, the recent folders and the sandbox state through typedefs of its own |
 
 ## Layers
 
@@ -188,7 +188,7 @@ code is.
 | **Remote decisions** | `src/application/remote/` | Pairing a phone as the mobile remote (#1114): when the relay is asked, what a wrong `MAC_P`, expiry, cancel or *Deny* lead to, which phone is kept. The channel to it (#1192): when to connect, which handshake to answer, what happens to an envelope, when a connection stands. The dispatcher (#1194): which method a kind may call, what a connection may see, which events it hears. Only through injected ports, see [The remote bridge](#the-remote-bridge-pairing-a-phone) |
 | **Application tools** | `src/application/tools/` | The tools (#982): the registry (definitions, handlers, risk classes; ~2k lines) — each definition is the tool's descriptor, see [One descriptor per tool](#one-descriptor-per-tool) —, `generate_image`, the call planner (arguments, targets, plan key, sandbox plan, preview), argument conformance and the roots a grant opens. Called through the tool adapter. Only through injected services, see [Business rules outside the core](#business-rules-outside-the-core-982) |
 | **Application skills** | `src/application/skills/` | Which skills are switched on and where a switch is bound (#576, #982), and the model's skill suggestion (#125, #1172); the scan that finds them is `services/skills-service.js` |
-| **Permissions** | `src/application/permissions/` | The decision a call needs (`tool-policy.js`), building an approval request, session grants, redaction of sensitive content, the policy's own rules (`tool-policy-rules.js`, #1172), whether a program allowance covers a command (`program-allowance-match.js`, #1172), the overview the Security page reads and what it reads from (`security-page-data.js`, #1172), how the entries of a workspace's setup list are sorted for the user to grant (`setup-list-review.js`, #1584), what the welcome of a new workspace suggests (`workspace-suggestions.js`, #1585). No Electron, no file system of its own; the heart of [`security-concept.md`](../security/security-concept.md) |
+| **Permissions** | `src/application/permissions/` | The decision a call needs (`tool-policy.js`), building an approval request, session grants, redaction of sensitive content, the policy's own rules (`tool-policy-rules.js`, #1172), whether a program allowance covers a command (`program-allowance-match.js`, #1172), the overview the Security page reads and what it reads from (`security-page-data.js`, #1172), how the entries of a workspace's setup list are sorted for the user to grant (`setup-list-review.js`, #1584). No Electron, no file system of its own; the heart of [`security-concept.md`](../security/security-concept.md) |
 | **Application ports** | `src/application/ports/` | 23 typedef files, the contracts between the core and main — see [Ports](#ports) |
 | **Main adapters** | `src/main/adapters/` | 21 modules (~3k lines): port implementations (LLM, tools, storage, speech, updates, …) and the narrow store surfaces |
 | **Electron adapters** | `src/main/electron/` | What talks to Electron's APIs below the shell (#983): the secret store over `safeStorage`, system notifications, the push to the window, the native confirmation, the application and file context menus, the HTML preview's views, diagnostics and the crash dialog. `test/electron-free-main.test.js` keeps these names out of `services/` and `adapters/` |
@@ -320,7 +320,10 @@ the port it returns, so `npm run typecheck` fails when the two disagree — see
   approval port and records the answer here; where the overrides are kept and
   how a proposal is checked sit behind the port
   (`application/chat/chat-session-settings.js`, `application/chat/chat-configuration-service.js`,
-  in the core since #982 and #1172), which `main/adapters/config-proposal-adapter.js` hands on
+  in the core since #982 and #1172), which `main/adapters/config-proposal-adapter.js` hands on.
+  Something that is off in the workspace (#1684) is asked for the same way, but the
+  yes changes the workspace: `main/services/workspace-lift.js` does so before the
+  card counts as answered, and the core only notes that it was asked (`settleHere`)
 - `remote-relay-port` — the blind relay of the mobile remote as the desktop
   sees it: for pairing (#1114) open a pairing, follow the channel, confirm,
   cancel, delete; for the channel (#1192) `openChannel`, which fetches and
@@ -443,19 +446,22 @@ the port it returns, so `npm run typecheck` fails when the two disagree — see
   `describe` tells the card beforehand what will happen: the target, the rules
   file as it is, the entry `replaces` would remove, the targets the pills
   switch to, and what the open folder brings; a request it cannot write is
-  refused there, before anyone is asked
+  refused there, before anyone is asked. A whole rules file it removes goes to
+  the trash (`trashItem` of the core, #1696), never away for good: where there
+  is no trash, or it refuses, the file stays
 - `knowledge-files-port` — snapshots of the knowledge files around a shell or
   Python command (#1319): `main/adapters/knowledge-files-adapter.js` reads
   `AGENTS.md`, `.agents/memory.md`, `.agents/rules/**`, `.agents/skills/**` and
   the global ones under `~/.snotra` and `~/.agents` within limits, compares two
   snapshots into changes and a diff for the card, and puts a snapshot back on
   *Reset*. A folder that links out of the open folder is not followed
-- `knowledge-journal-port` — the list *Last changed by Snotra* (#1278):
+- `knowledge-journal-port` — the way back from what a hint did (#1278, #1279):
   `main/services/knowledge-journal.js` records every change Snotra made to a
   knowledge file — through `remember`, a file tool, or a shell or Python
   command the user kept — with the text before and after, keeps the last 50 in
-  `<userData>/knowledge-journal.json`, and undoes one only while the file still
-  holds what the change left
+  `<userData>/knowledge-journal.json`, and undoes changes only while every
+  file still holds what they left. No list shows them (#1696): the renderer gets
+  the ids of what a hint's action wrote, for its *Undo*
 - `rules-port` — the rules files of the three sources, for the rules block and
   `load_rule` (#1275). `main/adapters/rules-adapter.js` lists the flat
   `*.md` files of `<workspace>/.agents/rules/`, `~/.snotra/rules/` and
@@ -597,14 +603,12 @@ the port it returns, so `npm run typecheck` fails when the two disagree — see
   works on a switched-off server too; `connect` closes it again right after,
   and `listTools` only lists enabled servers.
 
-  This is operated in the settings dialog under "MCP" (issue #109). The section
-  lives as its own renderer component in `renderer/components/McpPanel.js`: the
-  panel only carries the list with status and switch, while creating and editing
-  happen in a sub-dialog following the pattern of "Modell hinzufügen". Like the
-  permissions and unlike the rest of the dialog, changes there take effect
-  **immediately** — the list belongs to main, that is where the secrets live,
-  and a connection test needs the stored state anyway. The footer says so per
-  section.
+  This is operated from the kit's lists of MCP servers
+  (`renderer/file-views/mcp-view.js`, #1691, #1696): the global one sets servers
+  up, a workspace's switches them. Creating, editing and importing happen in the
+  dialogs of `renderer/components/McpServerDialogs.js` (issue #109). Changes take
+  effect **immediately** — the list belongs to main, that is where the secrets
+  live, and a connection test needs the stored state anyway.
 
   A stored secret appears in the form only as a placeholder; whoever does not
   touch it sends `{ keep: true }` instead of a value the renderer does not even
@@ -823,10 +827,10 @@ so a switch flipped between card and run voids the call. The handler passes
 does not ask the service at all and reports the reason `workspace`. The
 tool-permission state tells the renderer whether an offered execution tool
 would run unisolated (`executionIsolation`, with `pending` while the detection
-has not answered yet). The mode pill warns on it in "Auto" (#396), and the
-shield next to the folder name (`FolderSandboxShield`, #398) shows it in any
-mode; both take their words from `describeModePill` and
-`describeFolderSandbox`.
+has not answered yet). The mode pill warns on it in "Auto" (#396), in the words
+of `describeModePill`. In any mode the row *Sandbox* of the kit's settings shows
+it with a shield (`sandboxStatus` in `workspace-page-view.js`); until #1691 that
+shield stood next to the folder's name at the top of the sidebar (#398).
 
 **Program allowances** ([#408](https://github.com/kkrafft1999/snotra/issues/408))
 widen the sandbox for one program — in one workspace or, since
@@ -843,8 +847,8 @@ planner calls it through `matchProgramAllowance`, puts the result on
 the plan key) or `plan.sandbox.allowanceSkipped`, and re-checks the stored
 entry in `verifyTargets`. The `shell_execute` handler hands the plan's
 allowance to the runner; `planSpawn` passes folders and trustd to
-`sandbox.prepare`, whose `buildConfig` adds them. The settings list lives in
-`renderer/components/ToolSecurityPanel.js`, the dialog in
+`sandbox.prepare`, whose `buildConfig` adds them. The list lives in
+`renderer/file-views/commands-view.js`, the dialog in
 `renderer/components/ProgramAllowanceDialog.js`; widening goes through a
 native confirmation in `main/services/tool-permission-service.js`.
 
@@ -867,17 +871,13 @@ holds the sandbox switch, the hosts kept open and the program allowances per
 workspace (`unsandboxedWorkspaces`, `workspaceHosts`,
 `workspaceProgramAllowances`), program allowances and hosts for every
 workspace (`programAllowances` — the list every allowance was in before, so an
-older file needs no rewrite — and `globalHosts`), and whether new workspaces
-start without the sandbox (`newWorkspaceSandboxOff`, with the folders that
-were there before in `knownWorkspaces`). A global and a workspace allowance
+older file needs no rewrite — and `globalHosts`). A global and a workspace allowance
 for the same program add up in that workspace
 (`combineProgramAllowances`); the store refuses a pair that would hold more
 than one allowance's worth. `readProgramAllowances(root)` gives a run what
-applies in its workspace, `noteWorkspaceOpened` writes the sandbox off for a
-folder opened for the first time while that default is off. Settings ›
-Tools › Security (`ToolSecurityPanel`) reads `getSandboxOverview` and may
-change a workspace that is not open; main accepts only a root it already holds
-a sandbox setting for, or the open one.
+applies in its workspace. The kit's lists read `getSandboxOverview`; main
+accepts a change only for a root it already holds a sandbox setting for, or the
+open one.
 
 Both network tools are marked in the registry as `requiresWorkspace: false`
 (issue #96): the engine no longer builds the tool list wholesale only with an
@@ -1382,8 +1382,10 @@ not as one file:
 ```
 chat-history/
   index.json    what the list needs of every chat — folder, title, time,
-                message count, cost, the chat's own model, mode, level and
-                overrides — and which chat each folder opens with
+                message count, cost, the last question and the sentence
+                about where it stopped (#1680), the chat's own model, mode,
+                level and overrides, what it used (#1686) — and which chat
+                each folder opens with
   <hash>.json   one chat with its messages; the name is the first 32 hex
                 digits of the SHA-256 of its id
 ```
@@ -1404,6 +1406,17 @@ encrypted all of them again on the main thread (AR-10).
   whose chat is unchanged writes no chat file. A chat's own settings
   (`patchSession`, from `chat-session-settings`) go into the index alone; the
   index is the record for everything but the messages.
+- **What a chat used is in the index, not worked out from the files** (#1686).
+  `use` holds flat names (`skill:release-notes`) in bounded lists: used, at hand
+  but idle, and the kinds the run could not see. The engine counts per turn
+  (`application/chat/chat-use-counter.js`), sub-agents included, and
+  `conversation-service.js` books it with `addUse`; a turn that brings nothing new
+  writes nothing. The rule (`unusedInChats` in `shared/contracts/chat-use.js`)
+  reads the rows in memory and opens no chat file. Only the 40 newest counted
+  chats of a workspace keep what they did not use. With 2,000 chats of ordinary
+  use, reading the index at the start takes about 2.5 ms longer (5.6 to 8.1 ms),
+  the list of a folder the same 0.8 ms, the question for the offer 0.5 ms
+  (measured on 2026-12-24, without encryption).
 - **The index is written behind the state in memory**: one write in flight,
   and whatever changes meanwhile goes into the next. Every caller still waits
   for the write that carries its change, so a failed save reaches the chat's
@@ -1787,12 +1800,15 @@ These are the topics that did move out:
 | Own secrets (concept §5): which values a tool result must never carry | `services/own-secrets.js` |
 | Masking the status of an MCP server | `services/mcp-status-masking.js` |
 | The model's skill suggestion (`SKILLS_SUGGEST`) | `ipc/skill-suggestion-handlers.js` |
-| What Settings › Tools › Autonomy, Tools › Security and the mode pill read | `application/permissions/security-page-data.js` |
+| What the kit's *Autonomy & safety* and the mode pill read | `application/permissions/security-page-data.js` |
 | Which skills and tools a chat has — the composer pill (`CHAT_GET_CONFIGURATION`) and the model's `get_configuration` (#773) | `application/chat/chat-configuration-service.js`, `ipc/chat-configuration-handlers.js`; why a tool is not offered: `whyNotOffered` in `tools/workspace-tool-registry.js` |
 | The model's proposal to switch a skill or tool for one chat (`propose_config_change`, #774): checked behind the port, asked on a card (approval checkpoint `config`), kept in the chat's row | engine: `proposeConfigChange` / `refreshCapabilities` in `application/chat/chat-engine.js`, port `application/ports/config-proposal-port.js`; check: `prepareProposal` in `application/chat/chat-configuration-service.js`; storage: `configOverridesFor` in `application/chat/chat-session-settings.js`; arithmetic: `contracts/chat-configuration.js`; card: `renderer/utils/config-proposal-view.js` |
+| The model asks for something that is off in this workspace (#1684): a card in the chat, and only a click in the window lifts the block | check: `offHereCard` in `application/chat/chat-configuration-service.js`; who may ask: `LIFT_ASKED_BY` in `application/chat/chat-engine.js`, which goes on in `goOnWithLifted`; the click: `main/services/workspace-lift.js`, called by `respondToApproval` in `main/services/tool-permission-service.js`, over `main/services/workspace-scope-service.js`; which answers count: `main/adapters/tool-approval-adapter.js` (`windowOnly`); card: `renderer/utils/off-here-view.js`, `renderer/components/OffHereCard.js`; rules: [`security-concept.md`](../security/security-concept.md) |
+| An MCP server that only reads in a workspace (#1685) | the rule on the name: `contracts/mcp-tool-reading.js`; the arithmetic: `mcpReadOnly` in `contracts/workspace-scopes.js`; what is offered and refused: `runDisabledNames` and `takeInNewTools` in `application/chat/chat-engine.js`, and once more right before the call in `main/services/mcp-service.js`; the third answer of an approval: `main/services/workspace-read-only-answer.js`; the control: `renderer/utils/mcp-reach-view.js`, drawn by `renderer/file-views/mcp-view.js` and `renderer/components/McpReach.js`; rules: [`security-concept.md`](../security/security-concept.md) |
+| What a workspace has not used lately, and putting it away (#1686) | the names, the bounds and the rule: `contracts/chat-use.js`; counted by `application/chat/chat-use-counter.js` in `application/chat/chat-engine.js`; kept by `main/services/chat-history-service.js` (`addUse`, `unusedIn`, `settleUnused`); the offer in the kit: `renderer/utils/workspace-tidy-view.js`, `renderer/components/WorkspaceTidy.js`, the calls in `renderer/utils/workspace-changes.js` (`putAway`, `bringBack`); *Undo* for folders: `main/services/removed-read-folders.js`; rules: [`security-concept.md`](../security/security-concept.md) |
 | The update check after the start and from the menu | `createUpdateCheck` in `adapters/update-adapter.js` |
 | A chat whose "Auto" the policy store refuses runs at "Smart" (#419) | `applyModeOrDefault` in `application/chat/chat-session-settings.js` |
-| Settings › MCP: the saved servers taken over into the service, the test of one server (reload, connect, mask), the start-up move of deselected tools (#449) | `services/mcp-settings.js` |
+| MCP servers: the saved ones taken over into the service, the test of one server (reload, connect, mask), the start-up move of deselected tools (#449) | `services/mcp-settings.js` |
 | One log line per watcher and minute for a failing watch (#648) | `services/watcher-warning.js` |
 | The switch in front of `run_python` and `shell_execute`: offered only when found and switched on, the sandbox self-test only when on, and what is missing (#773) | `services/execution-tool-settings.js` |
 | The remembered interface language and hidden-files switch the menus read synchronously; preferences that are on until switched off | `services/remembered-ui-prefs.js`, `services/ui-pref-switches.js` |
@@ -2299,6 +2315,94 @@ had come, the running step included; `abandon` writes nothing more. The
 renderer has no channel to write a chat: `chatHistory:upsert` and `chat:title`
 are gone.
 
+**Where a chat stopped (#1680).** The list of workspaces shows one sentence per
+workspace about what happened there last. A model writes it: after a turn that
+ended with an answer — and after the chat got its name — the conversation
+service calls `describeLastTurn`. It sends a short prompt of its own, the
+question (at most 1,200 characters) and the answer (the first 800 and the last
+400), without tools, memory or `AGENTS.md`, and asks for one sentence in the
+language of the interface.
+
+- **It goes to the model that gave the answer**, over the same connection, with
+  the least reasoning that model offers — not to the active model, which may be
+  another provider's by then. That holds for every provider alike.
+- **The run does not know about it.** The request starts after `run-end`; a slow
+  or failed one is logged and changes nothing. The chat's next question takes it
+  back. A model on this computer answers one request at a time, so any new turn
+  takes a request there back, and none starts while another turn runs.
+- **None is sent** for a turn that was stopped, failed or ended without text,
+  for a chat that did not change, for a sub-agent (its answer lands in the turn
+  that delegated it), or with *Settings › General › Where you stopped* off
+  (`chatRecapEnabled`, on by default).
+- **Its cost is the chat's** (`addCost`), so the chat's figure and the usage
+  report include it; `chat-recap` tells the window.
+- **It is kept in the index entry**, next to `lastQuestion`, which main works out
+  at every save. A new question clears the sentence, so it never describes an
+  older turn than the last one. `sanitizeChatRecap`
+  (`shared/contracts/chat-recap.js`) makes one line of plain text of it, without
+  Markdown or a link, and the renderer sets it as text.
+- **The last question stands in** where there is no sentence, and the chat's own
+  title for a question of up to three words such as *yes*. A chat from before
+  has neither sentence nor question in the index: the list says so (`pending`),
+  and the second request below reads that one chat's file and keeps the question.
+
+**The list itself** comes in two answers (`main/services/workspace-list-service.js`).
+`workspaces:list` is what is known in memory or read in one go: the folder
+history with the time each folder was opened, the chats of the index, what runs
+and what waits. `workspaces:details` adds what each folder has of its own
+(`workspace-own-service.js`): the names of its skills and rules files, whether it
+has an `AGENTS.md`, how many facts its memory holds, and what the settings and
+permissions keep for that path — names only, no value of a variable and no
+credential. It also names the kinds that are off in every workspace. The preview
+puts both together into the whole kit (`roomKit`), by the kinds of the workspace
+page. A folder that does not answer within two seconds costs its own files
+and nothing else. The search runs in the renderer over both answers.
+
+**The bar at the left edge (#1689)** is the same list folded up
+(`renderer/components/WorkspaceBar.js`). It has no reading and no switching of its
+own: `WorkspaceList.js` holds the rooms, tells the bar when they changed
+(`subscribe`), and enters one (`enter`), with the chat its row is about. While the
+bar is there, the rooms are read again when a run starts, ends or waits, at most
+once in 250 ms. Which nine stand in it is decided without the DOM
+(`renderer/utils/workspace-bar-view.js`): the order is the list's at the start, and
+from then on a sign keeps its place. The bar stands beside `#app`, not in it, so
+everything that measures `#app` — the column widths first of all — measures the
+room without it. An HTML page in the preview is drawn over the window; it steps
+back while the bar's drawer is open, as it does for a dialog.
+
+**The kit above the file tree (#1690)** is where a workspace is looked at and set up,
+and the only place: `renderer/components/KitPanel.js` mounts the workspace page
+(`WorkspacePage.js`) while it is open. The page is the field that finds everything and
+the kinds, a line each; a kind opens its list in the preview (#1696, `file-views/`), and
+every change there and from the field takes the same way to main, with the same system
+questions. At its foot stands what comes up now and then: what was not used lately
+(#1686), the setup list. Until 2026-12-28 the page also opened in a dialog over the
+window, with every row of every kind, and a folder opened for the first time got a
+welcome with suggestions, the same field and *Set up like …*; the user had both removed,
+since a workspace is set up only once one is in it, and in one place (#1677). Closed, nothing is mounted; the strip then
+needs only what the open folder has of its own, which `workspaces:openKit` answers for
+the active folder — the request carries no path. The panel is closed or open
+(`#sidebar[data-kit]`): one of kit and tree has the height, the other is one line, and
+nothing of it is remembered. How many symbols fit the closed line is worked out without
+the DOM in `renderer/utils/kit-panel-view.js`; their quick tooltip is
+`renderer/utils/hover-tip.js`. What the field adds opens a dialog of
+`renderer/components/WorkspaceAddDialogs.js`.
+
+**Knowledge files in the preview (#1691).** The name of a memory, a rule, an
+`AGENTS.md` or an own skill opens the file in the content pane. Half of them lie in the
+home folder, where neither the preview nor the file tools may write, and that boundary
+stays: `fs:readFile` and `fs:writeFile` are unchanged. The renderer names such a file by
+what it is — `{ kind, source, name }`, `shared/contracts/knowledge-ref.js` — and
+`ipc/knowledge-handlers.js` works out the path from its own listings, so there is nothing
+a path could be put into; a skill that comes with the app is not among them.
+`services/knowledge-file-access.js` reads and writes: a file of the open folder must stay
+inside it, links included, a text changed meanwhile answers with a conflict, and a memory
+that is not there yet counts as empty. The host (`file-views/host.js`) treats the item
+like any other, only through these two channels; the tree has no row for it, so the
+history finds the way back by the reference. Nothing watches `~/.snotra/`: the file on
+show is read again when a run ends. What the user changes here is their own edit and is
+not in the journal of the agent's changes.
+
 **What the model gets back of earlier turns (#1496).** Earlier turns go out as
 plain messages, never as replayed tool calls: arguments and results are not
 stored, and providers differ in how they take old tool messages. An answer's
@@ -2397,6 +2501,7 @@ type: a new view is one module and one line in the registry.
 | `renderer/file-views/markdown-comments.js` | CriticMarkup rendering, block ranges, a selection traced back to the source, the comment text ([#1388](https://github.com/kkrafft1999/snotra/issues/1388)) | `test/markdown-comments.test.js` |
 | `renderer/file-views/markdown-comment-ui.js` | The comment button, form, markers and popover in the Markdown preview ([#1388](https://github.com/kkrafft1999/snotra/issues/1388)) | `test/markdown-comment-dom.test.js`, `e2e/smoke.test.mjs` |
 | `renderer/file-views/markdown-document.js` | What needs no mounted view: front matter, paths relative to the file, link kinds, the inert fragment | `test/markdown-document.test.js` |
+| `renderer/file-views/memory-view.js` | A memory opened as such: its entries, changed, added and deleted one line at a time, with an "Entries \| Markdown" switch to the plain-text editor ([#1691](https://github.com/kkrafft1999/snotra/issues/1691)) | `test/memory-view-dom.test.js`, `e2e/knowledge-preview.test.mjs` |
 | `renderer/file-views/image-view.js` | `png`, `jpg`/`jpeg`, `gif`, `webp`, `svg`: fitted, zoom in the header, drag to pan, checkerboard, pixel dimensions, a reason instead of an empty column; SVG with a "Preview \| Source" switch ([#345](https://github.com/kkrafft1999/snotra/issues/345)) | `test/image-view-dom.test.js`, `e2e/smoke.test.mjs` |
 | `renderer/file-views/mode-switch.js` | The "Preview \| Source" control, shared by Markdown and SVG | both view tests |
 | `renderer/file-views/read-failures.js` | Why a file is not shown as text: main's reason codes of `fs:readFile` and their catalogue sentences, for the info card and the SVG source ([#641](https://github.com/kkrafft1999/snotra/issues/641)) | `test/file-view-host-dom.test.js`, `test/image-view-dom.test.js` |
@@ -2959,7 +3064,7 @@ applies to chat and history as to tree and content pane:
   is open is a no-op: `openSettingsModal()` remembers the focus from **before**
   opening, and would otherwise overwrite it with an element from the dialog
   itself.
-- The three column headers (`#tree-header`, `#chat-header`,
+- The three column headers (`#kit-head`, `#chat-header`,
   `#chat-history-header`) form one line. Their height used to come from the icon
   buttons inside them; since the gear disappeared, the chat header has none and
   therefore carries the same calculation as a `min-height`.
@@ -3395,8 +3500,12 @@ that reaches the model — the system message below, the messages, and what the
 tools pull in during a run ([#747](https://github.com/kkrafft1999/snotra/issues/747)).
 The colour of a box is the kind of information — fact, rule, procedure,
 project instruction, conversation, data from tools, app text — and its column
-says when it is loaded. Dashed boxes are planned in the
-[knowledge concept](../concepts/memory-and-rules-concept.md) (#1315):
+says when it is loaded. The workspace page sorts by the same two questions
+(`src/shared/contracts/workspace-kinds.js`, #1681). The field *What do you need
+here?* (Cmd/Ctrl+J, #1682) searches what that page read, in the renderer — no
+source of its own, no request to a model — and changes a workspace through the
+same calls as the lists of the kit (`renderer/utils/workspace-changes.js`), so
+no confirmation of main can be passed by:
 
 ![Where the agent's text comes from: system message, messages and tool results](agent-text-sources.svg)
 
@@ -3411,7 +3520,7 @@ The system prompt is assembled per request from eight building blocks
    should push itself in between. The folder's memory is block 6. At most 8,000 characters per level
    (`MAX_MEMORY_CHARS`), oversized content is visibly truncated, and each level
    gets its own line in the context breakdown (#174). Can be switched off per
-   level under Settings › Gedächtnis (Memory; on by default). It is written only
+   workspace in the kit (the global one as a whole; on by default). It is written only
    via the `remember` tool; the instructions for that live in the system skill
    `snotra-memory` and are loaded only on demand — content always, rules on
    request.
@@ -3500,7 +3609,7 @@ is the switch, not the placement.
 ### Baseline equipment of the tools
 
 Principle since [#180](https://github.com/kkrafft1999/snotra/issues/180): what is
-switched on in Settings › Tools › Autonomy goes to the model — and vice versa. Otherwise a schema costs
+switched on in the kit goes to the model — and vice versa. Otherwise a schema costs
 tokens in every round that nobody can deselect, because it does not appear in the
 list.
 
@@ -3772,10 +3881,12 @@ that does not exist once the interface was switchable, so since
 
 | Placeholder | Yields |
 | --- | --- |
-| `{menu:settings.tools}` | `Settings › Tools › Setup` / `Einstellungen › Tools › Einrichtung` — assembled from the navigation's own keys |
+| `{menu:kit.global.shell}` | `Kit › Global › Commands` / `Ausstattung › Global › Befehle` — assembled from the navigation's own keys |
 | `{label:permissions.mode.smart}` | `Smart` / `Intelligent` — one entry, quoted as it stands |
 
-A path is never written out as its own string. `test/ui-quotes.test.js` checks
+A path is never written out as its own string. The paths and what opens there
+are in `contracts/places.js` (#1696): a sentence, a link and the list or page it
+leads to are one entry. `test/ui-quotes.test.js` checks
 every key a path is built from against the `data-i18n` attributes of
 `index.html`: rename a settings page and the quotation moves with it, and a
 second list kept alongside would fail the test rather than drift.

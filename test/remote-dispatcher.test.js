@@ -719,6 +719,16 @@ test('a chat that got its name is chat.updated for its followers, and stays out 
   assert.deepEqual(events.slice(before).map((e) => e.method), ['chat.updated'], 'no state, no progress');
 });
 
+test('the sentence for the list of workspaces stays at the desktop and looks like no turn (#1680)', async () => {
+  const desktop = fakeDesktop({ chats: turnChats() });
+  const { call, events } = await setup({ desktop });
+  await call('chat.open', { chatId: 'a1' });
+  const before = events.length;
+  desktop.emit({ kind: 'run', chatId: 'a1', runId: 'r1', type: 'progress', payload: { type: 'chat-recap' } });
+  await settle();
+  assert.deepEqual(events.slice(before), []);
+});
+
 // ---------------------------------------------------------------- step 2c: switching the open workspace
 
 test('workspace.activate opens a released workspace at the desktop, by id', async () => {
@@ -929,6 +939,22 @@ test('a knowledge card goes to the phone in full, and only a client that shows i
   const [offered] = (await full.call('chat.open', { chatId: 'a1' })).result.pendingApprovals;
   assert.deepEqual(offered.options, ['allow-once', 'deny']);
   assert.equal((await full.call('approval.respond', { requestId: 'r1', response: 'allow-once' })).result.response, 'allow-once');
+});
+
+test('a card that lifts a block of the workspace is only denied on the phone, whatever the phone can show (#1684)', async () => {
+  const desktop = fakeDesktop({ chats: turnChats() });
+  desktop.state.cards = [card('r1', 'a1', ALPHA, {
+    tool: 'propose_config_change', targets: [], preview: undefined, checkpoint: 'config', workspaceAllowed: true,
+    config: { kind: 'tool', name: 'shell_execute', enable: true, here: true, label: 'shell_execute' },
+    reasonParts: [createMessage('approval.here.elsewhere', { name: 'shell_execute' })],
+  })];
+  const { call } = await setup({ desktop, capabilities: ['approvals', 'knowledge-cards'] });
+  const [shown] = (await call('chat.open', { chatId: 'a1' })).result.pendingApprovals;
+  assert.deepEqual(shown.options, ['deny']);
+  assert.equal('config' in shown, false, 'or a front end would call it a change for this chat');
+  assert.match(shown.reason, /shell_execute.*window of Snotra on the computer|shell_execute.*Fenster von Snotra/);
+  assertError(await call('approval.respond', { requestId: 'r1', response: 'allow-once' }), 'refused');
+  assert.equal((await call('approval.respond', { requestId: 'r1', response: 'deny' })).result.response, 'deny');
 });
 
 test('a rules file changed or removed from the chat, or a file under ~/.snotra, is only denied on the phone (#1495)', async () => {

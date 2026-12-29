@@ -161,14 +161,6 @@ function createKnowledgeHintActions({ fs, path, homeDir, rules, memory, knowledg
   return {
     actionsOf,
 
-    /** The file an entry's hint is in, for *Edit*. @param {any} hint @param {string|null} workspaceRoot */
-    fileOf(hint, workspaceRoot) {
-      expect(hint, 'edit');
-      const target = hint.at.kind === 'memory' ? memoryFileOf(workspaceRoot, hint.at.scope) : ruleFileOf(workspaceRoot, hint.at.source, hint.at.name);
-      if (!target) throw new HintActionError('settings.knowledge.error.open');
-      return target.file;
-    },
-
     /** *Remove*: the one entry the hint sits on. @param {any} hint @param {unknown} _choice @param {string|null} workspaceRoot */
     async remove(hint, _choice, workspaceRoot) {
       expect(hint, 'remove');
@@ -307,4 +299,4 @@ function createKnowledgeHintActions({ fs, path, homeDir, rules, memory, knowledg
   };
 }
 
-module.exports = { createKnowledgeHintActions, HintActionError, actionsOf, mergedText, removeNthEntry };
+module.exports = { createKnowledgeHintActions, HintActionError, JOURNAL_SOURCE, actionsOf, mergedText, removeNthEntry };

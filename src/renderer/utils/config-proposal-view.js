@@ -10,14 +10,9 @@
 import contracts from '../generated/contracts.js';
 import { t } from '../i18n.js';
 import { riskClassLabel } from './tool-approval-view.js';
-import { settingsPath } from './chat-config-view.js';
+import { menuName } from './places.js';
 
-const { APPROVAL_RESPONSES, SKILLS_PLACE } = contracts;
-
-/** The settings panel a proposal's lasting counterpart lives on. */
-function panelOf(menu) {
-  return menu === SKILLS_PLACE.menu ? SKILLS_PLACE.panel : 'security';
-}
+const { APPROVAL_RESPONSES } = contracts;
 
 function originLabel(origin) {
   if (origin === 'system') return t('approval.config.origin.system');
@@ -52,7 +47,8 @@ export function buildConfigProposalCardView(dto) {
   }
   meta.push(t('approval.config.chatOnly'));
 
-  const page = settingsPath(panelOf(config.settingsMenu));
+  // Where it is switched for good.
+  const page = menuName(config.settingsMenu) || menuName('kit');
   return {
     kind: 'config',
     title: on ? t('approval.config.title.on') : t('approval.config.title.off'),

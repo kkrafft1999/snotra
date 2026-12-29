@@ -342,11 +342,11 @@ visibly from this one to mean anything at all.
 
 Each state carries the same colour everywhere it is shown:
 
-- the mode pill in "Auto" ("Auto · not isolated") and the notice on top of its
-  menu,
+- the mode pill in "Auto" — amber and the struck-through shield, without the
+  words — and the notice on top of its menu,
 - the "Not isolated" badge on the approval card,
-- the shield next to the folder name (#398),
-- the "Not isolated" lines in Settings › Tools & security,
+- the shield at *Sandbox* in a workspace's kit and in its list in the preview (#1691; until then next to
+  the folder name, #398),
 - the *Certificates* row of a program allowance once the check runs through
   macOS (#1558) — the same weakening of isolation, carried by the words
   *Through macOS* next to the sign,
@@ -358,12 +358,14 @@ Each state carries the same colour everywhere it is shown:
 Rules:
 
 - **Never the colour alone:** the words "not isolated" and the struck-through
-  shield go with it; the counter says what is happening to the history next to
-  its two figures. A composer bar too narrow for the words puts the pills on a
-  row of their own (#400) instead of dropping them. Where even that is not
-  enough — the counter's words in a 260 px chat column — the words go and the
-  two figures carry the state, since `9,3 K / 10 K` is a reading, not an
-  accent; the button keeps the full sentence as its accessible name.
+  shield go with it. One place carries the shield without the words, since
+  2026-12-28: the mode pill (user decision: the words made it long and said
+  nothing the shield does not). Its tooltip and accessible name keep the full
+  sentence, and so does its menu. The
+  counter says what is happening to the history next to its two figures; once
+  the composer bar wraps (#400) the words go and the two figures carry the
+  state, since `9,3 K / 10 K` is a reading, not an accent; the button keeps the
+  full sentence as its accessible name.
 - **Nothing else is amber** — no general caution, no validation hint, no
   accent. An action that failed stays red, even when it concerns the sandbox
   (the switch could not be flipped, say). A third meaning needs the case these

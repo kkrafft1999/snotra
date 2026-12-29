@@ -3,21 +3,24 @@
 const { createWorkspaceScopeService } = require('../services/workspace-scope-service');
 const { createMcpWorkspaceLifecycle } = require('../services/mcp-workspace-lifecycle');
 const { createWorkspaceSettingsService } = require('../services/workspace-settings-service');
+const { createWorkspaceSignsService } = require('../services/workspace-signs-service');
 const { resolveWorkspaceInterpreter, workspaceSettingsFor } = require('../../shared/contracts/workspace-settings');
 
 /**
  * Tools, MCP servers and skills per workspace (#1581), wired: the service
  * behind `settings:setWorkspaceScope`, and what a workspace switch does to
  * the MCP connections. Next to it the workspace's own values (#1582) behind
- * `settings:setWorkspaceSetting`: knowledge switches, interpreter, default model. Kept out of `create-core.js`, which wires and decides
- * nothing (#1005).
+ * `settings:setWorkspaceSetting`: knowledge switches, interpreter, default
+ * model, search provider; and the sign it is recognised by (#1679). Kept out of
+ * `create-core.js`, which wires and decides nothing (#1005).
  *
  * @param {object} deps
  * @param {import('../ports/ui-prefs-store-port').UiPrefsStorePort} deps.uiPrefsStore
  * @param {import('../../application/ports/user-confirmation-port').UserConfirmationPort} deps.confirmations
- * @param {{ resolve: (p: string) => string }} deps.path
+ * @param {Pick<typeof import('path'), 'resolve'|'basename'>} deps.path
  * @param {{ getActiveWorkspaceRoot: () => string|null }} deps.workspaceState
  * @param {{ isKnownFolder: (root: unknown) => Promise<boolean> }} deps.workspaceActivation
+ * @param {Pick<import('../ports/workspace-folder-store-port').WorkspaceFolderStorePort, 'getFolderHistoryEntries'>} deps.workspaceFolderStore
  * @param {{ refresh: () => Promise<unknown> }} deps.shellSettings
  * @param {{ refresh: () => Promise<unknown> }} deps.pythonSettings
  * @param {{ needsDetectionFor: (wanted: string) => boolean }} deps.pythonInterpreter  the runner, which knows what it detected for
@@ -26,11 +29,13 @@ const { resolveWorkspaceInterpreter, workspaceSettingsFor } = require('../../sha
  * @param {() => void} deps.onChanged
  * @param {{ getDefinition: (name: string) => { essential?: boolean } | null }} deps.toolRegistry
  * @param {{ isPresetUsable: (presetId: string) => Promise<boolean> }} deps.llmPresets
+ * @param {{ getState: () => Promise<{ provider: string, keys: Record<string, boolean> }> }|null} [deps.webSearchSettings]
  * @param {{ readLLMConfig: () => Promise<{ defaultPresetId?: string|null, activePresetId?: string|null }> }} deps.llmConfigStore
  */
 function createWorkspaceScopes({
-  uiPrefsStore, confirmations, path, workspaceState, workspaceActivation,
+  uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, workspaceFolderStore,
   shellSettings, pythonSettings, pythonInterpreter, mcpService, chatEngine, onChanged, toolRegistry, llmPresets, llmConfigStore,
+  webSearchSettings = null,
 }) {
   const mcpLifecycle = createMcpWorkspaceLifecycle({
     mcpService,
@@ -59,7 +64,15 @@ function createWorkspaceScopes({
       return config.defaultPresetId || config.activePresetId || null;
     },
     pythonSettings,
+    readWebSearchState: async () => (webSearchSettings ? webSearchSettings.getState() : null),
     onChanged,
+  });
+  const signs = createWorkspaceSignsService({
+    uiPrefsStore,
+    path,
+    getActiveWorkspaceRoot: workspaceState.getActiveWorkspaceRoot,
+    listFolders: () => workspaceFolderStore.getFolderHistoryEntries(),
+    isKnownWorkspaceRoot: (root) => workspaceActivation.isKnownFolder(root),
   });
   /**
    * `run_python` offers the interpreter of the folder just opened (#1582):
@@ -82,6 +95,8 @@ function createWorkspaceScopes({
   return {
     setScope: service.setScope,
     setSetting: settings.setSetting,
+    listSigns: signs.list,
+    setSign: signs.setSign,
     /** @param {string|null} root */
     describeSettings: (root) => settings.describe(root),
     /** The open folder's own default model for a new chat (#1582); usability is checked by the caller. */

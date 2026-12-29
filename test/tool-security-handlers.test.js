@@ -16,7 +16,7 @@ const { createSessionGrants } = require('../src/application/permissions/session-
 const { REQUEST_CHANNELS: REQ, PUSH_CHANNELS: PUSH } = require('../src/shared/ipc-channels');
 const { createMockIpcMain } = require('./helpers/mock-ipc');
 const { createTestConfirmations } = require('./helpers/confirmations');
-const { CONFIRMATION_ACTIONS, programAllowanceSubject } = require('../src/application/permissions/user-confirmation');
+const { CONFIRMATION_ACTIONS, programAllowanceSubject, readFoldersSubject } = require('../src/application/permissions/user-confirmation');
 const { removeTempDir } = require('./helpers/temp-dir');
 const { resolvePlatform } = require('../src/main/platforms');
 const { createOutsideAccess } = require('../src/main/services/outside-access');
@@ -124,7 +124,6 @@ test('the overview lists the open workspace first, then every one with a sandbox
   assert.equal(old.missing, true, 'a folder that is gone says so');
   assert.deepEqual(old.hosts, ['huggingface.co:443']);
   assert.deepEqual(overview.global, { programs: [], hosts: ['gitlab.example.com:22'], readFolders: [], environment: [] });
-  assert.equal(overview.newWorkspaceSandbox, true);
   assert.equal(overview.activeRoot, OPEN);
 });
 
@@ -276,7 +275,7 @@ test('a host for every workspace: only what a card could offer, confirmed in its
   assert.equal(cancelled.code, 'cancelled');
   assert.equal(dialogCalls[0].message, 'Keep these hosts open in every workspace?');
   assert.match(dialogCalls[0].detail, /in every folder — also folders you open later — may connect to:\n\ngitlab\.example\.com:22/);
-  assert.match(dialogCalls[0].detail, /under Settings › All workspaces › Security/);
+  assert.match(dialogCalls[0].detail, /under Kit › Global › Commands/);
   assert.deepEqual((await toolPolicyStore.read()).globalHosts, []);
 });
 
@@ -293,23 +292,6 @@ test('hosts confirmed for every workspace or one workspace land in that scope; c
   assert.equal((await call(REQ.TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST, sender, 'gitlab.example.com:22')).ok, true);
   assert.equal(dialogCalls.length, 2);
   assert.deepEqual((await toolPolicyStore.read()).globalHosts, []);
-});
-
-// ── New workspaces ──────────────────────────────────────────────────────────
-
-test('new workspaces without the sandbox: asked first; the folders known by then keep their setting', async (t) => {
-  const { call, toolPolicyStore, dialogCalls } = await setup(t, { knownWorkspaces: [OTHER] });
-  const sender = makeSender();
-  const res = await call(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, sender, false);
-  assert.equal(res.ok, true);
-  assert.equal(dialogCalls[0].message, 'Start new workspaces without sandbox?');
-  assert.match(dialogCalls[0].detail, /Workspaces you already have keep their setting/);
-  assert.equal((await toolPolicyStore.noteWorkspaceOpened(OTHER)).changed, false, 'a recent folder is no new one');
-  assert.equal((await toolPolicyStore.noteWorkspaceOpened(OPEN)).changed, false, 'nor the open one');
-  assert.equal((await toolPolicyStore.noteWorkspaceOpened('/Users/u/brand-new')).changed, true);
-  // Back on asks nothing.
-  assert.equal((await call(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, sender, true)).ok, true);
-  assert.equal(dialogCalls.length, 1);
 });
 
 // ── Resets ──────────────────────────────────────────────────────────────────
@@ -493,4 +475,66 @@ test('a card that reads and writes outside keeps nothing: one card, one access',
   assert.equal(answered.response, 'allow-once', 'nothing stored, so the card counts as a single approval');
   assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, {});
   assert.equal((await pending).response, 'allow-once');
+});
+
+test('Undo brings back a folder that was just taken away, after the same question; a folder of its own making it refuses (#1686)', posixOnlyHandlers, async (t) => {
+  const { call, toolPolicyStore, dialogCalls } = await setup(t, { pickedFolder: '/Users/u/Projects/reference' });
+  const sender = makeSender();
+  const scope = { scope: 'workspace', root: OPEN };
+  const restore = (paths) => call(REQ.TOOL_PERMISSIONS_RESTORE_READ_FOLDERS, sender, { root: OPEN, paths });
+  await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, sender, scope);
+  const asked = dialogCalls.length;
+  assert.equal((await restore(['/Users/u/Projects/reference'])).ok, false, 'still there: nothing to bring back');
+  await call(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, sender, '/Users/u/Projects/reference', scope);
+  assert.equal((await restore(['/Users/u/Projects/other'])).ok, false);
+  assert.equal(dialogCalls.length, asked);
+  const answer = await restore(['/Users/u/Projects/reference']);
+  assert.deepEqual([answer.ok, answer.restored], [true, ['/Users/u/Projects/reference']]);
+  assert.equal(dialogCalls.length, asked + 1);
+  assert.equal(dialogCalls.at(-1).message, 'Keep this readable for this workspace?');
+  assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders, { [OPEN]: [{ path: '/Users/u/Projects/reference' }] });
+});
+
+// ── Read only, or read and write, for one already kept (#1691) ──────────────
+
+test('the access of a kept folder: writing is confirmed for that scope, reading again asks nothing', posixOnlyHandlers, async (t) => {
+  let answer = 1;
+  const folder = '/Users/u/Projects/reference';
+  const { call, toolPolicyStore, dialogCalls } = await setup(t, { pickedFolder: folder, dialogResponse: () => answer });
+  const sender = makeSender();
+  const set = (write, more = {}) => call(REQ.TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS, sender, { scope: 'workspace', root: OPEN, path: folder, write, ...more });
+  const kept = async () => (await toolPolicyStore.read()).workspaceReadFolders[OPEN];
+  assert.equal((await set(true)).ok, false, 'nothing is opened by naming it');
+  assert.equal(dialogCalls.length, 0);
+  answer = 0;
+  await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, sender, { scope: 'workspace', root: OPEN });
+  assert.equal((await set(true, { scope: 'global', root: null })).ok, false, 'kept for this workspace, not for every one');
+
+  answer = 1;
+  assert.equal((await set(true)).code, 'cancelled');
+  assert.deepEqual(await kept(), [{ path: folder }]);
+  answer = 0;
+  assert.equal((await set(true)).ok, true);
+  assert.equal(dialogCalls.at(-1).message, 'Keep this writable for this workspace?');
+  assert.deepEqual(await kept(), [{ path: folder, write: true }]);
+  const asked = dialogCalls.length;
+  assert.equal((await set(false)).ok, true);
+  assert.equal(dialogCalls.length, asked);
+  assert.deepEqual(await kept(), [{ path: folder }]);
+  assert.equal(sender.sent.at(-1).channel, PUSH.TOOL_PERMISSIONS_CHANGED);
+  assert.equal((await set('yes')).ok, false);
+});
+
+test('a protected folder can be read but not raised to writing, and the overview says so; a file is kept as one', posixOnlyHandlers, async (t) => {
+  const locked = '/Users/u/shared/.git/hooks';
+  const { call, toolPolicyStore, dialogCalls, confirmed } = await setup(t, { pickedFolder: '/Users/u/shared/plan.md' });
+  const sender = makeSender();
+  await toolPolicyStore.addReadFolders([{ path: locked }], { root: null, ...confirmed(CONFIRMATION_ACTIONS.READ_FOLDERS, readFoldersSubject([locked], null, 'read')) });
+  const overview = await call(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW, sender);
+  assert.deepEqual(overview.global.readFolders, [{ path: locked, writeLocked: true }]);
+  const raised = await call(REQ.TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS, sender, { scope: 'global', path: locked, write: true });
+  assert.equal(raised.error.key, 'permissions.writeFolders.error.notAllowed');
+  assert.equal(dialogCalls.length, 0);
+  await call(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, sender, { scope: 'workspace', root: OPEN, file: true });
+  assert.deepEqual((await toolPolicyStore.read()).workspaceReadFolders[OPEN], [{ path: '/Users/u/shared/plan.md', file: true }]);
 });

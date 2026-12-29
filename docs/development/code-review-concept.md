@@ -56,7 +56,7 @@ which do not run in CI.
 | **Wave 4 — renderer** |||||
 | B11 | Chat stream | `ChatStream`, tool log (`renderer/chat/toolLog*`, `utils/tool-log-*`), images and links in the chat (`renderer/chat/`), `ImageLightbox`, `state/store`, `utils/helpers` | 3.1k | medium |
 | B12 | Composer and chat panels | `app.js`, pickers, autocomplete (with its sources in `renderer/chat/`), `SkillSuggestion`, `WhisperRecorder`, `ChatHistoryPanel`, `TokenBreakdownPanel`, `state/tool-permissions` | 3.2k | medium |
-| B13 | Approval and security UI | `ToolApprovalCard`, `tool-approval-*`, `ToolPermissionsPanel`, `SecurityPanel`, `security-overview-view`, `ProgramAllowancesSetting`, `FolderSandboxShield`, `sandbox-status-view`, `tool-catalog-view` | 3.9k | stable |
+| B13 | Approval and security UI | `ToolApprovalCard`, `tool-approval-*`, `ToolPermissionsPanel`, `SecurityPanel`, `security-overview-view`, `ProgramAllowancesSetting`, `sandbox-status-view`, `tool-catalog-view` | 3.9k | stable |
 | B14 | Settings dialog | `SettingsModal`, `McpPanel`, `MemoryPanel`, `*Setting.js`, `ThemeManager` | 3.6k | medium |
 | B15 | Styling and language catalogue | `styles.css`, `styles/`, `index.html`, `shared/i18n/`, `renderer/i18n.js` | 13.6k, mostly tool-assisted | stable |
 | **Wave 5 — once the areas have settled** |||||

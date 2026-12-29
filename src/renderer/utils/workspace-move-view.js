@@ -5,6 +5,7 @@
  */
 
 import { t, tPlural } from '../i18n.js';
+import { toolName } from './workspace-kind-words.js';
 import { basenameOf } from './nativePath.js';
 import { tildePath } from './program-allowance-view.js';
 import { segmentsOf } from './setup-list-view.js';
@@ -39,13 +40,16 @@ function ruleWords(rule) {
 
 /** The workspace's own tools, servers, skills and settings, in one line of names. */
 function itemsRow(items) {
-  const on = [...list(items?.tools?.on), ...list(items?.mcpServers?.on), ...list(items?.skills?.on), ...list(items?.folderSkills)];
-  const off = [...list(items?.tools?.off), ...list(items?.mcpServers?.off), ...list(items?.skills?.off)];
+  const tools = (names) => list(names).map((name) => toolName(name) || name);
+  const on = [...tools(items?.tools?.on), ...list(items?.mcpServers?.on), ...list(items?.skills?.on), ...list(items?.folderSkills)];
+  const off = [...tools(items?.tools?.off), ...list(items?.mcpServers?.off), ...list(items?.skills?.off)];
   const settings = list(items?.settings);
-  if (on.length + off.length + settings.length === 0) return null;
+  const readOnly = list(items?.readOnly);
+  if (on.length + off.length + readOnly.length + settings.length === 0) return null;
   const details = [];
   if (on.length > 0) details.push(t('workspaceMove.items.on', { names: on.join(', ') }));
   if (off.length > 0) details.push(t('workspaceMove.items.off', { names: off.join(', ') }));
+  if (readOnly.length > 0) details.push(t('workspaceMove.items.readOnly', { names: readOnly.join(', ') }));
   if (settings.length > 0) details.push(tPlural('workspaceMove.items.settings', settings.length));
   return { icon: 'wrench', label: [{ text: t('workspaceMove.row.items') }], detail: details.join(' ') };
 }
@@ -59,13 +63,13 @@ export function describeMove(offer, { homeDir = '' } = {}) {
   const from = tildePath(offer.from, homeDir);
   const along = [];
   for (const host of list(policy.hosts)) {
-    along.push({ icon: 'globe', label: segmentsOf('setupList.dialog.grant.host', { name: host }) });
+    along.push({ symbol: 'host', label: segmentsOf('setupList.dialog.grant.host', { name: host }) });
   }
   for (const program of list(policy.programs)) {
     const name = basenameOf(program.path);
     const hosts = list(program.domains);
     along.push({
-      icon: 'term',
+      symbol: 'program',
       label: hosts.length === 0
         ? segmentsOf('setupList.dialog.you.program', { name })
         : segmentsOf(hosts.length === 1 ? 'setupList.dialog.grant.program.one' : 'setupList.dialog.grant.program.other',
@@ -76,15 +80,15 @@ export function describeMove(offer, { homeDir = '' } = {}) {
   }
   for (const folder of list(policy.folders)) {
     along.push({
-      icon: folder.file ? 'file' : 'folder',
+      symbol: 'folder',
       label: segmentsOf(folder.write ? 'setupList.dialog.grant.folderWrite' : 'setupList.dialog.grant.folderRead', { name: tildePath(folder.path, homeDir) }),
     });
   }
   if (policy.sandboxOff) {
-    along.push({ icon: 'shieldOff', label: [{ text: t('setupList.dialog.refused.sandbox-off.title') }], detail: t('workspaceMove.row.sandboxOff') });
+    along.push({ symbol: 'sandbox', label: [{ text: t('setupList.dialog.refused.sandbox-off.title') }], detail: t('workspaceMove.row.sandboxOff') });
   }
   if (policy.mode && MODE_KEYS[policy.mode]) {
-    along.push({ icon: 'shield', label: segmentsOf('setupList.dialog.grant.mode', {}, { mode: t(MODE_KEYS[policy.mode]) }) });
+    along.push({ symbol: 'mode', label: segmentsOf('setupList.dialog.grant.mode', {}, { mode: t(MODE_KEYS[policy.mode]) }) });
   }
   const rules = (policy.allowRules || 0) + (policy.denyRules || 0);
   if (rules > 0) {
@@ -99,15 +103,15 @@ export function describeMove(offer, { homeDir = '' } = {}) {
   }
   const variables = list(policy.variables);
   if (variables.length > 0) {
-    along.push({ icon: 'variable', label: [{ text: t('setupList.dialog.refused.environment.title') }], detail: variables.map((entry) => `${entry.name}=${entry.value}`).join(', ') });
+    along.push({ symbol: 'env', label: [{ text: t('setupList.dialog.refused.environment.title') }], detail: variables.map((entry) => `${entry.name}=${entry.value}`).join(', ') });
   }
   const items = itemsRow(offer?.summary?.items);
   if (items) along.push(items);
   const chats = offer?.summary?.chats || 0;
-  if (chats > 0) along.push({ icon: 'chat', label: [{ text: tPlural('workspaceMove.row.chats', chats) }] });
+  if (chats > 0) along.push({ symbol: 'chats', label: [{ text: tPlural('workspaceMove.row.chats', chats) }] });
 
   const behind = offer?.summary?.phoneAccess
-    ? [{ icon: 'phone', label: [{ text: t('setupList.dialog.refused.phone-access.title') }], detail: t('workspaceMove.row.phone') }]
+    ? [{ symbol: 'phone', label: [{ text: t('setupList.dialog.refused.phone-access.title') }], detail: t('workspaceMove.row.phone') }]
     : [];
 
   return {

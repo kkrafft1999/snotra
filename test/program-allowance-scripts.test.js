@@ -282,14 +282,9 @@ test('interface: the native dialog, the settings row and the card name the scrip
 
   const load = (file) => import(pathToFileURL(path.join(__dirname, '..', 'src', 'renderer', ...file)).href);
   const { setLocale } = await load(['i18n.js']);
-  const { describeAllowanceRow, describeAllowanceOnCard } = await load(['utils', 'program-allowance-view.js']);
+  const { describeAllowanceOnCard } = await load(['utils', 'program-allowance-view.js']);
   try {
     setLocale('en');
-    const row = describeAllowanceRow(entry, { homeDir: '/home/u' });
-    assert.equal(row.name, 'lauf.py');
-    assert.deepEqual(row.facts[0], {
-      label: 'Helper script', values: [`run by python3 · fingerprint ${sha(SCRIPT_TEXT).slice(0, 12)}`], mono: false,
-    });
     const card = describeAllowanceOnCard({
       isolated: true,
       allowance: { program: 'lauf.py', path: entry.path, writePaths: [], trustd: true, credentials: [], script: true, interpreter: 'python3' },

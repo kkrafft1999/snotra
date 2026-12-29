@@ -15,6 +15,8 @@ const { DEFAULT_REASONING_LEVEL } = require('../../shared/contracts/reasoning');
 const { CHAT_ACTIVATION, sanitizeChatId } = require('../../shared/contracts/chat');
 const { datedSessionCost, dayKeyOf, mergeSessionCost, normalizeSessionCost, withCostDays } = require('../../shared/contracts/cost');
 const { isTaskKindId, mayReplaceTaskKind } = require('../../shared/contracts/task-kind');
+const { lastQuestionOf, sameQuestionsAsked, sanitizeChatRecap } = require('../../shared/contracts/chat-recap');
+const { IDLE_KEPT_CHATS, chatUseElsewhere, mergeChatUse, normalizeChatUse, tellsUnused, unusedInChats } = require('../../shared/contracts/chat-use');
 const { CHAT_HISTORY_UNREADABLE } = require('./chat-history-store');
 const { CHAT_LOCALITY } = require('./chat-history-normalization');
 
@@ -30,6 +32,9 @@ const NO_ATTACHMENT_STORE = {
   deleteChat: async () => {},
   pruneChats: async () => {},
 };
+
+/** @param {unknown} messages */
+const hasEarlierQuestions = (messages) => Array.isArray(messages) && messages.filter((m) => m?.role === 'user').length > 1;
 
 /**
  * What the history uses of the chat settings service. Without it (tests, a
@@ -87,6 +92,13 @@ function createChatHistoryService({
    * @type {Set<string>}
    */
   const pendingCloud = new Set();
+  /**
+   * What runs used in chats that have no row yet (#1686); their first save
+   * takes it along, like the cost.
+   *
+   * @type {Map<string, import('../../shared/contracts/chat-use').ChatUse>}
+   */
+  const pendingUse = new Map();
   /**
    * Chats deleted in this run of the app (#981): a turn still under way in one
    * of them must not write it back.
@@ -335,11 +347,21 @@ function createChatHistoryService({
           keep: existing?.keep,
           // Archived likewise (#1508): set by `setArchived` alone.
           archived: existing?.archived,
+          // The sentence about where it stopped likewise (#1680): set by
+          // `setRecap` alone, and gone with the next question.
+          recap: existing && sameQuestionsAsked(existing.messages, messages) ? existing.recap : undefined,
           // Where its turns ran (#1315): `local` from the first save, `cloud`
           // from `markCloudTurn` alone. A chat from before keeps having none.
           locality: existing
             ? existing.locality
             : (pendingCloud.has(sessionId) ? CHAT_LOCALITY.CLOUD : CHAT_LOCALITY.LOCAL),
+          // What it used likewise (#1686): `addUse` alone writes it. A chat
+          // saved for the first time starts an empty list; one from before
+          // keeps having none, so nothing is concluded from it. One that
+          // arrives with several questions had runs nobody counted.
+          use: existing
+            ? existing.use
+            : mergeChatUse(hasEarlierQuestions(messages) ? { late: true } : {}, pendingUse.get(sessionId)),
           // A time the renderer sends does not count (#245): it writes the chat
           // also when nothing was said — on leaving, on a model switch, for a
           // title that came later. Main sets the stamp just below, and only for
@@ -366,6 +388,7 @@ function createChatHistoryService({
       // chats, and the copy is kept so that it can be recovered (#565).
       pendingCost.delete(sessionId);
       pendingCloud.delete(sessionId);
+      pendingUse.delete(sessionId);
       for (const id of droppedIds) await chatAttachments.deleteChat(id);
       if (!(await chatHistoryStore.hasSetAsideChatHistory())) {
         await chatAttachments.pruneChats((await chatHistoryStore.listSessions()).map((s) => s.id));
@@ -386,6 +409,7 @@ function createChatHistoryService({
       deletedIds.add(id);
       await chatHistoryStore.deleteSession(id);
       pendingCost.delete(id);
+      pendingUse.delete(id);
       await chatAttachments.deleteChat(id);
       chatSessionSettings.forget(id);
       return { ok: true };
@@ -467,10 +491,15 @@ function createChatHistoryService({
    *
    * @param {import('../ports/chat-history-store-port').SessionMeta} meta
    * @param {string} wsRoot
+   * @param {{ asWorkspace?: boolean }} [options]  the whole workspace moves, its grants with it (#1585)
    */
-  async function moveIntoFolder(meta, wsRoot) {
+  async function moveIntoFolder(meta, wsRoot, { asWorkspace = false } = {}) {
     const previousKey = chatHistoryStore.workspaceBucketKey(chatHistoryStore.normalizeWorkspaceRoot(meta.workspaceRoot));
-    if (!(await chatHistoryStore.patchSession(meta.id, { workspaceRoot: wsRoot }, { withFile: true }))) return false;
+    if (!(await chatHistoryStore.patchSession(meta.id, {
+      workspaceRoot: wsRoot,
+      // What it did not use elsewhere says nothing about this workspace (#1686).
+      ...(asWorkspace || !meta.use ? {} : { use: chatUseElsewhere(meta.use) }),
+    }, { withFile: true }))) return false;
     if ((await chatHistoryStore.getActiveChatId(previousKey)) === meta.id) await chatHistoryStore.setActiveChatId(previousKey, null);
     return true;
   }
@@ -505,7 +534,7 @@ function createChatHistoryService({
    * @param {unknown} rawRoot
    */
   function assignFolderToActiveFolder(rawRoot) {
-    return assignFolderToFolder(rawRoot, getActiveWorkspaceRoot());
+    return moveFolderChats(rawRoot, getActiveWorkspaceRoot());
   }
 
   /**
@@ -516,6 +545,15 @@ function createChatHistoryService({
    * @param {unknown} rawTarget
    */
   function assignFolderToFolder(rawRoot, rawTarget) {
+    return moveFolderChats(rawRoot, rawTarget, { asWorkspace: true });
+  }
+
+  /**
+   * @param {unknown} rawRoot
+   * @param {unknown} rawTarget
+   * @param {{ asWorkspace?: boolean }} [options]
+   */
+  function moveFolderChats(rawRoot, rawTarget, options) {
     return skipWhenUnreadable(() => chatHistoryStore.withChatHistoryLock(async () => {
       const from = chatHistoryStore.normalizeWorkspaceRoot(rawRoot);
       const wsRoot = chatHistoryStore.normalizeWorkspaceRoot(rawTarget);
@@ -523,7 +561,7 @@ function createChatHistoryService({
       if (await chatHistoryStore.workspaceRootExists(from)) return { ok: false, count: 0 };
       const chats = (await chatHistoryStore.listSessions()).filter((s) => chatHistoryStore.sessionMatchesWorkspace(s, from));
       let count = 0;
-      for (const meta of chats) if (await moveIntoFolder(meta, wsRoot)) count += 1;
+      for (const meta of chats) if (await moveIntoFolder(meta, wsRoot, options)) count += 1;
       return count > 0 ? { ok: true, count, workspaceRoot: wsRoot } : { ok: false, count: 0 };
     }));
   }
@@ -631,6 +669,96 @@ function createChatHistoryService({
   }
 
   /**
+   * Adds what a run used to the chat's entry (#1686), in the index alone. A
+   * chat saved before this was kept has no list: what it uses now counts,
+   * what it does not use says nothing, since its earlier runs are unknown.
+   *
+   * @param {string} chatId
+   * @param {unknown} use
+   */
+  function addUse(chatId, use) {
+    return /** @type {Promise<boolean>} */ (chatHistoryStore.withChatHistoryLock(async () => {
+      const id = sanitizeChatId(chatId);
+      const run = normalizeChatUse(use);
+      if (!id || !run || deletedIds.has(id)) return false;
+      const meta = await chatHistoryStore.getSessionMeta(id);
+      if (!meta) {
+        pendingUse.set(id, mergeChatUse(pendingUse.get(id), run));
+        return true;
+      }
+      const next = mergeChatUse(meta.use || { late: true }, run);
+      // Most turns of a chat use what an earlier one did: nothing to write then.
+      if (JSON.stringify(next) === JSON.stringify(meta.use)) return true;
+      const written = await chatHistoryStore.patchSession(id, { use: next });
+      if (tellsUnused(next) && !tellsUnused(meta.use)) await forgetOldIdle(meta);
+      return written;
+    }));
+  }
+
+  /**
+   * One more chat of a workspace is counted: the one that fell out of the
+   * newest gives up what it did not use, which no rule reads any more. A few
+   * at most, so a turn never waits for a long tidying.
+   *
+   * @param {{ workspaceRoot?: unknown }} counted
+   */
+  async function forgetOldIdle(counted) {
+    const root = chatHistoryStore.normalizeWorkspaceRoot(counted.workspaceRoot);
+    if (!root) return;
+    const old = (await chatHistoryStore.listSessions())
+      .filter((s) => tellsUnused(s.use) && chatHistoryStore.sessionMatchesWorkspace(s, root))
+      .slice(IDLE_KEPT_CHATS, IDLE_KEPT_CHATS + 3);
+    for (const chat of old) await chatHistoryStore.patchSession(chat.id, { use: chatUseElsewhere(chat.use) });
+  }
+
+  /**
+   * What the last chats of a workspace had no use for (#1686). Archived chats
+   * count like the others: putting a chat away does not undo what it used.
+   *
+   * @param {unknown} rawRoot
+   */
+  async function unusedIn(rawRoot) {
+    return unusedInChats(await chatsOf(rawRoot));
+  }
+
+  /** @param {unknown} rawRoot */
+  async function chatsOf(rawRoot) {
+    const root = chatHistoryStore.normalizeWorkspaceRoot(rawRoot);
+    // The renderer names the workspace; only one the app knows is answered (#68).
+    const known = root && (root === chatHistoryStore.normalizeWorkspaceRoot(getActiveWorkspaceRoot()) || await isKnownWorkspaceRoot(root));
+    if (!known) return [];
+    return (await chatHistoryStore.listSessions()).filter((s) => chatHistoryStore.sessionMatchesWorkspace(s, root));
+  }
+
+  /**
+   * Notes on the workspace's newest counted chat that the user decided about
+   * these things (#1686), or takes that back. While that chat is among the
+   * last ones counted they are not offered again — a decision that runs out
+   * by itself, without a date.
+   *
+   * @param {unknown} rawRoot
+   * @param {string[]} keys
+   * @param {boolean} on
+   */
+  function settleUnused(rawRoot, keys, on) {
+    return skipWhenUnreadable(() => chatHistoryStore.withChatHistoryLock(async () => {
+      const chats = await chatsOf(rawRoot);
+      if (on) {
+        const newest = chats.find((s) => tellsUnused(s.use));
+        if (!newest) return { ok: false };
+        await chatHistoryStore.patchSession(newest.id, { use: mergeChatUse(newest.use, { kept: keys }) });
+        return { ok: true };
+      }
+      const gone = new Set(keys);
+      for (const chat of chats) {
+        if (!chat.use?.kept?.some((key) => gone.has(key))) continue;
+        await chatHistoryStore.patchSession(chat.id, { use: { ...chat.use, kept: chat.use.kept.filter((key) => !gone.has(key)) } });
+      }
+      return { ok: true };
+    }));
+  }
+
+  /**
    * A turn of this chat goes to a cloud model (#1315, decision 13): from now
    * on the chat is no longer local, for good. Called before the turn is sent;
    * a chat not saved yet takes it along with its first save.
@@ -664,6 +792,42 @@ function createChatHistoryService({
       if (!id || !(await chatHistoryStore.getSessionMeta(id))) return false;
       return chatHistoryStore.patchSession(id, { title });
     }));
+  }
+
+  /**
+   * Keeps the model's sentence about where a stored chat stopped (#1680), in
+   * the index alone like the title. A chat deleted meanwhile is not brought
+   * back. That no newer question was asked is the caller's to know: a turn
+   * that starts takes back the request for the sentence.
+   *
+   * @param {string} chatId
+   * @param {string} recap
+   */
+  function setRecap(chatId, recap) {
+    return /** @type {Promise<boolean>} */ (chatHistoryStore.withChatHistoryLock(async () => {
+      const id = sanitizeChatId(chatId);
+      const text = sanitizeChatRecap(recap);
+      if (!id || !text || !(await chatHistoryStore.getSessionMeta(id))) return false;
+      return chatHistoryStore.patchSession(id, { recap: text });
+    }));
+  }
+
+  /**
+   * Looks up the last question of chats saved before #1680, whose entries
+   * hold none, and keeps it there: each file is read once. A chat whose file
+   * cannot be read now is asked again the next time.
+   *
+   * @param {string[]} chatIds
+   */
+  async function fillLastQuestions(chatIds) {
+    for (const chatId of chatIds) {
+      await chatHistoryStore.withChatHistoryLock(async () => {
+        const meta = await chatHistoryStore.getSessionMeta(chatId);
+        if (!meta || typeof meta.lastQuestion === 'string') return;
+        const session = await chatHistoryStore.getSession(chatId);
+        if (session) await chatHistoryStore.patchSession(chatId, { lastQuestion: lastQuestionOf(session.messages) });
+      });
+    }
   }
 
   /**
@@ -707,8 +871,13 @@ function createChatHistoryService({
     load,
     save,
     addCost,
+    addUse,
+    unusedIn,
+    settleUnused,
     markCloudTurn,
     setTitle,
+    setRecap,
+    fillLastQuestions,
     setTaskKind,
   };
 }

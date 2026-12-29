@@ -46,7 +46,7 @@ test('a question about Snotra is answered from the bundled manual', { timeout: 1
   await sendChat(page, 'Wie gebe ich einen Netzwerkzugriff frei?');
 
   const toolResults = () => {
-    const last = [...model.requests].reverse().find((r) => !r.isTitleRequest && r.body.messages?.some((m) => m.role === 'tool'));
+    const last = [...model.requests].reverse().find((r) => !r.isSideRequest && r.body.messages?.some((m) => m.role === 'tool'));
     return last ? last.body.messages.filter((m) => m.role === 'tool').map((m) => JSON.parse(m.content)) : [];
   };
   await poll(() => toolResults().length === 2, {
@@ -56,7 +56,7 @@ test('a question about Snotra is answered from the bundled manual', { timeout: 1
   });
 
   // The model is offered both tools, without an approval card in between.
-  const asked = model.requests.find((r) => !r.isTitleRequest
+  const asked = model.requests.find((r) => !r.isSideRequest
     && r.body.messages?.some((m) => m.role === 'user' && String(m.content).includes('Netzwerkzugriff')));
   const offered = asked.body.tools.map((tool) => tool.function.name);
   assert.ok(offered.includes('search_manual'), offered.join(', '));

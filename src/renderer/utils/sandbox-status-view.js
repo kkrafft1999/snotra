@@ -48,29 +48,16 @@ export function describeSandboxStatus(sandbox, enabled, { workspaceDisabled = fa
 }
 
 /**
- * The shield next to the folder name (#398), from the tool permission state.
- *
- * Shown while a folder is open and an execution tool is on — only those runs
- * are sandboxed. Struck through and amber when a run would not be isolated,
- * whatever the reason: the same state as on the pill and the card. A sandbox
- * still being checked shows the plain shield, so the name does not jump when
- * the answer arrives.
- *
- * @param {object|null} state  tool permission state from main
- * @returns {{visible: boolean, unisolated: boolean, text: string}}
+ * The line "On this computer" under "What the sandbox always does": the
+ * system and whether its sandbox works.
  */
-export function describeFolderSandbox(state) {
-  const isolation = state?.executionIsolation;
-  // Main lists the execution tools that are on (#1008); their names are shown.
-  const tools = (Array.isArray(isolation?.tools) ? isolation.tools : [])
-    .filter((entry) => typeof entry === 'string' && entry);
-  const root = typeof state?.workspaceRoot === 'string' ? state.workspaceRoot : '';
-  if (!root || tools.length === 0) return { visible: false, unisolated: false, text: '' };
-  const names = tools.join(t('chat.toolMode.unisolated.and'));
-  if (isolation.unisolated === true) {
-    const key = isolation.reason === 'workspace' ? 'sidebar.sandbox.off.workspace' : 'sidebar.sandbox.off.system';
-    return { visible: true, unisolated: true, text: t(key, { tools: names }) };
+export function describeSystemLine(overview) {
+  if (overview?.platformCapabilities?.executionSandbox === false || overview?.sandbox?.reason === 'platform') return t('toolSecurity.system.windows');
+  const sandbox = overview?.sandbox;
+  if (overview?.platform === 'darwin' && (!sandbox || sandbox.isolated !== false || sandbox.status === 'unknown' || sandbox.status === 'testing')) {
+    return t('toolSecurity.system.mac');
   }
-  const key = isolation.pending === true ? 'sidebar.sandbox.pending' : 'sidebar.sandbox.on';
-  return { visible: true, unisolated: false, text: t(key, { tools: names }) };
+  if (!sandbox || sandbox.status === 'unknown' || sandbox.status === 'testing') return t('toolSecurity.system.pending');
+  if (sandbox.isolated === true) return overview?.platform === 'darwin' ? t('toolSecurity.system.mac') : t('toolSecurity.system.linux');
+  return describeSandboxStatus(sandbox, true)?.text || '';
 }

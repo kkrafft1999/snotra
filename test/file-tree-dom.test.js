@@ -128,7 +128,7 @@ test('openProject zeichnet die oberste Ebene aus dem Main-Prozess', async (t) =>
   const rows = [...container.querySelectorAll('.tree-item')];
   assert.deepEqual(rows.map((r) => r.querySelector('.label').textContent), ['docs', 'README.md']);
   assert.equal(rows[0].dataset.isDirectory, 'true');
-  assert.equal(document.getElementById('project-name').textContent, 'ws');
+  assert.equal(document.getElementById('titlebar-workspace-name').textContent, 'ws');
   // Ordner bringen ihren Kind-Container gleich mit, noch ungeladen.
   const children = container.querySelector('.tree-children[data-path="/ws/docs"]');
   assert.equal(children.dataset.loaded, 'false');
@@ -1159,7 +1159,7 @@ test('an overtaken folder switch draws nothing and reports nothing (#633)', asyn
   assert.deepEqual(rowPaths(container), ['/other/other.txt'], 'only the folder opened last is drawn');
   assert.deepEqual(reported, ['/other'], 'and only it reaches the chat');
   assert.equal(opened.length, 1);
-  assert.equal(document.getElementById('project-name').textContent, 'other');
+  assert.equal(document.getElementById('titlebar-workspace-name').textContent, 'other');
 });
 
 test('a folder main refuses overtakes nothing: the switch before it still finishes (#633)', async (t) => {

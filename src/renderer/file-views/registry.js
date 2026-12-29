@@ -16,14 +16,15 @@
 //                                     // "open with" switch between candidates
 //     kind: 'viewer' | 'editor',
 //     reads: 'text' | 'none',         // optional, 'text' by default; see below
-//     canHandle(file) → boolean,      // file: { name, ext, size, mime }
+//     canHandle(file) → boolean,      // file: { name, ext, size, mime, knowledge }
 //     mount(hostEl, context) → instance | Promise<instance>,
 //   }
 //
 // `ext` is `getExtension(name)` — lower case, empty for `Makefile`, `LICENSE`
 // and the like, which `canHandle` has to recognise by name. `mime` is always
 // `undefined` today: the main process does not deliver one, the field is there
-// so that it can be added later without changing the signature.
+// so that it can be added later without changing the signature. `knowledge` is
+// the kind of a knowledge file opened as such (#1691), else undefined.
 //
 // ── Context: what the host hands to `mount` ────────────────────────────────
 //
@@ -49,7 +50,8 @@
 //     setMeta({ size, detail }),
 //                           // what the size pill says: a size the view read
 //                           // itself, and a detail after it, e.g. the pixel
-//                           // dimensions of an image; null clears the detail
+//                           // dimensions of an image; null clears the detail;
+//                           // `hidden` takes the pill away
 //     setDirty(dirty),      // editors only: "my buffer differs from the file"
 //     writeFile(text, { baseHash, force }) → Promise<result>,
 //                           // editors only (#863): the user's text, through
@@ -57,6 +59,7 @@
 //                           // a `conflict` or an `error` with its `reason`
 //     readFile() → Promise<result>,
 //                           // the file as it is on disk now, as `api.readFile`
+//     openSettings(request),// the settings at a place, as `openSettingsModal`
 //     isEditingBlocked() → boolean,
 //                           // a chat run is active: nothing may be edited
 //     editable,             // set by a view that mounts another one for a
@@ -121,6 +124,14 @@ import { getExtension } from '../utils/helpers.js';
 import { htmlView } from './html-view.js';
 import { imageView } from './image-view.js';
 import { markdownView } from './markdown-view.js';
+import { memoryView } from './memory-view.js';
+import { rulesView } from './rules-view.js';
+import { skillsView } from './skills-view.js';
+import { foldersView } from './folders-view.js';
+import { commandsView } from './commands-view.js';
+import { settingsView } from './settings-view.js';
+import { chatsView, imagesView, webView } from './tool-views.js';
+import { mcpView } from './mcp-view.js';
 import { pdfView } from './pdf-view.js';
 import { plainTextView } from './plain-text-view.js';
 
@@ -146,9 +157,9 @@ function assertDescriptor(view) {
 }
 
 /** What `canHandle` gets to see of a file — the same shape for every view. */
-export function describeFile({ name, size } = {}) {
+export function describeFile({ name, size, knowledge } = {}) {
   const fileName = typeof name === 'string' ? name : '';
-  return { name: fileName, ext: getExtension(fileName), size, mime: undefined };
+  return { name: fileName, ext: getExtension(fileName), size, mime: undefined, knowledge: knowledge?.kind };
 }
 
 /**
@@ -194,8 +205,9 @@ export function readsText(view) {
 }
 
 /**
- * The views of the app. Order matters: specialised views go before
+ * The views of the app. Order matters: a memory opened as such goes before the
+ * Markdown file it is as well, and specialised views before
  * `plain-text`, which takes every text file nobody else claims — SVG included,
  * which is why the image view stands in front of it.
  */
-export const fileViews = createFileViewRegistry([imageView, pdfView, markdownView, htmlView, plainTextView]);
+export const fileViews = createFileViewRegistry([memoryView, rulesView, skillsView, foldersView, commandsView, webView, mcpView, imagesView, chatsView, settingsView, imageView, pdfView, markdownView, htmlView, plainTextView]);

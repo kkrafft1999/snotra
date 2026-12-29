@@ -78,6 +78,7 @@ test('an OpenAI-compatible entry offers and sends a reasoning level only with it
 
   // Switch it on in the entry's dialog.
   await openSettings(app, page);
+  await page.click('#tab-settings-models');
   await page.click('#pref-model-list .settings-icon-edit');
   await poll(() => shown(page, 'add-model-overlay'), { what: 'open edit-model dialog' });
   await poll(() => shown(page, 'provider-supports-reasoning-row'), { what: 'reasoning switch' });

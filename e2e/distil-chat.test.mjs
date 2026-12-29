@@ -66,7 +66,7 @@ test('distilling a chat proposes the fact and the rule, one card each, and not t
   await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
   for (const line of [FACT, RULE, EPISODE]) await sendChat(page, line, { explain: evidence, t });
   // The answers below would otherwise be taken by the last of these turns.
-  await poll(async () => model.requests.filter((r) => !r.isTitleRequest && r.finished).length === 3
+  await poll(async () => model.requests.filter((r) => !r.isSideRequest && r.finished).length === 3
     && page.evaluate(() => !document.getElementById('btn-chat-send').classList.contains('chat-send--stop')),
   { what: 'the three turns answered', timeoutMs: 30000, explain: evidence });
 
@@ -128,7 +128,7 @@ test('distilling a chat proposes the fact and the rule, one card each, and not t
 
   // The trigger stands in the catalog the model sees, and the skill it loads
   // carries the distilling guidance.
-  const distilRequest = model.requests.find((r) => !r.isTitleRequest && JSON.stringify(r.body).includes(ASK));
+  const distilRequest = model.requests.find((r) => !r.isSideRequest && JSON.stringify(r.body).includes(ASK));
   assert.match(JSON.stringify(distilRequest.body), /distil this chat/, 'the trigger reaches the model');
   const skillText = model.requests
     .flatMap((r) => r.body?.messages ?? [])

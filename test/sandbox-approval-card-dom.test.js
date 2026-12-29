@@ -341,7 +341,7 @@ test('a connection card main offers it for: "For this workspace" answers with th
   page.resolve({ requestId: 'w1', response: 'allow-workspace' });
   assert.equal(card('w1').querySelector('.chat-approval-card__result').textContent,
     'Allowed for this workspace The connection goes through, and the command carries on. '
-    + 'Kept as hosts of this workspace; you can remove them on the workspace page.');
+    + 'Kept as hosts of this workspace; you can remove them in the workspace’s kit.');
 }));
 
 test('*Also add to the setup list* shows under the workspace answer, starts unticked and travels with it (#1584)', withDom(async () => {
@@ -370,7 +370,7 @@ test('*Also add to the setup list* shows under the workspace answer, starts unti
   second.querySelector('.chat-approval-card__actions button[data-response="allow-once"]').click();
   assert.deepEqual(page.calls.at(-1), { requestId: 's2', response: 'allow-workspace', extra: { sandboxPaths: ['download.pytorch.org:443'], setupList: true } });
   page.resolve({ requestId: 's2', response: 'allow-workspace', setupList: 'added' });
-  assert.match(card('s2').querySelector('.chat-approval-card__result').textContent, /on the workspace page\. Added to the setup list of this folder\.$/);
+  assert.match(card('s2').querySelector('.chat-approval-card__result').textContent, /in the workspace’s kit\. Added to the setup list of this folder\.$/);
 }));
 
 test('a list that could not take it says so; a helper script is not offered for the list (#1584)', withDom(async () => {
@@ -435,7 +435,7 @@ test('a write card main offers it for: the note says it becomes a program allowa
   // The note follows the folder picked above it.
   el.querySelectorAll('.chat-approval-card__choice')[0].querySelectorAll('input')[1].click();
   assert.deepEqual([...note.querySelectorAll('li')].map((li) => li.textContent), ['may write in ~/Library/Caches/prisma/engines']);
-  assert.equal(note.querySelector('.chat-approval-card__keep-remove').textContent, 'You can remove it on the workspace page.');
+  assert.equal(note.querySelector('.chat-approval-card__keep-remove').textContent, 'You can remove it in the workspace’s kit.');
   note.querySelector('.chat-approval-card__keep-link').click();
   assert.equal(settingsOpened.length, 1);
   el.querySelector('input[value="session"]').click();
@@ -448,7 +448,7 @@ test('a write card main offers it for: the note says it becomes a program allowa
   });
   page.resolve({ requestId: 'p1', response: 'allow-workspace' });
   assert.match(card('p1').querySelector('.chat-approval-card__result').textContent,
-    /Kept as a program allowance for prisma in this workspace; you can remove it on the workspace page\.$/);
+    /Kept as a program allowance for prisma in this workspace; you can remove it in the workspace’s kit\.$/);
 }));
 
 test('a helper script and a connection: the note names the script and the host without its port', withDom(async () => {

@@ -119,7 +119,8 @@ function makeEngine(results, { tools, approvals = null, toolPolicy = null, sessi
   const engine = createChatEngine({
     llm: llmPort,
     tools: toolPort,
-    preferences: preferences || { async read() { return {}; } },
+    // Commands and Python switched on: a workspace has them only then (#1696).
+    preferences: preferences || { async read() { return { shellExecutionEnabled: true, pythonExecutionEnabled: true }; } },
     workspacePaths: makeWorkspacePaths(),
     toolPolicy,
     approvals,

@@ -55,7 +55,7 @@ test('the folders themselves count as global knowledge; ~/.agents is not among w
 
 // ── The writer ──────────────────────────────────────────────────────────────
 
-async function writer() {
+async function writer({ trash = true } = {}) {
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'snotra-1495-'));
   const root = path.join(base, 'ws');
   const home = path.join(base, 'home');
@@ -64,12 +64,15 @@ async function writer() {
   const fakeOs = { homedir: () => home };
   const journal = createKnowledgeJournal({ fs, path, file: path.join(base, 'journal.json'), homeDir: home });
   const memory = createMemoryAdapter({ fs, path, os: fakeOs, isSelfMemoryAllowed: async () => true, getLocale: () => 'en' });
-  const port = createKnowledgeWriterAdapter({ fs, path, os: fakeOs, memory, isSelfMemoryAllowed: async () => true, getLocale: () => 'en', journal });
+  const trashDir = path.join(base, 'trash');
+  await fs.mkdir(trashDir);
+  const moveToTrash = trash === true ? (file) => fs.rename(file, path.join(trashDir, path.basename(file))) : trash;
+  const port = createKnowledgeWriterAdapter({ fs, path, os: fakeOs, memory, isSelfMemoryAllowed: async () => true, getLocale: () => 'en', journal, moveToTrash });
   const userRule = path.join(home, '.snotra', 'rules', 'github-ssh.md');
   await fs.writeFile(userRule, '---\ndescription: When git talks to github.com\n---\n\n- 2026-12-01 — Use ssh.github.com on port 443.\n- 2026-12-02 — Never change ~/.ssh/config.\n');
   const folderRule = path.join(root, '.agents', 'rules', 'deploy.md');
   await fs.writeFile(folderRule, '---\ndescription: When you deploy\nalways: true\n---\n\n- Deploy on Fridays never.\n');
-  return { base, root, home, port, journal, userRule, folderRule };
+  return { base, root, home, port, journal, userRule, folderRule, trashDir };
 }
 
 const RULE = { kind: 'rule', text: '', origin: 'requested' };
@@ -115,8 +118,8 @@ test('one entry is removed with replaces and no text; the card names it', async 
   assert.match((await port.describe(request)).refusal, /not found in a rules file at this level/);
 });
 
-test('a whole rules file is removed; the card shows its description and every entry', async (t) => {
-  const { base, root, port, userRule } = await writer();
+test('a whole rules file goes to the trash as it was; the card shows its description and every entry', async (t) => {
+  const { base, root, port, userRule, trashDir } = await writer();
   t.after(() => removeDir(base));
   const request = { ...RULE, scope: 'user', workspaceRoot: root, topic: 'github-ssh', remove: true };
   const described = await port.describe(request);
@@ -126,8 +129,48 @@ test('a whole rules file is removed; the card shows its description and every en
     always: false,
     entries: ['Use ssh.github.com on port 443.', 'Never change ~/.ssh/config.'],
   });
-  await port.write(request);
+  const original = await read(userRule);
+  const result = await port.write(request);
+  assert.deepEqual([result.operation, result.trashed], ['remove-file', true]);
   await assert.rejects(fs.stat(userRule), { code: 'ENOENT' });
+  assert.equal(await read(path.join(trashDir, 'github-ssh.md')), original);
+});
+
+test('a rules file the trash does not take stays where it is, and nothing is noted (#1696)', async (t) => {
+  const refusing = await writer({ trash: async () => { throw new Error('no permission'); } });
+  t.after(() => removeDir(refusing.base));
+  const request = { ...RULE, scope: 'user', workspaceRoot: refusing.root, topic: 'github-ssh', remove: true };
+  const original = await read(refusing.userRule);
+  await assert.rejects(refusing.port.write(request), /could not be moved to the trash \(no permission\)\. Nothing was removed/);
+  assert.equal(await read(refusing.userRule), original);
+  assert.deepEqual(await refusing.journal.list(), []);
+
+  // Without a trash nobody is asked: the card would promise what cannot happen.
+  const none = await writer({ trash: null });
+  t.after(() => removeDir(none.base));
+  assert.match((await none.port.describe({ ...request, workspaceRoot: none.root })).refusal, /no trash.*Nothing was removed/);
+  await assert.rejects(none.port.write({ ...request, workspaceRoot: none.root }), /no trash/);
+  assert.equal(await read(none.userRule), original);
+  await none.port.write({ ...RULE, scope: 'user', workspaceRoot: none.root, replaces: 'Never change ~/.ssh/config.' });
+  assert.doesNotMatch(await read(none.userRule), /ssh\/config/, 'an entry needs no trash');
+});
+
+test('a rules file that leads out of the open folder does not reach the trash', { skip: process.platform === 'win32' && 'needs symlink rights' }, async (t) => {
+  const { base, root, port, trashDir } = await writer();
+  t.after(() => removeDir(base));
+  const outside = path.join(base, 'outside.md');
+  await fs.writeFile(outside, '- theirs\n');
+  await fs.symlink(outside, path.join(root, '.agents', 'rules', 'linked.md'));
+  await assert.rejects(port.write({ ...RULE, scope: 'workspace', workspaceRoot: root, topic: 'linked', remove: true }));
+  assert.equal(await read(outside), '- theirs\n');
+  assert.deepEqual(await fs.readdir(trashDir), []);
+});
+
+test('the answer to the model says where a removed rules file is', async () => {
+  const saved = { kind: 'rule', scope: 'user', file: '/h/.snotra/rules/x.md', text: '', operation: 'remove-file', trashed: true };
+  const registry = createWorkspaceToolRegistry({ fsService: {}, knowledgeWriter: { describe: async () => null, write: async () => saved } });
+  const answer = JSON.parse(await registry.execute('remember', { kind: 'rule', scope: 'user', topic: 'x', remove: true, origin: 'requested' }, { approved: true }));
+  assert.deepEqual([answer.changed, answer.moved_to], ['remove-file', 'trash']);
 });
 
 test('refused: a missing file, a description too long, team, ~/.agents never, and removal with anything else', async (t) => {
@@ -144,12 +187,12 @@ test('refused: a missing file, a description too long, team, ~/.agents never, an
   assert.match((await port.describe({ ...user, topic: 'legacy', remove: true })).refusal, /no rules file "legacy"/, '~/.agents is not a home the writer knows');
   assert.match((await port.describe({ ...user, topic: 'github-ssh', remove: true, description: 'x' })).refusal, /takes only its topic/);
   assert.match((await port.describe({ ...user, replaces: 'Use ssh.github.com on port 443.', description: 'x' })).refusal, /replaces alone/);
-  assert.match((await port.describe({ ...user, replaces: 'x', replacesIn: 'memory' })).refusal, /Settings › All workspaces › Knowledge/);
+  assert.match((await port.describe({ ...user, replaces: 'x', replacesIn: 'memory' })).refusal, /the user edits memory and AGENTS\.md in the kit/);
   await assert.rejects(port.write({ ...user, topic: 'missing', description: 'x' }), /no rules file/);
   assert.equal(await read(path.join(home, '.agents', 'rules', 'legacy.md')), '- old\n');
 });
 
-test('every change lands in the undo list, and undo puts it back — a removed file included', async (t) => {
+test('every change lands in the journal, and undo puts it back — a removed file included', async (t) => {
   const { base, root, port, journal, userRule } = await writer();
   t.after(() => removeDir(base));
   const original = await read(userRule);
@@ -257,7 +300,7 @@ async function run({ setup, calls, answer, mode = 'auto', rules = [] }) {
   const engine = createChatEngine({
     llm,
     tools: setup.tools,
-    preferences: { async read() { return {}; } },
+    preferences: { async read() { return { shellExecutionEnabled: true, pythonExecutionEnabled: true }; } },
     workspacePaths: { resolveRoot: (raw) => (typeof raw === 'string' && raw ? path.resolve(raw) : null), resolveSelection: () => null, basename: (p) => path.basename(p) },
     toolPolicy: { async read() { return { mode, rules, sensitivePathPatterns: [], policyVersion: '1:ok' }; } },
     approvals,
@@ -412,7 +455,7 @@ test('the card of a change shows the condition and always old → new, without p
   assert.ok(state.notes.includes('This folder brings its own instructions: AGENTS.md.'));
 });
 
-test('the card of a removal names what goes, every entry of a whole file, the way back — and is black', async () => {
+test('the card of a removal names what goes, every entry of a whole file, and where the file goes — and is black', async () => {
   const { buildApprovalCardView, rememberState } = await loadView();
   const entry = buildApprovalCardView(rememberDto({
     operation: 'remove-entry', replaced: { text: 'Never change ~/.ssh/config.', where: 'github-ssh', count: 1 },
@@ -424,7 +467,7 @@ test('the card of a removal names what goes, every entry of a whole file, the wa
   assert.equal(entry.actions.once.destructive, true);
   const entryState = rememberState(entry.remember.card, 'rule', 'user');
   assert.deepEqual(entryState.rows.at(-1), { term: 'Removes', value: 'Never change ~/.ssh/config.', old: true });
-  assert.match(entryState.notes.at(-1), /undo this under Settings › .*Knowledge/);
+  assert.deepEqual(entryState.notes, [], 'one entry has no way back, and the card promises none');
   const file = buildApprovalCardView(rememberDto({
     operation: 'remove-file',
     ruleFile: { description: 'When git talks to github.com', always: true, entries: ['Use port 443.', 'Never change ~/.ssh/config.'] },
@@ -433,6 +476,7 @@ test('the card of a removal names what goes, every entry of a whole file, the wa
   const fileState = rememberState(file.remember.card, 'rule', 'user');
   assert.deepEqual(fileState.rows.map((row) => row.term), ['Who reads it', 'Applies when', 'Always', 'Removes']);
   assert.deepEqual(fileState.rows.at(-1).list, ['Use port 443.', 'Never change ~/.ssh/config.']);
+  assert.deepEqual(fileState.notes, ['The file goes to the trash.']);
 });
 
 test('a file-tool write under ~/.snotra says it applies in every folder, and what the open folder brings', async () => {

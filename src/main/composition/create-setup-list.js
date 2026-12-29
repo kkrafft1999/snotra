@@ -17,7 +17,7 @@ const { createSetupListWriter } = require('../services/workspace-setup-list-writ
  * @param {typeof import('path')} deps.path
  * @param {typeof import('crypto')} deps.crypto
  * @param {{ describe: (input: { workspaceRoot: string }) => Promise<unknown> }} deps.chatConfiguration
- * @param {{ setScope: (request: unknown) => Promise<unknown>, setSetting: (request: unknown) => Promise<unknown>,
+ * @param {{ setScope: (request: unknown, options?: { confirmBackOn?: boolean, stillWanted?: () => boolean }) => Promise<unknown>,
  *   workspaceChanged: (root: string|null) => void }} deps.workspaceScopes
  * @param {{ describeOffers: (options: object) => Array<{ name: string }> }} deps.toolRegistry
  * @param {{ noteOwnWrite?: (write: { workspaceRoot: string, path: string, from: string|null, to: string }) => void }|null} [deps.knowledgeFiles]
@@ -28,11 +28,12 @@ function createSetupListSources({ fs, path, crypto, chatConfiguration, workspace
     files: createSetupListFiles({ fs, path, crypto }),
     /** @param {string} root */
     describeConfiguration: (root) => chatConfiguration.describe({ workspaceRoot: root }),
-    /** @param {unknown} request */
-    setWorkspaceScope: (request) => workspaceScopes.setScope(request),
-    /** @param {unknown} request */
-    setWorkspaceSetting: (request) => workspaceScopes.setSetting(request),
-    /** @param {string} root  whose items and settings were written past the two above (#1585) */
+    /**
+     * @param {unknown} request
+     * @param {{ confirmBackOn?: boolean, stillWanted?: () => boolean }} [options]  *Switch on here* in the chat (#1684)
+     */
+    setWorkspaceScope: (request, options) => workspaceScopes.setScope(request, options),
+    /** @param {string} root  whose items and settings were written past the one above (#1585) */
     followWorkspaceItems: (root) => workspaceScopes.workspaceChanged(root),
     knownToolNames: () => toolRegistry.describeOffers({}).map((tool) => tool.name),
     writer: createSetupListWriter({
@@ -73,9 +74,8 @@ function createVolumePresent({ fs, path }) {
 }
 
 /**
- * What arriving in a workspace needs (#1585): what one found again under a
- * new path carries besides its grants — its preferences, its chats and its
- * entry in the switcher — and what the welcome of a new one looks at.
+ * What a workspace found again under a new path carries besides its grants
+ * (#1585): its preferences, its chats and its entry in the switcher.
  *
  * @param {object} deps
  * @param {import('../ports/ui-prefs-store-port').UiPrefsStorePort} deps.uiPrefsStore
@@ -84,10 +84,8 @@ function createVolumePresent({ fs, path }) {
  * @param {Pick<import('../ports/workspace-folder-store-port').WorkspaceFolderStorePort, 'getFolderHistoryEntries'|'removeFolderFromHistory'>} deps.workspaceFolderStore
  * @param {Pick<typeof import('fs/promises'), 'stat'>} deps.fs
  * @param {typeof import('path')} deps.path
- * @param {{ isNewlyOpened: (root: string) => boolean }} deps.workspaceActivation
- * @param {{ listWorkspacePaths: (root: string, options: { maxEntries: number }) => Promise<any> }} deps.fsService
  */
-function createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore, workspaceActivation, fsService, fs, path }) {
+function createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore, fs, path }) {
   return {
     uiPrefsStore,
     chats: {
@@ -106,12 +104,6 @@ function createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistor
     volumePresent: createVolumePresent({ fs, path }),
     /** @param {string} root */
     folderGone: async (root) => !(await chatHistoryStore.workspaceRootExists(root)),
-    isNewlyOpened: workspaceActivation.isNewlyOpened,
-    /**
-     * @param {string} root
-     * @param {{ maxEntries: number }} options
-     */
-    listPaths: (root, options) => fsService.listWorkspacePaths(root, options),
   };
 }
 

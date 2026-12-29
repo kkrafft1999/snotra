@@ -37,6 +37,7 @@ async function shoot(state) {
 }
 
 async function addOpenAi(apiKey) {
+  await page.evaluate(() => document.getElementById('tab-settings-models').click());
   await page.evaluate(() => document.getElementById('btn-open-add-model').click());
   await poll(async () => !(await isHidden('add-model-overlay')), { what: 'open add-model dialog' });
   await page.evaluate(() => {

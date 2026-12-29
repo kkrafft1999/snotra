@@ -15,6 +15,7 @@ import { t, tMessage } from '../i18n.js';
 import { isCancelledResult } from '../state/tool-permissions.js';
 import { cageFocus, closeButton, dialogButton, el, segmented } from '../utils/dialog-parts.js';
 import { describeMove } from '../utils/workspace-move-view.js';
+import { ROW_LOOKS, setupRow } from './SetupRow.js';
 import { workspaceIcon } from './WorkspacePage.js';
 
 let opened = 0;
@@ -120,15 +121,7 @@ export function initWorkspaceMovePrompt({ api, getRoot, getHomeDir = () => '', o
         const rows = el('ul', 'setup-list-rows');
         rows.setAttribute('aria-labelledby', label.id);
         for (const row of section.rows) {
-          const item = el('li', 'setup-list-row');
-          const main = el('div', 'setup-list-row__main');
-          const text = el('span', 'setup-list-row__text');
-          text.append(segmented('setup-list-row__name', row.label));
-          if (row.detail) text.append(el('span', 'setup-list-row__why', row.detail));
-          if (row.title) text.title = row.title;
-          main.append(workspaceIcon(row.icon, 16), text);
-          item.append(main);
-          rows.append(item);
+          rows.append(setupRow({ ...row, id: row.id || '', look: section.id === 'behind' ? ROW_LOOKS.OUT : ROW_LOOKS.OWN }).node);
         }
         body.append(label, rows);
       }

@@ -52,7 +52,7 @@ test('a budget step shows at the counter at once and stays with its chat', { tim
     return text.endsWith(target.text) ? text : null;
   }, { what: `counter against ${target.text}`, timeoutMs: 5000, explain: () => counterText(page) });
   assert.notEqual(after, before);
-  assert.equal(model.requests.filter((r) => !r.isTitleRequest).length, 1, 'no request was needed for it');
+  assert.equal(model.requests.filter((r) => !r.isSideRequest).length, 1, 'no request was needed for it');
   const legend = await page.evaluate(() => document.querySelector('#chat-token-breakdown .token-breakdown__budget-legend')?.textContent || '');
   assert.ok(legend.endsWith(target.text), `the panel's meter says the same: ${legend}`);
 

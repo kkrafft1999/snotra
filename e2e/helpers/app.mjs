@@ -234,17 +234,54 @@ export async function waitForFolderChat(page, { explain = null } = {}) {
 }
 
 /**
- * Opens the workspace page the way a user does: the folder's name above the
- * tree, then "Workspace page" in its menu (#1670). The entry is there once a
- * folder is open; what the page shows is for the caller to wait for.
+ * Lays the page out as in a window of this size, whatever the screen allows. A
+ * real window ends at the screen: 1024 × 684 is all the macOS runner has, too
+ * little for a second column or for nine signs. For a test about a layout, not
+ * about the window.
  */
-export async function openWorkspacePage(page) {
-  const entry = '#folder-history-menu [data-action="workspace-page"]';
-  await page.click('#btn-workspace');
-  await poll(() => page.evaluate((selector) => Boolean(document.querySelector(selector))
-    && !document.getElementById('folder-history-menu').classList.contains('hidden'), entry),
-  { what: 'the workspace page in the folder menu' });
-  await page.click(entry);
+export async function layOutAt(page, width, height) {
+  await page.setViewportSize({ width, height });
+  await poll(() => page.evaluate(([w, h]) => window.innerWidth === w && window.innerHeight === h, [width, height]), {
+    what: `a page of ${width} × ${height}`,
+    explain: () => page.evaluate(() => [window.innerWidth, window.innerHeight]),
+  });
+}
+
+/** The button that opens the list of workspaces. */
+export const WORKSPACE_LIST_BUTTON = '#workspace-bar-buttons [data-key="all"]';
+
+/**
+ * Opens *Autonomy & safety* of the open workspace, where its sandbox is
+ * switched, as the link in a card or under an answer does.
+ */
+export const openSandboxSetting = (page) => page.evaluate(() => { document.dispatchEvent(new CustomEvent('snotra:open-sandbox-settings')); });
+
+/**
+ * Opens the list of workspaces (#1680) from the button on top of the bar at the left edge.
+ * Its rows are for the caller to wait for: a profile without folders has none.
+ */
+export async function openWorkspaceList(page) {
+  await page.click(WORKSPACE_LIST_BUTTON);
+  await poll(() => page.evaluate(() => !document.getElementById('modal-workspaces').classList.contains('hidden')),
+    { what: 'the list of workspaces' });
+}
+
+/** Goes to another workspace of the list, by its folder. */
+export async function switchWorkspace(page, folder) {
+  await openWorkspaceList(page);
+  const row = (root) => [...document.querySelectorAll('#rooms-list [role="option"]')].find((option) => option.dataset.root === root);
+  await poll(() => page.evaluate(`Boolean((${row})(${JSON.stringify(folder)}))`), { what: `the workspace ${folder} in the list` });
+  await page.evaluate(`(${row})(${JSON.stringify(folder)}).click()`);
+}
+
+/**
+ * Waits until another workspace is there in the window — main has switched a
+ * moment before, and what is opened in between goes with the old folder: its
+ * README, which starts with `# <heading>`, stands in the preview.
+ */
+export async function waitForWorkspace(page, heading) {
+  await poll(() => page.evaluate((title) => document.querySelector('#file-preview .md-doc h1')?.textContent === title, heading),
+  { what: `${heading} in the window`, explain: () => page.evaluate(() => document.getElementById('content').innerText.slice(0, 300)) });
 }
 
 /**

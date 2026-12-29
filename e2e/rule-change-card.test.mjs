@@ -88,7 +88,15 @@ test('a rule changed and removed from the chat, and a file-tool write under ~/.s
   await turnOver();
   assert.match(await readFile(file, 'utf8'), /Use ssh\.github\.com on port 443/, 'denied: nothing written');
 
-  // The whole file goes, with every entry on the card.
+  // The whole file goes to the trash, with every entry on the card. A folder
+  // of this run stands in for the trash: nothing lands in the real one.
+  const trash = await makeTempDir('snotra-1495-trash-');
+  await snotra.app.evaluate(({ shell }, dir) => {
+    const { rename } = process.getBuiltinModule('node:fs/promises');
+    const { join, basename } = process.getBuiltinModule('node:path');
+    shell.trashItem = (target) => rename(target, join(dir, basename(target)));
+  }, trash);
+  const last = await readFile(file, 'utf8');
   const REMOVE = 'Remove the github-ssh rules file.';
   model.queueAnswer({ match: REMOVE, toolCalls: [{ name: 'remember', arguments: {
     kind: 'rule', scope: 'user', topic: 'github-ssh', remove: true, origin: 'requested',
@@ -97,11 +105,13 @@ test('a rule changed and removed from the chat, and a file-tool write under ~/.s
   await sendChat(page, REMOVE, { explain: evidence, t });
   const removal = await card();
   assert.match(removal.text, /Confirm removal/);
+  assert.match(removal.text, /The file goes to the trash\./);
   assert.deepEqual(removal.struck, ['Use ssh.github.com on port 443.', 'Never change ~/.ssh/config for it.']);
   const [once] = removal.buttons;
   assert.deepEqual([once[0], once[2]], ['allow-once', 'Remove']);
   assert.match(once[1], /btn-destructive/);
   await answer('allow-once');
   await poll(() => stat(file).then(() => false, () => true), { what: 'the rules file gone', explain: evidence });
+  assert.equal(await readFile(path.join(trash, 'github-ssh.md'), 'utf8'), last, 'in the trash, as it was');
   await turnOver();
 });

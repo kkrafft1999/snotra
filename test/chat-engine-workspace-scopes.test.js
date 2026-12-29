@@ -102,6 +102,8 @@ function toolResult(llm) {
 
 test('the model is offered the effective set of the run\'s folder', async () => {
   const prefs = {
+    shellExecutionEnabled: true,
+    pythonExecutionEnabled: true,
     disabledTools: ['web_search'],
     workspaceScopes: { [A]: { tools: { on: ['web_search'], off: ['edit_file'] } } },
   };
@@ -292,4 +294,28 @@ test('load_skill still loads a folder skill: its own list decides, not the works
   const tools = makeTools({ names: ['load_skill'] });
   await send(makeEngine({ llm, tools, prefs, skills }), A);
   assert.notEqual(toolResult(llm)?.reason, 'tool_disabled');
+});
+
+test('a tool a read-only server brings while the run goes on is neither listed for loading nor offered (#1685)', async () => {
+  const names = ['load_tools', 'mcp__github__list_issues'];
+  const tools = makeTools({ names });
+  const lists = [];
+  tools.listDeferredTools = ({ disabledNames = [] } = {}) => names.filter((name) => name.startsWith('mcp__') && !disabledNames.includes(name));
+  const { execute } = tools;
+  tools.execute = async (toolName, args, context) => {
+    lists.push(context.disabledNames);
+    return execute(toolName, args, context);
+  };
+  // It appears while the call is being planned.
+  const { plan } = tools;
+  tools.plan = async (...args) => {
+    if (!names.includes('mcp__github__close_issue')) names.push('mcp__github__close_issue');
+    return plan(...args);
+  };
+  const prefs = { workspaceScopes: { [A]: { mcpReadOnly: { github: [] } } } };
+  const both = ['mcp__github__close_issue', 'mcp__github__list_issues'];
+  const llm = makeLlm([toolCall('c1', 'load_tools', { names: both }), text('ok')]);
+  await send(makeEngine({ llm, tools, prefs }), A);
+  assert.equal(lists[0].includes('mcp__github__close_issue'), true, 'what load_tools goes by');
+  assert.deepEqual(llm.rounds[1].tools.map((tool) => tool.function.name), ['load_tools', 'mcp__github__list_issues']);
 });

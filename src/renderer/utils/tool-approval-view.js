@@ -9,7 +9,7 @@
  * übersetzen nur in Wortlaut und Anzeige-Zustände.
  */
 import { describeAllowanceOnCard, tildePath } from './program-allowance-view.js';
-import { settingsPageName, settingsMenuPath } from './settings-pages.js';
+import { placeName } from './places.js';
 import contracts from '../generated/contracts.js';
 import { t, tMessage, tPlural } from '../i18n.js';
 
@@ -32,6 +32,7 @@ const {
   isCommandRule,
   isToolApprovalRequestDto,
   normalizeRulePathPattern,
+  kitPlace,
 } = contracts;
 
 /**
@@ -165,7 +166,7 @@ export function revealInvisible(text) {
 }
 
 /** Only the text of `revealInvisible`, where the count is taken elsewhere. */
-function revealed(text) {
+export function revealed(text) {
   return revealInvisible(text).text;
 }
 
@@ -334,7 +335,7 @@ export function offersAlways(dto) {
  */
 export function alwaysActionHint(dto) {
   if (dto?.alwaysAllowed === true) {
-    return t('approval.alwaysHint.allowed', { page: settingsPageName('security') });
+    return t('approval.alwaysHint.allowed', { page: placeName(kitPlace('settings')) });
   }
   const key = ALWAYS_UNAVAILABLE_KEYS[dto?.alwaysUnavailableReason];
   return key ? t(key) : '';
@@ -418,9 +419,11 @@ export function describeAutoIsolationWarning(state) {
 
 /**
  * Display model of the mode pill and the notice on top of its menu (#396).
- * The warning is never carried by colour alone: the label says "not
- * isolated", the menu says why and offers the way to the setting — except on
- * Windows, where there is no sandbox to switch on.
+ * The label is the mode and nothing else: amber and the struck-through shield
+ * carry the warning on the pill, never the colour alone. The words are in the
+ * tooltip and the accessible name, and in the menu, which says why and offers
+ * the way to the setting — except on Windows, where there is no sandbox to
+ * switch on.
  */
 export function describeModePill(state) {
   const mode = MODE_KEYS[state?.mode] ? state.mode : TOOL_PERMISSION_MODES.SMART;
@@ -429,7 +432,7 @@ export function describeModePill(state) {
   if (!warning) return { mode, label: name, unisolated: false, heading: '', warning: '', settingsLabel: '' };
   return {
     mode,
-    label: t('chat.toolMode.unisolated.label', { mode: name }),
+    label: name,
     unisolated: true,
     heading: t('approval.isolation.badge.off'),
     warning,
@@ -568,8 +571,12 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
     // The three buttons of the card, in order. A command card has "always"
     // in the middle instead of "for this session" (#121).
     actionOrder: offersAlways(dto) ? ['once', 'always', 'deny'] : ['once', 'session', 'deny'],
+    // *Only read in this workspace*, for an MCP call that may change something (#1685).
+    readOnly: describeReadOnlyOffer(dto.readOnlyOffer),
     scopeNote: '',
   };
+  // An MCP call is never allowed for the session; next to a third answer that can be given, a dead one only confuses.
+  if (view.readOnly && dto.sessionAllowed !== true) view.actionOrder = ['once', 'deny'];
   if (dto.sessionAllowed === true) {
     const parts = [];
     const scope = tMessage(dto.sessionScope || dto.sessionScopeLabel);
@@ -675,10 +682,25 @@ export function buildApprovalCardView(dto, { homeDir = '' } = {}) {
 }
 
 /**
+ * The third answer of an MCP call (#1685): what the button says, and before
+ * the click what it does — how many tools go off here, how many stay.
+ */
+function describeReadOnlyOffer(offer) {
+  if (!offer || typeof offer.server !== 'string' || !offer.server) return null;
+  const { server, off, reads } = offer;
+  const left = reads > 0 ? tPlural('approval.readOnly.left', reads) : t('approval.readOnly.left.none');
+  return {
+    legend: t('approval.readOnly.legend'),
+    label: t('approval.readOnly.action'),
+    effect: tPlural('approval.readOnly.effect', off, { server, left }),
+  };
+}
+
+/**
  * Outcome of a card in words (concept §6): decision, expiry or cancellation —
  * separate from the execution result, which the tool line shows.
  */
-export function describeApprovalOutcome({ response, invalidated, reason, aborted } = {}) {
+export function describeApprovalOutcome({ response, invalidated, reason, aborted, readOnlyHere } = {}, { server = '' } = {}) {
   if (aborted === true) {
     return {
       status: 'cancelled',
@@ -693,6 +715,13 @@ export function describeApprovalOutcome({ response, invalidated, reason, aborted
       status: 'invalidated',
       label: t('approval.outcome.invalidated.label'),
       detail: t('approval.outcome.invalidated.detail', { reason: message }),
+    };
+  }
+  if (response === APPROVAL_RESPONSES.DENY && readOnlyHere === true) {
+    return {
+      status: 'denied',
+      label: t('approval.outcome.readOnly.label'),
+      detail: t('approval.outcome.readOnly.detail', { server }),
     };
   }
   if (response === APPROVAL_RESPONSES.DENY) {
@@ -710,7 +739,7 @@ export function describeApprovalOutcome({ response, invalidated, reason, aborted
       label: t('approval.outcome.always.label'),
       detail: t('approval.outcome.always.detail', {
         mode: modeLabel(TOOL_PERMISSION_MODES.SMART),
-        page: settingsPageName('security'),
+        page: placeName(kitPlace('settings')),
       }),
     };
   }
@@ -804,13 +833,6 @@ export function ruleEffectOptions() {
   return [
     { value: PERMISSION_RULE_EFFECTS.DENY, label: t('permissions.rule.effect.deny'), description: t('permissions.rule.effect.deny.desc') },
     { value: PERMISSION_RULE_EFFECTS.ALLOW, label: t('permissions.rule.effect.allow'), description: t('permissions.rule.effect.allow.desc') },
-  ];
-}
-
-export function ruleScopeOptions() {
-  return [
-    { value: PERMISSION_RULE_SCOPES.WORKSPACE, label: t('permissions.rule.scope.workspace') },
-    { value: PERMISSION_RULE_SCOPES.GLOBAL, label: t('permissions.rule.scope.global') },
   ];
 }
 
@@ -948,23 +970,11 @@ export function sessionGrantGroups(grants, { formatTime = (ms) => new Date(ms).t
   return [...groups.values()].sort((a, b) => Number(b.current) - Number(a.current));
 }
 
-/** Sichtbarer Umfang der Reset-Aktionen (Konzept §7). */
-export function resetActions() {
-  return [
-    { key: 'workspace', label: t('permissions.reset.workspace'), description: t('permissions.reset.workspace.desc') },
-    { key: 'all', label: t('permissions.reset.all'), description: t('permissions.reset.all.desc'), confirm: true },
-  ];
-}
-
 export function integrityWarning(integrity) {
   if (integrity === 'invalid') return t('permissions.integrity.invalid');
   if (integrity === 'unsigned') return t('permissions.integrity.unsigned');
   if (integrity === 'unreadable') return t('permissions.integrity.unreadable');
   return '';
-}
-
-export function legacyWriteMigrationHint() {
-  return t('permissions.legacyWriteHint');
 }
 
 /**
@@ -1070,11 +1080,12 @@ function ruleChangeState(card, operation) {
       rows.push({ term: t('approval.remember.removes'), value: card.ruleFile.text, old: true });
     }
   }
+  // What goes with the file is not gone for good; one entry of it is (#1696).
+  if (operation === 'remove-file') notes.push(t('approval.remember.toTrash'));
   if (operation === 'adjust' && scope === 'user') {
     const brings = folderBringsNote(card.folderInstructions);
     if (brings) notes.push(brings);
   }
-  if (operation !== 'adjust') notes.push(t('approval.remember.undoNote', { page: settingsMenuPath('memory') }));
   return {
     kind: card.kind,
     scope,

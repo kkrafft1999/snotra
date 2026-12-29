@@ -1,12 +1,14 @@
-// The hints of Settings › Knowledge (#1279, mockup variant A): a line under
-// an entry or a file saying what it reads like, with the actions that fit —
-// Remove, Edit, Move to rules…, Create a skill…, Merge… — and Dismiss.
+// The review's hints in the lists of the memory and the rules (#1279, #1696):
+// a line under an entry or a file saying what it reads like, with the actions
+// that fit — Remove, Edit, Move to rules…, Create a skill…, Merge… — and
+// Dismiss.
 //
-// Main computes the hints and carries out every action; the page names a hint
+// Main computes the hints and carries out every action; the list names a hint
 // by its `ref` and nothing else. One line per entry, the others behind
-// "+N more". Shared by the facts (MemoryPanel) and the rules (KnowledgePanel).
+// "+N more". What an action has to say, and drawing the list anew, is the
+// list's: it hands in how a change is made (`act`).
 
-import { t, tMessage } from '../i18n.js';
+import { t } from '../i18n.js';
 
 /** The order a hint takes when an entry has several: the kind first. */
 const ORDER = ['factLooksLikeRule', 'factLooksLikeProcedure', 'looksLikeEpisode', 'nearlyTheSame', 'similarTopicNames', 'notedAWhileAgo', 'closeToLimit'];
@@ -42,9 +44,12 @@ function skillDescriptionOf(text) {
 let formCount = 0;
 
 /**
- * @param {{ api: any }} deps
+ * @typedef {(change: () => Promise<any>) => unknown} Act  makes a change, says what came of it and draws the list anew
+ *
+ * @param {{ api: any, edit: (hint: any) => Promise<any> }} deps
+ *   `edit` shows what the hint is about, to be changed by hand
  */
-export function createKnowledgeHints({ api }) {
+export function createKnowledgeHints({ api, edit }) {
   /** @type {any[]} */
   let hints = [];
   /** @type {any[]} */
@@ -53,31 +58,12 @@ export function createKnowledgeHints({ api }) {
   /** Lines unfolded with "+N more", by the ref of their first hint. */
   const unfolded = new Set();
 
-  const statuses = {
-    facts: el('p', 'knowledge-hint-status'),
-    rules: el('p', 'knowledge-hint-status'),
-  };
-  for (const status of Object.values(statuses)) {
-    status.setAttribute('role', 'status');
-    status.tabIndex = -1;
-  }
-
   const self = {
-    /** Set by app.js: the knowledge state anew, without redrawing the facts. */
-    reload: async () => {},
-    /** Set by app.js: the facts and the rest of the page anew. */
-    refreshAll: async () => {},
-
     /** @param {any} state  the knowledge state from main */
     set(state) {
       hints = Array.isArray(state?.hints) ? [...state.hints].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)) : [];
       levels = Array.isArray(state?.rules) ? state.rules : [];
       folderOpen = Boolean(state?.workspaceRoot);
-    },
-
-    /** @param {'facts'|'rules'} area */
-    status(area) {
-      return statuses[area];
     },
 
     /** @param {string} scope @param {{ line: number, text: string }} entry */
@@ -114,7 +100,7 @@ export function createKnowledgeHints({ api }) {
      * for the rest. Null without hints.
      *
      * @param {any[]} list
-     * @param {{ area: 'facts'|'rules', describedBy?: string }} where
+     * @param {{ act: Act, describedBy?: string }} where
      */
     line(list, where) {
       if (!list.length) return null;
@@ -126,6 +112,7 @@ export function createKnowledgeHints({ api }) {
         const open = unfolded.has(first.ref);
         const more = el('button', 'knowledge-hint__more', open ? t('settings.knowledge.hint.fewer') : t('settings.knowledge.hint.more', { count: rest.length }));
         more.type = 'button';
+        more.dataset.focusKey = `hint:${first.ref}:more`;
         more.setAttribute('aria-expanded', String(open));
         const others = el('div', 'knowledge-hints__rest');
         others.hidden = !open;
@@ -144,13 +131,6 @@ export function createKnowledgeHints({ api }) {
       return box;
     },
   };
-
-  /** @param {'facts'|'rules'} area @param {any} message @param {boolean} [isError] */
-  function say(area, message, isError = false) {
-    const status = statuses[area];
-    status.textContent = typeof message === 'string' ? message : tMessage(message) || '';
-    status.classList.toggle('is-error', isError);
-  }
 
   /** What a hint says, in the app's language. */
   function sentenceOf(hint) {
@@ -172,46 +152,24 @@ export function createKnowledgeHints({ api }) {
     }
   }
 
-  /** @param {any} hint @param {'facts'|'rules'} area @param {string} action @param {Record<string, unknown>} [choice] */
-  async function act(hint, area, action, choice = {}) {
-    let result;
-    try {
-      result = await api.knowledgeHintAction(hint.ref, action, choice);
-    } catch (error) {
-      console.warn('[knowledge] a hint action failed:', error);
-      result = null;
-    }
-    if (!result?.ok) {
-      say(area, result?.error ?? { key: 'settings.knowledge.hint.error.write', params: { reason: '' } }, true);
-      statuses[area].focus();
-      return false;
-    }
-    if (action === 'edit') return true;
-    await self.refreshAll();
-    const done = result.done || {};
-    say(area, { key: `settings.knowledge.hint.done.${action}`, params: { topic: done.topic, name: done.name, kept: done.kept, removed: done.removed } });
-    statuses[area].focus();
-    return true;
-  }
+  /** One of the hint's actions, as a change of the list. @param {any} hint @param {string} action @param {Record<string, unknown>} [choice] */
+  const change = (hint, action, choice = {}) => async () => {
+    const result = await api.knowledgeHintAction(hint.ref, action, choice);
+    if (!result?.ok) return { ok: false, error: result?.error ?? { key: 'settings.knowledge.hint.error.write', params: { reason: '' } } };
+    const { topic, name, kept, removed } = result.done || {};
+    return {
+      ok: true,
+      said: () => t(`settings.knowledge.hint.done.${action}`, { topic, name, kept, removed }),
+      undo: result.undo?.length ? () => api.undoKnowledgeChange(result.undo) : null,
+    };
+  };
 
-  /** @param {any} hint @param {'facts'|'rules'} area */
-  async function dismiss(hint, area) {
-    let result;
-    try {
-      result = await api.dismissKnowledgeHint(hint.key);
-    } catch (error) {
-      console.warn('[knowledge] a hint could not be dismissed:', error);
-      result = null;
-    }
-    if (!result?.ok) {
-      say(area, result?.error ?? { key: 'settings.knowledge.error.invalid' }, true);
-      statuses[area].focus();
-      return;
-    }
-    await self.refreshAll();
-    say(area, { key: 'settings.knowledge.hint.done.dismiss' });
-    statuses[area].focus();
-  }
+  /** @param {any} hint */
+  const dismissal = (hint) => async () => {
+    const result = await api.dismissKnowledgeHint(hint.key);
+    if (!result?.ok) return { ok: false, error: result?.error ?? { key: 'settings.knowledge.error.invalid' } };
+    return { ok: true, said: () => t('settings.knowledge.hint.done.dismiss') };
+  };
 
   /** A small form under the line; Escape and Cancel close it and give the focus back. */
   function inlineForm(container, trigger, build) {
@@ -248,7 +206,7 @@ export function createKnowledgeHints({ api }) {
     form.append(caption, control);
   }
 
-  function moveForm(hint, area, container, trigger) {
+  function moveForm(hint, act, container, trigger) {
     inlineForm(container, trigger, (form, id, actions) => {
       const level = el('select', 'modal-input');
       for (const value of ['workspace', 'user']) {
@@ -296,12 +254,12 @@ export function createKnowledgeHints({ api }) {
       actions.appendChild(submit);
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        await act(hint, area, 'moveToRules', { level: level.value, topic: topic.value.trim(), description: description.value.trim() });
+        await act(change(hint, 'moveToRules', { level: level.value, topic: topic.value.trim(), description: description.value.trim() }));
       });
     });
   }
 
-  function skillForm(hint, area, container, trigger) {
+  function skillForm(hint, act, container, trigger) {
     inlineForm(container, trigger, (form, id, actions) => {
       const name = el('input', 'modal-input');
       name.required = true;
@@ -323,12 +281,12 @@ export function createKnowledgeHints({ api }) {
       actions.appendChild(submit);
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        await act(hint, area, 'createSkill', { name: name.value.trim(), description: description.value.trim() });
+        await act(change(hint, 'createSkill', { name: name.value.trim(), description: description.value.trim() }));
       });
     });
   }
 
-  function mergeForm(hint, area, container, trigger) {
+  function mergeForm(hint, act, container, trigger) {
     inlineForm(container, trigger, (form, id, actions) => {
       const keep = el('select', 'modal-input');
       for (const name of [hint.at.name, hint.with.name]) {
@@ -352,16 +310,16 @@ export function createKnowledgeHints({ api }) {
       actions.appendChild(submit);
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        await act(hint, area, 'merge', { keep: keep.value });
+        await act(change(hint, 'merge', { keep: keep.value }));
       });
     });
   }
 
   /**
    * @param {any} hint
-   * @param {{ area: 'facts'|'rules', describedBy?: string }} where
+   * @param {{ act: Act, describedBy?: string }} where
    */
-  function hintLine(hint, { area, describedBy }) {
+  function hintLine(hint, { act, describedBy }) {
     const wrap = el('div', 'knowledge-hint-wrap');
     const line = el('div', 'knowledge-hint');
     line.setAttribute('role', 'group');
@@ -376,17 +334,20 @@ export function createKnowledgeHints({ api }) {
     for (const action of hint.actions || []) {
       const button = el('button', 'btn-secondary knowledge-hint__btn', t(`settings.knowledge.hint.action.${action}`));
       button.type = 'button';
-      if (action === 'moveToRules') button.addEventListener('click', () => moveForm(hint, area, wrap, button));
-      else if (action === 'createSkill') button.addEventListener('click', () => skillForm(hint, area, wrap, button));
-      else if (action === 'merge') button.addEventListener('click', () => mergeForm(hint, area, wrap, button));
-      else button.addEventListener('click', () => act(hint, area, action));
+      button.dataset.focusKey = `hint:${hint.ref}:${action}`;
+      if (action === 'moveToRules') button.addEventListener('click', () => moveForm(hint, act, wrap, button));
+      else if (action === 'createSkill') button.addEventListener('click', () => skillForm(hint, act, wrap, button));
+      else if (action === 'merge') button.addEventListener('click', () => mergeForm(hint, act, wrap, button));
+      else if (action === 'edit') button.addEventListener('click', () => edit(hint));
+      else button.addEventListener('click', () => act(change(hint, action)));
       actions.appendChild(button);
     }
     // *Distil…* (#1316) goes here for an episode, once a chat can be distilled.
     if (hint.dismissible) {
       const dismissButton = el('button', 'knowledge-hint__dismiss', t('settings.knowledge.hint.dismiss'));
       dismissButton.type = 'button';
-      dismissButton.addEventListener('click', () => dismiss(hint, area));
+      dismissButton.dataset.focusKey = `hint:${hint.ref}:dismiss`;
+      dismissButton.addEventListener('click', () => act(dismissal(hint)));
       actions.appendChild(dismissButton);
     }
     line.appendChild(actions);

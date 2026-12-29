@@ -2,15 +2,20 @@
 // real app: the card, accepting and the run going on with the tool, declining
 // and the repeated proposal that is not shown again, an unknown name that
 // never reaches a card — and the change surviving a chat switch while a new
-// chat starts without it.
+// chat starts without it. The tool is one its MCP server does not offer: what
+// is off in this workspace has a card of its own (off-here-card.test.mjs).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
 import { launchApp, prepareUserData, poll, makeTempDir, sendChat, waitForEncryptionKey } from './helpers/app.mjs';
+
+const FAKE_SERVER = fileURLToPath(new URL('../test/helpers/fake-mcp-server.js', import.meta.url));
+const TOOL = 'mcp__tickets__echo';
 
 async function writeSkill(dir, name, description) {
   await mkdir(path.join(dir, name), { recursive: true });
@@ -29,7 +34,10 @@ test('a proposal card switches for this chat only — accept, decline, unknown, 
   await prepareUserData(userDataDir, { workspace, modelBaseUrl: model.baseUrl });
   await writeFile(path.join(userDataDir, 'ui-preferences.json'), JSON.stringify({
     appLocale: 'en',
-    disabledTools: ['fetch_url'],
+    disabledTools: [TOOL],
+  }), 'utf8');
+  await writeFile(path.join(userDataDir, 'mcp-servers.json'), JSON.stringify({
+    servers: [{ id: 'tickets', label: 'Tickets', command: process.execPath, args: [FAKE_SERVER, 'ok'], enabled: true, knownTools: ['echo', 'add'] }],
   }), 'utf8');
 
   const snotra = await launchApp({ userDataDir, home });
@@ -63,39 +71,39 @@ test('a proposal card switches for this chat only — accept, decline, unknown, 
   // 1. Accept: the card names the catalogue's facts; the run goes on with the tool.
   model.queueAnswer({
     match: 'MARK-A',
-    toolCalls: [{ name: 'propose_config_change', arguments: { kind: 'tool', name: 'fetch_url', enable: true, reason: 'To read the page you linked.' } }],
+    toolCalls: [{ name: 'propose_config_change', arguments: { kind: 'tool', name: TOOL, enable: true, reason: 'To read the ticket you linked.' } }],
   });
-  model.queueAnswer({ match: 'is on for this chat now', text: 'Done with the page.' });
+  model.queueAnswer({ match: 'is on for this chat now', text: 'Done with the ticket.' });
   // On a fresh Windows profile the first request is held until the encryption
   // key has reached Local State (#1060); without this wait the send produces no
   // request in time and the test fails as a flake (#1561).
   await waitForEncryptionKey({ userDataDir, mainOutput: snotra.mainOutput });
-  await sendChat(page, 'Read the page MARK-A', { explain, t });
+  await sendChat(page, 'Read the ticket MARK-A', { explain, t });
   const [card] = await poll(async () => {
     const cards = await configCards();
     return cards.length === 1 && cards[0].state === 'pending' ? cards : null;
   }, { what: 'the proposal card', explain });
   assert.equal(card.title, 'Switch on for this chat');
-  assert.match(card.headline, /^fetch_url \S/);
-  assert.match(card.meta, /External services/);
+  assert.match(card.headline, /echo/);
+  assert.match(card.meta, /MCP server Tickets/);
   assert.match(card.meta, /this chat only/);
-  assert.equal(card.reason, 'To read the page you linked.');
+  assert.equal(card.reason, 'To read the ticket you linked.');
   const asked = model.requestFor('MARK-A');
-  assert.equal(toolNames(asked).includes('fetch_url'), false, 'off before the card');
+  assert.equal(toolNames(asked).includes(TOOL), false, 'off before the card');
   assert.equal(toolNames(asked).includes('propose_config_change'), true);
 
   await click('allow-once');
-  await poll(async () => (await lastAnswer()).includes('Done with the page.'), { what: 'the run going on after Accept', explain });
+  await poll(async () => (await lastAnswer()).includes('Done with the ticket.'), { what: 'the run going on after Accept', explain });
   const after = model.requestFor('is on for this chat now');
-  assert.equal(toolNames(after).includes('fetch_url'), true, 'on from the next round');
-  assert.ok((await toolLines()).some((line) => line.includes('Switched on fetch_url for this chat')), JSON.stringify(await toolLines()));
+  assert.equal(toolNames(after).includes(TOOL), true, 'on from the next round');
+  assert.ok((await toolLines()).some((line) => /Switched on .*echo.* for this chat/.test(line)), JSON.stringify(await toolLines()));
   assert.equal((await configCards())[0].state, 'allowed');
 
   // The pill's popover marks it as this chat's.
   await page.click('#btn-chat-config');
   await poll(() => page.evaluate(() => [...document.querySelectorAll('#chat-config-popup .chat-config-row--tool')]
-    .some((row) => row.textContent.includes('fetch_url') && row.querySelector('.chat-config-tag')?.textContent === 'this chat only')),
-  { what: 'fetch_url marked "this chat only" in the popover', explain });
+    .some((row) => row.textContent.includes('echo') && row.querySelector('.chat-config-tag')?.textContent === 'this chat only')),
+  { what: 'the tool marked "this chat only" in the popover', explain });
   await page.keyboard.press('Escape');
 
   // 2. Decline, then the same proposal again: no second card.
@@ -143,7 +151,7 @@ test('a proposal card switches for this chat only — accept, decline, unknown, 
   model.queueAnswer({ match: 'MARK-D', text: 'New chat answer.' });
   await sendChat(page, 'Fresh start MARK-D', { explain, t });
   await poll(async () => (await lastAnswer()).includes('New chat answer.'), { what: 'the answer in the new chat', explain });
-  assert.equal(toolNames(model.requestFor('MARK-D')).includes('fetch_url'), false, 'a new chat keeps the settings');
+  assert.equal(toolNames(model.requestFor('MARK-D')).includes(TOOL), false, 'a new chat keeps the settings');
 
   await page.evaluate((id) => document.querySelector(`.chat-history-row[data-chat-id="${id}"]`)?.click(), firstChatId);
   await poll(() => page.evaluate((id) => Boolean(document.querySelector(`.chat-history-row--current[data-chat-id="${id}"]`))
@@ -152,5 +160,5 @@ test('a proposal card switches for this chat only — accept, decline, unknown, 
   model.queueAnswer({ match: 'MARK-E', text: 'Still on here.' });
   await sendChat(page, 'Once more MARK-E', { explain, t });
   await poll(async () => (await lastAnswer()).includes('Still on here.'), { what: 'the answer back in the first chat', explain });
-  assert.equal(toolNames(model.requestFor('MARK-E')).includes('fetch_url'), true, 'the change survives the chat switch');
+  assert.equal(toolNames(model.requestFor('MARK-E')).includes(TOOL), true, 'the change survives the chat switch');
 });

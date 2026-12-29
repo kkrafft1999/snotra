@@ -44,7 +44,9 @@ export async function promoteScopeItems({ api, root, kind, names }) {
   }
   if (!step.ok) return { ok: false, error: step.error, ...(notConfirmed.length ? { notConfirmed } : {}) };
   if (done.length === 0) return { ok: true, notConfirmed };
-  const answer = await api.setWorkspaceScope({ root, kind, names: done, scope: WORKSPACE_SCOPE_CHOICES.INHERIT });
+  // A server that only reads here still only reads here (#1685): what becomes the same everywhere is that it is on.
+  const scope = kind === WORKSPACE_SCOPE_KINDS.MCP_SERVERS ? WORKSPACE_SCOPE_CHOICES.FOLLOW : WORKSPACE_SCOPE_CHOICES.INHERIT;
+  const answer = await api.setWorkspaceScope({ root, kind, names: done, scope });
   if (!answer?.ok) return { ok: false, error: answer?.error };
   return { ok: true, ...(notConfirmed.length ? { notConfirmed } : {}) };
 }
@@ -69,21 +71,48 @@ async function switchToolsOn(api, names) {
   return { ok: true, done: names.filter((name) => !refused.includes(name)), notConfirmed: refused };
 }
 
-/** Each server switched on with everything else as stored. */
-async function switchServersOn(api, ids) {
+/**
+ * An MCP server's switch for every workspace, with everything else as stored.
+ *
+ * @param {any} api
+ * @param {string} id
+ * @param {boolean} enabled
+ * @returns {Promise<{ ok: boolean, error?: unknown }>}
+ */
+export async function switchServerEverywhere(api, id, enabled) {
   const catalog = await api.getMcpCatalog();
-  const servers = Array.isArray(catalog?.servers) ? catalog.servers : [];
+  const server = (Array.isArray(catalog?.servers) ? catalog.servers : []).find((entry) => entry?.id === id);
+  if (!server) return { ok: false };
+  if ((server.enabled === true) === enabled) return { ok: true };
+  const answer = await api.saveMcpServer(mcpServerPayload(server, { enabled }));
+  return answer?.ok ? { ok: true } : { ok: false, error: answer?.errors?.[0] || answer?.error };
+}
+
+/**
+ * The way back from *Make available everywhere* for an MCP server (#1691): on
+ * in this workspace, then off for every one. In that order, so that a second
+ * step that fails takes the server from nobody. *Read only* stays as it is.
+ *
+ * @param {{ api: any, root: string, id: string }} options
+ * @returns {Promise<{ ok: boolean, error?: unknown }>}
+ */
+export async function keepServerHere({ api, root, id }) {
+  const answer = await api.setWorkspaceScope({
+    root, kind: WORKSPACE_SCOPE_KINDS.MCP_SERVERS, names: [id], scope: WORKSPACE_SCOPE_CHOICES.HERE,
+  });
+  if (!answer?.ok) return { ok: false, error: answer?.error };
+  return switchServerEverywhere(api, id, false);
+}
+
+async function switchServersOn(api, ids) {
   for (const id of ids) {
-    const server = servers.find((entry) => entry?.id === id);
-    if (!server) return { ok: false };
-    if (server.enabled === true) continue;
-    const answer = await api.saveMcpServer(mcpServerPayload(server, { enabled: true }));
-    if (!answer?.ok) return { ok: false, error: answer?.errors?.[0] || answer?.error };
+    const step = await switchServerEverywhere(api, id, true);
+    if (!step.ok) return step;
   }
   return { ok: true };
 }
 
-/** The base kit's selection plus the skills: what *Settings › Knowledge* would store with them ticked. */
+/** The selection of global skills plus these. */
 async function switchSkillsOn(api, names) {
   const catalog = await api.getSkillCatalog();
   // An unreadable catalogue is not an empty selection (CR-B14-06): nothing is written then.

@@ -332,7 +332,8 @@ export function initChatModelPicker({
 
   /**
    * Points at the way to the settings that exists on this platform: the app
-   * menu on macOS, "View" elsewhere, with the shortcut both share (#670).
+   * menu on macOS, "View" elsewhere, with the shortcut both share (#670), and
+   * the section there, as the settings open on General.
    */
   function noModelHint() {
     const mac = navigator.userAgent.includes('Mac');
@@ -340,6 +341,7 @@ export function initChatModelPicker({
     return t('chat.hint.noModel', {
       path: `${menu} › ${t('menu.settings')}`,
       shortcut: mac ? '⌘,' : t('chat.hint.noModel.shortcut'),
+      page: t('settings.nav.models'),
     });
   }
 

@@ -9,7 +9,7 @@ const { importRenderer, setupRendererDom } = require('./helpers/dom.js');
 
 async function load() {
   setupRendererDom();
-  return importRenderer('components', 'McpPanel.js');
+  return importRenderer('components', 'McpServerDialogs.js');
 }
 
 const ROUND_TRIPS = [

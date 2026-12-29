@@ -25,22 +25,19 @@ import { initUsageReportDialog } from './components/UsageReportDialog.js';
 import { initToolPermissionState } from './state/tool-permissions.js';
 import { initToolModePicker } from './components/ToolModePicker.js';
 import { initChatConfigIndicator } from './components/ChatConfigIndicator.js';
-import { initFolderSandboxShield } from './components/FolderSandboxShield.js';
 import { initComposerBarLayout } from './components/ComposerBarLayout.js';
 import { initToolApprovalCards } from './components/ToolApprovalCard.js';
-import { initToolPermissionsPanel } from './components/ToolPermissionsPanel.js';
-import { initMcpPanel } from './components/McpPanel.js';
-import { initMemoryPanel } from './components/MemoryPanel.js';
-import { initKnowledgePanel } from './components/KnowledgePanel.js';
-import { createKnowledgeHints } from './components/KnowledgeHints.js';
+import { initMcpServerDialogs } from './components/McpServerDialogs.js';
+import { initProgramAllowanceDialog } from './components/ProgramAllowanceDialog.js';
 import { initAppVersionBadge } from './components/AppVersionBadge.js';
 import { initRemoteIndicator } from './components/RemoteIndicator.js';
 import { initWorkspaceHeader } from './components/WorkspaceHeader.js';
 import { createWorkspacePage } from './components/WorkspacePage.js';
-import { initWorkspaceDialog } from './components/WorkspaceDialog.js';
+import { createWorkspaceSigns } from './state/workspace-signs.js';
+import { initWorkspaceBar } from './components/WorkspaceBar.js';
+import { initKitPanel } from './components/KitPanel.js';
 import { initSetupListPrompt } from './components/SetupListDialog.js';
 import { initWorkspaceMovePrompt } from './components/WorkspaceMoveDialog.js';
-import { initWorkspaceWelcome } from './components/WorkspaceWelcome.js';
 import { createWorkspaceReadiness } from './utils/workspace-readiness.js';
 import { contentPaneVisibleOnStart } from './utils/startupLayout.js';
 import { restoreMarkdownZoom } from './file-views/markdown-zoom.js';
@@ -153,9 +150,6 @@ function contentPaneShown() {
  * README instead of the start screen.
  */
 async function applyFolderContentPane({ hasFolder, chatWidthRemembered = true }) {
-  // A new workspace is welcomed instead of its README (#1585) — once, also
-  // where the column is kept shut. A folder found with *Find…* is no new one.
-  if (hasFolder && foundFor?.folder !== appStore.rootPath && !chatRestoredOnLoad && await workspaceWelcome.showIfDue(appStore.rootPath)) return;
   const readme = hasFolder ? await fileTree.readableFolderReadme().catch(() => null) : null;
   if (!contentPaneToggledByUser) {
     const visible = contentPaneVisibleOnStart({
@@ -361,32 +355,40 @@ async function chatSwitchesSettled() {
 // Tool-Berechtigungen (Issue #67): ein geteilter Stand für Chat-Pille und
 // Einstellungen, Freigabe-Karten melden sich beim Main als Oberfläche an.
 const toolPermissions = initToolPermissionState({ api, whenChatSettled: chatSwitchesSettled });
+/**
+ * Opens a place (#1696): a list of the kit in the preview, or a page of the
+ * settings. Without a folder there is only the global list. What it needs is
+ * built further down and only reached on a click.
+ *
+ * @param {import('../shared/contracts/places').Place & Record<string, unknown>} place
+ */
+function openPlace({ list, ...page }) {
+  if (!list) {
+    settingsModal.openSettingsModal(page);
+    return;
+  }
+  if (settingsModal.isOpen()) settingsModal.closeSettingsModal();
+  const shown = appStore.rootPath ? list : contracts.listAtLevel(list, 'user');
+  // What only a workspace has needs one that is open.
+  if (shown) showKnowledge(shown, { focus: true });
+  else fileTree.openWorkspaceList();
+}
 // The way to the sandbox switch — from the card (#357), the mode menu (#396),
 // the shield next to the folder name (#398) and the blocked-resource box.
-// Since #1583 a workspace's sandbox and programs are set on its page: the
-// dialog opens at the row. Without a folder, the base kit in the settings.
-// Both are built further down and only reached on a click.
-const openSandboxSettings = () => {
-  if (appStore.rootPath && workspaceDialog.open({ reveal: { area: 'mode', id: 'sandbox' } })) return;
-  settingsModal.openSettingsModal({ panel: 'sandbox', focus: 'sandbox' });
-};
-const openAllowanceSettings = () => {
-  if (appStore.rootPath && workspaceDialog.open({ reveal: { area: 'tools', id: 'add:program' } })) return;
-  settingsModal.openSettingsModal({ panel: 'sandbox', focus: 'programs' });
-};
+const openSandboxSettings = () => openPlace(contracts.kitPlace('settings'));
+const openAllowanceSettings = () => openPlace(contracts.kitPlace('shell'));
 // The box "The sandbox blocked …" under a message asks for it with an event
 // (#1119): it is drawn deep inside the chat, which knows nothing of the settings.
 document.addEventListener(SANDBOX_SETTINGS_EVENT, () => openSandboxSettings());
 // The help link of a flagged tool result (#1011).
 document.addEventListener(INJECTION_HELP_EVENT, () => openInjectionHelp(api));
-const openSecuritySettings = () => settingsModal.openSettingsModal({ panel: 'security' });
-initToolModePicker({ toolPermissions, onOpenSandboxSettings: openSandboxSettings, onOpenSecuritySettings: openSecuritySettings });
+initToolModePicker({ toolPermissions, onOpenSandboxSettings: openSandboxSettings, onOpenSecuritySettings: openSandboxSettings });
 // Skills and tools of the open chat (#773). The settings are built further
 // down and only reached on a click.
 const chatConfig = initChatConfigIndicator({
   api,
   appStore,
-  onOpenSettings: ({ panel, target }) => settingsModal.openSettingsModal({ panel, target }),
+  onOpenPlace: openPlace,
 });
 // An entry without tools says so at the composer (#1013).
 afterLlmStateChange = () => chatConfig.redraw();
@@ -395,7 +397,6 @@ modelReady = () => modelPicker.activeProviderConfigured();
 toolPermissions.subscribe(() => void chatConfig.refresh());
 // A narrow chat puts the pills on a row of their own (#400).
 initComposerBarLayout();
-initFolderSandboxShield({ toolPermissions, onOpenSandboxSettings: openSandboxSettings });
 // Runs per chat (#320): cards and runs report changes, the history column
 // marks its rows. It is built further down, hence the indirection.
 let syncRunMarkers = () => {};
@@ -419,17 +420,9 @@ const approvalCards = initToolApprovalCards({
     return chat?.title || contracts.inferChatTitleText(chat?.messages) || '';
   },
 });
-const toolPermissionsPanel = initToolPermissionsPanel({ toolPermissions });
-const mcpPanel = initMcpPanel({ api, getRoot: () => appStore.rootPath || null });
-// Settings › Knowledge (#1278): the facts and the rest of the page refresh
-// together — the rest first, since it brings the review's hints (#1279) the
-// facts draw under their entries.
-const knowledgeHints = createKnowledgeHints({ api });
-const facts = initMemoryPanel({ api, hints: knowledgeHints });
-const knowledgePanel = initKnowledgePanel({ api, hints: knowledgeHints });
-const memoryPanel = { ...facts, refresh: async () => { await knowledgePanel.refresh(); await facts.refresh?.(); } };
-knowledgeHints.reload = () => knowledgePanel.refresh();
-knowledgeHints.refreshAll = () => memoryPanel.refresh();
+// The dialogs the kit's lists add and edit with: MCP servers (#109), programs (#408).
+const mcpServerDialogs = initMcpServerDialogs({ api });
+const programAllowanceDialog = initProgramAllowanceDialog({ api, toolPermissions });
 
 /**
  * Chat wird zum aktiven (Issue #211): Der Main stellt Modell und Freigabemodus
@@ -534,10 +527,12 @@ const chatStream = initChatStream({
   openWorkspaceFile: (path, options) => fileTree.openWorkspaceFile(path, options),
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
   approvalCards,
-  // Sprung von einer Skill-Zeile der Token-Aufschlüsselung zu ihrem Schalter
-  // (Issue #174). settingsModal entsteht weiter unten — der Aufruf passiert
-  // erst zur Laufzeit.
-  openSkillSettings: (skillName) => settingsModal.openSettingsModal({ ...contracts.SKILLS_PLACE, skillName }),
+  // From a skill's row of the token breakdown to the list it stands in (#174).
+  openSkillSettings: (skillName) => {
+    api.getSkillCatalog()
+      .then((catalog) => openPlace(contracts.placeOfSkill(catalog?.skills?.find((skill) => skill.name === skillName)?.source)))
+      .catch((err) => console.warn('[chat] the skill could not be shown:', err?.message ?? err));
+  },
   // From the cost popover to the price of a model (#949).
   openPriceSettings: (model) => settingsModal.openSettingsModal({ panel: 'models', target: 'heading-model-prices', priceModel: model }),
   activateChatSession,
@@ -597,7 +592,7 @@ api.onApprovalNotificationOpen?.((payload) => {
 
 const updateDialog = initUpdateDialog({ api });
 // Files a store could not read and put aside, or cannot save (#1001).
-initAppNotices({ api });
+initAppNotices({ api, openInstructions: () => showKnowledge({ kind: contracts.KNOWLEDGE_REF_KINDS.AGENTS, source: 'user-snotra', name: '' }) });
 // "Information" from the tree's context menu, in Snotra's own dialog (#849).
 initFileInfoDialog({ api });
 
@@ -611,31 +606,22 @@ document.getElementById('chat-plan-manage')?.addEventListener('click', (event) =
 const settingsModal = initSettingsModal({
   api,
   appStore,
-  // A column header of All workspaces › Overview (#1583): that workspace's
-  // page, its folder opened first when another one is open.
-  openWorkspace: async (root, reveal = null) => {
-    if (typeof root !== 'string' || !root) return;
-    if (root !== appStore.rootPath && !(await fileTree.openProject(root))) return;
-    workspaceDialog.open(reveal ? { reveal } : {});
-  },
+  openPlace,
   stopChatVoiceListening: voice.stopChatVoiceListening,
   closeChatModelMenu: () => modelPicker.closeChatModelMenu(),
   refreshLLMState: () => modelPicker.refreshLLMState(),
   findProviderMeta: (id) => modelPicker.findProviderMeta(id),
-  updateChatChrome: () => modelPicker.updateChatChrome(),
   onCheckUpdates: () => updateDialog.checkNow(),
-  toolPermissionsPanel,
-  toolPermissions,
-  mcpPanel,
-  memoryPanel,
   onSkillSuggestionModeChanged: (mode) => skillSuggestion.setMode(mode),
   getTheme: theme.getTheme,
   setTheme: theme.setTheme,
   DEFAULT_MAX_TOOL_ROUNDS,
   onClosed: () => {
     void chatConfig.refresh();
-    // What was changed there shows on the workspace page at once (#1579).
-    workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the settings:', err));
+    // What was changed there shows in the kit at once (#1579).
+    refreshKitPanel();
+    // A server set up from its list stands there at once (#1691).
+    fileTree.refreshShownList().catch((err) => console.warn('[lists] could not follow the settings:', err));
   },
 });
 
@@ -661,40 +647,60 @@ for (const type of ['dragover', 'drop']) {
   });
 }
 
-// The workspace page (#1579): what the open folder has, in a dialog over the
-// window (#1640). Its rows lead to the settings, which open above it; the
-// pill in the composer opens it, and so does the folder menu.
+// The signs the workspaces are recognised by (#1679), shared by the header,
+// the list and the bar of workspaces.
+const workspaceSigns = createWorkspaceSigns({ api });
+// What the open folder has (#1579), drawn into the kit above the file tree
+// (#1690) — the one place it is looked at and changed in.
 const workspacePage = createWorkspacePage({
   api,
   getRoot: () => appStore.rootPath || null,
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
-  openSettings: (request) => settingsModal.openSettingsModal(request),
-  // *Add program…* on the page opens the dialog of the settings (#1583).
-  allowanceDialog: settingsModal.programAllowanceDialog || null,
+  openSettings: openPlace,
+  // *Add program…* on the page opens it too (#1583).
+  allowanceDialog: programAllowanceDialog,
   // The folder's setup list, every request still open (#1584).
   openSetupList: (options) => setupListPrompt.open(options),
-  // The welcome with its suggestions, again (#1585): in the pane behind the dialog.
-  openWelcome: async () => {
-    if (await workspaceWelcome.open()) workspaceDialog.close({ returnFocus: false });
-  },
+  // A memory, a rule or a skill in the preview (#1691).
+  openFile: (file) => showKnowledge(file),
+  // A rule or skill open from a level's list keeps that list's row marked (#1691).
+  shownFile: () => contracts.knowledgeRefKey(contracts.listOfRef(shownKnowledge)),
 });
-const workspaceDialog = initWorkspaceDialog({
+/**
+ * A knowledge file, or one of the kit's lists, in the preview. `focus` for a
+ * way that leads there from somewhere else: the keyboard comes along.
+ */
+function showKnowledge(ref, { focus = false } = {}) {
+  fileTree.openKnowledgeFile(ref)
+    .then(() => { if (focus) document.querySelector('.memory-view')?.focus({ preventScroll: true }); })
+    .catch((err) => console.warn('[preview] the knowledge file could not be shown:', err?.message ?? err));
+}
+/** The knowledge file the preview shows, by its reference, or null (#1691). */
+let shownKnowledge = null;
+const kitPanel = initKitPanel({
+  api,
   page: workspacePage,
   getRoot: () => appStore.rootPath || null,
+  getShown: () => shownKnowledge,
+  openList: (list) => showKnowledge(list),
+  reveal: revealSidebar,
 });
+function refreshKitPanel() {
+  kitPanel.refresh().catch((err) => console.warn('[kit panel] could not follow:', err?.message ?? err));
+}
 // The setup list of the open folder (#1584): put to the user when a folder
 // is opened whose `.agents/workspace.json` asks for something not answered
 // yet. What it granted shows on the page and in the mode pill at once.
 const setupListPrompt = initSetupListPrompt({
   api,
   getRoot: () => appStore.rootPath || null,
-  openSettings: (request) => settingsModal.openSettingsModal(request),
+  openSettings: openPlace,
   onChanged: () => {
     Promise.resolve(toolPermissions.refresh())
       .catch((err) => console.warn('[setup list] the permission state could not follow:', err?.message ?? err));
     Promise.resolve(chatConfig.refresh())
       .catch((err) => console.warn('[setup list] the chat configuration could not follow:', err?.message ?? err));
-    workspaceDialog.refresh().catch((err) => console.warn('[workspace page] could not follow the setup list:', err));
+    refreshKitPanel();
   },
 });
 /** What the open workspace has changed at once: everything that shows it reads again. */
@@ -703,7 +709,7 @@ function refreshWorkspaceViews(source) {
   const views = {
     'the permission state': () => toolPermissions.refresh(),
     'the chat configuration': () => chatConfig.refresh(),
-    'the workspace page': () => workspaceDialog.refresh(),
+    'the kit panel': () => kitPanel.refresh(),
     'the chat history': () => chatHistory.refreshIfOpen(),
     'the switcher': () => Promise.all([fileTree.refreshFolderHistory(), fileTree.refreshWelcomeRecent()]),
   };
@@ -719,26 +725,6 @@ const workspaceMovePrompt = initWorkspaceMovePrompt({
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
   onMoved: () => refreshWorkspaceViews('workspace move'),
 });
-// The welcome of a new workspace (#1585), in the centre pane.
-const workspaceWelcome = initWorkspaceWelcome({
-  api,
-  host: document.getElementById('workspace-welcome'),
-  getRoot: () => appStore.rootPath || null,
-  getHomeDir: () => toolPermissions.get()?.homeDir || '',
-  ticket: () => fileTree.paneTicket(),
-  present: async (since) => {
-    if (!(await fileTree.showWorkspaceWelcome(since))) return false;
-    setContentPaneVisible(true);
-    return true;
-  },
-  leave: () => {
-    fileTree.clearPane();
-    applyFolderContentPane({ hasFolder: true })
-      .catch((err) => console.warn('[welcome] the README could not follow:', err?.message ?? err));
-  },
-  openPage: () => workspaceDialog.open(),
-  onTaken: () => refreshWorkspaceViews('welcome'),
-});
 /** *Find …*: the missing folder and the one found for it, until that one is open. */
 let foundFor = null;
 /** What is put to the user when a folder opens, one after the other. */
@@ -752,17 +738,31 @@ async function arriveIn(root) {
   if (root && root === appStore.rootPath) await setupListPrompt.check(root);
 }
 
+const workspaceHeader = initWorkspaceHeader({ signs: workspaceSigns });
 const fileTree = initFileTree({
   api,
   appStore,
-  workspaceDialog,
+  kitPanel,
   // "ready" or "1 missing" for each workspace in the switcher (#1579).
   workspaceReadiness: createWorkspaceReadiness({ api }),
-  // `~` for the home folder in the header's path (#676).
-  workspaceHeader: initWorkspaceHeader({
-    getHomeDir: () => toolPermissions.get()?.homeDir || '',
-    subscribeHomeDir: (listener) => toolPermissions.subscribe(listener),
-  }),
+  workspaceSigns,
+  // The room of a chat that waits or works opens with that chat (#1680).
+  openChat: (chatId) => chatHistory.openChatSession(chatId),
+  getHomeDir: () => toolPermissions.get()?.homeDir || '',
+  workspaceHeader,
+  openSettings: openPlace,
+  onPreviewShown: (item) => {
+    shownKnowledge = item?.knowledge ?? null;
+    kitPanel.markShown();
+  },
+  // How many facts and which rules there are stands in the kit.
+  // What the lists in the preview add and edit with (#1691, #1696).
+  dialogs: { programAllowance: () => programAllowanceDialog, mcpServers: () => mcpServerDialogs },
+  onKnowledgeSaved: () => {
+    refreshKitPanel();
+    // A skill switched or written in the preview reaches the composer too (#1691).
+    skillCatalog.invalidate();
+  },
   onInputChanged: syncChatInputHeight,
   // *Find …* on a missing folder (#1585): the found one opens as any other,
   // then the setup of the missing one is offered to it.
@@ -792,6 +792,23 @@ const fileTree = initFileTree({
       .catch((err) => console.warn('[arriving] could not be put to you:', err?.message ?? err));
   },
   sendChatMessage: () => chatStream.sendChatMessage(),
+  // *Create README* on the start screen (#1692): a chat of its own, unless the
+  // one on screen has not begun. Without a provider the request waits in the
+  // input, like a quick start.
+  startChatWith: async (prompt) => {
+    revealChatPanel();
+    if (appStore.chatMessages.some((message) => message.role === 'user')) {
+      await chatHistory.startNewChatWithHistory();
+    }
+    if (modelPicker.activeProviderConfigured()) {
+      chatStream.sendChatMessage({ text: prompt })
+        .catch((err) => console.warn('[start screen] the request could not be sent:', err?.message ?? err));
+    } else {
+      chatInput.value = prompt;
+      syncChatInputHeight();
+    }
+    chatInput.focus();
+  },
   holdChatSwitch: () => chatStream.runs.holdSwitch(),
   activeProviderConfigured: () => modelPicker.activeProviderConfigured(),
   // @-Referenz aus dem Baum in die Chat-Eingabe (Issue #56); die Einfüge-Logik
@@ -809,6 +826,16 @@ const fileTree = initFileTree({
   revealChatPanel,
   workspacePaths,
 });
+// The bar of workspace signs at the left edge (#1689). It stays when the
+// sidebar is hidden, and goes with its own entry in the menu "View". Shown
+// once the preferences are read, so that a bar switched off never flashes up.
+const workspaceBar = initWorkspaceBar({
+  workspaces: fileTree.workspaces,
+  signs: workspaceSigns,
+  getOpenRoot: () => appStore.rootPath || null,
+  persist: (visible) => api.setUIPrefs({ workspaceBarVisible: visible }),
+});
+api.onToggleWorkspaceBar?.(() => workspaceBar.toggle());
 syncPreviewEditingLock = () => fileTree.setPreviewEditingBlocked(chatStream.runs.anyRunning());
 
 // The usage report (#1258): the sidebar's foot, View > Usage & Cost… and
@@ -856,18 +883,29 @@ api.onToggleMarkdownSource?.(() => {
 });
 
 // Menu "View > Show Hidden Files" or Cmd+Shift+. / Ctrl+Shift+. (#436) — the
-// same as the entry in the tree header's `⋯` menu (#676).
+// same as the entry in the `⋯` menu of the files' line (#676, #1690).
 api.onToggleHiddenFiles?.(() => {
   void fileTree.toggleHiddenFiles();
 });
 
 // Menu "View > Filter Files…" or Cmd/Ctrl+P (#350) — the same as the
-// entry in the tree header's `⋯` menu, from anywhere. A closed sidebar opens first:
-// the filter lives in it.
+// entry in the `⋯` menu of the files' line, from anywhere. A closed sidebar
+// opens first, and an open kit makes room: the filter lives there.
 api.onFilterFiles?.(() => {
   if (!appStore.rootPath) return;
   if (appRoot.classList.contains('app--no-sidebar')) void toggleSidebar();
+  kitPanel.showTree();
   fileTree.openFilter();
+});
+
+// Menu "View > Add to This Workspace…" or Cmd/Ctrl+J (#1682): the field that
+// finds everything the workspace can have, in the sidebar (#1690); a closed
+// one opens first. Behind a dialog it does nothing — the field would open out
+// of sight — and without a folder there is no workspace to add to, so the list
+// of workspaces comes first.
+api.onFindForWorkspace?.(() => {
+  if (document.querySelector('.modal:not(.hidden), .add-model-overlay:not(.hidden)')) return;
+  if (!kitPanel.find()) fileTree.openWorkspaceList();
 });
 
 // Back and forward through the files the preview showed (#822): menu "View",
@@ -936,6 +974,7 @@ const startup = trackChatSwitch((async () => {
     // Beim Start ohne Animation: die Leiste soll gleich richtig stehen und
     // nicht erst ins Bild fahren.
     setSidebarVisible(uiPrefs.sidebarVisible !== false, { animate: false });
+    workspaceBar.setVisible(uiPrefs.workspaceBarVisible !== false);
     // Der gemerkte Zustand ist kein neuer Wunsch — deshalb nicht zurueck-
     // schreiben. Gefuellt wird die Liste hier noch nicht: Welcher Ordner aktiv
     // ist, entscheidet sich erst weiter unten, und vorher liefert der Verlauf
@@ -958,6 +997,7 @@ const startup = trackChatSwitch((async () => {
     await fileTree.setShowHiddenFiles(uiPrefs.showHiddenFiles === true, { persist: false });
   } catch {
     setSidebarVisible(true, { animate: false });
+    workspaceBar.setVisible(true);
   }
   // The resizer lays the columns out as it is built and again after every
   // column switch — it watches the classes on #app, so the switches above and

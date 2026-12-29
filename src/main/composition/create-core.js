@@ -20,7 +20,7 @@ const { createSkillsWatcher } = require('../services/skills-watcher');
 const { createWorkspaceWatcher } = require('../services/workspace-watcher');
 const { createSkillSuggestionService } = require('../../application/skills/skill-suggestion-service');
 const { createWorkspaceActivation } = require('../services/workspace-activation');
-const { createWorkspaceSandboxDefault } = require('../services/workspace-sandbox-default');
+const { createWorkspaceKit } = require('../services/workspace-kit-service');
 const { createToolPolicyStore } = require('../services/tool-policy-store');
 const { KEY_ALWAYS_DURABLE } = require('../services/safe-storage-key-durability');
 const { createToolApprovalAdapter } = require('../adapters/tool-approval-adapter');
@@ -79,11 +79,12 @@ const { createDocumentTextService } = require('../services/document-text-service
 const { withHomeDir } = require('../services/home-dir');
 const { createRememberedUiPrefs } = require('../services/remembered-ui-prefs');
 const { createWatcherWarning } = require('../services/watcher-warning');
-const { defaultOnSwitch } = require('../services/ui-pref-switches');
+const { defaultOnSwitch, createMemorySwitches } = require('../services/ui-pref-switches');
 const { createExecutionToolSettings, pythonCommandForSandbox } = require('../services/execution-tool-settings');
 const { createLlmPresets } = require('../services/llm-settings');
 const { createSettingsService } = require('../services/settings-service');
 const { createWorkspaceScopes } = require('./create-workspace-scopes');
+const { createWorkspaceList } = require('./create-workspace-list');
 const { createSetupListSources, createWorkspaceMoveSources } = require('./create-setup-list');
 const { createInterpreterOverrideReader, createInterpreterPathsReader } = require('../services/workspace-settings-service');
 const { createChatHistoryService } = require('../services/chat-history-service');
@@ -202,7 +203,7 @@ function createCore({
   const { getAppLocale, getShowHiddenFiles } = rememberedUiPrefs;
 
   // Websuche (#63, #1470): the chosen provider's adapter behind one port.
-  const webSearchSettings = createWebSearchSettings({ webSearchStore, fetchImpl });
+  const webSearchSettings = createWebSearchSettings({ webSearchStore, fetchImpl, onChanged: () => notifyToolPermissionsChanged() });
   const { webSearch } = webSearchSettings;
 
   // Tool-Berechtigungen (Issue #66): signierter Policy-Speicher, Karten-Adapter
@@ -307,7 +308,7 @@ function createCore({
   // The turns' events and the workspace switches the remote front ends follow (#1194).
   const remoteActivity = createRemoteActivity();
 
-  const noteWorkspaceOpened = createWorkspaceSandboxDefault({ toolPolicyStore, onChanged: () => notifyToolPermissionsChanged() });
+  const workspaceKit = createWorkspaceKit({ uiPrefsStore, workspaceFolderStore, toolPolicyStore, rules: { load: (where) => rules.load(where) } });
 
   // Einziger Weg, auf dem der aktive Workspace gesetzt wird (Issue #68).
   // Ein Workspace-Wechsel verwirft offene Freigaben und Sitzungsfreigaben (Konzept §7).
@@ -317,6 +318,7 @@ function createCore({
     workspaceFolderStore,
     setActiveWorkspaceRoot: workspaceState.setActiveWorkspaceRoot,
     getActiveWorkspaceRoot: workspaceState.getActiveWorkspaceRoot,
+    prepareWorkspace: workspaceKit.open, // a new one starts with the switches of the last (#1696)
     onWorkspaceChanged: (root) => {
       // A run keeps working in its own folder when the user opens another
       // one (#320), and keeps its cards and approvals with it. Everything
@@ -333,9 +335,6 @@ function createCore({
       // one just left would go stale unnoticed and be served again when it
       // comes back (#578). Dropped here, it is read afresh then.
       dropSkillScans();
-      // A folder opened for the first time while new workspaces start
-      // without the sandbox gets that setting (#1119).
-      noteWorkspaceOpened(root);
       // A phone following the desktop hears which workspace is open (#1194).
       remoteActivity.workspaceChanged();
       workspaceScopeWiring?.workspaceChanged(root); // MCP servers needed nowhere any more close (#1581)
@@ -432,7 +431,6 @@ function createCore({
     readUIPrefs: () => uiPrefsStore.readUIPrefs(),
     enabledPref: 'shellExecutionEnabled',
     setup: TOOL_SETUPS.SHELL,
-    switchSetup: TOOL_SETUPS.SHELL_SWITCH,
   });
 
   // Python execution (#86): a found interpreter and the switch, off by default.
@@ -454,7 +452,6 @@ function createCore({
     readUIPrefs: () => uiPrefsStore.readUIPrefs(),
     enabledPref: 'pythonExecutionEnabled',
     setup: TOOL_SETUPS.PYTHON,
-    switchSetup: TOOL_SETUPS.PYTHON_SWITCH,
   });
 
   // Der Seitenabruf braucht keinen Schluessel und keine Einrichtung; die
@@ -463,16 +460,17 @@ function createCore({
 
   // Gedaechtnis (Issue #166). Ob Snotra ungefragt merken darf, wird bei jedem
   // Aufruf frisch gelesen — ein Schalter, der erst nach einem Neustart wirkt, waere keiner.
+  const memorySwitches = createMemorySwitches({ uiPrefsStore, path });
   const memory = createMemoryAdapter({
     fs,
     path,
     os,
-    isSelfMemoryAllowed: defaultOnSwitch(uiPrefsStore, 'memorySelfEnabled'),
+    ...memorySwitches,
     // Die Meldungen ans Modell zitieren eine Einstellungsseite; sie soll so
     // heissen, wie der Nutzer sie sieht (#294).
     getLocale: getAppLocale,
   });
-  const knowledge = createKnowledge({ fs, path, os, userDataPath, memory, getLocale: getAppLocale, isSelfMemoryAllowed: defaultOnSwitch(uiPrefsStore, 'memorySelfEnabled') });
+  const knowledge = createKnowledge({ fs, path, os, userDataPath, memory, getLocale: getAppLocale, uiPrefsStore, notices, trashItem, ...memorySwitches });
   const { projectInstructions, rules } = knowledge;
 
   // The vendored pdf.js (#346), read by the preview and by extract_document_text (#42).
@@ -763,7 +761,7 @@ function createCore({
     confirmations,
   });
   // Only here / Off here per workspace (#1581), and the MCP servers on a switch.
-  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, shellSettings, pythonSettings, pythonInterpreter: pythonRunnerService, mcpService, chatEngine, toolRegistry, llmPresets, llmConfigStore, onChanged: notifyToolPermissionsChanged }));
+  const workspaceScopes = (workspaceScopeWiring = createWorkspaceScopes({ uiPrefsStore, confirmations, path, workspaceState, workspaceActivation, workspaceFolderStore, shellSettings, pythonSettings, pythonInterpreter: pythonRunnerService, mcpService, chatEngine, toolRegistry, llmPresets, llmConfigStore, webSearchSettings, onChanged: notifyToolPermissionsChanged }));
   const chatHistory = createChatHistoryService({
     chatHistoryStore,
     chatAttachments,
@@ -772,6 +770,8 @@ function createCore({
     chatSessionSettings,
     toolCategoryOf: (name) => toolRegistry.getDefinition(name)?.category || null,
   });
+  // The list of workspaces, with where each one stopped (#1680).
+  const workspaceList = createWorkspaceList({ fs, path, chatHistoryStore, chatHistory, workspaceFolderStore, workspaceState, chatEngine, approvals, uiPrefsStore, toolPolicyStore, llmConfigStore });
   // Cost and tokens across the history, per model and workspace (#1258).
   const usageReport = createUsageReportService({
     chatHistoryStore,
@@ -815,7 +815,6 @@ function createCore({
     describeChats: securityPageData.describeChats,
     describeTools: securityPageData.describeTools,
     describeWorkspaceChats: securityPageData.describeWorkspaceChats,
-    listKnownWorkspaces: securityPageData.listKnownWorkspaces,
     folderExists: securityPageData.folderExists,
     // Read on demand only, so `remote` below is there by then (#1195).
     listRemoteWorkspaces: async () => (await remote.releases.list()).map((entry) => entry.root),
@@ -823,9 +822,9 @@ function createCore({
     listRecentWorkspaces: () => workspaceFolderStore.getValidatedFolderHistory(),
     platform: process.platform, platformCapabilities,
     homeDir: os.homedir(),
-    outsideAccess,
+    outsideAccess, isFile: (target) => fs.stat(target).then((stat) => stat.isFile(), () => false),
     setupList: createSetupListSources({ fs, path, crypto, chatConfiguration, workspaceScopes, toolRegistry, knowledgeFiles: knowledge.knowledgeFiles }), // a workspace's setup list (#1584)
-    workspaceMove: createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore, workspaceActivation, fsService, fs, path }), // arriving in a workspace (#1585)
+    workspaceMove: createWorkspaceMoveSources({ uiPrefsStore, chatHistoryStore, chatHistory, workspaceFolderStore, fs, path }), // a workspace that moved (#1585)
   });
 
   // Pairing a phone as the mobile remote (#1114), and the channel to it (#1192).
@@ -967,6 +966,7 @@ function createCore({
     skillsService,
     chatConfiguration,
     workspaceScopes,
+    workspaceList,
     speech,
     settingsPresentation,
     chatEngine,
@@ -1003,6 +1003,7 @@ function createCore({
         onSettled: notifyToolPermissionsChanged,
       }),
     getValidatedLastFolder: () => workspaceFolderStore.getValidatedLastFolder(),
+    prepareWorkspaceKit: () => workspaceKit.prepare().then(knowledge.systemPrompt.prepare),
   };
 }
 

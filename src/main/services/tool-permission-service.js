@@ -63,8 +63,10 @@ const { createEnvironmentPermissions } = require('./environment-permissions');
 const { createWorkspaceGrantPromotion } = require('./workspace-grant-promotion');
 const { createWorkspaceSetupList } = require('./workspace-setup-list');
 const { createWorkspaceMove } = require('./workspace-move');
-const { createWorkspaceArrival } = require('./workspace-arrival');
-const { createWorkspaceSetUpLike } = require('./workspace-set-up-like');
+const { createReadOnlyAnswer } = require('./workspace-read-only-answer');
+const { createWorkspaceLift } = require('./workspace-lift');
+const { createRemovedReadFolders } = require('./removed-read-folders');
+const { createKeptFolderAccess } = require('./kept-folder-access');
 const { describeSecurityOverview } = require('../../application/permissions/security-overview');
 const { resolvePlatform } = require('../platforms');
 const {
@@ -102,7 +104,6 @@ const {
   workspaceHostsDialog,
   globalHostsDialog,
   readFoldersDialog,
-  newWorkspaceSandboxOffDialog,
   resetSandboxDialog,
   programAllowanceDialog,
   resetDialog,
@@ -129,7 +130,6 @@ const {
  * @param {SecurityPageData['describeChats']} [deps.describeChats]
  * @param {SecurityPageData['describeTools']} [deps.describeTools]
  * @param {SecurityPageData['describeWorkspaceChats']} [deps.describeWorkspaceChats]
- * @param {SecurityPageData['listKnownWorkspaces']} [deps.listKnownWorkspaces]
  * @param {SecurityPageData['folderExists']} [deps.folderExists]
  * @param {() => Promise<string[]>} [deps.listRemoteWorkspaces]
  * @param {() => Promise<string[]>} [deps.listRecentWorkspaces]
@@ -137,9 +137,11 @@ const {
  * @param {import('../../shared/contracts/platform-capabilities').PlatformCapabilities} [deps.platformCapabilities]
  * @param {string} [deps.homeDir]
  * @param {Pick<ReturnType<typeof import('./outside-access').createOutsideAccess>, 'isKeepable'>|null} [deps.outsideAccess]
+ * @param {(path: string) => Promise<boolean>} [deps.isFile]
  * @param {{ files: { read: (root: string) => Promise<any> }, describeConfiguration: (root: string) => Promise<any>,
- *   setWorkspaceScope: (request: unknown) => Promise<any>, knownToolNames: () => string[],
- *   setWorkspaceSetting?: (request: unknown) => Promise<any>, followWorkspaceItems?: (root: string) => void,
+ *   setWorkspaceScope: (request: unknown, options?: { confirmBackOn?: boolean, stillWanted?: () => boolean }) => Promise<any>,
+ *   knownToolNames: () => string[],
+ *   followWorkspaceItems?: (root: string) => void,
  *   writer?: { add: (root: string, additions: any) => Promise<any> },
  *   fs: Pick<typeof import('fs/promises'), 'stat'|'realpath'>, path: typeof import('path') }|null} [deps.setupList]
  *   what a workspace's setup list is read and switched with (#1584)
@@ -147,11 +149,8 @@ const {
  *   chats: { count: (root: string) => Promise<number>, moveAll: (from: string, to: string) => Promise<{ count?: number }> },
  *   folderHistory: { entries: () => Promise<Array<{ path: string, missing: boolean }>>, remove: (path: string) => Promise<unknown> },
  *   folderGone: (root: string) => Promise<boolean>,
- *   volumePresent?: (root: string) => Promise<boolean>,
- *   isNewlyOpened: (root: string) => boolean,
- *   listPaths: (root: string, options: { maxEntries: number }) => Promise<any> }|null} [deps.workspaceMove]
- *   arriving in a workspace (#1585): what else a moved one carries — its preferences,
- *   chats and switcher entry — and what the welcome of a new one looks at
+ *   volumePresent?: (root: string) => Promise<boolean> }|null} [deps.workspaceMove]
+ *   what else a moved workspace carries (#1585): its preferences, chats and switcher entry
  */
 function createToolPermissionService({
   // The user-confirmation port (#980). Without one nothing loosens.
@@ -177,7 +176,6 @@ function createToolPermissionService({
   describeWorkspaceChats = async () => [],
   // Every folder Snotra has worked in (#1119), for new workspaces without
   // the sandbox: those keep their setting.
-  listKnownWorkspaces = async () => [],
   // Whether a folder is still there (#1119): a missing one is listed as such.
   folderExists = async () => true,
   // The folders open to the paired phone (#1195): Tools › Security lists
@@ -194,6 +192,8 @@ function createToolPermissionService({
   // What may be opened outside the open folder (#792, step 4): read folders
   // kept from a card or the settings are held to the same lines (#1461).
   outsideAccess = null,
+  // Whether a kept path is a single file (#1691), for the lists that name it.
+  isFile = async () => false,
   // The setup list of a workspace (#1584): its file, and what it is held against.
   setupList = null,
   // A workspace found again under a new path (#1585): the rest of what it carries.
@@ -419,7 +419,7 @@ function createToolPermissionService({
       sandboxOff: state.unsandboxedWorkspaces.includes(root),
       programs: state.workspaceProgramAllowances?.[root] || [],
       hosts: state.workspaceHosts?.[root] || [],
-      readFolders: state.workspaceReadFolders?.[root] || [],
+      readFolders: await keptFolderAccess.describe(state.workspaceReadFolders?.[root]),
       // Its own environment variables (#1560), shown read-only there.
       environment: state.workspaceEnvironment?.[root] || [],
     })));
@@ -433,11 +433,10 @@ function createToolPermissionService({
       homeDir,
       sandbox,
       activeRoot: active,
-      newWorkspaceSandbox: state.newWorkspaceSandboxOff !== true,
       global: {
         programs: Array.isArray(state.programAllowances) ? state.programAllowances : [],
         hosts: Array.isArray(state.globalHosts) ? state.globalHosts : [],
-        readFolders: Array.isArray(state.globalReadFolders) ? state.globalReadFolders : [],
+        readFolders: await keptFolderAccess.describe(state.globalReadFolders),
         environment: Array.isArray(state.environment) ? state.environment : [],
       },
       workspaces,
@@ -925,37 +924,6 @@ function createToolPermissionService({
     return createSettingsOk();
   }
 
-  // "Sandbox on in new workspaces" (#1119). Off is a loosening and asks;
-  // the folders Snotra knows by then keep their setting. On never asks.
-  /**
-   * @param {Notify} notify
-   * @param {unknown} enabled
-   */
-  async function setNewWorkspaceSandbox(notify, enabled) {
-    if (typeof enabled !== 'boolean') return createSettingsError(createMessage('permissions.error.invalidSandboxSetting'));
-    /** @type {object|null} */
-    let confirmation = null;
-    /** @type {string[]} */
-    let knownRoots = [];
-    if (!enabled) {
-      if (!(await canStoreLoosening())) return createSettingsError(createMessage('permissions.error.sandboxOffNeedsEncryption'));
-      confirmation = await confirmLoosening(CONFIRMATION_ACTIONS.NEW_WORKSPACE_SANDBOX_OFF, '', newWorkspaceSandboxOffDialog(createTranslator(getLocale())));
-      if (!confirmation) return createSettingsError(createMessage('permissions.error.sandboxNotSwitchedOff'), 'cancelled');
-      try {
-        knownRoots = (await listKnownWorkspaces()) || [];
-      } catch {
-        // The folders the policy holds settings for and the open one still keep theirs.
-        knownRoots = [];
-      }
-      const active = getActiveWorkspaceRoot();
-      if (active) knownRoots = [...knownRoots, active];
-    }
-    const result = await toolPolicyStore.setNewWorkspaceSandbox(enabled, { confirmation, knownRoots });
-    if (!result.ok) return createSettingsError(result.error);
-    notify();
-    return { ...createSettingsOk(), newWorkspaceSandbox: enabled };
-  }
-
   // "Reset sandbox for this workspace" (#1119), and "Remove" for a folder
   // that is gone: only takes rights away, so no dialog.
   /**
@@ -1318,14 +1286,14 @@ function createToolPermissionService({
    * a narrower set of places than reading.
    *
    * @param {Notify} notify
-   * @param {{ scope?: unknown, root?: unknown, folderPath: string, write?: unknown }} raw
+   * @param {{ scope?: unknown, root?: unknown, folderPath: string, write?: unknown, file?: unknown }} raw
    */
-  async function addReadFolder(notify, { scope, root: rawRoot, folderPath, write }) {
+  async function addReadFolder(notify, { scope, root: rawRoot, folderPath, write, file }) {
     const target = await allowanceScopeFor(scope, rawRoot);
     if (!target) return createSettingsError(createMessage('permissions.error.noWorkspace'));
     const writable = write === true;
-    /** @type {{ path: string, write?: true }} */
-    const folder = writable ? { path: folderPath, write: true } : { path: folderPath };
+    /** @type {{ path: string, file?: true, write?: true }} */
+    const folder = { path: folderPath, ...(file === true ? { file: true } : {}), ...(writable ? { write: true } : {}) };
     if (!(await readFolderAllowed(folder))) {
       return createSettingsError(createMessage(
         writable ? 'permissions.writeFolders.error.notAllowed' : 'permissions.readFolders.error.notAllowed',
@@ -1346,6 +1314,26 @@ function createToolPermissionService({
     return { ...createSettingsOk(), path: folderPath };
   }
 
+  const keptFolderAccess = createKeptFolderAccess({
+    toolPolicyStore,
+    scopeFor: allowanceScopeFor,
+    folderAllowed: readFolderAllowed,
+    confirmLoosening,
+    canStoreLoosening,
+    afterPolicyChange,
+    getLocale,
+    isFile,
+  });
+
+  const removedReadFolders = createRemovedReadFolders({
+    toolPolicyStore,
+    resolveRoot: sandboxRootFor,
+    folderAllowed: readFolderAllowed,
+    confirmLoosening,
+    canStoreLoosening,
+    getLocale,
+  });
+
   /**
    * A read folder taken away (#1461) — a tightening, no dialog.
    *
@@ -1359,8 +1347,11 @@ function createToolPermissionService({
     const scope = rawScope && typeof rawScope === 'object' ? rawScope : {};
     const target = await allowanceScopeFor(scope.scope, scope.root);
     if (!target) return createSettingsError(createMessage('permissions.error.noWorkspace'));
+    const removal = await removedReadFolders.beforeRemoval(target.root, folderPath);
     const result = await toolPolicyStore.removeReadFolder(folderPath, { root: target.root });
     if (!result.ok) return createSettingsError(result.error);
+    // *Undo* may ask for it back, and for nothing else (#1686).
+    removal.keep();
     // Cards and session grants built on it are void now.
     afterPolicyChange(notify);
     return createSettingsOk();
@@ -1375,6 +1366,16 @@ function createToolPermissionService({
     /** @type {ApprovalAnswer|null} */
     const response = normalizeToolApprovalResponse(payload);
     if (!response) return createSettingsError(createMessage('approval.error.invalidResponse'));
+    // A card that lifts a block of the workspace (#1684): its yes changes the workspace first.
+    if (response.response === APPROVAL_RESPONSES.ALLOW_WORKSPACE && workspaceLift?.handles(sessionId, response.requestId)) {
+      return workspaceLift.answer(sessionId, response.requestId);
+    }
+    // *Only read in this workspace* (#1685): a no that sets the call's server to *Read only* first.
+    if (response.readOnlyHere) {
+      return readOnlyAnswer
+        ? readOnlyAnswer.answer(sessionId, response.requestId)
+        : createSettingsError(createMessage('approval.error.invalidResponse'));
+    }
     if (response.response === APPROVAL_RESPONSES.ALLOW_ALWAYS) {
       const remembered = await rememberCommand(sessionId, notify, response);
       if (remembered.error) return createSettingsError(remembered.error, remembered.code);
@@ -1463,6 +1464,22 @@ function createToolPermissionService({
     afterPolicyChange,
   });
 
+  // *Switch on here* on a card in the chat (#1684).
+  const workspaceLift = setupList
+    ? createWorkspaceLift({
+      approvals,
+      describeConfiguration: setupList.describeConfiguration,
+      setWorkspaceScope: setupList.setWorkspaceScope,
+      getActiveWorkspaceRoot,
+      path: setupList.path,
+    })
+    : null;
+
+  // *Only read in this workspace* on the card of an MCP call (#1685).
+  const readOnlyAnswer = setupList
+    ? createReadOnlyAnswer({ approvals, setWorkspaceScope: setupList.setWorkspaceScope })
+    : null;
+
   // The setup list of the open folder (#1584): reviewed, and what the user ticked accepted.
   const setupLists = setupList
     ? createWorkspaceSetupList({
@@ -1510,103 +1527,6 @@ function createToolPermissionService({
     })
     : null;
 
-  /**
-   * *Always ask* taken over for a workspace (#1585): for the chat on screen
-   * as well while it is still the open one, and never for another one the
-   * user switched to in the meantime.
-   *
-   * @param {Notify} notify
-   * @param {string} root  resolved
-   */
-  async function askAlwaysIn(notify, root) {
-    const active = getActiveWorkspaceRoot();
-    if (active && setupList && setupList.path.resolve(active) === root) return setMode(notify, TOOL_PERMISSION_MODES.ASK_ALL);
-    return toolPolicyStore.setWorkspaceMode(root, TOOL_PERMISSION_MODES.ASK_ALL, {});
-  }
-
-  // *Set up like…* (#1585): another workspace's own items, copied to the open one.
-  const setUpLike = setupList && workspaceMove
-    ? createWorkspaceSetUpLike({
-      toolPolicyStore,
-      uiPrefsStore: workspaceMove.uiPrefsStore,
-      folderHistory: workspaceMove.folderHistory,
-      folderExists: async (root) => !(await workspaceMove.folderGone(root)),
-      describeConfiguration: setupList.describeConfiguration,
-      setWorkspaceScope: setupList.setWorkspaceScope,
-      setWorkspaceSetting: setupList.setWorkspaceSetting || (async () => null),
-      askAlways: askAlwaysIn,
-      folderAllowed: readFolderAllowed,
-      confirmLoosening,
-      canStoreLoosening,
-      afterPolicyChange,
-      getActiveWorkspaceRoot,
-      path: setupList.path,
-      homeDir,
-      getLocale,
-    })
-    : null;
-
-  /** @param {unknown} raw */
-  async function describeSetUpLike(raw) {
-    if (!setUpLike) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    return setUpLike.describe(raw);
-  }
-
-  /**
-   * @param {Notify} notify
-   * @param {unknown} raw
-   */
-  async function acceptSetUpLike(notify, raw) {
-    if (!setUpLike) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    return setUpLike.accept(notify, raw);
-  }
-
-  // The welcome of a new workspace, with suggestions for its folder (#1585).
-  const arrival = setupList && workspaceMove
-    ? createWorkspaceArrival({
-      files: setupList.files,
-      toolPolicyStore,
-      uiPrefsStore: workspaceMove.uiPrefsStore,
-      countChats: workspaceMove.chats.count,
-      isNewlyOpened: workspaceMove.isNewlyOpened,
-      listPaths: workspaceMove.listPaths,
-      describeConfiguration: setupList.describeConfiguration,
-      setWorkspaceScope: setupList.setWorkspaceScope,
-      folderAllowed: readFolderAllowed,
-      confirmLoosening,
-      canStoreLoosening,
-      afterPolicyChange,
-      askAlways: askAlwaysIn,
-      listSimilar: (root) => (setUpLike ? setUpLike.sources(root) : Promise.resolve([])),
-      getActiveWorkspaceRoot,
-      fs: setupList.fs,
-      path: setupList.path,
-      homeDir,
-      getLocale,
-    })
-    : null;
-
-  /** @param {unknown} raw */
-  async function reviewWorkspaceArrival(raw) {
-    if (!arrival) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    return arrival.review(raw);
-  }
-
-  /** @param {unknown} rawRoot */
-  async function noteWorkspaceWelcomed(rawRoot) {
-    if (!arrival) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    return arrival.noteShown(rawRoot);
-  }
-
-  /**
-   * @param {Notify} notify
-   * @param {unknown} raw
-   */
-  async function acceptWorkspaceSuggestions(notify, raw) {
-    if (!arrival) return createSettingsError(createMessage('permissions.error.noWorkspace'));
-    return arrival.accept(notify, raw);
-  }
-
   /** @param {unknown} rawRoot */
   async function offerWorkspaceMove(rawRoot) {
     if (!moves) return createSettingsError(createMessage('workspaceMove.error.notGone'));
@@ -1651,11 +1571,6 @@ function createToolPermissionService({
     offerWorkspaceMove,
     describeWorkspaceMove,
     moveWorkspace,
-    reviewWorkspaceArrival,
-    noteWorkspaceWelcomed,
-    acceptWorkspaceSuggestions,
-    describeSetUpLike,
-    acceptSetUpLike,
     buildSandboxOverview,
     setMode,
     addRule,
@@ -1672,12 +1587,14 @@ function createToolPermissionService({
     setEnvironmentVariable: environment.setEnvironmentVariable,
     removeEnvironmentVariable: environment.removeEnvironmentVariable,
     makeGrantGlobal: promotion.makeGrantGlobal,
+    makeGrantLocal: promotion.makeGrantLocal,
     addHosts,
     removeGlobalHost,
     addReadFolder,
     removeReadFolder,
+    restoreReadFolders: removedReadFolders.restore,
+    setReadFolderAccess: keptFolderAccess.setAccess,
     canChooseReadFolders: () => !!outsideAccess,
-    setNewWorkspaceSandbox,
     resetWorkspaceSandbox,
     resetSandboxEverywhere,
     resolveProgram,

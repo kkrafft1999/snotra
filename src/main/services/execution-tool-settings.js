@@ -6,11 +6,12 @@ const { EXECUTION_TOOL_PREFS, WORKSPACE_SCOPE_KINDS, isOnInAnyWorkspace } = requ
  * The switch in front of an execution tool — `run_python` (#86) and
  * `shell_execute` (#102).
  *
- * Two conditions have to hold before the tool is offered at all: the runtime
- * was found, and the user switched the tool on. The switch is off by default,
- * because code that runs gets around the workspace boundary. It is read at
- * start and after the settings are saved, and remembered here, since the tool
- * list is built synchronously.
+ * Two conditions have to hold before the tool is offered: the runtime was
+ * found — that is known here —, and the workspace has the tool switched on
+ * (#1696). It is off by default, because code that runs gets around the
+ * workspace boundary; the engine and the chat's configuration work that out
+ * per workspace (`workspace-scopes.js`), and there the tool is off unless an
+ * entry says otherwise.
  *
  * Detection runs whatever the switch says: it reads the user's PATH, which the
  * other runner needs as well (#111). The sandbox self-test runs only for a
@@ -29,17 +30,14 @@ const { EXECUTION_TOOL_PREFS, WORKSPACE_SCOPE_KINDS, isOnInAnyWorkspace } = requ
  * @param {() => Promise<import('../../shared/contracts/settings').UiPrefs>} deps.readUIPrefs
  * @param {'pythonExecutionEnabled'|'shellExecutionEnabled'} deps.enabledPref     the preference that holds the switch
  * @param {string} deps.setup           what is missing with the switch on: the runtime
- * @param {string} deps.switchSetup     what is missing with the switch off: the switch (#773)
  */
-function createExecutionToolSettings({ runnerService, sandboxService, readUIPrefs, enabledPref, setup, switchSetup }) {
+function createExecutionToolSettings({ runnerService, sandboxService, readUIPrefs, enabledPref, setup }) {
   // The tool the switch belongs to, for a workspace that switches it on for itself (#1581).
   const toolName = Object.keys(EXECUTION_TOOL_PREFS)
     .find((name) => EXECUTION_TOOL_PREFS[/** @type {keyof typeof EXECUTION_TOOL_PREFS} */ (name)] === enabledPref) || '';
   // The global switch: what Settings shows and what "needs switching on" means.
   let enabled = false;
-  // The runner runs where the global switch or a workspace's *Only here*
-  // switched it on (#1581); which workspace a run may use it in is the
-  // engine's call, from the effective set of the run's folder.
+  // Whether any workspace has it on: only then the sandbox is worth its self-test.
   let active = false;
 
   const settings = {
@@ -59,12 +57,9 @@ function createExecutionToolSettings({ runnerService, sandboxService, readUIPref
   };
 
   const runner = {
-    isAvailable: () => active && runnerService.isAvailable(),
-    // What Settings › Security shows (#1581): the global switch alone, not a
-    // workspace that switched the tool on for itself.
-    isAvailableInBaseKit: () => enabled && runnerService.isAvailable(),
+    isAvailable: () => runnerService.isAvailable(),
     describe: () => runnerService.describe(),
-    setupNeeded: () => (enabled ? setup : switchSetup),
+    setupNeeded: () => setup,
     /** @param {TRequest} request */
     run: (request) => runnerService.run(request),
   };

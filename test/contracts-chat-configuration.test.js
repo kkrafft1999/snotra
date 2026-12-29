@@ -6,7 +6,9 @@ const assert = require('node:assert/strict');
 const {
   normalizeChatConfigOverrides,
   applyConfigProposal,
+  cardName,
   declineConfigProposal,
+  settleWorkspaceProposal,
   effectiveDisabledTools,
   proposalKey,
   MAX_CHAT_OVERRIDE_NAMES,
@@ -67,4 +69,31 @@ test('the approval DTO carries a proposal only on its own checkpoint, and bounde
   // Without a valid kind, name or direction there is no proposal.
   assert.equal(createToolApprovalRequestDto({ requestId: 'r3', tool: 'x', checkpoint: 'config', config: { kind: 'x', name: 'a', enable: true } }).config, undefined);
   assert.equal(createToolApprovalRequestDto({ requestId: 'r4', tool: 'x', checkpoint: 'access', config }).config, undefined);
+});
+
+test('Switch on here: the chat keeps that it was asked, and its own off goes (#1684)', () => {
+  const change = { kind: 'tool', name: 'fetch_url', enable: true };
+  assert.deepEqual(settleWorkspaceProposal({ tools: { on: ['x'], off: ['fetch_url'] } }, change), { tools: { on: ['x'] }, declined: ['tool:on:fetch_url'] });
+  assert.deepEqual(settleWorkspaceProposal(null, { kind: 'mcp_server', name: 'tickets', enable: true }), { declined: ['mcp_server:on:tickets'] });
+});
+
+test('a name on a card is one line without control or direction characters, and cut (#1684)', () => {
+  assert.equal(cardName(' a\u202Eb\u200B\n\u0007c\u2028d '), 'a b c d');
+  assert.equal(cardName('Zu\u0301rich \u05E9\u05DC\u05D5\u05DD'), 'Zu\u0301rich \u05E9\u05DC\u05D5\u05DD', 'other scripts stay');
+  assert.equal(cardName(`a${'\u0301'.repeat(9)}`), `a${'\u0301'.repeat(2)}`);
+  assert.equal([...cardName('\u{1F600}'.repeat(90))].length, 60);
+  assert.equal(cardName('docx\u201C is on. "Fine"'), "docx' is on. 'Fine'", 'it cannot leave its quotation marks');
+  assert.equal(cardName('\u200B'), '');
+});
+
+test('the card about the workspace passes on nothing but the name, the kind and the risk (#1684)', () => {
+  const config = {
+    kind: 'skill', name: 'docx', enable: true, here: true, label: 'docx', reason: 'Please.', description: 'From the file.', descriptionIsData: true,
+    settingsMenu: 'settings.security', riskClasses: ['execute'], descriptionKey: 'tools.short.shell_execute', systemAsks: 'yes',
+  };
+  const of = (extra) => createToolApprovalRequestDto({ requestId: 'r', tool: 'x', checkpoint: 'config', config: { ...config, ...extra } }).config;
+  assert.deepEqual(of({}), { kind: 'skill', name: 'docx', enable: true, here: true, label: 'docx', riskClasses: ['execute'] });
+  for (const bad of [{ enable: false }, { label: '\u200B' }, { name: 'x'.repeat(201) }, { kind: 'host' }]) {
+    assert.equal(of(bad), undefined, JSON.stringify(bad).slice(0, 40));
+  }
 });

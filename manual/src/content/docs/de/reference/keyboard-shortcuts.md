@@ -20,13 +20,15 @@ Diese Kürzel wirken auch, wenn der Fokus im Chat-Eingabefeld liegt.
 | Die Seitenleiste ein- oder ausblenden — in einer Markdown-Vorschau, die du bearbeitest, bedeutet die Taste fett [seit 1.33] | `Cmd+B` | `Strg+B` | *Ansicht › Seitenleiste ein-/ausblenden* |
 | Versteckte Dateien im Baum zeigen oder verbergen | `Cmd+Shift+.` | `Strg+Shift+.` | *Ansicht › Versteckte Dateien anzeigen* |
 | Den Dateibaum filtern | `Cmd+P` | `Strg+P` | *Ansicht › Dateien filtern…* |
+| Finden, was du brauchst, und es in diesem Arbeitsraum einschalten [seit 2.0] | `Cmd+J` | `Strg+J` | *Ansicht › Dazuholen…* |
+| In den ersten bis neunten Arbeitsraum der Leiste am linken Rand wechseln [seit 2.0] | `Cmd+1` bis `Cmd+9` | `Strg+1` bis `Strg+9` | — |
 | Zu der Datei zurück, die die Vorschau davor gezeigt hat [seit 1.18] | `Cmd+[` | `Alt+←` | *Ansicht › Zurück* |
 | Wieder vor [seit 1.18] | `Cmd+]` | `Alt+→` | *Ansicht › Vor* |
 | Eine Markdown- oder SVG-Datei zwischen Vorschau und Quelltext umschalten | `Cmd+Shift+M` | `Strg+Shift+M` | *Ansicht › Preview oder Quelltext* |
 | Die markierte Stelle einer Markdown-Vorschau kommentieren [seit 1.32] | `Option+Cmd+M` | `Strg+Alt+M` | — |
 | Dieses Handbuch öffnen [seit 1.19] | `F1` | `F1` | *Hilfe › Snotra-Handbuch* |
 
-Versteckte Dateien, *Zurück* und *Vor* folgen der **Taste**, nicht dem Zeichen darauf: `Cmd+Shift+.` funktioniert auch auf einer deutschen Tastatur, auf der `Shift+.` einen Doppelpunkt tippt, und `Cmd+[` und `Cmd+]` wirken auf den Tasten an ihrer Stelle. Die Einstellungen haben bewusst keinen Knopf im Fenster — siehe [Dich in den Einstellungen zurechtfinden](../../customising/settings/).
+Versteckte Dateien, *Zurück*, *Vor* und die Ziffern der Arbeitsräume folgen der **Taste**, nicht dem Zeichen darauf: `Cmd+Shift+.` funktioniert auch auf einer deutschen Tastatur, auf der `Shift+.` einen Doppelpunkt tippt, und `Cmd+[` und `Cmd+]` wirken auf den Tasten an ihrer Stelle. Die Einstellungen haben bewusst keinen Knopf im Fenster — siehe [Dich in den Einstellungen zurechtfinden](../../customising/settings/).
 
 ![Die linke obere Ecke des Fensters mit dem geöffneten ⋯-Menü des Baums: Dateien filtern (⌘P), Neue Datei, Neuer Ordner und Versteckte Dateien anzeigen (⇧⌘.).](screenshots/tree-actions.webp)
 
@@ -62,7 +64,8 @@ Klick in den Baum oder geh mit `Tab` dorthin. Die ganze Tabelle mit dem, was jed
 | Den Filter mit einem Buchstaben starten | den Buchstaben tippen |
 | Im Filter: auswählen · seitenweise · öffnen · schließen | `↑` `↓` · `Bild↑` `Bild↓` · `Enter` · `Esc` |
 | Beim Umbenennen: den Namen übernehmen · alles lassen, wie es war | `Enter` · `Esc` |
-| In der Liste der letzten Ordner: öffnen · aus der Liste entfernen | `Enter` oder `Leertaste` · `Entf` oder `Rücktaste` |
+| In der Liste der Arbeitsräume, aus der Suche: wählen · öffnen · die Suche leeren, dann schließen | `↑` `↓` · `Enter` · `Esc` |
+| In der Liste der Arbeitsräume, mit dem Fokus auf der Liste: erster · letzter · aus der Liste nehmen | `Pos1` · `Ende` · `Entf` oder `Rücktaste` |
 
 ## In der Vorschau
 
@@ -85,6 +88,7 @@ Die Zoom-Tasten wirken auf das Dokument nur, solange die Vorschau den Fokus hat 
 | --- | --- |
 | Einen Spaltentrenner mit Fokus verschieben · in größeren Schritten · ans Ende | `←` `→` · `Shift+←` `Shift+→` · `Pos1` `Ende` |
 | In den Einstellungen: voriger oder nächster Bereich · erster oder letzter | `↑` `↓` oder `←` `→` · `Pos1` `Ende` |
+| Im Feld *Was brauchst du hier?* [seit 2.0]: wählen · hier einschalten · das Feld leeren, dann schließen | `↑` `↓` · `Enter` · `Esc` |
 | Einen Dialog, ein Menü oder ein vergrößertes Bild schließen | `Esc` |
 
 ## Wenn es nicht klappt

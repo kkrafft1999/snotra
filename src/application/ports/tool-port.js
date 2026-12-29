@@ -109,6 +109,7 @@
  *   what this chat switched on a card, for `get_configuration` (#774)
  * @property {string|null} [chatId]  the chat the call runs in; `search_chats` leaves it out (#1315)
  * @property {boolean} [runsLocally]  whether this turn's model runs on this computer (#1315)
+ * @property {string|null} [webSearchProvider]  the search provider the workspace chose for itself (#1691)
  * @property {string[]} [imageMediaTypes]  the image formats this turn's model takes; empty or
  *   absent when it takes none (#1478)
  */
@@ -156,6 +157,7 @@
  *   lists them, and without any it is not offered (#1275)
  * @property {boolean} [imagesAccepted]  whether this turn's model takes images: `view_image` is
  *   offered only then (#1478)
+ * @property {string|null} [webSearchProvider]  the search provider the workspace chose for itself (#1691)
  * @property {string|null} [workspaceRoot]  read by `prepare` only: the run's folder, whose MCP
  *   servers are connected (#1581)
  */
@@ -186,7 +188,8 @@
  * @property {import('../../shared/contracts/injection-flag').InjectionFlag} [injectionFlag]  the result looks like
  *   a prompt injection (#1011) — a warning for the user, read by nothing that decides
  * @property {string} [skillPath]  a skill file reached by its absolute path, in the skill's own spelling (#427)
- * @property {{ outcome?: string }} [configProposal]  how a `propose_config` call ended (#774)
+ * @property {{ outcome?: string, here?: true, label?: string }} [configProposal]  how a `propose_config` call ended
+ *   (#774); `here`: it was about this workspace, and `label` is the name its card showed (#1684)
  * @property {import('../../shared/contracts/delegated-task').DelegatedTask} [task]  a delegated task and where it stands (#264)
  * @property {string} [lead]  what the model wrote before the calls of its round, on the round's first step (#1488)
  */
@@ -233,6 +236,7 @@
  * @property {(options?: ToolListOptions) => string} buildSystemPrompt
  * @property {(name: string) => boolean} [requiresWorkspace]  Tool braucht einen geoeffneten Ordner (Issue #96)
  * @property {(name: string) => boolean} [supportsSkillPaths]  takes `skill:` paths, and so works without a folder while a skill is on (#429)
+ * @property {(name: string) => string|null} [executionOf]  what the tool runs — a command, Python — or null (#1686)
  * @property {(name: string, disabledNames: string[]) => boolean} [isSwitchedOff]  whether the user's
  *   switch-off applies to this tool; never to the basic equipment (#552). Without it, the name list decides
  *   on its own

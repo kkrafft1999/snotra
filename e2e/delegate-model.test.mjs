@@ -49,7 +49,7 @@ test('a delegated task runs on the entry set for tasks, and its card names it', 
   // A request of the sub-agent has the task's prompt as its only user message.
   const userTexts = (body) => (body.messages || []).filter((message) => message.role === 'user')
     .map((message) => (typeof message.content === 'string' ? message.content : JSON.stringify(message.content)));
-  const bodies = model.requests.filter((request) => !request.isTitleRequest).map((request) => request.body);
+  const bodies = model.requests.filter((request) => !request.isSideRequest).map((request) => request.body);
   const sub = bodies.filter((body) => userTexts(body).some((text) => text.startsWith('SUB-M Read')));
   const chat = bodies.filter((body) => userTexts(body).some((text) => text.includes('ASK-M')));
   assert.ok(sub.length >= 2, `the sub-agent made its own requests: ${JSON.stringify(bodies.map((body) => [body.model, userTexts(body)]))}`);

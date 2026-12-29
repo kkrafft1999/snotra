@@ -5,6 +5,8 @@ const path = require('path');
 
 const { MENU_PATHS, fillUiQuotes, menuPath } = require('../src/shared/i18n/ui-quotes');
 const { MESSAGES } = require('../src/shared/i18n');
+const { PLACES, kindNameKey, kitPlace, placeOfSkill, placeOfTool } = require('../src/shared/contracts/places');
+const { WORKSPACE_KINDS } = require('../src/shared/contracts/workspace-kinds');
 const {
   PERMISSION_DENIAL_REASONS,
   PERMISSION_DENIED_TOOL_RESULT_MESSAGES,
@@ -21,11 +23,14 @@ const INDEX_HTML = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.htm
  * interface is currently speaking.
  */
 
-test('a quoted path is built from entries the settings dialog really renders', () => {
-  // Every key that `index.html` hangs on a node. A path assembled from
-  // anything else would be a second list, free to drift away from the
-  // navigation it claims to name.
-  const rendered = new Set([...INDEX_HTML.matchAll(/data-i18n="([\w.]+)"/g)].map((m) => m[1]));
+test('a quoted path is built from entries the interface really renders', () => {
+  // Every key that `index.html` hangs on a node, and those the kit in the
+  // sidebar draws. A path assembled from anything else would be a second
+  // list, free to drift away from the navigation it claims to name.
+  const rendered = new Set([
+    ...[...INDEX_HTML.matchAll(/data-i18n="([\w.]+)"/g)].map((m) => m[1]),
+    'workspacePage.title', 'kitPanel.level.global', ...WORKSPACE_KINDS.map(({ id }) => kindNameKey(id)),
+  ]);
   const strays = [];
   for (const [name, keys] of Object.entries(MENU_PATHS)) {
     for (const key of keys) {
@@ -44,24 +49,42 @@ test('every path reads in both languages, and the two differ', () => {
       assert.equal(value.includes('.'), false, `${name} (${locale}) still carries a raw key: ${value}`);
     }
   }
-  assert.equal(menuPath('en', 'settings.tools'), 'Settings › Setup');
-  assert.equal(menuPath('de', 'settings.tools'), 'Einstellungen › Einrichtung');
-  assert.equal(menuPath('en', 'settings.memory'), 'Settings › All workspaces › Knowledge');
-  assert.equal(menuPath('de', 'settings.memory'), 'Einstellungen › Alle Arbeitsräume › Wissen');
+  assert.equal(menuPath('en', 'settings.models'), 'Settings › Models');
+  assert.equal(menuPath('de', 'settings.keys'), 'Einstellungen › Schlüssel');
+  assert.equal(menuPath('de', 'settings.models'), 'Einstellungen › Modelle');
+  assert.equal(menuPath('en', 'kit.global.shell'), 'Kit › Global › Commands');
+  assert.equal(menuPath('de', 'kit.global.shell'), 'Ausstattung › Global › Befehle');
   // Three levels deep, and the last step is a control rather than a page.
-  assert.equal(menuPath('de', 'settings.skills.suggestions'), 'Einstellungen › Alle Arbeitsräume › Wissen › Vorschläge im Chat');
+  assert.equal(menuPath('de', 'settings.general.skillSuggestions'), 'Einstellungen › Allgemein › Skill-Vorschläge im Chat');
+});
+
+test('a place has a name, and a list or a page to open (#1696)', () => {
+  const places = [...Object.values(PLACES), ...WORKSPACE_KINDS.flatMap(({ id }) => [kitPlace(id), kitPlace(id, 'user')])];
+  for (const place of places) {
+    assert.ok(MENU_PATHS[place.menu], `${place.menu} has no path`);
+    assert.equal(Boolean(place.list) !== Boolean(place.panel), true, `${place.menu} opens one thing`);
+  }
+  // A heading a page opens on is there, or the link would land on its tab.
+  for (const { target } of Object.values(PLACES)) if (target) assert.ok(INDEX_HTML.includes(`id="${target}"`), target);
+  // A kind with nothing global leads to the workspace's own list.
+  assert.deepEqual(kitPlace('web', 'user'), kitPlace('web'));
+  assert.equal(placeOfTool({ name: 'shell_execute' }).menu, 'kit.shell');
+  assert.equal(placeOfTool({ name: 'find_files' }).menu, 'kit.files');
+  assert.equal(placeOfTool({ name: 'mcp__jira__search', mcp: true }).menu, 'kit.mcp');
+  assert.equal(placeOfSkill('workspace-agents').menu, 'kit.skill');
+  assert.equal(placeOfSkill('user-snotra').menu, 'kit.global.skill');
 });
 
 test('the sentence stays English, only the quotation follows the language', () => {
   const raw = PERMISSION_DENIED_TOOL_RESULT_MESSAGES[PERMISSION_DENIAL_REASONS.TOOL_DISABLED];
-  assert.match(raw, /\{menu:settings\.security\}/, 'the table carries the placeholder, not a fixed language');
+  assert.match(raw, /\{menu:kit\}/, 'the table carries the placeholder, not a fixed language');
   assert.equal(
     fillUiQuotes('en', raw),
-    'Tool is switched off. The user can enable it under "Settings › All workspaces › Autonomy".'
+    'Tool is switched off. The user can switch it on in the workspace\'s kit ("Kit").'
   );
   assert.equal(
     fillUiQuotes('de', raw),
-    'Tool is switched off. The user can enable it under "Einstellungen › Alle Arbeitsräume › Autonomie".'
+    'Tool is switched off. The user can switch it on in the workspace\'s kit ("Ausstattung").'
   );
 });
 

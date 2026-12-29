@@ -11,6 +11,7 @@
  * @property {ConfigProposalPort['overridesFor']} configOverridesFor
  * @property {ConfigProposalPort['accept']} acceptConfigProposal
  * @property {ConfigProposalPort['decline']} declineConfigProposal
+ * @property {NonNullable<ConfigProposalPort['settleHere']>} settleWorkspaceProposal
  */
 
 /**
@@ -33,6 +34,7 @@ function createConfigProposalAdapter({ chatSessionSettings, prepareProposal }) {
     prepare: (input) => prepareProposal(input),
     accept: (chatId, proposal) => chatSessionSettings.acceptConfigProposal(chatId, proposal),
     decline: (chatId, proposal) => chatSessionSettings.declineConfigProposal(chatId, proposal),
+    settleHere: (chatId, proposal) => chatSessionSettings.settleWorkspaceProposal(chatId, proposal),
   };
 }
 

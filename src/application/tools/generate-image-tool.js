@@ -230,7 +230,6 @@ function createGenerateImageTool({ fsService, imageGeneration = null, now = () =
     preview: TOOL_PREVIEW_KINDS.PROMPT,
     approval: { verb: TOOL_APPROVAL_VERBS.IMAGE },
     externalService: TOOL_EXTERNAL_SERVICES.IMAGE_GENERATION,
-    setupPage: 'tools',
     fileEvents: TOOL_FILE_EVENTS.WRITE,
     // Writes a file, and the prompt leaves the machine to a service that
     // bills it: `write` for the target, `external` for the request.

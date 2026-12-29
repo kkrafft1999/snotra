@@ -1,4 +1,4 @@
-// Style rules of Settings › MCP that a DOM test cannot see (CR-B14-09).
+// Style rules of the MCP servers' list and dialogs that a DOM test cannot see (CR-B14-09).
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,7 +14,7 @@ function block(selector) {
 }
 
 test('a long unbroken server name wraps instead of overflowing its row', () => {
-  for (const selector of ['.mcp-row__name', '.mcp-import__name']) {
+  for (const selector of ['.rule-entry__name', '.mcp-import__name']) {
     assert.match(block(selector), /overflow-wrap:\s*anywhere/, selector);
   }
 });

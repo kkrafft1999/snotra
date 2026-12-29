@@ -57,7 +57,7 @@ test('each workspace counts its own programs and what holds everywhere (#1579)',
   assert.deepEqual([...counts], [[ROOT, 0]]);
 });
 
-test('the open workspace\'s count is the length of the list on top of its page (#1579)', async (t) => {
+test('the open workspace\'s count is what its lists say does not work (#1579)', async (t) => {
   const { countWorkspaceGaps, describeWorkspacePage } = await load(t);
   for (const failed of [false, true]) {
     for (const files of [
@@ -67,7 +67,8 @@ test('the open workspace\'s count is the length of the list on top of its page (
     ]) {
       const sources = { overview: overview(), catalog: catalog(failed), files };
       const page = describeWorkspacePage(sources, { root: ROOT, homeDir: '/Users/u' });
-      assert.equal(countWorkspaceGaps(sources, [ROOT]).get(ROOT), page.gaps.length, JSON.stringify({ failed, files }));
+      const broken = page.kinds.flatMap((kind) => kind.sections).flatMap((section) => section.rows).filter((row) => row.notInstalled || row.failedConnection);
+      assert.equal(countWorkspaceGaps(sources, [ROOT]).get(ROOT), broken.length, JSON.stringify({ failed, files }));
     }
   }
 });

@@ -36,6 +36,11 @@ function invokeImport(channel, files, destDir) {
   return ipcRenderer.invoke(channel, sources, destDir);
 }
 
+/** A knowledge file as main knows it: what it is and its name, no path (#1278, #1691). */
+function knowledgeFileRef(file) {
+  return { kind: String(file?.kind || ''), source: String(file?.source || ''), name: String(file?.name || '') };
+}
+
 contextBridge.exposeInMainWorld('electronAPI', {
   openFolder: () => ipcRenderer.invoke(REQ.DIALOG_OPEN_FOLDER),
   // *Find …* on a workspace whose folder is gone (#1585): the folder it is in now.
@@ -169,6 +174,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setWorkspaceScope: (request) => ipcRenderer.invoke(REQ.SETTINGS_SET_WORKSPACE_SCOPE, request),
   // `{ root, key, value }`: one of the workspace's own values; `value: null` is "As everywhere" (#1582).
   setWorkspaceSetting: (request) => ipcRenderer.invoke(REQ.SETTINGS_SET_WORKSPACE_SETTING, request),
+  // The sign each workspace is recognised by (#1679).
+  getWorkspaceSigns: () => ipcRenderer.invoke(REQ.SETTINGS_GET_WORKSPACE_SIGNS),
+  setWorkspaceSign: (request) => ipcRenderer.invoke(REQ.SETTINGS_SET_WORKSPACE_SIGN, request),
+  // The list of workspaces with where each one stopped, and its slower half (#1680).
+  listWorkspaces: () => ipcRenderer.invoke(REQ.WORKSPACES_LIST),
+  getWorkspaceDetails: () => ipcRenderer.invoke(REQ.WORKSPACES_DETAILS),
+  // What only the open workspace has, for the strip above its files (#1690).
+  getOpenWorkspaceKit: () => ipcRenderer.invoke(REQ.WORKSPACES_OPEN_KIT),
+  // What its last chats had no use for (#1686), and `{ root, keys, on }`: the user decided about it.
+  getUnusedInWorkspace: (root) => ipcRenderer.invoke(REQ.WORKSPACES_UNUSED, root),
+  settleUnusedInWorkspace: (request) => ipcRenderer.invoke(REQ.WORKSPACES_SETTLE_UNUSED, request),
   getToolCatalog: () => ipcRenderer.invoke(REQ.SETTINGS_GET_TOOL_CATALOG),
   // Skill-Katalog und Chat-Verlauf haengen am aktiven Workspace. Den kennt
   // der Main-Prozess selbst — er wird hier bewusst nicht mitgeschickt (#68).
@@ -189,14 +205,27 @@ contextBridge.exposeInMainWorld('electronAPI', {
     key: typeof change?.key === 'string' ? change.key : undefined,
     enabled: change?.enabled === true,
   }),
-  openKnowledgeFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_OPEN_FILE, {
-    kind: String(file?.kind || ''), source: String(file?.source || ''), name: String(file?.name || ''),
+  openKnowledgeFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_OPEN_FILE, knowledgeFileRef(file)),
+  // For the preview (#1691): what the file is, never where; the answers are those of readFile and writeFile.
+  readKnowledgeFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_READ_FILE, knowledgeFileRef(file)),
+  writeKnowledgeFile: (file, content, options) => ipcRenderer.invoke(REQ.KNOWLEDGE_WRITE_FILE, {
+    file: knowledgeFileRef(file),
+    content,
+    options: { baseHash: String(options?.baseHash || ''), force: options?.force === true },
   }),
+  deleteRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_DELETE_RULE_FILE, file),
+  restoreRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_RESTORE_RULE_FILE, file),
+  deleteSkill: (skill) => ipcRenderer.invoke(REQ.KNOWLEDGE_DELETE_SKILL, skill),
+  newSkill: (skill) => ipcRenderer.invoke(REQ.KNOWLEDGE_NEW_SKILL, skill),
+  setInstructionsSwitch: (change) => ipcRenderer.invoke(REQ.KNOWLEDGE_SET_INSTRUCTIONS_SWITCH, change),
+  newInstructions: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_NEW_INSTRUCTIONS, file),
+  deleteInstructions: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_DELETE_INSTRUCTIONS, file),
   newRuleFile: (file) => ipcRenderer.invoke(REQ.KNOWLEDGE_NEW_RULE_FILE, {
     level: String(file?.level || ''), name: String(file?.name || ''), description: String(file?.description || ''), always: file?.always === true,
   }),
-  undoKnowledgeChange: (id) => ipcRenderer.invoke(REQ.KNOWLEDGE_UNDO, { id: String(id || '') }),
+  undoKnowledgeChange: (ids) => ipcRenderer.invoke(REQ.KNOWLEDGE_UNDO, { ids: Array.isArray(ids) ? ids.map(String) : [] }),
   dismissKnowledgeHint: (key) => ipcRenderer.invoke(REQ.KNOWLEDGE_DISMISS_HINT, { key: String(key || '') }),
+  moveSystemPrompt: ({ back = false } = {}) => ipcRenderer.invoke(REQ.KNOWLEDGE_MOVE_SYSTEM_PROMPT, { back: back === true }),
   knowledgeHintAction: (ref, action, choice) => ipcRenderer.invoke(REQ.KNOWLEDGE_HINT_ACTION, {
     ref: String(ref || ''),
     action: String(action || ''),
@@ -458,6 +487,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on(channel, listener);
     return () => ipcRenderer.removeListener(channel, listener);
   },
+  // The bar of workspace signs (#1689): menu "View". The renderer holds the state.
+  onToggleWorkspaceBar: (callback) => {
+    const channel = PUSH.UI_TOGGLE_WORKSPACE_BAR;
+    const listener = () => callback();
+    ipcRenderer.on(channel, listener);
+    return () => ipcRenderer.removeListener(channel, listener);
+  },
   // Hidden files in the tree (#436): menu "View" or Cmd+Shift+. / Ctrl+Shift+.
   // Like the sidebar, the renderer holds the state and only gets the signal.
   onToggleHiddenFiles: (callback) => {
@@ -504,6 +540,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // The tree's filter (#350): menu "View" or Cmd/Ctrl+P.
   onFilterFiles: (callback) => {
     const channel = PUSH.UI_FILTER_FILES;
+    const listener = () => callback();
+    ipcRenderer.on(channel, listener);
+    return () => ipcRenderer.removeListener(channel, listener);
+  },
+  // The field that finds what a workspace can have (#1682): menu "View" or Cmd/Ctrl+J.
+  onFindForWorkspace: (callback) => {
+    const channel = PUSH.UI_FIND_FOR_WORKSPACE;
     const listener = () => callback();
     ipcRenderer.on(channel, listener);
     return () => ipcRenderer.removeListener(channel, listener);
@@ -557,7 +600,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Since #1470 a key belongs to a provider; without one, to the chosen provider.
   setWebSearchApiKey: (apiKey, provider) =>
     ipcRenderer.invoke(REQ.SETTINGS_SET_WEB_SEARCH_API_KEY, String(apiKey ?? ''), typeof provider === 'string' ? provider : undefined),
-  setWebSearchProvider: (provider) => ipcRenderer.invoke(REQ.SETTINGS_SET_WEB_SEARCH_PROVIDER, String(provider ?? '')),
   // Image generation (#85): the OpenAI key stays in main as well; the
   // renderer learns whether there is one and which image models it reaches.
   getImageGenerationState: () => ipcRenderer.invoke(REQ.SETTINGS_GET_IMAGE_GENERATION_STATE),
@@ -596,6 +638,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   removeEnvironmentVariable: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REMOVE_ENVIRONMENT_VARIABLE, payload),
   // `{ kind: 'host'|'folder'|'program'|'environment', root, key }`: one workspace's grant into the base kit (#1583).
   makeGrantGlobal: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_MAKE_GRANT_GLOBAL, payload),
+  // The same, back again (#1691): what every workspace has, from now on only in `root`.
+  makeGrantLocal: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_MAKE_GRANT_LOCAL, payload),
   // The open folder's setup list (#1584): `reviewSetupList(root?)` reads it against this computer;
   // `acceptSetupList({ root, hash, grant })` grants the ticked rows, confirmed natively.
   reviewSetupList: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REVIEW_SETUP_LIST, root ?? null),
@@ -603,11 +647,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   offerWorkspaceMove: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_OFFER_WORKSPACE_MOVE, root ?? null),
   describeWorkspaceMove: (from) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_DESCRIBE_WORKSPACE_MOVE, from),
   moveWorkspace: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_MOVE_WORKSPACE, payload),
-  reviewWorkspaceArrival: (request) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REVIEW_ARRIVAL, request),
-  noteWorkspaceWelcomed: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_NOTE_WELCOMED, root),
-  acceptWorkspaceSuggestions: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ACCEPT_SUGGESTIONS, payload),
-  describeSetUpLike: (request) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_DESCRIBE_SET_UP_LIKE, request),
-  acceptSetUpLike: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ACCEPT_SET_UP_LIKE, payload),
   // Settings › Tools › Security (#1119).
   getSandboxOverview: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_GET_SANDBOX_OVERVIEW),
   addSandboxHosts: (payload) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ADD_HOSTS, payload),
@@ -615,7 +654,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Read folders outside the open folder (#1461): main picks the folder natively.
   addReadFolder: (scope) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_ADD_READ_FOLDER, scope),
   removeReadFolder: (folderPath, scope) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_REMOVE_READ_FOLDER, folderPath, scope),
-  setNewWorkspaceSandbox: (enabled) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX, enabled),
+  // `{ root, paths }`: folders main took away in this run of the app (#1686); confirmed natively.
+  restoreReadFolders: (request) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESTORE_READ_FOLDERS, request),
+  // `{ scope, root, path, write }` for one already kept (#1691); writing is confirmed natively.
+  setReadFolderAccess: (request) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS, request),
   resetWorkspaceSandbox: (root) => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX, root ?? null),
   resetSandboxEverywhere: () => ipcRenderer.invoke(REQ.TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE),
   // Whether allowances' programs exist here (#1579): absolute paths in, a state per path out.
@@ -648,6 +690,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         : {}),
       // `extra.setupList`: *Also add to the setup list* ticked (#1584).
       ...(extra?.setupList === true ? { setupList: true } : {}),
+      // `extra.readOnlyHere`: *Only read in this workspace* (#1685); main knows which server and folder.
+      ...(extra?.readOnlyHere === true ? { readOnlyHere: true } : {}),
     }),
   listPendingToolApprovals: () => ipcRenderer.invoke(REQ.TOOL_APPROVAL_LIST_PENDING),
   onToolApprovalRequest: (callback) => {

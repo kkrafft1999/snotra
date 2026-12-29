@@ -1,6 +1,7 @@
 // The dialog behind *Add rule…* on the workspace page (#1583): one allowance
 // or block for this workspace. Since #1583 Settings › Autonomy only creates
-// rules for every workspace; a workspace's own rules are made here. The form
+// rules for every workspace; a workspace's own rules are made here, and both
+// from the preview's lists of the settings (#1691). The form
 // is the settings' one — effect, a risk class or a single tool, a path
 // pattern — checked by `validateRuleDraft` before main sees it. Main checks
 // again and confirms an allowance natively; what it refuses is said under the
@@ -37,7 +38,7 @@ let opened = 0;
  * Opens the dialog over the window.
  *
  * @param {object} options
- * @param {string} options.workspaceName  the workspace the rule is for
+ * @param {string|null} options.workspaceName  the workspace the rule is for; null: every one (#1691)
  * @param {string[]} options.tools  the tools a rule can name, as the page lists them
  * @param {(rule: object) => Promise<{ ok: boolean, error?: unknown, reason?: string, code?: string }>} options.save
  * @param {(result: { saved: boolean }) => void} [options.onClose]  after it is gone
@@ -64,7 +65,7 @@ export function openWorkspaceRuleDialog({ workspaceName, tools = [], save, onClo
   header.append(title, closeBtn);
 
   const body = el('div', 'modal-dialog__body ws-rule-dialog__body');
-  const intro = el('p', 'ws-rule-dialog__intro', t('workspaceRuleDialog.intro', { name: workspaceName }));
+  const intro = el('p', 'ws-rule-dialog__intro', workspaceName === null ? t('workspaceRuleDialog.introAll') : t('workspaceRuleDialog.intro', { name: workspaceName }));
   intro.id = `${id}-intro`;
 
   /** One labelled field; `hint` is the app's own text and may hold markup. */
@@ -161,7 +162,7 @@ export function openWorkspaceRuleDialog({ workspaceName, tools = [], save, onClo
     if (busy) return;
     const draft = validateRuleDraft({
       effect: effect.value,
-      scope: 'workspace',
+      scope: workspaceName === null ? 'global' : 'workspace',
       subjectType: subject.value,
       tool: tool.value,
       riskClass: riskClass.value,

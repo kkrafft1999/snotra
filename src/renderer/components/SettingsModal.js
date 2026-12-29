@@ -3,62 +3,35 @@ import {
   t, tPlural, tMessage, setLocale, getLocale, applyTranslations, onLocaleChange,
   APP_LOCALES, DEFAULT_LOCALE, LOCALE_INFO, LOCALES,
 } from '../i18n.js';
-import { invokeErrorDetail, invokeErrorMessage } from '../utils/invoke-error.js';
+import { invokeErrorDetail } from '../utils/invoke-error.js';
 import { bindInstantSwitch, bindInstantChoice, INSTANT_DECLINED } from './InstantSetting.js';
 import { normalizeAppearance } from './ThemeManager.js';
-import { describeSandboxStatus } from '../utils/sandbox-status-view.js';
-import { initProgramAllowanceDialog } from './ProgramAllowanceDialog.js';
-import { initToolSecurityPanel } from './ToolSecurityPanel.js';
-import { settingsPageName } from '../utils/settings-pages.js';
-import { initSecurityPanel } from './SecurityPanel.js';
+import { settingsPageName } from '../utils/places.js';
 import { initSettingsHelp } from './SettingsHelp.js';
 import { initModelPricesSettings } from './ModelPricesSettings.js';
 import { initRemoteAccessSettings, initRemoteSectionVisibility } from './RemoteAccessSettings.js';
 import { initModelNameCombobox } from './ModelNameCombobox.js';
 import { initChatGptAccountRow } from './ChatGptAccountRow.js';
 import { accountName } from '../file-views/comment-author.js';
-import { NO_SCOPE_HINTS, interpreterHintElement, readWorkspaceScopeHints, scopeHintElement } from '../utils/workspace-scope-hints.js';
-import { basenameOf } from '../utils/nativePath.js';
-import { initWorkspacesOverview } from './WorkspacesOverview.js';
+import { initWebSearchKeys } from './WebSearchKeys.js';
 
 /**
- * Sections that take effect **at once** rather than on Apply: permissions
- * (issue #67), MCP (issue #109) and, since issue #297, memory. All of them
- * write on the click. The hint in the footer has to say so — otherwise it
- * promises a safety net that is not there.
- */
-// Security (#448) shows the state and carries one instant control, the
-// workspace default mode; Tools › Security (#1119) applies everything at
-// once. MCP is no section of its own since #767: its servers sit on
-// Tool setup, whose hint names them.
-// Remote access (#1110): pairing and removing a phone take effect at once.
-const IMMEDIATE_PANELS = new Set(['workspaces', 'security', 'sandbox', 'memory', 'remote']);
-
-/**
- * The hint in the footer depends on the section. Since issue #297 memory is
- * immediate throughout (forgetting and its switches), while tools and general
- * are split: their switches — and in general the appearance and language —
- * save at once, their text fields and lists wait for Apply. Either standard
- * sentence would be half the truth there.
+ * The hint in the footer depends on the page: pairing a phone (#1110) takes
+ * effect at once, while the others are split — the switches, the appearance,
+ * the language, a price of one's own and a key saved with its button take
+ * effect at once, text fields and lists wait for Apply.
  */
 const APPLY_HINT_KEYS = {
-  deferred: 'settings.applyHint.deferred',
-  immediate: 'settings.applyHint.immediate',
-  tools: 'settings.applyHint.tools',
   general: 'settings.applyHint.general',
+  models: 'settings.applyHint.models',
+  keys: 'settings.applyHint.keys',
+  remote: 'settings.applyHint.immediate',
 };
 
-// `security` is Tools › Autonomy (once "Tools & security"), `sandbox` is
-// Tools › Security (#1119), `tools` is Tools › Setup with the MCP servers
-// (#767); the keys stayed so that links and ids did not move.
-// `workspaces` is All workspaces › Overview (#1583); since then the group
-// All workspaces holds it, Autonomy, Security and Knowledge, and Setup
-// stands on its own.
-const SETTINGS_NAV_KEYS = ['models', 'workspaces', 'security', 'sandbox', 'memory', 'tools', 'remote', 'general'];
-
-/** Disclosure arrow of the skill rows (#98); turns by CSS. */
-const CHEVRON_ICON_HTML =
-  '<svg class="settings-tool-row__chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+/** What is about the app itself (#1696); everything else is in the kit. */
+const SETTINGS_NAV_KEYS = ['general', 'models', 'keys', 'remote'];
+/** The page the dialog opens on, and where a page that is gone leads. */
+const FIRST_PAGE = SETTINGS_NAV_KEYS[0];
 
 const {
   formatPresetSublabelFromView,
@@ -69,13 +42,9 @@ const {
   normalizeBaseUrl,
   PRESET_DETAIL_STYLES,
   PRESET_FIELD_CONTROLS,
-  SKILL_SOURCES,
-  SKILL_SOURCE_ORDER,
-  SKILL_SOURCE_LABEL_KEYS,
-  SKILL_STATUS,
   DEFAULT_SKILL_SUGGESTION_MODE,
   isSkillSuggestionMode,
-  TOOL_EXECUTION_KINDS,
+  kitPlace,
 } = contracts;
 
 /**
@@ -109,14 +78,7 @@ export function initSettingsModal(deps) {
     closeChatModelMenu,
     refreshLLMState,
     findProviderMeta,
-    updateChatChrome,
     onCheckUpdates,
-    toolPermissionsPanel = null,
-    // Shared permission state; the sandbox switch of the workspace reads and
-    // writes it (#357), and the mode pill follows the tool switches.
-    toolPermissions = null,
-    mcpPanel = null,
-    memoryPanel = null,
     onSkillSuggestionModeChanged = null,
     getTheme = null,
     setTheme = null,
@@ -124,9 +86,8 @@ export function initSettingsModal(deps) {
     // Called once the dialog is closed — whatever changed in it, the chat's
     // skills and tools are read again (#773).
     onClosed = null,
-    // A workspace's page, from the overview's column header (#1583); the
-    // settings close first, the folder is opened if it is not the open one.
-    openWorkspace = null,
+    // A list of the kit (#1696), for what is not about the app itself.
+    openPlace = () => {},
   } = deps;
 
   // The drafts of one opening. Each open starts them afresh (CR-B14-06): a
@@ -135,25 +96,14 @@ export function initSettingsModal(deps) {
   let settingsDraftActivePresetId = null;
   let settingsCredentialDraft = {};
   let popupPresetFieldValues = {};
-  let settingsToolCatalog = [];
-  let settingsDisabledToolsDraft = new Set();
-  let settingsSkillCatalog = [];
-  let settingsActiveSkillsDraft = new Set();
-  /** Whether the skill catalogue arrived; until then Apply leaves the skills alone. */
-  let settingsSkillCatalogLoaded = false;
   /** Which section is open — needed to relabel it after a language change. */
-  let activePanelKey = 'models';
+  let activePanelKey = FIRST_PAGE;
 
   function resetDrafts() {
     settingsDraftPresets = [];
     settingsDraftActivePresetId = null;
     settingsCredentialDraft = {};
     popupPresetFieldValues = {};
-    settingsToolCatalog = [];
-    settingsDisabledToolsDraft = new Set();
-    settingsSkillCatalog = [];
-    settingsActiveSkillsDraft = new Set();
-    settingsSkillCatalogLoaded = false;
   }
 
   /**
@@ -185,16 +135,16 @@ export function initSettingsModal(deps) {
     root: document.getElementById('settings-remote-body'),
     api,
     openPanel: (panelKey) => {
-      // The open workspace's page at its phone row (#1583).
-      if (panelKey === 'workspace-phone') return openOpenWorkspace({ area: 'mode', id: 'phone' });
-      return panelKey === 'sandbox' ? openSandboxPage() : activateSettingsPanel(panelKey);
+      // The open workspace is let or kept from the phone in its own list (#1583).
+      if (panelKey === 'workspace-phone') openPlace(kitPlace('settings'));
+      else activateSettingsPanel(panelKey);
     },
   });
   // Shown in developer mode, or while a phone is paired (#1213).
   initRemoteSectionVisibility({
     api,
     tab: document.getElementById('tab-settings-remote'),
-    leave: () => activateSettingsPanel('models'),
+    leave: () => activateSettingsPanel(FIRST_PAGE),
     isActive: () => activePanelKey === 'remote',
   });
   const panelHelpButton = document.getElementById('btn-settings-panel-help');
@@ -269,7 +219,6 @@ export function initSettingsModal(deps) {
   const btnSettingsSave = document.getElementById('btn-settings-save');
   const btnSettingsClose = document.getElementById('btn-settings-close');
   const btnSettingsFooterClose = document.getElementById('btn-settings-footer-close');
-  const inputGlobalSystemPrompt = document.getElementById('input-global-system-prompt');
   // The name a comment in a PDF or Markdown file is signed with (#1388,
   // #1391). Empty, the account name applies — and stands in the field as its
   // placeholder, so that what will be written is visible without typing it.
@@ -287,25 +236,13 @@ export function initSettingsModal(deps) {
   // The model delegated tasks run on (#1477): part of the draft, saved with "Apply".
   const selectDelegateModel = document.getElementById('select-delegate-model');
   const inputDelegateModelChoice = document.getElementById('input-delegate-model-choice');
-  // Websuche (Issue #63): eigener Schluessel, wirkt sofort und haengt nicht am
-  // Entwurf, der mit „Uebernehmen" gespeichert wird.
-  const inputWebSearchKey = document.getElementById('input-web-search-key');
-  const btnWebSearchSave = document.getElementById('btn-web-search-save');
-  const btnWebSearchClear = document.getElementById('btn-web-search-clear');
-  const webSearchStatusEl = document.getElementById('settings-web-search-status');
-  // Since #1470 the user picks the provider; each keeps its own key.
-  const choiceWebSearchProvider = document.getElementById('choice-web-search-provider');
-  const labelWebSearchKey = document.getElementById('label-web-search-key');
-  const WEB_SEARCH_PROVIDER_NAMES = { tavily: 'Tavily', perplexity: 'Perplexity' };
-  const WEB_SEARCH_KEY_PLACEHOLDERS = { tavily: 'tvly-…', perplexity: 'pplx-…' };
-  let webSearchProvider = 'tavily';
-  /** @type {Record<string, boolean>} which providers have a key */
-  let webSearchKeys = {};
-  let webSearchHasKey = false;
-  // What main last reported besides the key: whether one can be stored, and
-  // whether the state could be read at all (CR-B14-09).
-  let webSearchEncryption = true;
-  let webSearchStateUnknown = false;
+  // The search keys (#63, #1470): each saved at once, no part of the draft.
+  const webSearchKeys = initWebSearchKeys({
+    api,
+    root: document.getElementById('settings-web-search-keys'),
+    // Whether a key can be stored is the platform's, read once at start (#1156).
+    canStore: () => appStore.llmState.platformCapabilities?.secureStorage !== false,
+  });
   // Image generation (#85): borrows the OpenAI key from Models; the image
   // model is part of the draft that Apply saves.
   const selectImageModel = document.getElementById('select-image-model');
@@ -321,67 +258,12 @@ export function initSettingsModal(deps) {
   let listedImageModels = null;
   let imageModelListError = null;
   let imageModelListing = null;
-  // Python execution (issue #86). The switch saves at once (issue #297); the
-  // interpreter path is still part of the draft that Apply saves. The
-  // interpreter that was found comes straight from main.
-  const inputPythonEnabled = document.getElementById('input-python-enabled');
-  const inputPythonInterpreter = document.getElementById('input-python-interpreter');
-  const pythonStatusEl = document.getElementById('settings-python-status');
-  let pythonReady = false;
-  // Shell-Ausfuehrung (Issue #102): nur ein Schalter — welche Shell benutzt
-  // wird, erkennt der Main und meldet es hier als Status.
-  const inputShellEnabled = document.getElementById('input-shell-enabled');
-  const shellStatusEl = document.getElementById('settings-shell-status');
-  const shellSandboxEl = document.getElementById('settings-shell-sandbox');
-  const pythonSandboxEl = document.getElementById('settings-python-sandbox');
-  let shellReady = false;
-  // Last sandbox state main reported with each tool, for redrawing the
-  // isolation lines when the workspace switch changes (#357).
-  let pythonSandboxState = null;
-  let shellSandboxState = null;
-  // A workspace without sandbox says so in both isolation lines (#357).
-  toolPermissions?.subscribe?.(() => renderSandboxLines());
-  // Program allowances (#408), for one workspace or every one (#1119).
-  const programAllowanceDialog = initProgramAllowanceDialog({ api, toolPermissions });
-  // Settings › Tools › Security (#1119): the sandbox of every workspace.
-  const toolSecurityPanel = initToolSecurityPanel({ api, toolPermissions, allowanceDialog: programAllowanceDialog });
-  // All workspaces › Overview (#1583): every workspace against the base kit.
-  const workspacesOverview = initWorkspacesOverview({
-    api,
-    openWorkspace: (root) => {
-      closeSettingsModal();
-      if (typeof openWorkspace === 'function') openWorkspace(root);
-    },
-  });
-  /** The open folder's page, at `reveal` (#1583); the settings close first. */
-  function openOpenWorkspace(reveal = null) {
-    const root = appStore.rootPath || null;
-    if (!root || typeof openWorkspace !== 'function') return;
-    closeSettingsModal();
-    openWorkspace(root, reveal);
-  }
-  // Settings › Tools › Autonomy (#448, #449): the state per risk class,
-  // computed by main, with every control that changes it.
-  const securityPanel = initSecurityPanel({
-    api,
-    toolPermissions,
-    permissionsPanel: toolPermissionsPanel,
-    onNavigate: navigateToSetting,
-    // Since #1583 the open folder's sandbox and own rules are on its page.
-    onOpenSandbox: () => openOpenWorkspace({ area: 'mode', id: 'sandbox' }),
-    onOpenWorkspace: (reveal) => openOpenWorkspace(reveal),
-    onToggleTool: setToolEnabled,
-    getRoot: () => appStore.rootPath || null,
-  });
   // Umgebungsangaben im Systemprompt (Issue #138). Voreingestellt an — der
   // Schalter ist da, weil der absolute Pfad den Benutzernamen enthaelt.
   const inputEnvironmentInfo = document.getElementById('input-environment-info');
+  const inputChatRecap = document.getElementById('input-chat-recap');
   const inputApprovalNotifications = document.getElementById('input-approval-notifications');
   const inputAutoUpdateCheck = document.getElementById('input-auto-update-check');
-  const inputProjectInstructions = document.getElementById('input-project-instructions');
-  const settingsSkillList = document.getElementById('settings-skill-list');
-  const settingsSkillListEmpty = document.getElementById('settings-skill-list-empty');
-  const btnReloadSkills = document.getElementById('btn-reload-skills');
   const modalEncryptionWarning = document.getElementById('modal-encryption-warning');
   const modalSaveError = document.getElementById('modal-save-error');
   const settingsVersionLabel = document.getElementById('settings-version-label');
@@ -1410,332 +1292,6 @@ export function initSettingsModal(deps) {
     selectDelegateModel.value = known ? delegatePresetDraft : '';
   }
 
-  function renderSkillList() {
-    if (!settingsSkillList) return;
-    // A redraw (file watcher, "Reload skills", a language change) replaces
-    // every node. The control that had the focus gets it back, found by the
-    // skill's name, and an open description stays open (CR-B14-07).
-    const focused = settingsSkillList.contains(document.activeElement) ? document.activeElement : null;
-    const focusName = focused?.closest('li[data-skill-item]')?.dataset.skillItem ?? null;
-    const focusOn = focused?.closest('[data-skill-make-global]') ? 'action'
-      : focused?.closest('.settings-skill-item__summary') ? 'summary' : 'checkbox';
-    const expanded = new Set(
-      [...settingsSkillList.querySelectorAll('li.settings-tool-row--open[data-skill-item]')]
-        .map((li) => li.dataset.skillItem)
-    );
-    settingsSkillList.innerHTML = '';
-    settingsSkillListEmpty?.classList.toggle('hidden', settingsSkillCatalog.length > 0);
-
-    for (const source of SKILL_SOURCE_ORDER) {
-      const group = settingsSkillCatalog.filter((skill) => skill.source === source);
-      if (group.length === 0) continue;
-
-      const heading = document.createElement('li');
-      heading.className = 'settings-skill-group';
-      heading.textContent = SKILL_SOURCE_LABEL_KEYS[source] ? t(SKILL_SOURCE_LABEL_KEYS[source]) : source;
-      settingsSkillList.appendChild(heading);
-
-      for (const skill of group) {
-        settingsSkillList.appendChild(renderSkillItem(skill, expanded.has(skill.name)));
-      }
-    }
-    if (focusName !== null) restoreSkillFocus(focusName, focusOn);
-  }
-
-  /**
-   * Focus back onto a redrawn skill row, on the control it was on: the
-   * checkbox, the summary or "Make global" (#764). A control the row no longer
-   * has hands it to the summary; a skill that is gone, to "Reload skills".
-   */
-  function restoreSkillFocus(name, on = 'checkbox') {
-    const li = settingsSkillList.querySelector(`li[data-skill-item="${CSS.escape(name)}"]`);
-    const checkbox = li?.querySelector('input[type="checkbox"]:not(:disabled)');
-    const summary = li?.querySelector('.settings-skill-item__summary');
-    const action = li?.querySelector('button[data-skill-make-global]:not(:disabled)');
-    const preferred = on === 'action' ? action || summary : on === 'summary' ? summary : checkbox;
-    const target = preferred || checkbox || summary || btnReloadSkills;
-    target?.focus();
-  }
-
-  let skillBodyId = 0;
-  /** Where the open workspace differs from the ticked skills (#1581). */
-  let skillScopeHints = NO_SCOPE_HINTS;
-
-  function isUsableSkill(skill) {
-    return skill.status === SKILL_STATUS.ACTIVE || skill.status === SKILL_STATUS.AVAILABLE;
-  }
-
-  function renderSkillItem(skill, open = false) {
-    const li = document.createElement('li');
-    li.className = 'settings-tool-item';
-    li.dataset.skillItem = skill.name;
-    const usable = isUsableSkill(skill);
-
-    const label = document.createElement('label');
-    label.className = 'modal-checkbox settings-tool-item__checkbox';
-
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.dataset.skillName = skill.name;
-    input.checked = usable && settingsActiveSkillsDraft.has(skill.name);
-    input.disabled = !usable;
-
-    const main = document.createElement('span');
-    main.className = 'settings-tool-item__main';
-    const name = document.createElement('code');
-    name.className = 'settings-tool-item__name';
-    name.setAttribute('lang', APP_LOCALES.EN);
-    name.textContent = skill.name;
-    main.appendChild(name);
-
-    if (!usable) {
-      const badge = document.createElement('span');
-      badge.className = 'settings-tool-item__badge';
-      badge.textContent = skill.status === SKILL_STATUS.SHADOWED ? t('settings.rules.state.shadowed') : t('settings.rules.state.invalid');
-      if (skill.detail) badge.title = tMessage(skill.detail);
-      main.appendChild(badge);
-    }
-
-    label.appendChild(input);
-    label.appendChild(main);
-    li.appendChild(label);
-
-    // The tick is the base kit; the open workspace may add the skill or
-    // leave it out (#1581).
-    const scopeHint = scopeHintElement(skillScopeHints.skills.get(skill.name), skillScopeHints.name);
-    if (scopeHint) {
-      scopeHint.classList.add('settings-scope-hint--skill');
-      li.appendChild(scopeHint);
-    }
-
-    const detailText = usable ? skill.description : tMessage(skill.detail) || skill.description;
-    if (!detailText && !skill.path) return li;
-
-    // Wie im Tool-Katalog (Issue #98/#104): in der Zeile steht eine Zeile
-    // Kurztext, Beschreibung und Pfad kommen erst beim Aufklappen.
-    const bodyId = `skill-desc-${skillBodyId += 1}`;
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'settings-tool-row__summary settings-skill-item__summary';
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    toggle.setAttribute('aria-controls', bodyId);
-    li.classList.toggle('settings-tool-row--open', open);
-
-    const shortEl = document.createElement('span');
-    shortEl.className = 'settings-tool-row__short';
-    shortEl.textContent = detailText || skill.path;
-    toggle.appendChild(shortEl);
-    toggle.insertAdjacentHTML('beforeend', CHEVRON_ICON_HTML);
-    li.appendChild(toggle);
-
-    const body = document.createElement('div');
-    body.className = 'settings-skill-item__body';
-    body.id = bodyId;
-    body.hidden = !open;
-    if (detailText) {
-      const desc = document.createElement('p');
-      desc.className = 'settings-tool-item__desc';
-      desc.textContent = detailText;
-      body.appendChild(desc);
-    }
-    if (skill.path) {
-      const pathEl = document.createElement('p');
-      pathEl.className = 'settings-tool-item__desc settings-skill-item__path';
-      pathEl.textContent = skill.path;
-      body.appendChild(pathEl);
-    }
-    if (usable && skill.source === SKILL_SOURCES.WORKSPACE_AGENTS && typeof api.makeSkillGlobal === 'function') {
-      body.appendChild(renderMakeGlobalAction(skill));
-    }
-    li.appendChild(body);
-
-    toggle.addEventListener('click', () => {
-      const open = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
-      body.hidden = open;
-      li.classList.toggle('settings-tool-row--open', !open);
-    });
-
-    return li;
-  }
-
-  /**
-   * "Make global" under a skill of the open folder (#764). The button only
-   * names the skill; main confirms natively with both paths and moves it. Once
-   * moved, the skill is drawn under its new source with the focus on its row —
-   * the button it was on is gone, since a global skill has none.
-   */
-  /** Skills whose move is under way: a redraw meanwhile keeps their button off. */
-  const makingGlobal = new Set();
-
-  function renderMakeGlobalAction(skill) {
-    const actions = document.createElement('div');
-    actions.className = 'settings-skill-item__actions';
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn-secondary';
-    button.dataset.skillMakeGlobal = skill.name;
-    button.textContent = t('settings.skills.makeGlobal');
-    button.setAttribute('aria-label', t('settings.skills.makeGlobal.label', { name: skill.name }));
-    button.disabled = makingGlobal.has(skill.name);
-    button.addEventListener('click', async () => {
-      if (makingGlobal.has(skill.name)) return;
-      makingGlobal.add(skill.name);
-      button.disabled = true;
-      let result = null;
-      try {
-        result = await api.makeSkillGlobal(skill.name);
-      } catch {
-        result = null;
-      } finally {
-        makingGlobal.delete(skill.name);
-      }
-      if (result?.ok) {
-        await refreshSkillCatalogKeepingSelection({ reload: true });
-        restoreSkillFocus(skill.name, 'summary');
-        return;
-      }
-      // Cancelled or refused: main has said why in its own dialog. A skill
-      // that is gone in the meantime leaves the list with the next redraw.
-      if (!result?.cancelled) await refreshSkillCatalogKeepingSelection({ reload: true });
-      const again = settingsSkillList.querySelector(`button[data-skill-make-global="${CSS.escape(skill.name)}"]`);
-      if (again) {
-        again.disabled = false;
-        again.focus();
-      } else {
-        restoreSkillFocus(skill.name, 'summary');
-      }
-    });
-    actions.appendChild(button);
-    return actions;
-  }
-
-  function adoptSkillCatalog(result) {
-    // An unreadable catalogue is not an empty selection: Apply would switch
-    // off every skill, the system skills included (CR-B14-06).
-    settingsSkillCatalogLoaded = Array.isArray(result?.skills);
-    settingsSkillCatalog = Array.isArray(result?.skills) ? result.skills : [];
-    // Der Katalog kennt bereits die Voreinstellung (System-Skills an), wenn in
-    // den Prefs noch nichts gespeichert ist — daher den Entwurf daraus ableiten.
-    settingsActiveSkillsDraft = new Set(
-      settingsSkillCatalog
-        .filter((skill) => skill.status === SKILL_STATUS.ACTIVE)
-        .map((skill) => skill.name)
-    );
-    renderSkillList();
-  }
-
-  async function loadSkillCatalog({ reload = false } = {}) {
-    try {
-      // Der Workspace-Root kommt aus dem Main-Prozess (Issue #68).
-      const call = reload ? api.reloadSkills : api.getSkillCatalog;
-      const [result, hints] = await Promise.all([
-        typeof call === 'function' ? call() : null,
-        readWorkspaceScopeHints(api, appStore.rootPath || null),
-      ]);
-      skillScopeHints = hints;
-      adoptSkillCatalog(result);
-    } catch {
-      adoptSkillCatalog(null);
-    }
-  }
-
-  /**
-   * Katalog neu holen, ohne die noch nicht gespeicherten Haekchen zu
-   * verlieren — sowohl fuer „Skills neu laden“ als auch fuer die Meldung des
-   * Datei-Watchers (Issue #126).
-   *
-   * `reload` leert zusaetzlich den Scan-Cache im Main. Beim Watcher ist das
-   * schon passiert, beim Knopfdruck ist es der ganze Zweck.
-   */
-  async function refreshSkillCatalogKeepingSelection({ reload = false } = {}) {
-    const previous = new Set(settingsActiveSkillsDraft);
-    const wasUsable = new Set(settingsSkillCatalog.filter(isUsableSkill).map((skill) => skill.name));
-    await loadSkillCatalog({ reload });
-    // The fresh catalogue starts from what is saved. A skill that was
-    // already usable keeps what the user has ticked *or unticked* since; only
-    // a skill new to the list takes the saved state (CR-B14-09).
-    for (const skill of settingsSkillCatalog) {
-      if (!wasUsable.has(skill.name) || !isUsableSkill(skill)) continue;
-      if (previous.has(skill.name)) settingsActiveSkillsDraft.add(skill.name);
-      else settingsActiveSkillsDraft.delete(skill.name);
-    }
-    renderSkillList();
-  }
-
-  /** The tool that starts this kind of process, as the catalogue says (#1008). */
-  function executionToolName(kind) {
-    return settingsToolCatalog.find((tool) => tool?.execution === kind)?.name || '';
-  }
-
-  async function loadToolCatalog() {
-    try {
-      const result = typeof api.getToolCatalog === 'function' ? await api.getToolCatalog() : null;
-      settingsToolCatalog = Array.isArray(result?.tools) ? result.tools : [];
-    } catch {
-      settingsToolCatalog = [];
-    }
-  }
-
-  function setWebSearchStatus(text, isError = false) {
-    if (!webSearchStatusEl) return;
-    webSearchStatusEl.textContent = text || '';
-    webSearchStatusEl.classList.toggle('error', !!isError);
-  }
-
-  /**
-   * Draws the web search card from what main last reported. `keepInput`
-   * leaves a typed key that is not saved yet in its field: a language change
-   * only rewords the card (CR-B14-09).
-   */
-  function syncWebSearchUI({ keepInput = false } = {}) {
-    if (!inputWebSearchKey) return;
-    if (!keepInput) inputWebSearchKey.value = '';
-    const provider = WEB_SEARCH_PROVIDER_NAMES[webSearchProvider] ? webSearchProvider : 'tavily';
-    const name = WEB_SEARCH_PROVIDER_NAMES[provider];
-    for (const radio of choiceWebSearchProvider?.querySelectorAll('input[type="radio"]') || []) {
-      radio.checked = radio.value === provider;
-    }
-    if (labelWebSearchKey) labelWebSearchKey.textContent = t('settings.webSearch.key.label', { provider: name });
-    inputWebSearchKey.placeholder = webSearchHasKey ? t('settings.webSearch.key.stored') : WEB_SEARCH_KEY_PLACEHOLDERS[provider];
-    // With the state unknown, removing stays possible: removing a key that is
-    // not there costs nothing.
-    if (btnWebSearchClear) btnWebSearchClear.disabled = !webSearchHasKey && !webSearchStateUnknown;
-    if (!webSearchEncryption) {
-      if (btnWebSearchSave) btnWebSearchSave.disabled = true;
-      setWebSearchStatus(
-        t('settings.webSearch.status.noEncryption'),
-        true,
-      );
-      return;
-    }
-    if (btnWebSearchSave) btnWebSearchSave.disabled = false;
-    if (webSearchStateUnknown) {
-      setWebSearchStatus(t('settings.webSearch.status.loadFailed'), true);
-      return;
-    }
-    if (webSearchHasKey) {
-      setWebSearchStatus(t('settings.webSearch.status.present', { provider: name }));
-      return;
-    }
-    // The key of the other provider is still there: say so, or switching
-    // looks like it threw it away.
-    const other = Object.keys(WEB_SEARCH_PROVIDER_NAMES).find((id) => id !== provider && webSearchKeys[id] === true);
-    const missing = t('settings.webSearch.status.missing', { provider: name });
-    setWebSearchStatus(other
-      ? `${missing} ${t('settings.webSearch.status.otherKey', { other: WEB_SEARCH_PROVIDER_NAMES[other] })}`
-      : missing);
-  }
-
-  /** Takes over what main reported: the chosen provider and its keys. */
-  function takeWebSearchState(state) {
-    if (typeof state?.provider === 'string' && WEB_SEARCH_PROVIDER_NAMES[state.provider]) webSearchProvider = state.provider;
-    if (state?.keys && typeof state.keys === 'object') webSearchKeys = { ...state.keys };
-    webSearchHasKey = state?.keys && typeof state.keys === 'object'
-      ? webSearchKeys[webSearchProvider] === true
-      : state?.hasApiKey === true;
-  }
-
   function setImageGenerationStatus(text, isError = false) {
     if (!imageGenerationStatusEl) return;
     imageGenerationStatusEl.textContent = text || '';
@@ -1764,11 +1320,10 @@ export function initSettingsModal(deps) {
     }));
     selectImageModel.value = imageModelDraft;
     selectImageModel.disabled = !hasKey;
-    const place = t('settings.nav.models');
     if (imageGenerationStateUnknown) {
       setImageGenerationStatus(t('settings.imageGeneration.status.loadFailed'), true);
     } else if (!hasKey) {
-      setImageGenerationStatus(t('settings.imageGeneration.status.missing', { place }));
+      setImageGenerationStatus(t('settings.imageGeneration.status.missing'));
     } else if (imageModelListing) {
       setImageGenerationStatus(t('settings.imageGeneration.status.loading'));
     } else if (imageModelListError) {
@@ -1777,7 +1332,7 @@ export function initSettingsModal(deps) {
         true,
       );
     } else {
-      setImageGenerationStatus(t('settings.imageGeneration.status.present', { place }));
+      setImageGenerationStatus(t('settings.imageGeneration.status.present'));
     }
   }
 
@@ -1795,7 +1350,7 @@ export function initSettingsModal(deps) {
 
   /**
    * Asks OpenAI which image models the key reaches — once per opening of the
-   * dialog, and only when the Tools section is shown: the request carries the
+   * dialog, and only when the page Models is shown: the request carries the
    * key, so nobody who never looks at the card pays for it.
    */
   function listImageModelsOnce() {
@@ -1819,230 +1374,14 @@ export function initSettingsModal(deps) {
     imageModelDraft = selectImageModel.value || '';
   });
 
-  function describePythonState(state) {
-    if (state?.loadFailed) {
-      return { text: t('settings.python.status.loadFailed'), isError: true };
-    }
-    if (!state || state.available === false) {
-      return { text: t('settings.python.status.unavailable'), isError: true };
-    }
-    if (!state.found) {
-      const reason = state.error ? ` (${tMessage(state.error)})` : '';
-      if (state.source === 'workspace') {
-        return { text: t('settings.python.status.workspaceStartFailed', { reason }), isError: true };
-      }
-      return state.source === 'override'
-        ? { text: t('settings.python.status.startFailed', { reason }), isError: true }
-        : { text: t('settings.python.status.notFound', { reason }), isError: true };
-    }
-    // The check runs for the open folder, which can have an interpreter of its own (#1582).
-    const wo = t(state.source === 'workspace' ? 'settings.python.status.workspace'
-      : state.source === 'override' ? 'settings.python.status.custom' : 'settings.python.status.found');
-    const version = state.version ? ` — ${state.version}` : '';
-    // Woher der PATH kam, gehoert sichtbar dazu (Issue #111): aus dem Finder
-    // gestartet faende die App sonst still einen anderen Python als im
-    // Terminal, und niemand koennte sich erklaeren, warum.
-    const woher = state.pathSource === 'login-shell'
-      ? t('settings.python.status.pathFromProfile')
-      : '';
-    const params = { where: wo, command: state.command, version, origin: woher };
-    return {
-      text: t(state.enabled ? 'settings.python.status.enabled' : 'settings.python.status.disabled', params),
-    };
-  }
-
-  function setPythonStatus({ text, isError = false }) {
-    if (!pythonStatusEl) return;
-    pythonStatusEl.textContent = text || '';
-    pythonStatusEl.classList.toggle('error', !!isError);
-  }
-
-  async function loadPythonState() {
-    let state = null;
-    try {
-      state = typeof api.getPythonState === 'function' ? await api.getPythonState() : null;
-    } catch {
-      // The check itself failed — not the same as "not in this installation" (#1002).
-      state = { loadFailed: true };
-    }
-    pythonReady = state?.found === true && state?.enabled === true;
-    setPythonStatus(describePythonState(state));
-    showInterpreterHint(state);
-    pythonSandboxState = state?.sandbox || null;
-    syncExecutionTools();
-  }
-
   /**
-   * The field holds the base kit's interpreter; the open workspace may run
-   * Python with one of its own (#1582). Said under the field, as the other
-   * places say where a workspace differs.
+   * Opens a page and brings the card a link names into view, its heading
+   * focused; one that is hidden leaves the focus on the page's tab.
    */
-  function showInterpreterHint(state) {
-    const group = inputPythonInterpreter?.closest('.modal-field-group');
-    if (!group) return;
-    group.querySelector('.settings-scope-hint--interpreter')?.remove();
-    const root = appStore.rootPath || null;
-    if (state?.source !== 'workspace' || !root || !state.command) {
-      inputPythonInterpreter.removeAttribute('aria-describedby');
-      return;
-    }
-    const hint = interpreterHintElement(basenameOf(root) || root, state.command);
-    if (!hint) return;
-    hint.id = 'settings-python-interpreter-scope';
-    group.append(hint);
-    inputPythonInterpreter.setAttribute('aria-describedby', hint.id);
-  }
-
-  /** Both isolation lines; a workspace without sandbox says so in each (#357). */
-  function renderSandboxLines() {
-    const workspaceDisabled = toolPermissions?.get?.()?.workspaceSandboxDisabled === true;
-    setSandboxStatus(pythonSandboxEl, describeSandboxStatus(pythonSandboxState, pythonReady, { workspaceDisabled }));
-    setSandboxStatus(shellSandboxEl, describeSandboxStatus(shellSandboxState, shellReady, { workspaceDisabled }));
-  }
-
-  /** After a tool state arrived: the isolation lines. */
-  function syncExecutionTools() {
-    renderSandboxLines();
-  }
-
-  /** Isolation line under a tool's status (#329); hidden when there is nothing to say. */
-  function setSandboxStatus(el, status) {
-    if (!el) return;
-    el.hidden = !status;
-    el.textContent = status?.text || '';
-    el.classList.toggle('warning', status?.isWarning === true);
-  }
-
-  function describeShellState(state) {
-    if (state?.loadFailed) {
-      return { text: t('settings.shell.status.loadFailed'), isError: true };
-    }
-    if (!state || state.available === false) {
-      return { text: t('settings.shell.status.unavailable'), isError: true };
-    }
-    if (!state.found) {
-      const reason = state.error ? ` (${tMessage(state.error)})` : '';
-      return { text: t('settings.shell.status.notFound', { reason }), isError: true };
-    }
-    // Login-Shell heisst: dein Profil wird gelesen, Homebrew & Co. sind da.
-    // Interaktiv erkannt heisst zusaetzlich: auch `.zshrc` war dabei (#111).
-    const wie = state.login ? t('settings.shell.status.asLoginShell') : '';
-    const path = state.path
-      ? t(state.interactive ? 'settings.shell.status.loginShell' : 'settings.shell.status.plainShell')
-      : '';
-    const wo = t('settings.shell.status.found', { shell: `${state.label || state.command}${wie}${path}` });
-    return {
-      text: t(state.enabled ? 'settings.shell.status.enabled' : 'settings.shell.status.disabled', { where: wo }),
-    };
-  }
-
-  function setShellStatus({ text, isError = false }) {
-    if (!shellStatusEl) return;
-    shellStatusEl.textContent = text || '';
-    shellStatusEl.classList.toggle('error', !!isError);
-  }
-
-  async function loadShellState() {
-    let state = null;
-    try {
-      state = typeof api.getShellState === 'function' ? await api.getShellState() : null;
-    } catch {
-      // The check itself failed — not the same as "not in this installation" (#1002).
-      state = { loadFailed: true };
-    }
-    shellReady = state?.found === true && state?.enabled === true;
-    setShellStatus(describeShellState(state));
-    shellSandboxState = state?.sandbox || null;
-    syncExecutionTools();
-  }
-
-  async function loadWebSearchState() {
-    let state = null;
-    try {
-      state = typeof api.getWebSearchState === 'function' ? await api.getWebSearchState() : null;
-    } catch {
-      state = null;
-    }
-    // No answer is not "no key": the card says the state is unknown rather
-    // than inviting a key that may well be stored (CR-B14-09).
-    webSearchStateUnknown = !state || typeof state !== 'object';
-    if (webSearchStateUnknown) webSearchHasKey = false;
-    else takeWebSearchState(state);
-    // Whether a key can be stored is the platform's, read once at start (#1156).
-    webSearchEncryption = appStore.llmState.platformCapabilities?.secureStorage !== false;
-    syncWebSearchUI();
-  }
-
-  async function saveWebSearchApiKey(value) {
-    if (typeof api.setWebSearchApiKey !== 'function') return;
-    let result = null;
-    try {
-      result = await api.setWebSearchApiKey(value, webSearchProvider);
-    } catch (e) {
-      setWebSearchStatus(tMessage(invokeErrorMessage(e, 'settings.webSearch.saveFailed')), true);
-      return;
-    }
-    if (!result?.ok) {
-      setWebSearchStatus(tMessage(result?.error) || t('settings.webSearch.saveFailed'), true);
-      return;
-    }
-    takeWebSearchState(result);
-    webSearchStateUnknown = false;
-    syncWebSearchUI();
-    // Without a key web_search is not offered; the Security page says so.
-    void securityPanel.refresh();
-  }
-
-  // Choosing the provider takes effect at once, like the theme; the typed key
-  // stays in the field — it may well be the one for the provider just picked.
-  choiceWebSearchProvider?.addEventListener('change', async (event) => {
-    const wanted = event.target?.value;
-    if (!WEB_SEARCH_PROVIDER_NAMES[wanted] || wanted === webSearchProvider) return;
-    const previous = webSearchProvider;
-    let result = null;
-    try {
-      result = typeof api.setWebSearchProvider === 'function' ? await api.setWebSearchProvider(wanted) : null;
-    } catch (e) {
-      result = { ok: false, error: invokeErrorMessage(e, 'settings.webSearch.providerFailed') };
-    }
-    if (!result?.ok) {
-      webSearchProvider = previous;
-      syncWebSearchUI({ keepInput: true });
-      setWebSearchStatus(tMessage(result?.error) || t('settings.webSearch.providerFailed'), true);
-      return;
-    }
-    takeWebSearchState(result);
-    webSearchStateUnknown = false;
-    syncWebSearchUI({ keepInput: true });
-    // The Security page names the provider the query goes to.
-    securityPanel.refresh().catch(() => {
-      // The page reads the state again when it is opened; the switch itself is done.
-    });
-  });
-
-  btnWebSearchSave?.addEventListener('click', () => {
-    const value = String(inputWebSearchKey?.value ?? '').trim();
-    if (!value) {
-      setWebSearchStatus(t('settings.webSearch.needKey'), true);
-      return;
-    }
-    saveWebSearchApiKey(value);
-  });
-
-  btnWebSearchClear?.addEventListener('click', () => {
-    saveWebSearchApiKey('');
-  });
-
-  /**
-   * A link on the Security page (#448): open the section and bring the card
-   * into view, its heading focused. A card hidden in the current state (the
-   * sandbox while execution is off) falls back to the one that explains it.
-   */
-  function navigateToSetting(panelKey, targetId, fallbackId = null) {
+  function navigateToSetting(panelKey, targetId) {
     activateSettingsPanel(panelKey);
     const visible = (node) => !!node && !node.closest('[hidden], .hidden');
     let target = document.getElementById(targetId);
-    if (!visible(target) && fallbackId) target = document.getElementById(fallbackId);
     if (!visible(target)) target = document.getElementById(`tab-settings-${panelKey}`);
     if (!target) return;
     if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
@@ -2050,32 +1389,6 @@ export function initSettingsModal(deps) {
       target.scrollIntoView({ block: 'start' });
     } catch { /* happy-dom and older engines */ }
     target.focus();
-  }
-
-  /**
-   * "Tools › Security": an entry of the group Tools is named with the group
-   * (#1119), as the menu paths in the manual name it.
-   */
-  function settingsPanelHeading(panelKey) {
-    return settingsPageName(panelKey);
-  }
-
-  /**
-   * Tools › Security with the open workspace selected (#1119), from the line
-   * on Tools › Autonomy — and from the folder shield, the approval card and
-   * the blocked-resource box through `openSettingsModal`.
-   */
-  function openSandboxPage(target = 'sandbox') {
-    activateSettingsPanel('sandbox');
-    return toolSecurityPanel.reveal(target).catch(reportSandboxPageFailure);
-  }
-
-  /** The page could not be drawn; it says so where its error line sits. */
-  function reportSandboxPageFailure(error) {
-    const line = document.getElementById('settings-sandbox-error');
-    if (!line) return;
-    line.textContent = error?.message || t('settings.permissions.unreadable');
-    line.classList.remove('hidden');
   }
 
   function activateSettingsPanel(panelKey) {
@@ -2090,28 +1403,20 @@ export function initSettingsModal(deps) {
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
       tab.tabIndex = on ? 0 : -1;
     });
-    activePanelKey = SETTINGS_NAV_KEYS.includes(panelKey) ? panelKey : 'models';
-    settingsPanelHeadingEl.textContent = settingsPanelHeading(activePanelKey);
+    const shown = SETTINGS_NAV_KEYS.includes(panelKey) ? panelKey : FIRST_PAGE;
+    // The pages share one scroller: another page begins at its top.
+    if (shown !== activePanelKey) document.querySelector('.settings-dialog__panel-wrap')?.scrollTo?.(0, 0);
+    activePanelKey = shown;
+    settingsPanelHeadingEl.textContent = settingsPageName(activePanelKey);
     panelHelpButton.dataset.manualHelp = `panel.${activePanelKey}`;
     settingsHelp.refresh();
-    // A tool switched in Tools a moment ago changes the page: read it again
-    // whenever it comes into view.
-    if (activePanelKey === 'workspaces' && !modalSettings.classList.contains('hidden')) {
-      workspacesOverview.open().catch((error) => console.error('[settings] the overview could not be drawn:', error));
-    } else {
-      workspacesOverview.close();
-    }
-    if (activePanelKey === 'security' && !modalSettings.classList.contains('hidden')) void securityPanel.refresh();
-    if (activePanelKey === 'sandbox' && !modalSettings.classList.contains('hidden')) toolSecurityPanel.open().catch(reportSandboxPageFailure);
-    if (activePanelKey === 'tools' && !modalSettings.classList.contains('hidden')) listImageModelsOnce();
+    if (activePanelKey === 'models' && !modalSettings.classList.contains('hidden')) listImageModelsOnce();
     if (activePanelKey === 'remote' && !modalSettings.classList.contains('hidden')) {
       remoteAccessSettings.open().catch((error) => console.error('[settings] the remote access panel could not be drawn:', error));
     }
     const applyHint = document.getElementById('settings-apply-hint');
     if (applyHint) {
-      let hintKey = APPLY_HINT_KEYS.deferred;
-      if (IMMEDIATE_PANELS.has(activePanelKey)) hintKey = APPLY_HINT_KEYS.immediate;
-      else if (APPLY_HINT_KEYS[activePanelKey]) hintKey = APPLY_HINT_KEYS[activePanelKey];
+      const hintKey = APPLY_HINT_KEYS[activePanelKey];
       // The key moves into the attribute so that a language change with the
       // dialog open hits the same hint in the new language.
       applyHint.setAttribute('data-i18n-html', hintKey);
@@ -2323,7 +1628,7 @@ export function initSettingsModal(deps) {
     // The section is chosen before the first wait, not after it: the dialog
     // is on screen from here, and a section picked while it is still loading
     // must not be switched back (#469).
-    activateSettingsPanel(jump && SETTINGS_NAV_KEYS.includes(jump.panel) ? jump.panel : 'models');
+    activateSettingsPanel(jump && SETTINGS_NAV_KEYS.includes(jump.panel) ? jump.panel : FIRST_PAGE);
     try {
       await refreshLLMState();
     } catch (err) {
@@ -2333,8 +1638,6 @@ export function initSettingsModal(deps) {
       // and no list claims to be empty.
       renderDraftPresetList();
       prefListEmpty.classList.add('hidden');
-      renderSkillList();
-      settingsSkillListEmpty?.classList.add('hidden');
       modalEncryptionWarning.classList.add('hidden');
       return;
     }
@@ -2348,15 +1651,6 @@ export function initSettingsModal(deps) {
 
   function showLoadFailed(err) {
     setModalError(t('settings.loadFailed', { error: invokeErrorDetail(err) || t('settings.loadFailed.unknown') }));
-  }
-
-  /**
-   * A sub-panel that finished opening after the dialog was closed: the close
-   * already ran its `close()`, so it runs again — unless a newer opening owns
-   * the dialog by now.
-   */
-  function abandonPanel(panel) {
-    if (modalSettings.classList.contains('hidden')) panel?.close?.();
   }
 
   /** The open sequence after the model state is in; returns early once `stale()`. */
@@ -2373,7 +1667,6 @@ export function initSettingsModal(deps) {
     try {
       const up = await api.getUIPrefs();
       if (stale()) return;
-      inputGlobalSystemPrompt.value = typeof up.baseSystemPrompt === 'string' ? up.baseSystemPrompt : '';
       if (inputCommentAuthor) inputCommentAuthor.value = typeof up.commentAuthor === 'string' ? up.commentAuthor : '';
       showCommentAuthorPlaceholder();
       accountName(api).then((name) => {
@@ -2392,14 +1685,6 @@ export function initSettingsModal(deps) {
           ? up.maxToolRounds
           : DEFAULT_MAX_TOOL_ROUNDS;
       if (inputMaxToolRounds) inputMaxToolRounds.value = String(mtr);
-      settingsDisabledToolsDraft = new Set(
-        Array.isArray(up.disabledTools) ? up.disabledTools.filter((n) => typeof n === 'string') : []
-      );
-      pythonSwitch.set(up.pythonExecutionEnabled === true);
-      if (inputPythonInterpreter) {
-        inputPythonInterpreter.value =
-          typeof up.pythonInterpreterPath === 'string' ? up.pythonInterpreterPath : '';
-      }
       imageModelDraft = typeof up.imageModel === 'string' ? up.imageModel : '';
       delegatePresetDraft = typeof up.delegatePresetId === 'string' ? up.delegatePresetId : '';
       if (selectDelegateModel) {
@@ -2408,62 +1693,31 @@ export function initSettingsModal(deps) {
         renderDelegateModelSelect();
       }
       if (inputDelegateModelChoice) inputDelegateModelChoice.checked = up.delegateModelChoice === true;
-      shellSwitch.set(up.shellExecutionEnabled === true);
       environmentSwitch.set(up.environmentInfoEnabled !== false);
-      projectInstructionsSwitch.set(up.projectInstructionsEnabled !== false);
+      chatRecapSwitch.set(up.chatRecapEnabled !== false);
       approvalNotificationsSwitch.set(up.approvalNotificationsEnabled !== false);
       autoUpdateCheckSwitch.set(up.autoUpdateCheckEnabled !== false);
     } catch (err) {
       if (stale()) return;
       // The fields below show defaults, not what is stored; Apply would write
-      // them over the system prompt, the interpreter path and the round
-      // limit. It stays off, and the footer says why (CR-B14-06).
+      // them over the name for comments and the round limit. It stays off, and the footer says why (CR-B14-06).
       loadError = err || new Error('');
       showLoadFailed(loadError);
-      inputGlobalSystemPrompt.value = '';
       if (inputCommentAuthor) inputCommentAuthor.value = '';
       // Without readable preferences the dialog shows the language it is
       // currently standing in — not a third one nobody picked.
       localeChoice.set(getLocale());
       if (inputMaxToolRounds) inputMaxToolRounds.value = String(DEFAULT_MAX_TOOL_ROUNDS);
-      settingsDisabledToolsDraft = new Set();
-      pythonSwitch.set(false);
-      if (inputPythonInterpreter) inputPythonInterpreter.value = '';
       imageModelDraft = '';
-      shellSwitch.set(false);
       // On a read error show the default, not "off": the switch should not
       // claim a state nobody chose.
       environmentSwitch.set(true);
-      projectInstructionsSwitch.set(true);
     }
-    await loadPythonState();
-    if (stale()) return;
-    await loadShellState();
-    if (stale()) return;
-    await loadWebSearchState();
+    await webSearchKeys.load();
     if (stale()) return;
     await loadImageGenerationState();
     if (stale()) return;
-    if (activePanelKey === 'tools') listImageModelsOnce();
-    await loadToolCatalog();
-    if (stale()) return;
-    // Berechtigungen (Issue #67) lesen ihren Stand direkt vom Main und wirken
-    // sofort – sie hängen nicht am Entwurf, der mit „Übernehmen“ gespeichert wird.
-    await toolPermissionsPanel?.open?.(settingsToolCatalog);
-    if (stale()) return abandonPanel(toolPermissionsPanel);
-    await securityPanel.open();
-    if (stale()) return abandonPanel(securityPanel);
-    // MCP (Issue #109) liest wie die Berechtigungen direkt vom Main und
-    // wirkt sofort — die Serverliste haengt nicht am Entwurf.
-    await mcpPanel?.open?.();
-    if (stale()) return abandonPanel(mcpPanel);
-    // Memory (#166) reads its entries straight from main as well. Since #297
-    // forgetting and the three switches all take effect at once; none of it
-    // is part of the draft that Apply saves.
-    await memoryPanel?.refresh?.();
-    if (stale()) return;
-    await loadSkillCatalog();
-    if (stale()) return;
+    if (activePanelKey === 'models') listImageModelsOnce();
     renderDraftPresetList();
     renderProviderSelect();
     syncPopupProviderUI(selectProvider.value, true);
@@ -2476,21 +1730,12 @@ export function initSettingsModal(deps) {
       if (stale()) return;
       // With a jump target the focus is on the switch it means, otherwise on
       // the selected section's tab.
-      if (jump?.skillName && focusSkillSwitch(jump.skillName)) return;
       // From the skills and tools of a chat (#773): the section that sets
       // up what is missing, its heading focused.
       if (jump?.target) {
         navigateToSetting(jump.panel, jump.target);
         // From the cost popover (#949): straight into that model's price.
         if (jump.priceModel) void modelPricesSettings.refresh().then(() => modelPricesSettings.reveal(jump.priceModel));
-        return;
-      }
-      // From the approval card's "Sandbox setting" and "Programs with more
-      // room" links, the mode pill, the folder shield and the blocked-resource
-      // box (#357, #408, #449): Tools › Security, the open workspace selected,
-      // on the control (#1119).
-      if (jump?.panel === 'sandbox') {
-        openSandboxPage(['programs', 'environment'].includes(jump.focus) ? jump.focus : 'sandbox');
         return;
       }
       // Loading takes a moment; whoever is already working in the dialog
@@ -2505,32 +1750,12 @@ export function initSettingsModal(deps) {
     });
   }
 
-  /**
-   * Schalter eines Skills in die Sicht holen und fokussieren. Liefert false,
-   * wenn es ihn nicht (mehr) gibt — dann bleibt es beim Standardfokus.
-   */
-  function focusSkillSwitch(skillName) {
-    if (!settingsSkillList) return false;
-    const input = settingsSkillList.querySelector(
-      `input[type="checkbox"][data-skill-name="${CSS.escape(skillName)}"]`
-    );
-    if (!input) return false;
-    input.scrollIntoView({ block: 'center' });
-    input.focus();
-    return true;
-  }
-
   function closeSettingsModal() {
     // Ends an open sequence that is still loading (CR-B14-06).
     openGeneration += 1;
     if (imageModelListing) void api.cancelImageModelListing?.().catch(() => {});
     imageModelListing = null;
     settingsReady = false;
-    toolPermissionsPanel?.close?.();
-    securityPanel.close();
-    toolSecurityPanel.close();
-    workspacesOverview.close();
-    mcpPanel?.close?.();
     closeChatModelMenu(false);
     stashPopupCredentialInputs();
     closeAddModelOverlay();
@@ -2850,6 +2075,14 @@ export function initSettingsModal(deps) {
     settingsSaving = true;
     btnSettingsSave.disabled = true;
     try {
+      // A search key typed and not saved with its button is meant to be kept
+      // as well; one that is refused says so on its page, with nothing written.
+      const refused = await webSearchKeys.saveTyped();
+      if (generation !== openGeneration) return;
+      if (refused) {
+        navigateToSetting('keys', refused);
+        return;
+      }
       let res;
       try {
         res = await api.commitSettings({
@@ -2857,17 +2090,12 @@ export function initSettingsModal(deps) {
           activePresetId,
           providerPatches,
           uiPrefs: {
-            baseSystemPrompt: inputGlobalSystemPrompt.value || '',
             ...(inputCommentAuthor ? { commentAuthor: inputCommentAuthor.value } : {}),
             skillSuggestionMode: selectSkillSuggestionMode?.value || DEFAULT_SKILL_SUGGESTION_MODE,
             maxToolRounds: (() => {
               const n = parseInt(inputMaxToolRounds?.value || '', 10);
               return Number.isFinite(n) ? n : DEFAULT_MAX_TOOL_ROUNDS;
             })(),
-            // Without a catalogue there is no selection to send — an empty
-            // list would switch every skill off (CR-B14-06).
-            ...(settingsSkillCatalogLoaded ? { activeSkills: [...settingsActiveSkillsDraft] } : {}),
-            pythonInterpreterPath: inputPythonInterpreter?.value || '',
             // Only what was read can be written back: with the state unknown
             // the stored choice stays as it is.
             ...(imageGenerationState ? { imageModel: imageModelDraft } : {}),
@@ -3167,48 +2395,8 @@ export function initSettingsModal(deps) {
     return Array.isArray(prefs?.notConfirmed) && prefs.notConfirmed.includes(key) ? INSTANT_DECLINED : false;
   }
 
-  /**
-   * A tool switch on the Security page (#449): at once, like every
-   * permission. Each call reads the whole `disabledTools` list and writes it
-   * back, so the calls run one after another — two overlapping ones would
-   * both read the old list and the second would undo the first (CR-B14-09).
-   * The answer is checked like any other instant pref.
-   */
-  let toolSwitchQueue = Promise.resolve();
-  function setToolEnabled(name, on) {
-    const run = toolSwitchQueue.then(() => writeToolEnabled(name, on));
-    // A failed write must not stop the ones queued behind it.
-    toolSwitchQueue = run.catch(() => {});
-    return run;
-  }
-
-  async function writeToolEnabled(name, on) {
-    let current = [];
-    try {
-      const prefs = await api.getUIPrefs();
-      current = Array.isArray(prefs?.disabledTools) ? prefs.disabledTools : [];
-    } catch {
-      current = [...settingsDisabledToolsDraft];
-    }
-    const next = new Set(current);
-    if (on) next.delete(name);
-    else next.add(name);
-    if (next.size === current.length && current.every((entry) => next.has(entry))) return true;
-    const prefs = await api.setUIPrefs({ disabledTools: [...next] });
-    const saved = Array.isArray(prefs?.disabledTools) ? prefs.disabledTools : null;
-    const ok = !!saved && saved.includes(name) !== on;
-    if (ok) settingsDisabledToolsDraft = new Set(saved);
-    // The pill and the folder shield follow the execution tools (#357, #398).
-    void toolPermissions?.refresh?.();
-    return ok;
-  }
-
-  function bindPrefSwitch(input, statusId, key, after) {
-    return bindInstantSwitch(input, document.getElementById(statusId), async (value) => {
-      const ok = await saveUiPref(key, value);
-      if (ok === true) await after?.(value);
-      return ok;
-    });
+  function bindPrefSwitch(input, statusId, key) {
+    return bindInstantSwitch(input, document.getElementById(statusId), (value) => saveUiPref(key, value));
   }
 
   buildLocaleOptions(choiceAppLocale);
@@ -3232,9 +2420,8 @@ export function initSettingsModal(deps) {
   const environmentSwitch = bindPrefSwitch(
     inputEnvironmentInfo, 'status-environment-info', 'environmentInfoEnabled'
   );
-  const projectInstructionsSwitch = bindPrefSwitch(
-    inputProjectInstructions, 'status-project-instructions', 'projectInstructionsEnabled'
-  );
+  // The sentence in the list of workspaces (#1680).
+  const chatRecapSwitch = bindPrefSwitch(inputChatRecap, 'status-chat-recap', 'chatRecapEnabled');
   // A card waiting out of sight (#792, step 5).
   const approvalNotificationsSwitch = bindPrefSwitch(
     inputApprovalNotifications, 'status-approval-notifications', 'approvalNotificationsEnabled'
@@ -3243,73 +2430,11 @@ export function initSettingsModal(deps) {
   const autoUpdateCheckSwitch = bindPrefSwitch(
     inputAutoUpdateCheck, 'status-auto-update-check', 'autoUpdateCheckEnabled'
   );
-  // Both decide whether the execution tools are offered; the status
-  // line and the tool list follow what main now reports.
-  // The mode pill turns amber for "Auto" with an unisolated execution tool
-  // (#357, amber since #396), so it has to hear about both switches too.
-  //
-  // Since #449 the switch is the one control of its tool: switching it on
-  // also clears an old tick-off from the tool list, which no longer exists.
-  const pythonSwitch = bindPrefSwitch(
-    inputPythonEnabled, 'status-python-enabled', 'pythonExecutionEnabled', async (on) => {
-      const tool = executionToolName(TOOL_EXECUTION_KINDS.PYTHON);
-      if (on && tool) await setToolEnabled(tool, true);
-      await loadPythonState();
-      void toolPermissions?.refresh?.();
-    }
-  );
-  const shellSwitch = bindPrefSwitch(
-    inputShellEnabled, 'status-shell-enabled', 'shellExecutionEnabled', async (on) => {
-      const tool = executionToolName(TOOL_EXECUTION_KINDS.SHELL);
-      if (on && tool) await setToolEnabled(tool, true);
-      await loadShellState();
-      void toolPermissions?.refresh?.();
-    }
-  );
   const instantSettings = [
     localeChoice,
     themeChoice,
     environmentSwitch,
-    projectInstructionsSwitch,
-    pythonSwitch,
-    shellSwitch,
   ];
-
-  settingsSkillList?.addEventListener('change', (e) => {
-    const input = e.target.closest('input[type="checkbox"][data-skill-name]');
-    if (!input) return;
-    const name = input.dataset.skillName;
-    if (!name) return;
-    if (!input.checked) {
-      settingsActiveSkillsDraft.delete(name);
-      return;
-    }
-    settingsActiveSkillsDraft.add(name);
-  });
-
-  btnReloadSkills?.addEventListener('click', async () => {
-    // Disabled while it runs, which drops the keyboard focus in Chromium; it
-    // comes back once the button is usable again (CR-B14-07).
-    const hadFocus = document.activeElement === btnReloadSkills;
-    btnReloadSkills.disabled = true;
-    try {
-      // Neu gefundene Skills sollen die bisherige Auswahl nicht verlieren.
-      await refreshSkillCatalogKeepingSelection({ reload: true });
-    } finally {
-      btnReloadSkills.disabled = false;
-      const active = document.activeElement;
-      if (hadFocus && (!active || active === document.body)) btnReloadSkills.focus();
-    }
-  });
-
-  // Der Datei-Watcher im Main hat eine Aenderung gemeldet (Issue #126). Der
-  // Scan-Cache dort ist schon verworfen; hier muss nur die angezeigte Liste
-  // nachziehen — und auch nur, solange der Dialog ueberhaupt offen ist, sonst
-  // holt ihn das naechste Oeffnen ohnehin frisch.
-  api.onSkillsChanged?.(() => {
-    if (modalSettings.classList.contains('hidden')) return;
-    void refreshSkillCatalogKeepingSelection();
-  });
 
   // Der einzige Weg in den Dialog: der Menueeintrag "Einstellungen…" bzw.
   // Cmd/Ctrl+Komma. Wo er steht, entscheidet die Plattform — auf macOS im
@@ -3336,13 +2461,8 @@ export function initSettingsModal(deps) {
     // A failed read keeps the views it has; what the interface words itself
     // is redrawn all the same.
     void Promise.resolve().then(refreshLLMState).catch(() => {}).then(retranslateModels);
-    // The tool catalogue is not fetched again here: only the permission
-    // panel's rule form reads it, by tool name, which no language changes.
-    renderSkillList();
-    syncWebSearchUI({ keepInput: true });
+    webSearchKeys.redraw();
     syncImageGenerationUI();
-    void loadPythonState();
-    void loadShellState();
     // The open popup keeps its mode by itself: `setDialogMode` puts the key
     // into `data-i18n`, `applyTranslations` does the rest.
     applyTranslations(modalSettings);
@@ -3356,6 +2476,5 @@ export function initSettingsModal(deps) {
     }
   });
 
-  // The program dialog is shared with the workspace page (#1583).
-  return { openSettingsModal, closeSettingsModal, programAllowanceDialog };
+  return { openSettingsModal, closeSettingsModal, isOpen: () => !modalSettings.classList.contains('hidden') };
 }

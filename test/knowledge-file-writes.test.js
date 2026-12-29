@@ -226,7 +226,7 @@ async function runEngine({ root, tools, answer, mode = 'auto', knowledgeFiles = 
   const engine = createChatEngine({
     llm,
     tools,
-    preferences: { async read() { return {}; } },
+    preferences: { async read() { return { shellExecutionEnabled: true, pythonExecutionEnabled: true }; } },
     workspacePaths: { resolveRoot: (raw) => (typeof raw === 'string' && raw ? path.resolve(raw) : null), resolveSelection: () => null, basename: (p) => path.basename(p) },
     toolPolicy: { async read() { return { mode, rules: [], sensitivePathPatterns: [], policyVersion: '1:ok' }; } },
     approvals,

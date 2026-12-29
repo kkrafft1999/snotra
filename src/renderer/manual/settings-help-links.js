@@ -22,29 +22,54 @@ export const SETTINGS_HELP = Object.freeze({
     slug: 'customising/models',
     title: { en: 'Manage your models', de: 'Deine Modelle verwalten' },
   },
-  'panel.workspaces': {
-    slug: 'customising/settings',
-    section: { en: 'See every workspace at a glance', de: 'Alle Arbeitsräume auf einen Blick' },
-  },
-  'panel.security': {
-    slug: 'safety/tools-and-security',
-    title: { en: 'See and change what Snotra may do', de: 'Sehen und ändern, was Snotra darf' },
-  },
-  'panel.sandbox': {
-    slug: 'safety/sandbox',
-    title: { en: 'Run commands in the sandbox', de: 'Befehle in der Sandbox ausführen' },
-  },
-  'panel.tools': {
+  'panel.keys': {
     slug: 'customising/built-in-tools',
-    title: { en: 'Set up the built-in tools', de: 'Die eingebauten Tools einrichten' },
-  },
-  'panel.memory': {
-    slug: 'customising/memory',
-    title: { en: 'Let Snotra remember', de: 'Snotra etwas merken lassen' },
+    section: { en: 'Web search', de: 'Websuche' },
   },
   'panel.general': {
     slug: 'customising/settings',
     section: { en: 'The section General', de: 'Der Bereich Allgemein' },
+  },
+  // The lists of the kit (#1696), by the kind of their reference.
+  'list.memory': {
+    slug: 'customising/memory',
+    title: { en: 'Let Snotra remember', de: 'Snotra etwas merken lassen' },
+  },
+  'list.rules': {
+    slug: 'customising/rules',
+    title: { en: 'Give Snotra rules', de: 'Snotra Regeln geben' },
+  },
+  'list.skills': {
+    slug: 'customising/skills',
+    title: { en: 'Use skills', de: 'Skills nutzen' },
+  },
+  'list.folders': {
+    slug: 'safety/sandbox',
+    section: { en: 'Keep a folder open outside the project', de: 'Einen Ordner außerhalb des Projekts freigeben' },
+  },
+  'list.commands': {
+    slug: 'safety/sandbox',
+    title: { en: 'Run commands in the sandbox', de: 'Befehle in der Sandbox ausführen' },
+  },
+  'list.web': {
+    slug: 'customising/built-in-tools',
+    section: { en: 'Web search', de: 'Websuche' },
+  },
+  'list.mcp': {
+    slug: 'customising/mcp-servers',
+    title: { en: 'Connect an MCP server', de: 'Einen MCP-Server anbinden' },
+  },
+  'list.images': {
+    slug: 'chatting/generate-images',
+    title: { en: 'Generate an image', de: 'Ein Bild erzeugen' },
+  },
+  'list.chats': {
+    slug: 'customising/built-in-tools',
+    title: { en: 'Set up the built-in tools', de: 'Die eingebauten Tools einrichten' },
+  },
+  'list.settings': {
+    slug: 'safety/tools-and-security',
+    title: { en: 'See and change what Snotra may do', de: 'Sehen und ändern, was Snotra darf' },
   },
   modelPrices: {
     slug: 'chatting/chat-cost',
@@ -58,22 +83,6 @@ export const SETTINGS_HELP = Object.freeze({
     slug: 'customising/models',
     section: { en: 'The list', de: 'Die Liste' },
   },
-  sessionGrants: {
-    slug: 'safety/tools-and-security',
-    section: { en: 'Revoke an allowance or reset', de: 'Eine Freigabe widerrufen oder zurücksetzen' },
-  },
-  permissionReset: {
-    slug: 'safety/tools-and-security',
-    section: { en: 'Revoke an allowance or reset', de: 'Eine Freigabe widerrufen oder zurücksetzen' },
-  },
-  sensitivePaths: {
-    slug: 'safety/tools-and-security',
-    section: { en: 'Mark more files as sensitive', de: 'Weitere Dateien als sensibel markieren' },
-  },
-  python: {
-    slug: 'customising/built-in-tools',
-    section: { en: 'Python', de: 'Python' },
-  },
   webSearch: {
     slug: 'customising/built-in-tools',
     section: { en: 'Web search', de: 'Websuche' },
@@ -81,14 +90,6 @@ export const SETTINGS_HELP = Object.freeze({
   imageGeneration: {
     slug: 'customising/built-in-tools',
     section: { en: 'Image generation', de: 'Bilderzeugung' },
-  },
-  mcpServers: {
-    slug: 'customising/mcp-servers',
-    title: { en: 'Connect an MCP server', de: 'Einen MCP-Server anbinden' },
-  },
-  skillCatalog: {
-    slug: 'customising/skills',
-    section: { en: 'Switch a skill on', de: 'Einen Skill einschalten' },
   },
   // Not a settings section: the link in the chat's banner when its chats are
   // not being saved (#977) — a help link all the same, held by the same test.

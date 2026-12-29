@@ -30,3 +30,8 @@ Visual decisions belong to the user. When there are several plausible variants
 (layout, arrangement, interaction pattern), **show the variants instead of
 picking one** — preferably as a visible mockup, not as prose. The general
 procedure is in [`decision-making.md`](./decision-making.md).
+
+## Setting up a workspace
+
+Whatever a workspace can be furnished with follows one pattern — a few lines in
+the sidebar, the list in the preview: [`kit-lists.md`](./kit-lists.md).

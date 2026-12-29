@@ -79,6 +79,7 @@ try {
   await poll(() => page.evaluate(() =>
     !document.getElementById('modal-settings').classList.contains('hidden')),
   { what: 'open settings dialog' });
+  await page.evaluate(() => document.getElementById('tab-settings-models').click());
   await page.evaluate(() => document.getElementById('btn-open-add-model').click());
   await poll(() => page.evaluate(() =>
     !document.getElementById('add-model-overlay').classList.contains('hidden')),

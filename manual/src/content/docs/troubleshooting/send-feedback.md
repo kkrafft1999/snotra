@@ -13,7 +13,7 @@ An internet connection. An e-mail address is optional.
 
 ## Steps
 
-1. Click the speech bubble at the bottom of the sidebar, under the files. Or choose *Help › Send Feedback…*.
+1. Click the speech bubble at the foot of the workspace bar on the left (without the bar, of the sidebar). Or choose *Help › Send Feedback…*.
 2. Choose what it is about: *Bug*, *Idea* or *Praise*.
 3. Write your message, up to 5,000 characters. For a bug, say what happened and what you expected instead.
 4. If we may ask you something back, enter your e-mail address.

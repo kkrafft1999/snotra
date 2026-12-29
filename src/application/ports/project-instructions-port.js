@@ -20,6 +20,8 @@
 /**
  * @typedef {Object} ProjectInstructionsPort
  * @property {(options: { workspaceRoot?: string|null }) => Promise<ProjectInstructionFile[]>} load
+ * @property {(options: { workspaceRoot?: string|null }) => Promise<Array<ProjectInstructionFile & { file: string }>>} [list]
+ *   every file of the chain that is there, an empty one too, with its path (#1691)
  */
 
 module.exports = {};

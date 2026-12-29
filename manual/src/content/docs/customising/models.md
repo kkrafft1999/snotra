@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-*Settings › Models* holds every model Snotra can chat with: cloud models with your own key and models on your own computer or on a server of your organisation, side by side. You pick one per chat.
+*Settings › Models* holds every model Snotra can chat with, under *Preferred models*: cloud models with your own key and models on your own computer or on a server of your organisation, side by side. You pick one per chat.
 
 The first one is set up in [Connect a model](../../getting-started/connect-a-model/). This page is about keeping several.
 
@@ -24,6 +24,8 @@ Every row is one entry: a provider with one model. Each row has
 - a **bin** to remove it.
 
 Changes take effect when you click *Apply* at the bottom of the settings.
+
+[since 2.0] Below the list the page holds the model for [delegated tasks](../../chatting/delegate-tasks/#choose-the-model-for-tasks), your own [prices](../../chatting/chat-cost/#prices-of-your-own) and the [image model](../built-in-tools/#image-generation). Which model new chats of a workspace start with, you choose in its [kit](../../workspace/workspace-page/#choose-the-model-new-chats-start-with).
 
 ## The providers
 

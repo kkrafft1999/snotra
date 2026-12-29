@@ -13,7 +13,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { startFakeModel } from './helpers/fake-model.mjs';
-import { launchApp, prepareUserData, poll, makeTempDir } from './helpers/app.mjs';
+import { launchApp, prepareUserData, poll, makeTempDir, switchWorkspace } from './helpers/app.mjs';
 
 const label = process.argv[2] || 'current';
 const SHOTS = path.resolve('out/mockup');
@@ -75,7 +75,7 @@ async function shoot(page, state) {
 
 const state = (page) => page.evaluate(() => ({
   open: !document.getElementById('app').classList.contains('app--no-preview'),
-  root: document.getElementById('project-name')?.textContent,
+  root: document.getElementById('titlebar-workspace-name')?.textContent,
   doc: Boolean(document.querySelector('.md-doc')),
 }));
 
@@ -93,9 +93,7 @@ async function withApp({ workspace }, run) {
   }
 }
 
-const switchTo = (page, name) => page.evaluate((p) => {
-  document.querySelector(`#folder-history-menu [role="menuitem"][data-path="${CSS.escape(p)}"]`).click();
-}, dirs[name]);
+const switchTo = (page, name) => switchWorkspace(page, dirs[name]);
 
 try {
   await withApp({ workspace: dirs['aurora-shop'] }, async (page) => {

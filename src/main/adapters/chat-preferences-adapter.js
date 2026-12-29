@@ -3,19 +3,23 @@
 /**
  * @param {{
  *   uiPrefsStore: import('../ports/ui-prefs-store-port').UiPrefsStorePort,
- *   mcpConfigStore?: { readMcpServers?: () => Promise<Array<{ id?: unknown, enabled?: unknown }>> } | null,
+ *   mcpConfigStore?: { readMcpServers?: () => Promise<Array<{ id?: unknown, enabled?: unknown, label?: unknown }>> } | null,
  * }} deps
  * @returns {import('../../application/ports/chat-preferences-port').ChatPreferencesPort}
  */
 function createChatPreferencesAdapter({ uiPrefsStore, mcpConfigStore = null }) {
-  /** The saved servers' ids and global switches; none when they cannot be read. */
+  /** The saved servers' ids, names and global switches; none when they cannot be read. */
   async function readMcpServers() {
     if (!mcpConfigStore || typeof mcpConfigStore.readMcpServers !== 'function') return null;
     try {
       const servers = await mcpConfigStore.readMcpServers();
       return (Array.isArray(servers) ? servers : [])
         .filter((server) => server && typeof server.id === 'string' && server.id)
-        .map((server) => ({ id: /** @type {string} */ (server.id), enabled: server.enabled === true }));
+        .map((server) => ({
+          id: /** @type {string} */ (server.id),
+          enabled: server.enabled === true,
+          ...(typeof server.label === 'string' && server.label ? { label: server.label } : {}),
+        }));
     } catch {
       // Unreadable servers: a run goes on with the tools the registry has;
       // the MCP service still refuses a server not available in the run's folder.
@@ -62,6 +66,10 @@ function createChatPreferencesAdapter({ uiPrefsStore, mcpConfigStore = null }) {
       if (prefs.projectInstructionsEnabled === false) {
         out.projectInstructionsEnabled = false;
       }
+      // And for the sentence about where a chat stopped (#1680).
+      if (prefs.chatRecapEnabled === false) {
+        out.chatRecapEnabled = false;
+      }
       // Und fuer die beiden Gedaechtnis-Ebenen (Issue #166). `memorySelfEnabled`
       // steht bewusst nicht hier: Ob Snotra ungefragt merken darf, betrifft das
       // Schreiben und wird im Memory-Adapter geprueft — der Chat-Core baut nur
@@ -81,6 +89,9 @@ function createChatPreferencesAdapter({ uiPrefsStore, mcpConfigStore = null }) {
       }
       if (Array.isArray(prefs.disabledRules) && prefs.disabledRules.length > 0) {
         out.disabledRules = prefs.disabledRules;
+      }
+      if (Array.isArray(prefs.disabledInstructions) && prefs.disabledInstructions.length > 0) {
+        out.disabledInstructions = prefs.disabledInstructions;
       }
       // The model delegated tasks run on (#1477): only what was set travels.
       if (typeof prefs.delegatePresetId === 'string' && prefs.delegatePresetId) {

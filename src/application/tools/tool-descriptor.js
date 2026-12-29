@@ -22,7 +22,6 @@
  * | `approval` | no | planner → approval DTO → renderer | `{ verb, warning }` for the card's headline and warning |
  * | `execution` | no | planner, registry | the process it starts (`TOOL_EXECUTION_KINDS`): sandbox, domains |
  * | `externalService` | no | registry → Security page | the outside service it talks to (`TOOL_EXTERNAL_SERVICES`) |
- * | `setupPage` | no | registry | where an unconfigured tool is set up: `tools` or (default) `security` |
  * | `contentScan` | no | adapter | how its output is checked for sensitive content (`TOOL_CONTENT_SCANS`) |
  * | `broadListing` | no | adapter | lists many entries: sensitive ones are left out rather than asked about |
  * | `fileEvents` | no | adapter | which file it reports to the tree and the change list (`TOOL_FILE_EVENTS`) |
@@ -88,16 +87,12 @@ const TOOL_FILE_EVENTS = Object.freeze({
   WRITE_ARGS: 'write-args',
 });
 
-/** @type {Set<unknown>} */
-const SETUP_PAGES = new Set(['tools', 'security']);
-
 const isOneOf = (/** @type {Record<string, unknown>} */ table) => (/** @type {unknown} */ value) =>
   Object.values(table).includes(value);
 const OPTIONAL_FIELDS = Object.freeze({
   preview: isOneOf(TOOL_PREVIEW_KINDS),
   execution: isOneOf(TOOL_EXECUTION_KINDS),
   externalService: isToolExternalService,
-  setupPage: (/** @type {unknown} */ value) => SETUP_PAGES.has(value),
   contentScan: isOneOf(TOOL_CONTENT_SCANS),
   broadListing: (/** @type {unknown} */ value) => value === true,
   fileEvents: isOneOf(TOOL_FILE_EVENTS),

@@ -8,6 +8,8 @@ const {
   formatMemoryEntryLine,
   appendMemoryEntry,
   removeMemoryEntryLine,
+  replaceMemoryEntryLine,
+  holdsOtherMemoryText,
   normalizeMemoryFiles,
   formatMemoryDate,
 } = require('../src/shared/contracts/memory');
@@ -148,4 +150,24 @@ test('das Datum ist ortszeitlich und nullgepolstert', () => {
   // Ein unbrauchbares Datum faellt auf heute zurueck, statt "NaN-NaN-NaN" in
   // die Datei zu schreiben.
   assert.match(formatMemoryDate(new Date('kaputt')), /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('an entry is changed where it stands: date, origin and every other line stay (#1691)', () => {
+  const file = '# Memory\r\n\r\nProse.\r\n- 2026-11-28 (noted by Snotra) — Bed 3 is in the shade.\r\n- Water it.\r\n';
+  const { text, replaced } = replaceMemoryEntryLine(file, 3, 'Bed 3 is in the shade.', '  Bed 3 is\nsunny. ');
+  assert.equal(replaced, true);
+  assert.equal(text, file.replace('Bed 3 is in the shade.', 'Bed 3 is sunny.'));
+  // It moved meanwhile: found by its text.
+  assert.equal(replaceMemoryEntryLine(`- New\r\n${file}`, 3, 'Water it.', 'Water it twice.').text, `- New\r\n${file}`.replace('Water it.', 'Water it twice.'));
+  for (const [line, was, next] of [[3, 'Gone.', 'x'], [4, 'Water it.', '  '], ['4', 'Water it.', 'x'], [4, '', 'x']]) {
+    assert.deepEqual(replaceMemoryEntryLine(file, line, was, next), { text: file, replaced: false });
+  }
+  assert.deepEqual(replaceMemoryEntryLine(null, 0, 'a', 'b'), { text: '', replaced: false });
+});
+
+test('what a list of the entries would leave out is noticed (#1691)', () => {
+  assert.equal(holdsOtherMemoryText('# Memory\n\n- 2026-01-01 — a\n* b\n'), false);
+  assert.equal(holdsOtherMemoryText('# Memory\n\nBy hand.\n- a\n'), true);
+  assert.equal(holdsOtherMemoryText('- a\n  goes on\n'), true);
+  assert.equal(holdsOtherMemoryText(undefined), false);
 });

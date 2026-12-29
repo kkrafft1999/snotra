@@ -214,9 +214,6 @@ function createPolicyWorkspaceMove({ update, confirmedBy, path }) {
       if (draft.unsandboxedWorkspaces.includes(from)) {
         draft.unsandboxedWorkspaces = [...draft.unsandboxedWorkspaces.filter((root) => root !== from && root !== to), to];
       }
-      if (draft.knownWorkspaces.includes(from)) {
-        draft.knownWorkspaces = [...draft.knownWorkspaces.filter((root) => root !== from && root !== to), to];
-      }
 
       if (holdings.mode !== null) draft.workspaceModes[to] = /** @type {any} */ (holdings.mode);
       delete draft.workspaceModes[from];

@@ -23,7 +23,9 @@ const { DELEGATED_TASK_STATUS, normalizeDelegatedTask } = require('../../shared/
 const { normalizeSessionCost } = require('../../shared/contracts/cost');
 const { normalizeContextBreakdown } = require('../../shared/contracts/context-breakdown');
 const { normalizeChatCompaction } = require('../../shared/contracts/chat-compaction');
+const { lastQuestionOf, normalizeLastQuestion, sanitizeChatRecap } = require('../../shared/contracts/chat-recap');
 const { normalizeTaskKind } = require('../../shared/contracts/task-kind');
+const { normalizeChatUse } = require('../../shared/contracts/chat-use');
 const { createMessage, isMessage } = require('../../shared/contracts/message');
 const { normalizeChatConfigOverrides } = require('../../shared/contracts/chat-configuration');
 const { normalizeStoredAttachments, normalizeViewedImages } = require('../../shared/contracts/attachments');
@@ -138,6 +140,10 @@ const { normalizeMessageOrigin } = require('../../shared/contracts/remote/messag
  * @property {true} [keep]  marked *Keep*: exempt from every limit of the history (#1320)
  * @property {true} [archived]  put away (#1508): out of the history column, out of the folder's limit, back with *Restore*
  * @property {ChatLocality} [locality]  where its turns ran (#1315); absent for a chat saved before
+ * @property {string} [recap]  the model's sentence about where the chat stopped (#1680), plain text;
+ *   absent once another question was asked, when none could be had, and in chats from before
+ * @property {import('../../shared/contracts/chat-use').ChatUse} [use]  the names of what it used, and of what
+ *   its workspace had at hand and it did not (#1686); absent in a chat from before, never sent to the renderer
  */
 
 /**
@@ -188,9 +194,13 @@ const CHAT_LOCALITY = Object.freeze({ LOCAL: 'local', CLOUD: 'cloud' });
 /**
  * What the history's index keeps of a chat (#985): everything but its messages.
  * `untitled` is what the list calls a chat without a title, as a descriptor.
+ * `lastQuestion` is the user's last question, cut short (#1680); an entry from
+ * before has none until its chat is saved again or the list of workspaces
+ * looked it up.
  *
  * @typedef {SessionBase & ChatSettings & {
  *   messageCount: number,
+ *   lastQuestion?: string,
  *   untitled?: string | import('../../shared/contracts/message').Message,
  * }} SessionMeta
  */
@@ -235,6 +245,8 @@ const CHAT_LOCALITY = Object.freeze({ LOCAL: 'local', CLOUD: 'cloud' });
  * @property {unknown} [keep]
  * @property {unknown} [archived]
  * @property {unknown} [locality]
+ * @property {unknown} [recap]
+ * @property {unknown} [use]
  */
 
 /**
@@ -752,8 +764,9 @@ function resolveSessionTitle(sessionRow, messages, existingTitle) {
  * permission mode (#211), reasoning level (#725), history budget (#1555),
  * what it switched for itself
  * (#774), its estimated cost (#949), its kind of task (#1281), the *Keep*
- * marker (#1320) and where its turns ran (#1315). Copied in this order, so that every
- * form of a session lists its fields alike.
+ * marker (#1320), where its turns ran (#1315), the sentence about where it
+ * stopped (#1680) and what it used (#1686). Copied in this order, so that every form of a session
+ * lists its fields alike.
  *
  * @template {object} T
  * @param {SessionRowInput} from
@@ -778,6 +791,10 @@ function copyChatSettings(from, out) {
   if (from.keep === true) out.keep = true;
   if (from.archived === true) out.archived = true;
   if (from.locality === CHAT_LOCALITY.LOCAL || from.locality === CHAT_LOCALITY.CLOUD) out.locality = from.locality;
+  const recap = sanitizeChatRecap(from.recap);
+  if (recap) out.recap = recap;
+  const use = normalizeChatUse(from.use);
+  if (use) out.use = use;
   return out;
 }
 
@@ -812,7 +829,8 @@ function normalizeSessionForStore(sessionRow, { normalizeWorkspaceRoot, existing
  */
 function normalizeSessionForLoad(sessionRow, { toolCategoryOf = null } = {}) {
   if (!sessionRow || typeof sessionRow !== 'object') return null;
-  return withCompaction(sessionRow.compaction, withContextBreakdown(sessionRow.contextBreakdown, copyChatSettings(sessionRow, {
+  // What the chat used (#1686) is for main's own counting, not for a front end.
+  return withCompaction(sessionRow.compaction, withContextBreakdown(sessionRow.contextBreakdown, copyChatSettings({ ...sessionRow, use: undefined }, {
     id: sessionRow.id,
     workspaceRoot: sessionRow.workspaceRoot ?? null,
     title: typeof sessionRow.title === 'string' ? sessionRow.title : '',
@@ -846,6 +864,7 @@ function sessionMetaFromSession(session) {
   // "Image", "3 images" or "New chat" — a descriptor, worked out in the
   // language the list is shown in (#359).
   if (!meta.title) meta.untitled = inferChatTitle(loaded);
+  meta.lastQuestion = lastQuestionOf(loaded);
   return meta;
 }
 
@@ -871,6 +890,7 @@ function normalizeSessionMetaForStore(raw, { normalizeWorkspaceRoot } = {}) {
     tokenUsage: normalizeTokenUsageForStore(raw.tokenUsage),
   });
   if (!meta.title && isMessage(raw.untitled)) meta.untitled = createMessage(raw.untitled.key, raw.untitled.params);
+  if (typeof raw.lastQuestion === 'string') meta.lastQuestion = normalizeLastQuestion(raw.lastQuestion);
   return meta;
 }
 

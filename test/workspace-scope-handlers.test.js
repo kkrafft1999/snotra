@@ -118,7 +118,8 @@ test('leaving an execution tool out asks nothing', async (t) => {
   const result = await set({ root: ACTIVE, kind: 'tools', names: ['shell_execute'], scope: 'offHere' });
   assert.equal(result.ok, true);
   assert.equal(prompts.length, 0);
-  assert.deepEqual(result.scope.tools.off, ['shell_execute']);
+  // Granted or not: there is nothing to leave out (#1696).
+  assert.deepEqual(result.scope.tools.off, []);
 });
 
 test('an MCP server\'s scope closes what is needed nowhere any more', async (t) => {

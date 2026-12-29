@@ -206,23 +206,6 @@ test('card: names the skill of a read target and lists no skill folders for a ru
   }
 });
 
-test('the security overview names only the open folder\'s own skills as a place to write (en/de)', async () => {
-  const { setLocale, t } = await loadRendererI18n();
-  try {
-    setLocale('en');
-    assert.match(t('security.a.where.write'), /^In this folder, its own skills in \.agents\/skills included\. Global and built-in skill folders stay read-only: what a skill keeps goes into \.agents\/data/);
-    assert.match(t('security.a.where.write.noWorkspace'), /^Nowhere: no folder is open, and global and built-in skill folders are read-only\./);
-    // What a run may write is said on Tools › Security since #1119.
-    assert.match(t('toolSecurity.base.openText'), /^writing in the project folder and a temporary folder;/);
-    setLocale('de');
-    assert.match(t('security.a.where.write'), /^In diesem Ordner, seine eigenen Skills in \.agents\/skills eingeschlossen\. Globale und eingebaute Skill-Ordner bleiben schreibgeschützt: Was ein Skill aufbewahrt, landet in \.agents\/data/);
-    assert.match(t('security.a.where.write.noWorkspace'), /^Nirgends: Kein Ordner ist offen, und globale und eingebaute Skill-Ordner sind schreibgeschützt\./);
-    assert.match(t('toolSecurity.base.openText'), /^Schreiben im Projektordner und in einem temporären Ordner;/);
-  } finally {
-    setLocale('en');
-  }
-});
-
 // ── A skill of the open folder is part of it (#1371) ───────────────────────
 
 async function makeWorkspaceSkill(t) {

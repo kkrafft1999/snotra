@@ -108,13 +108,27 @@ const REQUEST_CHANNELS = Object.freeze({
   SETTINGS_SET_UI_PREFS: 'settings:setUIPrefs',
   /**
    * Tools, MCP servers and skills per workspace (#1581):
-   * `{ root, kind: 'tools'|'mcpServers'|'skills', names, scope: 'inherit'|'here'|'offHere' }`.
+   * `{ root, kind: 'tools'|'mcpServers'|'skills', names, scope: 'inherit'|'here'|'offHere' }`,
+   * for an MCP server also 'readOnly', 'allTools' and 'follow', with `reads` (#1685).
    * Only the open folder or one opened before; an execution tool switched on
    * here is confirmed like the global switch (#1104).
    */
   SETTINGS_SET_WORKSPACE_SCOPE: 'settings:setWorkspaceScope',
   // A workspace's own knowledge switches, interpreter and default model (#1582).
   SETTINGS_SET_WORKSPACE_SETTING: 'settings:setWorkspaceSetting',
+  // The sign each workspace is recognised by (#1679).
+  SETTINGS_GET_WORKSPACE_SIGNS: 'settings:getWorkspaceSigns',
+  SETTINGS_SET_WORKSPACE_SIGN: 'settings:setWorkspaceSign',
+  /**
+   * The list of workspaces with where each one stopped (#1680). `details` is
+   * the slower second half: what each workspace has of its own.
+   */
+  WORKSPACES_LIST: 'workspaces:list',
+  WORKSPACES_DETAILS: 'workspaces:details',
+  WORKSPACES_OPEN_KIT: 'workspaces:openKit',
+  /** What a workspace's last chats had no use for, and what the user decided about it (#1686). */
+  WORKSPACES_UNUSED: 'workspaces:unused',
+  WORKSPACES_SETTLE_UNUSED: 'workspaces:settleUnused',
   SETTINGS_GET_TOOL_CATALOG: 'settings:getToolCatalog',
   /**
    * Websuche (Issue #63): Ob ein Schluessel des Suchdienstes hinterlegt ist,
@@ -135,7 +149,6 @@ const REQUEST_CHANNELS = Object.freeze({
   SETTINGS_TEST_MCP_SERVER: 'settings:testMcpServer',
   SETTINGS_GET_WEB_SEARCH_STATE: 'settings:getWebSearchState',
   SETTINGS_SET_WEB_SEARCH_API_KEY: 'settings:setWebSearchApiKey',
-  SETTINGS_SET_WEB_SEARCH_PROVIDER: 'settings:setWebSearchProvider',
   /**
    * Image generation (#85): whether an OpenAI key is there and which model
    * draws, and the image models the key can reach. The model is chosen
@@ -165,20 +178,34 @@ const REQUEST_CHANNELS = Object.freeze({
   SETTINGS_GET_MEMORY: 'settings:getMemory',
   /** Einen einzelnen Gedaechtnis-Eintrag vergessen (Issue #166). */
   SETTINGS_FORGET_MEMORY: 'settings:forgetMemory',
-  /** Settings › Knowledge (#1278): rules files, AGENTS.md and the agent's last changes. */
+  /** Settings › Knowledge (#1278): rules files, AGENTS.md and what a hint did. */
   KNOWLEDGE_GET_STATE: 'knowledge:getState',
   /** Switch a level of rules files, or one file, on or off (#1278). */
   KNOWLEDGE_SET_RULE_SWITCH: 'knowledge:setRuleSwitch',
   /** Open a rules file or an AGENTS.md the page lists, in the system's editor (#1278). */
   KNOWLEDGE_OPEN_FILE: 'knowledge:openFile',
+  /** Read a memory, a rule, an AGENTS.md or an own skill for the preview, named by source and name (#1691). */
+  KNOWLEDGE_READ_FILE: 'knowledge:readFile',
+  /** Write the user's edit of such a file back, against the text it started from (#1691). */
+  KNOWLEDGE_WRITE_FILE: 'knowledge:writeFile',
   /** Create a rules file with its front matter filled in, and open it (#1278). */
   KNOWLEDGE_NEW_RULE_FILE: 'knowledge:newRuleFile',
+  KNOWLEDGE_DELETE_RULE_FILE: 'knowledge:deleteRuleFile',
+  KNOWLEDGE_RESTORE_RULE_FILE: 'knowledge:restoreRuleFile',
+  KNOWLEDGE_DELETE_SKILL: 'knowledge:deleteSkill',
+  KNOWLEDGE_NEW_SKILL: 'knowledge:newSkill',
+  // One AGENTS.md switched, created or moved to the trash (#1691).
+  KNOWLEDGE_SET_INSTRUCTIONS_SWITCH: 'knowledge:setInstructionsSwitch',
+  KNOWLEDGE_NEW_INSTRUCTIONS: 'knowledge:newInstructions',
+  KNOWLEDGE_DELETE_INSTRUCTIONS: 'knowledge:deleteInstructions',
   /** Undo one of the agent's changes to a knowledge file (#1278). */
   KNOWLEDGE_UNDO: 'knowledge:undo',
   /** Dismiss one hint of the review for its entry (#1279). */
   KNOWLEDGE_DISMISS_HINT: 'knowledge:dismissHint',
   /** Carry out one hint's action — remove, edit, move to rules, create a skill, merge (#1279). */
   KNOWLEDGE_HINT_ACTION: 'knowledge:hintAction',
+  // The old system prompt into the global AGENTS.md, and back (#1696).
+  KNOWLEDGE_MOVE_SYSTEM_PROMPT: 'knowledge:moveSystemPrompt',
 
   /**
    * Link im Standardbrowser öffnen (Issue #64). Muss über den Main laufen:
@@ -222,6 +249,8 @@ const REQUEST_CHANNELS = Object.freeze({
   TOOL_PERMISSIONS_REMOVE_ENVIRONMENT_VARIABLE: 'toolPermissions:removeEnvironmentVariable',
   // *Make available everywhere* for a workspace's host, folder, program or variable (#1583).
   TOOL_PERMISSIONS_MAKE_GRANT_GLOBAL: 'toolPermissions:makeGrantGlobal',
+  // The way back (#1691): what every workspace has, from now on only in one.
+  TOOL_PERMISSIONS_MAKE_GRANT_LOCAL: 'toolPermissions:makeGrantLocal',
   // The open folder's setup list (#1584): what it asks for, and what the user ticked granted.
   TOOL_PERMISSIONS_REVIEW_SETUP_LIST: 'toolPermissions:reviewSetupList',
   TOOL_PERMISSIONS_ACCEPT_SETUP_LIST: 'toolPermissions:acceptSetupList',
@@ -229,13 +258,6 @@ const REQUEST_CHANNELS = Object.freeze({
   TOOL_PERMISSIONS_OFFER_WORKSPACE_MOVE: 'toolPermissions:offerWorkspaceMove',
   TOOL_PERMISSIONS_DESCRIBE_WORKSPACE_MOVE: 'toolPermissions:describeWorkspaceMove',
   TOOL_PERMISSIONS_MOVE_WORKSPACE: 'toolPermissions:moveWorkspace',
-  // The welcome of a new workspace and its suggestions (#1585).
-  TOOL_PERMISSIONS_REVIEW_ARRIVAL: 'toolPermissions:reviewWorkspaceArrival',
-  TOOL_PERMISSIONS_NOTE_WELCOMED: 'toolPermissions:noteWorkspaceWelcomed',
-  TOOL_PERMISSIONS_ACCEPT_SUGGESTIONS: 'toolPermissions:acceptWorkspaceSuggestions',
-  // *Set up like…*: another workspace's own items (#1585).
-  TOOL_PERMISSIONS_DESCRIBE_SET_UP_LIKE: 'toolPermissions:describeSetUpLike',
-  TOOL_PERMISSIONS_ACCEPT_SET_UP_LIKE: 'toolPermissions:acceptSetUpLike',
   TOOL_PERMISSIONS_RESOLVE_PROGRAM: 'toolPermissions:resolveProgram',
   TOOL_PERMISSIONS_CHOOSE_ALLOWANCE_FOLDER: 'toolPermissions:chooseAllowanceFolder',
   /** Whether allowances' programs exist on this computer (#1579); reading only. */
@@ -247,7 +269,8 @@ const REQUEST_CHANNELS = Object.freeze({
   TOOL_PERMISSIONS_REMOVE_GLOBAL_HOST: 'toolPermissions:removeGlobalHost',
   TOOL_PERMISSIONS_ADD_READ_FOLDER: 'toolPermissions:addReadFolder',
   TOOL_PERMISSIONS_REMOVE_READ_FOLDER: 'toolPermissions:removeReadFolder',
-  TOOL_PERMISSIONS_SET_NEW_WORKSPACE_SANDBOX: 'toolPermissions:setNewWorkspaceSandbox',
+  TOOL_PERMISSIONS_RESTORE_READ_FOLDERS: 'toolPermissions:restoreReadFolders',
+  TOOL_PERMISSIONS_SET_READ_FOLDER_ACCESS: 'toolPermissions:setReadFolderAccess',
   TOOL_PERMISSIONS_RESET_WORKSPACE_SANDBOX: 'toolPermissions:resetWorkspaceSandbox',
   TOOL_PERMISSIONS_RESET_SANDBOX_EVERYWHERE: 'toolPermissions:resetSandboxEverywhere',
   /** Renderer meldet sich als freigabefaehig an (Karten koennen angezeigt werden). */
@@ -490,6 +513,8 @@ const PUSH_CHANNELS = Object.freeze({
   SKILLS_CHANGED: 'skills:changed',
   /** Menue "Ansicht > Seitenleiste ein-/ausblenden" bzw. Cmd/Ctrl+B (Issue #167). */
   UI_TOGGLE_SIDEBAR: 'ui:toggle-sidebar',
+  /** Menu "View > Toggle Workspace Bar" (#1689). */
+  UI_TOGGLE_WORKSPACE_BAR: 'ui:toggle-workspace-bar',
   /** Menueeintrag "Einstellungen…" bzw. Cmd/Ctrl+Komma. */
   UI_OPEN_SETTINGS: 'ui:open-settings',
   /** Menu "Help > Send Feedback…" (#1045). */
@@ -508,6 +533,8 @@ const PUSH_CHANNELS = Object.freeze({
   UI_TOGGLE_DEVELOPER_MODE: 'ui:toggle-developer-mode',
   /** Menu "View > Filter Files…" or Cmd/Ctrl+P (#350). */
   UI_FILTER_FILES: 'ui:filter-files',
+  /** Menu "View > Add to This Workspace…" or Cmd/Ctrl+J (#1682). */
+  UI_FIND_FOR_WORKSPACE: 'ui:find-for-workspace',
   /** Menu "View > Back / Forward", Cmd+[ / Cmd+] or Alt+Left / Alt+Right (#822). */
   UI_PREVIEW_BACK: 'ui:preview-back',
   UI_PREVIEW_FORWARD: 'ui:preview-forward',

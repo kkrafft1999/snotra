@@ -14,7 +14,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-const { createToolPolicyStore } = require('../src/main/services/tool-policy-store');
+const { createToolPolicyStore, MAX_WORKSPACE_HOSTS } = require('../src/main/services/tool-policy-store');
 const { registerToolPermissionsForTest: registerToolPermissionHandlers } = require('./helpers/tool-permission-handlers');
 const { createToolApprovalAdapter } = require('../src/main/adapters/tool-approval-adapter');
 const { createSessionGrants } = require('../src/application/permissions/session-grants');
@@ -91,7 +91,8 @@ async function setupMain(t, { dialogResponse = 0, available = true, keepable = (
   let notified = 0;
   const sender = { id: 1, sent: [], send() { notified += 1; }, isDestroyed: () => false, once() {} };
   const call = (...args) => ipcMain.handlers.get(REQ.TOOL_PERMISSIONS_MAKE_GRANT_GLOBAL)({ sender }, ...args);
-  return { toolPolicyStore, dialogCalls, call, notified: () => notified };
+  const callLocal = (...args) => ipcMain.handlers.get(REQ.TOOL_PERMISSIONS_MAKE_GRANT_LOCAL)({ sender }, ...args);
+  return { toolPolicyStore, dialogCalls, call, callLocal, notified: () => notified };
 }
 
 test('the request: a known kind and a key, nothing else', () => {
@@ -183,4 +184,70 @@ test('without encrypted storage nothing is asked or moved', async (t) => {
   assert.equal(result.ok, false);
   assert.equal(result.error.key, 'permissions.makeGlobal.error.needsEncryption');
   assert.equal(s.dialogCalls.length, 0);
+});
+
+// ── The way back (#1691): *Allow in this workspace only* ──
+
+const GRANTS = [['host', 'gitlab.example.com'], ['folder', '/Users/u/Templates'], ['program', GLAB], ['environment', 'LANG']];
+
+/** What the policy holds, without what every write changes. */
+const holdings = (state) => ({
+  hosts: [state.globalHosts, state.workspaceHosts],
+  folders: [state.globalReadFolders, state.workspaceReadFolders],
+  programs: [state.programAllowances, state.workspaceProgramAllowances],
+  variables: [state.environment, state.workspaceEnvironment],
+});
+
+test('each kind goes to every workspace and back to where it was, without a second dialog', async (t) => {
+  const s = await setupMain(t);
+  const before = holdings(await s.toolPolicyStore.read());
+  for (const [kind, key] of GRANTS) assert.equal((await s.call({ kind, root: A, key })).ok, true, kind);
+  assert.equal(s.dialogCalls.length, 4);
+  const notified = s.notified();
+  for (const [kind, key] of GRANTS) assert.equal((await s.callLocal({ kind, root: A, key })).ok, true, kind);
+  assert.equal(s.dialogCalls.length, 4, 'it only takes away: main asks nothing');
+  assert.ok(s.notified() > notified);
+  assert.deepEqual(holdings(await s.toolPolicyStore.read()), before);
+  assert.deepEqual(await s.toolPolicyStore.readAllowanceSecretValues(), ['glpat-secret'], 'the token came along');
+});
+
+test('what the workspace holds as well stays as wide as it was here', async (t) => {
+  const s = await setupMain(t);
+  const dir = path.dirname(s.toolPolicyStore.getPolicyPath());
+  const open = storeAt(dir, ACCEPT_EVERY_RECEIPT);
+  await open.addGlobalHosts(['gitlab.example.com'], { confirmation: {} });
+  await open.addReadFolders([{ path: '/Users/u/Templates' }], { root: null, confirmation: {} });
+  await open.addReadFolders([{ path: '/Users/u/Notes' }], { root: A, confirmation: {} });
+  await open.addReadFolders([{ path: '/Users/u/Notes', write: true }], { root: null, confirmation: {} });
+  await open.setProgramAllowance({ path: GLAB, domains: ['other.example.com'], writePaths: [], credentials: [] }, { root: null, confirmation: {} });
+  await open.setEnvironmentVariable({ name: 'LANG', value: 'de' }, { root: null, confirmation: {} });
+  const applied = await s.toolPolicyStore.readProgramAllowances(A);
+
+  for (const [kind, key] of [...GRANTS, ['folder', '/Users/u/Notes']]) assert.equal((await s.callLocal({ kind, root: A, key })).ok, true, key);
+  const state = await s.toolPolicyStore.read();
+  assert.deepEqual(state.workspaceHosts[A], ['gitlab.example.com']);
+  assert.deepEqual(state.workspaceReadFolders[A], [{ path: '/Users/u/Templates', write: true }, { path: '/Users/u/Notes', write: true }]);
+  assert.deepEqual(await s.toolPolicyStore.readProgramAllowances(A), applied);
+  assert.deepEqual(state.workspaceEnvironment[A], [{ name: 'LANG', value: 'C' }], 'its own value stands');
+  assert.deepEqual([state.globalHosts, state.globalReadFolders, state.programAllowances, state.environment], [[], [], [], []]);
+});
+
+test('the way back works without encrypted storage, and refuses what is not global, unknown or made up', async (t) => {
+  const s = await setupMain(t, { available: false });
+  const open = storeAt(path.dirname(s.toolPolicyStore.getPolicyPath()), ACCEPT_EVERY_RECEIPT);
+  await open.addGlobalHosts(['example.org'], { confirmation: {} });
+  const refused = async (request) => (await s.callLocal(request)).error.key;
+  assert.equal(await refused({ kind: 'host', root: A, key: 'gitlab.example.com' }), 'permissions.makeLocal.error.notFound');
+  assert.equal(await refused({ kind: 'host', root: '/somewhere/else', key: 'example.org' }), 'permissions.error.noWorkspace');
+  assert.equal(await refused({ kind: 'rule', root: A, key: 'x' }), 'permissions.makeLocal.error.invalid');
+});
+
+test('a full workspace refuses the move, and nothing is lost', async (t) => {
+  const s = await setupMain(t);
+  const open = storeAt(path.dirname(s.toolPolicyStore.getPolicyPath()), ACCEPT_EVERY_RECEIPT);
+  await open.addGlobalHosts(['example.org'], { confirmation: {} });
+  for (let i = 1; i < MAX_WORKSPACE_HOSTS; i += 1) await open.addWorkspaceHosts(A, [`h${i}.example.com`], { confirmation: {} });
+  const result = await s.callLocal({ kind: 'host', root: A, key: 'example.org' });
+  assert.equal(result.error.key, 'permissions.workspaceHosts.error.tooMany');
+  assert.deepEqual((await s.toolPolicyStore.read()).globalHosts, ['example.org']);
 });

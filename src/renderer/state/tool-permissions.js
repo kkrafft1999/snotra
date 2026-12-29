@@ -120,7 +120,6 @@ export function initToolPermissionState({ api, whenChatSettled = async () => {} 
     // Read folders outside the open folder (#1461), `{ scope, root }`.
     addReadFolder: (scope) => call('addReadFolder', scope),
     removeReadFolder: (folderPath, scope) => call('removeReadFolder', folderPath, scope),
-    setNewWorkspaceSandbox: (enabled) => call('setNewWorkspaceSandbox', enabled),
     resetWorkspaceSandbox: (root) => call('resetWorkspaceSandbox', root),
     resetSandboxEverywhere: () => call('resetSandboxEverywhere'),
   };

@@ -60,7 +60,7 @@ async function makeSetup(t, { prefs = {}, servers = [], registryOptions = {} } =
   const systemDir = path.join(root, 'system-skills');
   const home = path.join(root, 'home');
   const workspace = path.join(root, 'project');
-  await writeSkill(systemDir, 'snotra-capabilities', { description: 'Settings under {menu:settings.skills}.' });
+  await writeSkill(systemDir, 'snotra-capabilities', { description: 'Settings under {menu:kit.skill}.' });
   await writeSkill(path.join(workspace, '.agents', 'skills'), 'release');
   await writeSkill(path.join(workspace, '.agents', 'skills'), 'pdf-export', { description: 'Folder version.' });
   await writeSkill(path.join(home, '.snotra', 'skills'), 'pdf-export', { description: 'User version.' });
@@ -115,9 +115,10 @@ test('an invoked name the catalogue does not have switches nothing on', async (t
 
 test('tools: switched off, not configured with what it lacks, essentials left out', async (t) => {
   const { service, workspace } = await makeSetup(t, {
-    prefs: { disabledTools: ['find_files'] },
+    // On in the workspace, and still nothing there to run them with.
+    prefs: { disabledTools: ['find_files'], pythonExecutionEnabled: true, shellExecutionEnabled: true },
     registryOptions: {
-      pythonRunner: { isAvailable: () => false, setupNeeded: () => 'pythonSwitch' },
+      pythonRunner: { isAvailable: () => false, setupNeeded: () => 'python' },
       shellRunner: { isAvailable: () => false, setupNeeded: () => 'shell' },
     },
   });
@@ -130,7 +131,7 @@ test('tools: switched off, not configured with what it lacks, essentials left ou
   assert.equal(byName.web_search.reason, 'notConfigured');
   assert.equal(byName.web_search.setup, 'webSearch');
   assert.equal(byName.web_search.group, 'web');
-  assert.equal(byName.run_python.setup, 'pythonSwitch');
+  assert.equal(byName.run_python.setup, 'python');
   assert.equal(byName.shell_execute.setup, 'shell');
   assert.equal(byName.read_file_text.on, true);
   assert.equal(byName.read_file_text.reason, null);
@@ -173,18 +174,18 @@ test('for the model: states, reasons and the settings page in the interface lang
 
   // The instructions of a skill — on or off — never reach this answer (#18).
   assert.equal(text.includes(BODY_MARKER), false);
-  assert.equal(answer.skills_settings, 'Einstellungen › Alle Arbeitsräume › Wissen');
+  assert.equal(answer.skills_settings, 'Ausstattung › Skills');
   // A system skill's description quotes the page in the interface language too.
-  assert.equal(answer.skills.find((skill) => skill.name === 'snotra-capabilities').description, 'Settings under Einstellungen › Alle Arbeitsräume › Wissen.');
+  assert.equal(answer.skills.find((skill) => skill.name === 'snotra-capabilities').description, 'Settings under Ausstattung › Skills.');
   assert.equal(answer.skills.find((skill) => skill.name === 'pdf-export').state, 'off');
   assert.equal(answer.skills.find((skill) => skill.name === 'release').origin, 'folder');
   assert.match(answer.skills.find((skill) => skill.name === 'meeting-notes').state, /this chat only/);
   assert.equal(Object.hasOwn(answer.skills.find((skill) => skill.name === 'broken'), 'description'), false);
   assert.deepEqual(answer.tools_off.find((tool) => tool.name === 'find_files'), {
-    name: 'find_files', reason: 'switched off by the user', settings: 'Einstellungen › Alle Arbeitsräume › Autonomie',
+    name: 'find_files', reason: 'switched off by the user', settings: 'Ausstattung › Dateien',
   });
   assert.deepEqual(answer.tools_off.find((tool) => tool.name === 'web_search'), {
-    name: 'web_search', reason: 'no web search key is set up', settings: 'Einstellungen › Einrichtung',
+    name: 'web_search', reason: 'no web search key is set up', settings: 'Einstellungen › Schlüssel',
   });
   assert.ok(answer.tools_on.includes('read_file_text'));
   assert.deepEqual(answer.tools_needing_a_folder, []);
@@ -242,7 +243,7 @@ test('prepareProposal: only a change the catalogue knows and allows becomes a ca
     description: tool.card.description,
     descriptionKey: 'tools.short.search_in_files',
     riskClasses: ['read'],
-    settingsMenu: 'settings.security',
+    settingsMenu: 'kit.files',
   });
   assert.ok(tool.card.description.length > 10);
 
@@ -251,7 +252,7 @@ test('prepareProposal: only a change the catalogue knows and allows becomes a ca
   assert.equal(skill.card.description, 'Folder version.');
   assert.equal(skill.card.descriptionIsData, true);
   assert.equal(skill.card.origin, 'folder');
-  assert.equal(skill.card.settingsMenu, 'settings.skills');
+  assert.equal(skill.card.settingsMenu, 'kit.skill');
   // A skill's body never travels.
   assert.equal(JSON.stringify(skill).includes(BODY_MARKER), false);
 
@@ -261,7 +262,7 @@ test('prepareProposal: only a change the catalogue knows and allows becomes a ca
   assert.match((await prepare({ kind: 'tool', name: 'read_file_text', enable: true })).error, /is on in this chat already/);
   assert.match((await prepare({ kind: 'skill', name: 'release', enable: true })).error, /is on in this chat already/);
   assert.match((await prepare({ kind: 'skill', name: 'broken', enable: true })).error, /cannot be read/);
-  assert.match((await prepare({ kind: 'tool', name: 'web_search', enable: true })).error, /cannot be switched on from a chat: no web search key.*Settings › Setup/);
+  assert.match((await prepare({ kind: 'tool', name: 'web_search', enable: true })).error, /cannot be switched on from a chat: no web search key.*Settings › Keys/);
   assert.match((await prepare({ kind: 'tool', name: 'get_configuration', enable: false })).error, /cannot be switched from a chat/);
   assert.match((await prepare({ kind: 'tool', name: 'propose_config_change', enable: false })).error, /cannot be switched from a chat/);
   assert.match((await prepare({ kind: 'thing', name: 'x', enable: true })).error, /needs "kind"/);
@@ -347,10 +348,14 @@ test('each tool, MCP server and skill says where it applies in the described wor
   // A "/name" call does not bring back a skill left out here, and no card a tool.
   const invoked = await service.describe({ workspaceRoot: root, chatSkillNames: ['snotra-capabilities'] });
   assert.equal(invoked.skills.find((entry) => entry.name === 'snotra-capabilities').state, 'off');
+  // Off here and without its key: a card would promise something that does not work.
   const proposal = await service.prepareProposal({ workspaceRoot: root, proposal: { kind: 'tool', name: 'web_search', enable: true } });
-  assert.match(proposal.error, /switched off in this workspace/);
-  const skillProposal = await service.prepareProposal({ workspaceRoot: root, proposal: { kind: 'skill', name: 'snotra-capabilities', enable: true } });
-  assert.match(skillProposal.error, /switched off in this workspace/);
+  assert.match(proposal.error, /switched off in this workspace, and it would not work there: no web search key.*Settings › Keys/);
+  // A skill off here is a card about the workspace (#1684), without a word from its file.
+  const skillProposal = await service.prepareProposal({
+    workspaceRoot: root, proposal: { kind: 'skill', name: 'snotra-capabilities', enable: true, reason: 'It would help.' },
+  });
+  assert.deepEqual(skillProposal.card, { kind: 'skill', name: 'snotra-capabilities', enable: true, here: true, label: 'snotra-capabilities' });
 
   // Another folder sees the base kit.
   const elsewhere = await service.describe({ workspaceRoot: null });

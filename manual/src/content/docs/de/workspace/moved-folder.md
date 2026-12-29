@@ -2,12 +2,12 @@
 title: Die Einrichtung eines verschobenen Ordners mitnehmen
 description: Verschiebst du einen Ordner oder benennst ihn um, bietet Snotra an, seine Einrichtung an den neuen Ort mitzunehmen — was du dort gewährt hast, eigene Werkzeuge und Einstellungen und die Chats. Es fragt immer zuerst.
 sidebar:
-  order: 12
+  order: 13
 ---
 
 [seit 1.42] Was du für einen Arbeitsraum einrichtest, bleibt auf diesem Computer und hängt am Pfad des Ordners. Verschiebst du den Ordner oder benennst ihn um, kann die Einrichtung mitziehen: die Hosts, Programme und Ordner, die du gewährt hast, die Sandbox-Einstellung, Standardmodus und Regeln, Umgebungsvariablen, eigene Werkzeuge, Skills und Einstellungen des Arbeitsraums und seine Chats.
 
-![Der Dialog „Einrichtung von gartenplaner mitnehmen?“ über dem Fenster, unter der Zeile „Verschobener Arbeitsraum“. Er sagt, dass dieser Ordner die ID des Arbeitsraums unter einem Pfad mit der Endung garten-2026 trägt und es den Ordner dort nicht mehr gibt. „Kommt mit · 4“: Verbindung zu api.open-meteo.com; Programm curl mit api.open-meteo.com; ein Pfad mit der Endung gartenfotos zum Lesen; „Immer fragen“ als Standardmodus. Unten der Hinweis, dass eine Kopie eines Ordners dieselbe ID trägt, und die Knöpfe „Nicht jetzt“ und „Mitnehmen“.](screenshots/workspace-moved.webp)
+![Der Dialog „Einrichtung von gartenplaner mitnehmen?“ über dem Fenster, unter der Zeile „Verschobener Arbeitsraum“. Er sagt, dass dieser Ordner die ID des Arbeitsraums unter einem Pfad mit der Endung garten-2026 trägt und es den Ordner dort nicht mehr gibt. „Kommt mit · 5“: Verbindung zu api.open-meteo.com; Programm curl mit api.open-meteo.com; ein Pfad mit der Endung gartenfotos zum Lesen; „Immer fragen“ als Standardmodus; dazu eigene Werkzeuge, Skills und Einstellungen, hier die Shell. Unten der Hinweis, dass eine Kopie eines Ordners dieselbe ID trägt, und die Knöpfe „Nicht jetzt“ und „Mitnehmen“.](screenshots/workspace-moved.webp)
 
 ## Was du brauchst
 
@@ -22,12 +22,13 @@ Den Ordner an seinem neuen Ort, und am alten Ort nichts mehr. Die Einrichtung ei
 
 **Der Ordner hat keine Einrichtungsliste**, oder du willst vom alten Eintrag ausgehen:
 
-1. Klick auf den Namen des Ordners über dem Dateibaum. Der alte Eintrag zeigt *Ordner fehlt*.
+1. Klick auf die vier Quadrate oben in der Leiste am linken Rand. Der alte Eintrag zeigt *Ordner fehlt*.
 2. Klick auf den Eintrag — *Suchen …* — und wähl den Ordner dort aus, wo er jetzt liegt. Snotra öffnet ihn und bietet die Einrichtung des alten im selben Dialog an.
 
 ## Was passiert
 
 - Die Einrichtung gehört ab jetzt zum neuen Pfad. Für den alten bleibt nichts gespeichert, und sein Eintrag verschwindet aus der Liste der Ordner.
+- [seit 2.0] Der Arbeitsraum behält sein [Zeichen](../switch-workspace/#ein-anderes-zeichen-wählen).
 - Was der Ordner am neuen Ort schon hatte, bleibt; das Mitgenommene kommt dazu.
 - Was du in der Einrichtungsliste schon beantwortet hast, wird nicht noch einmal gefragt.
 - Waren Befehle oder Python nur für diesen Arbeitsraum eingeschaltet, fragt das System dafür eigens nach.
@@ -42,4 +43,4 @@ Die ID ist eine Zeile in einer Datei, und eine Datei wird mit ihrem Ordner kopie
 
 - **Snotra bietet nichts an.** Vielleicht ist der alte Ordner noch da — dann ist der neue eine Kopie und beginnt ohne Freigaben. Oder er lag auf einem Laufwerk, das nicht verbunden ist, und Snotra kann es nicht wissen. Oder der Ordner hat keine Einrichtungsliste, oder du hast sie am alten Ort nie beantwortet: Nimm *Suchen …*.
 - **Der Dialog sagt, der Ordner trage eine andere ID.** Du hast einen Ordner mit der Einrichtungsliste eines anderen Arbeitsraums gewählt. Prüf, ob es der richtige ist, bevor du etwas mitnimmst.
-- **Der alte Eintrag steht nicht mehr in der Liste.** Sie zeigt die zehn zuletzt geöffneten Ordner. Richte den Ordner auf seiner [Raumseite](../workspace-page/) neu ein.
+- **Der alte Eintrag steht nicht mehr in der Liste.** Du hast ihn herausgenommen, oder er war der älteste von mehr als 100. Richte den Ordner in seiner [Ausstattung](../workspace-page/) neu ein.

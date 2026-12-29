@@ -420,6 +420,9 @@ function createRemoteDispatcher({
       }
       return;
     }
+    // Written for the desktop's list of workspaces after the turn has ended
+    // (#1680): nothing a phone shows, and no sign of a turn under way.
+    if (type === 'progress' && payload.type === 'chat-recap') return;
     // A turn that starts or ends changes `state`.
     if (type === 'progress' && payload.type === 'run-end') {
       seenRunning.delete(chatId);
@@ -500,6 +503,9 @@ function createRemoteDispatcher({
     && !(dto.knowledgeCard?.operation && dto.knowledgeCard.operation !== 'add')
     && !(Array.isArray(dto.targets) && dto.targets.some((target) => target?.knowledgeGlobal === true));
 
+  /** @param {Record<string, any>} dto */
+  const liftsBlock = (dto) => dto.config?.here === true;
+
   /**
    * A card in the shape a connection sees it, with the answers it may give.
    * @param {Open} entry
@@ -511,7 +517,8 @@ function createRemoteDispatcher({
     word: (message) => word(entry.connection.locale, message),
     // A card about a knowledge file (#1319) is answered as proposed, and only
     // by a client that shows all of it; any other may only deny it.
-    options: !entry.approvals ? [] : dto.knowledge === true && !showsKnowledgeCard(entry, dto) ? ['deny'] : [...APPROVAL_RESPONSES],
+    // One that lifts a block of the workspace (#1684) is the window's to accept.
+    options: !entry.approvals ? [] : liftsBlock(dto) || (dto.knowledge === true && !showsKnowledgeCard(entry, dto)) ? ['deny'] : [...APPROVAL_RESPONSES],
   });
 
   /**
@@ -668,6 +675,7 @@ function createRemoteDispatcher({
         const root = card && typeof card.chatId === 'string' ? entry.subscriptions.get(card.chatId) : undefined;
         if (!card || root === undefined) throw new Refusal('not-found');
         if (card.knowledge === true && !showsKnowledgeCard(entry, card) && response !== 'deny') throw new Refusal('refused');
+        if (liftsBlock(card) && response !== 'deny') throw new Refusal('refused');
         // A sandbox card's offers are named as the connection saw them: relative inside the workspace.
         const chosen = Array.isArray(sandboxPaths) ? sandboxPaths.map((p, i) => fromShown(card, i, p, root)) : undefined;
         const answered = desktop.respondToApproval(requestId, { response, sandboxPaths: chosen }, {

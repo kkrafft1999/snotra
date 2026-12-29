@@ -230,7 +230,7 @@ test('während einer laufenden Anfrage steht dran, woher die Werte stammen', asy
   );
 });
 
-test('eine Skill-Zeile führt zu ihrem Schalter in den Einstellungen', async () => {
+test('a skill\'s row leads to the list it stands in (#1696)', async () => {
   const opened = [];
   const { trigger, panel } = await mount(
     { breakdown: demoBreakdown(), usage: { prompt: 10000, completion: 200, total: 10200 } },
@@ -242,7 +242,7 @@ test('eine Skill-Zeile führt zu ihrem Schalter in den Einstellungen', async () 
   const rows = [...panel.querySelectorAll('.token-breakdown__row')];
   const skillRow = rows.find((row) => row.dataset.skillName === 'grosser-skill');
   assert.equal(skillRow.tagName, 'BUTTON');
-  assert.match(skillRow.getAttribute('aria-label'), /open the skill in the settings/);
+  assert.match(skillRow.getAttribute('aria-label'), /show the skill in its list/);
   // Zeilen ohne Skill sind keine Schalter — sie führen nirgendwohin.
   const toolRow = rows.find((row) => row.textContent.includes('MCP · atlassian'));
   assert.equal(toolRow.tagName, 'DIV');

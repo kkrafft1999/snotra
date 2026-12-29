@@ -187,6 +187,12 @@ function createApplicationMenuTemplate({
           viaShortcut: event?.triggeredByAccelerator === true,
         }),
       },
+      // #1689: the bar of workspace signs. No shortcut: it is a choice made
+      // once. The renderer holds the state, as it does for the sidebar.
+      {
+        label: t('menu.view.toggleWorkspaceBar'),
+        click: () => send(PUSH.UI_TOGGLE_WORKSPACE_BAR),
+      },
       // #436: dot files in the tree, next to the sidebar they belong to. The
       // renderer holds the state and answers with it, which ticks this box via
       // MENU_ITEM_IDS. The accelerator is only shown here: Shift+. types a
@@ -209,6 +215,18 @@ function createApplicationMenuTemplate({
         label: t('menu.view.filterFiles'),
         accelerator: 'CmdOrCtrl+P',
         click: () => send(PUSH.UI_FILTER_FILES),
+      },
+      // #1682: the field that finds everything the open workspace can have.
+      // On the item, so it works from the chat input and from an HTML page in
+      // the preview, which has a keyboard of its own: the letters typed next
+      // belong to the window, so it takes the keyboard back.
+      {
+        label: t('menu.view.fetch'),
+        accelerator: 'CmdOrCtrl+J',
+        click: () => {
+          getMainWindow()?.webContents.focus?.();
+          send(PUSH.UI_FIND_FOR_WORKSPACE);
+        },
       },
       // #822: back and forward through the files the preview showed. Only
       // shown: the window matches the physical key (preview-history-shortcut.js)

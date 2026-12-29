@@ -13,6 +13,7 @@ function setup({
   connect = async () => null,
   savedServers = [{ id: 'gh' }],
   updateUIPrefs = async () => ({}),
+  store = {},
 } = {}) {
   const calls = { setServers: [], connect: [] };
   const mcpService = {
@@ -31,6 +32,7 @@ function setup({
       saveMcpServer: async (input) => ({ saved: input }),
       deleteMcpServer: async (id) => ({ deleted: id }),
       clearMcpServerDisabledTools: async () => {},
+      ...store,
     },
     mcpSecrets: { getMcpServersForRuntime: runtimeServers },
     ownSecrets: { readMcpSecrets: async () => [SECRET] },
@@ -122,4 +124,30 @@ test('start takes the saved servers over even when that move fails', async () =>
   });
   await settings.start();
   assert.equal(calls.setServers.length, 1);
+});
+
+test('what the user said reads goes with the server it was said about: deleted, or pointed at something else (#1685)', async () => {
+  const scopes = () => ({ '/a': { mcpReadOnly: { gh: ['frob'], wiki: ['x'] } } });
+  let prefs = { workspaceScopes: scopes() };
+  const { settings } = setup({ updateUIPrefs: async (update) => { prefs = await update(prefs); return prefs; } });
+  await settings.remove('gh');
+  await settings.save({ id: 'wiki' });
+  assert.deepEqual(prefs.workspaceScopes, scopes(), 'neither took place: the store said no, and only the label changed');
+
+  const changed = setup({
+    updateUIPrefs: async (update) => { prefs = await update(prefs); return prefs; },
+    store: { saveMcpServer: async () => ({ ok: true, errors: [], endpointChanged: true }), deleteMcpServer: async () => ({ ok: true, errors: [] }) },
+  }).settings;
+  await changed.save({ id: 'GH ' });
+  assert.deepEqual(prefs.workspaceScopes['/a'].mcpReadOnly, { gh: [], wiki: ['x'] }, 'it still only reads');
+  await changed.remove('wiki');
+  assert.deepEqual(prefs.workspaceScopes['/a'].mcpReadOnly, { gh: [], wiki: [] });
+});
+
+test('a store that cannot be written does not hold up saving or deleting a server (#1685)', async () => {
+  const { settings } = setup({
+    updateUIPrefs: async () => { throw new Error('disk full'); },
+    store: { deleteMcpServer: async () => ({ ok: true, errors: [] }) },
+  });
+  assert.equal((await settings.remove('gh')).ok, true);
 });
