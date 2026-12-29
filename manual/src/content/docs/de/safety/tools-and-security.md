@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-Was ein Tool-Aufruf darf, hängt an drei Dingen: ob das Tool in diesem Arbeitsraum an ist, am [Modus](../choose-a-mode/) des Chats und an deinen Freigaben und Sperren. [seit 1.43] All das steht in der [Ausstattung](../../workspace/workspace-page/). Im Arbeitsraum schaltest du, unter *Global* pflegst du, was in jedem Arbeitsraum gilt.
+Was ein Tool-Aufruf darf, hängt an drei Dingen: ob das Tool in diesem Arbeitsraum an ist, am [Modus](../choose-a-mode/) des Chats und an deinen Freigaben und Sperren. [seit 2.0] All das steht in der [Ausstattung](../../workspace/workspace-page/). Im Arbeitsraum schaltest du, unter *Global* pflegst du, was in jedem Arbeitsraum gilt.
 
 ## Die Liste öffnen
 
@@ -26,7 +26,7 @@ Jede Änderung wirkt sofort. Was den Schutz lockert, bestätigst du vorher in ei
 
 ## Ein Tool ein- oder ausschalten
 
-[seit 1.43] Ein Tool schaltest du für einen Arbeitsraum, in der Liste seines Fachs in der Ausstattung:
+[seit 2.0] Ein Tool schaltest du für einen Arbeitsraum, in der Liste seines Fachs in der Ausstattung:
 
 | Fach | Was du dort schaltest |
 | --- | --- |
@@ -86,7 +86,7 @@ Der Papierkorb in der Zeile einer Regel entfernt sie. Eine Sperre zu entfernen, 
 
 ## Weitere Dateien schützen
 
-[seit 1.43] *Ausstattung › Global › Dateien* listet unter *Geschützte Dateien*, was in jedem Arbeitsraum als sensibel gilt. Bevor Snotra eine davon liest, fragt es, außer in *Auto*. *Immer geschützt* sind `.env*`, `*.pem`, `*.key`, `id_*`, `credentials*`, `secrets*`, `*.p12`, `*.pfx`, `.netrc`, `.npmrc`, `.pypirc` und die Ordner `.ssh/`, `.aws/`, `.gnupg/`, `.kube/`.
+[seit 2.0] *Ausstattung › Global › Dateien* listet unter *Geschützte Dateien*, was in jedem Arbeitsraum als sensibel gilt. Bevor Snotra eine davon liest, fragt es, außer in *Auto*. *Immer geschützt* sind `.env*`, `*.pem`, `*.key`, `id_*`, `credentials*`, `secrets*`, `*.p12`, `*.pfx`, `.netrc`, `.npmrc`, `.pypirc` und die Ordner `.ssh/`, `.aws/`, `.gnupg/`, `.kube/`.
 
 Für eigene Dateien klick auf *Weitere Dateien schützen*, tipp ein Muster wie `privat/**` ein und klick auf *Hinzufügen*. Eines deiner Muster zu entfernen, fragt in einem Systemdialog nach, weil die erfassten Dateien danach ohne Rückfrage beim Modell landen können.
 

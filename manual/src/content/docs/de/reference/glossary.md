@@ -17,7 +17,7 @@ Die Firma oder der Server, die ein Modell betreibt: OpenAI oder ein OpenAI-kompa
 
 ### Ausstattung
 
-[seit 1.42] Womit Snotra arbeiten kann, in der Spalte über dem Dateibaum: Gedächtnis, Regeln, Skills, Dateien, Befehle, das Web, MCP-Server, Bilder und frühere Chats, dazu *Autonomie & Sicherheit*. [seit 1.43] Der Schalter oben wechselt zwischen *Dieser Raum*, wo du Dinge ein- und ausschaltest, und *Global*, wo du pflegst, was jeder Arbeitsraum nutzen kann. Siehe [Sehen, was ein Arbeitsraum hat](../../workspace/workspace-page/).
+[seit 1.42] Womit Snotra arbeiten kann, in der Spalte über dem Dateibaum: Gedächtnis, Regeln, Skills, Dateien, Befehle, das Web, MCP-Server, Bilder und frühere Chats, dazu *Autonomie & Sicherheit*. [seit 2.0] Der Schalter oben wechselt zwischen *Dieser Raum*, wo du Dinge ein- und ausschaltest, und *Global*, wo du pflegst, was jeder Arbeitsraum nutzen kann. Siehe [Sehen, was ein Arbeitsraum hat](../../workspace/workspace-page/).
 
 ### Auto
 
@@ -43,7 +43,7 @@ Der eine Projektordner, in dem Snotra arbeitet. Er erscheint als Dateibaum links
 
 ### Global
 
-Gilt in jedem Ordner, im Gegensatz zum geöffneten. [seit 1.43] Gepflegt wird es in der [Ausstattung](#ausstattung) unter *Global*; das globale Gedächtnis, die globalen Regeln und Skills liegen in `~/.snotra/`. Siehe [Herausfinden, wo Snotra seine Dateien ablegt](../files-and-folders/).
+Gilt in jedem Ordner, im Gegensatz zum geöffneten. [seit 2.0] Gepflegt wird es in der [Ausstattung](#ausstattung) unter *Global*; das globale Gedächtnis, die globalen Regeln und Skills liegen in `~/.snotra/`. Siehe [Herausfinden, wo Snotra seine Dateien ablegt](../files-and-folders/).
 
 ### Immer fragen
 
@@ -109,7 +109,7 @@ Der Modus, in dem ein neuer Chat für einen Ordner beginnt: der Modus, den du do
 
 ### System-Prompt
 
-Der Text, den ein Modell vor dem Gespräch bekommt. [seit 1.43] Dein eigener Teil davon ist die globale [`AGENTS.md`](#agentsmd), unter *Ausstattung › Global › Regeln*; das Feld in den Einstellungen gibt es nicht mehr, sein Text ist dorthin umgezogen. Siehe [Snotra Regeln geben](../../customising/rules/).
+Der Text, den ein Modell vor dem Gespräch bekommt. [seit 2.0] Dein eigener Teil davon ist die globale [`AGENTS.md`](#agentsmd), unter *Ausstattung › Global › Regeln*; das Feld in den Einstellungen gibt es nicht mehr, sein Text ist dorthin umgezogen. Siehe [Snotra Regeln geben](../../customising/rules/).
 
 ### Token
 

@@ -26,7 +26,7 @@ An MCP server is someone else's code. [since 1.36] On macOS and Linux a local on
 
 ## Add a server
 
-1. [since 1.43] Click *MCP servers* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar) and choose *Global* for a server every workspace may use, or *This workspace* for one only the open folder uses. Then click *Set up a server*.
+1. [since 2.0] Click *MCP servers* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar) and choose *Global* for a server every workspace may use, or *This workspace* for one only the open folder uses. Then click *Set up a server*.
 2. Under *Connection*, choose *Local process (stdio)* or *Remote (HTTP)*, and fill in the form; the fields are explained below.
 3. Click *Save*. [since 1.27.1] For a local server, a dialog of your operating system asks *Allow Snotra to start this program?* and shows the command line, the working directory and the names of the environment variables — never their values. [since 1.36] It also names the hosts and folders the server may reach in the sandbox. Choose *Allow program*; *Cancel* saves nothing.
 4. Click *Test connection*. It connects once and shows the tools the server offers — or the error, with what the server sent along.
@@ -103,7 +103,7 @@ A server that does not start, cannot be reached or crashes does not break the ch
 
 ## Use a server in one workspace only
 
-[since 1.43] *Global* is where servers are set up. Whether a workspace uses one, you switch in the workspace, under *Kit › MCP servers*:
+[since 2.0] *Global* is where servers are set up. Whether a workspace uses one, you switch in the workspace, under *Kit › MCP servers*:
 
 - **The switch in front** — on or off in this workspace, with all of its tools. Every other workspace keeps its own choice. When the work needs a server that is off, Snotra [asks you on a card](../../workspace/workspace-page/#when-snotra-needs-something-that-is-off-here).
 - ***Read only* or *Read & write*** at the end of the row — whether only its tools that read are left. See [Let an MCP server only read here](../../workspace/workspace-page/#let-an-mcp-server-only-read-here).

@@ -52,7 +52,7 @@ Both are ordinary Markdown files: you can read and edit them in any editor. The 
 
 ## See and change what it keeps
 
-[since 1.43] Click *Memory* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar): under *This workspace* stands what Snotra knows in this folder, under *Global* what it knows everywhere, each with the file's full path above it.
+[since 2.0] Click *Memory* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar): under *This workspace* stands what Snotra knows in this folder, under *Global* what it knows everywhere, each with the file's full path above it.
 
 ![The memory of a workspace in the preview: on top the switches for this workspace, "Use the global memory" and "Snotra may remember things on its own", below them the entries of the folder garden-planner in .agents/memory.md, each with its date and a bin, one marked "remembered on its own".](screenshots/memory-settings.webp)
 
@@ -65,7 +65,7 @@ What Snotra remembered by itself says *remembered on its own*. While it is worki
 
 ### Switches for a workspace
 
-[since 1.43] On top of the memory of a workspace stand two switches. They hold for this workspace only:
+[since 2.0] On top of the memory of a workspace stand two switches. They hold for this workspace only:
 
 - ***Use the global memory*** — switched off, only the entries of this workspace hold here, and Snotra writes nothing into the global memory from here.
 - ***Snotra may remember things on its own*** — Snotra also keeps by itself what looks important for later, in either memory, always with an approval and visible in the tool log. Switch it off, and Snotra remembers only what you ask for.
@@ -91,7 +91,7 @@ The hints know every language Snotra speaks, whatever language the interface is 
 
 ### Undo a change
 
-[since 1.43] When you delete an entry or follow a hint, *Undo* stands under the list until your next change there or until you leave it. It puts back what the file held before. When the file has changed again since, nothing is undone and Snotra says so: open the file and change it by hand.
+[since 2.0] When you delete an entry or follow a hint, *Undo* stands under the list until your next change there or until you leave it. It puts back what the file held before. When the file has changed again since, nothing is undone and Snotra says so: open the file and change it by hand.
 
 What Snotra changes itself is not listed here. You see it in the chat: *Changed:* under an answer shows what its file tools wrote, [line by line](../../chatting/review-changes/). To take a change back, tell Snotra in the same chat.
 

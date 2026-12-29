@@ -28,23 +28,23 @@ Read the card, then choose one of its buttons:
 - ***Allow for this session*** runs it, and lets the same tool on exactly the same targets run without asking for the rest of this chat. The card's *Session scope* line says what that covers. It ends when you leave the chat, change its mode or a rule, or restart Snotra.
 - ***Always allow this command*** appears instead on a card for a shell command. It remembers exactly this command line, in this working folder and with this network access, for the open folder. The operating system asks you to confirm it once. Any other spelling of the command asks again.
 - ***Deny*** — or `Esc` — refuses the call. The model is told that you said no and can answer without it.
-- [since 1.43] ***Only read in this workspace*** stands below a line on a card for an MCP tool that may change something — see [Let the server only read from now on](#let-the-server-only-read-from-now-on).
+- [since 2.0] ***Only read in this workspace*** stands below a line on a card for an MCP tool that may change something — see [Let the server only read from now on](#let-the-server-only-read-from-now-on).
 
 ## What happens
 
 [since 1.20] Once decided, the card folds to a single line: your decision and the question it answered, for example *Allowed once · Snotra wants to change `notes/spring-2026.md`*. Click the line to open the full card again — the details, the preview and what your decision meant — and click it once more to fold it. [since 1.21] The line stays with its answer when you ask the next question, until you open another chat.
 
-The tool line in the chat shows how it ended, for example *denied* or *blocked*, also later in the chat history. [since 1.43] What holds longer than one call stands in *Kit › Autonomy & safety*: an allowance for the session under *Session allowances*, where you can revoke it, a remembered command under *Allowances and blocks of this workspace*, where the bin removes it. See [See and change what Snotra may do](../tools-and-security/).
+The tool line in the chat shows how it ended, for example *denied* or *blocked*, also later in the chat history. [since 2.0] What holds longer than one call stands in *Kit › Autonomy & safety*: an allowance for the session under *Session allowances*, where you can revoke it, a remembered command under *Allowances and blocks of this workspace*, where the bin removes it. See [See and change what Snotra may do](../tools-and-security/).
 
 ## Let the server only read from now on
 
-[since 1.43] When an MCP tool that may change something asks for your approval, the card has a third answer under *And from now on in this workspace?*: ***Only read in this workspace***. It does two things at once: it refuses this call, and it sets the server to *Read only* for this whole workspace, also for its other chats. Below the button the card says how many tools go off and how many stay.
+[since 2.0] When an MCP tool that may change something asks for your approval, the card has a third answer under *And from now on in this workspace?*: ***Only read in this workspace***. It does two things at once: it refuses this call, and it sets the server to *Read only* for this whole workspace, also for its other chats. Below the button the card says how many tools go off and how many stay.
 
 Snotra carries on with the tools that are left and still asks before each of their calls. Nothing changes in your other workspaces. To take it back, set the server to *Read & write* in *Kit › MCP servers*.
 
 ## Something that is off in this workspace
 
-[since 1.43] When Snotra needs a tool or an MCP server that is off in this workspace, the card says so, for example *Run commands is off here*:
+[since 2.0] When Snotra needs a tool or an MCP server that is off in this workspace, the card says so, for example *Run commands is off here*:
 
 - ***Switch on here*** switches it on for this whole workspace, also for its other chats. For commands and Python the operating system asks you first. *Undo* beside the folded card takes it back.
 - ***Continue without*** — or `Esc` — leaves it off. Snotra does not ask for it again in this chat.

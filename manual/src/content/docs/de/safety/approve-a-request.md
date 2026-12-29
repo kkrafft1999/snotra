@@ -28,23 +28,23 @@ Lies die Karte und wähle dann einen ihrer Knöpfe:
 - ***Für diese Sitzung erlauben*** führt ihn aus und lässt dasselbe Tool auf genau denselben Zielen für den Rest dieses Chats ohne Rückfrage laufen. Die Zeile *Sitzungsumfang* auf der Karte sagt, was das umfasst. Es endet, wenn du den Chat verlässt, seinen Modus oder eine Regel änderst oder Snotra neu startest.
 - ***Diesen Befehl immer erlauben*** erscheint stattdessen auf einer Karte für einen Shell-Befehl. Es merkt sich genau diese Befehlszeile, in diesem Arbeitsordner und mit diesem Netzwerkzugriff, für den geöffneten Ordner. Das Betriebssystem lässt dich das einmal bestätigen. Jede andere Schreibweise des Befehls fragt wieder nach.
 - ***Ablehnen*** — oder `Esc` — weist den Aufruf zurück. Das Modell erfährt, dass du Nein gesagt hast, und kann ohne ihn antworten.
-- [seit 1.43] ***In diesem Raum nur lesen*** steht unter einer Linie auf einer Karte für ein MCP-Tool, das etwas ändern könnte — siehe [Den Server künftig nur lesen lassen](#den-server-künftig-nur-lesen-lassen).
+- [seit 2.0] ***In diesem Raum nur lesen*** steht unter einer Linie auf einer Karte für ein MCP-Tool, das etwas ändern könnte — siehe [Den Server künftig nur lesen lassen](#den-server-künftig-nur-lesen-lassen).
 
 ## Was dann passiert
 
 [seit 1.20] Sobald entschieden ist, klappt die Karte zu einer Zeile zusammen: deine Entscheidung und die Frage, auf die sie antwortet, zum Beispiel *Einmal erlaubt · Snotra möchte `notizen/fruehjahr-2026.md` ändern*. Ein Klick auf die Zeile öffnet die ganze Karte wieder — die Angaben, die Vorschau und was deine Entscheidung bedeutet —, ein zweiter klappt sie wieder zu. [seit 1.21] Die Zeile bleibt bei ihrer Antwort, wenn du die nächste Frage stellst, bis du einen anderen Chat öffnest.
 
-Die Tool-Zeile im Chat zeigt, wie es ausgegangen ist, zum Beispiel *abgelehnt* oder *blockiert*, auch später im Verlauf. [seit 1.43] Was länger gilt als für einen Aufruf, steht in *Ausstattung › Autonomie & Sicherheit*: eine Freigabe für die Sitzung unter *Sitzungsfreigaben*, wo du sie widerrufen kannst, ein gemerkter Befehl unter *Freigaben und Sperren dieses Raums*, wo ihn der Papierkorb entfernt. Siehe [Sehen und ändern, was Snotra darf](../tools-and-security/).
+Die Tool-Zeile im Chat zeigt, wie es ausgegangen ist, zum Beispiel *abgelehnt* oder *blockiert*, auch später im Verlauf. [seit 2.0] Was länger gilt als für einen Aufruf, steht in *Ausstattung › Autonomie & Sicherheit*: eine Freigabe für die Sitzung unter *Sitzungsfreigaben*, wo du sie widerrufen kannst, ein gemerkter Befehl unter *Freigaben und Sperren dieses Raums*, wo ihn der Papierkorb entfernt. Siehe [Sehen und ändern, was Snotra darf](../tools-and-security/).
 
 ## Den Server künftig nur lesen lassen
 
-[seit 1.43] Bittet ein MCP-Tool um deine Freigabe, das etwas ändern könnte, hat die Karte unter *Und künftig in diesem Arbeitsraum?* eine dritte Antwort: ***In diesem Raum nur lesen***. Sie tut zwei Dinge auf einmal: Sie lehnt diesen Aufruf ab, und sie stellt den Server für diesen ganzen Arbeitsraum auf *Nur lesen*, auch für seine anderen Chats. Unter dem Knopf sagt die Karte, wie viele Tools ausgehen und wie viele bleiben.
+[seit 2.0] Bittet ein MCP-Tool um deine Freigabe, das etwas ändern könnte, hat die Karte unter *Und künftig in diesem Arbeitsraum?* eine dritte Antwort: ***In diesem Raum nur lesen***. Sie tut zwei Dinge auf einmal: Sie lehnt diesen Aufruf ab, und sie stellt den Server für diesen ganzen Arbeitsraum auf *Nur lesen*, auch für seine anderen Chats. Unter dem Knopf sagt die Karte, wie viele Tools ausgehen und wie viele bleiben.
 
 Snotra arbeitet mit den übrigen Tools weiter und fragt nach wie vor vor jedem ihrer Aufrufe. In deinen anderen Arbeitsräumen ändert sich nichts. Um es zurückzunehmen, stell den Server in *Ausstattung › MCP-Server* auf *Lesen & schreiben*.
 
 ## Etwas, das in diesem Arbeitsraum aus ist
 
-[seit 1.43] Braucht Snotra ein Tool oder einen MCP-Server, der in diesem Arbeitsraum aus ist, sagt es die Karte, zum Beispiel *Befehle ausführen ist hier aus*:
+[seit 2.0] Braucht Snotra ein Tool oder einen MCP-Server, der in diesem Arbeitsraum aus ist, sagt es die Karte, zum Beispiel *Befehle ausführen ist hier aus*:
 
 - ***Hier einschalten*** schaltet es für diesen ganzen Arbeitsraum ein, auch für seine anderen Chats. Bei Befehlen und Python fragt vorher das Betriebssystem. *Rückgängig* neben der zugeklappten Karte nimmt es zurück.
 - ***Weiter ohne*** — oder `Esc` — lässt es aus. Snotra fragt in diesem Chat nicht noch einmal danach.

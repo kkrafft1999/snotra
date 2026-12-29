@@ -23,7 +23,7 @@ Einen Chat, in dem Snotra gefragt, nicht gefragt oder etwas abgelehnt hat. Das T
 ## Warum hat Snotra nicht gefragt?
 
 - In *Intelligent* läuft Lesen im geöffneten Ordner ohne Nachfrage.
-- Eine Erlaubnis greift: eine für diese Sitzung, eine dauerhafte oder ein gemerkter Befehl. [seit 1.43] *Ausstattung › Autonomie & Sicherheit* listet sie auf, und dort widerrufst du sie: [Sehen und ändern, was Snotra darf](../../safety/tools-and-security/#eine-freigabe-widerrufen-oder-zurücksetzen).
+- Eine Erlaubnis greift: eine für diese Sitzung, eine dauerhafte oder ein gemerkter Befehl. [seit 2.0] *Ausstattung › Autonomie & Sicherheit* listet sie auf, und dort widerrufst du sie: [Sehen und ändern, was Snotra darf](../../safety/tools-and-security/#eine-freigabe-widerrufen-oder-zurücksetzen).
 - Der Chat steht auf *Auto*, oder der Ordner hat *Auto* als Standard. Die Modus-Pille in der Chat-Eingabe zeigt es: [Einen Modus wählen](../../safety/choose-a-mode/).
 
 ## Warum wurde ein Aufruf ohne Karte abgelehnt?

@@ -18,7 +18,7 @@ A folder on your computer that you want to work on. Any folder will do; one with
 
 A folder you opened before is listed under *recently opened* on the welcome page; click it to open it again.
 
-To switch later, [since 1.43] click the four squares on top of the bar at the left edge. The list of workspaces opens: every folder you opened, with a sentence about where you stopped there. Pick one, search for it, or choose *New workspace…* for a new one. [Find and switch to a workspace](../../workspace/switch-workspace/) explains the list.
+To switch later, [since 2.0] click the four squares on top of the bar at the left edge. The list of workspaces opens: every folder you opened, with a sentence about where you stopped there. Pick one, search for it, or choose *New workspace…* for a new one. [Find and switch to a workspace](../../workspace/switch-workspace/) explains the list.
 
 ## What happens
 

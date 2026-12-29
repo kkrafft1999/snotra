@@ -71,7 +71,7 @@ Chats aus der Zeit vor Version 1.30 gelten als lokal, wenn das Modell, auf das s
 
 ### Was du brauchst
 
-[seit 1.41] `read_chats` ist ab Werk aus, weil es über den Arbeitsraum hinausreicht, in dem du bist. [seit 1.43] Schalte unter *Ausstattung › Frühere Chats* *Chats anderer Arbeitsräume lesen* ein, oder wähle *Hier einschalten* auf der Karte, wenn Snotra danach fragt. Es ist dann nur in diesem Arbeitsraum an.
+[seit 1.41] `read_chats` ist ab Werk aus, weil es über den Arbeitsraum hinausreicht, in dem du bist. [seit 2.0] Schalte unter *Ausstattung › Frühere Chats* *Chats anderer Arbeitsräume lesen* ein, oder wähle *Hier einschalten* auf der Karte, wenn Snotra danach fragt. Es ist dann nur in diesem Arbeitsraum an.
 
 ### Was passiert
 

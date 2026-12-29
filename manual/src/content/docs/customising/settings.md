@@ -7,7 +7,7 @@ sidebar:
 
 The settings are about the app itself: the models and keys it works with, how it looks, speaks and reports back. They open over the window and leave your chat where it is.
 
-[since 1.43] What Snotra knows and may do is not here but in the [kit](../../workspace/workspace-page/) above the file tree: for one workspace under *This workspace*, for every one under *Global*.
+[since 2.0] What Snotra knows and may do is not here but in the [kit](../../workspace/workspace-page/) above the file tree: for one workspace under *This workspace*, for every one under *Global*.
 
 ## Open the settings
 
@@ -19,7 +19,7 @@ The settings are about the app itself: the models and keys it works with, how it
 | --- | --- |
 | *General* | The look, the language and how Snotra reports back — see [below](#the-section-general). |
 | *Models* | The [models](../models/) Snotra offers in the chat, each with its key, the model for [delegated tasks](../../chatting/delegate-tasks/#choose-the-model-for-tasks), your own [prices](../../chatting/chat-cost/#prices-of-your-own) and the [image model](../built-in-tools/#image-generation). |
-| *Keys* | [since 1.43] The keys for services Snotra uses besides the models: those for the [web search](../built-in-tools/#web-search). |
+| *Keys* | [since 2.0] The keys for services Snotra uses besides the models: those for the [web search](../built-in-tools/#web-search). |
 
 [since 1.19] The `?` next to the name of the section at the top opens this manual at the page about it — in the window described in [The manual inside Snotra](../../#the-manual-inside-snotra). The lists of the kit have one as well.
 
@@ -35,7 +35,7 @@ The settings are about the app itself: the models and keys it works with, how it
 
 - ***Name for comments*** — [since 1.32] the name every comment you add to a PDF or a Markdown file is signed with, next to the date. Empty by default: then Snotra uses the full name of your user account, which the field shows in grey. See [Comment on a Markdown file](../../workspace/comment-on-markdown/).
 - ***Send environment information*** — tells the model the full path of the open folder (which contains your user name), whether it is a Git repository, your platform, the shell and today's date. Without it the model guesses the platform for commands and dates "last week" by when it was trained. On by default.
-- ***Have a sentence written after each answer*** — [since 1.43] the model that answered writes one sentence about it for the [list of workspaces](../../workspace/switch-workspace/#the-sentence-about-where-you-stopped). It gets your last question and the answer, a long one only with its beginning and end; the request counts towards the chat's cost. Switched off, nothing extra is sent and the list shows your last question. On by default.
+- ***Have a sentence written after each answer*** — [since 2.0] the model that answered writes one sentence about it for the [list of workspaces](../../workspace/switch-workspace/#the-sentence-about-where-you-stopped). It gets your last question and the answer, a long one only with its beginning and end; the request counts towards the chat's cost. Switched off, nothing extra is sent and the list shows your last question. On by default.
 - ***Appearance*** — *Light*, *Dark*, or [since 1.26] *System*, which follows the light or dark setting of macOS, Windows or Linux and switches with it while Snotra is open. *Light* is the default. This choice stays on this computer.
 - ***Interface language*** — English or German, switching at once. It covers the window and the menu bar; what goes to the model stays English.
 - ***Notify me when Snotra waits for my approval*** — [since 1.18] a system notification when an approval card waits while Snotra is in the background or the card is in another chat. It names the chat and what waits; a click brings Snotra up with that chat. On by default.
@@ -45,7 +45,7 @@ The settings are about the app itself: the models and keys it works with, how it
 
 ## Where the old settings went
 
-[since 1.43] Until 1.42 the settings also held what applies in the workspaces. It moved into the [kit](../../workspace/workspace-page/):
+[since 2.0] Until 1.42 the settings also held what applies in the workspaces. It moved into the [kit](../../workspace/workspace-page/):
 
 | Until 1.42 in the settings | Now |
 | --- | --- |

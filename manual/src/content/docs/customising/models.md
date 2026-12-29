@@ -25,7 +25,7 @@ Every row is one entry: a provider with one model. Each row has
 
 Changes take effect when you click *Apply* at the bottom of the settings.
 
-[since 1.43] Below the list the page holds the model for [delegated tasks](../../chatting/delegate-tasks/#choose-the-model-for-tasks), your own [prices](../../chatting/chat-cost/#prices-of-your-own) and the [image model](../built-in-tools/#image-generation). Which model new chats of a workspace start with, you choose in its [kit](../../workspace/workspace-page/#choose-the-model-new-chats-start-with).
+[since 2.0] Below the list the page holds the model for [delegated tasks](../../chatting/delegate-tasks/#choose-the-model-for-tasks), your own [prices](../../chatting/chat-cost/#prices-of-your-own) and the [image model](../built-in-tools/#image-generation). Which model new chats of a workspace start with, you choose in its [kit](../../workspace/workspace-page/#choose-the-model-new-chats-start-with).
 
 ## The providers
 

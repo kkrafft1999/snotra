@@ -45,7 +45,7 @@ You don't have to write the file yourself: ask Snotra to remember a rule — *re
    - *Confirm removal* names the rules file and shows what goes, struck through: the one rule, or for a whole file its description and every rule in it.
 3. Choose *Change* or *Remove* — or *Deny*, and nothing is written.
 
-The card appears in every mode, *Auto* included. [since 1.43] A whole rules file goes to your system's trash; you can bring it back from there. If the trash cannot take it, the file stays where it is and Snotra says so. A single rule is gone at once, so read the card before you confirm.
+The card appears in every mode, *Auto* included. [since 2.0] A whole rules file goes to your system's trash; you can bring it back from there. If the trash cannot take it, the file stays where it is and Snotra says so. A single rule is gone at once, so read the card before you confirm.
 
 [since 1.36.1] Snotra can also edit a rules file under `~/.snotra/rules/` directly with its file tools — for a larger rewrite, say. Each such write shows a card too, in every mode, with the file and what it will hold. Commands cannot write there at all.
 
@@ -64,7 +64,7 @@ What you say in the chat wins over every rule. Between two rules, the one with t
 
 ## See and change rules in the kit
 
-[since 1.43] Click *Rules* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar). Under *This workspace* stand the rules of the folder, under *Global* your own, each with its sentence and with [`AGENTS.md`](../project-instructions/) first. What stands in the list holds; there is no switch per rule.
+[since 2.0] Click *Rules* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar). Under *This workspace* stand the rules of the folder, under *Global* your own, each with its sentence and with [`AGENTS.md`](../project-instructions/) first. What stands in the list holds; there is no switch per rule.
 
 - **Do without your own rules in one workspace.** Switch off *Use the global rules* there: all of them, with your own `AGENTS.md`. A single one cannot be switched off for one workspace. Take it out of *Global*, and put it into the workspaces that want it.
 - **Edit.** Click a name; the file opens in the preview.

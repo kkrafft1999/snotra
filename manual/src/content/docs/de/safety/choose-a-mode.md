@@ -35,7 +35,7 @@ Zurück zu *Intelligent* oder weiter zu *Immer fragen* fragt nie nach — wer Sn
 
 - Das Menü markiert den Standard mit *Standard in ‹Ordner›*.
 - Einen älteren Chat aus dem Verlauf zu öffnen ändert den Standard nicht; das tut nur die Wahl eines Modus.
-- [seit 1.43] Du kannst den Standard auch ohne Chat festlegen: unter *Standardmodus* in *Ausstattung › Autonomie & Sicherheit*. *Auto* bestätigst du dort in einem Systemdialog, der den Ordner nennt, mit *„Auto“ als Standard*.
+- [seit 2.0] Du kannst den Standard auch ohne Chat festlegen: unter *Standardmodus* in *Ausstattung › Autonomie & Sicherheit*. *Auto* bestätigst du dort in einem Systemdialog, der den Ordner nennt, mit *„Auto“ als Standard*.
 
 Der Standard liegt bei deinen Berechtigungen, nicht im Ordner. Ein Repository, das du herunterlädst, kann sich nicht selbst auf *Auto* stellen.
 

@@ -52,7 +52,7 @@ Beide sind gewöhnliche Markdown-Dateien: Du kannst sie in jedem Editor lesen un
 
 ## Sehen und ändern, was es behält
 
-[seit 1.43] Klick in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *Gedächtnis*: Unter *Dieser Raum* steht, was Snotra in diesem Ordner weiß, unter *Global*, was es überall weiß, jeweils mit dem vollständigen Pfad der Datei darüber.
+[seit 2.0] Klick in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *Gedächtnis*: Unter *Dieser Raum* steht, was Snotra in diesem Ordner weiß, unter *Global*, was es überall weiß, jeweils mit dem vollständigen Pfad der Datei darüber.
 
 ![Das Gedächtnis eines Arbeitsraums in der Vorschau: oben die Schalter für diesen Raum, „Globales Gedächtnis mitnutzen“ und „Snotra darf sich von selbst etwas merken“, darunter die Einträge des Ordners gartenplaner in .agents/memory.md, jeder mit Datum und Papierkorb, einer als „selbst gemerkt“ markiert.](screenshots/memory-settings.webp)
 
@@ -65,7 +65,7 @@ Was Snotra sich von sich aus gemerkt hat, trägt *selbst gemerkt*. Während es a
 
 ### Schalter für einen Arbeitsraum
 
-[seit 1.43] Über dem Gedächtnis eines Raums stehen zwei Schalter. Sie gelten nur für diesen Arbeitsraum:
+[seit 2.0] Über dem Gedächtnis eines Raums stehen zwei Schalter. Sie gelten nur für diesen Arbeitsraum:
 
 - ***Globales Gedächtnis mitnutzen*** — ausgeschaltet gelten hier nur die Einträge dieses Raums, und Snotra schreibt von hier aus nichts ins globale Gedächtnis.
 - ***Snotra darf sich von selbst etwas merken*** — Snotra behält auch von sich aus, was für später wichtig aussieht, in beiden Gedächtnissen, immer mit Freigabe und sichtbar im Tool-Protokoll. Schalte es aus, und Snotra merkt sich nur, worum du bittest.
@@ -91,7 +91,7 @@ Die Hinweise kennen jede Sprache, die Snotra spricht, egal in welcher Sprache di
 
 ### Eine Änderung rückgängig machen
 
-[seit 1.43] Löschst du einen Eintrag oder folgst einem Hinweis, steht unter der Liste *Rückgängig*, bis du dort das Nächste änderst oder sie verlässt. Es stellt wieder her, was die Datei vorher enthielt. Hat sie sich seitdem noch einmal geändert, wird nichts zurückgenommen, und Snotra sagt das: Öffne die Datei und ändere sie von Hand.
+[seit 2.0] Löschst du einen Eintrag oder folgst einem Hinweis, steht unter der Liste *Rückgängig*, bis du dort das Nächste änderst oder sie verlässt. Es stellt wieder her, was die Datei vorher enthielt. Hat sie sich seitdem noch einmal geändert, wird nichts zurückgenommen, und Snotra sagt das: Öffne die Datei und ändere sie von Hand.
 
 Was Snotra selbst ändert, steht hier nicht. Du siehst es im Chat: *Geändert:* unter einer Antwort zeigt, was seine Datei-Tools geschrieben haben, [Zeile für Zeile](../../chatting/review-changes/). Soll eine Änderung zurück, sag es Snotra im selben Chat.
 

@@ -25,7 +25,7 @@ Jede Zeile ist ein Eintrag: ein Anbieter mit einem Modell. Jede Zeile hat
 
 Änderungen wirken, wenn du unten in den Einstellungen auf *Übernehmen* klickst.
 
-[seit 1.43] Unter der Liste stehen das Modell für [delegierte Aufgaben](../../chatting/delegate-tasks/#das-modell-für-aufgaben-wählen), deine eigenen [Preise](../../chatting/chat-cost/#eigene-preise) und das [Bildmodell](../built-in-tools/#bilderzeugung). Mit welchem Modell neue Chats eines Arbeitsraums beginnen, wählst du in seiner [Ausstattung](../../workspace/workspace-page/#das-startmodell-neuer-chats-festlegen).
+[seit 2.0] Unter der Liste stehen das Modell für [delegierte Aufgaben](../../chatting/delegate-tasks/#das-modell-für-aufgaben-wählen), deine eigenen [Preise](../../chatting/chat-cost/#eigene-preise) und das [Bildmodell](../built-in-tools/#bilderzeugung). Mit welchem Modell neue Chats eines Arbeitsraums beginnen, wählst du in seiner [Ausstattung](../../workspace/workspace-page/#das-startmodell-neuer-chats-festlegen).
 
 ## Die Anbieter
 

@@ -23,7 +23,7 @@ A chat in which Snotra asked, did not ask, or refused something. The tool log in
 ## Why did Snotra not ask?
 
 - In *Smart*, reading inside the open folder runs without asking.
-- An allowance applies: one for this session, one for good, or a remembered command. [since 1.43] *Kit › Autonomy & safety* lists them, and there you revoke them: [See and change what Snotra may do](../../safety/tools-and-security/#revoke-an-allowance-or-reset).
+- An allowance applies: one for this session, one for good, or a remembered command. [since 2.0] *Kit › Autonomy & safety* lists them, and there you revoke them: [See and change what Snotra may do](../../safety/tools-and-security/#revoke-an-allowance-or-reset).
 - The chat is in *Auto*, or the folder has *Auto* as its default. The mode pill in the chat input shows it: [Choose a mode](../../safety/choose-a-mode/).
 
 ## Why was a call refused without a card?

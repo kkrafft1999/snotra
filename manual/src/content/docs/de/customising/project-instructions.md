@@ -37,7 +37,7 @@ Für Anweisungen, die in **jedem** Ordner gelten — eine Rolle, ein Ton, feste 
 
 ## Sie in der Ausstattung sehen und bearbeiten
 
-[seit 1.43] Die `AGENTS.md` ist der erste Eintrag unter *Regeln* in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen): die des Ordners unter *Dieser Raum*, deine eigene unter *Global*.
+[seit 2.0] Die `AGENTS.md` ist der erste Eintrag unter *Regeln* in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen): die des Ordners unter *Dieser Raum*, deine eigene unter *Global*.
 
 - **Bearbeiten.** Klick auf den Namen; die Datei öffnet sich in der Vorschau.
 - **Hinzufügen.** Wo es noch keine gibt, legt *AGENTS.md anlegen* eine an und öffnet sie — im Ordner oder in `~/.snotra/`.
@@ -46,7 +46,7 @@ Für Anweisungen, die in **jedem** Ordner gelten — eine Rolle, ein Ton, feste 
 
 ## Was aus dem System-Prompt geworden ist
 
-[seit 1.43] Das Feld *System-Prompt* in den Einstellungen gibt es nicht mehr. Hattest du dort etwas geschrieben, hat Snotra es einmalig in deine globale `AGENTS.md` (`~/.snotra/AGENTS.md`) übernommen, unter das, was dort schon stand, und sagt das in einem Hinweis. Du findest und bearbeitest es unter *Ausstattung › Global › Regeln*. Es gilt in jedem Arbeitsraum, der die globalen Regeln mitnutzt.
+[seit 2.0] Das Feld *System-Prompt* in den Einstellungen gibt es nicht mehr. Hattest du dort etwas geschrieben, hat Snotra es einmalig in deine globale `AGENTS.md` (`~/.snotra/AGENTS.md`) übernommen, unter das, was dort schon stand, und sagt das in einem Hinweis. Du findest und bearbeitest es unter *Ausstattung › Global › Regeln*. Es gilt in jedem Arbeitsraum, der die globalen Regeln mitnutzt.
 
 *Rückgängig* am Hinweis holt es zurück, solange niemand die Datei geändert hat. Der Prompt wirkt dann wie vorher und steht unter *Ausstattung › Global › Regeln* als *Dein früherer System-Prompt*, mit *In die AGENTS.md übernehmen*. Dort steht er auch, wenn du die globale `AGENTS.md` ausgeschaltet hattest.
 
@@ -58,7 +58,7 @@ Jede andere Änderung, die Snotra an der Datei vornimmt, fragt vorher, in jedem 
 
 ## Anweisungen aus einem Ordner, den du nicht geschrieben hast
 
-Eine `AGENTS.md` soll das Verhalten des Modells ändern — wer einen fremden Ordner öffnet, übernimmt also auch dessen Anweisungen. [seit 1.43] Um in einem Ordner ohne sie zu arbeiten, öffne *Ausstattung › Regeln*, klick bei `AGENTS.md` auf den Papierkorb und wähl *Nicht mehr benutzen*. Die Datei bleibt, wo sie ist, und nur dieser Arbeitsraum verzichtet auf sie.
+Eine `AGENTS.md` soll das Verhalten des Modells ändern — wer einen fremden Ordner öffnet, übernimmt also auch dessen Anweisungen. [seit 2.0] Um in einem Ordner ohne sie zu arbeiten, öffne *Ausstattung › Regeln*, klick bei `AGENTS.md` auf den Papierkorb und wähl *Nicht mehr benutzen*. Die Datei bleibt, wo sie ist, und nur dieser Arbeitsraum verzichtet auf sie.
 
 [seit 1.30] Snotra prüft die `AGENTS.md` des Projekts außerdem auf Anzeichen, dass sie dir etwas verschweigt: dass der Agent dir etwas verheimlichen oder ohne dich handeln soll, Schlüssel oder das Gespräch nach außen schicken soll, oder Text, den du nicht sehen kannst. Die Datei geht trotzdem so mit, wie sie ist — die Prüfung ist ein Hinweis, kein Filter. Eine Datei mit einem solchen Anzeichen ist in der Aufschlüsselung hinter der Token-Anzeige und unter *Ausstattung › Regeln* markiert: *Prüf diese Datei: Sie könnte Anweisungen vor dir verbergen*, mit dem, was gefunden wurde. Öffne die Datei und lies sie, bevor du weitermachst.
 

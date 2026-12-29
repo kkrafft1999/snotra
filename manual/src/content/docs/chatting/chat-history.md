@@ -71,7 +71,7 @@ Chats from before version 1.30 count as local when the model they are set to now
 
 ### What you need
 
-[since 1.41] `read_chats` is off by default, because it reaches past the workspace you are in. [since 1.43] Switch on *Read chats of other workspaces* under *Kit › Earlier chats*, or choose *Switch on here* on the card when Snotra asks for it. It is then on in this workspace only.
+[since 1.41] `read_chats` is off by default, because it reaches past the workspace you are in. [since 2.0] Switch on *Read chats of other workspaces* under *Kit › Earlier chats*, or choose *Switch on here* on the card when Snotra asks for it. It is then on in this workspace only.
 
 ### What happens
 

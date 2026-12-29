@@ -7,7 +7,7 @@ sidebar:
 
 In den Einstellungen geht es um die App selbst: mit welchen Modellen und Schlüsseln sie arbeitet, wie sie aussieht, spricht und sich meldet. Sie öffnen sich über dem Fenster und lassen deinen Chat, wo er ist.
 
-[seit 1.43] Was Snotra weiß und darf, steht nicht hier, sondern in der [Ausstattung](../../workspace/workspace-page/) über dem Dateibaum: für einen Arbeitsraum unter *Dieser Raum*, für alle unter *Global*.
+[seit 2.0] Was Snotra weiß und darf, steht nicht hier, sondern in der [Ausstattung](../../workspace/workspace-page/) über dem Dateibaum: für einen Arbeitsraum unter *Dieser Raum*, für alle unter *Global*.
 
 ## Die Einstellungen öffnen
 
@@ -19,7 +19,7 @@ In den Einstellungen geht es um die App selbst: mit welchen Modellen und Schlüs
 | --- | --- |
 | *Allgemein* | Das Aussehen, die Sprache und wie Snotra sich meldet — siehe [unten](#der-bereich-allgemein). |
 | *Modelle* | Die [Modelle](../models/), die Snotra im Chat anbietet, jedes mit seinem Schlüssel, das Modell für [delegierte Aufgaben](../../chatting/delegate-tasks/#das-modell-für-aufgaben-wählen), deine eigenen [Preise](../../chatting/chat-cost/#eigene-preise) und das [Bildmodell](../built-in-tools/#bilderzeugung). |
-| *Schlüssel* | [seit 1.43] Die Schlüssel für Dienste, die Snotra neben den Modellen nutzt: die für die [Websuche](../built-in-tools/#websuche). |
+| *Schlüssel* | [seit 2.0] Die Schlüssel für Dienste, die Snotra neben den Modellen nutzt: die für die [Websuche](../built-in-tools/#websuche). |
 
 [seit 1.19] Das `?` oben neben dem Namen des Bereichs öffnet dieses Handbuch auf der Seite, um die es dort geht — in dem Fenster, das [Das Handbuch in Snotra](../../#das-handbuch-in-snotra) beschreibt. Die Listen der Ausstattung haben ebenfalls eines.
 
@@ -35,7 +35,7 @@ In den Einstellungen geht es um die App selbst: mit welchen Modellen und Schlüs
 
 - ***Name für Kommentare*** — [seit 1.32] der Name, mit dem jeder Kommentar in einer PDF- oder Markdown-Datei unterschrieben wird, neben dem Datum. Standardmäßig leer: Dann nimmt Snotra den vollen Namen deines Benutzerkontos, den das Feld grau anzeigt. Siehe [Eine Markdown-Datei kommentieren](../../workspace/comment-on-markdown/).
 - ***Umgebungsinformationen mitschicken*** — nennt dem Modell den vollständigen Pfad des geöffneten Ordners (der deinen Benutzernamen enthält), ob es ein Git-Repository ist, deine Plattform, die Shell und das heutige Datum. Ohne das rät das Modell die Plattform für Befehle und datiert „letzte Woche“ nach seinem Trainingsstand. Standardmäßig an.
-- ***Nach jeder Antwort einen Satz schreiben lassen*** — [seit 1.43] das Modell, das geantwortet hat, schreibt einen Satz dazu für die [Liste der Arbeitsräume](../../workspace/switch-workspace/#der-satz-dazu-wo-du-aufgehört-hast). Es bekommt deine letzte Frage und die Antwort, eine lange nur mit Anfang und Ende; die Anfrage zählt zu den Kosten des Chats. Ausgeschaltet wird nichts zusätzlich geschickt, und die Liste zeigt deine letzte Frage. Standardmäßig an.
+- ***Nach jeder Antwort einen Satz schreiben lassen*** — [seit 2.0] das Modell, das geantwortet hat, schreibt einen Satz dazu für die [Liste der Arbeitsräume](../../workspace/switch-workspace/#der-satz-dazu-wo-du-aufgehört-hast). Es bekommt deine letzte Frage und die Antwort, eine lange nur mit Anfang und Ende; die Anfrage zählt zu den Kosten des Chats. Ausgeschaltet wird nichts zusätzlich geschickt, und die Liste zeigt deine letzte Frage. Standardmäßig an.
 - ***Erscheinungsbild*** — *Hell*, *Dunkel* oder [seit 1.26] *System*: Snotra folgt dann der hellen oder dunklen Einstellung von macOS, Windows oder Linux und wechselt mit, während es offen ist. Voreingestellt ist *Hell*. Diese Wahl bleibt auf diesem Rechner.
 - ***Sprache der Oberfläche*** — Englisch oder Deutsch, sofort umgestellt. Sie gilt für Fenster und Menüleiste; was an das Modell geht, bleibt Englisch.
 - ***Benachrichtigen, wenn Snotra auf deine Freigabe wartet*** — [seit 1.18] eine Systembenachrichtigung, wenn eine Freigabekarte wartet, während Snotra im Hintergrund ist oder die Karte in einem anderen Chat steht. Sie nennt den Chat und was wartet; ein Klick holt Snotra mit diesem Chat nach vorn. Standardmäßig an.
@@ -45,7 +45,7 @@ In den Einstellungen geht es um die App selbst: mit welchen Modellen und Schlüs
 
 ## Wo die alten Einstellungen jetzt sind
 
-[seit 1.43] Bis 1.42 stand in den Einstellungen auch, was in den Arbeitsräumen gilt. Das ist in die [Ausstattung](../../workspace/workspace-page/) gezogen:
+[seit 2.0] Bis 1.42 stand in den Einstellungen auch, was in den Arbeitsräumen gilt. Das ist in die [Ausstattung](../../workspace/workspace-page/) gezogen:
 
 | Bis 1.42 in den Einstellungen | Jetzt |
 | --- | --- |

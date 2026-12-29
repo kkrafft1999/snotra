@@ -15,11 +15,11 @@ Snotra can run shell commands and Python code: `git status`, a build, a test run
 
 ## Switch on commands and Python
 
-1. [since 1.43] In the [kit](../../workspace/workspace-page/), click *Commands*.
+1. [since 2.0] In the [kit](../../workspace/workspace-page/), click *Commands*.
 2. Under *Switches for this workspace*, switch on *Shell*, *Python* or both.
 3. [since 1.27.1] A dialog of your operating system asks *Switch on shell_execute?* or *Switch on run_python?* and says what the tool may then do — on Windows, that there is no sandbox. Choose *Switch on*. *Cancel* leaves the switch off.
 
-The switches count for this workspace only, and in a new workspace both are off. You can also wait until Snotra needs one of them: [since 1.43] a card in the chat then says that it is off here and offers *Switch on here* and *Continue without*. Without an answer, nothing is switched on.
+The switches count for this workspace only, and in a new workspace both are off. You can also wait until Snotra needs one of them: [since 2.0] a card in the chat then says that it is off here and offers *Switch on here* and *Continue without*. Without an answer, nothing is switched on.
 
 Switching off never asks.
 
@@ -27,7 +27,7 @@ Commands run in your login shell on macOS and Linux (zsh, bash …), with the `P
 
 ## Set up the sandbox
 
-[since 1.43] Everything about the sandbox is in the [kit](../../workspace/workspace-page/):
+[since 2.0] Everything about the sandbox is in the [kit](../../workspace/workspace-page/):
 
 - **For one workspace:** *Autonomy & safety* has the switch *Sandbox*. *Commands* lists the workspace's own programs, hosts and environment variables, *Files* its folders and files outside the project. What you kept on a card for this workspace stands there as well.
 - **For every workspace:** *Kit › Global › Commands* and *Kit › Global › Files* list what every workspace has. *Kit › Global › Autonomy & safety* has *Reset the sandbox everywhere*.
@@ -56,7 +56,7 @@ What it does not do: it does not stop a run from *reading* your other files, and
 
 ![An approval card titled "Confirm execution" with the badge "Isolated": Snotra wants to run a command in zsh. Below it the shell, the working folder, network "No access", the reason and the mode, the note that the run writes only in the project folder and a temporary folder, the command node src/calendar.js, and the buttons "Allow once", "Always allow this command" and "Deny".](screenshots/shell-approval.webp)
 
-**In the kit.** [since 1.43] Open *Kit › Autonomy & safety*. Under the switch *Sandbox* stands a shield: a plain blue one while the sandbox is on, a struck-through amber one while it is off. While it is off, *Sandbox off here* stands beside *Autonomy & safety* in the kit as well.
+**In the kit.** [since 2.0] Open *Kit › Autonomy & safety*. Under the switch *Sandbox* stands a shield: a plain blue one while the sandbox is on, a struck-through amber one while it is off. While it is off, *Sandbox off here* stands beside *Autonomy & safety* in the kit as well.
 
 ![The entry Sandbox in the list Autonomy & safety: its switch is on, below it "Commands and Python run isolated." and a blue shield with the words "on, isolated".](screenshots/sandbox-setting.webp)
 
@@ -131,7 +131,7 @@ Only Git's SSH takes this route. `ssh` or `scp` called on their own still connec
 
 When the sandbox gets in the way of something legitimate in one project — writing to a sibling repository, a tool that needs the network, an older `pip` in a virtual environment:
 
-1. [since 1.43] Open *Kit › Autonomy & safety*.
+1. [since 2.0] Open *Kit › Autonomy & safety*.
 2. Switch off *Sandbox*.
 3. The operating system asks: *Run without sandbox in this workspace?*, naming the folder. Confirm with *Run without sandbox*.
 
@@ -141,7 +141,7 @@ It applies to that one folder only, never to all of them, and it is stored with 
 
 Often it is a single program that needs more — a tool whose login has to be refreshed, a program that has to read something the sandbox keeps shut, or `gh` and `terraform` on macOS, which cannot reach the network inside the sandbox. Give that program an allowance instead of switching the sandbox off. [since 1.36] For a folder it writes in, and [since 1.37] for one it reads, *Always for this workspace* on the sandbox card does it for you, see [When the sandbox blocks something](#when-the-sandbox-blocks-something). By hand:
 
-1. [since 1.43] Click *Add program* under *Programs with an allowance of their own* — in *Kit › Commands* for this workspace, in *Kit › Global › Commands* for every one.
+1. [since 2.0] Click *Add program* under *Programs with an allowance of their own* — in *Kit › Commands* for this workspace, in *Kit › Global › Commands* for every one.
 2. Under *Program*, enter its name as you type it in the terminal, or its full path. Snotra shows which file it found.
 3. [since 1.26] Under *Applies to*, *This workspace* is chosen when you come from the workspace's list — the usual choice — and *All workspaces*, for a tool you trust in every folder, when you come from the global one. You can change it; without an open folder, only *All workspaces* is possible.
 4. [since 1.38] Under *What it may do on top* stands one row per right: *Network*, *Write*, *Read*, *Certificates*, *Variables* and *Credentials*. While you are adding a program every row is open; later you open the one you want to change with a click on it.
@@ -268,7 +268,7 @@ Enter the host with its port, such as `api.example.com:443`, or as `*.example.co
 
 [since 1.35] A folder outside the project you read from all the time — a shared reference folder, the docs of another repository — can be kept readable, so that no card asks about it. The file tools and every command and Python run may then read there, with everything below the folder.
 
-- **For one workspace**: choose *Always for this workspace* on the card before reading outside the project, see [A file outside the open folder](../approve-a-request/#a-file-outside-the-open-folder). [since 1.43] Or click *Add folder* in *Kit › Files* — *Add file* for a single file.
+- **For one workspace**: choose *Always for this workspace* on the card before reading outside the project, see [A file outside the open folder](../approve-a-request/#a-file-outside-the-open-folder). [since 2.0] Or click *Add folder* in *Kit › Files* — *Add file* for a single file.
 - **For all workspaces**: click *Add folder* or *Add file* in *Kit › Global › Files*. No card offers it.
 
 Pick the folder in the system's folder dialog and confirm in the system dialog that follows. Never accepted: your home folder or anything above it, a disk's root, a folder many programs share such as `~/Documents` or `/tmp`, Snotra's own storage, and any folder that holds or lies in a place with credentials such as `~/.ssh` — the same lines as on the card. The bin in its row takes a folder away again.
@@ -277,7 +277,7 @@ Pick the folder in the system's folder dialog and confirm in the system dialog t
 
 [since 1.36.4] A folder several workspaces share and Snotra is meant to keep up to date — a contact file a skill writes back to, notes a skill learns — can be kept **writable**. Without it, every such write stops the run with a card, and a skill that is supposed to remember something cannot do it while you are away.
 
-- **In the kit** [since 1.43]: flip the switch at the end of a folder's row from *Read only* to *Read & write* — in *Kit › Files* for this workspace, in *Kit › Global › Files* for every one. The system dialog that follows says plainly that files there can be overwritten and deleted.
+- **In the kit** [since 2.0]: flip the switch at the end of a folder's row from *Read only* to *Read & write* — in *Kit › Files* for this workspace, in *Kit › Global › Files* for every one. The system dialog that follows says plainly that files there can be overwritten and deleted.
 - **On the card**: a card that only writes outside the project offers *Always for this workspace* as well, and keeps exactly what you chose on it — the one file, or the folder around it.
 
 **This is the one place where you hand Snotra a key to something outside your project, so keep it small.** A writable folder passes narrower lines than a readable one: on top of everything above, never the global skill and knowledge folders and never a file no tool should write, such as `.bashrc` or `.git/hooks`. Everything else is your call. Keep the folder the shared files actually live in, not the folder above it, and don't keep a folder another program depends on — anything that may run there can be changed there.
@@ -288,7 +288,7 @@ A single **file** kept writable stays exactly that for the file tools. Commands 
 
 - **One entry:** the bin in a row of *Kit › Commands* or *Kit › Files* takes away one program, host, folder or variable of this workspace. No system dialog asks, since it only takes rights away. In the global lists, the row asks once more: *Remove for every workspace?*
 - ***Reset the sandbox everywhere***, in *Kit › Global › Autonomy & safety*, switches the sandbox back on in every workspace and removes every program and host allowance and every kept folder, the global ones included. It asks in a system dialog first.
-- **A folder that is gone** stays in the [list of workspaces](../../workspace/switch-workspace/). [since 1.43] *Remove with its allowances* takes it out together with the programs, hosts and folders you allowed there.
+- **A folder that is gone** stays in the [list of workspaces](../../workspace/switch-workspace/). [since 2.0] *Remove with its allowances* takes it out together with the programs, hosts and folders you allowed there.
 
 ## If it doesn't work
 

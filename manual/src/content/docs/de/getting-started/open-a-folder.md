@@ -18,7 +18,7 @@ Einen Ordner auf deinem Rechner, an dem du arbeiten willst. Jeder Ordner geht; e
 
 Einen Ordner, den du schon einmal geöffnet hast, findest du auf der Willkommensseite unter *zuletzt geöffnet*; ein Klick öffnet ihn wieder.
 
-Später wechselst du [seit 1.43] mit einem Klick auf die vier Quadrate oben in der Leiste am linken Rand. Es öffnet sich die Liste der Arbeitsräume: alle Ordner, die du geöffnet hast, mit einem Satz dazu, wo du dort aufgehört hast. Wähl einen aus, such danach oder nimm *Neuer Arbeitsraum …* für einen neuen. Die Liste erklärt [Einen Arbeitsraum finden und wechseln](../../workspace/switch-workspace/).
+Später wechselst du [seit 2.0] mit einem Klick auf die vier Quadrate oben in der Leiste am linken Rand. Es öffnet sich die Liste der Arbeitsräume: alle Ordner, die du geöffnet hast, mit einem Satz dazu, wo du dort aufgehört hast. Wähl einen aus, such danach oder nimm *Neuer Arbeitsraum …* für einen neuen. Die Liste erklärt [Einen Arbeitsraum finden und wechseln](../../workspace/switch-workspace/).
 
 ## Was dann passiert
 

@@ -5,7 +5,7 @@ sidebar:
   order: 11
 ---
 
-[seit 1.41] Ein Arbeitsraum ist der offene Ordner mit allem, was Snotra darin nutzen darf. Das alles ist seine **Ausstattung**. [seit 1.43] Sie steht in der Seitenleiste, über dem Dateibaum, mit einem Schalter ganz oben: *Dieser Raum | Global*.
+[seit 1.41] Ein Arbeitsraum ist der offene Ordner mit allem, was Snotra darin nutzen darf. Das alles ist seine **Ausstattung**. [seit 2.0] Sie steht in der Seitenleiste, über dem Dateibaum, mit einem Schalter ganz oben: *Dieser Raum | Global*.
 
 **Unter *Global* pflegst du die Dinge, im Arbeitsraum schaltest du sie.**
 
@@ -22,7 +22,7 @@ Einen offenen Ordner. Ohne ihn zeigt die Ausstattung *Global*, und es gelten die
 
 ## Die Ausstattung in der Seitenleiste nutzen
 
-[seit 1.43] Zugeklappt ist die Ausstattung eine Zeile: das Wort *Ausstattung* und ein Symbol für jedes Fach, das in diesem Arbeitsraum anders ist, durchgestrichen, wo hier etwas aus ist. Ist nichts anders, steht dort *wie überall*. Halt den Mauszeiger auf ein Symbol, um zu lesen, wofür es steht.
+[seit 2.0] Zugeklappt ist die Ausstattung eine Zeile: das Wort *Ausstattung* und ein Symbol für jedes Fach, das in diesem Arbeitsraum anders ist, durchgestrichen, wo hier etwas aus ist. Ist nichts anders, steht dort *wie überall*. Halt den Mauszeiger auf ein Symbol, um zu lesen, wofür es steht.
 
 1. Klick auf die Zeile. Die Ausstattung geht auf und hat die ganze Seitenleiste; von den Dateien bleibt nur die Zeile *Dateibaum*. Klick stattdessen auf ein Symbol, um sie an diesem Fach zu öffnen.
 2. Wähl oben *Dieser Raum* oder *Global*.
@@ -60,7 +60,7 @@ Was global ist, steht in der Liste als eine Zeile, die sagt, wie viel es ist; be
 
 ## Ordner und Befehle in der Vorschau
 
-[seit 1.43] Was du Snotra erlaubst, steht unter *Dateien* und *Befehle*, für diesen Arbeitsraum oder für jeden.
+[seit 2.0] Was du Snotra erlaubst, steht unter *Dateien* und *Befehle*, für diesen Arbeitsraum oder für jeden.
 
 - **Dateien.** *Freigaben dieses Raums* beginnt mit dem Ordner selbst, der immer dazugehört. *Ordner hinzufügen* und *Datei hinzufügen* nehmen etwas von außerhalb dazu, zunächst nur zum Lesen.
 - **Nur lesen oder Lesen & schreiben.** Der Schalter neben einem Ordner oder einer Datei stellt ein, wie weit Snotra dort gehen darf. Bevor es schreiben darf, fragt der Dialog des Systems; zurück auf *Nur lesen* gilt sofort. An einem geschützten Ort, etwa einem Ordner mit Skills, ist der Schalter gesperrt. Steht ein Ordner weiter oben auf *Lesen & schreiben*, gilt das, und der Eintrag sagt es.
@@ -78,7 +78,7 @@ Was global ist, steht in der Liste als eine Zeile, die sagt, wie viel es ist; be
 
 ## Modus und Sandbox hier festlegen
 
-[seit 1.43] *Ausstattung › Autonomie & Sicherheit* hält, womit neue Chats in diesem Arbeitsraum beginnen und was für jeden Lauf gilt:
+[seit 2.0] *Ausstattung › Autonomie & Sicherheit* hält, womit neue Chats in diesem Arbeitsraum beginnen und was für jeden Lauf gilt:
 
 - ***Standardmodus*** — der [Modus](../../safety/choose-a-mode/), in dem neue Chats hier beginnen. Der Satz darunter sagt, was Snotra dann allein tut und wovor es fragt; *Im Einzelnen* klappt für jede Art von Aufruf eine Zeile auf. *Auto* fragt vorher im Dialog des Systems.
 - ***Standardmodell*** — siehe [den nächsten Abschnitt](#das-startmodell-neuer-chats-festlegen).
@@ -103,7 +103,7 @@ Ein Modell, das du im Chat wählst, geht weiter vor. Wird das Modell später ent
 
 ## Finden, was du brauchst, und es einschalten
 
-[seit 1.43] Du musst nicht wissen, in welches Fach etwas gehört. Das Feld *Was brauchst du hier?* findet alles, was ein Arbeitsraum haben kann, mit den Worten, die du selbst benutzt: *Termine*, *Tabelle*, *Internet*.
+[seit 2.0] Du musst nicht wissen, in welches Fach etwas gehört. Das Feld *Was brauchst du hier?* findet alles, was ein Arbeitsraum haben kann, mit den Worten, die du selbst benutzt: *Termine*, *Tabelle*, *Internet*.
 
 1. Drück `Cmd+J` / `Strg+J`, egal wo im Fenster — oder wähl *Ansicht › Dazuholen…* oder öffne die Ausstattung und klick in das Feld. Eine ausgeblendete Seitenleiste kommt dafür zurück.
 2. Tipp, was du brauchst. Kleinschreibung, fehlende Umlaute und ein einzelner Vertipper machen nichts. Der beste Treffer steht oben und ist blau markiert; unter seinem Namen steht, in welches Fach er gehört und warum er gefunden wurde.
@@ -128,7 +128,7 @@ Die Tasten führen immer zu *Dieser Raum*. Unter *Global* durchsucht das Feld, w
 
 ## Festlegen, was nur in diesem Arbeitsraum gilt
 
-[seit 1.43] Was global ist, ist in jedem Arbeitsraum an. Was du hier nicht willst, schaltest du hier aus; jeder andere Arbeitsraum behält es.
+[seit 2.0] Was global ist, ist in jedem Arbeitsraum an. Was du hier nicht willst, schaltest du hier aus; jeder andere Arbeitsraum behält es.
 
 - **Das globale Gedächtnis, die globalen Regeln und Skills** nutzt ein Raum ganz oder gar nicht: *Globales Gedächtnis mitnutzen*, *Globale Regeln mitnutzen*, *Globale Skills mitnutzen*. Eine einzelne globale Regel oder ein einzelner Skill lässt sich nicht für einen Raum ausschalten. Nimm sie aus der globalen Liste und leg sie in die Räume, die sie haben sollen.
 - **Ein Werkzeug oder ein MCP-Server** hat einen eigenen Schalter.
@@ -139,7 +139,7 @@ Ein [neuer Arbeitsraum](../new-workspace/) beginnt mit den Schaltern des Raums, 
 
 ### Einen MCP-Server hier nur lesen lassen
 
-[seit 1.43] Stell unter *Ausstattung › MCP-Server* den Schalter am Ende der Zeile auf *Nur lesen*. Dann bleiben nur seine lesenden Werkzeuge; die anderen sind hier aus, und ebenso jedes Werkzeug, das der Server später dazubekommt und das etwas ändern könnte. *Lesen & schreiben* holt sie zurück.
+[seit 2.0] Stell unter *Ausstattung › MCP-Server* den Schalter am Ende der Zeile auf *Nur lesen*. Dann bleiben nur seine lesenden Werkzeuge; die anderen sind hier aus, und ebenso jedes Werkzeug, das der Server später dazubekommt und das etwas ändern könnte. *Lesen & schreiben* holt sie zurück.
 
 Der Schalter nimmt nur weg. Was du für ein einzelnes Werkzeug ausgeschaltet hast, bleibt aus, und vor den Aufrufen, die noch möglich sind, fragt Snotra genauso wie vorher — in *Auto* also gar nicht.
 
@@ -151,7 +151,7 @@ Du kannst es auch aus dem Chat wählen, auf der [Karte, die vor einem Aufruf fra
 
 ### Wenn Snotra etwas braucht, das hier aus ist
 
-[seit 1.43] Braucht die Arbeit in einem Chat ein Werkzeug oder einen MCP-Server, der in diesem Arbeitsraum aus ist, zeigt Snotra eine Karte im Chat, zum Beispiel *Python ausführen ist hier aus*. So kommen auch Python und die Shell zum ersten Mal in einen Raum. Die Karte sagt, was ein eingebautes Werkzeug tut und ob die Hinweise *fragt vorher* und *geht ins Netz* gelten. Du entscheidest:
+[seit 2.0] Braucht die Arbeit in einem Chat ein Werkzeug oder einen MCP-Server, der in diesem Arbeitsraum aus ist, zeigt Snotra eine Karte im Chat, zum Beispiel *Python ausführen ist hier aus*. So kommen auch Python und die Shell zum ersten Mal in einen Raum. Die Karte sagt, was ein eingebautes Werkzeug tut und ob die Hinweise *fragt vorher* und *geht ins Netz* gelten. Du entscheidest:
 
 - ***Hier einschalten*** schaltet es für diesen ganzen Arbeitsraum ein, auch für seine anderen Chats. Snotra arbeitet sofort damit weiter. Ein MCP-Server, den du auf *Nur lesen* gestellt hattest, kommt so zurück, und die Karte sagt das. Bei Shell-Befehlen und Python fragt vorher der Dialog des Systems; lehnst du dort ab, bleibt es aus, und die Karte wartet auf deine Antwort.
 - ***Weiter ohne*** lässt es aus, `Esc` ebenso. Snotra fragt in diesem Chat nicht noch einmal danach, auch nicht nach einem Neustart.
@@ -162,7 +162,7 @@ Ohne deinen Klick geht nichts an: nicht in *Auto*, nicht durch eine Regel und ni
 
 ## Etwas zu diesem Arbeitsraum hinzufügen
 
-[seit 1.43] *… hinzufügen* steht am Ende der Liste, zu der es etwas ergänzt, auch bei einer leeren. Unter *Dieser Raum* gilt, was du hinzufügst, nur hier, unter *Global* überall.
+[seit 2.0] *… hinzufügen* steht am Ende der Liste, zu der es etwas ergänzt, auch bei einer leeren. Unter *Dieser Raum* gilt, was du hinzufügst, nur hier, unter *Global* überall.
 
 | Knopf | Fach | Was er hinzufügt |
 | --- | --- | --- |
@@ -180,7 +180,7 @@ Programme und Hosts lassen sich nur hinzufügen, wo Befehle in einer Sandbox lau
 
 ## Etwas entfernen oder überall verfügbar machen
 
-[seit 1.43] Die Zeichen am Ende eines Eintrags sagen, was du mit ihm tun kannst:
+[seit 2.0] Die Zeichen am Ende eines Eintrags sagen, was du mit ihm tun kannst:
 
 - **Der Papierkorb** nimmt ihn weg. Bei einer Regel, einer `AGENTS.md` oder einem Skill des Ordners fragt Snotra, was du meinst: *Nicht mehr benutzen* lässt die Datei, wo sie ist — sie steht dann unter *Nicht benutzt* —, *In den Papierkorb* nimmt sie allen weg, die den Ordner nutzen. Bei einem Ordner oder Host wird danach wieder gefragt; ein Programm läuft wieder wie jedes andere in der Sandbox.
 - **Die Weltkugel** macht ihn global: *Für jeden Raum erlauben*, bei einer Variablen *Für jeden Raum setzen*, bei einem Skill *Überall verfügbar machen*. Bevor ein Ordner, ein Programm, ein Host, eine Variable oder ein Skill in jeden Raum geht, fragt Snotra. Ein Skill wandert dabei aus dem Ordner nach `~/.snotra/skills`.
@@ -221,7 +221,7 @@ Jede Freigabekarte für einen Befehl oder Python nennt die Variablen unter *Umge
 
 ## Wegräumen, was du nicht mehr benutzt
 
-[seit 1.43] In einem Arbeitsraum sammelt sich einiges an: ein Programm für einen Nachmittag, ein Server, den du einmal ausprobiert hast. Wurde etwas lange nicht benutzt, steht unter den Fächern der Ausstattung ein Angebot: *In den letzten 20 Chats hier nicht benutzt*, mit allem, worum es geht.
+[seit 2.0] In einem Arbeitsraum sammelt sich einiges an: ein Programm für einen Nachmittag, ein Server, den du einmal ausprobiert hast. Wurde etwas lange nicht benutzt, steht unter den Fächern der Ausstattung ein Angebot: *In den letzten 20 Chats hier nicht benutzt*, mit allem, worum es geht.
 
 1. Nimm den Haken bei dem weg, was du behalten willst.
 2. Klick auf *Wegräumen*. Was nur hier an war, ist wieder aus, und ein erlaubtes Programm, ein Host oder ein Ordner ist hier nicht mehr erlaubt. Gelöscht wird nichts, und andere Arbeitsräume behalten, was sie haben.
@@ -235,7 +235,7 @@ Jede Freigabekarte für einen Befehl oder Python nennt die Variablen unter *Umge
 
 Angeboten wird etwas, das in jedem der letzten 20 Chats dieses Arbeitsraums zur Hand war und in keinem benutzt wurde. Was du gestern hinzugefügt hast, taucht also erst auf, wenn es selbst 20 Chats lang dabei war. Ein abgelehnter Aufruf zählt nicht als Benutzung; was ein [Sub-Agent](../../chatting/delegate-tasks/) benutzt hat, schon.
 
-Snotra zählt ab Version 1.43. Ältere Chats sagen nichts aus, deshalb gibt es am Anfang kein Angebot. Dafür merkt sich die Liste deiner Chats die Namen dessen, was ein Chat benutzt hat und was er zur Hand hatte — verschlüsselt wie der Rest, und nur die Namen, nicht, was damit gemacht wurde: siehe [Dateien und Ordner](../../reference/files-and-folders/).
+Snotra zählt ab Version 2.0. Ältere Chats sagen nichts aus, deshalb gibt es am Anfang kein Angebot. Dafür merkt sich die Liste deiner Chats die Namen dessen, was ein Chat benutzt hat und was er zur Hand hatte — verschlüsselt wie der Rest, und nur die Namen, nicht, was damit gemacht wurde: siehe [Dateien und Ordner](../../reference/files-and-folders/).
 
 Manches wird nie angeboten, weil Snotra es nicht sicher weiß oder nicht zurückholen könnte:
 
@@ -249,11 +249,11 @@ Manches wird nie angeboten, weil Snotra es nicht sicher weiß oder nicht zurück
 - Was du unter *Dieser Raum* änderst, gilt für den offenen Ordner, ab der nächsten Nachricht. Jeder andere Arbeitsraum bleibt, wie er ist.
 - Die [Liste der Arbeitsräume](../switch-workspace/) zählt für jeden Ordner, den du geöffnet hast, was nicht funktioniert: *bereit*, wenn es nichts ist, *1 fehlt*, wenn es eines ist. Öffne den Arbeitsraum, und ein Warndreieck in seiner Ausstattung zeigt, wo.
 - Bringt der Ordner eine [Einrichtungsliste](../setup-list/) mit, sagt eine Zeile am Fuß der Ausstattung, wann der Arbeitsraum aus ihr eingerichtet wurde oder wie viele ihrer Anfragen neu sind.
-- [seit 1.43] Kommst du von einer früheren Version, behält jeder bekannte Arbeitsraum genau das, was dort an war. Siehe [Wo die alten Einstellungen jetzt sind](../../customising/settings/#wo-die-alten-einstellungen-jetzt-sind).
+- [seit 2.0] Kommst du von einer früheren Version, behält jeder bekannte Arbeitsraum genau das, was dort an war. Siehe [Wo die alten Einstellungen jetzt sind](../../customising/settings/#wo-die-alten-einstellungen-jetzt-sind).
 
 ## Wenn es nicht klappt
 
-- **Es wird nichts zum Wegräumen angeboten.** Entweder wurden in diesem Arbeitsraum seit 1.43 noch keine 20 Chats gezählt, oder alles, was infrage kommt, wurde benutzt. Siehe [Was als nicht benutzt zählt](#was-als-nicht-benutzt-zählt).
+- **Es wird nichts zum Wegräumen angeboten.** Entweder wurden in diesem Arbeitsraum seit 2.0 noch keine 20 Chats gezählt, oder alles, was infrage kommt, wurde benutzt. Siehe [Was als nicht benutzt zählt](#was-als-nicht-benutzt-zählt).
 - **Ein Programm sagt *Auf diesem Computer nicht installiert*, obwohl es da ist.** Die Freigabe nennt das Programm über seine Datei. Wurde es an anderer Stelle neu installiert — ein anderes Homebrew-Präfix, ein neuer Versionsordner —, entfern den Eintrag und füg das Programm neu hinzu.
 - **Es gibt kein *Programm hinzufügen* oder *Host hinzufügen*.** Befehle laufen auf diesem Computer nicht in einer Sandbox, oder noch nicht: siehe [die Sandbox](../../safety/sandbox/).
 - **Ein Schalter sagt *Früher ausgeschaltet*.** Die Regeln, das Gedächtnis oder die `AGENTS.md` dieses Arbeitsraums wurden in einer früheren Version ausgeschaltet. Sobald es wieder an ist, verschwindet dieser Schalter.

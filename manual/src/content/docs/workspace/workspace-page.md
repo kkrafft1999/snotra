@@ -5,7 +5,7 @@ sidebar:
   order: 11
 ---
 
-[since 1.41] A workspace is the open folder together with everything Snotra may use in it. All of that is its **kit**. [since 1.43] The kit stands in the sidebar, above the file tree, with a switch on top: *This workspace | Global*.
+[since 1.41] A workspace is the open folder together with everything Snotra may use in it. All of that is its **kit**. [since 2.0] The kit stands in the sidebar, above the file tree, with a switch on top: *This workspace | Global*.
 
 **Under *Global* you look after things, in the workspace you switch them.**
 
@@ -22,7 +22,7 @@ An open folder. Without one the kit shows *Global*, and the switches of the work
 
 ## Use the kit in the sidebar
 
-[since 1.43] Closed, the kit is one line: the word *Kit* and a symbol for every kind that is different in this workspace, struck through where something is off here. When nothing differs, it says *as everywhere*. Rest the pointer on a symbol to read what it stands for.
+[since 2.0] Closed, the kit is one line: the word *Kit* and a symbol for every kind that is different in this workspace, struck through where something is off here. When nothing differs, it says *as everywhere*. Rest the pointer on a symbol to read what it stands for.
 
 1. Click the line. The kit opens and has the whole sidebar; of the files only the line *File tree* is left. Click a symbol instead to open the kit at that kind.
 2. Choose *This workspace* or *Global* on top.
@@ -60,7 +60,7 @@ What is global stands in the list as one line that says how much there is; under
 
 ## Folders and commands in the preview
 
-[since 1.43] What Snotra may reach stands under *Files* and *Commands*, for this workspace or for every one.
+[since 2.0] What Snotra may reach stands under *Files* and *Commands*, for this workspace or for every one.
 
 - **Files.** *Grants of this workspace* starts with the folder itself, which always belongs to it. *Add folder* and *Add file* add one from outside, to read only at first.
 - **Read only or Read & write.** The switch beside a folder or file sets how far Snotra may go there. Before it may write, the system's dialog asks; back to *Read only* takes effect at once. In a protected place, such as a folder with skills, the switch is locked. If a folder further up is set to *Read & write*, that decides, and the entry says so.
@@ -78,7 +78,7 @@ What is global stands in the list as one line that says how much there is; under
 
 ## Choose the mode and the sandbox here
 
-[since 1.43] *Kit › Autonomy & safety* holds what new chats in this workspace start with and what holds for every run:
+[since 2.0] *Kit › Autonomy & safety* holds what new chats in this workspace start with and what holds for every run:
 
 - ***Default mode*** — the [mode](../../safety/choose-a-mode/) new chats here start in. The sentence below says what Snotra then does on its own and what it asks about; *In detail* unfolds a line for each kind of call. *Auto* asks first in the system dialog.
 - ***Default model*** — see [the next section](#choose-the-model-new-chats-start-with).
@@ -103,7 +103,7 @@ A model you choose in a chat still wins. If the model is later removed or no lon
 
 ## Find what you need and switch it on
 
-[since 1.43] You don't have to know which kind a thing belongs to. The field *What do you need here?* finds everything a workspace can have, by the words you would use: *appointments*, *spreadsheet*, *internet*.
+[since 2.0] You don't have to know which kind a thing belongs to. The field *What do you need here?* finds everything a workspace can have, by the words you would use: *appointments*, *spreadsheet*, *internet*.
 
 1. Press `Cmd+J` / `Ctrl+J`, anywhere in the window — or choose *View › Add to This Workspace…*, or open the kit and click into the field. A hidden sidebar comes back for it.
 2. Type what you need. Small letters, missing accents and one slip of the finger don't matter. The best hit is on top, marked in blue; under its name it says which kind it belongs to and why it was found.
@@ -128,7 +128,7 @@ The keys always lead to *This workspace*. Under *Global* the field searches what
 
 ## Set what applies in this workspace only
 
-[since 1.43] What is global is on in every workspace. What you don't want here, you switch off here; every other workspace keeps it.
+[since 2.0] What is global is on in every workspace. What you don't want here, you switch off here; every other workspace keeps it.
 
 - **The global memory, rules and skills** are used as a whole or not at all: *Use the global memory*, *Use the global rules*, *Use the global skills*. A single global rule or skill cannot be switched off for one workspace. Take it out of the global list, and put it into the workspaces that want it.
 - **A tool or an MCP server** has a switch of its own.
@@ -139,7 +139,7 @@ A [new workspace](../new-workspace/) starts with the switches of the one you use
 
 ### Let an MCP server only read here
 
-[since 1.43] Under *Kit › MCP servers*, set the switch at the end of the server's row to *Read only*. Only its tools that read are left; the others are off here, and so is every tool the server adds later that may change something. *Read & write* brings them back.
+[since 2.0] Under *Kit › MCP servers*, set the switch at the end of the server's row to *Read only*. Only its tools that read are left; the others are off here, and so is every tool the server adds later that may change something. *Read & write* brings them back.
 
 The switch only takes away. What you switched off for a single tool stays off, and Snotra asks before the calls that are left just as it did before — in *Auto*, that means not at all.
 
@@ -151,7 +151,7 @@ You can also choose it from the chat, on the [card that asks before a call](../.
 
 ### When Snotra needs something that is off here
 
-[since 1.43] When the work in a chat needs a tool or an MCP server that is off in this workspace, Snotra shows a card in the chat, *Run Python is off here* for example. This is also how Python and the shell come into a workspace the first time. The card says what a built-in tool does, and whether it *asks first* or *goes online*. You decide:
+[since 2.0] When the work in a chat needs a tool or an MCP server that is off in this workspace, Snotra shows a card in the chat, *Run Python is off here* for example. This is also how Python and the shell come into a workspace the first time. The card says what a built-in tool does, and whether it *asks first* or *goes online*. You decide:
 
 - ***Switch on here*** switches it on for this whole workspace, also for its other chats. Snotra carries on with it right away. An MCP server you had set to *Read only* comes back that way, and the card says so. For shell commands and Python the system dialog asks first; if you decline there, it stays off and the card waits for your answer.
 - ***Continue without*** leaves it off, and so does `Esc`. Snotra does not ask for it again in this chat, not even after a restart.
@@ -162,7 +162,7 @@ Nothing is switched on without your click: not in *Auto*, not through a rule, an
 
 ## Add something to this workspace
 
-[since 1.43] *Add …* stands at the end of the list it adds to, also of an empty one. Under *This workspace* what you add holds only here, under *Global* everywhere.
+[since 2.0] *Add …* stands at the end of the list it adds to, also of an empty one. Under *This workspace* what you add holds only here, under *Global* everywhere.
 
 | Button | Kind | What it adds |
 | --- | --- | --- |
@@ -180,7 +180,7 @@ Programs and hosts can only be added where commands run in a sandbox. Without on
 
 ## Remove something or make it available everywhere
 
-[since 1.43] The signs at the end of an entry say what you can do with it:
+[since 2.0] The signs at the end of an entry say what you can do with it:
 
 - **The bin** takes it away. For a rule, an `AGENTS.md` or a skill of the folder Snotra asks what you mean: *Stop using it* leaves the file where it is — it then stands under *Not used* —, *Move to the trash* removes it for everyone who uses the folder. A folder or a host is asked about again from then on; a program runs in the sandbox like any other.
 - **The globe** makes it global: *Allow in every workspace*, for a variable *Set for every workspace*, for a skill *Make available everywhere*. Snotra asks before a folder, a program, a host, a variable or a skill goes to every workspace. A skill moves from the folder to `~/.snotra/skills`.
@@ -221,7 +221,7 @@ Every approval card for a command or Python lists the variables under *Environme
 
 ## Put away what you no longer use
 
-[since 1.43] A workspace collects things: a program for one afternoon, a server you tried once. When something was not used for a long time, an offer stands below the kinds of the kit: *Not used here in the last 20 chats*, with everything it is about.
+[since 2.0] A workspace collects things: a program for one afternoon, a server you tried once. When something was not used for a long time, an offer stands below the kinds of the kit: *Not used here in the last 20 chats*, with everything it is about.
 
 1. Take the tick away from what you want to keep.
 2. Click *Put away*. What was on here only is off again, and an allowed program, host or folder is no longer allowed here. Nothing is deleted, and other workspaces keep what they have.
@@ -235,7 +235,7 @@ Every approval card for a command or Python lists the variables under *Environme
 
 A thing is offered when it was at hand in each of the last 20 chats of this workspace and none of them used it. So something you added yesterday is not offered before it had 20 chats of its own. A refused call does not count as use; what a [sub-agent](../../chatting/delegate-tasks/) used does.
 
-Snotra counts from version 1.43 on. Chats from before say nothing, so in the beginning there is no offer. For this, the list of your chats keeps the names of what a chat used and what it had at hand — encrypted like the rest, and only the names, not what was done with it: see [Files and folders](../../reference/files-and-folders/).
+Snotra counts from version 2.0 on. Chats from before say nothing, so in the beginning there is no offer. For this, the list of your chats keeps the names of what a chat used and what it had at hand — encrypted like the rest, and only the names, not what was done with it: see [Files and folders](../../reference/files-and-folders/).
 
 Some things are never offered, because Snotra cannot tell for sure or could not bring them back:
 
@@ -249,11 +249,11 @@ Some things are never offered, because Snotra cannot tell for sure or could not 
 - What you change under *This workspace* applies to the open folder, from the next message on. Every other workspace stays as it is.
 - The [list of workspaces](../switch-workspace/) counts what does not work for every folder you opened: *ready* when there is nothing, *1 missing* when there is one thing. Open the workspace, and a warning sign in its kit shows where.
 - When the folder brings a [setup list](../setup-list/), a line at the foot of the kit says when the workspace was set up from it, or how many of its requests are new.
-- [since 1.43] When you come from an earlier version, every workspace you know keeps exactly what was on there. See [Where the old settings went](../../customising/settings/#where-the-old-settings-went).
+- [since 2.0] When you come from an earlier version, every workspace you know keeps exactly what was on there. See [Where the old settings went](../../customising/settings/#where-the-old-settings-went).
 
 ## If it doesn't work
 
-- **Nothing is offered to put away.** Either fewer than 20 chats were counted in this workspace since 1.43, or everything that can be offered was used. See [What counts as not used](#what-counts-as-not-used).
+- **Nothing is offered to put away.** Either fewer than 20 chats were counted in this workspace since 2.0, or everything that can be offered was used. See [What counts as not used](#what-counts-as-not-used).
 - **A program says *Not installed on this computer* although it is there.** The allowance names the program by its file. If it was reinstalled somewhere else — another Homebrew prefix, a new version folder — remove the entry and add the program again.
 - **There is no *Add program* or *Add host*.** Commands do not run in a sandbox on this computer, or not yet: see [the sandbox](../../safety/sandbox/).
 - **A switch says *Switched off earlier*.** The rules, the memory or the `AGENTS.md` of this workspace were switched off in an earlier version. Once it is on again, this switch goes.

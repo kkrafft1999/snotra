@@ -29,13 +29,13 @@ It still carries the name of the platform, Snotra AI, although the app is called
 | File | What it holds |
 | --- | --- |
 | `llm-config.json` | The models in the list and how to reach them. Keys are stored encrypted. |
-| `ui-preferences.json` | Your settings and the layout: language, the switches of each workspace, the width of the columns, the zoom of Markdown files, the Python interpreter, the image model, [since 1.43] the signs of the workspaces. |
+| `ui-preferences.json` | Your settings and the layout: language, the switches of each workspace, the width of the columns, the zoom of Markdown files, the Python interpreter, the image model, [since 2.0] the signs of the workspaces. |
 | `tool-policy.json` and `tool-policy.key` | The mode, your blocks and allowances, the default mode of a folder. Signed, so a changed file is noticed. |
 | `mcp-servers.json` | The MCP servers. Secret environment variables and headers are encrypted. |
 | `web-search-config.json` | The keys for the web search, encrypted. |
-| `chat-history/` | [since 1.25] Your chats, encrypted: `index.json` with the list, [since 1.43] including your last question in each chat and the sentence about where you stopped, and the names of the tools, MCP servers, skills, programs, hosts and folders a chat used or had at hand without using them — for the offer to [tidy up a workspace](../../workspace/workspace-page/#put-away-what-you-no-longer-use) —, and one file per chat. Up to 1.24 they were in one file, `chat-history.json`; the first start of 1.25 moves them over and removes the old file once the copy has been checked. |
+| `chat-history/` | [since 1.25] Your chats, encrypted: `index.json` with the list, [since 2.0] including your last question in each chat and the sentence about where you stopped, and the names of the tools, MCP servers, skills, programs, hosts and folders a chat used or had at hand without using them — for the offer to [tidy up a workspace](../../workspace/workspace-page/#put-away-what-you-no-longer-use) —, and one file per chat. Up to 1.24 they were in one file, `chat-history.json`; the first start of 1.25 moves them over and removes the old file once the copy has been checked. |
 | `chat-attachments/` | The images that belong to your chats, one folder per chat. |
-| `folder-history.json` and `last-folder.json` | The folders in the list of workspaces, up to 100, [since 1.43] with the time each was last opened, and the one that opens at the next start. |
+| `folder-history.json` and `last-folder.json` | The folders in the list of workspaces, up to 100, [since 2.0] with the time each was last opened, and the one that opens at the next start. |
 | `window-state.json` | Size and place of the window. |
 | `knowledge-journal.json` | [since 1.30] The last 50 changes Snotra made to a knowledge file, with the text before each one, for *Undo* after a hint in the lists *Memory* and *Rules* of the kit — see [Let Snotra remember](../../customising/memory/#undo-a-change). |
 | `logs/` | [since 1.25] Snotra's log file, `main.log`, and the one before it, `main.old.log`: warnings and errors, never your chats — see [Find logs and report a problem](../../troubleshooting/logs-and-reports/#the-log-file). |
@@ -74,12 +74,12 @@ When Snotra overwrites a file in a project, a copy of the old version goes to th
 
 | What | Where |
 | --- | --- |
-| Instructions for every folder — [since 1.43] with the text of your former system prompt | `~/.snotra/AGENTS.md`, then `~/.agents/AGENTS.md` |
+| Instructions for every folder — [since 2.0] with the text of your former system prompt | `~/.snotra/AGENTS.md`, then `~/.agents/AGENTS.md` |
 | Global memory | `~/.snotra/memory.md` |
 | Your own rules | `~/.snotra/rules/<name>.md`, and `~/.agents/rules/<name>.md` |
 | Your own skills | `~/.snotra/skills/<name>/`, and `~/.agents/skills/<name>/` |
 
-A sandboxed command cannot reach these files: you change your own instructions and skills yourself, in your file manager or editor, or [since 1.43] in the lists under *Kit › Global*. From a chat, Snotra writes here when you ask it to remember something for every folder — a fact into `~/.snotra/memory.md`, [since 1.30] a rule into `~/.snotra/rules/`, a procedure as a skill of one `SKILL.md` into `~/.snotra/skills/` — [since 1.36.1] to change or remove a rule, or with its file tools; every such write asks first, in every mode, on a card that shows it. `~/.agents/` belongs to the other tools and is never written.
+A sandboxed command cannot reach these files: you change your own instructions and skills yourself, in your file manager or editor, or [since 2.0] in the lists under *Kit › Global*. From a chat, Snotra writes here when you ask it to remember something for every folder — a fact into `~/.snotra/memory.md`, [since 1.30] a rule into `~/.snotra/rules/`, a procedure as a skill of one `SKILL.md` into `~/.snotra/skills/` — [since 1.36.1] to change or remove a rule, or with its file tools; every such write asks first, in every mode, on a card that shows it. `~/.agents/` belongs to the other tools and is never written.
 
 ## If it doesn't work
 

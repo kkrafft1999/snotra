@@ -20,8 +20,8 @@ These work with the focus in the chat input as well.
 | Show or hide the sidebar — in a Markdown preview you edit, the key means bold [since 1.33] | `Cmd+B` | `Ctrl+B` | *View › Toggle Sidebar* |
 | Show or hide hidden files in the tree | `Cmd+Shift+.` | `Ctrl+Shift+.` | *View › Show Hidden Files* |
 | Filter the file tree | `Cmd+P` | `Ctrl+P` | *View › Filter Files…* |
-| Find what you need and switch it on in this workspace [since 1.43] | `Cmd+J` | `Ctrl+J` | *View › Add to This Workspace…* |
-| Switch to the first to ninth workspace in the bar at the left edge [since 1.43] | `Cmd+1` to `Cmd+9` | `Ctrl+1` to `Ctrl+9` | — |
+| Find what you need and switch it on in this workspace [since 2.0] | `Cmd+J` | `Ctrl+J` | *View › Add to This Workspace…* |
+| Switch to the first to ninth workspace in the bar at the left edge [since 2.0] | `Cmd+1` to `Cmd+9` | `Ctrl+1` to `Ctrl+9` | — |
 | Go back to the file the preview showed before [since 1.18] | `Cmd+[` | `Alt+←` | *View › Back* |
 | Go forward again [since 1.18] | `Cmd+]` | `Alt+→` | *View › Forward* |
 | Switch a Markdown or SVG file between its preview and its source | `Cmd+Shift+M` | `Ctrl+Shift+M` | *View › Preview or Source* |
@@ -88,7 +88,7 @@ The zoom keys act on the document only while the preview has the focus — click
 | --- | --- |
 | Move a focused column divider · in larger steps · to its end | `←` `→` · `Shift+←` `Shift+→` · `Home` `End` |
 | In the settings: previous or next section · first or last | `↑` `↓` or `←` `→` · `Home` `End` |
-| In the field *What do you need here?* [since 1.43]: choose · switch on here · empty the field, then close | `↑` `↓` · `Enter` · `Esc` |
+| In the field *What do you need here?* [since 2.0]: choose · switch on here · empty the field, then close | `↑` `↓` · `Enter` · `Esc` |
 | Close a dialog, a menu or an enlarged image | `Esc` |
 
 ## If it doesn't work

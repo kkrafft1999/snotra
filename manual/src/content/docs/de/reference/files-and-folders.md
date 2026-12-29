@@ -29,13 +29,13 @@ Er trägt noch den Namen der Plattform, Snotra AI, obwohl die App Snotra Agent h
 | Datei | Was sie enthält |
 | --- | --- |
 | `llm-config.json` | Die Modelle der Liste und wie sie erreichbar sind. Schlüssel liegen verschlüsselt. |
-| `ui-preferences.json` | Deine Einstellungen und das Layout: Sprache, die Schalter jedes Arbeitsraums, die Breite der Spalten, der Zoom von Markdown-Dateien, der Python-Interpreter, das Bildmodell, [seit 1.43] die Zeichen der Arbeitsräume. |
+| `ui-preferences.json` | Deine Einstellungen und das Layout: Sprache, die Schalter jedes Arbeitsraums, die Breite der Spalten, der Zoom von Markdown-Dateien, der Python-Interpreter, das Bildmodell, [seit 2.0] die Zeichen der Arbeitsräume. |
 | `tool-policy.json` und `tool-policy.key` | Der Modus, deine Sperren und Erlaubnisse, der Standardmodus eines Ordners. Signiert, damit eine veränderte Datei auffällt. |
 | `mcp-servers.json` | Die MCP-Server. Geheime Umgebungsvariablen und Header sind verschlüsselt. |
 | `web-search-config.json` | Die Schlüssel für die Websuche, verschlüsselt. |
-| `chat-history/` | [seit 1.25] Deine Chats, verschlüsselt: `index.json` mit der Liste, [seit 1.43] samt deiner letzten Frage in jedem Chat und dem Satz dazu, wo du aufgehört hast, und den Namen der Werkzeuge, MCP-Server, Skills, Programme, Hosts und Ordner, die ein Chat benutzt hat oder unbenutzt zur Hand hatte — für das Angebot, einen [Arbeitsraum aufzuräumen](../../workspace/workspace-page/#wegräumen-was-du-nicht-mehr-benutzt) —, und eine Datei je Chat. Bis 1.24 lagen sie in einer Datei, `chat-history.json`; der erste Start von 1.25 zieht sie um und entfernt die alte Datei, sobald die Kopie geprüft ist. |
+| `chat-history/` | [seit 1.25] Deine Chats, verschlüsselt: `index.json` mit der Liste, [seit 2.0] samt deiner letzten Frage in jedem Chat und dem Satz dazu, wo du aufgehört hast, und den Namen der Werkzeuge, MCP-Server, Skills, Programme, Hosts und Ordner, die ein Chat benutzt hat oder unbenutzt zur Hand hatte — für das Angebot, einen [Arbeitsraum aufzuräumen](../../workspace/workspace-page/#wegräumen-was-du-nicht-mehr-benutzt) —, und eine Datei je Chat. Bis 1.24 lagen sie in einer Datei, `chat-history.json`; der erste Start von 1.25 zieht sie um und entfernt die alte Datei, sobald die Kopie geprüft ist. |
 | `chat-attachments/` | Die Bilder, die zu deinen Chats gehören, ein Ordner je Chat. |
-| `folder-history.json` und `last-folder.json` | Die Ordner in der Liste der Arbeitsräume, bis zu 100, [seit 1.43] mit der Zeit, zu der du sie zuletzt geöffnet hast, und der, der beim nächsten Start öffnet. |
+| `folder-history.json` und `last-folder.json` | Die Ordner in der Liste der Arbeitsräume, bis zu 100, [seit 2.0] mit der Zeit, zu der du sie zuletzt geöffnet hast, und der, der beim nächsten Start öffnet. |
 | `window-state.json` | Größe und Platz des Fensters. |
 | `knowledge-journal.json` | [seit 1.30] Die letzten 50 Änderungen, die Snotra an einer Wissensdatei vorgenommen hat, mit dem Text vor jeder, für *Rückgängig* nach einem Hinweis in den Listen *Gedächtnis* und *Regeln* der Ausstattung — siehe [Snotra etwas merken lassen](../../customising/memory/#eine-änderung-rückgängig-machen). |
 | `logs/` | [seit 1.25] Die Logdatei von Snotra, `main.log`, und die davor, `main.old.log`: Warnungen und Fehler, nie deine Chats — siehe [Logs finden und ein Problem melden](../../troubleshooting/logs-and-reports/#die-logdatei). |
@@ -74,12 +74,12 @@ API-Schlüssel, geheime Umgebungsvariablen, der Suchschlüssel und deine Chats s
 
 | Was | Wo |
 | --- | --- |
-| Anweisungen für jeden Ordner — [seit 1.43] mit dem Text deines früheren System-Prompts | `~/.snotra/AGENTS.md`, dann `~/.agents/AGENTS.md` |
+| Anweisungen für jeden Ordner — [seit 2.0] mit dem Text deines früheren System-Prompts | `~/.snotra/AGENTS.md`, dann `~/.agents/AGENTS.md` |
 | Globales Gedächtnis | `~/.snotra/memory.md` |
 | Deine eigenen Regeln | `~/.snotra/rules/<name>.md` und `~/.agents/rules/<name>.md` |
 | Deine eigenen Skills | `~/.snotra/skills/<name>/` und `~/.agents/skills/<name>/` |
 
-Ein Befehl in der Sandbox erreicht diese Dateien nicht: Deine eigenen Anweisungen und Skills änderst du selbst, im Dateimanager oder Editor oder [seit 1.43] in den Listen unter *Ausstattung › Global*. Aus einem Chat schreibt Snotra hier, wenn du es bittest, sich etwas für jeden Ordner zu merken — einen Fakt in `~/.snotra/memory.md`, [seit 1.30] eine Regel nach `~/.snotra/rules/`, einen Ablauf als Skill aus einer `SKILL.md` nach `~/.snotra/skills/` —, [seit 1.36.1] eine Regel zu ändern oder zu entfernen, oder mit seinen Datei-Tools; jedes dieser Schreiben fragt vorher, in jedem Modus, auf einer Karte, die es zeigt. `~/.agents/` gehört den anderen Werkzeugen und wird nie beschrieben.
+Ein Befehl in der Sandbox erreicht diese Dateien nicht: Deine eigenen Anweisungen und Skills änderst du selbst, im Dateimanager oder Editor oder [seit 2.0] in den Listen unter *Ausstattung › Global*. Aus einem Chat schreibt Snotra hier, wenn du es bittest, sich etwas für jeden Ordner zu merken — einen Fakt in `~/.snotra/memory.md`, [seit 1.30] eine Regel nach `~/.snotra/rules/`, einen Ablauf als Skill aus einer `SKILL.md` nach `~/.snotra/skills/` —, [seit 1.36.1] eine Regel zu ändern oder zu entfernen, oder mit seinen Datei-Tools; jedes dieser Schreiben fragt vorher, in jedem Modus, auf einer Karte, die es zeigt. `~/.agents/` gehört den anderen Werkzeugen und wird nie beschrieben.
 
 ## Wenn es nicht klappt
 

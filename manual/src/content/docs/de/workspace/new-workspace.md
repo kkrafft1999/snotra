@@ -5,7 +5,7 @@ sidebar:
   order: 10
 ---
 
-[seit 1.42] Ein Ordner, den du zum ersten Mal öffnest, ist sofort ein Arbeitsraum: Alles, was [global](../workspace-page/) ist, geht dort ohne Einrichtung. [seit 1.43] Du legst gleich los und ergänzt in der Ausstattung, was fehlt, sobald du es brauchst.
+[seit 1.42] Ein Ordner, den du zum ersten Mal öffnest, ist sofort ein Arbeitsraum: Alles, was [global](../workspace-page/) ist, geht dort ohne Einrichtung. [seit 2.0] Du legst gleich los und ergänzt in der Ausstattung, was fehlt, sobald du es brauchst.
 
 ## Schritte
 
@@ -19,7 +19,7 @@ Snotra gibt jedem Arbeitsraum ein Zeichen. Wie du ein anderes nimmst, steht unte
 
 ## Womit ein neuer Arbeitsraum beginnt
 
-[seit 1.43] Ein neuer Arbeitsraum beginnt mit den Schaltern des Raums, den du zuletzt benutzt hast: ob er das globale Gedächtnis, die globalen Regeln und Skills mitnutzt, welche Werkzeuge und MCP-Server an sind, mit welchem Anbieter er sucht.
+[seit 2.0] Ein neuer Arbeitsraum beginnt mit den Schaltern des Raums, den du zuletzt benutzt hast: ob er das globale Gedächtnis, die globalen Regeln und Skills mitnutzt, welche Werkzeuge und MCP-Server an sind, mit welchem Anbieter er sucht.
 
 Drei Dinge kommen nicht mit, egal wie der letzte Raum eingestellt war:
 
@@ -38,4 +38,4 @@ Auch was du dem letzten Raum gewährt hast — Ordner außerhalb, Programme, Hos
 
 - **Die mittlere Spalte bleibt zu.** Der Ordner hat keine `README.md`. Siehe [Dich im Fenster zurechtfinden](../the-window/).
 - **Etwas, das im letzten Raum ging, geht hier nicht.** Es war nur jenem Raum gewährt, oder es ist eines der drei Dinge, die nie mitkommen. Schalte es in der Ausstattung ein oder füg es dort hinzu.
-- **Die Begrüßung mit ihren Vorschlägen ist weg, und *Einrichten wie …* auch.** Beides gab es nur in Version 1.42. [seit 1.43] Ein neuer Ordner öffnet sich wie jeder andere, und du richtest ihn in der Ausstattung ein.
+- **Die Begrüßung mit ihren Vorschlägen ist weg, und *Einrichten wie …* auch.** Beides gab es nur in Version 1.42. [seit 2.0] Ein neuer Ordner öffnet sich wie jeder andere, und du richtest ihn in der Ausstattung ein.

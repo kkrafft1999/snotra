@@ -5,7 +5,7 @@ sidebar:
   order: 9
 ---
 
-[since 1.43] Every folder you open becomes a workspace. The list of workspaces shows them all, with where you stopped in each, so you find your way back without opening one after the other.
+[since 2.0] Every folder you open becomes a workspace. The list of workspaces shows them all, with where you stopped in each, so you find your way back without opening one after the other.
 
 ![The list of workspaces over the window. On the left the search and New workspace…, below it three workspaces under Last 7 days, each with its sign, its name, a sentence such as "You planned the summer sowings for bed 3." and the time, and older ones under their month. On the right the preview of the first one: its sign and name, the sentence and the last question, and at the bottom Continue and Remove from list.](screenshots/workspace-list.webp)
 
@@ -15,7 +15,7 @@ At least one folder you opened before. See [Open a folder](../../getting-started
 
 ## Steps
 
-1. [since 1.43] Click the four squares on top of the bar at the left edge of the window.
+1. [since 2.0] Click the four squares on top of the bar at the left edge of the window.
 2. Type a word, or point at a workspace. The preview on the right shows it.
 3. Click the workspace, or press `Enter` for the chosen one. Its folder opens, with the chat the list was showing.
 
@@ -25,7 +25,7 @@ At least one folder you opened before. See [Open a folder](../../getting-started
 
 ## Switch with one click
 
-[since 1.43] The narrow bar at the left edge of the window is the list, folded up: up to nine workspaces as signs. Click one, and its folder opens with the chat you were in there. Point at a sign to see its name.
+[since 2.0] The narrow bar at the left edge of the window is the list, folded up: up to nine workspaces as signs. Click one, and its folder opens with the chat you were in there. Point at a sign to see its name.
 
 The switch is made to be seen: the columns of the workspace you leave slide out, and those of the next one slide in — up towards a sign further down, down towards one further up. If your system asks for reduced motion, they change at once.
 
@@ -57,13 +57,13 @@ After an answer, Snotra asks the model for one short sentence about it.
 - **What is sent:** your last question and the answer, a long one only with its beginning and its end. No files, no memory, no other messages.
 - **Where it goes:** to the model that gave the answer. A chat with a model on your computer stays on your computer.
 - **What it costs:** a small request per answer. It counts towards [the chat's cost](../../chatting/chat-cost/) and the [usage report](../../chatting/usage-report/).
-- **When there is none:** for an answer you stopped, one that failed, a chat from before 1.43, or without a connection. Your last question or the chat's title is shown instead.
+- **When there is none:** for an answer you stopped, one that failed, a chat from before 2.0, or without a connection. Your last question or the chat's title is shown instead.
 
 To do without it, switch off *Have a sentence written after each answer* under *Settings › General*. Then nothing extra is sent, and from its next question on a chat shows that question.
 
 ## Choose another sign
 
-[since 1.43] Every workspace has a sign: an object — a globe, a bicycle, an anchor — on a shape. It stands in the bar at the left edge, next to the folder's name in the title bar and in this list, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
+[since 2.0] Every workspace has a sign: an object — a globe, a bicycle, an anchor — on a shape. It stands in the bar at the left edge, next to the folder's name in the title bar and in this list, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
 
 To choose another one:
 

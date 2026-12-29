@@ -45,7 +45,7 @@ Du musst die Datei nicht selbst schreiben: Bitte Snotra, sich eine Regel zu merk
    - *Entfernen bestätigen* nennt die Regeldatei und zeigt durchgestrichen, was wegfällt: die eine Regel oder bei einer ganzen Datei ihre Beschreibung und jede Regel darin.
 3. Wähl *Ändern* oder *Entfernen* — oder *Ablehnen*, dann wird nichts geschrieben.
 
-Die Karte kommt in jedem Modus, auch in *Auto*. [seit 1.43] Eine ganze Regeldatei kommt in den Papierkorb deines Systems; von dort kannst du sie zurückholen. Nimmt der Papierkorb sie nicht an, bleibt die Datei, wo sie ist, und Snotra sagt es dir. Eine einzelne Regel ist sofort weg. Lies die Karte also, bevor du bestätigst.
+Die Karte kommt in jedem Modus, auch in *Auto*. [seit 2.0] Eine ganze Regeldatei kommt in den Papierkorb deines Systems; von dort kannst du sie zurückholen. Nimmt der Papierkorb sie nicht an, bleibt die Datei, wo sie ist, und Snotra sagt es dir. Eine einzelne Regel ist sofort weg. Lies die Karte also, bevor du bestätigst.
 
 [seit 1.36.1] Snotra kann eine Regeldatei unter `~/.snotra/rules/` auch direkt mit seinen Datei-Tools bearbeiten — etwa für eine größere Überarbeitung. Auch dann zeigt jedes Schreiben eine Karte, in jedem Modus, mit der Datei und dem, was sie danach enthält. Befehle können dort gar nicht schreiben.
 
@@ -64,7 +64,7 @@ Was du im Chat sagst, geht jeder Regel vor. Zwischen zwei Regeln gewinnt die mit
 
 ## Regeln in der Ausstattung sehen und ändern
 
-[seit 1.43] Klick in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *Regeln*. Unter *Dieser Raum* stehen die Regeln des Ordners, unter *Global* deine eigenen, jede mit ihrem Satz und die [`AGENTS.md`](../project-instructions/) zuerst. Was in der Liste steht, gilt; einen Schalter je Regel gibt es nicht.
+[seit 2.0] Klick in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *Regeln*. Unter *Dieser Raum* stehen die Regeln des Ordners, unter *Global* deine eigenen, jede mit ihrem Satz und die [`AGENTS.md`](../project-instructions/) zuerst. Was in der Liste steht, gilt; einen Schalter je Regel gibt es nicht.
 
 - **In einem Raum auf deine eigenen Regeln verzichten.** Schalte dort *Globale Regeln mitnutzen* aus: alle zusammen, mit deiner eigenen `AGENTS.md`. Eine einzelne lässt sich nicht für einen Raum ausschalten. Nimm sie aus *Global* und leg sie in die Räume, die sie haben sollen.
 - **Bearbeiten.** Klick auf den Namen; die Datei öffnet sich in der Vorschau.

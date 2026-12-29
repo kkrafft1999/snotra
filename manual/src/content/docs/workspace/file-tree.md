@@ -7,7 +7,7 @@ sidebar:
 
 The file tree on the left shows the open folder as it is on disk. It follows changes as they happen — a file Snotra or another program writes appears right away.
 
-[since 1.43] The line *File tree* above it holds what you do with the files: its `⋯` menu filters them, creates a file or a folder and shows hidden files. Above that line stands the [kit of the workspace](../workspace-page/#use-the-kit-in-the-sidebar), which you can open in place of the tree.
+[since 2.0] The line *File tree* above it holds what you do with the files: its `⋯` menu filters them, creates a file or a folder and shows hidden files. Above that line stands the [kit of the workspace](../workspace-page/#use-the-kit-in-the-sidebar), which you can open in place of the tree.
 
 ## What you need
 
@@ -66,6 +66,6 @@ While Snotra works in a chat, the tree marks what it touched, at the right edge 
 
 ## If it doesn't work
 
-- **Only the line *File tree* is there, without files.** The kit is open. Click that line. [since 1.43]
+- **Only the line *File tree* is there, without files.** The kit is open. Click that line. [since 2.0]
 - **A folder ends with a line saying how many entries are not shown.** The tree lists at most 2,000 entries per folder. Use the filter to reach the others.
 - **A file does not open in its app.** No app on your system is set up for this type; the message says so.

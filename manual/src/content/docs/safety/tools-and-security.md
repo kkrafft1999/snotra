@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-What a tool call may do depends on three things: whether the tool is on in this workspace, the [mode](../choose-a-mode/) of the chat, and your allowances and blocks. [since 1.43] All of it is in the [kit](../../workspace/workspace-page/). In the workspace you switch things; under *Global* you look after what holds in every workspace.
+What a tool call may do depends on three things: whether the tool is on in this workspace, the [mode](../choose-a-mode/) of the chat, and your allowances and blocks. [since 2.0] All of it is in the [kit](../../workspace/workspace-page/). In the workspace you switch things; under *Global* you look after what holds in every workspace.
 
 ## Open the list
 
@@ -26,7 +26,7 @@ Every change takes effect at once. What loosens protection is confirmed in a dia
 
 ## Switch a tool on or off
 
-[since 1.43] A tool is switched for one workspace, in the list of its kind in the kit:
+[since 2.0] A tool is switched for one workspace, in the list of its kind in the kit:
 
 | Kind | What you switch there |
 | --- | --- |
@@ -86,7 +86,7 @@ The bin in a rule's row removes it. Removing a block is confirmed in a system di
 
 ## Protect more files
 
-[since 1.43] *Kit › Global › Files* lists under *Protected files* what counts as sensitive in every workspace. Snotra asks before it reads one of them, except in *Auto*. *Always protected* are `.env*`, `*.pem`, `*.key`, `id_*`, `credentials*`, `secrets*`, `*.p12`, `*.pfx`, `.netrc`, `.npmrc`, `.pypirc` and the folders `.ssh/`, `.aws/`, `.gnupg/`, `.kube/`.
+[since 2.0] *Kit › Global › Files* lists under *Protected files* what counts as sensitive in every workspace. Snotra asks before it reads one of them, except in *Auto*. *Always protected* are `.env*`, `*.pem`, `*.key`, `id_*`, `credentials*`, `secrets*`, `*.p12`, `*.pfx`, `.netrc`, `.npmrc`, `.pypirc` and the folders `.ssh/`, `.aws/`, `.gnupg/`, `.kube/`.
 
 For files of your own, click *Protect more files*, type a pattern such as `personal/**` and click *Add*. Removing one of your patterns asks in a system dialog, because the files it covers can then reach the model without asking.
 

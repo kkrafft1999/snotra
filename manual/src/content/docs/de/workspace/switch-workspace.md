@@ -5,7 +5,7 @@ sidebar:
   order: 9
 ---
 
-[seit 1.43] Jeder Ordner, den du öffnest, wird zum Arbeitsraum. Die Liste der Arbeitsräume zeigt sie alle und dazu, wo du jeweils aufgehört hast. So findest du zurück, ohne einen nach dem anderen zu öffnen.
+[seit 2.0] Jeder Ordner, den du öffnest, wird zum Arbeitsraum. Die Liste der Arbeitsräume zeigt sie alle und dazu, wo du jeweils aufgehört hast. So findest du zurück, ohne einen nach dem anderen zu öffnen.
 
 ![Die Liste der Arbeitsräume über dem Fenster. Links die Suche und „Neuer Arbeitsraum …“, darunter drei Arbeitsräume unter „Letzte 7 Tage“, jeder mit Zeichen, Name, einem Satz wie „Du hast die Sommeraussaat für Beet 3 geplant.“ und der Zeit, ältere unter ihrem Monat. Rechts die Vorschau des ersten: sein Zeichen und Name, der Satz und die letzte Frage und ganz unten „Weitermachen“ und „Aus der Liste nehmen“.](screenshots/workspace-list.webp)
 
@@ -15,7 +15,7 @@ Mindestens einen Ordner, den du schon einmal geöffnet hast. Siehe [Einen Ordner
 
 ## Schritte
 
-1. [seit 1.43] Klick auf die vier Quadrate oben in der Leiste am linken Rand des Fensters.
+1. [seit 2.0] Klick auf die vier Quadrate oben in der Leiste am linken Rand des Fensters.
 2. Tipp ein Wort oder zeig auf einen Arbeitsraum. Rechts siehst du ihn in der Vorschau.
 3. Klick auf den Arbeitsraum oder drück `Enter` für den gewählten. Sein Ordner öffnet sich, mit dem Chat, den die Liste gezeigt hat.
 
@@ -25,7 +25,7 @@ Mindestens einen Ordner, den du schon einmal geöffnet hast. Siehe [Einen Ordner
 
 ## Mit einem Klick wechseln
 
-[seit 1.43] Die schmale Leiste am linken Rand des Fensters ist die zusammengeklappte Liste: bis zu neun Arbeitsräume als Zeichen. Klick auf eines, und sein Ordner öffnet sich mit dem Chat, in dem du dort warst. Zeig auf ein Zeichen, um den Namen zu sehen.
+[seit 2.0] Die schmale Leiste am linken Rand des Fensters ist die zusammengeklappte Liste: bis zu neun Arbeitsräume als Zeichen. Klick auf eines, und sein Ordner öffnet sich mit dem Chat, in dem du dort warst. Zeig auf ein Zeichen, um den Namen zu sehen.
 
 Den Wechsel sollst du sehen: Die Spalten des Arbeitsraums, den du verlässt, schieben sich hinaus, die des nächsten herein – nach oben, wenn sein Zeichen weiter unten steht, nach unten, wenn es weiter oben steht. Wünscht dein System weniger Bewegung, wechseln sie sofort.
 
@@ -57,13 +57,13 @@ Nach einer Antwort bittet Snotra das Modell um einen kurzen Satz dazu.
 - **Was geschickt wird:** deine letzte Frage und die Antwort, eine lange nur mit Anfang und Ende. Keine Dateien, kein Gedächtnis, keine anderen Nachrichten.
 - **Wohin es geht:** an das Modell, das geantwortet hat. Ein Chat mit einem Modell auf deinem Computer bleibt auf deinem Computer.
 - **Was es kostet:** eine kleine Anfrage je Antwort. Sie zählt zu den [Kosten des Chats](../../chatting/chat-cost/) und zum [Verbrauchsbericht](../../chatting/usage-report/).
-- **Wann es keinen gibt:** bei einer Antwort, die du abgebrochen hast oder die fehlgeschlagen ist, bei einem Chat von vor 1.43 oder ohne Verbindung. Dann steht deine letzte Frage oder der Titel des Chats da.
+- **Wann es keinen gibt:** bei einer Antwort, die du abgebrochen hast oder die fehlgeschlagen ist, bei einem Chat von vor 2.0 oder ohne Verbindung. Dann steht deine letzte Frage oder der Titel des Chats da.
 
 Wenn du darauf verzichten willst, schalt unter *Einstellungen › Allgemein* den Schalter *Nach jeder Antwort einen Satz schreiben lassen* aus. Dann wird nichts zusätzlich geschickt, und ein Chat zeigt ab der nächsten Frage diese Frage.
 
 ## Ein anderes Zeichen wählen
 
-[seit 1.43] Jeder Arbeitsraum hat ein Zeichen: einen Gegenstand — einen Globus, ein Fahrrad, einen Anker — auf einer Form. Es steht in der Leiste am linken Rand, in der Titelleiste neben dem Namen des Ordners und in dieser Liste. So siehst du, in welchem Arbeitsraum du bist, bevor du seinen Namen liest. Snotra gibt einem Ordner sein Zeichen, wenn es ihn zum ersten Mal sieht, und keine zwei Arbeitsräume haben dasselbe.
+[seit 2.0] Jeder Arbeitsraum hat ein Zeichen: einen Gegenstand — einen Globus, ein Fahrrad, einen Anker — auf einer Form. Es steht in der Leiste am linken Rand, in der Titelleiste neben dem Namen des Ordners und in dieser Liste. So siehst du, in welchem Arbeitsraum du bist, bevor du seinen Namen liest. Snotra gibt einem Ordner sein Zeichen, wenn es ihn zum ersten Mal sieht, und keine zwei Arbeitsräume haben dasselbe.
 
 So wählst du ein anderes:
 

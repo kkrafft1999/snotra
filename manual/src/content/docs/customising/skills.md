@@ -24,7 +24,7 @@ The three system skills let Snotra answer questions about itself (`snotra-capabi
 
 ## Switch a skill on
 
-[since 1.43] What stands in the list of skills is used. A skill that only lies in one of the folders stands below it, under *Not used*, until you add it.
+[since 2.0] What stands in the list of skills is used. A skill that only lies in one of the folders stands below it, under *Not used*, until you add it.
 
 1. Click *Skills* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar).
 2. Choose *This workspace* for a skill of the open folder, *Global* for one of your own.
@@ -103,7 +103,7 @@ The model sees the same list. When something fails or a capability seems to be m
 
 The model can also suggest switching something off for a chat — when you asked it to work from your documents only, for example. That card asks *Switch off* or *Keep it on*.
 
-[since 1.43] A tool or an MCP server that is off in this workspace gets a card of its own, which switches it on for the whole workspace: see [When Snotra needs something that is off here](../../workspace/workspace-page/#when-snotra-needs-something-that-is-off-here).
+[since 2.0] A tool or an MCP server that is off in this workspace gets a card of its own, which switches it on for the whole workspace: see [When Snotra needs something that is off here](../../workspace/workspace-page/#when-snotra-needs-something-that-is-off-here).
 
 ### What happens
 

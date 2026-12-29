@@ -24,7 +24,7 @@ Mit den drei System-Skills beantwortet Snotra Fragen zu sich selbst (`snotra-cap
 
 ## Einen Skill einschalten
 
-[seit 1.43] Was in der Liste der Skills steht, wird benutzt. Ein Skill, der nur in einem der Ordner liegt, steht darunter unter *Nicht benutzt*, bis du ihn hinzufügst.
+[seit 2.0] Was in der Liste der Skills steht, wird benutzt. Ein Skill, der nur in einem der Ordner liegt, steht darunter unter *Nicht benutzt*, bis du ihn hinzufügst.
 
 1. Klick in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *Skills*.
 2. Wähl *Dieser Raum* für einen Skill des offenen Ordners, *Global* für einen deiner eigenen.
@@ -103,7 +103,7 @@ Das Modell sieht dieselbe Liste. Scheitert etwas oder scheint eine Fähigkeit zu
 
 Das Modell kann auch vorschlagen, etwas für einen Chat auszuschalten – etwa wenn du es gebeten hast, nur mit deinen Dokumenten zu arbeiten. Diese Karte fragt *Ausschalten* oder *Anlassen*.
 
-[seit 1.43] Ein Tool oder ein MCP-Server, der in diesem Arbeitsraum aus ist, bekommt eine eigene Karte, und die schaltet ihn für den ganzen Arbeitsraum ein: siehe [Wenn Snotra etwas braucht, das hier aus ist](../../workspace/workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist).
+[seit 2.0] Ein Tool oder ein MCP-Server, der in diesem Arbeitsraum aus ist, bekommt eine eigene Karte, und die schaltet ihn für den ganzen Arbeitsraum ein: siehe [Wenn Snotra etwas braucht, das hier aus ist](../../workspace/workspace-page/#wenn-snotra-etwas-braucht-das-hier-aus-ist).
 
 ### Was passiert
 

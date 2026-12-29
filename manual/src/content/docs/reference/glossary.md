@@ -43,7 +43,7 @@ The mode a new chat starts in for one folder: the mode you picked last in a chat
 
 ### Global
 
-Valid in every folder, as opposed to the open one. [since 1.43] You look after it in the [kit](#kit) under *Global*; the global memory, rules and skills live in `~/.snotra/`. See [Find where Snotra keeps its files](../files-and-folders/).
+Valid in every folder, as opposed to the open one. [since 2.0] You look after it in the [kit](#kit) under *Global*; the global memory, rules and skills live in `~/.snotra/`. See [Find where Snotra keeps its files](../files-and-folders/).
 
 ### History
 
@@ -51,7 +51,7 @@ The list of your earlier chats, on the right of the window. See [Continue an ear
 
 ### Kit
 
-[since 1.42] What Snotra has to work with, in the column above the file tree: memory, rules, skills, files, commands, the web, MCP servers, images and earlier chats, and *Autonomy & safety*. [since 1.43] The switch on top changes between *This workspace*, where you switch things on and off, and *Global*, where you look after what every workspace can use. See [See what a workspace has](../../workspace/workspace-page/).
+[since 1.42] What Snotra has to work with, in the column above the file tree: memory, rules, skills, files, commands, the web, MCP servers, images and earlier chats, and *Autonomy & safety*. [since 2.0] The switch on top changes between *This workspace*, where you switch things on and off, and *Global*, where you look after what every workspace can use. See [See what a workspace has](../../workspace/workspace-page/).
 
 ### Knowledge
 
@@ -121,7 +121,7 @@ One of the three [modes](#mode), and the default: reading in the open folder run
 
 ### System prompt
 
-The text a model gets ahead of the conversation. [since 1.43] Your own part of it is the global [`AGENTS.md`](#agentsmd), under *Kit › Global › Rules*; the field in the settings is gone, and its text was moved there. See [Give Snotra rules](../../customising/rules/).
+The text a model gets ahead of the conversation. [since 2.0] Your own part of it is the global [`AGENTS.md`](#agentsmd), under *Kit › Global › Rules*; the field in the settings is gone, and its text was moved there. See [Give Snotra rules](../../customising/rules/).
 
 ### Token
 

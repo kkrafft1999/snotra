@@ -13,14 +13,14 @@ The Snotra window has up to four columns side by side: the file tree, the previe
 
 | Column | What it holds |
 | --- | --- |
-| **Sidebar** | [since 1.43] The [kit](../workspace-page/#use-the-kit-in-the-sidebar) as one line you can open — what Snotra can use in this workspace and globally —, and the file tree. See [Work in the file tree](../file-tree/). [since 1.43] At the foot of the workspace bar at the left edge stand [send feedback](../../troubleshooting/send-feedback/), usage and cost, and the [settings](../../customising/settings/); without the bar they stand at the foot of the sidebar. |
+| **Sidebar** | [since 2.0] The [kit](../workspace-page/#use-the-kit-in-the-sidebar) as one line you can open — what Snotra can use in this workspace and globally —, and the file tree. See [Work in the file tree](../file-tree/). [since 2.0] At the foot of the workspace bar at the left edge stand [send feedback](../../troubleshooting/send-feedback/), usage and cost, and the [settings](../../customising/settings/); without the bar they stand at the foot of the sidebar. |
 | **Middle column** | The preview of the file you picked, a list of the kit, or the welcome page. See [Look at a file](../preview/). |
 | **Chat** | The conversation, with the input field at the bottom. See [Write a message](../../chatting/write-a-message/). |
 | **History** | Your earlier chats. See [Continue an earlier chat](../../chatting/chat-history/). |
 
-[since 1.43] To the left of the columns stands a narrow bar with the signs of your workspaces: one click [switches to another one](../switch-workspace/#switch-with-one-click).
+[since 2.0] To the left of the columns stands a narrow bar with the signs of your workspaces: one click [switches to another one](../switch-workspace/#switch-with-one-click).
 
-The title bar names the open folder first, in every layout, and the window's title carries it too — so the Dock, the window menu and the app switcher show which folder this is. [since 1.43] In front of the name stands the [sign of the workspace](../switch-workspace/#choose-another-sign), which tells folders apart at a glance.
+The title bar names the open folder first, in every layout, and the window's title carries it too — so the Dock, the window menu and the app switcher show which folder this is. [since 2.0] In front of the name stands the [sign of the workspace](../switch-workspace/#choose-another-sign), which tells folders apart at a glance.
 
 ## Show and hide a column
 
@@ -36,7 +36,7 @@ To change a column's width, drag the line between two columns. With the keyboard
 ## What the middle column shows when you open a folder
 
 - **The folder has a `README.md`:** the middle column opens and shows it, rendered — what the project is, before you ask. That happens every time you open or switch to a folder.
-- **It has none:** the middle column stays closed, and the chat gets the room. [since 1.43] If you have switched the column on, it offers to [create a README](#create-a-readme).
+- **It has none:** the middle column stays closed, and the chat gets the room. [since 2.0] If you have switched the column on, it offers to [create a README](#create-a-readme).
 - **You land in a chat you left:** after a restart Snotra brings back the folder's most recent chat, and the middle column stays closed so that the conversation has the room.
 - **You used the switch:** once you have shown or hidden the middle column with its switch, that choice wins, also at the next start.
 
@@ -44,7 +44,7 @@ The README is shown, not selected; the tree stays as it was. Without any folder 
 
 ## Create a README
 
-[since 1.43] A README says what a folder is about — for you, for others and for Snotra. When the open folder has none, the middle column has the button *Create README*. It opens a chat:
+[since 2.0] A README says what a folder is about — for you, for others and for Snotra. When the open folder has none, the middle column has the button *Create README*. It opens a chat:
 
 - **There are files in the folder:** Snotra looks through the folder structure and the most important files, and writes down what the workspace is about. If that does not become clear, it asks you.
 - **The folder is empty:** Snotra first asks you what it is going to be about, and writes the README from your answer.

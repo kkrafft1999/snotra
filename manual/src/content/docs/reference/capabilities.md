@@ -37,11 +37,11 @@ What a chat may do on its own depends on its mode and on the risk class of each 
 - **No Office files or PDFs written.** Snotra reads their text, but no tool creates or changes them.
 - **No work outside the open folder unasked.** A path outside it is asked about on a card in every mode; your home folder as a whole, the root of a disk and Snotra's own storage are never offered.
 - **No commands that keep running.** Each command or Python call runs once and ends: nothing is kept between calls, nothing waits for input, and what a command starts in the background ends with it — [since 1.26] on Windows as well. What can stay behind is a program that detaches itself on purpose (a daemon, on macOS or on Linux without the sandbox) and, on Windows, a program that Windows starts for the command, such as a scheduled task, a service or an Office application the command controls. Where Windows does not let Snotra end the background — PowerShell restricted by your organisation, or no PowerShell at all — the command still runs, and its output says so.
-- **No changes to its own settings.** The model can suggest switching something on — for the chat, or [since 1.43] what is off in the workspace for that workspace —, but only your click on the card does it. The mode, keys and settings stay yours.
+- **No changes to its own settings.** The model can suggest switching something on — for the chat, or [since 2.0] what is off in the workspace for that workspace —, but only your click on the card does it. The mode, keys and settings stay yours.
 
 ## Without an open folder
 
-You can chat without opening a folder, but the model then has no tools to change or run anything. It can still read the folders of the skills that are on, search the web, fetch a page, use MCP servers and look things up in this manual. A skill has nowhere to keep its data until a folder is open. [since 1.43] What is on is what was on in the workspace you used last, and the [kit](../../workspace/workspace-page/) shows only what is global.
+You can chat without opening a folder, but the model then has no tools to change or run anything. It can still read the folders of the skills that are on, search the web, fetch a page, use MCP servers and look things up in this manual. A skill has nowhere to keep its data until a folder is open. [since 2.0] What is on is what was on in the workspace you used last, and the [kit](../../workspace/workspace-page/) shows only what is global.
 
 ## Limits
 

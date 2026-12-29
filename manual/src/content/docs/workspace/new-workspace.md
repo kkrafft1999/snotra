@@ -5,7 +5,7 @@ sidebar:
   order: 10
 ---
 
-[since 1.42] A folder you open for the first time becomes a workspace right away: everything that is [global](../workspace-page/) works there without any setup. [since 1.43] You start at once and add what is missing when you need it, in the kit.
+[since 1.42] A folder you open for the first time becomes a workspace right away: everything that is [global](../workspace-page/) works there without any setup. [since 2.0] You start at once and add what is missing when you need it, in the kit.
 
 ## Steps
 
@@ -19,7 +19,7 @@ Snotra gives every workspace a sign. To pick another one, see [Choose another si
 
 ## What a new workspace starts with
 
-[since 1.43] A new workspace starts with the switches of the one you used last: whether it uses the global memory, rules and skills, which tools and MCP servers are on, which provider it searches with.
+[since 2.0] A new workspace starts with the switches of the one you used last: whether it uses the global memory, rules and skills, which tools and MCP servers are on, which provider it searches with.
 
 Three things don't come along, however the last workspace was set:
 
@@ -38,4 +38,4 @@ What you granted the last workspace — folders outside it, programs, hosts, env
 
 - **The middle column stays closed.** The folder has no `README.md`. See [Find your way around the window](../the-window/).
 - **Something the last workspace could do doesn't work here.** It was granted to that workspace only, or it is one of the three things that never come along. Switch it on or add it in the kit.
-- **The welcome with its suggestions is gone, and so is *Set up like…*.** Both were there in version 1.42 only. [since 1.43] A new folder opens like any other, and you set it up in the kit.
+- **The welcome with its suggestions is gone, and so is *Set up like…*.** Both were there in version 1.42 only. [since 2.0] A new folder opens like any other, and you set it up in the kit.

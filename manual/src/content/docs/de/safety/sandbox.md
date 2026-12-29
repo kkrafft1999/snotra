@@ -15,11 +15,11 @@ Snotra kann Shell-Befehle und Python-Code ausführen: `git status`, einen Build,
 
 ## Befehle und Python einschalten
 
-1. [seit 1.43] Klick in der [Ausstattung](../../workspace/workspace-page/) auf *Befehle*.
+1. [seit 2.0] Klick in der [Ausstattung](../../workspace/workspace-page/) auf *Befehle*.
 2. Schalte unter *Schalter für diesen Raum* *Shell*, *Python* oder beides ein.
 3. [seit 1.27.1] Ein Dialog deines Betriebssystems fragt *shell_execute einschalten?* oder *run_python einschalten?* und sagt, was das Tool dann darf — unter Windows, dass es keine Sandbox gibt. Wähl *Einschalten*. *Abbrechen* lässt den Schalter aus.
 
-Die Schalter gelten nur für diesen Arbeitsraum, und in einem neuen Arbeitsraum ist beides aus. Du kannst auch warten, bis Snotra eines davon braucht: [seit 1.43] Dann sagt eine Karte im Chat, dass es hier aus ist, und bietet *Hier einschalten* und *Weiter ohne* an. Ohne eine Antwort wird nichts eingeschaltet.
+Die Schalter gelten nur für diesen Arbeitsraum, und in einem neuen Arbeitsraum ist beides aus. Du kannst auch warten, bis Snotra eines davon braucht: [seit 2.0] Dann sagt eine Karte im Chat, dass es hier aus ist, und bietet *Hier einschalten* und *Weiter ohne* an. Ohne eine Antwort wird nichts eingeschaltet.
 
 Ausschalten fragt nie nach.
 
@@ -27,7 +27,7 @@ Befehle laufen unter macOS und Linux in deiner Login-Shell (zsh, bash …), mit 
 
 ## Die Sandbox einrichten
 
-[seit 1.43] Alles zur Sandbox steht in der [Ausstattung](../../workspace/workspace-page/):
+[seit 2.0] Alles zur Sandbox steht in der [Ausstattung](../../workspace/workspace-page/):
 
 - **Für einen Arbeitsraum:** *Autonomie & Sicherheit* hat den Schalter *Sandbox*. *Befehle* listet die eigenen Programme, Hosts und Umgebungsvariablen des Arbeitsraums, *Dateien* seine Ordner und Dateien außerhalb des Projekts. Was du auf einer Karte für diesen Arbeitsraum behalten hast, steht dort ebenfalls.
 - **Für alle Arbeitsräume:** *Ausstattung › Global › Befehle* und *Ausstattung › Global › Dateien* listen, was jeder Arbeitsraum hat. *Ausstattung › Global › Autonomie & Sicherheit* hat *Sandbox überall zurücksetzen*.
@@ -56,7 +56,7 @@ Was sie nicht tut: Sie hält einen Lauf nicht davon ab, deine anderen Dateien zu
 
 ![Eine Freigabekarte mit dem Titel „Ausführung bestätigen“ und dem Abzeichen „Isoliert“: Snotra möchte einen Befehl in zsh ausführen. Darunter Shell, Arbeitsordner, Netzwerk „Kein Zugriff“, Grund und Modus, der Hinweis, dass der Lauf nur im Projektordner und einem temporären Ordner schreibt, der Befehl node src/kalender.js und die Knöpfe „Einmal erlauben“, „Diesen Befehl immer erlauben“ und „Ablehnen“.](screenshots/shell-approval.webp)
 
-**In der Ausstattung.** [seit 1.43] Öffne *Ausstattung › Autonomie & Sicherheit*. Unter dem Schalter *Sandbox* steht ein Schild: ein schlichtes blaues, solange die Sandbox an ist, ein durchgestrichenes in Bernstein, solange sie aus ist. Solange sie aus ist, steht *Sandbox hier aus* auch neben *Autonomie & Sicherheit* in der Ausstattung.
+**In der Ausstattung.** [seit 2.0] Öffne *Ausstattung › Autonomie & Sicherheit*. Unter dem Schalter *Sandbox* steht ein Schild: ein schlichtes blaues, solange die Sandbox an ist, ein durchgestrichenes in Bernstein, solange sie aus ist. Solange sie aus ist, steht *Sandbox hier aus* auch neben *Autonomie & Sicherheit* in der Ausstattung.
 
 ![Der Eintrag Sandbox in der Liste Autonomie & Sicherheit: Sein Schalter ist an, darunter „Befehle und Python laufen isoliert.“ und ein blaues Schild mit den Worten „an, isoliert“.](screenshots/sandbox-setting.webp)
 
@@ -131,7 +131,7 @@ Nur die SSH-Verbindung von Git nimmt diesen Weg. `ssh` oder `scp`, direkt aufger
 
 Wenn die Sandbox in einem Projekt etwas Berechtigtes verhindert — in ein Nachbar-Repository schreiben, ein Werkzeug, das ins Netz muss, ein älteres `pip` in einer virtuellen Umgebung:
 
-1. [seit 1.43] Öffne *Ausstattung › Autonomie & Sicherheit*.
+1. [seit 2.0] Öffne *Ausstattung › Autonomie & Sicherheit*.
 2. Schalte *Sandbox* aus.
 3. Das Betriebssystem fragt: *In diesem Arbeitsraum ohne Sandbox ausführen?* und nennt den Ordner. Bestätige mit *Ohne Sandbox ausführen*.
 
@@ -141,7 +141,7 @@ Das gilt nur für diesen einen Ordner, nie für alle, und es liegt bei deinen Be
 
 Oft ist es ein einzelnes Programm, das mehr braucht — ein Werkzeug, dessen Anmeldung erneuert werden muss, ein Programm, das etwas lesen muss, was die Sandbox zuhält, oder `gh` und `terraform` unter macOS, die in der Sandbox nicht ins Netz kommen. Gib diesem Programm eine Freigabe, statt die Sandbox abzuschalten. [seit 1.36] Für einen Ordner, in den es schreibt, und [seit 1.37] für einen, den es liest, erledigt das *Immer für diesen Arbeitsraum* auf der Sandbox-Karte, siehe [Wenn die Sandbox etwas blockiert](#wenn-die-sandbox-etwas-blockiert). Von Hand:
 
-1. [seit 1.43] Klick unter *Programme mit eigener Freigabe* auf *Programm hinzufügen* — in *Ausstattung › Befehle* für diesen Arbeitsraum, in *Ausstattung › Global › Befehle* für alle.
+1. [seit 2.0] Klick unter *Programme mit eigener Freigabe* auf *Programm hinzufügen* — in *Ausstattung › Befehle* für diesen Arbeitsraum, in *Ausstattung › Global › Befehle* für alle.
 2. Gib unter *Programm* seinen Namen ein, so wie du ihn im Terminal tippst, oder seinen vollständigen Pfad. Snotra zeigt, welche Datei es gefunden hat.
 3. [seit 1.26] Unter *Gilt für* ist *Dieser Arbeitsraum* gewählt, wenn du aus der Liste des Arbeitsraums kommst — die übliche Wahl —, und *Alle Räume*, für ein Werkzeug, dem du in jedem Ordner traust, wenn du aus der globalen kommst. Du kannst es ändern; ohne geöffneten Ordner geht nur *Alle Räume*.
 4. [seit 1.38] Unter *Was es zusätzlich darf* steht je eine Zeile pro Recht: *Netzwerk*, *Schreiben*, *Lesen*, *Zertifikate*, *Variablen* und *Zugangsdaten*. Während du ein Programm anlegst, steht jede Zeile offen; später klappst du die Zeile mit einem Klick auf, die du ändern willst.
@@ -268,7 +268,7 @@ Gib den Host mit Port ein, etwa `api.example.com:443`, oder als `*.example.com` 
 
 [seit 1.35] Einen Ordner außerhalb des Projekts, aus dem du ständig liest — einen gemeinsamen Referenzordner, die Doku eines anderen Repositorys —, kannst du lesbar halten, damit keine Karte nach ihm fragt. Die Datei-Tools und jeder Befehl und Python-Lauf dürfen dort dann lesen, mit allem unterhalb des Ordners.
 
-- **Für einen Arbeitsraum**: Wähle auf der Karte vor dem Lesen außerhalb des Projekts *Immer für diesen Arbeitsraum*, siehe [Eine Datei außerhalb des geöffneten Ordners](../approve-a-request/#eine-datei-außerhalb-des-geöffneten-ordners). [seit 1.43] Oder klick in *Ausstattung › Dateien* auf *Ordner hinzufügen* — für eine einzelne Datei auf *Datei hinzufügen*.
+- **Für einen Arbeitsraum**: Wähle auf der Karte vor dem Lesen außerhalb des Projekts *Immer für diesen Arbeitsraum*, siehe [Eine Datei außerhalb des geöffneten Ordners](../approve-a-request/#eine-datei-außerhalb-des-geöffneten-ordners). [seit 2.0] Oder klick in *Ausstattung › Dateien* auf *Ordner hinzufügen* — für eine einzelne Datei auf *Datei hinzufügen*.
 - **Für alle Arbeitsräume**: Klick in *Ausstattung › Global › Dateien* auf *Ordner hinzufügen* oder *Datei hinzufügen*. Keine Karte bietet das an.
 
 Wähle den Ordner im Ordnerdialog des Systems und bestätige im Systemdialog danach. Nie angenommen: dein Home-Ordner oder alles darüber, das Wurzelverzeichnis eines Laufwerks, ein Ordner, den sich viele Programme teilen, etwa `~/Documents` oder `/tmp`, Snotras eigener Speicher und jeder Ordner, der einen Ort mit Zugangsdaten wie `~/.ssh` enthält oder darin liegt — dieselben Grenzen wie auf der Karte. Der Papierkorb in seiner Zeile nimmt einen Ordner wieder weg.
@@ -277,7 +277,7 @@ Wähle den Ordner im Ordnerdialog des Systems und bestätige im Systemdialog dan
 
 [seit 1.36.4] Einen Ordner, den sich mehrere Arbeitsräume teilen und den Snotra pflegen soll — eine Kontaktdatei, die ein Skill zurückschreibt, Notizen, die ein Skill lernt —, kannst du **schreibbar** halten. Ohne das hält jedes solche Schreiben den Lauf mit einer Karte an, und ein Skill, der sich etwas merken soll, kann das nicht tun, während du weg bist.
 
-- **In der Ausstattung** [seit 1.43]: Stell den Schalter am Ende der Zeile eines Ordners von *Nur lesen* auf *Lesen & schreiben* — in *Ausstattung › Dateien* für diesen Arbeitsraum, in *Ausstattung › Global › Dateien* für alle. Der Systemdialog danach sagt ausdrücklich, dass Dateien dort überschrieben und gelöscht werden können.
+- **In der Ausstattung** [seit 2.0]: Stell den Schalter am Ende der Zeile eines Ordners von *Nur lesen* auf *Lesen & schreiben* — in *Ausstattung › Dateien* für diesen Arbeitsraum, in *Ausstattung › Global › Dateien* für alle. Der Systemdialog danach sagt ausdrücklich, dass Dateien dort überschrieben und gelöscht werden können.
 - **Auf der Karte**: Eine Karte, die außerhalb des Projekts nur schreibt, bietet ebenfalls *Immer für diesen Arbeitsraum* an und behält genau das, was du auf ihr gewählt hast — die eine Datei oder den Ordner darum.
 
 **Das ist die eine Stelle, an der du Snotra einen Schlüssel zu etwas außerhalb deines Projekts gibst — halte sie klein.** Ein schreibbarer Ordner muss engere Grenzen bestehen als ein lesbarer: zusätzlich zu allem oben nie die globalen Skill- und Wissens-Ordner und nie eine Datei, die kein Tool schreiben soll, etwa `.bashrc` oder `.git/hooks`. Alles Weitere ist deine Entscheidung. Gib den Ordner frei, in dem die geteilten Dateien wirklich liegen, nicht den darüber, und gib keinen Ordner frei, von dem ein anderes Programm abhängt — was dort laufen kann, kann dort auch geändert werden.
@@ -288,7 +288,7 @@ Eine einzelne **Datei**, die du schreibbar hältst, bleibt für die Datei-Tools 
 
 - **Ein Eintrag:** Der Papierkorb in einer Zeile von *Ausstattung › Befehle* oder *Ausstattung › Dateien* nimmt ein Programm, einen Host, einen Ordner oder eine Variable dieses Arbeitsraums weg. Kein Systemdialog fragt, weil es nur Rechte wegnimmt. In den globalen Listen fragt die Zeile noch einmal: *Für alle Räume entfernen?*
 - ***Sandbox überall zurücksetzen*** in *Ausstattung › Global › Autonomie & Sicherheit* schaltet die Sandbox in jedem Arbeitsraum wieder ein und entfernt alle Programm- und Host-Freigaben und alle freigegebenen Ordner, auch die globalen. Es fragt vorher im Systemdialog.
-- **Ein Ordner, den es nicht mehr gibt**, bleibt in der [Liste der Arbeitsräume](../../workspace/switch-workspace/). [seit 1.43] *Samt Freigaben entfernen* nimmt ihn heraus, zusammen mit den Programmen, Hosts und Ordnern, die du dort freigegeben hast.
+- **Ein Ordner, den es nicht mehr gibt**, bleibt in der [Liste der Arbeitsräume](../../workspace/switch-workspace/). [seit 2.0] *Samt Freigaben entfernen* nimmt ihn heraus, zusammen mit den Programmen, Hosts und Ordnern, die du dort freigegeben hast.
 
 ## Wenn es nicht klappt
 
