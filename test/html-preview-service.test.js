@@ -26,7 +26,8 @@ const BLOCKED_PUSH_WAIT_MS = 130;
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [] } = {}) {
+function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [], allowed = [], systemProxy = async () => 'DIRECT', storeFails = false } = {}) {
+  const hosts = { stored: [...allowed] };
   const pushed = [];
   const external = [];
   const openedPaths = [];
@@ -38,7 +39,12 @@ function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [] } = {})
   const ses = {
     handlers: {},
     protocol: { handle(scheme, fn) { ses.scheme = scheme; ses.serve = fn; } },
-    webRequest: { onBeforeRequest(fn) { ses.beforeRequest = fn; } },
+    webRequest: {
+      onBeforeRequest(fn) { ses.beforeRequest = fn; },
+      onBeforeSendHeaders(fn) { ses.beforeSendHeaders = fn; },
+      onCompleted(fn) { ses.completed = fn; },
+      onErrorOccurred(fn) { ses.errorOccurred = fn; },
+    },
     setPermissionRequestHandler(fn) { ses.permissionRequest = fn; },
     setPermissionCheckHandler(fn) { ses.permissionCheck = fn; },
     setDevicePermissionHandler(fn) { ses.deviceCheck = fn; },
@@ -62,6 +68,7 @@ function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [] } = {})
       this.loaded = [];
       this.closed = false;
       this.crashed = 0;
+      this.freshReloads = 0;
       this.focused = 0;
       this.scroll = [0, 0];
       this.stuck = false;
@@ -74,6 +81,7 @@ function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [] } = {})
       this.isolated.push({ worldId, code: scripts[0].code });
       return this.stuck ? new Promise(() => {}) : Promise.resolve(this.scroll);
     }
+    reloadIgnoringCache() { this.freshReloads += 1; }
     forcefullyCrashRenderer() { this.crashed += 1; }
     focus() { this.focused += 1; }
     close() { this.closed = true; }
@@ -130,6 +138,15 @@ function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [] } = {})
       return { size: Buffer.byteLength(file.content), mtimeMs: file.mtimeMs ?? 1, isFile: () => true };
     },
     push: (payload) => pushed.push(payload),
+    hosts: {
+      read: async () => [...hosts.stored],
+      change: async (_root, names, on) => {
+        if (storeFails) throw new Error('EACCES');
+        hosts.stored = [...hosts.stored.filter((host) => !names.includes(host)), ...(on ? names : [])];
+        return [...hosts.stored];
+      },
+    },
+    resolveProxy: systemProxy,
     isKnownWorkspace: async (absPath) => known.includes(absPath),
     appVersion: '1.2.3',
     platform: 'darwin',
@@ -148,6 +165,23 @@ function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [] } = {})
     ses,
     session,
     win,
+    hosts,
+    /** The answer to a request of the page: true when it may go out. */
+    asks(contents, url, more = {}) {
+      let response;
+      ses.beforeRequest({ url, method: 'GET', resourceType: 'script', webContentsId: contents.id, ...more }, (value) => { response = value; });
+      return response.cancel !== true;
+    },
+    /** Where the proxy script leads a request. */
+    way(url) {
+      if (ses.proxy.mode === 'fixed_servers') {
+        const { protocol, hostname, port } = new URL(url);
+        const open = protocol === 'https:' && !port && ses.proxy.proxyBypassRules.split(',').includes(`https://${hostname}:443`);
+        return open ? 'DIRECT' : ses.proxy.proxyRules.replace('http://', 'PROXY ');
+      }
+      const script = Buffer.from(ses.proxy.pacScript.split('base64,')[1], 'base64').toString('utf8');
+      return new Function(`${script}; return FindProxyForURL`)()(url, new URL(url).hostname);
+    },
     tick(ms) { clock += ms; },
     request(url, method = 'GET') { return ses.serve({ url, method }); },
     gesture(view, type = 'mouseUp') { view.webContents.emit('input-event', {}, { type }); },
@@ -252,8 +286,10 @@ test('the session refuses every permission, every download, and goes through a p
   assert.equal(env.ses.permissionCheck(null, 'clipboard-read'), false);
   assert.equal(env.ses.deviceCheck({}), false);
   assert.equal(env.ses.spellChecker, false);
-  assert.equal(env.ses.proxy.mode, 'fixed_servers');
-  assert.match(env.ses.proxy.proxyRules, /^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.equal(env.ses.proxy.mode, 'fixed_servers', 'no script without need: it does not work on Linux');
+  assert.equal(env.way('https://example.com/x'), 'PROXY 127.0.0.1:9');
+  assert.equal(env.way('http://cdnjs.cloudflare.com/x'), 'PROXY 127.0.0.1:9', 'https only');
+  assert.equal(env.way('https://cdnjs.cloudflare.com/x'), 'DIRECT');
 });
 
 test('a fragment from the link goes along with the first load', async () => {
@@ -300,7 +336,7 @@ test('outside, missing and too large are refused and listed', async () => {
   assert.equal(last.total, 4);
 });
 
-test('nothing leaves the machine: the network is cancelled and listed, local schemes pass', async () => {
+test('the network is cancelled and listed, local schemes pass', async () => {
   const { env, result, contents } = await openedPage();
   const answer = (url) => {
     let response;
@@ -322,6 +358,100 @@ test('nothing leaves the machine: the network is cancelled and listed, local sch
   assert.equal(last.total, 4);
 });
 
+const THREE = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+const lastBlocked = async (env) => {
+  await settle(BLOCKED_PUSH_WAIT_MS);
+  return env.events('blocked').at(-1);
+};
+
+test('the known CDNs deliver parts of a page, and nothing else goes to them (#1709)', async () => {
+  const { env, contents } = await openedPage();
+  assert.ok(env.asks(contents, THREE));
+  assert.ok(env.asks(contents, 'https://fonts.googleapis.com/css2?family=Overpass', { resourceType: 'stylesheet' }));
+  assert.ok(env.asks(contents, 'https://fonts.gstatic.com/s/a.woff2', { resourceType: 'font' }));
+  assert.ok(env.asks(contents, 'https://cdn.jsdelivr.net/npm/x/y.png', { resourceType: 'image' }));
+  for (const [url, more] of [
+    [THREE, { resourceType: 'xhr' }], [THREE, { resourceType: 'ping' }], [THREE, { resourceType: 'subFrame' }],
+    [THREE, { method: 'POST' }], [THREE.replace('https:', 'http:'), {}], [THREE.replace('.com/', '.com:8443/'), {}],
+    ['https://cdnjs.cloudflare.com@evil.example/x.js', {}], ['https://cdnjs.cloudflare.com.evil.example/x.js', {}],
+    [THREE, { webContentsId: undefined }],
+  ]) assert.equal(env.asks(contents, url, more), false, `${url} ${JSON.stringify(more)}`);
+  env.ses.completed({ url: THREE, method: 'GET', resourceType: 'script', statusCode: 200, webContentsId: contents.id });
+  assert.deepEqual((await lastBlocked(env)).used, [{ host: 'cdnjs.cloudflare.com', own: false }]);
+  // From the memory cache a reload asks nobody; the server is still in use.
+  await env.service.reload(env.service.openPages[0]);
+  assert.deepEqual((await lastBlocked(env)).used, [{ host: 'cdnjs.cloudflare.com', own: false }]);
+});
+
+test('no referrer goes along', async () => {
+  const { env } = await openedPage();
+  let sent;
+  env.ses.beforeSendHeaders({ requestHeaders: { Referer: 'snotra-html://x/ws', Accept: '*/*' } }, (value) => { sent = value; });
+  assert.deepEqual(sent, { requestHeaders: { Accept: '*/*' } });
+});
+
+test('another server is asked about; allowed, the page loads anew and gets it, taken back it does not', async () => {
+  const { env, contents } = await openedPage();
+  const url = 'https://tiles.example.org/a.js';
+  assert.equal(env.asks(contents, url), false);
+  assert.equal(env.asks(contents, 'https://api.example.org/data', { resourceType: 'xhr' }), false);
+  assert.equal(env.asks(contents, 'https://192.168.0.1/a.js'), false);
+  assert.deepEqual((await lastBlocked(env)).asked, ['tiles.example.org'], 'only what allowing would help');
+
+  const loads = contents.loaded.length;
+  assert.deepEqual(await env.service.setHosts(['tiles.example.org'], true), { ok: true });
+  assert.equal(contents.loaded.length, loads + 1);
+  assert.equal(env.way(url), 'DIRECT');
+  assert.ok(env.asks(contents, url));
+  assert.deepEqual((await lastBlocked(env)).used, [{ host: 'tiles.example.org', own: true }]);
+
+  assert.deepEqual(await env.service.setHosts(['tiles.example.org'], false), { ok: true });
+  assert.equal(contents.freshReloads, 1, 'past the memory cache, which asks nobody');
+  assert.equal(env.way(url), 'PROXY 127.0.0.1:9');
+  assert.equal(env.asks(contents, url), false);
+  assert.deepEqual((await lastBlocked(env)).used, []);
+  env.service.closeAll();
+  assert.deepEqual(await env.service.setHosts(['tiles.example.org'], true), { ok: true }, 'undone without a page');
+  assert.deepEqual(env.hosts.stored, ['tiles.example.org']);
+});
+
+test('a server no page asked for cannot be allowed, not even by taking it back first', async () => {
+  const { env } = await openedPage();
+  assert.deepEqual(await env.service.setHosts(['evil.example'], true), { ok: false });
+  await env.service.setHosts(['evil.example'], false);
+  assert.deepEqual(await env.service.setHosts(['evil.example'], true), { ok: false });
+  assert.deepEqual(env.hosts.stored, []);
+});
+
+test('a server that cannot be stored stays blocked', async () => {
+  const { env, contents } = await openedPage({ storeFails: true });
+  env.asks(contents, 'https://tiles.example.org/a.js');
+  assert.deepEqual(await env.service.setHosts(['tiles.example.org'], true), { ok: false });
+  assert.equal(env.asks(contents, 'https://tiles.example.org/a.js'), false);
+});
+
+test('an allowed server that does not deliver is counted apart from what was blocked', async () => {
+  const { env, contents } = await openedPage();
+  const request = { url: THREE, method: 'GET', resourceType: 'script', webContentsId: contents.id };
+  env.ses.errorOccurred({ ...request, error: 'net::ERR_ABORTED' });
+  env.ses.errorOccurred({ ...request, error: 'net::ERR_CACHE_MISS' });
+  env.ses.completed({ ...request, url: `${THREE}.map`, statusCode: 404 });
+  env.ses.errorOccurred({ ...request, url: `${THREE}.gif`, error: 'net::ERR_BLOCKED_BY_ORB' });
+  assert.equal((await lastBlocked(env)).offline, false, 'a server that answered is no sign of being offline');
+  env.ses.errorOccurred({ ...request, error: 'net::ERR_INTERNET_DISCONNECTED' });
+  const last = await lastBlocked(env);
+  assert.equal(last.offline, true);
+  assert.deepEqual([last.total, last.unreachable, last.entries.map((entry) => entry.reason)], [0, 3, ['unreachable', 'unreachable', 'unreachable']]);
+});
+
+test('an allowed server is reached the way the system reaches it', async () => {
+  const { env } = await openedPage({ allowed: ['tiles.example.org'], systemProxy: async (url) => (url.includes('tiles') ? 'PROXY proxy.corp:8080' : Promise.reject(new Error('no'))) });
+  assert.equal(env.ses.proxy.mode, 'pac_script');
+  assert.equal(env.way('https://tiles.example.org/a'), 'PROXY proxy.corp:8080');
+  assert.equal(env.way('https://evil.example/a'), 'PROXY 127.0.0.1:9');
+  assert.equal(env.way(THREE), 'DIRECT');
+});
+
 test('a download is refused and listed', async () => {
   const { env, contents } = await openedPage();
   let prevented = false;
@@ -336,7 +466,7 @@ test('a new document starts with an empty list', async () => {
   env.ses.beforeRequest({ url: 'https://a.example/', webContentsId: contents.id }, () => {});
   await settle(BLOCKED_PUSH_WAIT_MS);
   contents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
-  assert.deepEqual(env.events('blocked').slice(-1)[0], { id: env.service.openPages[0], type: 'blocked', entries: [], total: 0 });
+  assert.deepEqual(env.events('blocked').slice(-1)[0], { id: env.service.openPages[0], type: 'blocked', entries: [], total: 0, asked: [], unreachable: 0, offline: false, used: [] });
 });
 
 // ── Where the page may go ──────────────────────────────────────────────────

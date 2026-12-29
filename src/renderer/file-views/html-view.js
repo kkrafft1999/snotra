@@ -9,8 +9,10 @@
 // native view always paints above the window's own content.
 //
 // Around the stage it shows what the page could not have: a notice above it
-// lists what was blocked, and why. The header carries "Preview | Source",
-// "Reload" and "Open in browser".
+// lists what was blocked, and why, and offers to allow a server the page asks
+// for (#1709). The header carries "Preview | Source", "Reload" and "Open in
+// browser", and a globe once something came from the web: it lists the
+// servers, and takes back one the user allowed.
 //
 // The interface it implements is documented in the header of `registry.js`.
 
@@ -24,6 +26,7 @@ import { readFailureMessageKey, readFailureOf } from './read-failures.js';
 const {
   HTML_PREVIEW_ERRORS: ERRORS,
   HTML_PREVIEW_BLOCK_REASONS: BLOCK,
+  HTML_PREVIEW_CDNS: CDNS,
   MAX_HTML_PREVIEW_BYTES,
   isHtmlFileName,
 } = contracts;
@@ -60,10 +63,37 @@ const BLOCK_KEYS = Object.freeze({
   [BLOCK.TOO_LARGE]: 'fileView.html.blocked.reason.tooLarge',
   [BLOCK.NAVIGATION]: 'fileView.html.blocked.reason.navigation',
   [BLOCK.DOWNLOAD]: 'fileView.html.blocked.reason.download',
+  [BLOCK.UNREACHABLE]: 'fileView.html.blocked.reason.unreachable',
 });
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), '
   + 'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const NOTHING_BLOCKED = Object.freeze({ entries: [], total: 0, asked: [], unreachable: 0, offline: false, used: [] });
+
+const namesIn = (value) => (Array.isArray(value) ? value.filter((name) => typeof name === 'string' && name) : []);
+
+function noticeButton(className = '') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `html-view__notice-button ${className}`.trim();
+  return button;
+}
+
+/** A sentence with the servers it names set off, so that one sees at a glance whom one lets in. */
+function withBoldNames(sentence, names) {
+  const parts = [];
+  let rest = sentence;
+  for (const name of names) {
+    const at = rest.indexOf(name);
+    if (at < 0) continue;
+    const strong = document.createElement('strong');
+    strong.textContent = name;
+    parts.push(rest.slice(0, at), strong);
+    rest = rest.slice(at + name.length);
+  }
+  return [...parts, rest];
+}
 
 function nbsp(text) {
   return text.replace(' ', '\u00a0');
@@ -113,8 +143,10 @@ export const htmlView = {
     let empty = false;
     // 'ok', 'unresponsive' or 'gone'.
     let health = 'ok';
-    let blocked = { entries: [], total: 0 };
+    let blocked = NOTHING_BLOCKED;
     let listOpen = false;
+    let netOpen = false;
+    let changingHosts = false;
     let openTicket = 0;
     let lastBounds = '';
     let noticeTimer = null;
@@ -140,9 +172,7 @@ export const htmlView = {
     healthRow.setAttribute('role', 'status');
     const healthText = document.createElement('span');
     healthText.className = 'html-view__notice-text html-view__notice-text--health';
-    const noticeReload = document.createElement('button');
-    noticeReload.type = 'button';
-    noticeReload.className = 'html-view__notice-button';
+    const noticeReload = noticeButton();
     healthRow.append(healthText, noticeReload);
     // What was blocked: a count, and the list on demand.
     const blockedRow = document.createElement('div');
@@ -151,21 +181,33 @@ export const htmlView = {
     blockedRow.setAttribute('aria-live', 'polite');
     const blockedText = document.createElement('span');
     blockedText.className = 'html-view__notice-text html-view__notice-text--blocked';
-    const noticeToggle = document.createElement('button');
-    noticeToggle.type = 'button';
-    noticeToggle.className = 'html-view__notice-button';
-    noticeToggle.setAttribute('aria-expanded', 'false');
-    blockedRow.append(blockedText, noticeToggle);
+    const noticeToggle = noticeButton();
+    const allowButton = noticeButton('html-view__notice-button--primary');
+    blockedRow.append(blockedText, noticeToggle, allowButton);
+    // Allowed, but not there: offline, or a server that is down.
+    const missedRow = document.createElement('div');
+    missedRow.className = 'html-view__notice-row html-view__notice-row--missed';
+    missedRow.setAttribute('role', 'status');
+    const missedText = document.createElement('span');
+    missedText.className = 'html-view__notice-text html-view__notice-text--missed';
+    const missedToggle = noticeButton();
+    const missedReload = noticeButton();
+    missedRow.append(missedText, missedToggle, missedReload);
     const noticeList = document.createElement('ul');
     noticeList.className = 'html-view__blocked';
     noticeList.id = `html-view-blocked-${Math.random().toString(36).slice(2, 10)}`;
     noticeList.hidden = true;
-    noticeToggle.setAttribute('aria-controls', noticeList.id);
+    for (const toggle of [noticeToggle, missedToggle]) toggle.setAttribute('aria-controls', noticeList.id);
+    // The servers the page loaded from, behind the globe in the header.
+    const netEl = document.createElement('section');
+    netEl.className = 'html-view__net';
+    netEl.id = `${noticeList.id}-net`;
+    netEl.hidden = true;
     const flashEl = document.createElement('div');
     flashEl.className = 'html-view__notice-row html-view__flash';
     flashEl.setAttribute('role', 'status');
     flashEl.hidden = true;
-    noticeEl.append(healthRow, blockedRow, noticeList, flashEl);
+    noticeEl.append(healthRow, blockedRow, missedRow, noticeList, netEl, flashEl);
 
     // Where the page goes. Focusable, so that Tab can reach the page: the
     // focus is handed on to it, and F6 inside the page brings it back.
@@ -196,25 +238,30 @@ export const htmlView = {
     hostEl.append(previewEl, sourceEl);
 
     const modeSwitch = buildModeSwitch((next) => setMode(next));
-    // ↻ and a box with an arrow out of it.
+    // A globe, ↻ and a box with an arrow out of it.
+    const netButton = iconButton('html-tools__net', 'M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2ZM2 8h12M8 2c1.8 1.8 2.5 3.8 2.5 6s-.7 4.2-2.5 6c-1.8-1.8-2.5-3.8-2.5-6s.7-4.2 2.5-6Z');
+    netButton.setAttribute('aria-controls', netEl.id);
+    netButton.hidden = true;
     const reloadButton = iconButton('html-tools__reload', 'M13 8a5 5 0 1 1-1.46-3.54M13 2.5v2.5h-2.5');
     const browserButton = iconButton('html-tools__browser', 'M9.5 2.5h4v4M13.5 2.5 8 8M11.5 9.5v4h-9v-9h4');
     const toolsEl = document.createElement('div');
     toolsEl.className = 'html-tools';
-    toolsEl.append(reloadButton, browserButton);
+    toolsEl.append(netButton, reloadButton, browserButton);
     context.setTools([modeSwitch.element, toolsEl]);
 
     // ── Labels ────────────────────────────────────────────────────────────
 
     function applyLabels() {
       modeSwitch.applyLabels();
-      for (const [button, key] of [[reloadButton, 'fileView.html.reload'], [browserButton, 'fileView.html.openInBrowser']]) {
+      for (const [button, key] of [[netButton, 'fileView.html.net.title'], [reloadButton, 'fileView.html.reload'], [browserButton, 'fileView.html.openInBrowser']]) {
         const label = t(key);
         button.setAttribute('aria-label', label);
         button.title = label;
       }
       stageEl.setAttribute('aria-label', t('fileView.html.stage', { name: file.name }));
       noticeReload.textContent = t('fileView.html.reload');
+      missedReload.textContent = t('fileView.html.reload');
+      allowButton.textContent = t('fileView.html.net.allow');
       renderNotice();
       if (failure) renderFailure();
       else if (empty) renderEmpty();
@@ -223,20 +270,117 @@ export const htmlView = {
 
     // ── The notice above the page ─────────────────────────────────────────
 
+    /** What the page would like to load, by server; the full addresses are in the list. */
+    function askWords() {
+      const [first, second] = blocked.asked;
+      if (blocked.asked.length === 1) return t('fileView.html.net.ask.one', { host: first });
+      if (blocked.asked.length === 2) return t('fileView.html.net.ask.two', { first, second });
+      return t('fileView.html.net.ask.many', { count: blocked.asked.length });
+    }
+
+    /** One row per known service, whatever number of servers it has, then the user's own. */
+    function netRows() {
+      const used = blocked.used.map((entry) => entry.host);
+      const known = CDNS.map((cdn) => ({ name: cdn.name, hosts: cdn.hosts.filter((host) => used.includes(host)) }))
+        .filter((cdn) => cdn.hosts.length);
+      const own = blocked.used.filter((entry) => entry.own)
+        .map(({ host }) => ({ name: t('fileView.html.net.own'), hosts: [host], own: host }));
+      return [...known, ...own].map(({ name, hosts, own: mine }) => {
+        const row = document.createElement('li');
+        row.className = 'html-view__net-row';
+        const label = document.createElement('span');
+        label.textContent = name;
+        const servers = document.createElement('span');
+        servers.className = 'html-view__net-hosts';
+        servers.textContent = hosts.join(', ');
+        if (!mine) {
+          const always = document.createElement('span');
+          always.className = 'html-view__blocked-reason';
+          always.textContent = t('fileView.html.net.always');
+          row.append(label, servers, always);
+          return row;
+        }
+        const stop = noticeButton();
+        stop.textContent = t('fileView.html.net.stop');
+        stop.setAttribute('aria-label', t('fileView.html.net.stop.label', { host: mine }));
+        stop.disabled = changingHosts;
+        stop.addEventListener('click', () => change([mine], false));
+        row.append(label, servers, stop);
+        return row;
+      });
+    }
+
+    function renderNet() {
+      netButton.hidden = blocked.used.length === 0;
+      const show = netOpen && !netButton.hidden && !failure;
+      netButton.setAttribute('aria-expanded', String(show));
+      netEl.hidden = !show;
+      if (!show) return;
+      const title = document.createElement('strong');
+      title.className = 'html-view__net-title';
+      title.id = `${netEl.id}-title`;
+      title.textContent = t('fileView.html.net.title');
+      netEl.setAttribute('aria-labelledby', title.id);
+      const about = document.createElement('p');
+      about.className = 'html-view__net-about';
+      about.textContent = t('fileView.html.net.about');
+      const list = document.createElement('ul');
+      list.className = 'html-view__net-list';
+      list.append(...netRows());
+      netEl.replaceChildren(title, about, list);
+    }
+
+    /** Main stores it and loads the page anew; what it loads then comes as an event. */
+    async function changeHosts(hosts, allowed) {
+      if (changingHosts || !hosts.length) return;
+      changingHosts = true;
+      // The control goes with the notice it stands in.
+      (allowed ? reloadButton : netButton).focus();
+      renderNotice();
+      let result;
+      try {
+        result = await preview.setHosts(hosts, allowed);
+      } catch (err) {
+        console.warn('The servers of the HTML preview could not be changed:', err?.message ?? err);
+        result = null;
+      }
+      changingHosts = false;
+      if (disposed) return;
+      if (result?.ok) renderNotice();
+      else flash(t('fileView.html.net.failed'));
+    }
+
+    // It says itself when it fails.
+    const change = (hosts, allowed) => void changeHosts(hosts, allowed);
+
     function renderNotice() {
       healthText.textContent = health === 'unresponsive' ? t('fileView.html.unresponsive')
         : health === 'gone' ? t('fileView.html.gone') : '';
       healthRow.hidden = health === 'ok';
 
       const showBlocked = blocked.total > 0 && !failure;
-      blockedText.textContent = showBlocked
+      const asks = showBlocked && blocked.asked.length > 0;
+      const showMissed = blocked.unreachable > 0 && !failure;
+      if (asks) blockedText.replaceChildren(...withBoldNames(askWords(), blocked.asked));
+      else blockedText.textContent = showBlocked
         ? `${tPlural('fileView.html.blocked.count', blocked.total)} ${t('fileView.html.blocked.why')}`
         : '';
       blockedRow.hidden = !showBlocked;
-      noticeToggle.textContent = t(listOpen ? 'fileView.html.blocked.hide' : 'fileView.html.blocked.show');
-      noticeToggle.setAttribute('aria-expanded', String(listOpen && showBlocked));
+      allowButton.hidden = !asks;
+      allowButton.disabled = changingHosts;
+      missedText.textContent = !showMissed ? ''
+        : [tPlural('fileView.html.net.unreachable', blocked.unreachable), blocked.offline ? t('fileView.html.net.offline') : ''].filter(Boolean).join(' ');
+      missedRow.hidden = !showMissed;
+      // One list for both rows, opened from the upper one.
+      missedToggle.hidden = showBlocked;
+      const showList = listOpen && (showBlocked || showMissed);
+      for (const toggle of [noticeToggle, missedToggle]) {
+        toggle.textContent = t(listOpen ? 'fileView.html.blocked.hide' : 'fileView.html.blocked.show');
+        toggle.setAttribute('aria-expanded', String(showList));
+      }
+      renderNet();
 
-      noticeList.hidden = !(listOpen && showBlocked);
+      noticeList.hidden = !showList;
       if (!noticeList.hidden) {
         const items = blocked.entries.map((entry) => {
           const item = document.createElement('li');
@@ -251,17 +395,18 @@ export const htmlView = {
           item.append(reason, url);
           return item;
         });
-        if (blocked.total > blocked.entries.length) {
+        const unlisted = blocked.total + blocked.unreachable - blocked.entries.length;
+        if (unlisted > 0) {
           const more = document.createElement('li');
           more.className = 'html-view__blocked-more';
-          more.textContent = tPlural('fileView.html.blocked.more', blocked.total - blocked.entries.length);
+          more.textContent = tPlural('fileView.html.blocked.more', unlisted);
           items.push(more);
         }
         noticeList.replaceChildren(...items);
       }
       flashEl.textContent = flashText;
       flashEl.hidden = !flashText;
-      noticeEl.hidden = healthRow.hidden && blockedRow.hidden && flashEl.hidden;
+      noticeEl.hidden = [healthRow, blockedRow, missedRow, netEl, flashEl].every((part) => part.hidden);
       scheduleSync();
     }
 
@@ -275,11 +420,17 @@ export const htmlView = {
       }, NOTICE_MS);
     }
 
-    noticeToggle.addEventListener('click', () => {
-      listOpen = !listOpen;
+    for (const toggle of [noticeToggle, missedToggle]) {
+      toggle.addEventListener('click', () => {
+        listOpen = !listOpen;
+        renderNotice();
+      });
+    }
+    netButton.addEventListener('click', () => {
+      netOpen = !netOpen;
       renderNotice();
     });
-    noticeReload.addEventListener('click', () => void reload());
+    allowButton.addEventListener('click', () => change(blocked.asked, true));
 
     // ── States instead of the page ────────────────────────────────────────
 
@@ -382,7 +533,7 @@ export const htmlView = {
       const closing = id;
       id = null;
       lastBounds = '';
-      blocked = { entries: [], total: 0 };
+      blocked = NOTHING_BLOCKED;
       health = 'ok';
       void preview?.close(closing).catch(() => {});
     }
@@ -436,7 +587,7 @@ export const htmlView = {
       if (!disposed && !result?.ok) flash(t('fileView.html.openInBrowser.failed'));
     }
 
-    reloadButton.addEventListener('click', () => void reload());
+    for (const button of [reloadButton, noticeReload, missedReload]) button.addEventListener('click', () => void reload());
     browserButton.addEventListener('click', () => void openInBrowser());
 
     // ── What main reports ─────────────────────────────────────────────────
@@ -453,8 +604,12 @@ export const htmlView = {
           blocked = {
             entries: Array.isArray(event.entries) ? event.entries : [],
             total: Number.isFinite(event.total) ? event.total : 0,
+            asked: namesIn(event.asked),
+            unreachable: Number.isFinite(event.unreachable) ? event.unreachable : 0,
+            offline: event.offline === true,
+            used: Array.isArray(event.used) ? event.used.filter((entry) => typeof entry?.host === 'string') : [],
           };
-          if (blocked.total === 0) listOpen = false;
+          if (blocked.total + blocked.unreachable === 0) listOpen = false;
           renderNotice();
           break;
         case 'unresponsive':

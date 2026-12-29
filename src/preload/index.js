@@ -77,6 +77,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     focus: (id) => ipcRenderer.invoke(REQ.HTML_PREVIEW_FOCUS, id),
     close: (id) => ipcRenderer.invoke(REQ.HTML_PREVIEW_CLOSE, id),
     openInBrowser: (filePath) => ipcRenderer.invoke(REQ.HTML_PREVIEW_OPEN_IN_BROWSER, filePath),
+    // Servers the open workspace's pages may load from (#1709); main takes only what a page asked for.
+    setHosts: (hosts, allowed) => ipcRenderer.invoke(REQ.HTML_PREVIEW_SET_HOSTS, hosts, allowed === true),
     onEvent: (callback) => {
       const listener = (_event, payload) => callback(payload);
       ipcRenderer.on(PUSH.HTML_PREVIEW_EVENT, listener);

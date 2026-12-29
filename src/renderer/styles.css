@@ -11278,6 +11278,8 @@ select.modal-input {
 .html-view__notice[hidden],
 .html-view__notice-row[hidden],
 .html-view__blocked[hidden],
+.html-view__net[hidden],
+.html-tools__button[hidden],
 .html-view__notice-button[hidden],
 .html-view__source-text[hidden] {
   display: none;
@@ -11349,6 +11351,67 @@ select.modal-input {
 
 .html-view__notice-button:hover {
   background: var(--ds-blue-soft);
+}
+
+.html-view__notice-button--primary {
+  border-color: transparent;
+  background: var(--btn-primary-bg);
+  color: var(--ds-btn-primary-fg);
+}
+
+.html-view__notice-button--primary:hover {
+  background: var(--btn-primary-bg-hover);
+}
+
+.html-view__notice-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The servers the page loaded from (#1709). */
+.html-view__notice > :not([hidden]) ~ .html-view__net {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-grey-divider);
+}
+
+.html-view__net-title {
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.html-view__net-about {
+  margin: 0;
+  color: var(--text-muted-strong);
+  font-size: var(--ds-font-size-sm);
+}
+
+.html-view__net-list {
+  max-height: 200px;
+  margin: 8px 0 0;
+  padding: 4px 0 0;
+  overflow: auto;
+  border-top: 1px solid var(--ds-grey-divider);
+  list-style: none;
+}
+
+.html-view__net-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: var(--ds-touch-min);
+}
+
+.html-view__net-row > :first-child {
+  flex: 0 0 112px;
+}
+
+.html-view__net-hosts {
+  flex: 1 1 180px;
+  min-width: 0;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-font-size-sm);
+  overflow-wrap: anywhere;
 }
 
 /* The list of what was blocked: the reason in a fixed column, the address
@@ -11463,6 +11526,11 @@ select.modal-input {
 .html-tools__button:hover {
   background: var(--ds-blue-soft);
   color: var(--text-primary);
+}
+
+.html-tools__button[aria-expanded='true'] {
+  background: var(--ds-blue-soft);
+  color: var(--ds-blue-strong);
 }
 
 /* ── File Info (binary files) ── */

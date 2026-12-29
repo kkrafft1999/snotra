@@ -1051,9 +1051,9 @@ test('Smoke-Test: Start, Datei oeffnen, Chat abbrechen, Antwort sanitizen, Einst
   assert.equal(live.text, 'gerechnet 42 undefined true');
   const blockedHtml = await poll(() => page.evaluate(() => {
     const text = document.querySelector('.html-view__notice-text--blocked')?.textContent ?? '';
-    return /blockiert/.test(text) ? text : null;
+    return text || null;
   }), { what: 'Hinweis auf das blockierte Bild' });
-  assert.match(blockedHtml, /^1 Anfrage blockiert\./);
+  assert.equal(blockedHtml, 'Die Seite möchte Inhalte von img.snotra-smoke.invalid laden.');
   assert.deepEqual(await page.evaluate(() => globalThis.__cspViolations), [], 'the app window loaded nothing of it');
 
   // The traces that come late, read now that the steps above have given them

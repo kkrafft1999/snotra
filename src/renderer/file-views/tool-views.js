@@ -7,10 +7,10 @@ import contracts from '../generated/contracts.js';
 import { t, tMessage } from '../i18n.js';
 import { createListView } from './list-view.js';
 import { toolName } from '../utils/workspace-kind-words.js';
-import { followPermissions, readReach, segmentedChoice, toolSwitchItem } from './reach-items.js';
+import { GLOBE_ICON, followPermissions, readReach, segmentedChoice, toolSwitchItem } from './reach-items.js';
 
 const {
-  APP_LOCALES, PLACES, KNOWLEDGE_LIST_TOOLS, KNOWLEDGE_REF_KINDS, TOOL_OFFER_REASONS, WEB_SEARCH_PROVIDER_NAMES, WORKSPACE_SETTING_KEYS,
+  APP_LOCALES, HTML_PREVIEW_CDNS, PLACES, KNOWLEDGE_LIST_TOOLS, KNOWLEDGE_REF_KINDS, TOOL_OFFER_REASONS, WEB_SEARCH_PROVIDER_NAMES, WORKSPACE_SETTING_KEYS,
 } = contracts;
 const { WEB, IMAGES, CHATS } = KNOWLEDGE_REF_KINDS;
 
@@ -170,6 +170,32 @@ function toolListView(kind) {
   });
 }
 
+/**
+ * The servers the user allowed for this workspace's HTML pages (#1709). A new
+ * one is allowed where a page asks for it, above the page.
+ */
+function previewSection({ api }, hosts) {
+  return {
+    key: 'preview',
+    title: t('fileView.web.preview'),
+    about: t('fileView.web.preview.about', { names: HTML_PREVIEW_CDNS.map((cdn) => cdn.name).join(', ') }),
+    empty: t('fileView.web.preview.empty'),
+    items: hosts.map((host) => ({
+      key: `preview:${host}`,
+      name: host,
+      compact: true,
+      on: null,
+      icon: GLOBE_ICON,
+      removeLabel: t('fileView.grant.remove'),
+      async remove() {
+        const answer = await api.htmlPreview.setHosts([host], false);
+        if (!answer?.ok) return { ok: false };
+        return { ok: true, said: () => t('fileView.grant.removed', { name: host }), undo: () => api.htmlPreview.setHosts([host], true) };
+      },
+    })),
+  };
+}
+
 /** Everything about the web in one list (the user, 2026-12-25). */
 export const webView = createListView({
   id: WEB,
@@ -188,7 +214,14 @@ export const webView = createListView({
       // The provider's own words say which key is missing.
       return { ...item, lines: item.lines.filter((words) => words !== reasonLine(tool)), extra: ({ act }) => providerChoice(context, provider, act) };
     });
-    return items.length ? { sections: [{ key: 'switches', title: t('fileView.global.switches'), items }], canCreate: false } : null;
+    if (!items.length) return null;
+    return {
+      sections: [
+        { key: 'switches', title: t('fileView.global.switches'), items },
+        previewSection(context, config?.workspaceSettings?.previewHosts ?? []),
+      ],
+      canCreate: false,
+    };
   },
 
   create: { run: async () => ({ ok: true }) },

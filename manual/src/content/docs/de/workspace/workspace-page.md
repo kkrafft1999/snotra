@@ -43,7 +43,7 @@ Mit der Tastatur: `Tab` zu einem Fach, `↑` und `↓` zum nächsten, `Enter` ö
 | [*Skills*](../../customising/skills/) | Ob die globalen Skills hier mitgenutzt werden; die Skills des Ordners | Deine eigenen Skills und die, die mit Snotra kommen |
 | *Dateien* | Ordner und Dateien außerhalb, die Snotra hier benutzen darf | Dasselbe für jeden Arbeitsraum und die geschützten Dateien |
 | *Befehle* | Je ein Schalter für Python und die Shell; Variablen, Programme und Hosts | Die Python-Version; Variablen, Programme und Hosts |
-| *Web* | Je ein Schalter für das Suchen und das Lesen von Seiten; der Suchanbieter | |
+| *Web* | Je ein Schalter für das Suchen und das Lesen von Seiten; der Suchanbieter; die Server, von denen HTML-Seiten laden dürfen | |
 | [*MCP-Server*](../../customising/mcp-servers/) | Ein Schalter je Server und wie weit er geht; Server, die nur dieser Raum nutzt | Server einrichten, ändern und entfernen |
 | *Bilder* | Je ein Schalter für das Erzeugen und das Ansehen | |
 | *Frühere Chats* | Je ein Schalter für die Chats dieses Raums und die anderer | |
@@ -71,7 +71,7 @@ Was global ist, steht in der Liste als eine Zeile, die sagt, wie viel es ist; be
 
 ## Web, MCP-Server, Bilder und Chats in der Vorschau
 
-- **Web.** *Im Web suchen* und *Webseiten lesen* haben je einen Schalter. Unter *Suchanbieter* wählst du *Tavily* oder *Perplexity* für diesen Arbeitsraum; einer ohne Schlüssel lässt sich nicht wählen. *Schlüssel verwalten …* führt zu [den Schlüsseln](../../customising/built-in-tools/#websuche).
+- **Web.** *Im Web suchen* und *Webseiten lesen* haben je einen Schalter. Unter *Suchanbieter* wählst du *Tavily* oder *Perplexity* für diesen Arbeitsraum; einer ohne Schlüssel lässt sich nicht wählen. *Schlüssel verwalten …* führt zu [den Schlüsseln](../../customising/built-in-tools/#websuche). [seit 2.1] Darunter stehen die Server, die du für [HTML-Seiten in der Vorschau](../preview/#html-seiten) erlaubt hast; der Papierkorb nimmt einen zurück.
 - **MCP-Server.** Jeder global eingerichtete Server hat einen Schalter für diesen Arbeitsraum. Der Schalter am Ende seiner Zeile legt fest, wie weit er geht, siehe [Einen MCP-Server hier nur lesen lassen](#einen-mcp-server-hier-nur-lesen-lassen). *… Werkzeuge anzeigen* klappt seine Werkzeuge auf, jedes mit einem Schalter. *Server einrichten* darunter nimmt einen dazu, den nur dieser Raum nutzt.
 - **Bilder.** *Bilder erzeugen* und *Bilder ansehen* haben je einen Schalter. *Bildmodell* führt zur Einstellung dafür.
 - **Frühere Chats.** *Chats dieses Raums durchsuchen* und *Chats anderer Arbeitsräume lesen* haben je einen Schalter; der zweite ist in einem neuen Arbeitsraum aus, und Snotra fragt vor jedem Lesen. Darunter stehen die neuesten Chats; ein Klick öffnet einen.

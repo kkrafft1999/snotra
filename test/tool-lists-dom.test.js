@@ -19,6 +19,7 @@ async function mount(t, kind, source, { connections = [], webSearch = null, git 
     settings: [],
     dialogs: [],
     prefs: { disabledTools: [] },
+    previewHosts: [],
     catalog: [
       { id: 'git', label: 'GitLab', enabled: true, command: 'glab', args: ['mcp', 'serve'] },
       { id: 'wiki', label: 'Wiki', enabled: false, transport: 'http', url: 'https://wiki.example/mcp' },
@@ -43,7 +44,14 @@ async function mount(t, kind, source, { connections = [], webSearch = null, git 
   const note = (name) => async (...args) => { s.calls.push([name, ...args]); return { ok: true }; };
   const api = {
     getSandboxOverview: async () => ({ workspaces: [], global: {} }),
-    getChatConfiguration: async () => ({ tools: s.tools, mcpServers: s.servers, workspaceSettings: { webSearch: s.webSearch } }),
+    getChatConfiguration: async () => ({ tools: s.tools, mcpServers: s.servers, workspaceSettings: { webSearch: s.webSearch, previewHosts: s.previewHosts } }),
+    htmlPreview: {
+      setHosts: async (hosts, allowed) => {
+        s.calls.push(['previewHosts', hosts, allowed]);
+        s.previewHosts = allowed ? [...s.previewHosts, ...hosts] : s.previewHosts.filter((host) => !hosts.includes(host));
+        return { ok: true };
+      },
+    },
     setWorkspaceSetting: async (request) => {
       s.calls.push(['setting', request]);
       s.webSearch = { ...s.webSearch, workspace: request.value, effective: request.value ?? s.webSearch.base };
@@ -127,7 +135,7 @@ const aboutProvider = (s) => s.$('.web-provider .list-choice__about').textConten
 test('the web is one list: searching with its provider, and reading pages', async (t) => {
   const s = await mount(t, 'web', 'workspace');
   assert.equal(s.$('.memory-view__title').textContent, 'Web in this workspace');
-  assert.deepEqual(s.titles(), ['Switches for this workspace']);
+  assert.deepEqual(s.titles(), ['Switches for this workspace', 'HTML pages in the preview']);
   assert.deepEqual(s.names(), ['Search the web', 'Read web pages']);
   assert.ok(s.row('Search the web').contains(s.$('.web-provider')), 'the provider belongs to the search');
   assert.equal(s.$('.memory-view__add') === null, true, 'there is nothing to add');
@@ -410,4 +418,14 @@ test('a local server that runs with full rights, or was refused a host, says so 
     const open = await mount(t, 'mcp', source, { connections: [{ serverId: 'git', state: 'ready', toolCount: 2, isolation: { isolated: false, reason: 'off' } }] });
     assert.match(open.row('GitLab').querySelector('.mcp-isolation--off').textContent, /[Nn]ot isolated/);
   }
+});
+
+test('the web list has the servers HTML pages may load from, and takes one back with an undo (#1709)', async (t) => {
+  const s = await mount(t, 'web', 'workspace', { prepare: (state) => { state.previewHosts = ['tiles.example.org']; } });
+  assert.ok(s.titles().includes('HTML pages in the preview'), s.titles().join());
+  await s.press(s.row('tiles.example.org'), 'Remove: tiles.example.org');
+  assert.deepEqual(s.calls.at(-1), ['previewHosts', ['tiles.example.org'], false]);
+  assert.match(document.body.textContent, /None yet\. When a page needs another server/);
+  await s.press(document, 'Undo');
+  assert.deepEqual(s.calls.at(-1), ['previewHosts', ['tiles.example.org'], true]);
 });

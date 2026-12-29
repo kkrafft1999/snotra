@@ -1299,9 +1299,9 @@ repository — so it gets nothing of the app:
   dialogs disabled. The renderer's CSP and the window's `webPreferences` are
   unchanged; `test/html-preview-isolation.test.js` pins both. `guardIpcMain`
   (#509) refuses any IPC from it.
-- **Nothing leaves the machine.** Every request that is not the page's own
-  scheme or inline data is cancelled — this is what keeps a page from sending
-  workspace content anywhere. A proxy that leads nowhere and the WebRTC policy
+- **Nothing leaves the machine** — until #1709, see the revision below. Every
+  request that is not the page's own scheme or inline data is cancelled —
+  this is what keeps a page from sending workspace content anywhere. A proxy that leads nowhere and the WebRTC policy
   catch what `webRequest` does not see. The page is told nothing; the user
   is, in a notice that lists every refused request.
 - **Only the open folder.** Every file the page loads goes through the same
@@ -1316,6 +1316,33 @@ Not covered: a DNS prefetch the page asks for through `<link rel=dns-prefetch>`
 may still resolve a host name — no content goes with it. "Open in browser"
 hands the file to the system browser on the user's click, where these limits
 no longer apply; that is the point of the button.
+
+### Revision: HTML pages load from allowed servers (#1709)
+
+Decided on 2026-12-29. Generated pages are built on web fonts and libraries
+from a CDN, and without them they showed up broken. The preview therefore
+gives up "nothing leaves the machine" for a narrow exception:
+
+- **Known CDNs without a question:** Google Fonts, cdnjs, jsDelivr
+  (`HTML_PREVIEW_CDNS`). The user chose this over a click per workspace. The
+  price: these providers learn the IP address as soon as a page is opened.
+- **Any other server by one click in the notice**, for the workspace. There is
+  no native dialog behind it, unlike other grants; the user settled on the
+  one click with the mockup. In its place main accepts only a server that an open page
+  asked for, or one taken back since the start, so the renderer cannot name
+  one of its own. No address, no `localhost`, no other port than 443.
+- **Parts of a page, never data:** `GET` over https for scripts, stylesheets,
+  fonts and images. `fetch`, beacons, forms, frames, WebSockets and downloads
+  stay blocked, for allowed servers as well. No referrer goes along, and the
+  session keeps cookies in memory only.
+
+**What remains.** A page can read the files of the open folder, and the
+address of an allowed request can carry some of it. With a server the user
+allowed, its operator can read that. With the known CDNs only the provider
+can; jsDelivr also publishes download counts per file, which is a channel of a
+few bits for somebody with a package there. A script from a CDN runs with the
+page's rights and no more: it reaches neither the app nor any server the page
+itself could not reach.
 
 ### Revision: the model reads the configuration (#773)
 

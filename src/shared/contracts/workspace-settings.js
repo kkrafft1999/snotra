@@ -18,6 +18,7 @@
  */
 
 const { isRecord } = require('../runtime/is-record');
+const { normalizePreviewHosts } = require('./html-preview');
 const { isWebSearchProvider } = require('./web-search');
 
 /**
@@ -46,6 +47,13 @@ const WORKSPACE_SETTING_KEYS = Object.freeze({
   DEFAULT_MODEL: 'defaultPresetId',
   WEB_SEARCH_PROVIDER: 'webSearchProvider',
 });
+
+/**
+ * The servers this workspace's HTML pages may load from (#1709). Not one of
+ * WORKSPACE_SETTING_KEYS on purpose: `settings:setWorkspaceSetting` cannot
+ * set it, only the preview itself (`html-preview-hosts.js`).
+ */
+const WORKSPACE_PREVIEW_HOSTS_KEY = 'previewHosts';
 
 /**
  * The entry that holds while no folder is open: a copy of what the last
@@ -81,6 +89,7 @@ const INTERPRETER_PATH_PROBLEMS = Object.freeze({
  *   pythonInterpreterPath?: string,
  *   defaultPresetId?: string,
  *   webSearchProvider?: string,
+ *   previewHosts?: string[],
  * }} WorkspaceSettings
  */
 
@@ -173,6 +182,8 @@ function normalizeWorkspaceSettings(raw) {
   const presetId = cleanPresetId(raw.defaultPresetId);
   if (presetId) out.defaultPresetId = presetId;
   if (isWebSearchProvider(raw.webSearchProvider)) out.webSearchProvider = raw.webSearchProvider;
+  const previewHosts = normalizePreviewHosts(raw[WORKSPACE_PREVIEW_HOSTS_KEY]);
+  if (previewHosts.length) out.previewHosts = previewHosts;
   return Object.keys(out).length > 0 ? out : null;
 }
 
@@ -292,6 +303,7 @@ module.exports = {
   NO_WORKSPACE,
   WORKSPACE_KNOWLEDGE_KEYS,
   WORKSPACE_SETTING_KEYS,
+  WORKSPACE_PREVIEW_HOSTS_KEY,
   INTERPRETER_PATH_PROBLEMS,
   isWorkspaceSettingKey,
   isWorkspaceKnowledgeKey,
