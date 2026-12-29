@@ -13,12 +13,12 @@
  *
  * The rule (`assignWorkspaceSigns`): the folder's name picks where to start,
  * and from there the object goes first that is least used, among the
- * workspaces shown together and then among all. So the first 24 workspaces
+ * workspaces shown together and then among all. So the first 36 workspaces
  * differ in the object alone, and later ones share an object but never its
  * shape too.
  *
- * There are 144 pairs. Once all are given, the workspace that got its sign
- * first and is not in the list shown gives it up. Were all 144 in that list,
+ * There are 216 pairs. Once all are given, the workspace that got its sign
+ * first and is not in the list shown gives it up. Were all 216 in that list,
  * the next one would stay without a sign; the interface then draws an empty
  * outline.
  *
@@ -33,7 +33,17 @@ const SIGN_OBJECTS = Object.freeze([
   'plant', 'globe', 'flag', 'safe', 'bike', 'crate', 'camera', 'typewriter',
   'guitar', 'teapot', 'anchor', 'rocket', 'microscope', 'umbrella', 'lantern', 'tent',
   'bottleship', 'clock', 'compass', 'palette', 'suitcase', 'mic', 'chess', 'kite',
+  // For the office: mostly chosen by hand, see START_OBJECTS.
+  'desk', 'officechair', 'laptop', 'binders', 'mug', 'desklamp',
+  'flipchart', 'calendar', 'dartboard', 'signpost', 'doorsign', 'warnsign',
 ]);
+
+/**
+ * A name starts among this many objects, the ones there were at first. So
+ * objects added at the end leave the sign alone that a name starts with; the
+ * rule reaches them once the ones before them are in use.
+ */
+const START_OBJECTS = 24;
 
 /** The shapes behind them. */
 const SIGN_SHAPES = Object.freeze(['circle', 'arch', 'square', 'hexagon', 'tag', 'shield']);
@@ -166,10 +176,10 @@ function freeSign(signs, shownRoots, name) {
   const shown = Object.entries(signs).filter(([root]) => shownRoots.has(root)).map(([, sign]) => sign);
   const taken = new Set(all.map(pairKey));
   const hash = hashOf(name);
-  const objects = leastUsedFirst(SIGN_OBJECTS, hash % SIGN_OBJECTS.length, shown.map((s) => s.object), all.map((s) => s.object));
+  const objects = leastUsedFirst(SIGN_OBJECTS, hash % START_OBJECTS, shown.map((s) => s.object), all.map((s) => s.object));
   const shapes = leastUsedFirst(
     SIGN_SHAPES,
-    Math.floor(hash / SIGN_OBJECTS.length) % SIGN_SHAPES.length,
+    Math.floor(hash / START_OBJECTS) % SIGN_SHAPES.length,
     shown.map((s) => s.shape),
     all.map((s) => s.shape),
   );

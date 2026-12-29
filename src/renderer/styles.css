@@ -16682,6 +16682,7 @@ select.modal-input {
   max-width: none;
   max-height: none;
   margin-top: 18px;
+  container-type: inline-size;
   border-color: var(--ds-grey-divider);
   box-shadow: none;
 }
@@ -16749,6 +16750,25 @@ select.modal-input {
 
 .ws-sign-option--taken .ws-sign-option__sign {
   opacity: 0.3;
+}
+
+/* Beside the list in a small window: closer together, still six in a row, so
+ * that all of the choice stays in sight. */
+@container (max-width: 299px) {
+  .ws-sign-picker__grid {
+    grid-template-columns: repeat(auto-fill, 44px);
+    margin-inline: -4px;
+  }
+
+  .ws-sign-option {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ws-sign-option .ws-sign svg {
+    width: 36px;
+    height: 36px;
+  }
 }
 
 .ws-sign-picker__note,
