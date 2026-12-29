@@ -71,7 +71,7 @@ What is global stands in the list as one line that says how much there is; under
 
 ## Web, MCP servers, images and chats in the preview
 
-- **Web.** *Search the web* and *Read web pages* have a switch each. Under *Search provider* choose *Tavily* or *Perplexity* for this workspace; one without a key cannot be chosen. *Manage keys…* leads to [the keys](../../customising/built-in-tools/#web-search). [since 2.1] Below them stand the servers you allowed for [HTML pages in the preview](../preview/#html-pages); the bin takes one back.
+- **Web.** *Search the web* and *Read web pages* have a switch each. Under *Search provider* choose *Tavily* or *Perplexity* for this workspace; one without a key cannot be chosen. *Manage keys…* leads to [the keys](../../customising/built-in-tools/#web-search). [since 2.0.1] Below them stand the servers you allowed for [HTML pages in the preview](../preview/#html-pages); the bin takes one back.
 - **MCP servers.** Each server set up globally has a switch for this workspace. The switch at the end of its row sets how far it goes, see [Let an MCP server only read here](#let-an-mcp-server-only-read-here). *Show … tools* unfolds its tools with a switch each. *Set up a server* below adds one that only this workspace uses.
 - **Images.** *Create images* and *View images* have a switch each. *Image model* leads to the setting for it.
 - **Earlier chats.** *Search chats of this workspace* and *Read chats of other workspaces* have a switch each; the second is off in a new workspace, and Snotra asks before every read. Below them stand the newest chats; click one to open it.
