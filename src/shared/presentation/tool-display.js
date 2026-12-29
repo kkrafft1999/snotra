@@ -341,8 +341,11 @@ function proposalLine(entry, phase, t) {
   const args = entry?.args || {};
   const name = typeof args.name === 'string' ? truncateToolLabel(args.name.trim(), 32) : '';
   const direction = args.enable === false ? 'off' : 'on';
+  // A skill is used, not switched for a chat (#1708).
+  const useSkill = args.kind === 'skill' && direction === 'on';
   if (phase !== 'done') {
     if (!name) return t('tools.line.proposeConfig.refused');
+    if (useSkill) return t('tools.line.proposeConfig.skill.start', { name });
     return direction === 'off'
       ? t('tools.line.proposeConfig.start.off', { name })
       : t('tools.line.proposeConfig.start.on', { name });
@@ -351,6 +354,9 @@ function proposalLine(entry, phase, t) {
   // About the workspace (#1684): the name its card showed, not the model's spelling.
   if (entry?.configProposal?.here === true && (outcome === 'accepted' || outcome === 'declined')) {
     return t(`tools.line.proposeConfig.here.${outcome}`, { name: truncateToolLabel(entry.configProposal.label || name, 32) });
+  }
+  if (useSkill && (outcome === 'accepted' || outcome === 'declined')) {
+    return t(`tools.line.proposeConfig.skill.${outcome}`, { name });
   }
   if (outcome === 'accepted') {
     return direction === 'off'

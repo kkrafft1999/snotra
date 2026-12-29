@@ -16,13 +16,13 @@ Hast du eine Arbeitsweise einmal erklärt — wie du Protokolle geschrieben habe
 
 1. Bitte im Chat darum: *Mach daraus einen Skill: wie man rät, was als Nächstes gesät wird.* Oder für einen bestehenden: *Nimm die Kräuterspirale in den Skill aussaat-tipps auf.*
 2. Snotra schreibt `.agents/skills/<name>/SKILL.md` im geöffneten Ordner und weitere Dateien daneben, wenn der Skill sie braucht. Gib die Änderungen auf den Karten frei.
-3. Öffne *Ausstattung › Skills* und klick unter *Nicht benutzt* neben dem neuen Skill auf *Hinzufügen*.
+3. Öffne *Ausstattung › Skills* und schalte den neuen Skill ein.
 
 ## Was dann passiert
 
 - Snotra prüft jede `SKILL.md`, die es schreibt, sofort so, wie es die Skill-Liste tut: Front Matter, `name` und `description`, der Name gleich dem Ordner. Eine kaputte geht zum Reparieren an das Modell zurück.
 - Das Tool-Protokoll zeigt das Schreiben als Teil des Skills: *1 Skill-Datei geschrieben*.
-- Der neue Skill erscheint von selbst unter *Ausstattung › Skills* und wird, wie jeder Skill eines Ordners, erst benutzt, wenn du ihn hinzufügst.
+- Der neue Skill erscheint von selbst unter *Ausstattung › Skills* und ist, wie jeder Skill eines Ordners, aus, bis du ihn einschaltest.
 
 ## Ihn in jedem Ordner nutzen
 

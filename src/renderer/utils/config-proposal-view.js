@@ -32,6 +32,29 @@ function descriptionOf(config) {
   return config.description || '';
 }
 
+/**
+ * What differs on the card for a skill that is off (#1708): it is used once or
+ * switched on for the workspace. The second only for a skill of the folder —
+ * a global one has no switch of its own in a workspace.
+ */
+function skillParts(config, page) {
+  const inFolder = config.origin === 'folder';
+  return {
+    title: t('approval.config.skill.title'),
+    headline: { template: t('approval.config.skill.notify'), tool: config.name },
+    status: inFolder ? t('approval.config.skill.status') : t('approval.config.skill.status.global', { page }),
+    actions: {
+      once: { label: t('approval.config.skill.once'), response: APPROVAL_RESPONSES.ALLOW_ONCE, enabled: true },
+      ...(inFolder ? {
+        // The interface switches the skill on, then answers like *Use once*.
+        here: { label: t('approval.config.skill.here'), response: APPROVAL_RESPONSES.ALLOW_ONCE, switchOnHere: true, enabled: true },
+      } : {}),
+      deny: { label: t('approval.config.action.decline'), response: APPROVAL_RESPONSES.DENY, enabled: true },
+    },
+    actionOrder: inFolder ? ['once', 'here', 'deny'] : ['once', 'deny'],
+  };
+}
+
 /** The card's view, or `null` when the DTO is no proposal. */
 export function buildConfigProposalCardView(dto) {
   const config = dto?.checkpoint === 'config' ? dto.config : null;
@@ -45,7 +68,7 @@ export function buildConfigProposalCardView(dto) {
     for (const riskClass of config.riskClasses || []) meta.push(riskClassLabel(riskClass));
     if (config.mcpServer) meta.push(t('approval.config.mcp', { server: config.mcpServer }));
   }
-  meta.push(t('approval.config.chatOnly'));
+  if (!isSkill || !on) meta.push(t('approval.config.chatOnly'));
 
   // Where it is switched for good.
   const page = menuName(config.settingsMenu) || menuName('kit');
@@ -80,6 +103,7 @@ export function buildConfigProposalCardView(dto) {
       },
     },
     actionOrder: ['once', 'deny'],
+    ...(isSkill && on ? skillParts(config, page) : {}),
   };
 }
 
@@ -87,8 +111,12 @@ export function buildConfigProposalCardView(dto) {
  * How a proposal ended, in the words of its folded line. Lapsed and
  * cancelled cards say what every card says; `null` leaves those to it.
  */
-export function describeConfigProposalOutcome({ response, invalidated, aborted } = {}, { enable = true } = {}) {
+export function describeConfigProposalOutcome({ response, invalidated, aborted } = {}, { enable = true, skill = false, switchedOnHere = false } = {}) {
   if (aborted === true || invalidated === true) return null;
+  if (skill && enable && response === APPROVAL_RESPONSES.ALLOW_ONCE) {
+    const how = switchedOnHere ? 'here' : 'once';
+    return { status: 'allowed', label: t(`approval.config.skill.outcome.${how}`), detail: t(`approval.config.skill.outcome.${how}.detail`) };
+  }
   if (response === APPROVAL_RESPONSES.ALLOW_ONCE) {
     return {
       status: 'allowed',

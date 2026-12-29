@@ -27,34 +27,41 @@ it the kinds, one line each. A kind opens its one list in the preview.
    there are, *View* leads there. What always holds — grants, blocks, protected
    files — has a lock instead of a switch, and stands in the part it is about:
    the global programs above the workspace's own, not among the switches.
-4. **What is in a list holds.** An own rule, skill or grant has no switch. It is
+4. **A skill of the workspace has one switch, on or off** (user decision,
+   2026-12-29, #1708): on means Snotra may use it on its own. All of them stand
+   in one list, without *Not used* and without *Add* for what is there already;
+   the trash is separate, and what came with the folder starts switched off.
+   The chat has no switch of its own: `/name` is an order and runs at once,
+   and offers to switch the skill on; Snotra asks only where it wants one that
+   is off itself.
+5. **Everything else in a list holds.** An own rule or grant, and a global skill, has no switch. It is
    taken out: *No longer use*, or the trash. What only lies there stands below
    under *Not used*, with *Add*.
-5. **What runs commands or looks into other workspaces is granted**, never
+6. **What runs commands or looks into other workspaces is granted**, never
    inherited: Python, the shell, `read_chats`. Off but needed, the card in the
    chat asks (`approval.here.*`).
-6. **Every entry** has its name, one short sentence, and only the controls that
+7. **Every entry** has its name, one short sentence, and only the controls that
    make sense for it. How far an entry goes (*Read only* / *Read & write*) is a
    switch at the end of its row, with the state in words. What one entry is made
    of — the tools of an MCP server — unfolds below its row (`below`).
    An entry that is a name and a value — a variable, a host — is one line
    (`compact`); a program keeps its path beside the name and what it may do on a
    line below (`lines`).
-7. **`Add …` is the last line** of the section it adds to, and it creates or
+8. **`Add …` is the last line** of the section it adds to, and it creates or
    picks at once. An empty part says what would stand there; a part that reaches
    further than its title suggests says so under it (`about`).
-8. **The user sees where things lie:** full paths, in the header or the row.
-9. **Nothing is lost by a click.** Removing moves to the trash or offers *Undo*;
+9. **The user sees where things lie:** full paths, in the header or the row.
+10. **Nothing is lost by a click.** Removing moves to the trash or offers *Undo*;
    what reaches every workspace and can't be undone is asked about in its row.
    Whatever widens access is confirmed natively by main. What moves from one
    level to the other moves back as well: *Allow in every workspace* (the globe),
    *Allow in this workspace only* (the house).
-10. **The user's words**, no tool ids as titles. English and German carry the
+11. **The user's words**, no tool ids as titles. English and German carry the
     same content.
-11. **Every state speaks:** empty, off, failed — each says why and offers the way
+12. **Every state speaks:** empty, off, failed — each says why and offers the way
     back. Keyboard: labelled switches, focus kept across a redraw, `Escape`
     cancels a question or a form.
-12. **A warning stands where it is relevant:** once in the sidebar, at the kind
+13. **A warning stands where it is relevant:** once in the sidebar, at the kind
     whose list holds the reason (at the switch, where that is the global one),
     and in the list at the entry (`alert` of an item), on top, saying what is
     wrong.

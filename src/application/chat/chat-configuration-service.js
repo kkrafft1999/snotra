@@ -508,6 +508,10 @@ function createChatConfigurationService({ skills, toolRegistry, uiPrefsStore, mc
       if ((skill.state === CONFIG_SKILL_STATES.ON) === enable) {
         return { error: `The skill "${name}" is ${enable ? 'on' : 'off'} in this chat already.` };
       }
+      // A chat has no switch of its own that takes a skill away (#1708).
+      if (!enable) {
+        return { error: `The skill "${name}" cannot be switched off for a chat. Do not use it here; the user switches it off for good under ${settingsPage(placeOfSkill(skill.source))}.` };
+      }
       if (wasAsked({ kind, name, enable })) return { declined: true };
       // Off here is a block (#1581): the model may ask, only the user lifts it (#1684).
       if (enable && skill.scope === ITEM_SCOPES.OFF_HERE) return askHere(offHereCard({ kind, name }));

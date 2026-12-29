@@ -1387,6 +1387,16 @@ and still switch nothing:
 - **Switching off asks too.** Taking a capability away is no injection path,
   but a card for both directions keeps one rule and leaves the user in charge
   of every change in the chat.
+- **A skill is used, not switched for a chat (#1708, 2026-12-29).** For a skill
+  that is off the card offers *Use once* — kept in the chat's row as before, so
+  a follow-up does not lose it — and, for a skill of the open folder, *Switch on
+  for this workspace*. That second one is the renderer making the same call as
+  the switch in the kit, by the user's click, before it answers the card; the
+  model learns only that it may use the skill. It is not offered for a global
+  skill, whose switch would reach other workspaces. A proposal to switch a skill
+  *off* is refused without a card. `/name` typed by the user runs a skill that
+  is off without asking; one that a workspace rules out (#1581, *Use the global
+  skills* off) stays out.
 
 ### Revision: a card that lifts a block of the workspace (#1684)
 

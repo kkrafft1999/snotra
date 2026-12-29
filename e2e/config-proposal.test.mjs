@@ -125,7 +125,7 @@ test('a proposal card switches for this chat only — accept, decline, unknown, 
   await poll(async () => (await lastAnswer()).includes('Fine, without the skill.'), { what: 'the run after the repeated proposal', explain });
   assert.equal((await configCards()).filter((c) => c.headline.startsWith('pdf-export')).length, 1, 'one card for pdf-export');
   const lines = await toolLines();
-  assert.ok(lines.some((line) => line.includes('Declined: switching on pdf-export')), JSON.stringify(lines));
+  assert.ok(lines.some((line) => line.includes('Declined: the skill pdf-export')), JSON.stringify(lines));
   assert.ok(lines.some((line) => line.includes('Suggestion for pdf-export not shown — declined earlier in this chat')), JSON.stringify(lines));
 
   // 3. An unknown name never reaches a card.
