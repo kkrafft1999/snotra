@@ -172,6 +172,11 @@ function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [], allowe
     },
     /** Where the proxy script leads a request. */
     way(url) {
+      if (ses.proxy.mode === 'fixed_servers') {
+        const { protocol, hostname, port } = new URL(url);
+        const open = protocol === 'https:' && !port && ses.proxy.proxyBypassRules.split(',').includes(`https://${hostname}:443`);
+        return open ? 'DIRECT' : ses.proxy.proxyRules.replace('http://', 'PROXY ');
+      }
       const script = Buffer.from(ses.proxy.pacScript.split('base64,')[1], 'base64').toString('utf8');
       return new Function(`${script}; return FindProxyForURL`)()(url, new URL(url).hostname);
     },
@@ -279,7 +284,7 @@ test('the session refuses every permission, every download, and goes through a p
   assert.equal(env.ses.permissionCheck(null, 'clipboard-read'), false);
   assert.equal(env.ses.deviceCheck({}), false);
   assert.equal(env.ses.spellChecker, false);
-  assert.equal(env.ses.proxy.mode, 'pac_script');
+  assert.equal(env.ses.proxy.mode, 'fixed_servers', 'no script without need: it does not work on Linux');
   assert.equal(env.way('https://example.com/x'), 'PROXY 127.0.0.1:9');
   assert.equal(env.way('http://cdnjs.cloudflare.com/x'), 'PROXY 127.0.0.1:9', 'https only');
   assert.equal(env.way('https://cdnjs.cloudflare.com/x'), 'DIRECT');
@@ -439,7 +444,9 @@ test('an allowed server that does not deliver is counted apart from what was blo
 
 test('an allowed server is reached the way the system reaches it', async () => {
   const { env } = await openedPage({ allowed: ['tiles.example.org'], systemProxy: async (url) => (url.includes('tiles') ? 'PROXY proxy.corp:8080' : Promise.reject(new Error('no'))) });
+  assert.equal(env.ses.proxy.mode, 'pac_script');
   assert.equal(env.way('https://tiles.example.org/a'), 'PROXY proxy.corp:8080');
+  assert.equal(env.way('https://evil.example/a'), 'PROXY 127.0.0.1:9');
   assert.equal(env.way(THREE), 'DIRECT');
 });
 

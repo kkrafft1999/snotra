@@ -165,7 +165,7 @@ A page can offer a button such as *Do it with Snotra*. Clicking it opens a new c
 - ***Not a readable image* or *Not a PDF*.** The content does not match the file name. The view checks what is inside, not the extension.
 - **A highlight in a PDF opens nothing.** It carries no comment — the marking alone was saved — or the comment sits in a text box, which shows its text on the page anyway.
 - **A chat link opens no chat.** The notice above the page reports it as blocked: the folder in `folder` is unknown or not an absolute path, the prompt is longer than 16,000 characters, or the link came without a click. *Details* lists it. Open an unknown folder once in Snotra, then the link works.
-- ***… files from the web could not be loaded.*** You are offline, or the server doesn't have the file. *Details* lists the addresses, *Reload* tries again.
+- ***… files from the web could not be loaded.*** You are offline, or the server doesn't have the file. *Details* lists the addresses, *Reload* tries again. On Linux, nothing from the web loads while the system uses a proxy.
 - **A page works in the browser, but not here.** It probably fetches data from the web, which the preview never allows. Use *Open in browser*.
 - ***The page is not responding.*** A script in the page keeps it busy. Snotra stays usable; *Reload* starts the page again.
 - **`‹` skips a file, or the list shows it greyed out.** The file was deleted, or moved outside Snotra, since you looked at it. A file you rename or move in the tree stays in the list under its new name.

@@ -165,7 +165,7 @@ Eine Seite kann einen Knopf wie *Mit Snotra erledigen* anbieten. Ein Klick darau
 - ***Kein lesbares Bild* oder *Keine PDF*.** Der Inhalt passt nicht zum Dateinamen. Die Ansicht prüft, was drinsteht, nicht die Endung.
 - **Eine Markierung in einer PDF öffnet nichts.** Sie trägt keinen Kommentar — gespeichert wurde nur die Markierung —, oder der Kommentar steht in einem Textfeld, das seinen Text ohnehin auf der Seite zeigt.
 - **Ein Chat-Link öffnet keinen Chat.** Der Hinweis über der Seite meldet ihn als blockiert: Der Ordner in `folder` ist unbekannt oder kein absoluter Pfad, der Prompt ist länger als 16.000 Zeichen, oder der Link kam ohne Klick. *Details* listet ihn auf. Einen unbekannten Ordner öffnest du einmal in Snotra, danach klappt der Link.
-- ***… Dateien aus dem Netz ließen sich nicht laden.*** Du bist offline, oder der Server hat die Datei nicht. *Details* listet die Adressen auf, *Neu laden* versucht es noch einmal.
+- ***… Dateien aus dem Netz ließen sich nicht laden.*** Du bist offline, oder der Server hat die Datei nicht. *Details* listet die Adressen auf, *Neu laden* versucht es noch einmal. Unter Linux lädt nichts aus dem Netz, solange das System einen Proxy nutzt.
 - **Eine Seite geht im Browser, aber hier nicht.** Vermutlich ruft sie Daten aus dem Netz ab, und das erlaubt die Vorschau nie. Nimm *Im Browser öffnen*.
 - ***Die Seite reagiert nicht.*** Ein Skript der Seite hält sie beschäftigt. Snotra bleibt bedienbar; *Neu laden* startet die Seite neu.
 - **`‹` überspringt eine Datei, oder die Liste zeigt sie ausgegraut.** Die Datei wurde gelöscht oder außerhalb von Snotra verschoben, seit du sie angesehen hast. Eine Datei, die du im Baum umbenennst oder verschiebst, bleibt unter ihrem neuen Namen in der Liste.

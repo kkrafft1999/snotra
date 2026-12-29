@@ -84,26 +84,35 @@ test('HTML preview: isolated, offline, local files only, links, reload, endless 
   await writeFile(path.join(site, 'schleife.html'), '<!doctype html><p>Schleife</p><script>for (;;) {}</script>', 'utf8');
   await prepareUserData(userDataDir, { workspace, modelBaseUrl: model.baseUrl });
 
-  const snotra = await launchApp({ userDataDir });
+  // Stands in for the servers on the web a page may be allowed to reach
+  // (#1709): it sees who is called — by the name in the TLS greeting, or by
+  // the CONNECT of a system proxy — and answers nobody.
+  const calls = [];
+  const web = net.createServer((socket) => {
+    socket.on('error', () => {});
+    socket.once('data', (data) => {
+      const text = data.toString('latin1');
+      const host = ['cdnjs.cloudflare.com', 'tiles.example.org'].find((name) => text.includes(name)) ?? 'unknown';
+      calls.push(text.startsWith('CONNECT ') ? `proxy ${host}` : host);
+      socket.destroy();
+    });
+  });
+  await new Promise((resolve) => web.listen(0, '127.0.0.1', resolve));
+  const webAddress = `127.0.0.1:${web.address().port}`;
+  t.after(() => web.close());
+
+  const snotra = await launchApp({
+    userDataDir,
+    args: [`--host-resolver-rules=${['cdnjs.cloudflare.com', '*.example.org'].map((name) => `MAP ${name} ${webAddress}`).join(', ')}`],
+  });
   t.after(async () => {
     await snotra.stop().catch(() => {});
     await model.close();
     server.close();
   });
   const { page, app } = snotra;
-  // The system's proxy, as far as the app can tell: it sees which servers the
-  // page's session goes to and lets none of them answer (#1709).
-  const connects = [];
-  const proxy = net.createServer((socket) => {
-    socket.on('error', () => {});
-    socket.once('data', (data) => {
-      connects.push(String(data).split('\r\n')[0]);
-      socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
-    });
-  });
-  await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve));
-  t.after(() => proxy.close());
-  await app.evaluate(({ session }, port) => { session.defaultSession.resolveProxy = async () => `PROXY 127.0.0.1:${port}`; }, proxy.address().port);
+  const systemProxy = (way) => app.evaluate(({ session }, answer) => { session.defaultSession.resolveProxy = async () => answer; }, way);
+  await systemProxy('DIRECT');
   const readOpenedLinks = await snotra.captureExternalLinks();
   const started = Date.now();
   const step = (name) => t.diagnostic(`${String(Date.now() - started).padStart(6)} ms  ${name}`);
@@ -209,14 +218,14 @@ test('HTML preview: isolated, offline, local files only, links, reload, endless 
     assert.ok(listed.includes(expected), `${expected} in ${JSON.stringify(listed)}`);
   }
   assert.deepEqual(leaks, [], 'no request reached the network');
-  const servers = () => [...new Set(connects)].sort();
+  const servers = () => [...new Set(calls)].sort();
   await poll(() => servers().length > 0 || null, { what: 'Anfrage an das bekannte CDN' });
-  assert.deepEqual(servers(), ['CONNECT cdnjs.cloudflare.com:443 HTTP/1.1'], 'the known CDN and nothing else');
+  assert.deepEqual(servers(), ['cdnjs.cloudflare.com'], 'the known CDN and nothing else');
   step('nur das bekannte CDN ins Netz, Hinweis mit Liste');
 
   // ── One click allows the server the page asks for, one takes it back ─────
   await page.click('.html-view__notice-button--primary');
-  await poll(() => servers().includes('CONNECT tiles.example.org:443 HTTP/1.1') || null, { what: 'Anfrage an den erlaubten Server' });
+  await poll(() => servers().includes('tiles.example.org') || null, { what: 'Anfrage an den erlaubten Server' });
   await poll(() => page.evaluate(() => /^2 Dateien/.test(document.querySelector('.html-view__notice-text--missed')?.textContent ?? '') || null),
     { what: 'Hinweis auf nicht erreichbare Dateien' });
   await page.click('.html-tools__net');
@@ -225,6 +234,16 @@ test('HTML preview: isolated, offline, local files only, links, reload, endless 
   assert.equal(servers().length, 2);
   assert.deepEqual(leaks, []);
   step('Server erlaubt und zurueckgenommen');
+
+  // Behind a system proxy the way leads through it. Not on Linux, where
+  // Electron refuses a page's parts once a proxy script is set.
+  if (process.platform !== 'linux') {
+    await systemProxy(`PROXY ${webAddress}`);
+    await page.click('.html-tools__reload');
+    await poll(() => servers().includes('proxy cdnjs.cloudflare.com') || null, { what: 'Anfrage ueber den Proxy des Systems' });
+    assert.equal(servers().length, 3);
+    await systemProxy('DIRECT');
+  }
 
   // ── While a dialog of the app is open, the page is hidden ────────────────
   // The dialog's own opening is the smoke test's; here only its layer counts.

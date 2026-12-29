@@ -2942,9 +2942,12 @@ html view ─ htmlPreview:open(path) ─▶ main: lexical + realpath check, 5 MB
   `HTML_PREVIEW_CDNS` or one the user allowed for the workspace. `fetch`,
   beacons, forms, frames and WebSockets stay blocked whatever the server, and
   a redirect is a request of its own. What does not pass `webRequest`
-  (WebRTC, a preconnect) meets a proxy script that leads every other server
-  nowhere — an allowed one the way `Session.resolveProxy` names for the
-  system — and the `disable_non_proxied_udp` WebRTC policy.
+  (WebRTC, a preconnect) meets proxy settings that lead every other server
+  nowhere — an allowed one goes the way `Session.resolveProxy` names for the
+  system. Without a system proxy these are fixed rules with exceptions; with
+  one it takes a proxy script, which Electron 45 on Linux does not apply to a
+  page's parts: there they stay unreachable behind a system proxy. On top
+  comes the `disable_non_proxied_udp` WebRTC policy.
 - **Allowing a server.** The notice offers it, `htmlPreview:setHosts` asks
   main, and main takes only what an open page asked for or what was taken
   back since the start. It is stored as `previewHosts` in the workspace's

@@ -18,7 +18,7 @@
 //     comes over https from the known CDNs and from servers the user allowed
 //     for the workspace. Every other request that is not `snotra-html:`,
 //     `data:`, `blob:` or `about:` is cancelled and listed — `fetch` too,
-//     whatever the server; a proxy script that leads every other server
+//     whatever the server; proxy settings that lead every other server
 //     nowhere and the WebRTC policy catch what does not pass `webRequest`.
 //   * no permissions, no downloads, no dialogs, no popups, no navigation of
 //     its own: a link leads out only after a click — another HTML file of the
@@ -82,7 +82,7 @@ const MAX_LISTED_URL_LENGTH = 400;
 
 // Requests that slip past `webRequest` — WebRTC over TCP, a preconnect — go
 // to a proxy that is not there.
-const NOWHERE_PROXY = 'PROXY 127.0.0.1:9';
+const NOWHERE_PROXY = '127.0.0.1:9';
 
 // Failures that say nothing about the server: a page left or reloaded while
 // it loaded, what main cancelled itself, and Chromium's look into its cache
@@ -112,17 +112,31 @@ const HTML_PREVIEW_SCHEME_PRIVILEGES = Object.freeze({
 });
 
 /**
- * The proxy settings as a script: an allowed server goes the way the system
- * takes to it, everything else nowhere.
+ * The session's proxy settings: an allowed server goes the way the system
+ * takes to it, everything else nowhere. Without a system proxy, exceptions
+ * from the proxy that is not there say all of it. With one it takes a script.
+ * That is not used for both: on Linux, Electron 45 answers every script,
+ * stylesheet, font and image of a page with
+ * ERR_MANDATORY_PROXY_CONFIGURATION_FAILED once a proxy script is set. Behind
+ * a system proxy there, they stay unreachable — closed, not open.
  *
  * @param {Record<string, string>} routes  server → the system's answer, "DIRECT" or "PROXY host:port"
+ * @returns {import('electron').ProxyConfig}
  */
-function proxyScript(routes) {
-  return `var routes = ${JSON.stringify(routes)};
+function proxyConfig(routes) {
+  if (Object.values(routes).every((way) => way === 'DIRECT')) {
+    return {
+      mode: 'fixed_servers',
+      proxyRules: `http://${NOWHERE_PROXY}`,
+      proxyBypassRules: Object.keys(routes).map((host) => `https://${host}:443`).join(','),
+    };
+  }
+  const script = `var routes = ${JSON.stringify(routes)};
 function FindProxyForURL(url, host) {
   if (url.substring(0, 6) === 'https:' && Object.prototype.hasOwnProperty.call(routes, host)) return routes[host];
-  return ${JSON.stringify(NOWHERE_PROXY)};
+  return ${JSON.stringify(`PROXY ${NOWHERE_PROXY}`)};
 }`;
+  return { mode: 'pac_script', pacScript: `data:application/x-ns-proxy-autoconfig;base64,${Buffer.from(script).toString('base64')}` };
 }
 
 /** @param {unknown} url */
@@ -398,10 +412,11 @@ function createHtmlPreviewService({
       await Promise.all([...names].sort().map(async (host) => {
         routes[host] = await Promise.resolve(resolveProxy(`https://${host}/`)).catch(() => /* no answer: straight there */ '') || 'DIRECT';
       }));
-      const script = proxyScript(Object.fromEntries(Object.entries(routes).sort(([a], [b]) => (a < b ? -1 : 1))));
-      if (script === routedBy) return;
-      await ses.setProxy?.({ mode: 'pac_script', pacScript: `data:application/x-ns-proxy-autoconfig;base64,${Buffer.from(script).toString('base64')}` });
-      routedBy = script;
+      const config = proxyConfig(Object.fromEntries(Object.entries(routes).sort(([a], [b]) => (a < b ? -1 : 1))));
+      const wantedBy = JSON.stringify(config);
+      if (wantedBy === routedBy) return;
+      await ses.setProxy?.(config);
+      routedBy = wantedBy;
     }).catch((err) => log.warn?.('HTML preview: the proxy could not be set:', err?.message ?? err));
     return routing;
   }
