@@ -63,7 +63,7 @@ Wenn du darauf verzichten willst, schalt unter *Einstellungen › Allgemein* den
 
 ## Ein anderes Zeichen wählen
 
-[seit 2.0] Jeder Arbeitsraum hat ein Zeichen: einen Gegenstand — einen Globus, ein Fahrrad, einen Anker — auf einer Form. Es steht in der Leiste am linken Rand, in der Titelleiste neben dem Namen des Ordners und in dieser Liste. So siehst du, in welchem Arbeitsraum du bist, bevor du seinen Namen liest. Snotra gibt einem Ordner sein Zeichen, wenn es ihn zum ersten Mal sieht, und keine zwei Arbeitsräume haben dasselbe.
+[seit 2.0] Jeder Arbeitsraum hat ein Zeichen: einen Gegenstand — einen Globus, ein Fahrrad, einen Schreibtisch — auf einer Form. Es steht in der Leiste am linken Rand, in der Titelleiste neben dem Namen des Ordners und in dieser Liste. So siehst du, in welchem Arbeitsraum du bist, bevor du seinen Namen liest. Snotra gibt einem Ordner sein Zeichen, wenn es ihn zum ersten Mal sieht, und keine zwei Arbeitsräume haben dasselbe.
 
 So wählst du ein anderes:
 
@@ -72,7 +72,7 @@ So wählst du ein anderes:
 3. Wähl einen *Gegenstand*, eine *Form* oder beides. Das Zeichen ändert sich sofort, überall im Fenster.
 4. Schließ die Auswahl mit `Esc` oder einem Klick daneben.
 
-![Die Auswahl des Zeichens in der Vorschau der Liste: unter dem Zeichen und dem Namen des Arbeitsraums in einer Reihe die Formen Kreis, Bogen, Quadrat, Sechseck, Anhänger und Wappen, darunter 24 Gegenstände wie Pflanze, Globus, Fahne und Fahrrad, die aktuelle Form und der aktuelle Gegenstand in vollem Blau. Der Gegenstand eines anderen Arbeitsraums ist blass, und eine Zeile darunter sagt, dass blasse Zeichen schon ein anderer Arbeitsraum hat.](screenshots/workspace-sign.webp)
+![Die Auswahl des Zeichens in der Vorschau der Liste: unter dem Zeichen und dem Namen des Arbeitsraums in einer Reihe die Formen Kreis, Bogen, Quadrat, Sechseck, Anhänger und Wappen, darunter 36 Gegenstände wie Pflanze, Globus, Schreibtisch und Dartscheibe, die aktuelle Form und der aktuelle Gegenstand in vollem Blau. Der Gegenstand eines anderen Arbeitsraums ist blass, und eine Zeile darunter sagt, dass blasse Zeichen schon ein anderer Arbeitsraum hat.](screenshots/workspace-sign.webp)
 
 Mit der Tastatur: `Tab` von der Suche zum Zeichen, `Enter` öffnet die Auswahl, `Tab` wechselt zwischen Formen und Gegenständen, und die Pfeiltasten wählen aus.
 

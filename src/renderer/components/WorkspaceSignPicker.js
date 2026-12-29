@@ -1,6 +1,6 @@
 /**
  * Choosing a workspace's sign (#1679), under the sign in the head of the
- * workspace page: the six shapes and the 24 objects, each drawn as the sign
+ * workspace page: the six shapes and the 36 objects, each drawn as the sign
  * it would give. A choice holds at once, like everything on the page.
  *
  * Two groups of native radio buttons, so arrows, Space and what a screen

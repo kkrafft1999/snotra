@@ -3665,6 +3665,18 @@ module.exports = {
   'workspaceSign.object.mic': 'Mikrofon',
   'workspaceSign.object.chess': 'Schachfigur',
   'workspaceSign.object.kite': 'Drachen',
+  'workspaceSign.object.desk': 'Schreibtisch',
+  'workspaceSign.object.officechair': 'Bürostuhl',
+  'workspaceSign.object.laptop': 'Laptop',
+  'workspaceSign.object.binders': 'Aktenordner',
+  'workspaceSign.object.mug': 'Kaffeebecher',
+  'workspaceSign.object.desklamp': 'Schreibtischlampe',
+  'workspaceSign.object.flipchart': 'Flipchart',
+  'workspaceSign.object.calendar': 'Kalender',
+  'workspaceSign.object.dartboard': 'Dartscheibe',
+  'workspaceSign.object.signpost': 'Wegweiser',
+  'workspaceSign.object.doorsign': 'Türschild',
+  'workspaceSign.object.warnsign': 'Warnschild',
 
   // The kinds a workspace is sorted by (#1681), in the order of
   // docs/architecture/agent-text-sources.svg. Fakten, Regeln, Abläufe and

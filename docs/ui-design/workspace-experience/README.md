@@ -23,7 +23,7 @@ Open them in a browser; every control works.
 | ---- | ----- |
 | [`rooms.html`](./rooms.html) | Choosing, entering and using a room, in the looks *Zeichen* and *Postkarten*, with 5 and 40 rooms |
 | [`setup.html`](./setup.html) | Setting up a room: *Kombination* and the three single ways *Zuruf*, *Fächer*, *Nebenbei*, in both looks, in three situations |
-| [`symbols.html`](./symbols.html) | The symbol set: 24 objects for rooms, 19 for furnishing. Its colours are older than the alignment below |
+| [`symbols.html`](./symbols.html) | The symbol set: 24 objects for rooms, 19 for furnishing. Its colours are older than the alignment below. The app has twelve more objects since, for the office (`src/renderer/utils/workspace-symbols.js`) |
 | [`first-directions.html`](./first-directions.html) | The first round: A *Flur*, B *Haus*, C *Faden* |
 
 German terms are the product's: *Arbeitsraum*, short *Raum*, is a workspace.

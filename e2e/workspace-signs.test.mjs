@@ -75,6 +75,13 @@ test('workspace signs: given to existing workspaces, changed by keyboard, the sa
   assert.equal(await inSight('.ws-sign-picker'), true, 'all of the choice is in sight');
   await page.keyboard.press('Escape');
 
+  // On a small screen the signs stand closer together, and still all of them.
+  await layOutAt(page, 1024, 684);
+  await page.keyboard.press('Enter');
+  await poll(() => page.evaluate(() => document.querySelector('.ws-sign-picker') !== null), { what: 'the choice on a small screen' });
+  assert.equal(await inSight('.ws-sign-picker'), true, 'all of the choice is in sight on a small screen');
+  await page.keyboard.press('Escape');
+
   // The smallest window shows a part of it: the one with the keyboard on it, also after a choice.
   const FOCUSED = '.ws-sign-option:has(:focus)';
   await layOutAt(page, 900, 420);

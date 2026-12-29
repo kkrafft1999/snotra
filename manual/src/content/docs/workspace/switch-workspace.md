@@ -63,7 +63,7 @@ To do without it, switch off *Have a sentence written after each answer* under *
 
 ## Choose another sign
 
-[since 2.0] Every workspace has a sign: an object — a globe, a bicycle, an anchor — on a shape. It stands in the bar at the left edge, next to the folder's name in the title bar and in this list, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
+[since 2.0] Every workspace has a sign: an object — a globe, a bicycle, a desk — on a shape. It stands in the bar at the left edge, next to the folder's name in the title bar and in this list, so you see which workspace you are in before you read its name. Snotra gives a folder its sign the first time it sees it, and no two workspaces have the same one.
 
 To choose another one:
 
@@ -72,7 +72,7 @@ To choose another one:
 3. Choose an *Object*, a *Shape*, or both. The sign changes at once, everywhere in the window.
 4. Close the choice with `Esc` or a click beside it.
 
-![The choice of a sign in the preview of the list: under the sign and the name of the workspace the shapes circle, arch, square, hexagon, tag and shield in one row, below them 24 objects such as a plant, a globe, a flag and a bicycle, the current shape and object in full blue. The object of another workspace is faded, and a line below says that another workspace already has the faded signs.](screenshots/workspace-sign.webp)
+![The choice of a sign in the preview of the list: under the sign and the name of the workspace the shapes circle, arch, square, hexagon, tag and shield in one row, below them 36 objects such as a plant, a globe, a desk and a dartboard, the current shape and object in full blue. The object of another workspace is faded, and a line below says that another workspace already has the faded signs.](screenshots/workspace-sign.webp)
 
 With the keyboard: `Tab` from the search to the sign, `Enter` opens the choice, `Tab` moves between shapes and objects, and the arrow keys choose.
 

@@ -42,10 +42,20 @@ const pairs = (signs) => Object.values(signs).map((sign) => `${sign.object}/${si
 
 // ── The rule ────────────────────────────────────────────────────────────────
 
-test('the first 24 workspaces differ in the object alone', () => {
-  const { signs, changed } = assignWorkspaceSigns(null, rootsOf(24), nameOf);
+test('the first workspaces, as many as there are objects, differ in the object alone', () => {
+  const { signs, changed } = assignWorkspaceSigns(null, rootsOf(SIGN_OBJECTS.length), nameOf);
   assert.equal(changed, true);
-  assert.equal(new Set(Object.values(signs).map((sign) => sign.object)).size, 24);
+  assert.equal(new Set(Object.values(signs).map((sign) => sign.object)).size, SIGN_OBJECTS.length);
+});
+
+test('the objects added for the office leave the sign alone that a name starts with', () => {
+  // As given while there were only the 24 objects before them.
+  const { signs } = assignWorkspaceSigns(null, [A, B], nameOf);
+  assert.deepEqual(signs, { [A]: { object: 'microscope', shape: 'shield' }, [B]: { object: 'palette', shape: 'circle' } });
+  for (const root of rootsOf(200)) {
+    const { object } = assignWorkspaceSigns(null, [root], nameOf).signs[root];
+    assert.ok(SIGN_OBJECTS.indexOf(object) < 24, `${root}: ${object}`);
+  }
 });
 
 test('no pair is given twice, up to the last one', () => {
