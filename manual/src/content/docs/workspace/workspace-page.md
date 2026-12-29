@@ -158,7 +158,7 @@ You can also choose it from the chat, on the [card that asks before a call](../.
 
 Once you have decided, the card folds to one line. After *Switch on here*, *Undo* stands beside it and switches the thing off here again.
 
-Nothing is switched on without your click: not in *Auto*, not through a rule, and not because a file or a web page says so. A [sub-agent](../../chatting/delegate-tasks/) cannot ask for it. Each call is then checked and asked for as always. A skill that is not used gets [a card for one chat](../../customising/skills/#when-the-model-suggests-switching-something-on) instead.
+Nothing is switched on without your click: not in *Auto*, not through a rule, and not because a file or a web page says so. A [sub-agent](../../chatting/delegate-tasks/) cannot ask for it. Each call is then checked and asked for as always. A skill of the folder that is off gets [a card of its own](../../customising/skills/#when-the-model-suggests-something-that-is-off) instead.
 
 ## Add something to this workspace
 
@@ -168,7 +168,7 @@ Nothing is switched on without your click: not in *Auto*, not through a rule, an
 | --- | --- | --- |
 | *Add an entry* | *Memory* | Something Snotra should know. |
 | *Add rule*, *Create AGENTS.md* | *Rules* | A new file; it opens in the preview, to be written. |
-| *Add skill* | *Skills* | A new skill. One that lies in the folder already stands under *Not used*, with *Add*. |
+| *Add skill* | *Skills* | A new skill. One that lies in the folder already stands in the list, with its switch off. |
 | *Add folder*, *Add file* | *Files* | Picked in the system dialog, to read only at first. |
 | *Add variable* | *Commands* | See [Set environment variables for this workspace](#set-environment-variables-for-this-workspace). |
 | *Add program* | *Commands* | Opens the program dialog of the [sandbox](../../safety/sandbox/). |
@@ -182,7 +182,7 @@ Programs and hosts can only be added where commands run in a sandbox. Without on
 
 [since 2.0] The signs at the end of an entry say what you can do with it:
 
-- **The bin** takes it away. For a rule, an `AGENTS.md` or a skill of the folder Snotra asks what you mean: *Stop using it* leaves the file where it is — it then stands under *Not used* —, *Move to the trash* removes it for everyone who uses the folder. A folder or a host is asked about again from then on; a program runs in the sandbox like any other.
+- **The bin** takes it away. For a rule or an `AGENTS.md` of the folder Snotra asks what you mean: *Stop using it* leaves the file where it is — it then stands under *Not used* —, *Move to the trash* removes it for everyone who uses the folder. A skill of the folder has a switch for that, so its bin only asks about the trash. A folder or a host is asked about again from then on; a program runs in the sandbox like any other.
 - **The globe** makes it global: *Allow in every workspace*, for a variable *Set for every workspace*, for a skill *Make available everywhere*. Snotra asks before a folder, a program, a host, a variable or a skill goes to every workspace. A skill moves from the folder to `~/.snotra/skills`.
 - **The house**, in a global list, is the way back: *Allow in this workspace only*. Snotra asks first, because no other workspace has the entry any more. This one keeps it as it was.
 

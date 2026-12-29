@@ -268,7 +268,9 @@ test('prepareProposal: only a change the catalogue knows and allows becomes a ca
   assert.match((await prepare({ kind: 'thing', name: 'x', enable: true })).error, /needs "kind"/);
   assert.match((await prepare({ kind: 'tool', name: 'fetch_url', enable: 'yes' })).error, /needs "kind"/);
 
-  // Switching off is fine; a declined proposal is reported as such.
+  // A chat takes no skill away (#1708); a declined skill comes back as such.
+  assert.match((await prepare({ kind: 'skill', name: 'release', enable: false })).error, /cannot be switched off for a chat/);
+  // Switching a tool off is fine; a declined proposal is reported as such.
   assert.ok((await prepare({ kind: 'tool', name: 'read_file_text', enable: false })).card);
   assert.deepEqual(await prepare({ kind: 'tool', name: 'search_in_files', enable: true }, { declined: ['tool:on:search_in_files'] }), { declined: true });
   // Accepted before: on in this chat already.

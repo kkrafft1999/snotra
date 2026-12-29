@@ -16,13 +16,13 @@ When you have explained a way of working once — how you want protocols written
 
 1. Ask for it in the chat: *Make a skill out of this: how to advise on what to sow next.* Or, for an existing one: *Add the herb spiral to the sowing-advice skill.*
 2. Snotra writes `.agents/skills/<name>/SKILL.md` in the open folder, and further files next to it if the skill needs them. Approve the changes on the cards.
-3. Open *Kit › Skills* and click *Add* next to the new skill, under *Not used*.
+3. Open *Kit › Skills* and switch the new skill on.
 
 ## What happens
 
 - Snotra checks every `SKILL.md` it writes right away, the way the skill list does: front matter, `name` and `description`, the name equal to the folder. A broken one goes back to the model to be fixed.
 - The tool log shows the write as part of the skill: *1 skill file written*.
-- The new skill appears under *Kit › Skills* by itself, and like every skill of a folder it is not used until you add it.
+- The new skill appears under *Kit › Skills* by itself, and like every skill of a folder it is off until you switch it on.
 
 ## Use it in every folder
 

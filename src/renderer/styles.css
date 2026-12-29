@@ -3742,6 +3742,7 @@ body {
 }
 
 #chat-messages {
+  container-type: inline-size;
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
@@ -5617,6 +5618,64 @@ button.chat-image-open:hover {
   margin-top: 0;
   /* Padding, not a gap: the pointer on its way down to Copy never leaves the message. */
   padding-top: 2px;
+}
+
+/* The offer below a message that called a skill which is off here (#1708). The
+ * row may reach past a short question to the left: "/traffic" is a narrow
+ * bubble, and the offer would wrap in it. */
+.chat-msg.user > .chat-msg-actions:has(> .chat-skill-offer:not([hidden])) {
+  width: max-content;
+  max-width: min(100cqw, 60ch);
+}
+
+/* At the edge of the bubble; Copy, which only shows on hover, stands before it. */
+.chat-skill-offer {
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-muted);
+}
+
+.chat-skill-offer[hidden] {
+  display: none;
+}
+
+.chat-skill-offer__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-skill-offer__action {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ds-blue-strong);
+  font: inherit;
+  font-weight: var(--ds-font-weight-medium);
+  cursor: pointer;
+}
+
+.chat-skill-offer__action:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.chat-skill-offer__action:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* A narrow chat has room for the offer only; its button names the skill in its tooltip. */
+@container (max-width: 340px) {
+  .chat-skill-offer[data-state='off'] .chat-skill-offer__text {
+    display: none;
+  }
 }
 
 /* Two questions in a row: the second keeps clear of the first one's row. */

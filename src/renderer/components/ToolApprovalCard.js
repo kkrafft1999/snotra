@@ -9,6 +9,7 @@ import { SANDBOX_SETTINGS_EVENT } from '../chat/sandboxBlocked.js';
 import { buildConfigProposalCardView, describeConfigProposalOutcome } from '../utils/config-proposal-view.js';
 import { buildOffHereCardView, describeOffHereOutcome, undoOfOffHere } from '../utils/off-here-view.js';
 import { applyMenuItem } from '../utils/workspace-changes.js';
+import { switchOnInFolder } from '../utils/skill-switch.js';
 import { buildOffHereCard, buildOffHereUndo, offHereName } from './OffHereCard.js';
 import contracts from '../generated/contracts.js';
 import { createToolApprovalQueue, APPROVAL_ENTRY_STATES } from '../utils/tool-approval-queue.js';
@@ -49,6 +50,8 @@ export function initToolApprovalCards({
   onOpenAllowanceSettings = null,
   // The title of a chat, for the notification about its card (#792, step 5).
   getChatTitle = () => '',
+  // A skill was switched on for the workspace on its card (#1708).
+  onSkillSwitched = () => {},
 }) {
   const chatMessagesEl = document.getElementById('chat-messages');
   const queue = createToolApprovalQueue();
@@ -260,6 +263,7 @@ export function initToolApprovalCards({
       const button = el('button', key === 'once' ? (action.destructive ? 'btn-destructive' : 'btn-primary') : 'btn-secondary', action.label);
       button.type = 'button';
       button.dataset.response = action.response;
+      if (action.switchOnHere) button.dataset.switchOnHere = '';
       button.disabled = !action.enabled;
       // The middle button — "for this session", or "always" on a command
       // card (#121) — carries the hint below the buttons.
@@ -692,7 +696,46 @@ export function initToolApprovalCards({
     status.setAttribute('aria-live', 'polite');
     card.appendChild(status);
     answerOnClick(actions, requestId);
+    actions.querySelector('[data-switch-on-here]')?.addEventListener('click', (e) => {
+      // Not an answer yet: the switch comes first.
+      e.stopPropagation();
+      switchOnAndUse(entry).catch((error) => console.warn('[approval] switching the skill on failed:', invokeErrorDetail(error)));
+    });
     return card;
+  }
+
+  /**
+   * *Switch on for this workspace* on the card of a skill (#1708): first the
+   * switch, as in the kit's list, then the answer that lets the run use it. A
+   * switch that fails leaves the card open; nothing is answered.
+   */
+  async function switchOnAndUse(entry) {
+    const { requestId, config } = entry.dto;
+    if (entry.switching) return;
+    entry.switching = true;
+    const card = cards.get(requestId);
+    const hadFocus = !!card?.contains(document.activeElement);
+    if (hadFocus) card.focus({ preventScroll: true });
+    if (card) setButtonsEnabled(card, card.__approvalView, false);
+    let answer = null;
+    try {
+      answer = await switchOnInFolder(api, config.name);
+    } catch (error) {
+      console.warn('[approval] the skill could not be switched on:', invokeErrorDetail(error));
+    }
+    entry.switching = false;
+    if (answer?.ok) {
+      entry.switchedOnHere = true;
+      onSkillSwitched();
+      await respond(requestId, APPROVAL_RESPONSES.ALLOW_ONCE);
+      return;
+    }
+    // The card may have been rebuilt or have lapsed meanwhile.
+    const current = cards.get(requestId);
+    if (!current || entry.state === APPROVAL_ENTRY_STATES.RESOLVED) return;
+    setButtonsEnabled(current, current.__approvalView, true);
+    setStatus(current, t('approval.config.skill.failed'));
+    if (hadFocus) current.querySelector('button[data-switch-on-here]')?.focus();
   }
 
   /**
@@ -1047,7 +1090,11 @@ export function initToolApprovalCards({
       }))
       || (entry.dto?.config?.here === true && describeOffHereOutcome(resolved, { undone: entry.undone === true, readOnly: entry.dto.config.readOnly === true }))
       || (entry.dto?.checkpoint === 'config' && entry.dto.config?.here !== true
-        && describeConfigProposalOutcome(resolved, { enable: entry.dto.config?.enable === true }))
+        && describeConfigProposalOutcome(resolved, {
+          enable: entry.dto.config?.enable === true,
+          skill: entry.dto.config?.kind === 'skill',
+          switchedOnHere: entry.switchedOnHere === true,
+        }))
       || (entry.dto?.checkpoint === 'knowledge' && describeKnowledgeChangeOutcome(resolved))
       || describeApprovalOutcome(resolved, { server: entry.dto?.readOnlyOffer?.server || '' });
     // A decided card about a waiting connection (#792) says how long it

@@ -11,6 +11,7 @@
 import contracts from '../generated/contracts.js';
 import { t, tMessage } from '../i18n.js';
 import { inUse, notUsed } from './knowledge-items.js';
+import { switchSkill } from '../utils/skill-switch.js';
 import { createListView } from './list-view.js';
 import { GLOBE_ICON } from './reach-items.js';
 import { useGlobalSkills } from './room-switches.js';
@@ -29,16 +30,6 @@ async function read(api) {
   // Whether this workspace uses the global ones (#1696).
   const usesGlobal = config?.workspaceSettings?.knowledge?.[WORKSPACE_SETTING_KEYS.GLOBAL_SKILLS]?.effective !== false;
   return { skills: catalog?.skills ?? [], scopes, usesGlobal };
-}
-
-/** The switch: the whole selection is sent, with this one name changed. */
-async function switchSkill(api, name, enabled) {
-  const catalog = await api.getSkillCatalog();
-  const on = new Set((catalog?.skills ?? []).filter((skill) => skill.status === 'active').map((skill) => skill.name));
-  if (enabled) on.add(name);
-  else on.delete(name);
-  const prefs = await api.setUIPrefs({ activeSkills: [...on] });
-  return { ok: Boolean(prefs) && !prefs.error, error: prefs?.error };
 }
 
 function usable(skill) {
@@ -76,20 +67,36 @@ function unreadable(skill) {
   return reason ? t('fileView.skills.unreadable', { reason }) : t('workspacePage.state.invalid');
 }
 
+/**
+ * A skill of the workspace is on or off, and nothing else (#1708): its switch
+ * says whether Snotra may use it on its own. The trash is a matter of its own.
+ */
+function switched({ name, used, readable, use, trash }) {
+  return {
+    on: used,
+    disabled: !readable,
+    switchLabel: t('fileView.skills.switchHere', { name }),
+    toggle: use,
+    remove: trash,
+    removeLabel: t('fileView.knowledge.trash'),
+    confirm: t('fileView.knowledge.trash.ask'),
+    confirmLabel: t('fileView.knowledge.trash'),
+  };
+}
+
 function itemOf(context, skill, dirs) {
   const { api } = context;
   const own = skill.source !== SYSTEM;
   const used = skill.status === 'active';
-  const life = inUse({
-    name: skill.name,
+  const use = (enabled) => switchSkill(api, skill.name, enabled);
+  const trash = own ? async () => {
+    const answer = await api.deleteSkill({ source: skill.source, name: skill.name });
+    return answer?.ok ? { ok: true, said: () => t('fileView.skills.deleted', { name: skill.name }) } : answer;
+  } : null;
+  const life = skill.source === FOLDER
+    ? switched({ name: skill.name, used, readable: usable(skill), use, trash })
     // What cannot be read has nothing to add, and stands where the sign leads.
-    used: used || !usable(skill),
-    use: (enabled) => switchSkill(api, skill.name, enabled),
-    trash: own ? async () => {
-      const answer = await api.deleteSkill({ source: skill.source, name: skill.name });
-      return answer?.ok ? { ok: true, said: () => t('fileView.skills.deleted', { name: skill.name }) } : answer;
-    } : null,
-  });
+    : inUse({ name: skill.name, used: used || !usable(skill), use, trash });
   const lines = [];
   if (!own) lines.push(t('fileView.skills.system'));
   if (skill.status === 'shadowed') lines.push(t('settings.rules.state.shadowed'));
@@ -132,14 +139,17 @@ export const skillsView = createListView({
     // The user's own first, what comes with the app last.
     level.sort((a, b) => Number(a.source === SYSTEM) - Number(b.source === SYSTEM) || a.name.localeCompare(b.name));
     const dirs = new Set(level.filter((skill) => skill.source !== SYSTEM).map((skill) => skill.source)).size;
-    const itemsOf = (used) => level.filter((skill) => inList(skill) === used).map((skill) => itemOf(context, skill, dirs));
+    const items = (skills) => skills.map((skill) => itemOf(context, skill, dirs));
+    // A workspace has one list, each skill with its switch; the global one tells what is used from what only lies there.
+    const own = room ? level : level.filter(inList);
+    const unused = room ? [] : level.filter((skill) => !inList(skill));
     const differing = room ? skills.filter((skill) => skill.source !== FOLDER && ['here', 'offHere'].includes(scopes.get(skill.name))) : [];
     const global = skills.filter((skill) => skill.source !== FOLDER && skill.source !== SYSTEM && skill.status === 'active').length;
     return {
       sections: [
         ...(room ? [{ key: 'switches', title: t('fileView.global.switches'), items: [useGlobalSkills(context, { on: usesGlobal, count: global })] }] : []),
-        { key: 'own', own: true, title: room ? t('fileView.skills.own') : '', items: itemsOf(true), empty: t('fileView.skills.empty') },
-        ...notUsed(itemsOf(false), t(room ? 'fileView.skills.unused.workspace' : 'fileView.skills.unused.user')),
+        { key: 'own', own: true, title: room ? t('fileView.skills.own') : '', about: room && own.length ? t('fileView.skills.own.about') : '', items: items(own), empty: t('fileView.skills.empty') },
+        ...notUsed(items(unused), t('fileView.skills.unused.user')),
         { key: 'differing', title: t('fileView.skills.differing'), items: differing.map((skill) => differingItem(context, skill, scopes.get(skill.name))) },
       ],
       // A folder is watched; one that is not, or sits on a network drive, is read again by hand.

@@ -105,7 +105,7 @@ test('a skill is deleted only after being asked', async (t) => {
 
 test('the workspace\'s list: whether it uses the global ones, its own, and what came with the folder', async (t) => {
   const s = await mount(t, 'workspace');
-  assert.deepEqual(s.titles(), ['Switches for this workspace', 'Skills of this workspace', 'Not used']);
+  assert.deepEqual(s.titles(), ['Switches for this workspace', 'Skills of this workspace']);
   assert.deepEqual(s.names(), ['Use the global skills', 'harvest', 'review']);
   const input = () => s.row('Use the global skills').querySelector('input');
   assert.match(s.row('Use the global skills').textContent, /1 skill/, 'those in use, without the ones that come with Snotra');
@@ -120,6 +120,35 @@ test('the workspace\'s list: whether it uses the global ones, its own, and what 
   await s.settle();
   assert.deepEqual(s.calls.at(-1), ['global', 'harvest']);
   assert.equal(s.$('.memory-view__notice').textContent, '', 'a dialog the user closed is no error');
+});
+
+test('a skill of the workspace has one switch, on or off, and stays where it is (#1708)', async (t) => {
+  const s = await mount(t, 'workspace');
+  const input = (name) => s.row(name).querySelector('input[role="switch"]');
+  assert.deepEqual([input('harvest').checked, input('review').checked], [true, false]);
+  assert.equal(input('review').getAttribute('aria-label'), 'Switch the skill review on in this workspace');
+  assert.match(s.$('.rule-section__about').textContent, /off until you switch it on/);
+  assert.equal([...s.row('review').querySelectorAll('button')].some((node) => node.textContent === 'Add'), false);
+
+  input('review').click();
+  await s.settle();
+  assert.deepEqual(s.calls.at(-1), ['prefs', ['harvest', 'minutes', 'snotra-help', 'review']]);
+  assert.deepEqual(s.names(), ['Use the global skills', 'harvest', 'review'], 'nothing moves');
+  assert.equal(input('review').checked, true);
+  assert.ok(s.$('.rule-section__about'), 'nor does the sentence above them go');
+
+  // The trash is a matter of its own: it no longer asks whether to stop using it.
+  s.row('review').querySelector('[aria-label="Move to the trash: review"]').click();
+  await s.settle();
+  assert.deepEqual([...s.row('review').querySelectorAll('.rule-entry__ask button')].map((node) => node.textContent), ['Move to the trash', 'Cancel']);
+  await s.press(s.row('review'), 'Move to the trash');
+  assert.deepEqual(s.calls.at(-1), ['delete', { source: 'workspace-agents', name: 'review' }]);
+});
+
+test('a skill of the workspace that can\'t be read has a switch that does nothing', async (t) => {
+  const broken = { name: 'zebra', source: 'workspace-agents', status: 'invalid', description: '', path: '/x/zebra', detail: '' };
+  const s = await mount(t, 'workspace', { more: [broken] });
+  assert.deepEqual([s.row('zebra').querySelector('input').checked, s.row('zebra').querySelector('input').disabled], [false, true]);
 });
 
 test('a single global skill that was set apart here before is said, with the way back', async (t) => {

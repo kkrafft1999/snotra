@@ -158,7 +158,7 @@ Du kannst es auch aus dem Chat wählen, auf der [Karte, die vor einem Aufruf fra
 
 Hast du entschieden, klappt die Karte auf eine Zeile zusammen. Nach *Hier einschalten* steht daneben *Rückgängig* und schaltet es hier wieder aus.
 
-Ohne deinen Klick geht nichts an: nicht in *Auto*, nicht durch eine Regel und nicht, weil eine Datei oder eine Webseite es sagt. Ein [Sub-Agent](../../chatting/delegate-tasks/) kann nicht danach fragen. Jeder Aufruf wird danach geprüft und nachgefragt wie immer. Für einen Skill, der nicht benutzt wird, gibt es stattdessen [eine Karte für einen Chat](../../customising/skills/#wenn-das-modell-vorschlägt-etwas-einzuschalten).
+Ohne deinen Klick geht nichts an: nicht in *Auto*, nicht durch eine Regel und nicht, weil eine Datei oder eine Webseite es sagt. Ein [Sub-Agent](../../chatting/delegate-tasks/) kann nicht danach fragen. Jeder Aufruf wird danach geprüft und nachgefragt wie immer. Für einen ausgeschalteten Skill des Ordners gibt es stattdessen [eine eigene Karte](../../customising/skills/#wenn-das-modell-etwas-vorschlägt-das-aus-ist).
 
 ## Etwas zu diesem Arbeitsraum hinzufügen
 
@@ -168,7 +168,7 @@ Ohne deinen Klick geht nichts an: nicht in *Auto*, nicht durch eine Regel und ni
 | --- | --- | --- |
 | *Eintrag hinzufügen* | *Gedächtnis* | Etwas, das Snotra wissen soll. |
 | *Regel hinzufügen*, *AGENTS.md anlegen* | *Regeln* | Eine neue Datei; sie öffnet sich in der Vorschau, damit du sie schreibst. |
-| *Skill hinzufügen* | *Skills* | Einen neuen Skill. Einer, der schon im Ordner liegt, steht unter *Nicht benutzt*, mit *Hinzufügen*. |
+| *Skill hinzufügen* | *Skills* | Einen neuen Skill. Einer, der schon im Ordner liegt, steht mit ausgeschaltetem Schalter in der Liste. |
 | *Ordner hinzufügen*, *Datei hinzufügen* | *Dateien* | Ausgewählt im Dialog des Systems, zunächst nur zum Lesen. |
 | *Variable hinzufügen* | *Befehle* | Siehe [Umgebungsvariablen für diesen Arbeitsraum setzen](#umgebungsvariablen-für-diesen-arbeitsraum-setzen). |
 | *Programm hinzufügen* | *Befehle* | Öffnet den Programmdialog der [Sandbox](../../safety/sandbox/). |
@@ -182,7 +182,7 @@ Programme und Hosts lassen sich nur hinzufügen, wo Befehle in einer Sandbox lau
 
 [seit 2.0] Die Zeichen am Ende eines Eintrags sagen, was du mit ihm tun kannst:
 
-- **Der Papierkorb** nimmt ihn weg. Bei einer Regel, einer `AGENTS.md` oder einem Skill des Ordners fragt Snotra, was du meinst: *Nicht mehr benutzen* lässt die Datei, wo sie ist — sie steht dann unter *Nicht benutzt* —, *In den Papierkorb* nimmt sie allen weg, die den Ordner nutzen. Bei einem Ordner oder Host wird danach wieder gefragt; ein Programm läuft wieder wie jedes andere in der Sandbox.
+- **Der Papierkorb** nimmt ihn weg. Bei einer Regel oder einer `AGENTS.md` des Ordners fragt Snotra, was du meinst: *Nicht mehr benutzen* lässt die Datei, wo sie ist — sie steht dann unter *Nicht benutzt* —, *In den Papierkorb* nimmt sie allen weg, die den Ordner nutzen. Ein Skill des Ordners hat dafür einen Schalter, sein Papierkorb fragt deshalb nur nach dem Löschen. Bei einem Ordner oder Host wird danach wieder gefragt; ein Programm läuft wieder wie jedes andere in der Sandbox.
 - **Die Weltkugel** macht ihn global: *Für jeden Raum erlauben*, bei einer Variablen *Für jeden Raum setzen*, bei einem Skill *Überall verfügbar machen*. Bevor ein Ordner, ein Programm, ein Host, eine Variable oder ein Skill in jeden Raum geht, fragt Snotra. Ein Skill wandert dabei aus dem Ordner nach `~/.snotra/skills`.
 - **Das Haus** in einer globalen Liste ist der Rückweg: *Nur in diesem Raum erlauben*. Snotra fragt vorher, weil der Eintrag dann in keinem anderen Arbeitsraum mehr gilt. Dieser behält ihn so, wie er war.
 

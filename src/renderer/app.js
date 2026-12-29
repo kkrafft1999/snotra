@@ -408,6 +408,7 @@ const approvalCards = initToolApprovalCards({
   api,
   appStore,
   onPendingChanged: () => syncRunMarkers(),
+  onSkillSwitched: () => followSkillSwitch(),
   onOpenSandboxSettings: openSandboxSettings,
   getHomeDir: () => toolPermissions.get()?.homeDir || '',
   onOpenAllowanceSettings: openAllowanceSettings,
@@ -500,6 +501,8 @@ const chatStream = initChatStream({
   appStore,
   // The pill follows what a proposal card switched (#774).
   onConfigChanged: () => void chatConfig.refresh(),
+  skillCatalog,
+  onSkillSwitched: () => followSkillSwitch(),
   onSendStateShown: () => chatDistil.sync(),
   onInputChanged: syncChatInputHeight,
   stopChatVoiceListening: voice.stopChatVoiceListening,
@@ -687,6 +690,12 @@ const kitPanel = initKitPanel({
 });
 function refreshKitPanel() {
   kitPanel.refresh().catch((err) => console.warn('[kit panel] could not follow:', err?.message ?? err));
+}
+/** A skill switched in the chat (#1708) shows at once in the `/` list, the pill, the kit and its open list. */
+function followSkillSwitch() {
+  skillCatalog.invalidate();
+  refreshKitPanel();
+  fileTree.refreshShownList().catch((err) => console.warn('[skills] the open list could not follow:', err?.message ?? err));
 }
 // The setup list of the open folder (#1584): put to the user when a folder
 // is opened whose `.agents/workspace.json` asks for something not answered

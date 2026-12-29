@@ -1,3 +1,4 @@
+import { createSkillOffers } from '../chat/skillOffer.js';
 import { closedMarkdownLength, inertHtmlFragment, markdownToSafeHtml } from '../utils/helpers.js';
 import { isOpenableChatLink, openChatLink } from '../chat/openChatLink.js';
 // Bild-Anhaenge im Composer (Issue #84): Aufnahme aus der Zwischenablage,
@@ -206,6 +207,9 @@ export function initChatStream({
   onRunsChanged = () => {},
   // A card in a run switched a skill or tool for its chat (#774).
   onConfigChanged = () => {},
+  // The skills as the `/` list has them, and what follows a switch below a message (#1708).
+  skillCatalog = null,
+  onSkillSwitched = () => {},
   // The send button was redrawn for the chat on screen — running or not;
   // the distil action in the header follows it (#1317).
   onSendStateShown = () => {},
@@ -229,6 +233,9 @@ export function initChatStream({
   // each redraw would read the conversation out again (#592). What a turn
   // ended with is said here, once.
   const chatAnnouncerEl = document.getElementById('chat-announcer');
+  const skillOffers = createSkillOffers({
+    api, catalog: skillCatalog, messagesEl: chatMessagesEl, announce: (text) => announce(text), onSwitched: () => onSkillSwitched(),
+  });
   // The banner that says the chats of this session are not being saved (#977).
   const chatSaveNoticeEl = document.getElementById('chat-save-notice');
   const chatSaveNoticeTextEl = document.getElementById('chat-save-notice-text');
@@ -670,7 +677,7 @@ export function initChatStream({
       // Written on the phone (#1197): a quiet line under the bubble says so.
       const origin = messageOriginOf(message.origin);
       if (origin) li.classList.add('chat-msg--remote');
-      items = [origin ? buildSentFromLine(origin) : null, copy];
+      items = [origin ? buildSentFromLine(origin) : null, skillOffers.lineFor(message), copy];
     } else {
       items = [copy, message ? buildTurnDurationLine(message) : null];
     }
@@ -1097,6 +1104,7 @@ export function initChatStream({
       }
       chatMessagesEl.appendChild(li);
     }
+    skillOffers.sync();
     syncChatBusyState();
     tasksBar.sync();
     if (keepScrollTop === null) scrollToEnd();
@@ -1424,6 +1432,7 @@ export function initChatStream({
 
   /** After the screen switched chats: the send button, the cards and the history follow. */
   function afterChatSwitch() {
+    skillOffers.forget();
     onChatSwitched?.();
     syncChatInFlight();
     approvalCards?.retainChats?.(liveChatIds());

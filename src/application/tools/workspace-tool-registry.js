@@ -2612,10 +2612,10 @@ function createWorkspaceToolRegistry({
       isAvailable: () => configuration !== null,
       descriptionKey: 'tools.desc.propose_config_change',
       modelDescription:
-        'Asks the user to switch a skill or tool on or off for this chat only. The user sees a card '
-        + 'with what the skill or tool does and decides; you never switch anything yourself. Use it '
-        + 'when a skill or tool that is off (see get_configuration) would clearly help with what the '
-        + 'user asked, or when one that is on stands in the way of it. What get_configuration reports '
+        'Asks the user to let you use a skill that is off, or to switch a tool on or off for this chat '
+        + 'only. The user sees a card with what the skill or tool does and decides; you never switch '
+        + 'anything yourself. Use it when a skill or tool that is off (see get_configuration) would '
+        + 'clearly help with what the user asked, or when a tool that is on stands in the way of it. What get_configuration reports '
         + 'as off in this workspace — a tool, a skill or an MCP server — you can ask for as well: the '
         + 'card then offers to switch it on for the workspace. Give the name exactly as '
         + 'get_configuration lists it, and one sentence of reason addressed to the user. Accepted, '
@@ -2628,7 +2628,7 @@ function createWorkspaceToolRegistry({
         properties: {
           kind: { type: 'string', enum: Object.values(CONFIG_PROPOSAL_KINDS), description: 'skill or tool; mcp_server only for a server that is off in this workspace' },
           name: { type: 'string', description: 'The skill, tool or MCP server, as get_configuration names it.' },
-          enable: { type: 'boolean', description: 'true to switch it on, false to switch it off' },
+          enable: { type: 'boolean', description: 'true to switch it on, false to switch it off; a skill can only be switched on' },
           reason: {
             type: 'string',
             maxLength: MAX_PROPOSAL_REASON_CHARS,
