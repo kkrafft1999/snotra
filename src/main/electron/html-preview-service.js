@@ -70,9 +70,6 @@ const GESTURE_INPUTS = new Set(['mouseDown', 'mouseUp', 'rawKeyDown', 'keyDown',
 // reload starts its process anew instead of waiting on it.
 const SCROLL_READ_TIMEOUT_MS = 500;
 
-// How long to wait for a process ended on purpose before loading anew.
-const PROCESS_EXIT_TIMEOUT_MS = 500;
-
 // The isolated world for reading and restoring the scroll position: the
 // page's own script can neither see nor fake what runs there.
 const ISOLATED_WORLD_ID = 1479;
@@ -454,8 +451,8 @@ function createHtmlPreviewService({
       else if (before.includes(name)) takenBack.add(`${root}\0${name}`);
     }
     for (const page of here) page.allowedHosts = new Set(now);
-    // Taken back, the page starts in a fresh process: the old one would go on
-    // showing what its memory cache has of the server.
+    // Taken back, the page loads past every cache: Chromium's memory cache
+    // would go on showing what it has of the server, without a request.
     await Promise.all(here.map((page) => reload(page.host, { fresh: !allowed })));
     return { ok: true };
   }
@@ -803,9 +800,9 @@ function createHtmlPreviewService({
 
   /**
    * @param {Page} page
-   * @param {{ fragment?: string, scroll?: [number, number]|null }} [options]
+   * @param {{ fragment?: string, scroll?: [number, number]|null, fresh?: boolean }} [options]  `fresh`: the page on show, past every cache
    */
-  function load(page, { fragment = '', scroll = null } = {}) {
+  function load(page, { fragment = '', scroll = null, fresh = false } = {}) {
     let url = page.url;
     if (fragment) {
       const withFragment = new URL(page.url);
@@ -814,6 +811,10 @@ function createHtmlPreviewService({
     }
     page.restoreScroll = scroll;
     resetDocument(page);
+    if (fresh) {
+      page.view.webContents.reloadIgnoringCache();
+      return;
+    }
     page.view.webContents.loadURL(url).catch(() => {
       // An aborted load — a reload overtaking it, a page closed meanwhile —
       // is no failure worth a word; a page that is not there shows empty.
@@ -972,7 +973,7 @@ function createHtmlPreviewService({
    */
   /**
    * @param {string} id
-   * @param {{ fresh?: boolean }} [options]  in a new process, whatever state the page is in
+   * @param {{ fresh?: boolean }} [options]  past every cache
    */
   async function reload(id, { fresh = false } = {}) {
     const page = livePage(id);
@@ -980,32 +981,21 @@ function createHtmlPreviewService({
     // A load that has not finished yet still owes the old position: a second
     // reload right behind it must not read the fresh document's top instead.
     const owed = page.restoreScroll;
-    let scroll = page.unresponsive || fresh ? 'stuck' : owed ?? await readScroll(page);
+    let scroll = page.unresponsive ? 'stuck' : owed ?? await readScroll(page);
+    const stuck = scroll === 'stuck';
     if (scroll === 'stuck') {
-      // A load handed to a process that is just ending is lost with it, so
-      // the new one waits until the old one is gone.
-      const contents = page.view.webContents;
-      await new Promise((resolve) => {
-        const timer = setTimeout(resolve, PROCESS_EXIT_TIMEOUT_MS);
-        contents.once('render-process-gone', () => {
-          clearTimeout(timer);
-          resolve(undefined);
-        });
-        try {
-          contents.forcefullyCrashRenderer();
-          page.expectedExits += 1;
-        } catch {
-          // Already gone.
-          clearTimeout(timer);
-          resolve(undefined);
-        }
-      });
+      try {
+        page.view.webContents.forcefullyCrashRenderer();
+        page.expectedExits += 1;
+      } catch {
+        // Already gone.
+      }
       page.unresponsive = false;
       scroll = null;
     }
     await route();
     if (page.closed) return { ok: false };
-    load(page, { scroll });
+    load(page, { scroll, fresh: fresh && !stuck });
     return { ok: true };
   }
 

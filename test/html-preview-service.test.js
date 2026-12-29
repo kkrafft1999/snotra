@@ -68,6 +68,7 @@ function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [], allowe
       this.loaded = [];
       this.closed = false;
       this.crashed = 0;
+      this.freshReloads = 0;
       this.focused = 0;
       this.scroll = [0, 0];
       this.stuck = false;
@@ -80,6 +81,7 @@ function fakeEnvironment({ files = {}, zoom = 1, root = ROOT, known = [], allowe
       this.isolated.push({ worldId, code: scripts[0].code });
       return this.stuck ? new Promise(() => {}) : Promise.resolve(this.scroll);
     }
+    reloadIgnoringCache() { this.freshReloads += 1; }
     forcefullyCrashRenderer() { this.crashed += 1; }
     focus() { this.focused += 1; }
     close() { this.closed = true; }
@@ -404,7 +406,7 @@ test('another server is asked about; allowed, the page loads anew and gets it, t
   assert.deepEqual((await lastBlocked(env)).used, [{ host: 'tiles.example.org', own: true }]);
 
   assert.deepEqual(await env.service.setHosts(['tiles.example.org'], false), { ok: true });
-  assert.equal(contents.crashed, 1, 'a fresh process, without the old memory cache');
+  assert.equal(contents.freshReloads, 1, 'past the memory cache, which asks nobody');
   assert.equal(env.way(url), 'PROXY 127.0.0.1:9');
   assert.equal(env.asks(contents, url), false);
   assert.deepEqual((await lastBlocked(env)).used, []);
