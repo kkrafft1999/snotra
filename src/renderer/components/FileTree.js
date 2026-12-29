@@ -1385,11 +1385,12 @@ export function initFileTree(deps) {
   /**
    * Shows the folder's README in the pane (#351) — shown, not selected: the
    * user did not pick it, so no row is marked and the model is not told about
-   * it as the selected file. A file already on show, or a folder switched
-   * meanwhile, wins.
+   * it as the selected file. A file already on show or asked for by the user,
+   * or a folder switched meanwhile, wins.
    */
   async function showFolderReadme(readme) {
-    if (!readme || contentPane.openPath() || !isInsideDir(readme.path, appStore.rootPath)) return false;
+    if (!readme || contentPane.openPath() || contentPane.isOpening()) return false;
+    if (!isInsideDir(readme.path, appStore.rootPath)) return false;
     return contentPane.open(readme);
   }
 

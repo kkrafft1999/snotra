@@ -191,8 +191,11 @@ test('chosen in the preview of the list, a sign changes everywhere at once', asy
   assert.equal(app.document.activeElement === app.option('object', 'plant'), true, 'the keyboard starts at what is chosen');
   assert.equal(app.document.querySelectorAll('.ws-sign-picker input').length, SIGN_OBJECTS.length + SIGN_SHAPES.length);
 
+  // In a low window the choice is scrolled to: a redraw leaves it there.
+  app.document.querySelector('.room-preview__body').scrollTop = 120;
   await app.pick(app.option('object', 'rocket'));
   await app.pick(app.option('shape', 'shield'));
+  assert.equal(app.document.querySelector('.room-preview__body').scrollTop, 120);
   assert.deepEqual(app.main.changes, ['rocket/arch', 'rocket/shield']);
   assert.equal(drawn(app.head()), 'rocket/shield here');
   assert.equal(drawn(app.byId('titlebar-workspace-sign')), 'rocket/shield here');

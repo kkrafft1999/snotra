@@ -626,6 +626,25 @@ test('a remembered chat width moves with the window and is written alone (#637)'
   assert.equal(width(mounted.chatPanel), 400, 'and back where it was');
 });
 
+test('the bar of workspaces that appears late costs the remembered chat width nothing (#1689)', async () => {
+  const calls = [];
+  const mounted = await mount({
+    api: { setUIPrefs: async (patch) => { calls.push(patch); } },
+    previewShown: true,
+    chatPanelWidth: 400,
+  });
+  // The bar takes its 65 px from #app; the window is as wide as before.
+  mounted.dom.document.getElementById('workspace-bar').getBoundingClientRect = () => ({ width: 65 });
+  mounted.resizeWindow(1200 - 65);
+  assert.equal(width(mounted.chatPanel), 400);
+  await sleep(400);
+  assert.deepEqual(calls, [], 'nothing to write');
+
+  // The window itself still counts, with the bar in it.
+  mounted.resizeWindow(1400 - 65);
+  assert.equal(width(mounted.chatPanel), 500);
+});
+
 // ── One minimum per column (#637) ──────────────────────────────────────────
 
 test('SidebarResizer.js, styles.css and the settings contract agree on the column widths (#637)', () => {

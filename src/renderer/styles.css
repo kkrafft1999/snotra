@@ -845,6 +845,14 @@ body {
     visibility var(--ds-motion-medium) linear;
 }
 
+/* Coming back it is visible at once. A transition starts from the old value,
+ * and what is still hidden takes no focus: Cmd/Ctrl+J opened the field in the
+ * sidebar and left the keyboard in the chat. */
+#app.app--sidebar-animating:not(.app--no-sidebar) #sidebar,
+#app.app--sidebar-animating:not(.app--no-sidebar) #divider {
+  transition-property: width, min-width;
+}
+
 /* ── Sidebar ── */
 
 /* Keine eigene Kante: die uebernimmt .pane-divider, der direkt daneben liegt.

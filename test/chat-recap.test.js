@@ -20,6 +20,7 @@ test('the sentence is kept as plain text: no Markdown, no link, one line, within
   assert.equal(sanitizeChatRecap('**You** read [the notes](https://example.com/a?b=1).'), 'You read the notes.');
   assert.equal(sanitizeChatRecap('- You changed `app.js`.'), 'You changed app.js.');
   assert.equal(sanitizeChatRecap('You <b>changed</b> it.<img src=x>'), 'You changed it.');
+  assert.equal(sanitizeChatRecap('You <<b>script>changed<<b>/script> it, and 2 < 3.'), 'You changed it, and 2 < 3.', 'nor one put together by taking out another');
   assert.equal(sanitizeChatRecap('You\u202e turned\u0007 it.'), 'You turned it.');
   assert.ok([...sanitizeChatRecap('word '.repeat(200))].length <= CHAT_RECAP_MAX_CHARS);
   for (const nothing of [null, undefined, 7, {}, '', '  \n ', '**']) assert.equal(sanitizeChatRecap(nothing), '');

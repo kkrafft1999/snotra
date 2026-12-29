@@ -412,15 +412,23 @@ export function initSidebarResizer({
    * function of the window width, and a squeezed chat grows back first. Only
    * a width the user chose travels into the prefs with it — what the startup
    * set up (`fitChatToWelcome`) stays a layout (#637).
+   *
+   * It is the window that is shared, not #app: the bar of workspaces (#1689)
+   * takes its width from #app when it appears, which at the start may be after
+   * this was built. Counted as a narrower window, it cost the remembered chat
+   * width half a bar on every start.
    */
   if (typeof ResizeObserver !== 'undefined' && appRoot && chatPanel) {
-    let lastWidth = appRoot.getBoundingClientRect().width;
+    const workspaceBar = document.getElementById('workspace-bar');
+    const windowWidth = () => appRoot.getBoundingClientRect().width
+      + (workspaceBar?.getBoundingClientRect().width ?? 0);
+    let lastWidth = windowWidth();
     // Die halbe Pixelzahl bleibt beim Ziehen am Fensterrand liegen: ohne diesen
     // Uebertrag bekaeme der Chat bei lauter Ein-Pixel-Schritten jedes Mal eine
     // aufgerundete Haelfte und damit am Ende den ganzen Zuwachs.
     let carry = 0;
     new ResizeObserver(() => {
-      const width = appRoot.getBoundingClientRect().width;
+      const width = windowWidth();
       const growth = width - lastWidth;
       lastWidth = width;
       if (

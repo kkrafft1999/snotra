@@ -476,6 +476,10 @@ export function initWorkspaceList({
     });
     drawPreview();
     picker.focus();
+    // In a low window the preview is shorter than the choice: as much of it as
+    // fits, and in any case the sign the keyboard is on.
+    picker.node.scrollIntoView?.({ block: 'nearest' });
+    document.activeElement?.closest('.ws-sign-option')?.scrollIntoView?.({ block: 'nearest' });
   }
 
   function closePicker({ focusButton = false } = {}) {
@@ -491,9 +495,13 @@ export function initWorkspaceList({
     // A redraw behind the user's back must not take the focus off a button.
     const focused = preview.contains(document.activeElement) ? document.activeElement : null;
     const held = focused?.dataset.action ?? null;
+    // Nor scroll away from a sign just chosen.
+    const before = preview.querySelector('.room-preview__body');
+    const top = before?.dataset.root === room?.root ? before?.scrollTop ?? 0 : 0;
     preview.replaceChildren();
     if (!room) return;
     const body = el('div', 'room-preview__body');
+    body.dataset.root = room.root;
     const head = el('div', 'room-preview__head');
     const title = el('div', 'room-preview__title');
     title.append(el('h2', 'room-preview__name', room.name));
@@ -549,6 +557,7 @@ export function initWorkspaceList({
       actions.append(forget);
     }
     preview.append(body, actions);
+    body.scrollTop = top;
     if (picker?.node.contains(focused)) focused.focus({ preventScroll: true });
     else if (held) preview.querySelector(`[data-action="${held}"]`)?.focus();
   }

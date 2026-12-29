@@ -83,10 +83,14 @@ function normalizeLastQuestion(raw) {
 function sanitizeChatRecap(raw) {
   if (typeof raw !== 'string') return '';
   let text = raw.split('\n').find((line) => line.trim()) || '';
+  // Again until none is left: one taken out can put the next one together.
+  for (let before = null; before !== text;) {
+    before = text;
+    text = text.replace(/<\/?[a-z][^>]*>/gi, '');
+  }
   text = text
     .replace(/^\s*(?:[-*+•]|#{1,6}|>|\d+[.)])\s+/, '')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<\/?[a-z][^>]*>/gi, '')
     .replace(/\*\*|__|`/g, '')
     .trim()
     .replace(/^["«»„“”]+([^"«»„“”]*)["«»„“”]+$/, '$1');

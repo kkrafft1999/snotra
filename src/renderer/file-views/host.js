@@ -117,6 +117,10 @@ export function createFileViewHost({
   // Every open() draws a number; a read that returns after a newer open() has
   // started is dropped instead of overwriting it.
   let generation = 0;
+  // The generation an opening under way belongs to, from the request to the
+  // view: until then the pane says nothing of it (`openPath` is what it shows).
+  // Overtaken by another one or by a switch of folders, it no longer counts.
+  let opening = null;
   let pendingAsk = null;
   // The `#section` a view's link asked for along with a file (#641): the
   // tree opens the file, and the next open() of that path hands it to the
@@ -667,7 +671,7 @@ export function createFileViewHost({
     pendingFragment = null;
     const step = pendingStep?.path === item.path ? pendingStep : null;
     pendingStep = null;
-    const shown = await show(item, options, fragment, step);
+    const shown = await underWay(() => show(item, options, fragment, step));
     if (shown && current?.file.path === item.path) {
       if (item.knowledge) knowledgeFiles.set(item.path, item);
       else knowledgeFiles.delete(item.path);
@@ -676,6 +680,18 @@ export function createFileViewHost({
       renderHistoryNav();
     }
     return shown;
+  }
+
+  /** `work` draws its number, if it needs one, before it waits for anything. */
+  async function underWay(work) {
+    const running = work();
+    const mine = generation;
+    opening = mine;
+    try {
+      return await running;
+    } finally {
+      if (opening === mine) opening = null;
+    }
   }
 
   async function show(item, { changes = null, content = false, focusSwitch = false } = {}, fragment = '', step = null) {
@@ -723,7 +739,11 @@ export function createFileViewHost({
    * A knowledge file, named by what it is (#1691). Main says where it lies;
    * the answer is that of `openFile`.
    */
-  async function openKnowledge(ref) {
+  function openKnowledge(ref) {
+    return underWay(() => findAndOpen(ref));
+  }
+
+  async function findAndOpen(ref) {
     const ticket = generation;
     const found = await api.readKnowledgeFile(ref);
     if (!found?.path) return { ok: false, reason: 'not-found' };
@@ -870,6 +890,8 @@ export function createFileViewHost({
     /** Is the diff on show, rather than the file? */
     showsChanges: () => current?.view === changesView,
     openPath: () => current?.file.path ?? null,
+    /** Something was asked for and is not on show yet. */
+    isOpening: () => opening === generation,
     /** Back and forward through what the pane showed (#822). */
     goBack,
     goForward,
