@@ -2469,9 +2469,12 @@ but the path and tool-log logic is no longer inside them. The remaining chunks
 together with the issues that touch them anyway. That did not happen: measured
 on 2026-10-17, `fs-service.js` has 3.7k lines (2.6k when this was written),
 `SettingsModal.js` 3.0k (2.4k) and `styles.css` 11.6k (8.2k), and `ChatStream.js`
-is at 2.0k. No test limits the size of a module, so nothing stops the next
-growth; [`architecture-review.md`](./architecture-review.md) lists it under
-"Modules that keep growing".
+is at 2.0k; [`architecture-review.md`](./architecture-review.md) lists it under
+"Modules that keep growing". They kept growing until 2026-12-29. Since then
+`test/file-size.test.js` holds them where they are
+([#1712](https://github.com/kkrafft1999/snotra/issues/1712)), and
+[#1711](https://github.com/kkrafft1999/snotra/issues/1711) takes them apart slice
+by slice.
 
 **Module boundary:** `src/renderer/package.json` declares `{ "type": "module" }`.
 The main process is CommonJS, the renderer loads native ES modules without a
@@ -3339,6 +3342,7 @@ What a test holds, as of 2026-10-18:
 | `test/composition-root-wiring.test.js` | `create-core.js` and `create-application.js` hold wiring only: no branch beyond "was this optional dependency handed in", no loop, comparison, `try`/`catch` or clock, at most 1,000 lines ([#1005](https://github.com/kkrafft1999/snotra/issues/1005)) |
 | `test/electron-free-main.test.js` | `src/main/services/` and `adapters/` name no Electron API (the tools are in the core since #982) — no `safeStorage`, `app.getPath`, `webContents`, `dialog`, `Notification`, … and no type from `electron`; what needs them lives in `src/main/electron/` ([#983](https://github.com/kkrafft1999/snotra/issues/983)) |
 | `test/catch-discipline.test.js` | Every `catch` in `src/` rethrows, reports, logs or carries a comment why it may stay quiet; every `void call()` in the renderer has a `.catch`. Against a baseline that may only shrink, `test/catch-discipline-baseline.json`, per file and count; it also fails when the baseline lists more than the scan finds, so a fixed site comes off the list in the same change. A heuristic scanner, its limits are in the head of the test ([#1000](https://github.com/kkrafft1999/snotra/issues/1000)) |
+| `test/file-size.test.js` | No JS or CSS file under `src/` is longer than 1,000 lines. Files that already were have a ceiling of their own in the test, which may only be raised with a reason next to it and comes down when the file shrinks. Exempt: the message catalogues, generated and vendored files, and the composition roots with their own budget ([#1712](https://github.com/kkrafft1999/snotra/issues/1712)) |
 | `test/filesystem-port-typedef.test.js` | The `filesystem-port` typedef lists exactly the members of its adapter (#650) |
 | `test/remote-key-leak.test.js` | The mobile remote's private keys and relay tokens reach no log, IPC payload or diagnostics report; the pairing code reaches the window only while it is shown (#1114) |
 | `test/tool-descriptor.test.js` | Every built-in tool has a complete descriptor; no tool name in a string literal under `src/renderer` ([#1008](https://github.com/kkrafft1999/snotra/issues/1008), see [One descriptor per tool](#one-descriptor-per-tool)) |
@@ -3357,10 +3361,10 @@ What a test holds, as of 2026-10-18:
 
 What no test holds, although the picture above suggests it: the direction
 between the main layers and the imports of the renderer, which are conventions
-only; and two things that drifted for want of a check — the thinness of the
-IPC handlers ([#1006](https://github.com/kkrafft1999/snotra/issues/1006)) and
-the size of a module other than the composition root, which has had its guard
-since [#1005](https://github.com/kkrafft1999/snotra/issues/1005).
+only; the thinness of the IPC handlers, which drifted for want of a check
+([#1006](https://github.com/kkrafft1999/snotra/issues/1006)); and the length of a
+single function, `runSend` in `application/chat/chat-engine.js` above all —
+`test/file-size.test.js` only counts the lines of whole files.
 
 ## Renderer tests against the DOM
 

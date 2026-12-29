@@ -65,7 +65,7 @@ every one of them started as an issue.
 - [`test-concept.md`](./development/test-concept.md) — test levels and what
   keeps them fast without testing less.
 - [`code-review-concept.md`](./development/code-review-concept.md) — the staged
-  review of the whole code base.
+  review of the whole code base, and the clean-up in slices that follows it.
 - [`electron-lessons.md`](./development/electron-lessons.md) — Electron pitfalls
   that cost time once.
 
