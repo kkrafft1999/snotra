@@ -14,9 +14,12 @@
 //     carries the absolute path of the file, so `../../..` and `/etc/x`
 //     resolve to paths outside the folder and are refused by name instead of
 //     being clamped to the root without a word.
-//   * no network. Every request that is not `snotra-html:`, `data:`, `blob:`
-//     or `about:` is cancelled and listed; a proxy that leads nowhere and the
-//     WebRTC policy catch what does not pass `webRequest`.
+//   * hardly any network (#1709). A script, a stylesheet, a font or an image
+//     comes over https from the known CDNs and from servers the user allowed
+//     for the workspace. Every other request that is not `snotra-html:`,
+//     `data:`, `blob:` or `about:` is cancelled and listed — `fetch` too,
+//     whatever the server; proxy settings that lead every other server
+//     nowhere and the WebRTC policy catch what does not pass `webRequest`.
 //   * no permissions, no downloads, no dialogs, no popups, no navigation of
 //     its own: a link leads out only after a click — another HTML file of the
 //     folder opens in the preview, a web address in the browser.
@@ -37,6 +40,8 @@ const {
   HTML_PREVIEW_ERRORS: ERRORS,
   HTML_PREVIEW_BLOCK_REASONS: BLOCK,
   HTML_PREVIEW_USER_AGENT_TOKEN,
+  HTML_PREVIEW_CDN_HOSTS,
+  previewNetworkRequest,
   isHtmlFileName,
   htmlPreviewMimeType,
   parseChatLink,
@@ -74,7 +79,16 @@ const MAX_LISTED_URL_LENGTH = 400;
 
 // Requests that slip past `webRequest` — WebRTC over TCP, a preconnect — go
 // to a proxy that is not there.
-const NOWHERE_PROXY = 'http://127.0.0.1:9';
+const NOWHERE_PROXY = '127.0.0.1:9';
+
+// Failures that say nothing about the server: a page left or reloaded while
+// it loaded, what main cancelled itself, and Chromium's look into its cache
+// before it loads a font for real.
+const OWN_ENDINGS = new Set(['net::ERR_ABORTED', 'net::ERR_BLOCKED_BY_CLIENT', 'net::ERR_CACHE_MISS']);
+
+// Failures on the way to a server. Others — a wrong content type, say — come
+// from one that answered, and nobody is told they may be offline.
+const NO_CONNECTION = /^net::ERR_(?:INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|NAME_RESOLUTION_FAILED|ADDRESS_UNREACHABLE|TIMED_OUT|CONNECTION_\w+|PROXY_CONNECTION_FAILED|TUNNEL_CONNECTION_FAILED|NETWORK_\w+)$/;
 
 // Window coordinates beyond any screen are no position.
 const MAX_COORDINATE = 100000;
@@ -93,6 +107,34 @@ const HTML_PREVIEW_SCHEME_PRIVILEGES = Object.freeze({
   // reads `data.json` next to it. No service workers, no bypass of any CSP.
   privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
 });
+
+/**
+ * The session's proxy settings: an allowed server goes the way the system
+ * takes to it, everything else nowhere. Without a system proxy, exceptions
+ * from the proxy that is not there say all of it. With one it takes a script.
+ * That is not used for both: on Linux, Electron 45 answers every script,
+ * stylesheet, font and image of a page with
+ * ERR_MANDATORY_PROXY_CONFIGURATION_FAILED once a proxy script is set. Behind
+ * a system proxy there, they stay unreachable — closed, not open.
+ *
+ * @param {Record<string, string>} routes  server → the system's answer, "DIRECT" or "PROXY host:port"
+ * @returns {import('electron').ProxyConfig}
+ */
+function proxyConfig(routes) {
+  if (Object.values(routes).every((way) => way === 'DIRECT')) {
+    return {
+      mode: 'fixed_servers',
+      proxyRules: `http://${NOWHERE_PROXY}`,
+      proxyBypassRules: Object.keys(routes).map((host) => `https://${host}:443`).join(','),
+    };
+  }
+  const script = `var routes = ${JSON.stringify(routes)};
+function FindProxyForURL(url, host) {
+  if (url.substring(0, 6) === 'https:' && Object.prototype.hasOwnProperty.call(routes, host)) return routes[host];
+  return ${JSON.stringify(`PROXY ${NOWHERE_PROXY}`)};
+}`;
+  return { mode: 'pac_script', pacScript: `data:application/x-ns-proxy-autoconfig;base64,${Buffer.from(script).toString('base64')}` };
+}
 
 /** @param {unknown} url */
 function schemeOf(url) {
@@ -193,6 +235,11 @@ function safeDecode(text) {
  * @property {Array<{ url: string, reason: string }>} blocked
  * @property {Set<string>} blockedKeys
  * @property {number} blockedTotal
+ * @property {Set<string>} allowedHosts  servers the user allowed for the page's workspace (#1709)
+ * @property {Set<string>} askedHosts  servers it would load from, were they allowed
+ * @property {Set<string>} usedHosts  servers it loaded from since it was opened, and allowed ones it tried
+ * @property {number} unreachable  files allowed servers did not deliver
+ * @property {boolean} offline  a server did not answer at all
  * @property {ReturnType<typeof setTimeout>|null} blockedTimer
  * @property {number} gestureAt  when the last click or key press reached the page, 0 for none
  * @property {[number, number]|null} restoreScroll
@@ -216,6 +263,9 @@ function safeDecode(text) {
  * @param {(absPath: string) => Promise<{ absPath?: string, error?: string }>} deps.resolveCheckedWorkspacePath
  * @param {(absPath: string) => Promise<{ size: number, mtimeMs: number, isFile?: () => boolean }>} deps.stat
  * @param {(payload: object) => unknown} [deps.push]
+ * @param {{ read: (root: string) => Promise<string[]>, change: (root: string, hosts: string[], allowed: boolean) => Promise<string[]> }} [deps.hosts]
+ *   the servers allowed per workspace (#1709)
+ * @param {(url: string) => Promise<string>} [deps.resolveProxy]  the system's way to a server, as `Session.resolveProxy` answers
  * @param {(absPath: string) => boolean|Promise<boolean>} [deps.isKnownWorkspace]  a folder opened before, where a chat link may start a chat (#1542)
  * @param {string} [deps.appVersion]  goes into the pages' user agent
  * @param {string} [deps.platform]
@@ -235,6 +285,8 @@ function createHtmlPreviewService({
   resolveCheckedWorkspacePath,
   stat,
   push = () => {},
+  hosts: hostStore = { read: async () => [], change: async () => [] },
+  resolveProxy = async () => 'DIRECT',
   isKnownWorkspace = () => false,
   appVersion = '',
   platform = process.platform,
@@ -251,6 +303,12 @@ function createHtmlPreviewService({
   let sessionReady = null;
   /** @type {import('electron').BrowserWindow|null} */
   let watchedWindow = null;
+  let routedBy = '';
+  /** @type {Promise<unknown>} */
+  let routing = Promise.resolve();
+  // Taken back since the start, as "root\0host": these may be brought back.
+  /** @type {Set<string>} */
+  const takenBack = new Set();
 
   function setUpSession() {
     const ses = session.fromPartition(HTML_PREVIEW_PARTITION);
@@ -261,9 +319,38 @@ function createHtmlPreviewService({
         callback({});
         return;
       }
-      const page = details.webContentsId === undefined ? undefined : pagesByContents.get(details.webContentsId);
+      const page = pageOf(details);
+      const host = page ? previewNetworkRequest(details) : null;
+      if (page && host && isAllowed(page, host)) {
+        // One the user allowed shows even when it does not answer: there it is taken back.
+        if (page.allowedHosts.has(host)) use(page, host);
+        callback({});
+        return;
+      }
+      if (page && host) page.askedHosts.add(host);
       if (page) record(page, details.url, scheme === 'file:' ? BLOCK.OUTSIDE_WORKSPACE : BLOCK.NETWORK);
       callback({ cancel: true });
+    });
+    // Where the page lies is nobody's business. Chromium sends no referrer
+    // from this scheme; this holds should that change.
+    ses.webRequest.onBeforeSendHeaders((details, callback) => {
+      const requestHeaders = Object.fromEntries(
+        Object.entries(details.requestHeaders ?? {}).filter(([name]) => name.toLowerCase() !== 'referer'));
+      callback({ requestHeaders });
+    });
+    ses.webRequest.onCompleted((details) => {
+      const page = pageOf(details);
+      const host = page ? previewNetworkRequest(details) : null;
+      if (!page || !host) return;
+      if (details.statusCode >= 400) record(page, details.url, BLOCK.UNREACHABLE);
+      else use(page, host);
+    });
+    ses.webRequest.onErrorOccurred((details) => {
+      const page = pageOf(details);
+      const host = page ? previewNetworkRequest(details) : null;
+      if (!page || !host || !isAllowed(page, host) || OWN_ENDINGS.has(details.error)) return;
+      if (NO_CONNECTION.test(details.error)) page.offline = true;
+      record(page, details.url, BLOCK.UNREACHABLE);
     });
     ses.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     ses.setPermissionCheckHandler(() => false);
@@ -279,9 +366,95 @@ function createHtmlPreviewService({
     const token = appVersion ? `${HTML_PREVIEW_USER_AGENT_TOKEN}/${appVersion}` : HTML_PREVIEW_USER_AGENT_TOKEN;
     const agent = ses.getUserAgent?.() ?? '';
     ses.setUserAgent?.(agent ? `${agent} ${token}` : token);
-    return Promise.resolve(ses.setProxy?.({ mode: 'fixed_servers', proxyRules: NOWHERE_PROXY, proxyBypassRules: '' }))
-      .catch((err) => log.warn?.('HTML preview: the proxy could not be set:', err?.message ?? err))
-      .then(() => ses);
+    return Promise.resolve(ses);
+  }
+
+  /** @param {{ webContentsId?: number }} details */
+  function pageOf(details) {
+    return details.webContentsId === undefined ? undefined : pagesByContents.get(details.webContentsId);
+  }
+
+  /**
+   * @param {PageState} page
+   * @param {string} host
+   */
+  function isAllowed(page, host) {
+    return HTML_PREVIEW_CDN_HOSTS.includes(host) || page.allowedHosts.has(host);
+  }
+
+  /**
+   * @param {PageState} page
+   * @param {string} host
+   */
+  function use(page, host) {
+    if (page.usedHosts.has(host)) return;
+    page.usedHosts.add(host);
+    scheduleBlockedPush(page);
+  }
+
+  /**
+   * Opens the way to the allowed servers of every open page and closes every
+   * other. Asked anew with each load: a VPN or a network change may have moved
+   * the system's proxy. One at a time, so that the last one stands.
+   *
+   * @param {Iterable<string>} [more]  servers of a page about to open
+   */
+  function route(more = []) {
+    const wanted = [...more];
+    routing = routing.then(async () => {
+      const ses = await ensureSession();
+      const names = new Set([...HTML_PREVIEW_CDN_HOSTS, ...wanted, ...[...pages.values()].flatMap((page) => [...page.allowedHosts])]);
+      /** @type {Record<string, string>} */
+      const routes = {};
+      await Promise.all([...names].sort().map(async (host) => {
+        routes[host] = await Promise.resolve(resolveProxy(`https://${host}/`)).catch(() => /* no answer: straight there */ '') || 'DIRECT';
+      }));
+      const config = proxyConfig(Object.fromEntries(Object.entries(routes).sort(([a], [b]) => (a < b ? -1 : 1))));
+      const wantedBy = JSON.stringify(config);
+      if (wantedBy === routedBy) return;
+      await ses.setProxy?.(config);
+      routedBy = wantedBy;
+    }).catch((err) => log.warn?.('HTML preview: the proxy could not be set:', err?.message ?? err));
+    return routing;
+  }
+
+  /**
+   * Allows servers for the open workspace's pages, or takes them back, and
+   * loads its open pages anew. Allowed is only what an open page asked for, or
+   * what was taken back since the start: the renderer cannot name a server of
+   * its own.
+   *
+   * @param {string[]} names
+   * @param {boolean} allowed
+   */
+  async function setHosts(names, allowed) {
+    const active = getWorkspaceRoot();
+    if (typeof active !== 'string' || !active) return { ok: false };
+    const root = path.resolve(active);
+    const here = [...pages.values()].filter((page) => page.root === root);
+    if (!names.length || (allowed && !names.every((name) =>
+      takenBack.has(`${root}\0${name}`) || here.some((page) => page.askedHosts.has(name))))) return { ok: false };
+    /** @type {string[]} */
+    let now;
+    /** @type {string[]} */
+    let before;
+    try {
+      before = await hostStore.read(root);
+      now = await hostStore.change(root, names, allowed);
+    } catch (err) {
+      log.warn?.('HTML preview: the servers could not be stored:', /** @type {Error} */ (err)?.message ?? err);
+      return { ok: false };
+    }
+    if (allowed && !names.every((name) => now.includes(name))) return { ok: false };
+    for (const name of names) {
+      if (allowed) takenBack.delete(`${root}\0${name}`);
+      else if (before.includes(name)) takenBack.add(`${root}\0${name}`);
+    }
+    for (const page of here) page.allowedHosts = new Set(now);
+    // Taken back, the page loads past every cache: Chromium's memory cache
+    // would go on showing what it has of the server, without a request.
+    await Promise.all(here.map((page) => reload(page.host, { fresh: !allowed })));
+    return { ok: true };
   }
 
   function ensureSession() {
@@ -359,7 +532,8 @@ function createHtmlPreviewService({
     const key = `${reason} ${text}`;
     if (page.blockedKeys.has(key)) return;
     page.blockedKeys.add(key);
-    page.blockedTotal += 1;
+    if (reason === BLOCK.UNREACHABLE) page.unreachable += 1;
+    else page.blockedTotal += 1;
     if (page.blocked.length < MAX_HTML_PREVIEW_BLOCKED) page.blocked.push({ url: text, reason });
     scheduleBlockedPush(page);
   }
@@ -376,7 +550,16 @@ function createHtmlPreviewService({
   /** @param {PageState} page */
   function pushBlocked(page) {
     if (page.closed) return;
-    push({ id: page.host, type: 'blocked', entries: page.blocked.slice(), total: page.blockedTotal });
+    push({
+      id: page.host,
+      type: 'blocked',
+      entries: page.blocked.slice(),
+      total: page.blockedTotal,
+      asked: [...page.askedHosts],
+      unreachable: page.unreachable,
+      offline: page.offline,
+      used: [...page.usedHosts].filter((host) => isAllowed(page, host)).map((host) => ({ host, own: page.allowedHosts.has(host) })),
+    });
   }
 
   /**
@@ -390,6 +573,11 @@ function createHtmlPreviewService({
     page.blocked = [];
     page.blockedKeys.clear();
     page.blockedTotal = 0;
+    page.askedHosts.clear();
+    // `usedHosts` stays: what a reload takes from Chromium's memory cache
+    // passes no `webRequest`, and the globe would go although the page uses it.
+    page.unreachable = 0;
+    page.offline = false;
     if (page.blockedTimer) clearTimeout(page.blockedTimer);
     page.blockedTimer = null;
     pushBlocked(page);
@@ -612,9 +800,9 @@ function createHtmlPreviewService({
 
   /**
    * @param {Page} page
-   * @param {{ fragment?: string, scroll?: [number, number]|null }} [options]
+   * @param {{ fragment?: string, scroll?: [number, number]|null, fresh?: boolean }} [options]  `fresh`: the page on show, past every cache
    */
-  function load(page, { fragment = '', scroll = null } = {}) {
+  function load(page, { fragment = '', scroll = null, fresh = false } = {}) {
     let url = page.url;
     if (fragment) {
       const withFragment = new URL(page.url);
@@ -623,6 +811,10 @@ function createHtmlPreviewService({
     }
     page.restoreScroll = scroll;
     resetDocument(page);
+    if (fresh) {
+      page.view.webContents.reloadIgnoringCache();
+      return;
+    }
     page.view.webContents.loadURL(url).catch(() => {
       // An aborted load — a reload overtaking it, a page closed meanwhile —
       // is no failure worth a word; a page that is not there shows empty.
@@ -659,6 +851,7 @@ function createHtmlPreviewService({
     const host = newHost();
     const url = previewUrl(host, absPath, platform);
     if (!url) return { ok: false, reason: ERRORS.UNAVAILABLE };
+    const allowedHosts = new Set(await hostStore.read(path.resolve(root)));
     /** @type {PageState} */
     const state = {
       host,
@@ -670,6 +863,11 @@ function createHtmlPreviewService({
       blocked: [],
       blockedKeys: new Set(),
       blockedTotal: 0,
+      allowedHosts,
+      askedHosts: new Set(),
+      usedHosts: new Set(),
+      unreachable: 0,
+      offline: false,
       blockedTimer: null,
       gestureAt: 0,
       restoreScroll: null,
@@ -683,6 +881,7 @@ function createHtmlPreviewService({
     let page;
     try {
       const ses = await ensureSession();
+      await route(allowedHosts);
       watchWindow(win);
       page = Object.assign(state, { view: createView(state, ses, win) });
     } catch (err) {
@@ -772,14 +971,18 @@ function createHtmlPreviewService({
    * Loads the page again, where it was scrolled to. A page that does not
    * answer — an endless loop — gets a fresh process instead of a wait.
    */
-  /** @param {string} id */
-  async function reload(id) {
+  /**
+   * @param {string} id
+   * @param {{ fresh?: boolean }} [options]  past every cache
+   */
+  async function reload(id, { fresh = false } = {}) {
     const page = livePage(id);
     if (!page) return { ok: false };
     // A load that has not finished yet still owes the old position: a second
     // reload right behind it must not read the fresh document's top instead.
     const owed = page.restoreScroll;
     let scroll = page.unresponsive ? 'stuck' : owed ?? await readScroll(page);
+    const stuck = scroll === 'stuck';
     if (scroll === 'stuck') {
       try {
         page.view.webContents.forcefullyCrashRenderer();
@@ -790,8 +993,9 @@ function createHtmlPreviewService({
       page.unresponsive = false;
       scroll = null;
     }
+    await route();
     if (page.closed) return { ok: false };
-    load(page, { scroll });
+    load(page, { scroll, fresh: fresh && !stuck });
     return { ok: true };
   }
 
@@ -921,6 +1125,7 @@ function createHtmlPreviewService({
     close,
     closeAll,
     openInBrowser,
+    setHosts,
     /** For tests: the pages that are open, by id. */
     get openPages() {
       return [...pages.keys()];

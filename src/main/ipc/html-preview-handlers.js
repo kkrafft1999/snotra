@@ -7,9 +7,16 @@
  * narrowed here to what the service expects, nothing more is passed through.
  */
 
+const { MAX_HTML_PREVIEW_HOSTS, isPreviewHost } = require('../../shared/contracts/html-preview');
+
 /** @param {unknown} value */
 function idOf(value) {
   return typeof value === 'string' && /^[a-f0-9]{8,64}$/.test(value) ? value : '';
+}
+
+/** @param {unknown} value */
+function hostsOf(value) {
+  return Array.isArray(value) && value.length <= MAX_HTML_PREVIEW_HOSTS && value.every(isPreviewHost) ? value : [];
 }
 
 /** @param {unknown} value */
@@ -35,6 +42,7 @@ function registerHtmlPreviewHandlers({ ipcMain, htmlPreview, REQ }) {
   ipcMain.handle(REQ.HTML_PREVIEW_FOCUS, async (_event, id) => htmlPreview.focus(idOf(id)));
   ipcMain.handle(REQ.HTML_PREVIEW_CLOSE, async (_event, id) => htmlPreview.close(idOf(id)));
   ipcMain.handle(REQ.HTML_PREVIEW_OPEN_IN_BROWSER, async (_event, filePath) => htmlPreview.openInBrowser(filePath));
+  ipcMain.handle(REQ.HTML_PREVIEW_SET_HOSTS, async (_event, hosts, allowed) => htmlPreview.setHosts(hostsOf(hosts), allowed === true));
 }
 
 module.exports = { registerHtmlPreviewHandlers };

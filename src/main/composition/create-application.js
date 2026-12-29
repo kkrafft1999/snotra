@@ -18,6 +18,7 @@ const { createUpdateAdapter, createUpdateCheck } = require('../adapters/update-a
 const { registerDialogHandlers, createNearestFolder } = require('../ipc/dialog-handlers');
 const { registerFsHandlers } = require('../ipc/fs-handlers');
 const { createHtmlPreviewService } = require('../electron/html-preview-service');
+const { createHtmlPreviewHosts } = require('../services/html-preview-hosts');
 const { registerHtmlPreviewHandlers } = require('../ipc/html-preview-handlers');
 const { createFileContextMenu } = require('../electron/file-context-menu');
 const { createMoveToTrash } = require('../services/move-to-trash');
@@ -224,6 +225,8 @@ function createApplication({
       resolveCheckedWorkspacePath: core.filesystem.resolveCheckedWorkspacePath,
       stat: (absPath) => fs.stat(absPath),
       push: (payload) => pushToWindow(PUSH.HTML_PREVIEW_EVENT, payload),
+      hosts: createHtmlPreviewHosts({ uiPrefsStore, path }),
+      resolveProxy: (url) => session.defaultSession.resolveProxy(url),
     });
     registerHtmlPreviewHandlers({ ipcMain, htmlPreview, REQ });
   }

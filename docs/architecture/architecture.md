@@ -2934,11 +2934,27 @@ html view ─ htmlPreview:open(path) ─▶ main: lexical + realpath check, 5 MB
   nosniff`. A root-relative `/style.css` therefore means the disk's root, not
   the folder's, and is refused: a page that wants its stylesheet writes it
   relative.
-- **No network.** `webRequest.onBeforeRequest` cancels every request that is
-  not `snotra-html:`, `data:`, `blob:` or `about:` and records it for the
-  notice — fonts, scripts, images, `fetch`, beacons, WebSockets. What does
-  not pass `webRequest` (WebRTC, a preconnect) meets a proxy that leads
-  nowhere and the `disable_non_proxied_udp` WebRTC policy. The spell checker
+- **Hardly any network** ([#1709](https://github.com/kkrafft1999/snotra/issues/1709)).
+  `webRequest.onBeforeRequest` cancels every request that is not
+  `snotra-html:`, `data:`, `blob:` or `about:` and records it for the
+  notice. The exception is `previewNetworkRequest`: a `GET` over https for a
+  script, a stylesheet, a font or an image, to a server of
+  `HTML_PREVIEW_CDNS` or one the user allowed for the workspace. `fetch`,
+  beacons, forms, frames and WebSockets stay blocked whatever the server, and
+  a redirect is a request of its own. What does not pass `webRequest`
+  (WebRTC, a preconnect) meets proxy settings that lead every other server
+  nowhere — an allowed one goes the way `Session.resolveProxy` names for the
+  system. Without a system proxy these are fixed rules with exceptions; with
+  one it takes a proxy script, which Electron 45 on Linux does not apply to a
+  page's parts: there they stay unreachable behind a system proxy. On top
+  comes the `disable_non_proxied_udp` WebRTC policy.
+- **Allowing a server.** The notice offers it, `htmlPreview:setHosts` asks
+  main, and main takes only what an open page asked for or what was taken
+  back since the start. It is stored as `previewHosts` in the workspace's
+  settings (`html-preview-hosts.js`); `settings:setWorkspaceSetting` cannot
+  set it. Every open page of the workspace then loads anew. The globe in the
+  header and *Kit › Web* list the servers and take one back.
+- **Nothing else goes out.** The spell checker
   is off, since it would fetch dictionaries. Every permission is refused, and
   so is every download.
 - **Links after a click only.** Popups are always denied. A navigation of the

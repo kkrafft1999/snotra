@@ -59,6 +59,7 @@ const READ_CHATS_TOOL = 'read_chats';
  *   pythonInterpreter: { base: string, workspace: string|null, effective: string, source: 'workspace'|'base' },
  *   defaultModel: { base: string|null, workspace: string|null, workspaceUsable: boolean|null, effective: string|null },
  *   webSearch: { base: string, workspace: string|null, effective: string, keys: Record<string, boolean> }|null,
+ *   previewHosts: string[],
  *   readChats: { base: boolean, workspace: 'here'|'offHere'|null, effective: boolean },
  * }} WorkspaceSettingsView
  */
@@ -186,6 +187,8 @@ function createWorkspaceSettingsService({
         effective: ownPreset && ownUsable ? ownPreset : basePreset,
       },
       webSearch: await describeWebSearch(typeof own.webSearchProvider === 'string' ? own.webSearchProvider : undefined),
+      // The servers its HTML pages may load from besides the known ones (#1709).
+      previewHosts: Array.isArray(own.previewHosts) ? /** @type {string[]} */ ([...own.previewHosts]) : [],
       readChats: {
         base: isToolOnInBaseKit(prefs, READ_CHATS_TOOL),
         workspace: readChatsHere,

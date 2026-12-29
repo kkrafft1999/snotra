@@ -58,6 +58,7 @@ const REQUEST_CHANNELS = Object.freeze({
   HTML_PREVIEW_FOCUS: 'htmlPreview:focus',
   HTML_PREVIEW_CLOSE: 'htmlPreview:close',
   HTML_PREVIEW_OPEN_IN_BROWSER: 'htmlPreview:openInBrowser',
+  HTML_PREVIEW_SET_HOSTS: 'htmlPreview:setHosts',
   FS_MOVE_ITEM: 'fs:moveItem',
   /** New file or folder, and rename, from the tree (#349); main checks path and name. */
   FS_CREATE_ITEM: 'fs:createItem',
