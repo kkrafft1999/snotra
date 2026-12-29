@@ -225,7 +225,7 @@ test('HTML preview: isolated, offline, local files only, links, reload, endless 
 
   // ── One click allows the server the page asks for, one takes it back ─────
   await page.click('.html-view__notice-button--primary');
-  await poll(() => servers().includes('tiles.example.org') || null, { what: 'Anfrage an den erlaubten Server' });
+  await poll(() => calls.some((name) => name === 'tiles.example.org') || null, { what: 'Anfrage an den erlaubten Server' });
   await poll(() => page.evaluate(() => /^2 Dateien/.test(document.querySelector('.html-view__notice-text--missed')?.textContent ?? '') || null),
     { what: 'Hinweis auf nicht erreichbare Dateien' });
   await page.click('.html-tools__net');
@@ -240,7 +240,7 @@ test('HTML preview: isolated, offline, local files only, links, reload, endless 
   if (process.platform !== 'linux') {
     await systemProxy(`PROXY ${webAddress}`);
     await page.click('.html-tools__reload');
-    await poll(() => servers().includes('proxy cdnjs.cloudflare.com') || null, { what: 'Anfrage ueber den Proxy des Systems' });
+    await poll(() => calls.some((name) => name === 'proxy cdnjs.cloudflare.com') || null, { what: 'Anfrage ueber den Proxy des Systems' });
     assert.equal(servers().length, 3);
     await systemProxy('DIRECT');
   }
