@@ -931,10 +931,12 @@ predates the certifi fallback.
   switched off.
 - **Auto mode (decision on #357).** "Auto" stays "Auto": with the sandbox
   switched off, an execution runs without a card, as it does on Windows. The
-  warning moves to the mode pill instead: it reads "Auto · not isolated" in
-  amber whenever "Auto" would run an offered execution tool unisolated —
+  warning moves to the mode pill instead: it turns amber with a struck-through
+  shield whenever "Auto" would run an offered execution tool unisolated —
   switched off for the workspace, or no sandbox on the system — and its menu
-  says which tools and why, with the way to the setting (#396). Amber rather
+  says which tools and why, with the way to the setting (#396). Until
+  2026-12-28 the pill also spelled out "Auto · not isolated"; the words now
+  live in its tooltip, its accessible name and the menu. Amber rather
   than red: the state is a risk the user accepted or cannot avoid, not an
   error, and red on a permission control reads as "blocked". `execute` still
   cannot be approved for a session or permanently (§6/§7 unchanged for the

@@ -175,7 +175,8 @@ try {
   }));
   await closeSettings();
 
-  // 2. "Auto" while the sandbox is off: the pill warns in amber, in words.
+  // 2. "Auto" while the sandbox is off: the pill warns in amber with the
+  // struck-through shield; the words are in its tooltip and accessible name.
   await page.evaluate(() => window.electronAPI.setToolPermissionMode('auto'));
   await poll(() => page.evaluate(() =>
     document.getElementById('chat-tool-mode-wrap').dataset.unisolated === 'true'), { what: 'amber pill' });
@@ -187,8 +188,8 @@ try {
   await themed('pill-auto', (file) => page.locator('#chat-tool-mode-wrap').screenshot({ path: file }));
   await themed('composer-auto', (file) => page.locator('#chat-input-row').screenshot({ path: file }));
 
-  // Narrower composers: the model name gives way before "not isolated", and
-  // below 400 px of bar the pills take a row of their own (#400).
+  // Narrower composers: the model name gives way before the mode, and a bar
+  // below STACK_BAR_BELOW puts the pills on a row of their own (#400).
   for (const width of [420, 300, 240]) {
     await page.evaluate((w) => { document.getElementById('chat-input-row').style.width = `${w}px`; }, width);
     await pause();

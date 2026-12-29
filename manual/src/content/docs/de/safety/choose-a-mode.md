@@ -47,6 +47,6 @@ Der Standard liegt bei deinen Berechtigungen, nicht im Ordner. Ein Repository, d
 
 ## Wenn es nicht klappt
 
-- **Die Pille zeigt *Auto · nicht isoliert*, in Bernstein.** In diesem Ordner liefen Befehle oder Python ohne Sandbox und ohne Rückfrage — weil du die Sandbox für den Ordner abgeschaltet hast oder weil das System keine hat (Windows). Das Menü sagt, was davon zutrifft. Siehe [Befehle in der Sandbox ausführen](../sandbox/).
+- **Die Pille *Auto* ist bernsteinfarben, ihr Schild durchgestrichen.** In diesem Ordner liefen Befehle oder Python ohne Sandbox und ohne Rückfrage — weil du die Sandbox für den Ordner abgeschaltet hast oder weil das System keine hat (Windows). Das Menü sagt, was davon zutrifft. Siehe [Befehle in der Sandbox ausführen](../sandbox/).
 - ***Auto* lässt sich nicht wählen.** Dafür braucht es den verschlüsselten Speicher des Systems, damit deine Berechtigungen vor Manipulation sicher sind. Ohne ihn — etwa auf einem Linux-Desktop ohne Schlüsselbund — funktionieren *Intelligent* und *Immer fragen* wie gewohnt.
 - **Ein neuer Chat startet nicht mit dem Modus, den ich gewählt habe.** Der Standard gehört zu dem Ordner, in dem der Chat lag. In einem anderen Ordner, oder ohne geöffneten Ordner, starten neue Chats mit dessen Standard oder mit *Intelligent*.

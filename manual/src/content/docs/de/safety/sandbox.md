@@ -135,7 +135,7 @@ Wenn die Sandbox in einem Projekt etwas Berechtigtes verhindert — in ein Nachb
 2. Schalte *Sandbox* aus.
 3. Das Betriebssystem fragt: *In diesem Arbeitsraum ohne Sandbox ausführen?* und nennt den Ordner. Bestätige mit *Ohne Sandbox ausführen*.
 
-Das gilt nur für diesen einen Ordner, nie für alle, und es liegt bei deinen Berechtigungen, nicht im Ordner. Ab dann sagt jede Karte in diesem Ordner *Nicht isoliert*, auch das Modell erfährt es, und in *Auto* zeigt die Modus-Pille *Auto · nicht isoliert*. Die Sandbox wieder einzuschalten, fragt nichts. Ein neuer Arbeitsraum startet immer mit Sandbox.
+Das gilt nur für diesen einen Ordner, nie für alle, und es liegt bei deinen Berechtigungen, nicht im Ordner. Ab dann sagt jede Karte in diesem Ordner *Nicht isoliert*, auch das Modell erfährt es, und in *Auto* wird die Modus-Pille bernsteinfarben, mit durchgestrichenem Schild. Die Sandbox wieder einzuschalten, fragt nichts. Ein neuer Arbeitsraum startet immer mit Sandbox.
 
 ## Einem Programm mehr Spielraum geben
 

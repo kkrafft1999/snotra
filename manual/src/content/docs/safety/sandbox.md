@@ -135,7 +135,7 @@ When the sandbox gets in the way of something legitimate in one project — writ
 2. Switch off *Sandbox*.
 3. The operating system asks: *Run without sandbox in this workspace?*, naming the folder. Confirm with *Run without sandbox*.
 
-It applies to that one folder only, never to all of them, and it is stored with your permissions, not in the folder. From then on every card in the folder says *Not isolated*, the model is told so as well, and in *Auto* the mode pill reads *Auto · not isolated*. Switching the sandbox back on asks nothing. A new workspace always starts with the sandbox on.
+It applies to that one folder only, never to all of them, and it is stored with your permissions, not in the folder. From then on every card in the folder says *Not isolated*, the model is told so as well, and in *Auto* the mode pill turns amber, with its shield struck through. Switching the sandbox back on asks nothing. A new workspace always starts with the sandbox on.
 
 ## Give one program more room
 

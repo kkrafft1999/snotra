@@ -45,7 +45,7 @@ Während die Karte wartete, hat sich etwas geändert, auf dem sie beruhte: der C
 
 *Auto* und gemerkte Befehle brauchen den verschlüsselten Speicher des Systems, damit niemand deine Berechtigungen hinter deinem Rücken ändern kann. Ohne ihn — auf einem Linux-Desktop ohne Schlüsselring etwa — gehen *Intelligent* und *Immer fragen* wie gewohnt. Siehe [Schlüsselbund-Fragen und verschlüsselter Speicher](../keychain-and-storage/).
 
-## Warum steht auf der Pille *Auto · nicht isoliert*?
+## Warum ist die Pille *Auto* bernsteinfarben, mit durchgestrichenem Schild?
 
 In diesem Ordner liefen Befehle und Python ohne Sandbox und ohne Nachfrage: Du hast die Sandbox für den Ordner ausgeschaltet, oder das System hat keine, wie Windows. Das Modusmenü sagt, was zutrifft.
 
