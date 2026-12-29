@@ -139,8 +139,8 @@ An `.html` file opens as the page it is. Scripts run, so an interactive mockup o
 ![The middle column with sowing-calendar.html: in the header Preview and Source, Reload, Open in browser and the size; below it the notice "This page wants to load content from fonts.example.org." with the buttons Details and Load, and the page — a sowing calendar as a table.](screenshots/html-preview.webp)
 
 - **Files from the open folder load** — a stylesheet or a script next to the page works. Anything from outside the folder is blocked, and a notice above the page says how much; *Details* lists it.
-- **Fonts and libraries from the web load by themselves** [since 2.1] when they come from Google Fonts, cdnjs or jsDelivr. A globe in the header then lists the servers. These providers see your IP address, as with any website that uses them.
-- **Any other server needs your yes** [since 2.1]. The notice names it; *Load* allows it for this workspace, and the page loads anew. Take it back with *Stop loading* behind the globe, or under *Kit › Web*.
+- **Fonts and libraries from the web load by themselves** [since 2.0.1] when they come from Google Fonts, cdnjs or jsDelivr. A globe in the header then lists the servers. These providers see your IP address, as with any website that uses them.
+- **Any other server needs your yes** [since 2.0.1]. The notice names it; *Load* allows it for this workspace, and the page loads anew. Take it back with *Stop loading* behind the globe, or under *Kit › Web*.
 - **Only parts of a page come from the web:** scripts, stylesheets, fonts and images, over `https`. A page can't fetch data or send a form, not even to an allowed server. Allow only servers you trust all the same: a page can read the files of the folder, and could hide something from them in the address it loads.
 - **Links need a click.** A link to another HTML file of the folder opens it in the preview, a web link opens in your browser — only when you click it, never by itself.
 - **It keeps up.** The page reloads when it or one of its files changes. *Reload* and *Open in browser* are in the header.

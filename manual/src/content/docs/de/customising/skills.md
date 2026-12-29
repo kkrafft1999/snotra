@@ -24,7 +24,7 @@ Mit den drei System-Skills beantwortet Snotra Fragen zu sich selbst (`snotra-cap
 
 ## Einen Skill einschalten
 
-[seit 2.1] Ein Skill des offenen Ordners hat einen Schalter: Ist er an, verwendet Snotra den Skill von sich aus, wenn er passt; ist er aus, dann nicht.
+[seit 2.0.1] Ein Skill des offenen Ordners hat einen Schalter: Ist er an, verwendet Snotra den Skill von sich aus, wenn er passt; ist er aus, dann nicht.
 
 1. Klick in der [Ausstattung](../../workspace/workspace-page/#die-ausstattung-in-der-seitenleiste-nutzen) auf *Skills*.
 2. Wähl *Dieser Raum*.
@@ -62,7 +62,7 @@ Tipp `/` ins Eingabefeld: Eine Liste aller verfügbaren Skills öffnet sich, auc
 
 Auch ein ausgeschalteter Skill läuft sofort: Seinen Namen zu tippen ist der Auftrag, deshalb fragt Snotra nicht erst nach. Der Text `/name` bleibt in deiner Nachricht, und der Skill bleibt für den Rest dieses Chats zur Hand, damit ihn auch ein Nachsatz wie *mach es kürzer* noch kennt. Die Ausstattung bleibt, wie sie war.
 
-[seit 2.1] Unter einer Nachricht, die einen ausgeschalteten Skill des Ordners aufgerufen hat, bietet Snotra *Für diesen Raum einschalten* an. Klick darauf, wenn Snotra ihn ab jetzt von sich aus verwenden soll; *Rückgängig* nimmt es zurück.
+[seit 2.0.1] Unter einer Nachricht, die einen ausgeschalteten Skill des Ordners aufgerufen hat, bietet Snotra *Für diesen Raum einschalten* an. Klick darauf, wenn Snotra ihn ab jetzt von sich aus verwenden soll; *Rückgängig* nimmt es zurück.
 
 Es zählt nur, was du tippst: Ein `/name` in einer Antwort oder in einer Datei ruft nichts auf. Wo du *Globale Skills mitnutzen* ausgeschaltet hast, bleiben deine eigenen Skills draußen, auch wenn du einen aufrufst.
 
@@ -104,7 +104,7 @@ Das Modell sieht dieselbe Liste. Scheitert etwas oder scheint eine Fähigkeit zu
 
 ### Schritte
 
-[seit 2.1] Bei einem Skill:
+[seit 2.0.1] Bei einem Skill:
 
 - ***Einmal verwenden*** lässt das Modell ihn für deine Anfrage nutzen. Die Ausstattung bleibt, wie sie war.
 - ***Für diesen Raum einschalten*** legt seinen Schalter in der Ausstattung um, Snotra darf ihn hier also ab jetzt von sich aus verwenden. Diesen Knopf hat nur ein Skill des offenen Ordners.

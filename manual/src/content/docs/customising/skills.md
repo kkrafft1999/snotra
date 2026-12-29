@@ -24,7 +24,7 @@ The three system skills let Snotra answer questions about itself (`snotra-capabi
 
 ## Switch a skill on
 
-[since 2.1] A skill of the open folder has one switch: on, and Snotra uses it on its own when it fits; off, and it does not.
+[since 2.0.1] A skill of the open folder has one switch: on, and Snotra uses it on its own when it fits; off, and it does not.
 
 1. Click *Skills* in the [kit](../../workspace/workspace-page/#use-the-kit-in-the-sidebar).
 2. Choose *This workspace*.
@@ -62,7 +62,7 @@ Type `/` in the input field: a list of every available skill opens, also those t
 
 A skill that is off runs right away as well: typing its name is the order, so Snotra does not ask first. The text `/name` stays in your message, and the skill stays at hand for the rest of this chat, so that a follow-up like *make it shorter* still knows it. The kit stays as it was.
 
-[since 2.1] Below a message that called a skill of the folder which is off, Snotra offers *Switch on for this workspace*. Click it if Snotra should use the skill on its own from now on; *Undo* takes it back.
+[since 2.0.1] Below a message that called a skill of the folder which is off, Snotra offers *Switch on for this workspace*. Click it if Snotra should use the skill on its own from now on; *Undo* takes it back.
 
 Only what you type counts: a `/name` in an answer or in a file calls nothing. Your own skills stay out where you switched off *Use the global skills*, even when you call one.
 
@@ -104,7 +104,7 @@ The model sees the same list. When something fails or a capability seems to be m
 
 ### Steps
 
-[since 2.1] For a skill:
+[since 2.0.1] For a skill:
 
 - ***Use once*** lets the model use it for what you asked. The kit stays as it was.
 - ***Switch on for this workspace*** flips its switch in the kit, so Snotra may use it on its own here from now on. Only a skill of the open folder has this button.
