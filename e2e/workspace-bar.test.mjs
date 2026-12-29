@@ -65,13 +65,15 @@ test('forty workspaces: signs that fit, switching with the chat, a run elsewhere
   await page.click('.workspace-bar__sign[aria-label="family-photos"]');
   await poll(async () => (await question()).includes('Which photos have no place yet?'), { what: 'the chat of the third' });
   assert.equal(await current(), 'family-photos');
+  // The chat is there before the move has begun; a switch now would skip it.
+  const moved = (count) => poll(async () => (await slides()).length === count, { what: `move ${count}`, explain: slides });
+  await moved(1);
   await page.focus('#chat-input');
   await page.keyboard.press(`${DIGIT}+Digit2`);
   await poll(async () => (await question()).includes('Check every link in the docs'), { what: 'the chat of the second' });
   assert.equal(await current(), 'customer-portal');
   assert.deepEqual(await names(), order, 'no sign moved');
-  // The chat is there before the second move has begun.
-  await poll(async () => (await slides()).length === 2, { what: 'both moves', explain: slides });
+  await moved(2);
   assert.deepEqual(await slides(), ['room-in-up room-out-up', 'room-in-down room-out-down']);
   await poll(() => page.evaluate(() => document.documentElement.dataset.roomSlide === undefined), { what: 'the move over' });
 
