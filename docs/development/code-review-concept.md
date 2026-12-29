@@ -187,3 +187,30 @@ overall architecture listed under [Given, not findings](#given-not-findings).
 It gets a concept of its own when it is due. Until then, a place where a
 founding decision is visibly costly may be noted in the block issue — as input
 for the architecture review, not as a finding.
+
+That review ran as [#752](https://github.com/kkrafft1999/snotra/issues/752) and
+was finished on 2026-10-16; the result is in
+[`architecture-review.md`](../architecture/architecture-review.md).
+
+## Since 2026-12-29: cleaning up in slices
+
+Epic [#1711](https://github.com/kkrafft1999/snotra/issues/1711) turns the
+procedure above around. Instead of reviewing everything first and fixing later,
+one slice at a time is reviewed, cleaned up and guarded. Code and architecture
+are looked at together, and the work can stop after any slice without leaving
+something half done. The stages and their order are in the epic.
+
+1. **Cut.** At most about 4,000 lines of production code, reviewed with its
+   tests in one sitting. The slice's issue records the commit SHA. Only one
+   slice is open at a time.
+2. **Code.** Bugs, security, data loss, dead code — within the
+   [guardrails](#guardrails) and along the checklist in
+   [Procedure per block](#procedure-per-block).
+3. **Architecture.** Is the logic in the right layer? Does each rule exist only
+   once? Does the module have one clear job? The founding decisions stay out of
+   scope.
+4. **Clean up.** At most five findings, in one to three pull requests. Smaller
+   ones go into one bundle issue. A severe bug always gets an issue of its own,
+   cap or not.
+5. **Guard.** The new file sizes become the ceilings in
+   `test/file-size.test.js`, so that what was cleaned up does not grow back.
